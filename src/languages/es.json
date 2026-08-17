@@ -63,7 +63,6 @@
     "sortAZ": "Ordenar A-Z",
     "sortZA": "Ordenar Z-A",
     "importJson": "Importar JSON",
-    "add": "Añadir",
     "clearAll": "Eliminar todos",
     "next": "Siguiente",
     "of": "de"
@@ -392,22 +391,6 @@
       "requestRejected": "Solicitud rechazada",
       "voteCast": "Voto emitido: {{vote}}"
     }
-  },
-  "editCountry": {
-    "title": "Editar Delegación",
-    "name": "Nombre del País",
-    "flag": "Bandera",
-    "vetoPower": "Derecho a Veto (P5 / Permanente)",
-    "vetoPowerDesc": "Habilita el poder de veto en votaciones sustantivas",
-    "present": "Presente",
-    "presentAndVoting": "Presente y Votando",
-    "votesCount": "Número de Votos",
-    "uploadOrPaste": "Sube un archivo o haz",
-    "dragDropHint": "Arrastra cualquier imagen PNG, JPG o SVG aquí, o copia y pega directamente de internet.",
-    "urlPlaceholder": "O pega una URL de imagen (https://...)",
-    "hideCatalog": "Ocultar catálogo oficial",
-    "showCatalog": "Elegir del catálogo oficial",
-    "confirmDelete": "¿Eliminar definitivamente la delegación de \"{{name}}\" del comité?"
   },
   "views": {
     "delegate": {
@@ -1112,7 +1095,10 @@
     "loadError": "Error al cargar imagen",
     "autoDetected": "Bandera autodetectada",
     "emptyNameAlert": "El nombre de la delegación no puede estar vacío",
-    "confirmDelete": "¿Eliminar definitivamente la delegación de \"{{name}}\" del comité?"
+    "confirmDelete": "¿Eliminar definitivamente la delegación de \"{{name}}\" del comité?",
+    "present": "Presente",
+    "presentAndVoting": "Presente y Votando",
+    "votesCount": "Número de Votos"
   },
   "importCountries": {
     "title": "Importar Países",

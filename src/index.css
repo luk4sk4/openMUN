@@ -1,42 +1,289 @@
-/* Import OpenDyslexic and alternative accessible fonts */
+/* Import OpenDyslexic and Diplomatic / Tactile Typography */
 @import url('https://fonts.cdnfonts.com/css/open-dyslexic');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
-/* Reset and base styles */
+/* Reset and base styles — Tactile Design System (Kosta) + UN Diplomatic Editorial */
 :root {
-  /* Dynamic CSS custom properties managed by AccessibilityContext */
-  --bg-color: #0c0e14;
-  --panel-color: #161922;
-  --panel-bg: #161922;
-  --card-header-bg: #1e222f;
-  --card-hover: rgba(255, 255, 255, 0.04);
-  --input-bg: rgba(255, 255, 255, 0.05);
-  --header-bg: #10121a;
-  --subnav-bg: #141720;
-  --border-color: #2b3042;
-  --subborder-color: #222636;
-  --text-color: #f1f5f9;
-  --muted-text: #94a3b8;
-  --btn-bg: #3b82f6;
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* Fallback tokens overwritten dynamically by AccessibilityContext */
+  --ink-1: #0e131d;
+  --ink-2: #131926;
+  --ink-3: #182030;
+  --ink-4: #1e283b;
+  --ink-5: #253148;
+  --ink-6: #2c3a54;
+  --ink-7: #3a4b6b;
+  --ink-8: #506488;
+  --ink-9: #6d82a6;
+  --ink-10: #8da0c0;
+  --ink-11: #b8c6dc;
+  --ink-12: #f3f5f8;
+
+  --ground: #080b11;
+  --surface-panel: #0e131d;
+  --surface-raised: #131926;
+  --surface-control: #182030;
+  --surface-well: #182030;
+  --surface-well-focus: #1e283b;
+  --hairline: rgba(255, 255, 255, 0.08);
+  --hairline-strong: rgba(255, 255, 255, 0.13);
+  --accent-gold: #d4af37;
+  --accent-gold-tint: rgba(212, 175, 55, 0.14);
+
+  --shadow-button: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 1px 2px 0 rgba(0, 0, 0, 0.55);
+  --shadow-card: 0 0 0 0.5px rgba(255, 255, 255, 0.09), 0 1px 2px 0 rgba(0, 0, 0, 0.55), 0 3px 4px -2px rgba(0, 0, 0, 0.4);
+  --shadow-table: 0 0 0 0.5px rgba(255, 255, 255, 0.09), 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+  --shadow-menu: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 4px 8px -4px rgba(0, 0, 0, 0.7), 0 1px 2px 0 rgba(0, 0, 0, 0.6);
+  --shadow-modal: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 6px 8px -4px rgba(0, 0, 0, 0.75), 0 1px 2px 0 rgba(0, 0, 0, 0.6);
+  --focus-ring: #8da0c0;
+
+  --bg-color: #080b11;
+  --panel-color: #0e131d;
+  --panel-bg: #0e131d;
+  --card-header-bg: #141b29;
+  --card-hover: rgba(255, 255, 255, 0.035);
+  --input-bg: #182030;
+  --header-bg: #0b0f17;
+  --subnav-bg: #182030;
+  --border-color: #222c40;
+  --subborder-color: #192131;
+  --text-color: #f3f5f8;
+  --muted-text: #8da0c0;
+  --btn-bg: #0072bc;
   --btn-text: #ffffff;
-  --font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  transition: filter 0.25s ease, background-color 0.25s ease, color 0.25s ease;
+  --font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Instrument Serif', 'Newsreader', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  transition: filter 0.2s var(--ease-out-strong), background-color 0.2s var(--ease-out-strong), color 0.2s var(--ease-out-strong);
 }
 
 html {
-  /* font-size is dynamically updated via AccessibilityContext scale (e.g. 100%, 120%, 80%) */
-  transition: font-size 0.2s ease;
+  transition: font-size 0.2s var(--ease-out-strong);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
 body {
   margin: 0;
   padding: 0;
   font-family: var(--font-family);
-  background-color: var(--bg-color);
-  color: var(--text-color);
+  background-color: var(--ground, var(--bg-color));
+  color: var(--ink-12, var(--text-color));
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition: background-color 0.2s var(--ease-out-strong), color 0.2s var(--ease-out-strong);
+}
+
+/* Tactile Design: Physical button squeeze & motion discipline */
+button {
+  font-family: inherit;
+  letter-spacing: -0.01em;
+  transition:
+    transform 150ms var(--ease-out-strong),
+    background-color 150ms var(--ease-out-strong),
+    color 150ms var(--ease-out-strong),
+    box-shadow 150ms var(--ease-out-strong),
+    opacity 150ms var(--ease-out-strong);
+}
+
+button:not(:disabled):active {
+  transform: scale(0.97) !important;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Tactile Design: Inputs as sunken Wells (ink-3 -> ink-4 on focus, no harsh borders) */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+select,
+textarea {
+  font-family: inherit;
+  background-color: var(--surface-well) !important;
+  border: 0.5px solid var(--hairline) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+  transition:
+    background-color 150ms var(--ease-out-strong),
+    box-shadow 150ms var(--ease-out-strong),
+    border-color 150ms var(--ease-out-strong);
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):focus,
+select:focus,
+textarea:focus {
+  background-color: var(--surface-well-focus) !important;
+  border-color: var(--focus-ring) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus-ring) 28%, transparent) !important;
+  outline: none !important;
+}
+
+/* Tabular numbers across all timers, tables, badges and metrics */
+.tabular-nums,
+table,
+td,
+th,
+[data-timer-display],
+.timer-digits,
+.reloj-gsl-display,
+input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile Surface & Control Primitives */
+.tactile-shell {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background-color: var(--ground);
+  color: var(--ink-12);
+}
+
+.tactile-sidebar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  background-color: var(--ground);
+  border-right: 0.5px solid var(--hairline);
+  user-select: none;
+  transition: width 220ms var(--ease-out-strong);
+  z-index: 950;
+}
+
+.tactile-sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  height: 34px;
+  padding: 0 0.65rem;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--ink-10);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  position: relative;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+@media (hover: hover) {
+  .tactile-sidebar-item:hover:not(.is-active) {
+    background-color: var(--card-hover);
+    color: var(--ink-12);
+  }
+}
+
+.tactile-sidebar-item.is-active {
+  background-color: color-mix(in srgb, var(--btn-bg) 14%, var(--surface-control));
+  color: var(--ink-12);
+  font-weight: 600;
+  box-shadow: inset 2.5px 0 0 0 var(--btn-bg), var(--shadow-button);
+}
+
+.tactile-workspace-panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--surface-panel);
+  margin: 6px 6px 6px 0;
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+@media (max-width: 768px) {
+  .tactile-workspace-panel {
+    margin: 0;
+    border-radius: 0;
+  }
+}
+
+.tactile-card {
+  background-color: var(--surface-raised);
+  border-radius: 8px;
+  box-shadow: var(--shadow-card);
+  border: none;
+}
+
+.tactile-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  height: 34px;
+  padding: 0 0.85rem;
+  border-radius: 6px;
+  background-color: var(--btn-bg);
+  color: var(--btn-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+.tactile-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 32px;
+  padding: 0 0.7rem;
+  border-radius: 6px;
+  background-color: var(--surface-control);
+  color: var(--ink-12);
+  font-size: 0.78rem;
+  font-weight: 500;
+  border: none;
+  box-shadow: var(--shadow-button);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .tactile-btn-secondary:hover {
+    background-color: var(--surface-well-focus);
+  }
+  .tactile-btn-primary:hover {
+    filter: brightness(1.07);
+  }
+}
+
+/* Container Queries for Modular Widgets (@container) */
+.tactile-widget-container {
+  container-type: size;
+  container-name: munwidget;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+@container munwidget (max-width: 340px) {
+  .tactile-widget-container {
+    font-size: 0.88em;
+  }
+}
+
+@container munwidget (min-width: 720px) and (min-height: 400px) {
+  .tactile-widget-container [data-timer-display],
+  .tactile-widget-container .reloj-gsl-display {
+    font-size: clamp(4.2rem, 10cqw, 7.5rem) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 120ms !important;
+  }
 }
 
 /* Modo Dislexia - Tipografía optimizada con máxima legibilidad */

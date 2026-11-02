@@ -160,9 +160,9 @@ const CronometroPrincipal = () => {
     return {
       className: '',
       style: {
-        backgroundColor: 'var(--timer-display-bg, var(--card-header-bg))',
-        border: '2px solid var(--timer-display-border, var(--border-color))',
-        color: 'var(--text-color)'
+        backgroundColor: 'var(--surface-well)',
+        boxShadow: 'var(--timer-display-shadow)',
+        color: 'var(--ink-12)'
       }
     };
   };
@@ -176,31 +176,31 @@ const CronometroPrincipal = () => {
   return (
     <div style={{
       position: 'relative',
-      padding: '1.2rem',
+      padding: '1.15rem 1.25rem',
       height: '100%',
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'space-between',
       boxSizing: 'border-box',
-      backgroundColor: 'var(--panel-color)',
-      color: 'var(--text-color)',
+      backgroundColor: 'transparent',
+      color: 'var(--ink-12)',
     }}>
       {/* Header Orador con Máxima Visibilidad y Vista Previa del Siguiente Orador */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.6rem', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '0.5px solid var(--hairline)', paddingBottom: '0.65rem', gap: '0.6rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
           <CountryFlag bandera={oradorActual.bandera} nombre={oradorActual.nombre} size="xl" />
           <div>
-            <div style={{ fontSize: '0.68rem', opacity: 0.5, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: '700' }}>
-              {t('timers.currentSpeaker', 'Orador Actual')}
+            <div style={{ fontSize: '0.68rem', color: 'var(--ink-9)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
+              {t('timers.currentSpeaker', 'En uso de la palabra')}
             </div>
-            <div style={{ fontWeight: '800', fontSize: '1.15rem', color: 'var(--text-color)', lineHeight: 1.2 }}>
+            <div style={{ fontWeight: 600, fontSize: '1.15rem', color: 'var(--ink-12)', lineHeight: 1.25 }}>
               {oradorActual.nombre}
             </div>
             {oradoresCola.length > 1 && (
-              <div style={{ fontSize: '0.72rem', opacity: 0.65, marginTop: '3px', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <span>{t('timers.nextLabel', 'Siguiente')}:</span>
+              <div style={{ fontSize: '0.74rem', color: 'var(--ink-10)', marginTop: '3px', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                <span>{t('timers.nextLabel', 'En preparación')}:</span>
                 <CountryFlag bandera={oradoresCola[1].bandera} nombre={oradoresCola[1].nombre} size="xs" />
-                <strong>{oradoresCola[1].nombre}</strong>
+                <span style={{ color: 'var(--ink-12)', fontWeight: 500 }}>{oradoresCola[1].nombre}</span>
               </div>
             )}
           </div>
@@ -208,71 +208,79 @@ const CronometroPrincipal = () => {
 
         {/* Presets, Tiempo Exacto & PiP */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          {/* Botón Picture-in-Picture */}
           {isPipSupported && (
             <button
               type="button"
               onClick={togglePip}
+              className="tactile-btn-secondary"
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.3rem',
-                padding: '0.2rem 0.5rem',
+                height: '28px',
+                padding: '0 0.55rem',
                 fontSize: '0.72rem',
-                borderRadius: '4px',
-                border: `1px solid ${isPipActive ? '#3b82f6' : 'var(--border-color)'}`,
-                backgroundColor: isPipActive ? 'rgba(59, 130, 246, 0.2)' : 'transparent',
-                color: isPipActive ? '#60a5fa' : 'var(--text-color)',
-                cursor: 'pointer',
-                fontWeight: '600',
-                transition: 'all 0.15s ease'
+                color: isPipActive ? 'var(--btn-bg)' : 'var(--ink-11)'
               }}
-              title={isPipActive ? 'Cerrar ventana Picture-in-Picture' : 'Abrir ventana flotante Picture-in-Picture (siempre visible sobre Word/PDF)'}
+              title={isPipActive ? 'Cerrar ventana Picture-in-Picture' : 'Abrir ventana flotante Picture-in-Picture'}
             >
               <PictureInPicture2 size={13} />
               <span>PiP</span>
             </button>
           )}
 
-          {[45, 60, 90, 120].map(s => (
-            <button
-              key={s}
-              onClick={() => {
-                setInputSegundos(s);
-                handleCambiarPreset(s);
-              }}
-              style={{
-                padding: '0.2rem 0.45rem',
-                fontSize: '0.72rem',
-                borderRadius: '4px',
-                border: '1px solid var(--border-color)',
-                backgroundColor: tiempoInicial === s ? 'var(--btn-bg)' : 'transparent',
-                color: tiempoInicial === s ? 'var(--btn-text)' : 'var(--text-color)',
-                cursor: 'pointer',
-                fontWeight: '600',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              {s}s
-            </button>
-          ))}
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              backgroundColor: 'var(--surface-well)',
+              border: '0.5px solid var(--hairline)',
+              borderRadius: '6px',
+              padding: '2px',
+              gap: '2px'
+            }}
+          >
+            {[45, 60, 90, 120].map(s => {
+              const active = tiempoInicial === s;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => {
+                    setInputSegundos(s);
+                    handleCambiarPreset(s);
+                  }}
+                  style={{
+                    height: '24px',
+                    padding: '0 0.48rem',
+                    fontSize: '0.72rem',
+                    borderRadius: '4px',
+                    border: 'none',
+                    backgroundColor: active ? 'var(--surface-control)' : 'transparent',
+                    color: active ? 'var(--ink-12)' : 'var(--ink-10)',
+                    boxShadow: active ? 'var(--shadow-button)' : 'none',
+                    cursor: 'pointer',
+                    fontWeight: active ? 600 : 500
+                  }}
+                >
+                  {s}s
+                </button>
+              );
+            })}
+          </div>
 
-          {/* Selector de Tiempo Exacto con Flechas Estilizadas */}
+          {/* Selector de Tiempo Exacto */}
           <div style={{
             display: 'flex',
             alignItems: 'center',
             gap: '0.25rem',
-            backgroundColor: 'var(--card-header-bg)',
-            padding: '0.15rem 0.35rem',
-            borderRadius: '5px',
-            border: '1px solid var(--border-color)'
+            backgroundColor: 'var(--surface-well)',
+            padding: '0.15rem 0.4rem',
+            borderRadius: '6px',
+            border: '0.5px solid var(--hairline)'
           }}>
-            <span style={{ fontSize: '0.65rem', opacity: 0.6, fontWeight: '600' }}>{t('timers.exactLabel', 'Exacto')}:</span>
             <input
               type="number"
               min="1"
               max="3600"
-              className="no-spin"
+              className="no-spin tabular-nums"
               value={inputSegundos}
               onChange={(e) => {
                 const val = Math.max(1, parseInt(e.target.value) || 0);
@@ -280,307 +288,192 @@ const CronometroPrincipal = () => {
                 handleCambiarPreset(val);
               }}
               style={{
-                width: '38px',
-                padding: '0.1rem 0.15rem',
-                backgroundColor: 'var(--panel-color)',
-                border: '1px solid var(--border-color)',
-                color: 'var(--text-color)',
-                borderRadius: '3px',
+                width: '40px',
+                padding: '0.12rem 0.2rem',
+                borderRadius: '4px',
                 fontSize: '0.75rem',
-                fontWeight: '700',
+                fontWeight: 600,
                 textAlign: 'center',
-                outline: 'none'
+                color: 'var(--ink-12)'
               }}
-              title="Ingresar cantidad exacta de segundos para el cronómetro"
+              title="Segundos exactos"
             />
-            {/* Flechas estilizadas para sumar/quitar tiempo */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-              <button
-                type="button"
-                onClick={() => {
-                  const val = Math.min(3600, inputSegundos + 5);
-                  setInputSegundos(val);
-                  handleCambiarPreset(val);
-                }}
-                className="timer-arrow-btn"
-                style={{
-                  padding: 0,
-                  width: '15px',
-                  height: '10px',
-                  borderRadius: '2px',
-                  lineHeight: 1
-                }}
-                title="Aumentar 5 segundos"
-              >
-                <ChevronUp size={10} />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const val = Math.max(1, inputSegundos - 5);
-                  setInputSegundos(val);
-                  handleCambiarPreset(val);
-                }}
-                className="timer-arrow-btn"
-                style={{
-                  padding: 0,
-                  width: '15px',
-                  height: '10px',
-                  borderRadius: '2px',
-                  lineHeight: 1
-                }}
-                title="Quitar 5 segundos"
-              >
-                <ChevronDown size={10} />
-              </button>
-            </div>
-            <span style={{ fontSize: '0.65rem', opacity: 0.6 }}>s</span>
+            <span style={{ fontSize: '0.68rem', color: 'var(--ink-9)' }}>s</span>
           </div>
         </div>
       </div>
 
-      {/* Reloj Display con Alertas Visuales */}
+      {/* Reloj Display Táctil con Números Tabulares */}
       <div
         className={displayState.className}
         style={{
-          margin: '0.6rem 0',
-          padding: '1.2rem 1rem 1.4rem 1rem',
+          margin: '0.75rem 0',
+          padding: '1.35rem 1rem 1.55rem 1rem',
           borderRadius: '10px',
           textAlign: 'center',
-          transition: displayState.className ? 'none' : 'all 0.3s ease',
           position: 'relative',
           overflow: 'hidden',
-          boxShadow: displayState.className ? undefined : 'var(--timer-display-shadow, 0 4px 20px rgba(0,0,0,0.15))',
           ...displayState.style
         }}
       >
         <div>
-          <div style={{
-            fontWeight: '900',
-            fontSize: 'clamp(5.8rem, 11vw, 7.8rem)',
-            fontFamily: 'monospace',
-            letterSpacing: '0.04em',
-            lineHeight: 0.95,
-            marginTop: '6px',
-            marginBottom: '6px',
-            textShadow: 'var(--timer-digits-shadow, none)'
-          }}>
+          <div
+            data-timer-display
+            className="reloj-gsl-display tabular-nums"
+            style={{
+              fontWeight: 600,
+              fontSize: 'clamp(4.6rem, 9.5vw, 6.8rem)',
+              fontFamily: 'var(--font-mono)',
+              letterSpacing: '-0.03em',
+              lineHeight: 0.96,
+              marginTop: '4px',
+              marginBottom: '6px'
+            }}
+          >
             {formatTimeWithNegative(segundosRestantes)}
           </div>
-          <div style={{ fontSize: '0.82rem', opacity: 0.75, marginTop: '0.4rem', fontWeight: '700', letterSpacing: '0.02em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' }}>
+          <div className="tabular-nums" style={{ fontSize: '0.78rem', color: 'var(--ink-10)', marginTop: '0.35rem', fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' }}>
             {segundosRestantes < 0 ? (
               <>
                 <AlertTriangle size={14} color="#ef4444" />
-                <span>{t('timers.overtime', 'TIEMPO EXCEDIDO (OVERTIME)')}</span>
+                <span style={{ color: '#ef4444', fontWeight: 600 }}>{t('timers.overtime', 'Tiempo excedido')}</span>
               </>
             ) : (
-              `${t('timers.assignedTime', 'Tiempo Asignado')}: ${tiempoInicial}s`
+              `${t('timers.assignedTime', 'Tiempo asignado')}: ${tiempoInicial}s`
             )}
           </div>
         </div>
 
-        {/* Barra de progreso inferior */}
+        {/* Barra de progreso inferior fina (3px) */}
         <div style={{
           position: 'absolute',
           bottom: 0,
           left: 0,
           right: 0,
-          height: '4px',
-          backgroundColor: 'rgba(128, 128, 128, 0.15)'
+          height: '3px',
+          backgroundColor: 'var(--hairline)'
         }}>
           <div style={{
             height: '100%',
             width: `${progresoPorcentaje}%`,
-            background: segundosRestantes <= 5
-              ? 'linear-gradient(90deg, #ef4444, #dc2626)'
+            backgroundColor: segundosRestantes <= 5
+              ? '#ef4444'
               : segundosRestantes <= 10
-                ? 'linear-gradient(90deg, #f97316, #ea580c)'
-                : 'linear-gradient(90deg, #3b82f6, #6366f1)',
-            boxShadow: segundosRestantes <= 10
-              ? '0 0 12px rgba(239, 68, 68, 0.8)'
-              : 'none',
-            transition: 'width 0.4s linear, background 0.3s ease',
-            borderRadius: '0 2px 2px 0'
+                ? '#f59e0b'
+                : 'var(--btn-bg)',
+            transition: 'width 0.35s linear, background-color 0.25s ease',
+            borderRadius: '0 3px 3px 0'
           }} />
         </div>
 
         {mensajeGuardado && (
           <div style={{
             position: 'absolute',
-            top: '8px',
-            left: '8px',
-            backgroundColor: '#15803d',
-            color: '#ffffff',
+            top: '10px',
+            left: '10px',
+            backgroundColor: 'rgba(16, 185, 129, 0.14)',
+            color: '#10b981',
             fontSize: '0.72rem',
-            padding: '0.2rem 0.5rem',
-            borderRadius: '4px',
+            fontWeight: 600,
+            padding: '0.2rem 0.55rem',
+            borderRadius: '9999px',
             display: 'flex',
             alignItems: 'center',
             gap: '0.3rem'
           }}>
-            <CheckCircle2 size={12} /> {t('common.saved', 'Guardado')}
+            <CheckCircle2 size={12} /> {t('common.saved', 'Registrado')}
           </div>
         )}
       </div>
 
-      {/* Botones de Control */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', justifyContent: 'center' }}>
+      {/* Botones de Control Táctiles (1 solo Primario, resto Secundarios elevados) */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', justifyContent: 'center', alignItems: 'center' }}>
         <button
+          type="button"
           onClick={handleStartPause}
+          className="tactile-btn-primary"
           style={{
-            flex: '1 1 120px',
-            padding: '0.6rem 0.8rem',
-            backgroundColor: corriendo ? '#334155' : '#22c55e',
-            color: corriendo ? '#ffffff' : '#000000',
-            fontWeight: '700',
-            border: 'none',
-            borderRadius: '6px',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.4rem',
-            fontSize: '0.85rem',
-            transition: 'all 0.15s ease'
+            flex: '1 1 125px',
+            height: '36px',
+            backgroundColor: corriendo ? 'var(--ink-12)' : 'var(--btn-bg)',
+            color: corriendo ? 'var(--ink-1)' : '#ffffff'
           }}
         >
-          {corriendo ? <Pause size={16} /> : <Play size={16} />}
-          {corriendo ? t('timers.pause', 'Pausar') : t('timers.start', 'Iniciar')}
+          {corriendo ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
+          <span>{corriendo ? t('timers.pause', 'Pausar') : t('timers.start', 'Iniciar')}</span>
         </button>
 
         <button
+          type="button"
           onClick={handleReset}
-          style={{
-            flex: '0 1 45px',
-            padding: '0.6rem',
-            backgroundColor: 'transparent',
-            border: '1px solid var(--border-color)',
-            color: 'var(--text-color)',
-            fontWeight: '600',
-            borderRadius: '6px',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '0.85rem'
-          }}
-          title="Reiniciar"
+          className="tactile-btn-secondary"
+          style={{ height: '36px', width: '38px', padding: 0 }}
+          title="Reiniciar cronómetro"
         >
-          <RotateCcw size={15} />
+          <RotateCcw size={14} />
         </button>
 
-        <div style={{ display: 'flex', gap: '0.25rem', alignItems: 'center' }}>
+        <div style={{ display: 'inline-flex', gap: '0.25rem', alignItems: 'center' }}>
           <button
+            type="button"
             onClick={handleSubtract5Sec}
-            style={{
-              padding: '0.6rem 0.45rem',
-              backgroundColor: 'rgba(239,68,68,0.1)',
-              border: '1px solid rgba(239,68,68,0.3)',
-              color: '#f87171',
-              fontWeight: '700',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontSize: '0.78rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '2px',
-              transition: 'all 0.15s ease'
-            }}
-            title="Quitar 5 segundos al orador"
+            className="tactile-btn-secondary tabular-nums"
+            style={{ height: '36px', padding: '0 0.55rem', color: 'var(--ink-11)' }}
+            title="Restar 5 segundos"
           >
-            <ChevronDown size={13} />
             <span>-5s</span>
           </button>
 
           <button
+            type="button"
             onClick={handleAdd5Sec}
-            style={{
-              padding: '0.6rem 0.45rem',
-              backgroundColor: 'rgba(34,197,94,0.15)',
-              border: '1px solid #22c55e',
-              color: '#22c55e',
-              fontWeight: '700',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontSize: '0.78rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '2px',
-              transition: 'all 0.15s ease'
-            }}
-            title="Sumar 5 segundos al orador"
+            className="tactile-btn-secondary tabular-nums"
+            style={{ height: '36px', padding: '0 0.55rem', color: 'var(--ink-11)' }}
+            title="Sumar 5 segundos"
           >
-            <ChevronUp size={13} />
             <span>+5s</span>
           </button>
 
           <button
+            type="button"
             onClick={handleAdd15Sec}
-            style={{
-              padding: '0.6rem 0.45rem',
-              backgroundColor: 'var(--card-header-bg)',
-              border: '1px solid var(--border-color)',
-              color: 'var(--text-color)',
-              fontWeight: '600',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontSize: '0.78rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '2px',
-              transition: 'all 0.15s ease'
-            }}
-            title="Sumar 15 segundos al orador"
+            className="tactile-btn-secondary tabular-nums"
+            style={{ height: '36px', padding: '0 0.55rem', color: 'var(--ink-11)' }}
+            title="Sumar 15 segundos"
           >
-            <ChevronUp size={13} />
             <span>+15s</span>
           </button>
         </div>
 
         <button
+          type="button"
           onClick={() => setModalYieldOpen(true)}
           disabled={oradoresCola.length === 0}
+          className="tactile-btn-secondary"
           style={{
             flex: '1 1 110px',
-            padding: '0.6rem 0.7rem',
-            backgroundColor: oradoresCola.length > 0 ? '#2563eb' : 'var(--card-header-bg)',
-            color: oradoresCola.length > 0 ? '#ffffff' : 'var(--muted-text)',
-            fontWeight: '700',
-            border: 'none',
-            borderRadius: '6px',
-            cursor: oradoresCola.length > 0 ? 'pointer' : 'not-allowed',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.4rem',
-            fontSize: '0.82rem',
-            opacity: oradoresCola.length > 0 ? 1 : 0.5
+            height: '36px'
           }}
           title="Ceder el tiempo restante (Yield)"
         >
-          <ArrowRightLeft size={15} /> {t('timers.yield', 'Ceder (Yield)')}
+          <ArrowRightLeft size={14} />
+          <span>{t('timers.yield', 'Ceder')}</span>
         </button>
 
         <button
+          type="button"
           onClick={handleSiguienteOrador}
+          className="tactile-btn-secondary"
           style={{
-            flex: '1 1 135px',
-            padding: '0.6rem 0.8rem',
-            backgroundColor: '#ef4444',
-            color: '#ffffff',
-            fontWeight: '700',
-            border: 'none',
-            borderRadius: '6px',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.4rem',
-            fontSize: '0.85rem'
+            flex: '1 1 130px',
+            height: '36px',
+            color: 'var(--ink-12)',
+            fontWeight: 600
           }}
-          title="Terminar intervención y pasar al siguiente orador"
+          title="Concluir turno y avanzar al siguiente orador"
         >
-          <SkipForward size={16} /> {t('timers.nextSpeaker', 'Siguiente Orador')}
+          <SkipForward size={14} />
+          <span>{t('timers.nextSpeaker', 'Siguiente')}</span>
         </button>
       </div>
 

@@ -1,23 +1,21 @@
 import React from 'react';
-import { Radio, Moon, Sun, Maximize2, Eye, Search, Megaphone, LayoutGrid } from 'lucide-react';
+import { Maximize2, Search, Lock, Unlock, Landmark, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import OpenMunLogo from '../common/OpenMunLogo';
-import LanguageSelector from '../common/LanguageSelector';
 import SessionMenuDropdown from './SessionMenuDropdown';
 import { TAB_CONFIG } from '../../utils/dashboardTabs';
-import useTopBarOverflow from '../../hooks/useTopBarOverflow';
 
 const DashboardNavbar = ({
-  setIsSidebarOpen,
   activeTab,
   setActiveTab,
-  tabs,
   isLight,
-  toggleThemeMode,
   toggleMaximize,
-  setIsAccessOpen,
   openCommandPalette,
-  openAvisosModal,
+  // Layout edit mode
+  isEditMode,
+  setIsEditMode,
+  // Context info
+  nombreComite,
+  agendaSesion,
   // Props P2P
   openLiveModal,
   connectionStatus,
@@ -25,7 +23,6 @@ const DashboardNavbar = ({
   speakingRequests,
   roomSettings,
   roomId,
-  unreadNotesCount = 0,
   // Props Session Dropdown
   sessionMenuOpen,
   setSessionMenuOpen,
@@ -45,317 +42,253 @@ const DashboardNavbar = ({
   addToast
 }) => {
   const { t } = useTranslation();
-
   const isLiveActive = connectionStatus === 'host_active';
-
-  // Hook de detección dinámica de overflow y compactación adaptativa de la barra superior
-  const { containerRef, isLogoCompact, isExtraCompact } = useTopBarOverflow([tabs, activeTab, roomId, connectionStatus]);
+  const currentTabLabel = t(TAB_CONFIG[activeTab]?.labelKey, TAB_CONFIG[activeTab]?.label || activeTab);
 
   return (
-    <nav
-      ref={containerRef}
+    <header
+      className="openmun-topbar"
       style={{
         position: 'relative',
-        zIndex: 1000,
+        zIndex: 920,
+        height: '52px',
+        minHeight: '52px',
+        padding: '0 1.25rem',
+        backgroundColor: 'var(--surface-panel)',
+        borderBottom: '0.5px solid var(--hairline)',
         display: 'flex',
-        padding: isExtraCompact ? '0.4rem 0.75rem' : '0.75rem 1.5rem',
-        backgroundColor: 'var(--header-bg)',
-        borderBottom: '1px solid var(--subborder-color)',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: isExtraCompact ? '0.4rem' : '0.75rem',
-        maxWidth: '100vw',
-        boxSizing: 'border-box',
-        transition: 'background-color 0.3s ease, border-color 0.3s ease',
+        gap: '0.75rem',
         userSelect: 'none'
       }}
     >
-      {/* ── ZONA 1 (IZQUIERDA): Marca OpenMUN + Herramientas de Trabajo (Comandos & Widgets) ── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: isExtraCompact ? '0.35rem' : '0.6rem', flexShrink: 0 }}>
-        {/* Logo OpenMUN como ancla fija a la izquierda: se reduce a solo icono si hay overflow */}
-        <div
-          onClick={() => setActiveTab('HOME')}
+      {/* ── IZQUIERDA: Breadcrumb Contextual (Sesión / Comité / Fase + Tema de Agenda) ── */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0, flex: 1 }}>
+        <button
+          onClick={() => setActiveTab('COMIENZO')}
           style={{
-            cursor: 'pointer',
-            display: 'flex',
+            display: 'inline-flex',
             alignItems: 'center',
-            gap: '0.45rem',
-            transition: 'opacity 0.15s ease'
+            gap: '0.4rem',
+            background: 'transparent',
+            border: 'none',
+            padding: '0.25rem 0.45rem',
+            borderRadius: '6px',
+            color: 'var(--ink-10)',
+            fontSize: '0.8125rem',
+            fontWeight: 500,
+            cursor: 'pointer',
+            minWidth: 0
           }}
-          title={t('header.homeTooltip', 'OpenMUN - Ir a Inicio')}
+          title={t('header.sessionBreadcrumb', 'Ir a configuración de sesión')}
         >
-          <OpenMunLogo height={30} isLight={isLight} showText={!isLogoCompact} />
-        </div>
-
-        {/* Separador vertical sutil */}
-        <div style={{
-          width: '1px',
-          height: '18px',
-          backgroundColor: 'var(--subborder-color)',
-          opacity: 0.8
-        }} />
-
-        {/* Grupo de Herramientas: Comandos (⌘K) y Gestor de Widgets */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          backgroundColor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.04)',
-          border: '1px solid var(--subborder-color)',
-          borderRadius: '7px',
-          padding: '2px',
-          gap: '2px'
-        }}>
-          {/* Botón Command Palette (Ctrl+K / ⌘K) */}
-          <button
-            onClick={openCommandPalette}
+          <Landmark size={14} style={{ color: 'var(--ink-9)', flexShrink: 0 }} />
+          <span style={{ color: 'var(--ink-10)', flexShrink: 0 }}>
+            {t('header.sessionLabel', 'Sesión')}
+          </span>
+          <ChevronRight size={13} style={{ color: 'var(--ink-8)', flexShrink: 0 }} />
+          <span
             style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--text-color)',
-              cursor: 'pointer',
-              display: 'flex',
-              padding: '0.3rem 0.5rem',
-              borderRadius: '5px',
-              alignItems: 'center',
-              gap: '0.4rem',
-              fontSize: '0.75rem',
-              fontWeight: '500',
-              transition: 'background-color 0.15s ease'
+              color: 'var(--ink-12)',
+              fontWeight: 600,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+              maxWidth: '220px'
             }}
-            title={t('palette.buttonTooltip', 'Comandos y Acciones Rápidas (Ctrl+K)')}
           >
-            <Search size={12} style={{ opacity: 0.7 }} />
-            {!isExtraCompact && <span style={{ opacity: 0.85 }}>{t('header.search', 'Buscar')}</span>}
-            <kbd
+            {nombreComite || t('header.noCommittee', 'Comité General')}
+          </span>
+        </button>
+
+        {activeTab !== 'HOME' && (
+          <>
+            <ChevronRight size={13} style={{ color: 'var(--ink-8)', flexShrink: 0 }} />
+            <span
               style={{
-                fontSize: '0.62rem',
-                padding: '1px 4px',
-                borderRadius: '3px',
-                backgroundColor: isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.08)',
-                border: '1px solid var(--subborder-color)',
-                color: 'var(--muted-text)',
-                fontWeight: '700'
+                fontSize: '0.8125rem',
+                fontWeight: 500,
+                color: 'var(--ink-11)',
+                whiteSpace: 'nowrap'
               }}
             >
-              ⌘K
-            </kbd>
-          </button>
+              {currentTabLabel}
+            </span>
+          </>
+        )}
 
-          {/* Micro Separador */}
-          <div style={{ width: '1px', height: '12px', backgroundColor: 'var(--subborder-color)' }} />
-
-          {/* Botón Widgets (Gestor de Cuadrícula) */}
-          <button
-            onClick={() => setIsSidebarOpen(prev => !prev)}
+        {agendaSesion?.temaActual && (
+          <div
+            className="openmun-desktop-only"
             style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--text-color)',
-              cursor: 'pointer',
-              display: 'flex',
-              padding: '0.3rem 0.5rem',
-              borderRadius: '5px',
+              display: 'inline-flex',
               alignItems: 'center',
               gap: '0.35rem',
+              marginLeft: '0.35rem',
+              padding: '0.18rem 0.6rem',
+              borderRadius: '9999px',
+              backgroundColor: 'var(--surface-well)',
+              color: 'var(--ink-11)',
               fontSize: '0.75rem',
-              fontWeight: '600',
-              transition: 'background-color 0.15s ease'
+              fontWeight: 500,
+              maxWidth: '280px',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap'
             }}
-            title={t('header.widgetsTooltip', 'Abrir Gestor de Widgets')}
+            title={agendaSesion.temaActual}
           >
-            <LayoutGrid size={13} style={{ opacity: 0.8 }} />
-            {!isExtraCompact && <span>{t('header.widgets', 'Widgets')}</span>}
-          </button>
-        </div>
+            <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'var(--btn-bg)', flexShrink: 0 }} />
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {agendaSesion.temaActual}
+            </span>
+          </div>
+        )}
       </div>
 
-      {/* ── ZONA 2 (CENTRO): Pestañas de Navegación Segmentadas ── */}
-      <div
-        className="dashboard-tabs-scroll"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '2px',
-          backgroundColor: 'var(--subnav-bg)',
-          padding: '2px',
-          borderRadius: '8px',
-          border: '1px solid var(--subborder-color)',
-          boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.1)',
-          transition: 'background-color 0.3s ease',
-          flex: '1 1 auto',
-          minWidth: isExtraCompact ? '130px' : '200px',
-          overflowX: 'auto',
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none'
-        }}
-      >
-        {tabs.map(tab => {
-          const TabIcon = TAB_CONFIG[tab]?.Icon;
-          const label = t(TAB_CONFIG[tab]?.labelKey, TAB_CONFIG[tab]?.label || tab);
-          const isActiva = activeTab === tab;
-          return (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              style={{
-                padding: isExtraCompact ? '0.24rem 0.45rem' : '0.28rem 0.55rem',
-                backgroundColor: isActiva ? 'var(--btn-bg)' : 'transparent',
-                color: isActiva ? 'var(--btn-text)' : 'var(--muted-text)',
-                border: 'none',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontWeight: isActiva ? '700' : '500',
-                fontSize: isExtraCompact ? '0.72rem' : '0.77rem',
-                letterSpacing: '0.01em',
-                transition: 'all 0.15s ease',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.3rem',
-                whiteSpace: 'nowrap',
-                flexShrink: 0,
-                boxShadow: isActiva ? '0 1px 3px rgba(0,0,0,0.25)' : 'none'
-              }}
-            >
-              {TabIcon && <TabIcon size={13} />}
-              <span>{label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* ── ZONA 3 (DERECHA): Grupos de Conectividad, Sesión, Utilidades y Configuración ── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: isExtraCompact ? '0.35rem' : '0.5rem', justifyContent: 'flex-end', flexShrink: 0, minWidth: 0 }}>
-        {/* Grupo 1: Sala en Vivo & Avisos Oficiales */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          backgroundColor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.04)',
-          border: `1px solid ${isLiveActive ? 'rgba(34, 197, 94, 0.4)' : 'var(--subborder-color)'}`,
-          borderRadius: '7px',
-          padding: '2px',
-          gap: '2px',
-          transition: 'all 0.2s ease'
-        }}>
-          {/* Botón Sesión en Vivo P2P */}
-          <button
-            onClick={openLiveModal}
+      {/* ── DERECHA: Estado En Vivo, Buscador (⌘K), Modo Edición Layout, Menú de Sesión y Proyector ── */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
+        {/* Píldora En Vivo (P2P / Sala) */}
+        <button
+          onClick={openLiveModal}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            height: '30px',
+            padding: '0 0.65rem',
+            borderRadius: '9999px',
+            border: 'none',
+            backgroundColor: isLiveActive
+              ? (isLight ? 'rgba(5, 150, 105, 0.12)' : 'rgba(16, 185, 129, 0.14)')
+              : 'var(--surface-control)',
+            color: isLiveActive
+              ? (isLight ? '#047857' : '#34d399')
+              : 'var(--ink-11)',
+            boxShadow: isLiveActive
+              ? (isLight
+                  ? '0 0 0 1px rgba(5, 150, 105, 0.22), 0 1px 2px rgba(5, 150, 105, 0.12)'
+                  : '0 0 0 0.5px rgba(52, 211, 153, 0.35), 0 1px 2px rgba(0, 0, 0, 0.5)')
+              : 'var(--shadow-button)',
+            fontSize: '0.75rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            position: 'relative'
+          }}
+          title={
+            isLiveActive
+              ? `${t('liveSession.title', 'Sesión en Vivo')}: ${roomId || 'En vivo'} (${connectedPeers?.length || 0})`
+              : t('liveSession.title', 'Iniciar o configurar Sesión en Vivo')
+          }
+        >
+          <span
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.3rem',
-              backgroundColor: isLiveActive ? 'rgba(34, 197, 94, 0.15)' : 'transparent',
-              border: 'none',
-              borderRadius: '5px',
-              color: isLiveActive ? '#22c55e' : 'var(--text-color)',
-              padding: '0.3rem 0.5rem',
-              fontSize: '0.75rem',
-              fontWeight: '600',
-              cursor: 'pointer',
-              position: 'relative',
-              transition: 'all 0.15s ease',
-              minWidth: 0,
-              maxWidth: isExtraCompact ? '130px' : '180px',
+              width: '6px',
+              height: '6px',
+              borderRadius: '50%',
+              backgroundColor: isLiveActive ? '#10b981' : 'var(--ink-9)',
               flexShrink: 0
             }}
-            title={
-              isLiveActive
-                ? `${t('liveSession.title', 'Sesión en Vivo')}: ${roomId || t('liveSession.live', 'En Vivo')} (${connectedPeers?.length || 0} ${t('liveSession.connected', 'conectados')})`
-                : t('liveSession.title', 'Sesión en Vivo')
-            }
-          >
-            <Radio size={12} style={{ opacity: isLiveActive ? 1 : 0.75, flexShrink: 0 }} />
-            {isLiveActive ? (
-              roomSettings?.privacyMode === 'hidden' ? (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', whiteSpace: 'nowrap' }}>
-                  {!isExtraCompact && <span>{t('liveSession.live', 'En Vivo')}</span>}
-                  <span>({connectedPeers?.length || 0})</span>
-                </span>
-              ) : (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', minWidth: 0 }}>
-                  <span
-                    style={{
-                      maxWidth: isExtraCompact ? '65px' : '110px',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      display: 'inline-block',
-                      verticalAlign: 'bottom'
-                    }}
-                  >
-                    {roomId || (isExtraCompact ? 'Live' : t('liveSession.live', 'En Vivo'))}
-                  </span>
-                  <span style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
-                    ({connectedPeers?.length || 0})
-                  </span>
-                </span>
-              )
-            ) : (
-              !isExtraCompact && <span>{t('liveSession.live', 'En Vivo')}</span>
-            )}
-            {speakingRequests?.length > 0 && (
-              <span style={{
+          />
+          <span>
+            {isLiveActive
+              ? (roomSettings?.privacyMode === 'hidden'
+                  ? `${t('liveSession.live', 'En vivo')} (${connectedPeers?.length || 0})`
+                  : `${roomId || t('liveSession.live', 'En vivo')} (${connectedPeers?.length || 0})`)
+              : t('liveSession.live', 'En vivo')}
+          </span>
+          {speakingRequests?.length > 0 && (
+            <span
+              style={{
                 width: '6px',
                 height: '6px',
                 borderRadius: '50%',
                 backgroundColor: '#ef4444',
                 position: 'absolute',
                 top: '2px',
-                right: '2px',
-                boxShadow: '0 0 4px #ef4444'
-              }} />
-            )}
-          </button>
+                right: '2px'
+              }}
+            />
+          )}
+        </button>
 
-          {/* Micro Separador */}
-          <div style={{ width: '1px', height: '12px', backgroundColor: 'var(--subborder-color)' }} />
-
-          {/* Botón Centro de Avisos (Mesa / Staff / Conferencia) */}
-          <button
-            onClick={openAvisosModal}
+        {/* Buscador / Paleta de Comandos (⌘K) como Tactile Well */}
+        <button
+          onClick={openCommandPalette}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            height: '30px',
+            padding: '0 0.6rem',
+            borderRadius: '6px',
+            border: '0.5px solid var(--hairline)',
+            backgroundColor: 'var(--surface-well)',
+            color: 'var(--ink-10)',
+            fontSize: '0.75rem',
+            fontWeight: 500,
+            cursor: 'pointer'
+          }}
+          title={t('palette.buttonTooltip', 'Comandos y Acciones Rápidas (Ctrl+K)')}
+        >
+          <Search size={13} style={{ color: 'var(--ink-9)' }} />
+          <span className="openmun-desktop-only" style={{ fontSize: '0.75rem' }}>
+            {t('header.search', 'Buscar')}
+          </span>
+          <kbd
+            className="openmun-desktop-only"
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.3rem',
-              backgroundColor: 'transparent',
-              border: 'none',
-              borderRadius: '5px',
-              color: 'var(--text-color)',
-              padding: '0.3rem 0.5rem',
-              fontSize: '0.75rem',
-              fontWeight: '600',
-              cursor: 'pointer',
-              position: 'relative',
-              transition: 'all 0.15s ease'
+              fontFamily: 'var(--font-mono)',
+              fontSize: '0.65rem',
+              padding: '1px 4px',
+              borderRadius: '4px',
+              backgroundColor: 'var(--surface-control)',
+              color: 'var(--ink-10)',
+              boxShadow: 'var(--shadow-button)'
             }}
-            title={t('avisos.navTitle', 'Centro de Mensajería & Avisos')}
           >
-            <Megaphone size={12} color="#3b82f6" />
-            {!isExtraCompact && <span>{t('header.announcements', 'Mensajería')}</span>}
-            {unreadNotesCount > 0 && (
-              <span style={{
-                position: 'absolute',
-                top: '-3px',
-                right: '-3px',
-                backgroundColor: '#ef4444',
-                color: '#ffffff',
-                borderRadius: '100px',
-                fontSize: '0.62rem',
-                fontWeight: '800',
-                padding: '0 4px',
-                minWidth: '14px',
-                height: '14px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 0 6px #ef4444'
-              }}>
-                {unreadNotesCount}
-              </span>
-            )}
-          </button>
-        </div>
+            ⌘K
+          </kbd>
+        </button>
 
-        {/* Grupo 2: Menú Desplegable Unificado de Sesión */}
+        {/* Conmutador de Modo Edición / Bloqueo de Layout (solo en pestañas con módulos) */}
+        {activeTab !== 'HOME' && (
+          <button
+            onClick={() => setIsEditMode && setIsEditMode(prev => !prev)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              height: '30px',
+              padding: '0 0.6rem',
+              borderRadius: '6px',
+              border: 'none',
+              backgroundColor: isEditMode
+                ? 'color-mix(in srgb, var(--btn-bg) 16%, var(--surface-control))'
+                : 'var(--surface-control)',
+              color: isEditMode ? 'var(--ink-12)' : 'var(--ink-10)',
+              boxShadow: isEditMode
+                ? 'inset 0 0 0 1px var(--btn-bg), var(--shadow-button)'
+                : 'var(--shadow-button)',
+              fontSize: '0.75rem',
+              fontWeight: 500,
+              cursor: 'pointer'
+            }}
+            title={
+              isEditMode
+                ? 'Bloquear disposición para debate en vivo (oculta rejilla y bordes de edición)'
+                : 'Personalizar disposición (permite mover, redimensionar o quitar módulos)'
+            }
+          >
+            {isEditMode ? <Unlock size={13} style={{ color: 'var(--btn-bg)' }} /> : <Lock size={13} />}
+            <span className="openmun-desktop-only">
+              {isEditMode ? t('header.editingLayout', 'Editando layout') : t('header.lockLayout', 'Personalizar')}
+            </span>
+          </button>
+        )}
+
+        {/* Menú Desplegable de Sesión (Guardar, Exportar, Drive, Cloud) */}
         <SessionMenuDropdown
           sessionMenuOpen={sessionMenuOpen}
           setSessionMenuOpen={setSessionMenuOpen}
@@ -376,90 +309,32 @@ const DashboardNavbar = ({
           addToast={addToast}
         />
 
-        {/* Grupo 3: Barra de Utilidades del Sistema (Tema, Maximizar, Accesibilidad) */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          backgroundColor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.04)',
-          border: '1px solid var(--subborder-color)',
-          borderRadius: '8px',
-          padding: '2px',
-          gap: '1px'
-        }}>
-          {/* Botón Modo Claro / Oscuro */}
-          <button
-            onClick={toggleThemeMode}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              borderRadius: '6px',
-              color: 'var(--text-color)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '5px 7px',
-              opacity: 0.85,
-              transition: 'all 0.15s ease'
-            }}
-            title={isLight ? t('header.darkMode', "Cambiar a Modo Oscuro") : t('header.lightMode', "Cambiar a Modo Claro")}
-          >
-            {isLight ? <Moon size={15} /> : <Sun size={15} />}
-          </button>
-
-          {/* Micro Separador */}
-          <div style={{ width: '1px', height: '14px', backgroundColor: 'var(--subborder-color)' }} />
-
-          {/* Botón Pantalla Completa */}
-          <button
-            onClick={toggleMaximize}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              borderRadius: '6px',
-              color: 'var(--text-color)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '5px 7px',
-              opacity: 0.85,
-              transition: 'all 0.15s ease'
-            }}
-            title={t('header.fullscreen', "Maximizar / Pantalla Completa (F11)")}
-          >
-            <Maximize2 size={15} />
-          </button>
-
-          {/* Micro Separador */}
-          <div style={{ width: '1px', height: '14px', backgroundColor: 'var(--subborder-color)' }} />
-
-          {/* Botón Accesibilidad */}
-          <button
-            onClick={() => setIsAccessOpen(true)}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              borderRadius: '6px',
-              color: 'var(--text-color)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '5px 7px',
-              opacity: 0.85,
-              transition: 'all 0.15s ease'
-            }}
-            title={t('accessibility.title', "Accesibilidad y Tema")}
-          >
-            <Eye size={15} />
-          </button>
-        </div>
-
-        {/* Grupo 4: Selector de Idioma */}
-        <LanguageSelector showIcon={false} />
+        {/* Botón Modo Proyector / Pantalla Completa */}
+        <button
+          onClick={toggleMaximize}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '0.35rem',
+            height: '30px',
+            padding: '0 0.6rem',
+            borderRadius: '6px',
+            border: 'none',
+            backgroundColor: 'var(--surface-control)',
+            color: 'var(--ink-11)',
+            boxShadow: 'var(--shadow-button)',
+            fontSize: '0.75rem',
+            fontWeight: 500,
+            cursor: 'pointer'
+          }}
+          title={t('header.fullscreen', 'Modo Sala / Proyector a Pantalla Completa (F11)')}
+        >
+          <Maximize2 size={13} />
+          <span className="openmun-desktop-only">{t('header.projector', 'Proyector')}</span>
+        </button>
       </div>
-    </nav>
+    </header>
   );
 };
 

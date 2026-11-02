@@ -1,14 +1,14 @@
 {
   "theme": {
-    "backgroundColor": "#0c0e14",
-    "panelColor": "#161922",
-    "headerColor": "#10121a",
-    "subnavColor": "#141720",
-    "cardHeaderColor": "#1e222f",
-    "textColor": "#f1f5f9",
-    "primaryColor": "#3b82f6",
-    "fontFamily": "Inter, system-ui, -apple-system, sans-serif",
-    "borderRadius": "6px"
+    "backgroundColor": "#080b11",
+    "panelColor": "#0e131d",
+    "headerColor": "#0b0f17",
+    "subnavColor": "#131926",
+    "cardHeaderColor": "#141b29",
+    "textColor": "#f3f5f8",
+    "primaryColor": "#0072bc",
+    "fontFamily": "'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif",
+    "borderRadius": "8px"
   },
   "accessibility": {
     "dyslexiaMode": false,

@@ -380,77 +380,79 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
           </div>
         )}
 
-        {/* ── 1. HERO SECTION PRINCIPAL ── */}
-        <section style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          textAlign: 'center',
-          padding: '3rem 2rem 2.5rem 2rem',
-          borderRadius: '16px',
-          backgroundColor: isLight ? 'rgba(255, 255, 255, 0.9)' : 'rgba(22, 25, 34, 0.9)',
-          backdropFilter: 'blur(12px)',
-          border: `1px solid ${borderColor}`,
-          boxShadow: isLight ? '0 4px 20px rgba(0, 0, 0, 0.04)' : '0 10px 30px rgba(0, 0, 0, 0.25)'
-        }}>
-          {/* Logo oficial y Badge de Versión */}
-          <div style={{
-            marginBottom: '1.25rem',
+        {/* ── 1. HERO SECTION PRINCIPAL (Diplomatic Editorial + Tactile UI) ── */}
+        <section
+          className="tactile-card"
+          style={{
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: '0.75rem'
+            textAlign: 'center',
+            padding: '2.75rem 2rem 2.25rem 2rem',
+            borderRadius: '10px',
+            backgroundColor: 'var(--surface-raised)',
+            boxShadow: 'var(--shadow-card)'
+          }}
+        >
+          {/* Logo oficial */}
+          <div style={{
+            marginBottom: '1rem',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '0.6rem'
           }}>
-            <OpenMunLogo height={80} isLight={isLight} />
+            <OpenMunLogo height={68} isLight={isLight} />
           </div>
 
-          {/* Título principal */}
+          {/* Título principal en Serif Editorial */}
           <h1 style={{
-            fontSize: 'clamp(1.75rem, 3.5vw, 2.4rem)',
-            fontWeight: '800',
-            lineHeight: '1.25',
-            maxWidth: '820px',
-            margin: '0 0 0.85rem 0',
-            letterSpacing: '-0.02em',
-            color: textPrimary
+            fontFamily: 'var(--font-serif)',
+            fontSize: 'clamp(2rem, 3.8vw, 2.85rem)',
+            fontWeight: 400,
+            lineHeight: 1.15,
+            maxWidth: '780px',
+            margin: '0 0 0.75rem 0',
+            letterSpacing: '-0.015em',
+            color: 'var(--ink-12)'
           }}>
             {t('home.heroTitle', 'La plataforma abierta y definitiva para Modelos de Naciones Unidas')}
           </h1>
 
           {/* Propósito Educativo Principal */}
           <p style={{
-            fontSize: '1.05rem',
-            lineHeight: '1.6',
-            maxWidth: '750px',
-            color: textPrimary,
-            fontWeight: '500',
-            margin: '0 0 0.6rem 0'
+            fontSize: '0.92rem',
+            lineHeight: 1.6,
+            maxWidth: '680px',
+            color: 'var(--ink-10)',
+            fontWeight: 400,
+            margin: '0 0 1.85rem 0'
           }}>
             {t('home.heroPurpose', 'Plataforma educativa web diseñada para estudiantes, docentes y comités que participan en simulaciones de Modelos de Naciones Unidas (MUN). Modera debates diplomáticos, gestiona oradores, cronómetros y votaciones en tiempo real de forma inmediata y sin barreras.')}
           </p>
 
-          {/* Accesos Rápidos Principales (Hub de Acción Directa) */}
+          {/* Accesos Rápidos Principales (Hub Táctil) */}
           <div style={{
             display: 'flex',
             flexDirection: 'column',
-            gap: '1.25rem',
+            gap: '1.15rem',
             width: '100%',
-            maxWidth: '1000px',
-            marginBottom: '1.75rem'
+            maxWidth: '940px',
+            marginBottom: '1.5rem'
           }}>
-            {/* Fila Superior: Mesa de Presidencia y Unirse a Sesión */}
+            {/* Fila Superior: Mesa de Presidencia (Primario) y Unirse como Delegación */}
             <div style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-              gap: '1rem',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+              gap: '0.85rem',
               width: '100%'
             }}>
               {/* Card 1: Mesa de Presidencia */}
               <div style={{
-                backgroundColor: headerBg,
-                border: `1px solid ${subBorderColor}`,
-                borderRadius: '12px',
-                padding: '1.25rem',
+                backgroundColor: 'var(--surface-well)',
+                border: '0.5px solid var(--hairline)',
+                borderRadius: '8px',
+                padding: '1.15rem 1.25rem',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -458,47 +460,34 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                 textAlign: 'left'
               }}>
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
-                    <Play size={18} style={{ color: accentColor }} />
-                    <h3 style={{ fontSize: '1rem', fontWeight: '700', margin: 0, color: textPrimary }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
+                    <Play size={16} style={{ color: 'var(--btn-bg)' }} />
+                    <h3 style={{ fontSize: '0.95rem', fontWeight: 600, margin: 0, color: 'var(--ink-12)' }}>
                       {t('home.chairCardTitle', 'Iniciar Mesa de Presidencia')}
                     </h3>
                   </div>
-                  <p style={{ fontSize: '0.85rem', color: textMuted, margin: 0, lineHeight: '1.45' }}>
+                  <p style={{ fontSize: '0.8125rem', color: 'var(--ink-10)', margin: 0, lineHeight: 1.5 }}>
                     {t('home.chairCardDesc', 'Panel de control completo para moderar oradores, caucuses y votaciones. Acceso libre e inmediato sin cuenta.')}
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={onNavigateToComienzo}
-                  style={{
-                    padding: '0.65rem 1rem',
-                    backgroundColor: accentColor,
-                    color: '#ffffff',
-                    fontWeight: '700',
-                    border: 'none',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    fontSize: '0.9rem',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.5rem',
-                    transition: 'background-color 0.15s ease'
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#2563eb'}
-                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = accentColor}
+                  className="tactile-btn-primary"
+                  style={{ height: '36px', width: '100%' }}
                 >
-                  <Play size={16} fill="#ffffff" /> {t('home.startModerating', 'Iniciar Moderación')}
+                  <Play size={14} fill="currentColor" />
+                  <span>{t('home.startModerating', 'Iniciar moderación')}</span>
                 </button>
               </div>
 
-              {/* Card 4: Unirse a Sala (Delegados / P2P) */}
+              {/* Card 2: Unirse a Sala (Delegados / P2P) */}
               {onNavigateToJoin && (
                 <div style={{
-                  backgroundColor: headerBg,
-                  border: `1px solid ${subBorderColor}`,
-                  borderRadius: '12px',
-                  padding: '1.25rem',
+                  backgroundColor: 'var(--surface-well)',
+                  border: '0.5px solid var(--hairline)',
+                  borderRadius: '8px',
+                  padding: '1.15rem 1.25rem',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
@@ -506,80 +495,67 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                   textAlign: 'left'
                 }}>
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
-                      <Radio size={18} style={{ color: '#10b981' }} />
-                      <h3 style={{ fontSize: '1rem', fontWeight: '700', margin: 0, color: textPrimary }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
+                      <Radio size={16} style={{ color: '#10b981' }} />
+                      <h3 style={{ fontSize: '0.95rem', fontWeight: 600, margin: 0, color: 'var(--ink-12)' }}>
                         {t('home.joinCardTitle', 'Unirse como Delegación')}
                       </h3>
                     </div>
-                    <p style={{ fontSize: '0.85rem', color: textMuted, margin: 0, lineHeight: '1.45' }}>
+                    <p style={{ fontSize: '0.8125rem', color: 'var(--ink-10)', margin: 0, lineHeight: 1.5 }}>
                       {t('home.joinCardDesc', 'Conéctate a una sala activa con el código o QR compartido por la Mesa para seguir el debate en vivo.')}
                     </p>
                   </div>
                   <button
+                    type="button"
                     onClick={onNavigateToJoin}
-                    style={{
-                      padding: '0.65rem 1rem',
-                      backgroundColor: isLight ? 'rgba(16, 185, 129, 0.1)' : 'rgba(16, 185, 129, 0.15)',
-                      border: '1px solid rgba(16, 185, 129, 0.3)',
-                      color: isLight ? '#059669' : '#34d399',
-                      fontWeight: '700',
-                      borderRadius: '8px',
-                      cursor: 'pointer',
-                      fontSize: '0.9rem',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.5rem',
-                      transition: 'all 0.15s ease'
-                    }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isLight ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.25)'}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = isLight ? 'rgba(16, 185, 129, 0.1)' : 'rgba(16, 185, 129, 0.15)'}
+                    className="tactile-btn-secondary"
+                    style={{ height: '36px', width: '100%', color: 'var(--ink-12)' }}
                   >
-                    <Radio size={16} /> {t('home.joinLive', 'Unirse a Sesión en Vivo')}
+                    <Radio size={14} style={{ color: '#10b981' }} />
+                    <span>{t('home.joinLive', 'Unirse a sesión en vivo')}</span>
                   </button>
                 </div>
               )}
             </div>
 
-            {/* Divider con texto/icono para indicar que esto es para conferencias */}
+            {/* Divider con hairline 0.5px */}
             <div style={{
               display: 'flex',
               alignItems: 'center',
               width: '100%',
-              margin: '0.5rem 0'
+              margin: '0.25rem 0'
             }}>
-              <div style={{ flex: 1, height: '1px', backgroundColor: borderColor, opacity: 0.6 }}></div>
+              <div style={{ flex: 1, height: '0.5px', backgroundColor: 'var(--hairline)' }} />
               <span style={{
-                padding: '0 1rem',
-                fontSize: '0.78rem',
-                fontWeight: '700',
+                padding: '0 0.85rem',
+                fontSize: '0.7rem',
+                fontWeight: 600,
                 textTransform: 'uppercase',
-                letterSpacing: '0.08em',
-                color: textMuted,
+                letterSpacing: '0.07em',
+                color: 'var(--ink-9)',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.4rem',
+                gap: '0.35rem',
                 whiteSpace: 'nowrap'
               }}>
-                <Building2 size={14} style={{ color: '#8b5cf6' }} /> Eventos & Conferencias Online
+                <Building2 size={13} /> Eventos y Conferencias
               </span>
-              <div style={{ flex: 1, height: '1px', backgroundColor: borderColor, opacity: 0.6 }}></div>
+              <div style={{ flex: 1, height: '0.5px', backgroundColor: 'var(--hairline)' }} />
             </div>
 
             {/* Fila Inferior: Crear Conferencia y Unirse a Conferencia */}
             <div style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-              gap: '1rem',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+              gap: '0.85rem',
               width: '100%'
             }}>
-              {/* Card 2: Crear Conferencia */}
+              {/* Card 3: Crear Conferencia */}
               <div style={{
-                backgroundColor: headerBg,
-                border: `1px solid ${subBorderColor}`,
-                borderRadius: '12px',
-                padding: '1.25rem',
+                backgroundColor: 'var(--surface-well)',
+                border: '0.5px solid var(--hairline)',
+                borderRadius: '8px',
+                padding: '1.15rem 1.25rem',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -587,46 +563,33 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                 textAlign: 'left'
               }}>
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
-                    <Building2 size={18} style={{ color: '#8b5cf6' }} />
-                    <h3 style={{ fontSize: '1rem', fontWeight: '700', margin: 0, color: textPrimary }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
+                    <Building2 size={16} style={{ color: 'var(--accent-gold)' }} />
+                    <h3 style={{ fontSize: '0.95rem', fontWeight: 600, margin: 0, color: 'var(--ink-12)' }}>
                       {t('conferences.createTitle', 'Crear Conferencia')}
                     </h3>
                   </div>
-                  <p style={{ fontSize: '0.85rem', color: textMuted, margin: 0, lineHeight: '1.45' }}>
+                  <p style={{ fontSize: '0.8125rem', color: 'var(--ink-10)', margin: 0, lineHeight: 1.5 }}>
                     Crea un evento central, organiza comités con PIN y sincroniza todo en vivo.
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setIsCreateConfModalOpen(true)}
-                  style={{
-                    padding: '0.65rem 1rem',
-                    backgroundColor: isLight ? 'rgba(139, 92, 246, 0.1)' : 'rgba(139, 92, 246, 0.18)',
-                    border: '1px solid rgba(139, 92, 246, 0.4)',
-                    color: isLight ? '#7c3aed' : '#a78bfa',
-                    fontWeight: '700',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    fontSize: '0.9rem',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.5rem',
-                    transition: 'all 0.15s ease'
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isLight ? 'rgba(139, 92, 246, 0.2)' : 'rgba(139, 92, 246, 0.28)'}
-                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = isLight ? 'rgba(139, 92, 246, 0.1)' : 'rgba(139, 92, 246, 0.18)'}
+                  className="tactile-btn-secondary"
+                  style={{ height: '36px', width: '100%' }}
                 >
-                  <Sparkles size={16} /> {t('conferences.createBtn', 'Crear Conferencia')}
+                  <Sparkles size={14} style={{ color: 'var(--accent-gold)' }} />
+                  <span>{t('conferences.createBtn', 'Crear conferencia')}</span>
                 </button>
               </div>
 
-              {/* Card 3: Unirse a Conferencia */}
+              {/* Card 4: Unirse a Conferencia */}
               <div style={{
-                backgroundColor: headerBg,
-                border: `1px solid ${subBorderColor}`,
-                borderRadius: '12px',
-                padding: '1.25rem',
+                backgroundColor: 'var(--surface-well)',
+                border: '0.5px solid var(--hairline)',
+                borderRadius: '8px',
+                padding: '1.15rem 1.25rem',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -634,41 +597,28 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                 textAlign: 'left'
               }}>
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
-                    <Layers size={18} style={{ color: '#0284c7' }} />
-                    <h3 style={{ fontSize: '1rem', fontWeight: '700', margin: 0, color: textPrimary }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
+                    <Layers size={16} style={{ color: 'var(--btn-bg)' }} />
+                    <h3 style={{ fontSize: '0.95rem', fontWeight: 600, margin: 0, color: 'var(--ink-12)' }}>
                       {t('conferences.joinTitle', 'Unirse a Conferencia')}
                     </h3>
                   </div>
-                  <p style={{ fontSize: '0.85rem', color: textMuted, margin: 0, lineHeight: '1.45' }}>
+                  <p style={{ fontSize: '0.8125rem', color: 'var(--ink-10)', margin: 0, lineHeight: 1.5 }}>
                     Explora comités de un evento, entra como mesa directiva o abre el panel general.
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => {
                     window.dispatchEvent(new CustomEvent('openmun_navigate_view', {
                       detail: { view: 'conference', mode: 'explore' }
                     }));
                   }}
-                  style={{
-                    padding: '0.65rem 1rem',
-                    backgroundColor: isLight ? 'rgba(2, 132, 199, 0.1)' : 'rgba(2, 132, 199, 0.18)',
-                    border: '1px solid rgba(2, 132, 199, 0.4)',
-                    color: isLight ? '#0284c7' : '#38bdf8',
-                    fontWeight: '700',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    fontSize: '0.9rem',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.5rem',
-                    transition: 'all 0.15s ease'
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isLight ? 'rgba(2, 132, 199, 0.2)' : 'rgba(2, 132, 199, 0.28)'}
-                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = isLight ? 'rgba(2, 132, 199, 0.1)' : 'rgba(2, 132, 199, 0.18)'}
+                  className="tactile-btn-secondary"
+                  style={{ height: '36px', width: '100%' }}
                 >
-                  <Layers size={16} /> {t('conferences.enterConference', 'Entrar en conferencia')}
+                  <Layers size={14} style={{ color: 'var(--btn-bg)' }} />
+                  <span>{t('conferences.enterConference', 'Entrar en conferencia')}</span>
                 </button>
               </div>
             </div>

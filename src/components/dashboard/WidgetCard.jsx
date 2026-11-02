@@ -47,13 +47,13 @@ const WidgetCard = ({
         border: isInteracting ? '2px solid var(--text-color)' : '1px solid var(--border-color)',
         borderRadius: 'var(--border-radius)',
         boxShadow: isFocused || isInteracting
-          ? (isLight ? '0 10px 30px rgba(0,0,0,0.15)' : '0 12px 35px rgba(0,0,0,0.85)')
-          : (isLight ? '0 4px 15px rgba(0,0,0,0.06)' : '0 6px 20px rgba(0,0,0,0.6)'),
+          ? 'var(--menu-shadow)'
+          : 'var(--card-shadow)',
         display: 'flex',
         flexDirection: 'column',
         transition: isInteracting
           ? 'none'
-          : 'left 0.15s cubic-bezier(0.2, 0, 0, 1), top 0.15s cubic-bezier(0.2, 0, 0, 1), width 0.15s cubic-bezier(0.2, 0, 0, 1), height 0.15s cubic-bezier(0.2, 0, 0, 1), background-color 0.3s ease, border-color 0.3s ease',
+          : 'left 0.2s var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1)), top 0.2s var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1)), width 0.2s var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1)), height 0.2s var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1)), background-color 0.25s ease, border-color 0.25s ease',
         zIndex: computedZIndex,
         transform: isDraggingThis ? 'scale(1.01)' : 'scale(1)'
       }}
@@ -87,7 +87,7 @@ const WidgetCard = ({
           display: 'flex',
           alignItems: 'center',
           gap: '4px',
-          backgroundColor: isLight ? 'rgba(240, 242, 245, 0.92)' : 'rgba(16, 18, 26, 0.92)',
+          backgroundColor: isLight ? 'rgba(240, 242, 245, 0.92)' : 'color-mix(in srgb, var(--panel-color) 92.0%, transparent)',
           backdropFilter: 'blur(8px)',
           WebkitBackdropFilter: 'blur(8px)',
           border: '1px solid var(--border-color)',

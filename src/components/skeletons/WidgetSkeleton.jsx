@@ -88,7 +88,7 @@ export const WidgetSkeleton = ({ widgetId = '', meta = {}, isLight }) => {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 padding: '0.5rem 0.75rem',
-                backgroundColor: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)',
+                backgroundColor: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(225, 220, 201, 0.02)',
                 border: '1px solid var(--border-color)',
                 borderRadius: '6px'
               }}
@@ -135,7 +135,7 @@ export const WidgetSkeleton = ({ widgetId = '', meta = {}, isLight }) => {
                 flexDirection: 'column',
                 alignItems: 'center',
                 padding: '0.5rem',
-                backgroundColor: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)',
+                backgroundColor: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(225, 220, 201, 0.02)',
                 borderRadius: '6px',
                 border: '1px solid var(--border-color)',
                 gap: '0.25rem'
@@ -167,7 +167,7 @@ export const WidgetSkeleton = ({ widgetId = '', meta = {}, isLight }) => {
                 alignItems: 'center',
                 justifyContent: 'center',
                 padding: '0.4rem',
-                backgroundColor: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)',
+                backgroundColor: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(225, 220, 201, 0.02)',
                 borderRadius: '4px',
                 border: '1px solid var(--border-color)',
                 gap: '0.3rem'
@@ -205,7 +205,7 @@ export const WidgetSkeleton = ({ widgetId = '', meta = {}, isLight }) => {
         {/* Cuerpo principal */}
         <div style={{
           flex: 1,
-          backgroundColor: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)',
+          backgroundColor: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(225, 220, 201, 0.02)',
           border: '1px solid var(--border-color)',
           borderRadius: '6px',
           padding: '0.75rem',
@@ -241,7 +241,7 @@ export const WidgetSkeleton = ({ widgetId = '', meta = {}, isLight }) => {
 
       <div style={{
         flex: 1,
-        backgroundColor: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)',
+        backgroundColor: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(225, 220, 201, 0.02)',
         border: '1px solid var(--border-color)',
         borderRadius: '6px',
         padding: '0.75rem',

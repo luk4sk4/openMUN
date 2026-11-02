@@ -58,41 +58,41 @@ const CATEGORIAS_CRISIS = {
   CRITICA: {
     nombre: 'Última Hora / Crítico',
     badge: '🔴 ÚLTIMA HORA',
-    color: '#ef4444',
-    bg: 'rgba(239, 68, 68, 0.15)',
-    border: 'rgba(239, 68, 68, 0.4)',
+    color: 'var(--danger-text)',
+    bg: 'rgba(161, 60, 50, 0.15)',
+    border: 'rgba(161, 60, 50, 0.4)',
     icon: Flame
   },
   MILITAR: {
     nombre: 'Alerta Militar / Conflicto',
     badge: '⚔️ ALERTA MILITAR',
-    color: '#f97316',
-    bg: 'rgba(249, 115, 22, 0.15)',
-    border: 'rgba(249, 115, 22, 0.4)',
+    color: 'var(--orange-text)',
+    bg: 'rgba(65, 45, 21, 0.15)',
+    border: 'rgba(65, 45, 21, 0.4)',
     icon: ShieldAlert
   },
   DIPLOMATICA: {
     nombre: 'Comunicado Diplomático',
     badge: '🌐 COMUNICADO',
-    color: '#3b82f6',
-    bg: 'rgba(59, 130, 246, 0.15)',
-    border: 'rgba(59, 130, 246, 0.4)',
+    color: 'var(--info-text)',
+    bg: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+    border: 'color-mix(in srgb, var(--btn-bg) 40.0%, transparent)',
     icon: Megaphone
   },
   ECONOMICA: {
     nombre: 'Crisis Financiera / Sanciones',
     badge: '💵 IMPACTO ECONÓMICO',
-    color: '#a855f7',
-    bg: 'rgba(168, 85, 247, 0.15)',
-    border: 'rgba(168, 85, 247, 0.4)',
+    color: 'var(--purple-text)',
+    bg: 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)',
+    border: 'color-mix(in srgb, var(--accent-color) 40.0%, transparent)',
     icon: TrendingUp
   },
   CIBERNETICA: {
     nombre: 'Ciberseguridad / Inteligencia',
     badge: '⚡ FILTRACIÓN / CIBER',
-    color: '#10b981',
-    bg: 'rgba(168, 85, 247, 0.15)',
-    border: 'rgba(16, 185, 129, 0.4)',
+    color: 'var(--success-text)',
+    bg: 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)',
+    border: 'rgba(96, 115, 77, 0.4)',
     icon: Zap
   }
 };
@@ -642,28 +642,28 @@ const GestorCrisis = () => {
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              backgroundColor: 'rgba(239, 68, 68, 0.12)',
-              border: '1px solid rgba(239, 68, 68, 0.35)',
+              backgroundColor: 'rgba(161, 60, 50, 0.12)',
+              border: '1px solid rgba(161, 60, 50, 0.35)',
               borderRadius: '6px',
               padding: '3px 8px',
-              color: '#f87171',
+              color: 'var(--danger-text)',
               fontSize: '0.75rem',
               fontWeight: '700',
               cursor: 'pointer',
               transition: 'all 0.15s ease'
             }}
-            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.22)'}
-            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.12)'}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(161, 60, 50, 0.22)'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'rgba(161, 60, 50, 0.12)'}
           >
             <Clock size={13} />
             <span>{formatoHoraSimulada}</span>
             {relojSimulacion.velocidad > 1 && (
               <span style={{
                 fontSize: '0.62rem',
-                backgroundColor: 'rgba(239, 68, 68, 0.25)',
+                backgroundColor: 'rgba(161, 60, 50, 0.25)',
                 padding: '1px 4px',
                 borderRadius: '3px',
-                color: '#fca5a5'
+                color: 'var(--danger-text)'
               }}>
                 {relojSimulacion.velocidad}x
               </span>
@@ -688,7 +688,7 @@ const GestorCrisis = () => {
               cursor: 'pointer'
             }}
           >
-            <Sliders size={11} color="#f87171" />
+            <Sliders size={11} color="var(--danger-text)" />
             <span>{t('common.edit', 'Ajustar')}</span>
           </button>
 
@@ -704,8 +704,8 @@ const GestorCrisis = () => {
               height: '24px',
               borderRadius: '5px',
               border: '1px solid var(--border-color)',
-              backgroundColor: relojSimulacion.activo ? 'rgba(16, 185, 129, 0.2)' : 'var(--subnav-bg)',
-              color: relojSimulacion.activo ? '#34d399' : 'var(--muted-text)',
+              backgroundColor: relojSimulacion.activo ? 'rgba(96, 115, 77, 0.2)' : 'var(--subnav-bg)',
+              color: relojSimulacion.activo ? 'var(--success-text)' : 'var(--muted-text)',
               cursor: 'pointer'
             }}
           >
@@ -767,7 +767,7 @@ const GestorCrisis = () => {
               cursor: 'pointer'
             }}
           >
-            <Download size={12} color="#60a5fa" />
+            <Download size={12} color="var(--info-text)" />
             {t('common.export', 'Exportar')}
           </button>
 
@@ -789,7 +789,7 @@ const GestorCrisis = () => {
               cursor: 'pointer'
             }}
           >
-            <Upload size={12} color="#10b981" />
+            <Upload size={12} color="var(--success-text)" />
             {t('common.import', 'Importar')}
           </button>
           <input
@@ -817,7 +817,7 @@ const GestorCrisis = () => {
               cursor: 'pointer'
             }}
           >
-            <Sparkles size={12} color="#eab308" />
+            <Sparkles size={12} color="var(--warning-text)" />
             {t('crisis.templates', 'Plantillas')}
           </button>
 
@@ -830,12 +830,12 @@ const GestorCrisis = () => {
               padding: '4px 8px',
               borderRadius: '6px',
               border: 'none',
-              backgroundColor: '#ef4444',
-              color: '#ffffff',
+              backgroundColor: '#A13C32',
+              color: '#F4F0E4',
               fontSize: '0.72rem',
               fontWeight: '700',
               cursor: 'pointer',
-              boxShadow: '0 2px 6px rgba(239, 68, 68, 0.35)'
+              boxShadow: '0 2px 6px rgba(161, 60, 50, 0.35)'
             }}
           >
             <Plus size={12} strokeWidth={3} />
@@ -854,7 +854,7 @@ const GestorCrisis = () => {
               borderRadius: '6px',
               border: '1px solid var(--border-color)',
               backgroundColor: 'transparent',
-              color: sonidoHabilitado ? '#ef4444' : 'var(--muted-text)',
+              color: sonidoHabilitado ? 'var(--danger-text)' : 'var(--muted-text)',
               cursor: 'pointer'
             }}
           >
@@ -871,9 +871,9 @@ const GestorCrisis = () => {
               justifyContent: 'center',
               padding: '4px',
               borderRadius: '6px',
-              border: `1px solid ${modoTransmisionCompleta ? '#3b82f6' : 'var(--border-color)'}`,
-              backgroundColor: modoTransmisionCompleta ? 'rgba(59, 130, 246, 0.2)' : 'transparent',
-              color: modoTransmisionCompleta ? '#60a5fa' : 'var(--muted-text)',
+              border: `1px solid ${modoTransmisionCompleta ? 'var(--btn-bg)' : 'var(--border-color)'}`,
+              backgroundColor: modoTransmisionCompleta ? 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)' : 'transparent',
+              color: modoTransmisionCompleta ? 'var(--info-text)' : 'var(--muted-text)',
               cursor: 'pointer'
             }}
           >
@@ -889,8 +889,8 @@ const GestorCrisis = () => {
           top: '46px',
           left: '50%',
           transform: 'translateX(-50%)',
-          backgroundColor: '#3b82f6',
-          color: '#ffffff',
+          backgroundColor: 'var(--btn-bg)',
+          color: 'var(--btn-text)',
           padding: '4px 12px',
           borderRadius: '20px',
           fontSize: '0.72rem',
@@ -923,7 +923,7 @@ const GestorCrisis = () => {
             display: 'flex',
             alignItems: 'center',
             backgroundColor: catMeta.color,
-            color: '#ffffff',
+            color: '#F4F0E4',
             padding: '4px 10px',
             gap: '8px',
             fontSize: '0.72rem',
@@ -950,7 +950,7 @@ const GestorCrisis = () => {
           {/* Titular y Contenido Central */}
           <div style={{
             padding: modoTransmisionCompleta ? '18px 16px' : '10px 12px',
-            background: 'linear-gradient(180deg, #11141c 0%, #0b0d13 100%)',
+            background: 'linear-gradient(180deg, #1F150C 0%, #000000 100%)',
             display: 'flex',
             flexDirection: 'column',
             gap: '6px'
@@ -958,7 +958,7 @@ const GestorCrisis = () => {
             <div style={{
               fontSize: modoTransmisionCompleta ? '1.35rem' : '1.05rem',
               fontWeight: '900',
-              color: '#ffffff',
+              color: '#F4F0E4',
               lineHeight: '1.25',
               textShadow: '0 2px 4px rgba(0,0,0,0.8)'
             }}>
@@ -967,7 +967,7 @@ const GestorCrisis = () => {
 
             <div style={{
               fontSize: modoTransmisionCompleta ? '0.95rem' : '0.8rem',
-              color: '#cbd5e1',
+              color: '#B6A58A',
               lineHeight: '1.4'
             }}>
               {eventoBannerActivo.descripcion}
@@ -994,13 +994,13 @@ const GestorCrisis = () => {
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '4px',
-                        backgroundColor: 'rgba(255,255,255,0.08)',
+                        backgroundColor: 'rgba(225, 220, 201, 0.08)',
                         padding: '2px 6px',
                         borderRadius: '4px',
-                        border: '1px solid rgba(255,255,255,0.12)',
+                        border: '1px solid rgba(225, 220, 201, 0.12)',
                         fontSize: '0.7rem',
                         fontWeight: '600',
-                        color: '#f1f5f9'
+                        color: '#E1DCC9'
                       }}
                     >
                       <CountryFlag bandera={pObj.bandera} nombre={pObj.nombre} size="xs" />
@@ -1087,8 +1087,8 @@ const GestorCrisis = () => {
                     style={{
                       display: 'flex',
                       flexDirection: 'column',
-                      backgroundColor: esBanner ? 'rgba(239, 68, 68, 0.08)' : 'var(--card-header-bg)',
-                      border: `1px solid ${esBanner ? 'rgba(239, 68, 68, 0.4)' : 'var(--border-color)'}`,
+                      backgroundColor: esBanner ? 'rgba(161, 60, 50, 0.08)' : 'var(--card-header-bg)',
+                      border: `1px solid ${esBanner ? 'rgba(161, 60, 50, 0.4)' : 'var(--border-color)'}`,
                       borderRadius: '8px',
                       padding: '10px 12px',
                       gap: '6px',
@@ -1119,8 +1119,8 @@ const GestorCrisis = () => {
                           <span style={{
                             padding: '1px 5px',
                             borderRadius: '3px',
-                            backgroundColor: 'rgba(16, 185, 129, 0.2)',
-                            color: '#34d399',
+                            backgroundColor: 'rgba(96, 115, 77, 0.2)',
+                            color: 'var(--success-text)',
                             fontSize: '0.62rem',
                             fontWeight: '700'
                           }}>
@@ -1140,9 +1140,9 @@ const GestorCrisis = () => {
                             gap: '2px',
                             padding: '3px 6px',
                             borderRadius: '4px',
-                            border: `1px solid ${esBanner ? '#ef4444' : 'var(--border-color)'}`,
-                            backgroundColor: esBanner ? '#ef4444' : 'transparent',
-                            color: esBanner ? '#ffffff' : 'var(--muted-text)',
+                            border: `1px solid ${esBanner ? '#A13C32' : 'var(--border-color)'}`,
+                            backgroundColor: esBanner ? '#A13C32' : 'transparent',
+                            color: esBanner ? '#F4F0E4' : 'var(--muted-text)',
                             fontSize: '0.65rem',
                             fontWeight: '600',
                             cursor: 'pointer'
@@ -1161,7 +1161,7 @@ const GestorCrisis = () => {
                             borderRadius: '4px',
                             border: '1px solid var(--border-color)',
                             backgroundColor: 'transparent',
-                            color: ev.estado === 'Resuelto' ? '#34d399' : 'var(--muted-text)',
+                            color: ev.estado === 'Resuelto' ? 'var(--success-text)' : 'var(--muted-text)',
                             fontSize: '0.65rem',
                             cursor: 'pointer'
                           }}
@@ -1178,7 +1178,7 @@ const GestorCrisis = () => {
                             borderRadius: '4px',
                             border: 'none',
                             backgroundColor: 'transparent',
-                            color: '#ef4444',
+                            color: 'var(--danger-text)',
                             cursor: 'pointer'
                           }}
                         >
@@ -1187,7 +1187,7 @@ const GestorCrisis = () => {
                       </div>
                     </div>
 
-                    <div style={{ fontSize: '0.88rem', fontWeight: '700', color: '#ffffff' }}>
+                    <div style={{ fontSize: '0.88rem', fontWeight: '700', color: '#F4F0E4' }}>
                       {ev.titulo}
                     </div>
 
@@ -1252,8 +1252,8 @@ const GestorCrisis = () => {
             maxWidth: '460px',
             backgroundColor: 'var(--panel-color)',
             borderRadius: '10px',
-            border: '1px solid #ef4444',
-            boxShadow: '0 8px 32px rgba(239, 68, 68, 0.25)',
+            border: '1px solid #A13C32',
+            boxShadow: '0 8px 32px rgba(161, 60, 50, 0.25)',
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden'
@@ -1263,8 +1263,8 @@ const GestorCrisis = () => {
               alignItems: 'center',
               justifyContent: 'space-between',
               padding: '10px 14px',
-              backgroundColor: '#ef4444',
-              color: '#ffffff',
+              backgroundColor: '#A13C32',
+              color: '#F4F0E4',
               fontWeight: '800',
               fontSize: '0.88rem'
             }}>
@@ -1277,7 +1277,7 @@ const GestorCrisis = () => {
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  color: '#ffffff',
+                  color: 'var(--text-color)',
                   fontSize: '1.1rem',
                   cursor: 'pointer',
                   fontWeight: '700'
@@ -1301,7 +1301,7 @@ const GestorCrisis = () => {
                   onChange={(e) => setFormTitulo(e.target.value)}
                   style={{
                     width: '100%',
-                    backgroundColor: isLight ? '#ffffff' : 'var(--card-header-bg)',
+                    backgroundColor: isLight ? '#F4F0E4' : 'var(--card-header-bg)',
                     color: 'var(--text-color)',
                     border: '1px solid var(--border-color)',
                     borderRadius: '6px',
@@ -1324,7 +1324,7 @@ const GestorCrisis = () => {
                     onChange={(e) => setFormCategoria(e.target.value)}
                     style={{
                       width: '100%',
-                      backgroundColor: isLight ? '#ffffff' : 'var(--card-header-bg)',
+                      backgroundColor: isLight ? '#F4F0E4' : 'var(--card-header-bg)',
                       color: 'var(--text-color)',
                       border: '1px solid var(--border-color)',
                       borderRadius: '6px',
@@ -1352,7 +1352,7 @@ const GestorCrisis = () => {
                     onChange={(e) => setFormFuente(e.target.value)}
                     style={{
                       width: '100%',
-                      backgroundColor: isLight ? '#ffffff' : 'var(--card-header-bg)',
+                      backgroundColor: isLight ? '#F4F0E4' : 'var(--card-header-bg)',
                       color: 'var(--text-color)',
                       border: '1px solid var(--border-color)',
                       borderRadius: '6px',
@@ -1376,7 +1376,7 @@ const GestorCrisis = () => {
                   onChange={(e) => setFormDescripcion(e.target.value)}
                   style={{
                     width: '100%',
-                    backgroundColor: isLight ? '#ffffff' : 'var(--card-header-bg)',
+                    backgroundColor: isLight ? '#F4F0E4' : 'var(--card-header-bg)',
                     color: 'var(--text-color)',
                     border: '1px solid var(--border-color)',
                     borderRadius: '6px',
@@ -1398,7 +1398,7 @@ const GestorCrisis = () => {
                     <button
                       type="button"
                       onClick={() => setFormImagen('')}
-                      style={{ background: 'transparent', border: 'none', color: '#ef4444', fontSize: '0.68rem', fontWeight: '700', cursor: 'pointer' }}
+                      style={{ background: 'transparent', border: 'none', color: 'var(--danger-text)', fontSize: '0.68rem', fontWeight: '700', cursor: 'pointer' }}
                     >
                       {t('crisis.removeImage', 'Quitar imagen')}
                     </button>
@@ -1421,11 +1421,11 @@ const GestorCrisis = () => {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '5px',
-                      backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                      border: '1px solid rgba(59, 130, 246, 0.35)',
+                      backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                      border: '1px solid color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
                       borderRadius: '6px',
                       padding: '6px 10px',
-                      color: '#60a5fa',
+                      color: 'var(--info-text)',
                       fontSize: '0.74rem',
                       fontWeight: '700',
                       cursor: 'pointer',
@@ -1469,12 +1469,12 @@ const GestorCrisis = () => {
                       type="button"
                       onClick={() => setFormImagen(fp.url)}
                       style={{
-                        background: formImagen === fp.url ? 'rgba(59, 130, 246, 0.3)' : 'var(--card-header-bg)',
-                        border: `1px solid ${formImagen === fp.url ? '#3b82f6' : 'var(--border-color)'}`,
+                        background: formImagen === fp.url ? 'color-mix(in srgb, var(--btn-bg) 30.0%, transparent)' : 'var(--card-header-bg)',
+                        border: `1px solid ${formImagen === fp.url ? 'var(--btn-bg)' : 'var(--border-color)'}`,
                         borderRadius: '4px',
                         padding: '2px 5px',
                         fontSize: '0.65rem',
-                        color: formImagen === fp.url ? '#ffffff' : 'var(--muted-text)',
+                        color: formImagen === fp.url ? 'var(--btn-text)' : 'var(--muted-text)',
                         cursor: 'pointer'
                       }}
                     >
@@ -1508,7 +1508,7 @@ const GestorCrisis = () => {
                       padding: '2px 6px',
                       borderRadius: '3px',
                       fontSize: '0.62rem',
-                      color: '#ffffff',
+                      color: '#F4F0E4',
                       fontWeight: '800',
                       letterSpacing: '0.5px'
                     }}>
@@ -1550,9 +1550,9 @@ const GestorCrisis = () => {
                             gap: '3px',
                             padding: '2px 6px',
                             borderRadius: '4px',
-                            border: `1px solid ${sel ? '#ef4444' : 'var(--border-color)'}`,
-                            backgroundColor: sel ? 'rgba(239, 68, 68, 0.2)' : 'transparent',
-                            color: sel ? '#ffffff' : 'var(--muted-text)',
+                            border: `1px solid ${sel ? '#A13C32' : 'var(--border-color)'}`,
+                            backgroundColor: sel ? 'rgba(161, 60, 50, 0.2)' : 'transparent',
+                            color: sel ? '#F4F0E4' : 'var(--muted-text)',
                             fontSize: '0.68rem',
                             fontWeight: sel ? '700' : '500',
                             cursor: 'pointer'
@@ -1605,15 +1605,15 @@ const GestorCrisis = () => {
                     padding: '8px 16px',
                     borderRadius: '6px',
                     border: 'none',
-                    backgroundColor: '#ef4444',
-                    color: '#ffffff',
+                    backgroundColor: '#A13C32',
+                    color: '#F4F0E4',
                     fontSize: '0.78rem',
                     fontWeight: '800',
                     cursor: 'pointer',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '6px',
-                    boxShadow: '0 4px 12px rgba(239, 68, 68, 0.4)'
+                    boxShadow: '0 4px 12px rgba(161, 60, 50, 0.4)'
                   }}
                 >
                   <Send size={14} />
@@ -1665,7 +1665,7 @@ const GestorCrisis = () => {
               fontSize: '0.85rem'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Sparkles size={15} color="#eab308" />
+                <Sparkles size={15} color="var(--warning-text)" />
                 <span>{t('crisis.quickTemplates', 'Plantillas Rápidas de Crisis')}</span>
               </div>
               <button
@@ -1707,7 +1707,7 @@ const GestorCrisis = () => {
                       gap: '4px',
                       transition: 'all 0.15s ease'
                     }}
-                    onMouseEnter={(e) => e.currentTarget.style.borderColor = '#ef4444'}
+                    onMouseEnter={(e) => e.currentTarget.style.borderColor = '#A13C32'}
                     onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--border-color)'}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -1721,7 +1721,7 @@ const GestorCrisis = () => {
                       }}>
                         {meta.badge}
                       </span>
-                      <span style={{ fontSize: '0.7rem', color: '#60a5fa', fontWeight: '600' }}>
+                      <span style={{ fontSize: '0.7rem', color: 'var(--info-text)', fontWeight: '600' }}>
                         {t('crisis.useTemplate', 'Usar Plantilla →')}
                       </span>
                     </div>
@@ -1761,7 +1761,7 @@ const GestorCrisis = () => {
             maxWidth: '520px',
             backgroundColor: 'var(--panel-color)',
             borderRadius: '12px',
-            border: '1px solid rgba(239, 68, 68, 0.4)',
+            border: '1px solid rgba(161, 60, 50, 0.4)',
             boxShadow: isLight ? '0 12px 40px rgba(0,0,0,0.2)' : '0 12px 40px rgba(0,0,0,0.6)',
             display: 'flex',
             flexDirection: 'column',
@@ -1779,14 +1779,14 @@ const GestorCrisis = () => {
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <div style={{
-                  backgroundColor: 'rgba(239, 68, 68, 0.2)',
+                  backgroundColor: 'rgba(161, 60, 50, 0.2)',
                   padding: '6px',
                   borderRadius: '6px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center'
                 }}>
-                  <Clock size={16} color="#ef4444" />
+                  <Clock size={16} color="var(--danger-text)" />
                 </div>
                 <div>
                   <div style={{ fontSize: '0.88rem', fontWeight: '800', color: 'var(--text-color)' }}>
@@ -1823,23 +1823,23 @@ const GestorCrisis = () => {
             }}>
               {/* Display Digital de Hora Simulada */}
               <div style={{
-                backgroundColor: isLight ? '#fef2f2' : '#0a0d14',
-                border: '1px solid rgba(239, 68, 68, 0.4)',
+                backgroundColor: isLight ? '#fef2f2' : '#1F150C',
+                border: '1px solid rgba(161, 60, 50, 0.4)',
                 borderRadius: '8px',
                 padding: '12px',
                 textAlign: 'center',
-                boxShadow: isLight ? 'none' : 'inset 0 0 15px rgba(239, 68, 68, 0.08)'
+                boxShadow: isLight ? 'none' : 'inset 0 0 15px rgba(161, 60, 50, 0.08)'
               }}>
-                <div style={{ fontSize: '0.65rem', fontWeight: '800', color: '#dc2626', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '4px' }}>
+                <div style={{ fontSize: '0.65rem', fontWeight: '800', color: 'var(--danger-text)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '4px' }}>
                   {t('crisis.resultClock', 'HORA SIMULADA RESULTANTE')}
                 </div>
                 <div style={{
                   fontSize: '1.6rem',
                   fontWeight: '900',
-                  color: isLight ? '#dc2626' : '#ffffff',
+                  color: isLight ? 'var(--danger-text)' : '#F4F0E4',
                   fontFamily: 'monospace',
                   letterSpacing: '1px',
-                  textShadow: isLight ? 'none' : '0 0 10px rgba(239, 68, 68, 0.5)'
+                  textShadow: isLight ? 'none' : '0 0 10px rgba(161, 60, 50, 0.5)'
                 }}>
                   {t('timers.day', 'Día')} {formRelojDia} · {String(formRelojHoras).padStart(2, '0')}:{String(formRelojMinutos).padStart(2, '0')} hrs
                 </div>
@@ -2093,9 +2093,9 @@ const GestorCrisis = () => {
                     style={{
                       padding: '4px 8px',
                       borderRadius: '5px',
-                      border: '1px solid rgba(59, 130, 246, 0.4)',
-                      backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                      color: '#60a5fa',
+                      border: '1px solid color-mix(in srgb, var(--btn-bg) 40.0%, transparent)',
+                      backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                      color: 'var(--info-text)',
                       fontSize: '0.72rem',
                       fontWeight: '700',
                       cursor: 'pointer'
@@ -2130,9 +2130,9 @@ const GestorCrisis = () => {
                         style={{
                           padding: '4px 8px',
                           borderRadius: '5px',
-                          border: `1px solid ${sel ? '#ef4444' : 'var(--border-color)'}`,
-                          backgroundColor: sel ? 'rgba(239, 68, 68, 0.2)' : 'var(--card-header-bg)',
-                          color: sel ? '#ffffff' : 'var(--muted-text)',
+                          border: `1px solid ${sel ? '#A13C32' : 'var(--border-color)'}`,
+                          backgroundColor: sel ? 'rgba(161, 60, 50, 0.2)' : 'var(--card-header-bg)',
+                          color: sel ? '#F4F0E4' : 'var(--muted-text)',
                           fontSize: '0.72rem',
                           fontWeight: sel ? '700' : '500',
                           cursor: 'pointer'
@@ -2234,12 +2234,12 @@ const GestorCrisis = () => {
                     padding: '8px 18px',
                     borderRadius: '6px',
                     border: 'none',
-                    backgroundColor: '#ef4444',
-                    color: '#ffffff',
+                    backgroundColor: '#A13C32',
+                    color: '#F4F0E4',
                     fontSize: '0.8rem',
                     fontWeight: '800',
                     cursor: 'pointer',
-                    boxShadow: '0 2px 8px rgba(239, 68, 68, 0.4)'
+                    boxShadow: '0 2px 8px rgba(161, 60, 50, 0.4)'
                   }}
                 >
                   <Check size={14} strokeWidth={3} />

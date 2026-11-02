@@ -116,44 +116,44 @@ const ToastItem = ({ toast, isLight, onDismiss }) => {
   // Configuración de estilo según el tipo de Toast
   const typeConfig = {
     success: {
-      accentColor: '#10b981',
-      bgGlow: 'rgba(16, 185, 129, 0.15)',
-      badgeBg: 'rgba(16, 185, 129, 0.18)',
-      borderColor: isLight ? 'rgba(16, 185, 129, 0.35)' : 'rgba(16, 185, 129, 0.45)',
-      icon: <CheckCircle2 size={20} color="#10b981" strokeWidth={2.4} />,
-      progressBg: 'linear-gradient(90deg, #10b981, #34d399)'
+      accentColor: 'var(--success-text)',
+      bgGlow: 'rgba(96, 115, 77, 0.15)',
+      badgeBg: 'rgba(96, 115, 77, 0.18)',
+      borderColor: isLight ? 'rgba(96, 115, 77, 0.35)' : 'rgba(96, 115, 77, 0.45)',
+      icon: <CheckCircle2 size={20} color="var(--success-text)" strokeWidth={2.4} />,
+      progressBg: 'linear-gradient(90deg, #60734D, #60734D)'
     },
     error: {
-      accentColor: '#f43f5e',
-      bgGlow: 'rgba(244, 63, 94, 0.18)',
-      badgeBg: 'rgba(244, 63, 94, 0.2)',
-      borderColor: isLight ? 'rgba(244, 63, 94, 0.35)' : 'rgba(244, 63, 94, 0.45)',
-      icon: <AlertOctagon size={20} color="#f43f5e" strokeWidth={2.4} />,
-      progressBg: 'linear-gradient(90deg, #f43f5e, #fb7185)'
+      accentColor: 'var(--danger-text)',
+      bgGlow: 'rgba(161, 60, 50, 0.18)',
+      badgeBg: 'rgba(161, 60, 50, 0.2)',
+      borderColor: isLight ? 'rgba(161, 60, 50, 0.35)' : 'rgba(161, 60, 50, 0.45)',
+      icon: <AlertOctagon size={20} color="var(--danger-text)" strokeWidth={2.4} />,
+      progressBg: 'linear-gradient(90deg, #A13C32, #A13C32)'
     },
     warning: {
-      accentColor: '#f59e0b',
-      bgGlow: 'rgba(245, 158, 11, 0.15)',
-      badgeBg: 'rgba(245, 158, 11, 0.2)',
-      borderColor: isLight ? 'rgba(245, 158, 11, 0.35)' : 'rgba(245, 158, 11, 0.45)',
-      icon: <AlertTriangle size={20} color="#f59e0b" strokeWidth={2.4} />,
-      progressBg: 'linear-gradient(90deg, #f59e0b, #fbbf24)'
+      accentColor: 'var(--warning-text)',
+      bgGlow: 'rgba(157, 114, 54, 0.15)',
+      badgeBg: 'rgba(157, 114, 54, 0.2)',
+      borderColor: isLight ? 'rgba(157, 114, 54, 0.35)' : 'rgba(157, 114, 54, 0.45)',
+      icon: <AlertTriangle size={20} color="var(--warning-text)" strokeWidth={2.4} />,
+      progressBg: 'linear-gradient(90deg, #9D7236, #9D7236)'
     },
     confirm: {
-      accentColor: '#ef4444',
-      bgGlow: 'rgba(239, 68, 68, 0.22)',
-      badgeBg: 'rgba(239, 68, 68, 0.2)',
-      borderColor: isLight ? 'rgba(239, 68, 68, 0.5)' : 'rgba(239, 68, 68, 0.6)',
-      icon: <AlertTriangle size={22} color="#ef4444" strokeWidth={2.5} />,
-      progressBg: 'linear-gradient(90deg, #ef4444, #f87171)'
+      accentColor: 'var(--danger-text)',
+      bgGlow: 'rgba(161, 60, 50, 0.22)',
+      badgeBg: 'rgba(161, 60, 50, 0.2)',
+      borderColor: isLight ? 'rgba(161, 60, 50, 0.5)' : 'rgba(161, 60, 50, 0.6)',
+      icon: <AlertTriangle size={22} color="var(--danger-text)" strokeWidth={2.5} />,
+      progressBg: 'linear-gradient(90deg, #A13C32, #A13C32)'
     },
     info: {
-      accentColor: '#3b82f6',
-      bgGlow: 'rgba(59, 130, 246, 0.15)',
-      badgeBg: 'rgba(59, 130, 246, 0.2)',
-      borderColor: isLight ? 'rgba(59, 130, 246, 0.35)' : 'rgba(59, 130, 246, 0.45)',
-      icon: <Info size={20} color="#3b82f6" strokeWidth={2.4} />,
-      progressBg: 'linear-gradient(90deg, #3b82f6, #60a5fa)'
+      accentColor: 'var(--info-text)',
+      bgGlow: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+      badgeBg: 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)',
+      borderColor: isLight ? 'color-mix(in srgb, var(--btn-bg) 35.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 45.0%, transparent)',
+      icon: <Info size={20} color="var(--info-text)" strokeWidth={2.4} />,
+      progressBg: 'linear-gradient(90deg, var(--btn-bg), var(--btn-bg))'
     }
   };
 
@@ -174,14 +174,14 @@ const ToastItem = ({ toast, isLight, onDismiss }) => {
         flexDirection: 'column',
         padding: isExpandedLayout ? '1.15rem 1.25rem' : '0.9rem 1.05rem',
         borderRadius: '14px',
-        backgroundColor: isLight ? 'rgba(255, 255, 255, 0.96)' : 'rgba(17, 22, 33, 0.95)',
+        backgroundColor: isLight ? 'rgba(225, 220, 201, 0.96)' : 'color-mix(in srgb, var(--panel-color) 95.0%, transparent)',
         backdropFilter: 'blur(20px)',
         WebkitBackdropFilter: 'blur(20px)',
         border: `1px solid ${config.borderColor}`,
         boxShadow: isLight
-          ? `0 16px 36px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0,0,0,0.05), 0 0 24px ${config.bgGlow}, inset 0 1px 0 rgba(255,255,255,0.9)`
-          : `0 20px 42px rgba(0, 0, 0, 0.6), 0 0 28px ${config.bgGlow}, inset 0 1px 0 rgba(255,255,255,0.1)`,
-        color: isLight ? '#0f172a' : '#f8fafc',
+          ? `0 16px 36px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0,0,0,0.05), 0 0 24px ${config.bgGlow}, inset 0 1px 0 rgba(225, 220, 201, 0.9)`
+          : `0 20px 42px rgba(0, 0, 0, 0.6), 0 0 28px ${config.bgGlow}, inset 0 1px 0 rgba(225, 220, 201, 0.1)`,
+        color: isLight ? '#000000' : 'var(--text-color)',
         overflow: 'hidden',
         animation: 'toastSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         transition: 'all 0.2s ease',
@@ -215,7 +215,7 @@ const ToastItem = ({ toast, isLight, onDismiss }) => {
                 fontSize: isExpandedLayout ? '0.95rem' : '0.88rem',
                 lineHeight: '1.3',
                 marginBottom: message ? '0.35rem' : 0,
-                color: isLight ? '#0f172a' : '#f1f5f9',
+                color: isLight ? '#000000' : '#E1DCC9',
                 letterSpacing: '-0.01em'
               }}
             >
@@ -227,7 +227,7 @@ const ToastItem = ({ toast, isLight, onDismiss }) => {
               style={{
                 fontSize: isExpandedLayout ? '0.82rem' : '0.78rem',
                 lineHeight: '1.45',
-                color: isLight ? '#334155' : '#94a3b8',
+                color: isLight ? '#5F492E' : '#B9AA8D',
                 wordBreak: 'break-word',
                 whiteSpace: 'pre-line'
               }}
@@ -250,7 +250,7 @@ const ToastItem = ({ toast, isLight, onDismiss }) => {
             flexShrink: 0,
             background: 'transparent',
             border: 'none',
-            color: isLight ? '#94a3b8' : '#64748b',
+            color: isLight ? '#B9AA8D' : '#66533D',
             cursor: 'pointer',
             padding: '4px',
             borderRadius: '6px',
@@ -261,11 +261,11 @@ const ToastItem = ({ toast, isLight, onDismiss }) => {
             marginLeft: '0.2rem'
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.color = isLight ? '#0f172a' : '#f8fafc';
-            e.currentTarget.style.backgroundColor = isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.1)';
+            e.currentTarget.style.color = isLight ? '#000000' : '#F4F0E4';
+            e.currentTarget.style.backgroundColor = isLight ? 'rgba(0,0,0,0.06)' : 'rgba(225, 220, 201, 0.1)';
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.color = isLight ? '#94a3b8' : '#64748b';
+            e.currentTarget.style.color = isLight ? '#B9AA8D' : '#66533D';
             e.currentTarget.style.backgroundColor = 'transparent';
           }}
           title="Cerrar notificación"
@@ -284,7 +284,7 @@ const ToastItem = ({ toast, isLight, onDismiss }) => {
             gap: '0.65rem',
             marginTop: '1rem',
             paddingTop: '0.75rem',
-            borderTop: `1px solid ${isLight ? 'rgba(0,0,0,0.07)' : 'rgba(255,255,255,0.08)'}`
+            borderTop: `1px solid ${isLight ? 'rgba(0,0,0,0.07)' : 'rgba(225, 220, 201, 0.08)'}`
           }}
         >
           <button
@@ -297,19 +297,19 @@ const ToastItem = ({ toast, isLight, onDismiss }) => {
             style={{
               padding: '6px 14px',
               borderRadius: '7px',
-              border: `1px solid ${isLight ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.16)'}`,
-              backgroundColor: isLight ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.05)',
-              color: isLight ? '#475569' : '#cbd5e1',
+              border: `1px solid ${isLight ? 'rgba(0,0,0,0.14)' : 'rgba(225, 220, 201, 0.16)'}`,
+              backgroundColor: isLight ? 'rgba(0,0,0,0.03)' : 'rgba(225, 220, 201, 0.05)',
+              color: isLight ? '#66533D' : '#B6A58A',
               fontSize: '0.8rem',
               fontWeight: '600',
               cursor: 'pointer',
               transition: 'all 0.15s ease'
             }}
             onMouseEnter={e => {
-              e.currentTarget.style.backgroundColor = isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.12)';
+              e.currentTarget.style.backgroundColor = isLight ? 'rgba(0,0,0,0.08)' : 'rgba(225, 220, 201, 0.12)';
             }}
             onMouseLeave={e => {
-              e.currentTarget.style.backgroundColor = isLight ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.05)';
+              e.currentTarget.style.backgroundColor = isLight ? 'rgba(0,0,0,0.03)' : 'rgba(225, 220, 201, 0.05)';
             }}
           >
             {cancelText}
@@ -329,20 +329,20 @@ const ToastItem = ({ toast, isLight, onDismiss }) => {
               padding: '6px 15px',
               borderRadius: '7px',
               border: 'none',
-              backgroundColor: '#ef4444',
-              color: '#ffffff',
+              backgroundColor: '#A13C32',
+              color: '#F4F0E4',
               fontSize: '0.8rem',
               fontWeight: '700',
               cursor: 'pointer',
-              boxShadow: '0 2px 10px rgba(239, 68, 68, 0.4)',
+              boxShadow: '0 2px 10px rgba(161, 60, 50, 0.4)',
               transition: 'all 0.15s ease'
             }}
             onMouseEnter={e => {
-              e.currentTarget.style.backgroundColor = '#dc2626';
+              e.currentTarget.style.backgroundColor = '#A13C32';
               e.currentTarget.style.transform = 'translateY(-1px)';
             }}
             onMouseLeave={e => {
-              e.currentTarget.style.backgroundColor = '#ef4444';
+              e.currentTarget.style.backgroundColor = '#A13C32';
               e.currentTarget.style.transform = 'translateY(0)';
             }}
           >
@@ -361,7 +361,7 @@ const ToastItem = ({ toast, isLight, onDismiss }) => {
             justifyContent: 'flex-start',
             marginTop: '0.75rem',
             paddingTop: '0.65rem',
-            borderTop: `1px solid ${isLight ? 'rgba(0,0,0,0.07)' : 'rgba(255,255,255,0.08)'}`
+            borderTop: `1px solid ${isLight ? 'rgba(0,0,0,0.07)' : 'rgba(225, 220, 201, 0.08)'}`
           }}
         >
           <button
@@ -382,8 +382,8 @@ const ToastItem = ({ toast, isLight, onDismiss }) => {
               padding: '6px 14px',
               borderRadius: '8px',
               border: `1px solid ${config.borderColor}`,
-              backgroundColor: isLight ? 'rgba(245, 158, 11, 0.1)' : 'rgba(245, 158, 11, 0.18)',
-              color: isLight ? '#b45309' : '#fde68a',
+              backgroundColor: isLight ? 'rgba(157, 114, 54, 0.1)' : 'rgba(157, 114, 54, 0.18)',
+              color: 'var(--warning-text)',
               fontSize: '0.8rem',
               fontWeight: '700',
               cursor: 'pointer',
@@ -391,11 +391,11 @@ const ToastItem = ({ toast, isLight, onDismiss }) => {
               transition: 'all 0.15s ease'
             }}
             onMouseEnter={e => {
-              e.currentTarget.style.backgroundColor = isLight ? 'rgba(245, 158, 11, 0.2)' : 'rgba(245, 158, 11, 0.3)';
+              e.currentTarget.style.backgroundColor = isLight ? 'rgba(157, 114, 54, 0.2)' : 'rgba(157, 114, 54, 0.3)';
               e.currentTarget.style.transform = 'translateY(-1px)';
             }}
             onMouseLeave={e => {
-              e.currentTarget.style.backgroundColor = isLight ? 'rgba(245, 158, 11, 0.1)' : 'rgba(245, 158, 11, 0.18)';
+              e.currentTarget.style.backgroundColor = isLight ? 'rgba(157, 114, 54, 0.1)' : 'rgba(157, 114, 54, 0.18)';
               e.currentTarget.style.transform = 'translateY(0)';
             }}
           >

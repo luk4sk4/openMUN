@@ -1,13 +1,13 @@
 import React from 'react';
 
 const OpenMunLogo = ({ width = 180, height = 44, showText = true, isLight = false, className = '', style = {} }) => {
-  const primaryColor = isLight ? '#0f172a' : '#ffffff';
-  const secondaryColor = isLight ? '#475569' : '#a1a1aa';
-  
+  const primaryColor = 'var(--text-color)';
+  const secondaryColor = 'var(--muted-text)';
+
   // Dynamic fills for the classical temple logo SVG
-  const fillMain = isLight ? '#0f172a' : '#f8fafc';
-  const fillAccent = isLight ? '#334155' : '#e2e8f0';
-  const fillTrim = isLight ? '#64748b' : '#cbd5e1';
+  const fillMain = 'var(--text-color)';
+  const fillAccent = isLight ? '#5F492E' : '#D6CEB8';
+  const fillTrim = isLight ? '#66533D' : '#B6A58A';
 
   return (
     <div
@@ -47,10 +47,10 @@ const OpenMunLogo = ({ width = 180, height = 44, showText = true, isLight = fals
         {/* Roof / Pediment with MUN Letters in Tympanum */}
         <g id="techo">
           <g fill={fillMain}>
-            <path d="M 160,180 L 160,148 L 260,94 L 260,180 Z 
+            <path d="M 160,180 L 160,148 L 260,94 L 260,180 Z
                 M 185,165 L 235,165 L 235,110 L 185,137 Z" />
 
-            <path d="M 280,180 L 280,84 L 380,30 L 380,120 L 310,120 L 310,180 Z 
+            <path d="M 280,180 L 280,84 L 380,30 L 380,120 L 310,120 L 310,180 Z
                 M 310,100 L 350,100 L 350,55 L 310,75 Z" />
 
             <path d="M 420,180 L 420,30 L 520,84 L 520,104 L 450,66 L 450,110 L 500,110 L 500,130 L 450,130 L 450,160 L 520,160 L 520,180 Z" />

@@ -1,19 +1,19 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { 
-  Dices, 
-  RotateCw, 
-  Sparkles, 
-  UserPlus, 
-  Volume2, 
-  VolumeX, 
-  Users, 
-  History, 
-  CheckCircle2, 
-  HelpCircle, 
-  Shuffle, 
-  Filter, 
-  ChevronRight, 
-  Trash2, 
+import {
+  Dices,
+  RotateCw,
+  Sparkles,
+  UserPlus,
+  Volume2,
+  VolumeX,
+  Users,
+  History,
+  CheckCircle2,
+  HelpCircle,
+  Shuffle,
+  Filter,
+  ChevronRight,
+  Trash2,
   Layers,
   ArrowRight,
   TrendingDown,
@@ -26,21 +26,17 @@ import CountryFlag from '../common/CountryFlag';
 import { useTranslation } from 'react-i18next';
 import { playTickSound, playFanfareSound } from '../../utils/audioAlerts';
 
-// Paleta de colores vibrantes para las porciones de la ruleta
-const PALETA_COLORES = [
-  '#3b82f6', '#8b5cf6', '#ec4899', '#f97316', 
-  '#eab308', '#10b981', '#06b6d4', '#6366f1',
-  '#14b8a6', '#f43f5e', '#a855f7', '#0ea5e9'
-];
+// Tonos oscuros para mantener legibles los nombres de las delegaciones.
+const PALETA_COLORES = ['#412D15', '#5F492E', '#1F150C', '#66533D', '#4A3C2B', '#73542F'];
 
 const SelectorAleatorio = () => {
   const { t } = useTranslation();
-  const { 
-    paises, 
-    oradoresCola, 
-    agregarOrador, 
-    registroIntervenciones, 
-    registrarIntervencion 
+  const {
+    paises,
+    oradoresCola,
+    agregarOrador,
+    registroIntervenciones,
+    registrarIntervencion
   } = useSession();
 
   // Estados del Widget
@@ -157,7 +153,7 @@ const SelectorAleatorio = () => {
       ctx.fill();
 
       // Borde del sector
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.strokeStyle = 'rgba(225, 220, 201, 0.25)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
@@ -165,7 +161,7 @@ const SelectorAleatorio = () => {
       ctx.save();
       ctx.rotate(anguloInicio + arc / 2);
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#F4F0E4';
       ctx.font = totalSectores > 16 ? 'bold 10px Inter, sans-serif' : 'bold 12px Inter, sans-serif';
       ctx.shadowColor = 'rgba(0,0,0,0.6)';
       ctx.shadowBlur = 3;
@@ -182,21 +178,21 @@ const SelectorAleatorio = () => {
     // Borde exterior metálico brillante
     ctx.beginPath();
     ctx.arc(0, 0, radio, 0, 2 * Math.PI);
-    ctx.strokeStyle = '#3b82f6';
+    ctx.strokeStyle = '#412D15';
     ctx.lineWidth = 4;
     ctx.stroke();
 
     // Centro de la ruleta (buje)
     ctx.beginPath();
     ctx.arc(0, 0, 24, 0, 2 * Math.PI);
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#000000';
     ctx.fill();
-    ctx.strokeStyle = '#60a5fa';
+    ctx.strokeStyle = '#412D15';
     ctx.lineWidth = 3;
     ctx.stroke();
 
     // Icono central
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#F4F0E4';
     ctx.font = '14px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -212,9 +208,9 @@ const SelectorAleatorio = () => {
     ctx.lineTo(10, 0);
     ctx.lineTo(0, 22);
     ctx.closePath();
-    ctx.fillStyle = '#ef4444';
+    ctx.fillStyle = '#A13C32';
     ctx.fill();
-    ctx.strokeStyle = '#ffffff';
+    ctx.strokeStyle = '#F4F0E4';
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.restore();
@@ -243,7 +239,7 @@ const SelectorAleatorio = () => {
     const arc = (2 * Math.PI) / total;
     // La aguja está en el ángulo -PI/2 (arriba a las 12h)
     const anguloDestinoSector = -(indiceGanador * arc + arc / 2) - Math.PI / 2;
-    
+
     // Entre 5 y 8 vueltas completas para efecto de suspenso
     const vueltas = (5 + Math.floor(Math.random() * 4)) * (2 * Math.PI);
     const anguloInicial = anguloActualRef.current % (2 * Math.PI);
@@ -416,7 +412,7 @@ const SelectorAleatorio = () => {
               borderRadius: '4px',
               border: 'none',
               backgroundColor: modoVista === 'ruleta' ? 'var(--btn-bg)' : 'transparent',
-              color: modoVista === 'ruleta' ? '#ffffff' : 'var(--muted-text)',
+              color: modoVista === 'ruleta' ? 'var(--btn-text)' : 'var(--muted-text)',
               fontSize: '0.74rem',
               fontWeight: '600',
               cursor: 'pointer',
@@ -437,7 +433,7 @@ const SelectorAleatorio = () => {
               borderRadius: '4px',
               border: 'none',
               backgroundColor: modoVista === 'tarjeta' ? 'var(--btn-bg)' : 'transparent',
-              color: modoVista === 'tarjeta' ? '#ffffff' : 'var(--muted-text)',
+              color: modoVista === 'tarjeta' ? 'var(--btn-text)' : 'var(--muted-text)',
               fontSize: '0.74rem',
               fontWeight: '600',
               cursor: 'pointer',
@@ -485,9 +481,9 @@ const SelectorAleatorio = () => {
               gap: '3px',
               padding: '4px 6px',
               borderRadius: '6px',
-              border: `1px solid ${modoSinRepetir ? 'rgba(59, 130, 246, 0.4)' : 'var(--border-color)'}`,
-              backgroundColor: modoSinRepetir ? 'rgba(59, 130, 246, 0.15)' : 'transparent',
-              color: modoSinRepetir ? '#60a5fa' : 'var(--muted-text)',
+              border: `1px solid ${modoSinRepetir ? 'color-mix(in srgb, var(--btn-bg) 40.0%, transparent)' : 'var(--border-color)'}`,
+              backgroundColor: modoSinRepetir ? 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)' : 'transparent',
+              color: modoSinRepetir ? 'var(--info-text)' : 'var(--muted-text)',
               fontSize: '0.7rem',
               fontWeight: '600',
               cursor: 'pointer'
@@ -509,7 +505,7 @@ const SelectorAleatorio = () => {
               borderRadius: '6px',
               border: '1px solid var(--border-color)',
               backgroundColor: 'transparent',
-              color: sonidoHabilitado ? '#3b82f6' : 'var(--muted-text)',
+              color: sonidoHabilitado ? 'var(--info-text)' : 'var(--muted-text)',
               cursor: 'pointer'
             }}
           >
@@ -528,7 +524,7 @@ const SelectorAleatorio = () => {
               borderRadius: '6px',
               border: `1px solid ${mostrarHistorial ? 'var(--btn-bg)' : 'var(--border-color)'}`,
               backgroundColor: mostrarHistorial ? 'var(--btn-bg)' : 'transparent',
-              color: mostrarHistorial ? '#ffffff' : 'var(--muted-text)',
+              color: mostrarHistorial ? 'var(--btn-text)' : 'var(--muted-text)',
               fontSize: '0.7rem',
               cursor: 'pointer'
             }}
@@ -546,8 +542,8 @@ const SelectorAleatorio = () => {
           top: '46px',
           left: '50%',
           transform: 'translateX(-50%)',
-          backgroundColor: '#10b981',
-          color: '#ffffff',
+          backgroundColor: '#60734D',
+          color: '#F4F0E4',
           padding: '4px 12px',
           borderRadius: '20px',
           fontSize: '0.72rem',
@@ -590,8 +586,8 @@ const SelectorAleatorio = () => {
               {paises.length === 0 ? 'No hay países cargados en la sesión' : 'Se han sorteado todos los países de la ronda'}
             </div>
             <div style={{ fontSize: '0.75rem', color: 'var(--muted-text)', maxWidth: '280px' }}>
-              {paises.length === 0 
-                ? 'Importa países desde el widget de Configuración para comenzar.' 
+              {paises.length === 0
+                ? 'Importa países desde el widget de Configuración para comenzar.'
                 : 'Reinicia la bolsa para volver a sortear entre todas las delegaciones.'}
             </div>
             {paises.length > 0 && modoSinRepetir && paisesExcluidosRonda.length > 0 && (
@@ -602,7 +598,7 @@ const SelectorAleatorio = () => {
                   alignItems: 'center',
                   gap: '6px',
                   backgroundColor: 'var(--btn-bg)',
-                  color: '#ffffff',
+                  color: 'var(--btn-text)',
                   border: 'none',
                   borderRadius: '6px',
                   padding: '6px 14px',
@@ -639,7 +635,7 @@ const SelectorAleatorio = () => {
                   style={{
                     width: '100%',
                     height: '100%',
-                    filter: girando ? 'drop-shadow(0 0 10px rgba(59,130,246,0.3))' : 'drop-shadow(0 4px 6px rgba(0,0,0,0.2))'
+                    filter: girando ? 'drop-shadow(0 0 10px color-mix(in srgb, var(--btn-bg) 30.0%, transparent))' : 'drop-shadow(0 4px 6px rgba(0,0,0,0.2))'
                   }}
                 />
               </div>
@@ -657,11 +653,11 @@ const SelectorAleatorio = () => {
                 padding: '20px 16px',
                 backgroundColor: 'var(--card-header-bg)',
                 borderRadius: '14px',
-                border: `2px solid ${girando ? '#3b82f6' : paisSeleccionado ? '#10b981' : 'var(--border-color)'}`,
-                boxShadow: girando 
-                  ? '0 0 25px rgba(59,130,246,0.4), inset 0 0 15px rgba(59,130,246,0.1)' 
-                  : paisSeleccionado 
-                    ? '0 0 20px rgba(16,185,129,0.3)' 
+                border: `2px solid ${girando ? 'var(--btn-bg)' : paisSeleccionado ? '#60734D' : 'var(--border-color)'}`,
+                boxShadow: girando
+                  ? '0 0 25px color-mix(in srgb, var(--btn-bg) 40.0%, transparent), inset 0 0 15px color-mix(in srgb, var(--btn-bg) 10.0%, transparent)'
+                  : paisSeleccionado
+                    ? '0 0 20px rgba(96, 115, 77, 0.3)'
                     : '0 6px 16px rgba(0,0,0,0.25)',
                 transition: 'all 0.2s ease',
                 margin: 'auto 0',
@@ -676,7 +672,7 @@ const SelectorAleatorio = () => {
                   fontSize: '0.72rem',
                   textTransform: 'uppercase',
                   letterSpacing: '1.5px',
-                  color: girando ? '#60a5fa' : paisSeleccionado ? '#34d399' : 'var(--muted-text)',
+                  color: girando ? 'var(--info-text)' : paisSeleccionado ? 'var(--success-text)' : 'var(--muted-text)',
                   fontWeight: '800',
                   marginBottom: '12px'
                 }}>
@@ -712,9 +708,9 @@ const SelectorAleatorio = () => {
                         <span style={{
                           fontSize: '1.65rem',
                           fontWeight: '900',
-                          color: '#60a5fa',
+                          color: 'var(--info-text)',
                           letterSpacing: '-0.5px',
-                          textShadow: '0 2px 10px rgba(59,130,246,0.4)'
+                          textShadow: '0 2px 10px color-mix(in srgb, var(--btn-bg) 40.0%, transparent)'
                         }}>
                           {paisTemporalVisual.nombre}
                         </span>
@@ -731,14 +727,14 @@ const SelectorAleatorio = () => {
                         <span style={{
                           fontSize: '1.75rem',
                           fontWeight: '900',
-                          color: '#ffffff',
+                          color: '#F4F0E4',
                           letterSpacing: '-0.5px',
                           lineHeight: '1.15',
                           textShadow: '0 2px 8px rgba(0,0,0,0.6)'
                         }}>
                           {paisSeleccionado.nombre}
                         </span>
-                        <span style={{ fontSize: '0.76rem', color: '#34d399', fontWeight: '700', marginTop: '3px' }}>
+                        <span style={{ fontSize: '0.76rem', color: 'var(--success-text)', fontWeight: '700', marginTop: '3px' }}>
                           ✨ {t('random.chosenDelegation', 'Delegación con el uso de la palabra')}
                         </span>
                       </div>
@@ -766,8 +762,8 @@ const SelectorAleatorio = () => {
         {paisSeleccionado && !girando && (
           <div style={{
             width: '100%',
-            backgroundColor: 'rgba(59, 130, 246, 0.08)',
-            border: '1px solid rgba(59, 130, 246, 0.25)',
+            backgroundColor: 'color-mix(in srgb, var(--btn-bg) 8.0%, transparent)',
+            border: '1px solid color-mix(in srgb, var(--btn-bg) 25.0%, transparent)',
             borderRadius: '8px',
             padding: '8px 10px',
             marginTop: '6px',
@@ -780,7 +776,7 @@ const SelectorAleatorio = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden' }}>
               <CountryFlag bandera={paisSeleccionado.bandera} nombre={paisSeleccionado.nombre} size="md" />
               <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                <div style={{ fontSize: '0.82rem', fontWeight: '700', color: '#ffffff' }}>
+                <div style={{ fontSize: '0.82rem', fontWeight: '700', color: '#F4F0E4' }}>
                   {paisSeleccionado.nombre}
                 </div>
                 <div style={{ fontSize: '0.68rem', color: 'var(--muted-text)' }}>
@@ -798,7 +794,7 @@ const SelectorAleatorio = () => {
                   alignItems: 'center',
                   gap: '3px',
                   backgroundColor: 'var(--btn-bg)',
-                  color: '#ffffff',
+                  color: 'var(--btn-text)',
                   border: 'none',
                   borderRadius: '5px',
                   padding: '4px 8px',
@@ -817,9 +813,9 @@ const SelectorAleatorio = () => {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '3px',
-                  backgroundColor: 'rgba(16, 185, 129, 0.2)',
-                  color: '#34d399',
-                  border: '1px solid rgba(16, 185, 129, 0.4)',
+                  backgroundColor: 'rgba(96, 115, 77, 0.2)',
+                  color: 'var(--success-text)',
+                  border: '1px solid rgba(96, 115, 77, 0.4)',
                   borderRadius: '5px',
                   padding: '4px 7px',
                   fontSize: '0.72rem',
@@ -854,14 +850,14 @@ const SelectorAleatorio = () => {
             justifyContent: 'center',
             gap: '8px',
             backgroundColor: girando || paisesElegibles.length === 0 ? 'var(--subborder-color)' : 'var(--btn-bg)',
-            color: '#ffffff',
+            color: girando || paisesElegibles.length === 0 ? 'var(--on-solid)' : 'var(--btn-text)',
             border: 'none',
             borderRadius: '8px',
             padding: '9px 16px',
             fontSize: '0.85rem',
             fontWeight: '700',
             cursor: girando || paisesElegibles.length === 0 ? 'not-allowed' : 'pointer',
-            boxShadow: girando ? 'none' : '0 2px 8px rgba(59, 130, 246, 0.35)',
+            boxShadow: girando ? 'none' : '0 2px 8px color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
             transition: 'all 0.15s ease'
           }}
         >
@@ -923,7 +919,7 @@ const SelectorAleatorio = () => {
             backgroundColor: 'var(--card-header-bg)'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: '700' }}>
-              <History size={15} color="#3b82f6" />
+              <History size={15} color="var(--info-text)" />
               <span>{t('random.historyTitle', 'Historial de Delegaciones Sorteadas')}</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -934,7 +930,7 @@ const SelectorAleatorio = () => {
                   style={{
                     background: 'transparent',
                     border: 'none',
-                    color: '#ef4444',
+                    color: 'var(--danger-text)',
                     cursor: 'pointer',
                     padding: '2px'
                   }}
@@ -978,8 +974,8 @@ const SelectorAleatorio = () => {
                     justifyContent: 'space-between',
                     padding: '8px 10px',
                     borderRadius: '6px',
-                    backgroundColor: idx === 0 ? 'rgba(59, 130, 246, 0.1)' : 'var(--card-header-bg)',
-                    border: `1px solid ${idx === 0 ? 'rgba(59, 130, 246, 0.3)' : 'var(--border-color)'}`,
+                    backgroundColor: idx === 0 ? 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)' : 'var(--card-header-bg)',
+                    border: `1px solid ${idx === 0 ? 'color-mix(in srgb, var(--btn-bg) 30.0%, transparent)' : 'var(--border-color)'}`,
                     marginBottom: '6px'
                   }}
                 >
@@ -1009,7 +1005,7 @@ const SelectorAleatorio = () => {
                       alignItems: 'center',
                       gap: '2px',
                       backgroundColor: 'var(--btn-bg)',
-                      color: '#ffffff',
+                      color: 'var(--btn-text)',
                       border: 'none',
                       borderRadius: '4px',
                       padding: '3px 6px',

@@ -1,5 +1,32 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAccessibility } from '../../context/AccessibilityContext';
+
+/**
+ * Hook anti-parpadeo (Reel DfCaEa9IFmG):
+ * - Si la carga dura menos de 300ms, no muestra el loader en absoluto.
+ * - Una vez visible, lo mantiene al menos 500ms para evitar parpadeos de 1 fotograma.
+ */
+export const useAntiFlickerLoading = (isLoading, delayMs = 300, minVisibleMs = 500) => {
+  const [showLoader, setShowLoader] = useState(false);
+  const shownAtRef = useRef(0);
+
+  useEffect(() => {
+    let timer;
+    if (isLoading) {
+      timer = setTimeout(() => {
+        shownAtRef.current = Date.now();
+        setShowLoader(true);
+      }, delayMs);
+    } else if (showLoader) {
+      const elapsed = Date.now() - shownAtRef.current;
+      const remaining = Math.max(0, minVisibleMs - elapsed);
+      timer = setTimeout(() => setShowLoader(false), remaining);
+    }
+    return () => clearTimeout(timer);
+  }, [isLoading, showLoader, delayMs, minVisibleMs]);
+
+  return showLoader;
+};
 
 /**
  * Componente base de Skeleton con efecto shimmer / pulse adaptado al tema claro / oscuro.
@@ -47,13 +74,13 @@ export const Skeleton = ({
     defaultRadius = '9999px';
   }
 
-  const baseBg = isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.05)';
-  const borderColor = isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.05)';
+  const baseBg = isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(225, 220, 201, 0.05)';
+  const borderColor = isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(225, 220, 201, 0.05)';
 
-  const animClass = animation === 'shimmer' 
-    ? `skeleton-shimmer ${isLight ? 'light-mode' : ''}` 
-    : animation === 'pulse' 
-      ? 'skeleton-pulse' 
+  const animClass = animation === 'shimmer'
+    ? `skeleton-shimmer ${isLight ? 'light-mode' : ''}`
+    : animation === 'pulse'
+      ? 'skeleton-pulse'
       : '';
 
   const combinedStyle = {
@@ -71,7 +98,7 @@ export const Skeleton = ({
 
   return (
     <div
-      className={`skeleton-base ${animClass} ${className}`}
+      className={`skeleton-base skeleton-anti-flicker ${animClass} ${className}`}
       style={combinedStyle}
       aria-hidden="true"
       {...props}

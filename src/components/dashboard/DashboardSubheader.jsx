@@ -60,7 +60,7 @@ const DashboardSubheader = ({
             fontSize: '0.7rem',
             fontWeight: '600',
             color: 'var(--muted-text)',
-            backgroundColor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.04)',
+            backgroundColor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(225, 220, 201, 0.04)',
             border: '1px dashed var(--border-color)',
             padding: '0.2rem 0.55rem',
             borderRadius: '6px',
@@ -97,16 +97,16 @@ const DashboardSubheader = ({
         <div style={{
           display: 'flex',
           alignItems: 'center',
-          backgroundColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.08)',
+          backgroundColor: isLight ? '#D6CEB8' : 'rgba(225, 220, 201, 0.08)',
           borderRadius: '8px',
           padding: '2px',
           gap: '2px'
         }}>
           {[
-            { id: 'formal', label: 'Formal', color: '#22c55e', bg: 'rgba(34, 197, 94, 0.18)' },
-            { id: 'informal', label: 'Informal', color: '#eab308', bg: 'rgba(234, 179, 8, 0.18)' },
-            { id: 'receso', label: 'Receso', color: '#a855f7', bg: 'rgba(168, 85, 247, 0.18)' },
-            { id: 'votacion', label: 'Votando', color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.18)' }
+            { id: 'formal', label: 'Formal', color: 'var(--success-text)', bg: 'rgba(96, 115, 77, 0.18)' },
+            { id: 'informal', label: 'Informal', color: 'var(--warning-text)', bg: 'rgba(157, 114, 54, 0.18)' },
+            { id: 'receso', label: 'Receso', color: 'var(--purple-text)', bg: 'color-mix(in srgb, var(--accent-color) 18.0%, transparent)' },
+            { id: 'votacion', label: 'Votando', color: 'var(--info-text)', bg: 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)' }
           ].map(s => {
             const isActivo = (tipoSesion || 'formal') === s.id;
             return (
@@ -117,7 +117,7 @@ const DashboardSubheader = ({
                   padding: '0.25rem 0.6rem',
                   borderRadius: '6px',
                   border: isActivo ? `1px solid ${s.color}` : '1px solid transparent',
-                  backgroundColor: isActivo ? (isLight ? '#ffffff' : s.bg) : 'transparent',
+                  backgroundColor: isActivo ? (isLight ? '#F4F0E4' : s.bg) : 'transparent',
                   color: isActivo ? s.color : 'var(--muted-text)',
                   fontWeight: isActivo ? '800' : '600',
                   fontSize: '0.72rem',
@@ -125,7 +125,7 @@ const DashboardSubheader = ({
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.35rem',
-                  boxShadow: isActivo ? `0 0 8px ${s.color}33` : 'none',
+                  boxShadow: isActivo ? `0 0 8px color-mix(in srgb, ${s.color} 20.0%, transparent)` : 'none',
                   transition: 'all 0.15s ease'
                 }}
                 title={`Cambiar estado de sesión a ${s.label}`}

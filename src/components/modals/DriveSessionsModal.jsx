@@ -147,8 +147,8 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
     >
       <div
         style={{
-          backgroundColor: 'var(--card-bg, #1a1e29)',
-          border: '1px solid var(--subborder-color, rgba(255, 255, 255, 0.12))',
+          backgroundColor: 'var(--card-bg, #1F150C)',
+          border: '1px solid var(--subborder-color, rgba(225, 220, 201, 0.12))',
           borderRadius: '12px',
           width: '100%',
           maxWidth: '620px',
@@ -156,7 +156,7 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
           display: 'flex',
           flexDirection: 'column',
           boxShadow: '0 20px 40px rgba(0, 0, 0, 0.5)',
-          color: 'var(--text-color, #ffffff)',
+          color: 'var(--text-color, #F4F0E4)',
           overflow: 'hidden'
         }}
         onClick={(e) => e.stopPropagation()}
@@ -165,11 +165,11 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
         <div
           style={{
             padding: '1rem 1.25rem',
-            borderBottom: '1px solid var(--subborder-color, rgba(255, 255, 255, 0.08))',
+            borderBottom: '1px solid var(--subborder-color, rgba(225, 220, 201, 0.08))',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            background: 'var(--card-header-bg, rgba(255, 255, 255, 0.02))'
+            background: 'var(--card-header-bg, rgba(225, 220, 201, 0.02))'
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -178,14 +178,14 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
               <path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z" fill="#00ac47" />
               <path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335" />
               <path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d" />
-              <path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc" />
+              <path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="var(--btn-bg)" />
               <path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 27h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00" />
             </svg>
             <div>
               <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: '700' }}>
                 Gestor de Sesiones en Google Drive
               </h3>
-              <div style={{ fontSize: '0.72rem', color: 'var(--muted-text, #94a3b8)', display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '2px' }}>
+              <div style={{ fontSize: '0.72rem', color: 'var(--muted-text, #B9AA8D)', display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '2px' }}>
                 <Folder size={12} />
                 <span>Carpeta dedicada: <strong>Google Drive &gt; openMUN</strong></span>
               </div>
@@ -197,7 +197,7 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
             style={{
               background: 'transparent',
               border: 'none',
-              color: 'var(--muted-text, #94a3b8)',
+              color: 'var(--muted-text, #B9AA8D)',
               cursor: 'pointer',
               padding: '4px',
               borderRadius: '4px',
@@ -216,7 +216,7 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
               padding: '0.5rem 1rem',
               backgroundColor: mensajeFeedback.type === 'success' ? 'rgba(0, 172, 71, 0.15)' : 'rgba(234, 67, 53, 0.15)',
               borderBottom: `1px solid ${mensajeFeedback.type === 'success' ? 'rgba(0, 172, 71, 0.3)' : 'rgba(234, 67, 53, 0.3)'}`,
-              color: mensajeFeedback.type === 'success' ? '#4ade80' : '#f87171',
+              color: mensajeFeedback.type === 'success' ? 'var(--success-text)' : 'var(--danger-text)',
               fontSize: '0.78rem',
               display: 'flex',
               alignItems: 'center',
@@ -245,8 +245,8 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.5rem',
-                  backgroundColor: '#2684fc',
-                  color: '#ffffff',
+                  backgroundColor: 'var(--btn-bg)',
+                  color: 'var(--btn-text)',
                   border: 'none',
                   borderRadius: '6px',
                   padding: '0.6rem 1.2rem',
@@ -269,16 +269,16 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
                 style={{
                   marginTop: '1.5rem',
                   padding: '0.75rem 1rem',
-                  backgroundColor: 'rgba(255, 255, 255, 0.03)',
-                  border: '1px solid var(--subborder-color, rgba(255, 255, 255, 0.08))',
+                  backgroundColor: 'rgba(225, 220, 201, 0.03)',
+                  border: '1px solid var(--subborder-color, rgba(225, 220, 201, 0.08))',
                   borderRadius: '8px',
                   textAlign: 'left',
                   fontSize: '0.75rem',
-                  color: 'var(--muted-text, #94a3b8)',
+                  color: 'var(--muted-text, #B9AA8D)',
                   lineHeight: '1.4'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#38bdf8', fontWeight: '600', marginBottom: '0.25rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--info-text)', fontWeight: '600', marginBottom: '0.25rem' }}>
                   <AlertCircle size={14} />
                   <span>Privacidad y uso de datos</span>
                 </div>
@@ -292,8 +292,8 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
               {/* Tarjeta de Cuenta y Estado de Sesión Activa */}
               <div
                 style={{
-                  backgroundColor: 'var(--card-sub-bg, rgba(255, 255, 255, 0.03))',
-                  border: '1px solid var(--subborder-color, rgba(255, 255, 255, 0.08))',
+                  backgroundColor: 'var(--card-sub-bg, rgba(225, 220, 201, 0.03))',
+                  border: '1px solid var(--subborder-color, rgba(225, 220, 201, 0.08))',
                   borderRadius: '8px',
                   padding: '0.8rem 1rem',
                   display: 'flex',
@@ -310,7 +310,7 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
                   </div>
                   <div style={{
                     fontSize: '0.72rem',
-                    color: driveSyncStatus === 'conflict' ? '#f59e0b' : '#00ac47',
+                    color: driveSyncStatus === 'conflict' ? 'var(--warning-text)' : '#00ac47',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.3rem',
@@ -320,7 +320,7 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
                       width: '6px',
                       height: '6px',
                       borderRadius: '50%',
-                      backgroundColor: driveSyncStatus === 'conflict' ? '#f59e0b' : '#00ac47'
+                      backgroundColor: driveSyncStatus === 'conflict' ? '#9D7236' : '#00ac47'
                     }} />
                     <span>
                       {driveSyncStatus === 'conflict'
@@ -338,9 +338,9 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
                       display: 'flex',
                       alignItems: 'center',
                       gap: '0.35rem',
-                      background: 'rgba(38, 132, 252, 0.1)',
-                      border: '1px solid rgba(38, 132, 252, 0.3)',
-                      color: '#2684fc',
+                      background: 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)',
+                      border: '1px solid color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
+                      color: 'var(--info-text)',
                       borderRadius: '6px',
                       padding: '5px 9px',
                       fontSize: '0.75rem',
@@ -382,8 +382,8 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
               {driveSyncStatus === 'conflict' && (
                 <div
                   style={{
-                    backgroundColor: 'rgba(245, 158, 11, 0.1)',
-                    border: '1px solid rgba(245, 158, 11, 0.35)',
+                    backgroundColor: 'rgba(157, 114, 54, 0.1)',
+                    border: '1px solid rgba(157, 114, 54, 0.35)',
                     borderRadius: '8px',
                     padding: '0.85rem 1rem',
                     display: 'flex',
@@ -391,7 +391,7 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
                     gap: '0.6rem'
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#f59e0b', fontWeight: '600', fontSize: '0.85rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--warning-text)', fontWeight: '600', fontSize: '0.85rem' }}>
                     <AlertCircle size={16} />
                     <span>Conflicto de Sincronización Detectado</span>
                   </div>
@@ -409,9 +409,9 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
                       style={{
                         padding: '5px 10px',
                         borderRadius: '6px',
-                        border: '1px solid rgba(38, 132, 252, 0.3)',
-                        backgroundColor: '#2684fc',
-                        color: '#fff',
+                        border: '1px solid color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
+                        backgroundColor: 'var(--btn-bg)',
+                        color: 'var(--btn-text)',
                         fontSize: '0.75rem',
                         fontWeight: '600',
                         cursor: 'pointer'
@@ -429,9 +429,9 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
                       style={{
                         padding: '5px 10px',
                         borderRadius: '6px',
-                        border: '1px solid rgba(245, 158, 11, 0.4)',
+                        border: '1px solid rgba(157, 114, 54, 0.4)',
                         backgroundColor: 'transparent',
-                        color: '#f59e0b',
+                        color: 'var(--warning-text)',
                         fontSize: '0.75rem',
                         fontWeight: '600',
                         cursor: 'pointer'
@@ -476,10 +476,10 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
                         display: 'flex',
                         alignItems: 'center',
                         gap: '0.3rem',
-                        background: '#2684fc',
+                        background: 'var(--btn-bg)',
                         border: 'none',
                         borderRadius: '6px',
-                        color: '#ffffff',
+                        color: 'var(--btn-text)',
                         padding: '4px 10px',
                         fontSize: '0.74rem',
                         fontWeight: '600',
@@ -495,8 +495,8 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
                 <form
                   onSubmit={handleGuardarNuevo}
                   style={{
-                    backgroundColor: 'rgba(38, 132, 252, 0.05)',
-                    border: '1px solid rgba(38, 132, 252, 0.3)',
+                    backgroundColor: 'color-mix(in srgb, var(--btn-bg) 5.0%, transparent)',
+                    border: '1px solid color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
                     borderRadius: '8px',
                     padding: '0.8rem',
                     display: 'flex',
@@ -504,7 +504,7 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
                     gap: '0.6rem'
                   }}
                 >
-                  <div style={{ fontSize: '0.8rem', fontWeight: '600', color: '#2684fc' }}>
+                  <div style={{ fontSize: '0.8rem', fontWeight: '600', color: 'var(--info-text)' }}>
                     Guardar sesión actual como nuevo archivo en Drive
                   </div>
                   <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -529,7 +529,7 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
                       disabled={loading || !nuevoNombre.trim()}
                       style={{
                         background: '#00ac47',
-                        color: '#ffffff',
+                        color: '#F4F0E4',
                         border: 'none',
                         borderRadius: '6px',
                         padding: '6px 12px',
@@ -572,8 +572,8 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
                       <div
                         key={file.id}
                         style={{
-                          backgroundColor: isCurrent ? 'rgba(38, 132, 252, 0.08)' : 'var(--card-sub-bg, rgba(255, 255, 255, 0.02))',
-                          border: `1px solid ${isCurrent ? 'rgba(38, 132, 252, 0.4)' : 'var(--subborder-color, rgba(255, 255, 255, 0.06))'}`,
+                          backgroundColor: isCurrent ? 'color-mix(in srgb, var(--btn-bg) 8.0%, transparent)' : 'var(--card-sub-bg, rgba(225, 220, 201, 0.02))',
+                          border: `1px solid ${isCurrent ? 'color-mix(in srgb, var(--btn-bg) 40.0%, transparent)' : 'var(--subborder-color, rgba(225, 220, 201, 0.06))'}`,
                           borderRadius: '8px',
                           padding: '0.65rem 0.85rem',
                           display: 'flex',
@@ -584,7 +584,7 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', minWidth: 0, flex: 1 }}>
-                          <FileText size={18} style={{ color: isCurrent ? '#2684fc' : 'var(--muted-text)', flexShrink: 0 }} />
+                          <FileText size={18} style={{ color: isCurrent ? 'var(--info-text)' : 'var(--muted-text)', flexShrink: 0 }} />
                           <div style={{ minWidth: 0 }}>
                             <div style={{
                               fontSize: '0.82rem',
@@ -603,8 +603,8 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
                                   fontSize: '0.65rem',
                                   padding: '1px 5px',
                                   borderRadius: '4px',
-                                  backgroundColor: 'rgba(38, 132, 252, 0.2)',
-                                  color: '#2684fc',
+                                  backgroundColor: 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)',
+                                  color: 'var(--info-text)',
                                   fontWeight: 'bold'
                                 }}>
                                   Activo
@@ -699,15 +699,15 @@ const DriveSessionsModal = ({ isOpen, onClose }) => {
         <div
           style={{
             padding: '0.75rem 1.25rem',
-            borderTop: '1px solid var(--subborder-color, rgba(255, 255, 255, 0.08))',
+            borderTop: '1px solid var(--subborder-color, rgba(225, 220, 201, 0.08))',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: '1rem',
-            background: 'var(--card-header-bg, rgba(255, 255, 255, 0.02))'
+            background: 'var(--card-header-bg, rgba(225, 220, 201, 0.02))'
           }}
         >
-          <div style={{ fontSize: '0.7rem', color: 'var(--muted-text, #94a3b8)', opacity: 0.85, maxWidth: '420px' }}>
+          <div style={{ fontSize: '0.7rem', color: 'var(--muted-text, #B9AA8D)', opacity: 0.85, maxWidth: '420px' }}>
             🔒 Tus datos navegan únicamente entre tu navegador y Google Drive. Ningún dato pasa por servidores externos.
           </div>
           <button

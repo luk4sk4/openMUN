@@ -15,11 +15,13 @@ import {
   History
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { useAccessibility } from '../../context/AccessibilityContext';
 import CountryFlag from '../common/CountryFlag';
 import { useTranslation } from 'react-i18next';
 import { playTimerAlarm } from '../../utils/audioAlerts';
 
 const CronometroEnmiendas = () => {
+  const { isLight } = useAccessibility();
   const { t } = useTranslation();
   const {
     paises = [],
@@ -114,12 +116,12 @@ const CronometroEnmiendas = () => {
 
   // Color de reloj dinámico
   const colorReloj = segundosRestantes < 0
-    ? '#ef4444'
+    ? 'var(--danger-text)'
     : segundosRestantes <= 10
-      ? '#f87171'
+      ? 'var(--danger-text)'
       : segundosRestantes <= 20
-        ? '#eab308'
-        : '#22c55e';
+        ? 'var(--warning-text)'
+        : 'var(--success-text)';
 
   // Porcentaje de progreso
   const porcentaje = tiempoInicial > 0
@@ -150,10 +152,10 @@ const CronometroEnmiendas = () => {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
           <div style={{
-            backgroundColor: 'rgba(234, 179, 8, 0.15)',
+            backgroundColor: 'rgba(157, 114, 54, 0.15)',
             padding: '0.25rem',
             borderRadius: '4px',
-            color: '#eab308',
+            color: 'var(--warning-text)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center'
@@ -171,7 +173,7 @@ const CronometroEnmiendas = () => {
           style={{
             background: 'transparent',
             border: 'none',
-            color: sonidoHabilitado ? '#3b82f6' : 'var(--muted-text)',
+            color: sonidoHabilitado ? 'var(--info-text)' : 'var(--muted-text)',
             cursor: 'pointer',
             padding: '2px',
             display: 'flex',
@@ -199,7 +201,7 @@ const CronometroEnmiendas = () => {
           display: 'flex',
           alignItems: 'center',
           gap: '0.4rem',
-          backgroundColor: 'var(--card-hover, rgba(255,255,255,0.03))',
+          backgroundColor: 'var(--card-hover, rgba(225, 220, 201, 0.03))',
           padding: '0.35rem 0.5rem',
           borderRadius: '6px',
           border: '1px solid var(--subborder-color)'
@@ -265,7 +267,7 @@ const CronometroEnmiendas = () => {
             letterSpacing: '0.04em',
             color: colorReloj,
             lineHeight: 1,
-            textShadow: `0 0 20px ${colorReloj}33`,
+            textShadow: isLight ? 'none' : `0 0 20px color-mix(in srgb, ${colorReloj} 20.0%, transparent)`,
             transition: 'color 0.3s ease'
           }}>
             {formatTiempo(segundosRestantes)}
@@ -275,7 +277,7 @@ const CronometroEnmiendas = () => {
           <div style={{
             width: '100%',
             height: '4px',
-            backgroundColor: 'rgba(255,255,255,0.08)',
+            backgroundColor: 'rgba(225, 220, 201, 0.08)',
             borderRadius: '2px',
             marginTop: '0.35rem',
             overflow: 'hidden'
@@ -301,9 +303,9 @@ const CronometroEnmiendas = () => {
               key={s}
               onClick={() => handleSeleccionarPreset(s)}
               style={{
-                backgroundColor: tiempoInicial === s ? 'rgba(59, 130, 246, 0.2)' : 'var(--card-hover, rgba(255,255,255,0.03))',
-                border: `1px solid ${tiempoInicial === s ? '#3b82f6' : 'var(--subborder-color)'}`,
-                color: tiempoInicial === s ? '#60a5fa' : 'var(--muted-text)',
+                backgroundColor: tiempoInicial === s ? 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)' : 'var(--card-hover, rgba(225, 220, 201, 0.03))',
+                border: `1px solid ${tiempoInicial === s ? 'var(--btn-bg)' : 'var(--subborder-color)'}`,
+                color: tiempoInicial === s ? 'var(--info-text)' : 'var(--muted-text)',
                 borderRadius: '4px',
                 padding: '0.25rem 0',
                 fontSize: '0.66rem',
@@ -328,7 +330,7 @@ const CronometroEnmiendas = () => {
             onClick={() => handleAjustarTiempo(-10)}
             title="Restar 10 segundos"
             style={{
-              backgroundColor: 'var(--card-hover, rgba(255,255,255,0.05))',
+              backgroundColor: 'var(--card-hover, rgba(225, 220, 201, 0.05))',
               border: '1px solid var(--subborder-color)',
               color: 'var(--text-color)',
               borderRadius: '5px',
@@ -344,9 +346,9 @@ const CronometroEnmiendas = () => {
           <button
             onClick={() => setCorriendo(c => !c)}
             style={{
-              backgroundColor: corriendo ? '#ca8a04' : '#16a34a',
+              backgroundColor: corriendo ? '#9D7236' : '#60734D',
               border: 'none',
-              color: '#ffffff',
+              color: corriendo ? 'var(--on-solid)' : 'var(--on-solid)',
               borderRadius: '5px',
               padding: '0.35rem 0.5rem',
               fontSize: '0.78rem',
@@ -367,7 +369,7 @@ const CronometroEnmiendas = () => {
             onClick={() => handleAjustarTiempo(10)}
             title="Sumar 10 segundos"
             style={{
-              backgroundColor: 'var(--card-hover, rgba(255,255,255,0.05))',
+              backgroundColor: 'var(--card-hover, rgba(225, 220, 201, 0.05))',
               border: '1px solid var(--subborder-color)',
               color: 'var(--text-color)',
               borderRadius: '5px',
@@ -404,7 +406,7 @@ const CronometroEnmiendas = () => {
           onClick={handleGuardarIntervencion}
           style={{
             width: '100%',
-            backgroundColor: intervencionGuardadaFeedback ? '#16a34a' : 'var(--btn-bg)',
+            backgroundColor: intervencionGuardadaFeedback ? '#60734D' : 'var(--btn-bg)',
             border: 'none',
             color: 'var(--btn-text)',
             borderRadius: '5px',

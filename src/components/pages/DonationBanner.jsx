@@ -11,13 +11,13 @@ const DonationBanner = ({ showDonationBanner, setShowDonationBanner, isLight, t 
     padding: '1rem 1.25rem',
     borderRadius: '14px',
     background: isLight
-      ? 'linear-gradient(135deg, rgba(254, 243, 199, 0.95) 0%, rgba(253, 230, 138, 0.75) 100%)'
-      : 'linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(180, 83, 9, 0.1) 100%)',
+      ? 'linear-gradient(135deg, rgba(254, 243, 199, 0.95) 0%, rgba(157, 114, 54, 0.75) 100%)'
+      : 'linear-gradient(135deg, rgba(157, 114, 54, 0.16) 0%, rgba(157, 114, 54, 0.1) 100%)',
     border: isLight
-      ? '1px solid rgba(245, 158, 11, 0.4)'
-      : '1px solid rgba(245, 158, 11, 0.3)',
+      ? '1px solid rgba(157, 114, 54, 0.4)'
+      : '1px solid rgba(157, 114, 54, 0.3)',
     boxShadow: isLight
-      ? '0 4px 16px rgba(245, 158, 11, 0.12)'
+      ? '0 4px 16px rgba(157, 114, 54, 0.12)'
       : '0 4px 20px rgba(0, 0, 0, 0.25)',
     backdropFilter: 'blur(10px)',
     position: 'relative',
@@ -36,12 +36,12 @@ const DonationBanner = ({ showDonationBanner, setShowDonationBanner, isLight, t 
     height: '42px',
     minWidth: '42px',
     borderRadius: '10px',
-    backgroundColor: isLight ? '#f59e0b' : 'rgba(245, 158, 11, 0.25)',
-    color: isLight ? '#ffffff' : '#fbbf24',
+    backgroundColor: isLight ? '#9D7236' : 'rgba(157, 114, 54, 0.25)',
+    color: isLight ? '#F4F0E4' : 'var(--warning-text)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: isLight ? '0 2px 8px rgba(245, 158, 11, 0.3)' : 'none',
+    boxShadow: isLight ? '0 2px 8px rgba(157, 114, 54, 0.3)' : 'none',
   };
 
   const textContainer = {
@@ -53,7 +53,7 @@ const DonationBanner = ({ showDonationBanner, setShowDonationBanner, isLight, t 
   const titleStyle = {
     fontSize: '0.95rem',
     fontWeight: '700',
-    color: isLight ? '#92400e' : '#fef3c7',
+    color: isLight ? 'var(--warning-text)' : '#fef3c7',
     display: 'flex',
     alignItems: 'center',
     gap: '0.4rem',
@@ -61,7 +61,7 @@ const DonationBanner = ({ showDonationBanner, setShowDonationBanner, isLight, t 
 
   const descStyle = {
     fontSize: '0.84rem',
-    color: isLight ? '#78350f' : '#d1d5db',
+    color: isLight ? '#78350f' : '#B6A58A',
     lineHeight: '1.4',
   };
 
@@ -69,7 +69,7 @@ const DonationBanner = ({ showDonationBanner, setShowDonationBanner, isLight, t 
     background: 'transparent',
     border: 'none',
     cursor: 'pointer',
-    color: isLight ? '#92400e' : '#9ca3af',
+    color: isLight ? 'var(--warning-text)' : '#B9AA8D',
     padding: '0.35rem',
     borderRadius: '6px',
     display: 'flex',
@@ -83,7 +83,7 @@ const DonationBanner = ({ showDonationBanner, setShowDonationBanner, isLight, t 
     <div style={bannerStyle}>
       <div style={leftStyle}>
         <div style={iconWrapper}>
-          <Heart size={20} fill={isLight ? '#ffffff' : '#fbbf24'} />
+          <Heart size={20} fill={isLight ? '#F4F0E4' : '#9D7236'} />
         </div>
         <div style={textContainer}>
           <div style={titleStyle}>

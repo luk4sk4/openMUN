@@ -65,7 +65,7 @@ export class WidgetErrorBoundary extends Component {
             justifyContent: 'center',
             padding: '1.25rem',
             textAlign: 'center',
-            backgroundColor: isLight ? 'rgba(241, 245, 249, 0.7)' : 'rgba(15, 23, 42, 0.6)',
+            backgroundColor: isLight ? 'rgba(241, 245, 249, 0.7)' : 'color-mix(in srgb, var(--panel-color) 60.0%, transparent)',
             color: 'var(--text-color)',
             borderRadius: 'var(--border-radius)',
             gap: '0.75rem'
@@ -76,8 +76,8 @@ export class WidgetErrorBoundary extends Component {
               display: 'inline-flex',
               padding: '8px',
               borderRadius: '50%',
-              backgroundColor: isChunk ? 'rgba(59, 130, 246, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-              color: isChunk ? '#3b82f6' : '#ef4444'
+              backgroundColor: isChunk ? 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)' : 'rgba(161, 60, 50, 0.15)',
+              color: isChunk ? 'var(--info-text)' : 'var(--danger-text)'
             }}
           >
             {isChunk ? <Sparkles size={20} /> : <AlertCircle size={20} />}
@@ -105,8 +105,8 @@ export class WidgetErrorBoundary extends Component {
                   padding: '6px 12px',
                   fontSize: '0.78rem',
                   fontWeight: 600,
-                  backgroundColor: '#3b82f6',
-                  color: '#fff',
+                  backgroundColor: 'var(--btn-bg)',
+                  color: 'var(--btn-text)',
                   border: 'none',
                   borderRadius: '6px',
                   cursor: 'pointer'
@@ -125,7 +125,7 @@ export class WidgetErrorBoundary extends Component {
                   padding: '6px 12px',
                   fontSize: '0.78rem',
                   fontWeight: 600,
-                  backgroundColor: isLight ? '#e2e8f0' : '#334155',
+                  backgroundColor: isLight ? '#D6CEB8' : '#5F492E',
                   color: 'var(--text-color)',
                   border: 'none',
                   borderRadius: '6px',

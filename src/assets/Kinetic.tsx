@@ -33,9 +33,9 @@ export default function KineticGrid(props: KineticGridProps) {
     props = { ...COMPONENT_DEFAULTS, ...props }
     const {
         background = "#000000",
-        dotColor = "#FFFFFF",
-        lineColor = "#2563EB",
-        trailColor = "#2664EB",
+        dotColor = "#E1DCC9",
+        lineColor = "#412D15",
+        trailColor = "#E1DCC9",
         spacing = 50,
         radius = 200,
         strength = 4,
@@ -412,10 +412,10 @@ export default function KineticGrid(props: KineticGridProps) {
 
 const COMPONENT_DEFAULTS = {
     background: "#000000",
-    dotColor: "#FFFFFF",
-    lineColor: "#80ACFF",
+    dotColor: "#E1DCC9",
+    lineColor: "#E1DCC9",
     trail: true,
-    trailColor: "#2664EB",
+    trailColor: "#E1DCC9",
     spacing: 30,
     radius: 400,
     strength: 4,

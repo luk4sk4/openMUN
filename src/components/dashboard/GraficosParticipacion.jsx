@@ -1,14 +1,14 @@
 import React, { useState, useMemo } from 'react';
-import { 
-  Trophy, 
-  Clock, 
-  Mic, 
-  MessageSquare, 
-  AlertCircle, 
-  TrendingUp, 
-  Sparkles, 
-  UserCheck, 
-  UserX, 
+import {
+  Trophy,
+  Clock,
+  Mic,
+  MessageSquare,
+  AlertCircle,
+  TrendingUp,
+  Sparkles,
+  UserCheck,
+  UserX,
   Award,
   HelpCircle,
   FileCheck2,
@@ -104,8 +104,8 @@ const GraficosParticipacion = ({
     return delegacionesNormalizadas.filter(d => !d.haParticipado);
   }, [delegacionesNormalizadas]);
 
-  const porcentajeParticipacion = totalPaises > 0 
-    ? Math.round((delegacionesActivas.length / totalPaises) * 100) 
+  const porcentajeParticipacion = totalPaises > 0
+    ? Math.round((delegacionesActivas.length / totalPaises) * 100)
     : 0;
 
   // Balance GSL vs Caucus vs Otros en intervenciones
@@ -116,7 +116,7 @@ const GraficosParticipacion = ({
     const gsl = registroIntervenciones
       .filter(i => i.tipo === 'GSL' || i.contexto === 'GSL' || (!i.tipo && !i.contexto))
       .reduce((acc, i) => acc + (i.tiempoHabladoExacto || i.tiempoHablado || 0), 0);
-    
+
     const caucus = Math.max(0, totalSegHablados - gsl);
     const pGsl = totalSegHablados > 0 ? Math.min(100, Math.max(0, Math.round((gsl / totalSegHablados) * 100))) : 50;
     const pCaucus = 100 - pGsl;
@@ -161,85 +161,89 @@ const GraficosParticipacion = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }} className="anim-fade-scale">
-      {/* ── FILA 1: TARJETAS KPI DE RENDIMIENTO ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.6rem' }}>
+      {/* ── FILA 1: TARJETAS KPI DE RENDIMIENTO (Reel Dem1Gk8Mdwf: un solo acento, números grandes tabular-nums, etiquetas discretas) ── */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.75rem' }}>
         {/* Tiempo en Sala */}
         <div style={{
           backgroundColor: 'var(--card-header-bg)',
-          border: '1px solid var(--border-color)',
-          borderRadius: '8px',
-          padding: '0.75rem 0.9rem',
+          border: '1px solid var(--subborder-color, var(--border-color))',
+          borderRadius: 'var(--card-radius, 16px)',
+          boxShadow: 'var(--card-shadow)',
+          padding: '0.9rem 1rem',
           display: 'flex',
           alignItems: 'center',
-          gap: '0.7rem'
+          gap: '0.8rem'
         }}>
-          <div style={{ width: '38px', height: '38px', borderRadius: '8px', backgroundColor: 'rgba(59, 130, 246, 0.15)', color: '#60a5fa', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <Clock size={20} />
+          <div style={{ width: '38px', height: '38px', borderRadius: 'var(--card-inner-radius, 8px)', backgroundColor: 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)', color: 'var(--btn-bg, var(--info-text))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <Clock size={19} />
           </div>
-          <div style={{ overflow: 'hidden' }}>
-            <div style={{ fontSize: '0.68rem', color: 'var(--muted-text)', textTransform: 'uppercase', fontWeight: '700', letterSpacing: '0.03em' }}>Tiempo en Sala</div>
-            <div style={{ fontSize: '1.15rem', fontWeight: '800', color: 'var(--text-color)', whiteSpace: 'nowrap' }}>{formatMinutos(totalSegHablados)}</div>
-            <div style={{ fontSize: '0.65rem', color: 'var(--muted-text)' }}>{formatMinutosExactos(totalSegHablados)}</div>
+          <div style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div style={{ fontSize: '0.68rem', color: 'var(--muted-text)', fontWeight: '600' }}>Tiempo en Sala</div>
+            <div className="tabular-nums" style={{ fontSize: '1.35rem', fontWeight: '800', color: 'var(--text-color)', whiteSpace: 'nowrap', lineHeight: 1.15 }}>{formatMinutos(totalSegHablados)}</div>
+            <div className="tabular-nums" style={{ fontSize: '0.68rem', color: 'var(--muted-text)' }}>{formatMinutosExactos(totalSegHablados)}</div>
           </div>
         </div>
 
         {/* Intervenciones */}
         <div style={{
           backgroundColor: 'var(--card-header-bg)',
-          border: '1px solid var(--border-color)',
-          borderRadius: '8px',
-          padding: '0.75rem 0.9rem',
+          border: '1px solid var(--subborder-color, var(--border-color))',
+          borderRadius: 'var(--card-radius, 16px)',
+          boxShadow: 'var(--card-shadow)',
+          padding: '0.9rem 1rem',
           display: 'flex',
           alignItems: 'center',
-          gap: '0.7rem'
+          gap: '0.8rem'
         }}>
-          <div style={{ width: '38px', height: '38px', borderRadius: '8px', backgroundColor: 'rgba(34, 197, 94, 0.15)', color: '#4ade80', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <Mic size={20} />
+          <div style={{ width: '38px', height: '38px', borderRadius: 'var(--card-inner-radius, 8px)', backgroundColor: 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)', color: 'var(--btn-bg, var(--info-text))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <Mic size={19} />
           </div>
-          <div style={{ overflow: 'hidden' }}>
-            <div style={{ fontSize: '0.68rem', color: 'var(--muted-text)', textTransform: 'uppercase', fontWeight: '700', letterSpacing: '0.03em' }}>Intervenciones</div>
-            <div style={{ fontSize: '1.15rem', fontWeight: '800', color: 'var(--text-color)', whiteSpace: 'nowrap' }}>{totalDiscursos} discursos</div>
-            <div style={{ fontSize: '0.65rem', color: 'var(--muted-text)' }}>{totalPreguntasGlobal} preguntas / POI</div>
+          <div style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div style={{ fontSize: '0.68rem', color: 'var(--muted-text)', fontWeight: '600' }}>Intervenciones</div>
+            <div className="tabular-nums" style={{ fontSize: '1.35rem', fontWeight: '800', color: 'var(--text-color)', whiteSpace: 'nowrap', lineHeight: 1.15 }}>{totalDiscursos}</div>
+            <div className="tabular-nums" style={{ fontSize: '0.68rem', color: 'var(--muted-text)' }}>{totalPreguntasGlobal} preguntas / POI</div>
           </div>
         </div>
 
         {/* Participación de Sala */}
         <div style={{
           backgroundColor: 'var(--card-header-bg)',
-          border: '1px solid var(--border-color)',
-          borderRadius: '8px',
-          padding: '0.75rem 0.9rem',
+          border: '1px solid var(--subborder-color, var(--border-color))',
+          borderRadius: 'var(--card-radius, 16px)',
+          boxShadow: 'var(--card-shadow)',
+          padding: '0.9rem 1rem',
           display: 'flex',
           alignItems: 'center',
-          gap: '0.7rem'
+          gap: '0.8rem'
         }}>
-          <div style={{ width: '38px', height: '38px', borderRadius: '8px', backgroundColor: 'rgba(168, 85, 247, 0.15)', color: '#c084fc', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <UserCheck size={20} />
+          <div style={{ width: '38px', height: '38px', borderRadius: 'var(--card-inner-radius, 8px)', backgroundColor: 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)', color: 'var(--btn-bg, var(--info-text))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <UserCheck size={19} />
           </div>
-          <div style={{ overflow: 'hidden' }}>
-            <div style={{ fontSize: '0.68rem', color: 'var(--muted-text)', textTransform: 'uppercase', fontWeight: '700', letterSpacing: '0.03em' }}>Participación Sala</div>
-            <div style={{ fontSize: '1.15rem', fontWeight: '800', color: 'var(--text-color)', whiteSpace: 'nowrap' }}>{porcentajeParticipacion}%</div>
-            <div style={{ fontSize: '0.65rem', color: 'var(--muted-text)' }}>{delegacionesActivas.length} de {totalPaises} países</div>
+          <div style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div style={{ fontSize: '0.68rem', color: 'var(--muted-text)', fontWeight: '600' }}>Participación Sala</div>
+            <div className="tabular-nums" style={{ fontSize: '1.35rem', fontWeight: '800', color: 'var(--text-color)', whiteSpace: 'nowrap', lineHeight: 1.15 }}>{porcentajeParticipacion}%</div>
+            <div className="tabular-nums" style={{ fontSize: '0.68rem', color: 'var(--muted-text)' }}>{delegacionesActivas.length} de {totalPaises} países</div>
           </div>
         </div>
 
         {/* Éxito de Mociones */}
         <div style={{
           backgroundColor: 'var(--card-header-bg)',
-          border: '1px solid var(--border-color)',
-          borderRadius: '8px',
-          padding: '0.75rem 0.9rem',
+          border: '1px solid var(--subborder-color, var(--border-color))',
+          borderRadius: 'var(--card-radius, 16px)',
+          boxShadow: 'var(--card-shadow)',
+          padding: '0.9rem 1rem',
           display: 'flex',
           alignItems: 'center',
-          gap: '0.7rem'
+          gap: '0.8rem'
         }}>
-          <div style={{ width: '38px', height: '38px', borderRadius: '8px', backgroundColor: 'rgba(234, 88, 12, 0.15)', color: '#fb923c', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <MessageSquare size={20} />
+          <div style={{ width: '38px', height: '38px', borderRadius: 'var(--card-inner-radius, 8px)', backgroundColor: 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)', color: 'var(--btn-bg, var(--info-text))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <MessageSquare size={19} />
           </div>
-          <div style={{ overflow: 'hidden' }}>
-            <div style={{ fontSize: '0.68rem', color: 'var(--muted-text)', textTransform: 'uppercase', fontWeight: '700', letterSpacing: '0.03em' }}>Éxito Mociones</div>
-            <div style={{ fontSize: '1.15rem', fontWeight: '800', color: 'var(--text-color)', whiteSpace: 'nowrap' }}>{tasaAprobacionMoc}%</div>
-            <div style={{ fontSize: '0.65rem', color: 'var(--muted-text)' }}>{mocAprobadas} aprobadas / {totalMoc} total</div>
+          <div style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div style={{ fontSize: '0.68rem', color: 'var(--muted-text)', fontWeight: '600' }}>Éxito Mociones</div>
+            <div className="tabular-nums" style={{ fontSize: '1.35rem', fontWeight: '800', color: 'var(--text-color)', whiteSpace: 'nowrap', lineHeight: 1.15 }}>{tasaAprobacionMoc}%</div>
+            <div className="tabular-nums" style={{ fontSize: '0.68rem', color: 'var(--muted-text)' }}>{mocAprobadas} aprobadas / {totalMoc} total</div>
           </div>
         </div>
       </div>
@@ -258,20 +262,20 @@ const GraficosParticipacion = ({
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: '0.82rem', fontWeight: '800', color: 'var(--text-color)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <TrendingUp size={15} color="#3b82f6" />
+              <TrendingUp size={15} color="var(--info-text)" />
               Balance de Debate: GSL vs Caucuses
             </span>
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem' }}>
-            <span style={{ color: '#60a5fa', fontWeight: '700' }}>GSL: {totalSegHablados > 0 ? pctGsl : 0}% ({formatMinutos(totalGslSeg)})</span>
-            <span style={{ color: '#c084fc', fontWeight: '700' }}>Caucuses: {totalSegHablados > 0 ? pctCaucus : 0}% ({formatMinutos(totalCaucusSeg)})</span>
+            <span style={{ color: 'var(--info-text)', fontWeight: '700' }}>GSL: {totalSegHablados > 0 ? pctGsl : 0}% ({formatMinutos(totalGslSeg)})</span>
+            <span style={{ color: 'var(--purple-text)', fontWeight: '700' }}>Caucuses: {totalSegHablados > 0 ? pctCaucus : 0}% ({formatMinutos(totalCaucusSeg)})</span>
           </div>
 
           {/* Barra de progreso bicolor */}
-          <div style={{ height: '10px', width: '100%', borderRadius: '9999px', backgroundColor: 'rgba(255, 255, 255, 0.08)', overflow: 'hidden', display: 'flex' }}>
-            <div style={{ width: `${totalSegHablados > 0 ? pctGsl : 0}%`, backgroundColor: '#3b82f6', transition: 'width 0.5s ease' }} title={`GSL: ${pctGsl}%`} />
-            <div style={{ width: `${totalSegHablados > 0 ? pctCaucus : 0}%`, backgroundColor: '#a855f7', transition: 'width 0.5s ease' }} title={`Caucuses: ${pctCaucus}%`} />
+          <div style={{ height: '10px', width: '100%', borderRadius: '9999px', backgroundColor: 'rgba(225, 220, 201, 0.08)', overflow: 'hidden', display: 'flex' }}>
+            <div style={{ width: `${totalSegHablados > 0 ? pctGsl : 0}%`, backgroundColor: 'var(--btn-bg)', transition: 'width 0.5s ease' }} title={`GSL: ${pctGsl}%`} />
+            <div style={{ width: `${totalSegHablados > 0 ? pctCaucus : 0}%`, backgroundColor: 'var(--accent-color)', transition: 'width 0.5s ease' }} title={`Caucuses: ${pctCaucus}%`} />
           </div>
         </div>
 
@@ -287,7 +291,7 @@ const GraficosParticipacion = ({
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: '0.82rem', fontWeight: '800', color: 'var(--text-color)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <FileCheck2 size={15} color="#4ade80" />
+              <FileCheck2 size={15} color="var(--success-text)" />
               Resolución de Mociones ({totalMoc})
             </span>
             <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)' }}>
@@ -302,24 +306,24 @@ const GraficosParticipacion = ({
           ) : (
             <>
               <div style={{ display: 'flex', gap: '0.8rem', fontSize: '0.72rem', flexWrap: 'wrap' }}>
-                <span style={{ color: '#4ade80', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                <span style={{ color: 'var(--success-text)', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                   <CheckCircle2 size={12} /> Aprobadas ({mocAprobadas})
                 </span>
-                <span style={{ color: '#f87171', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                <span style={{ color: 'var(--danger-text)', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                   <XCircle size={12} /> Rechazadas ({mocRechazadas})
                 </span>
                 {mocOtras > 0 && (
-                  <span style={{ color: '#fb923c', fontWeight: '700' }}>
+                  <span style={{ color: 'var(--orange-text)', fontWeight: '700' }}>
                     Otras / Pendientes ({mocOtras})
                   </span>
                 )}
               </div>
 
               {/* Barra segmentada de mociones */}
-              <div style={{ height: '10px', width: '100%', borderRadius: '9999px', backgroundColor: 'rgba(255, 255, 255, 0.08)', overflow: 'hidden', display: 'flex' }}>
-                <div style={{ width: `${(mocAprobadas / totalMoc) * 100}%`, backgroundColor: '#22c55e', transition: 'width 0.4s ease' }} title={`Aprobadas: ${mocAprobadas}`} />
-                <div style={{ width: `${(mocRechazadas / totalMoc) * 100}%`, backgroundColor: '#ef4444', transition: 'width 0.4s ease' }} title={`Rechazadas: ${mocRechazadas}`} />
-                <div style={{ width: `${(mocOtras / totalMoc) * 100}%`, backgroundColor: '#f97316', transition: 'width 0.4s ease' }} title={`Otras: ${mocOtras}`} />
+              <div style={{ height: '10px', width: '100%', borderRadius: '9999px', backgroundColor: 'rgba(225, 220, 201, 0.08)', overflow: 'hidden', display: 'flex' }}>
+                <div style={{ width: `${(mocAprobadas / totalMoc) * 100}%`, backgroundColor: '#60734D', transition: 'width 0.4s ease' }} title={`Aprobadas: ${mocAprobadas}`} />
+                <div style={{ width: `${(mocRechazadas / totalMoc) * 100}%`, backgroundColor: '#A13C32', transition: 'width 0.4s ease' }} title={`Rechazadas: ${mocRechazadas}`} />
+                <div style={{ width: `${(mocOtras / totalMoc) * 100}%`, backgroundColor: '#412D15', transition: 'width 0.4s ease' }} title={`Otras: ${mocOtras}`} />
               </div>
             </>
           )}
@@ -340,7 +344,7 @@ const GraficosParticipacion = ({
         }}>
           {/* Header del Podio con Selector de Métrica */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.4rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: '800', fontSize: '0.85rem', color: '#facc15' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: '800', fontSize: '0.85rem', color: 'var(--warning-text)' }}>
               <Trophy size={16} />
               <span>Ranking de Delegaciones Activas</span>
             </div>
@@ -348,7 +352,7 @@ const GraficosParticipacion = ({
             {/* Selector de Métrica para el Podio */}
             <div style={{
               display: 'flex',
-              backgroundColor: 'rgba(255, 255, 255, 0.04)',
+              backgroundColor: 'rgba(225, 220, 201, 0.04)',
               border: '1px solid var(--border-color)',
               borderRadius: '5px',
               padding: '1px'
@@ -405,7 +409,7 @@ const GraficosParticipacion = ({
           {listaActivaParaPodio.slice(0, 8).map((del, idx) => {
             const pct = getPorcentajeSegunMetrica(del);
             const medalla = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `#${idx + 1}`));
-            const colorBarra = idx === 0 ? '#facc15' : (idx === 1 ? '#94a3b8' : (idx === 2 ? '#d97706' : '#3b82f6'));
+            const colorBarra = idx === 0 ? '#9D7236' : (idx === 1 ? '#B9AA8D' : (idx === 2 ? '#9D7236' : 'var(--btn-bg)'));
 
             return (
               <div key={del.id || idx} style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
@@ -417,11 +421,11 @@ const GraficosParticipacion = ({
                       {del.nombre}
                     </span>
                   </div>
-                  <span style={{ fontWeight: '700', color: 'var(--muted-text)', fontSize: '0.74rem', whiteSpace: 'nowrap', marginLeft: '0.5rem' }}>
+                  <span className="tabular-nums" style={{ fontWeight: '700', color: 'var(--muted-text)', fontSize: '0.74rem', whiteSpace: 'nowrap', marginLeft: '0.5rem', textAlign: 'right' }}>
                     {getValorSegunMetrica(del)}
                   </span>
                 </div>
-                <div style={{ height: '6px', width: '100%', borderRadius: '9999px', backgroundColor: 'rgba(255, 255, 255, 0.06)', overflow: 'hidden' }}>
+                <div style={{ height: '6px', width: '100%', borderRadius: '9999px', backgroundColor: 'rgba(225, 220, 201, 0.06)', overflow: 'hidden' }}>
                   <div style={{ width: `${pct}%`, height: '100%', backgroundColor: colorBarra, borderRadius: '9999px', transition: 'width 0.4s ease' }} />
                 </div>
               </div>
@@ -446,7 +450,7 @@ const GraficosParticipacion = ({
           gap: '0.6rem'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: '800', fontSize: '0.85rem', color: '#f87171' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: '800', fontSize: '0.85rem', color: 'var(--danger-text)' }}>
               <UserX size={16} />
               <span>Delegaciones Silenciosas ({delegacionesSilenciosas.length})</span>
             </div>
@@ -454,20 +458,20 @@ const GraficosParticipacion = ({
           </div>
 
           {delegacionesSilenciosas.length === 0 ? (
-            <div style={{ 
-              textAlign: 'center', 
-              padding: '2rem 1rem', 
-              color: '#4ade80', 
-              fontSize: '0.82rem', 
-              fontWeight: '700', 
-              display: 'flex', 
+            <div style={{
+              textAlign: 'center',
+              padding: '2rem 1rem',
+              color: 'var(--success-text)',
+              fontSize: '0.82rem',
+              fontWeight: '700',
+              display: 'flex',
               flexDirection: 'column',
-              alignItems: 'center', 
-              justifyContent: 'center', 
+              alignItems: 'center',
+              justifyContent: 'center',
               gap: '0.5rem',
-              backgroundColor: 'rgba(34, 197, 94, 0.05)',
+              backgroundColor: 'rgba(96, 115, 77, 0.05)',
               borderRadius: '6px',
-              border: '1px dashed rgba(34, 197, 94, 0.3)'
+              border: '1px dashed rgba(96, 115, 77, 0.3)'
             }}>
               <Sparkles size={20} />
               <span>¡Excelente participación! Todas las delegaciones registradas han intervenido en la sesión.</span>
@@ -482,8 +486,8 @@ const GraficosParticipacion = ({
                     alignItems: 'center',
                     gap: '0.35rem',
                     padding: '0.25rem 0.55rem',
-                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                    border: '1px solid rgba(239, 68, 68, 0.25)',
+                    backgroundColor: 'rgba(161, 60, 50, 0.1)',
+                    border: '1px solid rgba(161, 60, 50, 0.25)',
                     borderRadius: '5px',
                     fontSize: '0.74rem',
                     color: 'var(--text-color)'

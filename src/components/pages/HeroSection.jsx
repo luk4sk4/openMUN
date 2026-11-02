@@ -9,7 +9,7 @@ const HeroSection = ({ isLight, t, onNavigateToComienzo, onNavigateToJoin, heade
       textAlign: 'center',
       padding: '3rem 2rem 2.5rem 2rem',
       borderRadius: '16px',
-      backgroundColor: isLight ? 'rgba(255, 255, 255, 0.9)' : 'rgba(22, 25, 34, 0.9)',
+      backgroundColor: isLight ? 'rgba(225, 220, 201, 0.9)' : 'color-mix(in srgb, var(--panel-color) 90.0%, transparent)',
       backdropFilter: 'blur(12px)',
       border: `1px solid ${borderColor}`,
       boxShadow: isLight ? '0 4px 20px rgba(0, 0, 0, 0.04)' : '0 10px 30px rgba(0, 0, 0, 0.25)',
@@ -90,7 +90,7 @@ const HeroSection = ({ isLight, t, onNavigateToComienzo, onNavigateToJoin, heade
           style={{
             padding: '0.65rem 1rem',
             backgroundColor: accentColor,
-            color: '#ffffff',
+            color: '#F4F0E4',
             fontWeight: '700',
             border: 'none',
             borderRadius: '8px',
@@ -102,10 +102,10 @@ const HeroSection = ({ isLight, t, onNavigateToComienzo, onNavigateToJoin, heade
             gap: '0.5rem',
             transition: 'background-color 0.15s ease',
           }}
-          onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#2563eb')}
+          onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--btn-bg)')}
           onMouseLeave={e => (e.currentTarget.style.backgroundColor = accentColor)}
         >
-          <Play size={16} fill="#ffffff" /> {t('home.startModerating', 'Iniciar Moderación')}
+          <Play size={16} fill="#F4F0E4" /> {t('home.startModerating', 'Iniciar Moderación')}
         </button>
       </div>
 
@@ -125,7 +125,7 @@ const HeroSection = ({ isLight, t, onNavigateToComienzo, onNavigateToJoin, heade
       >
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
-            <Radio size={18} style={{ color: '#10b981' }} />
+            <Radio size={18} style={{ color: 'var(--success-text)' }} />
             <h3 style={{ fontSize: '1rem', fontWeight: '700', margin: 0, color: textPrimary }}>
               {t('home.joinCardTitle', 'Unirse a Sesión')}
             </h3>
@@ -138,9 +138,9 @@ const HeroSection = ({ isLight, t, onNavigateToComienzo, onNavigateToJoin, heade
           onClick={onNavigateToJoin}
           style={{
             padding: '0.65rem 1rem',
-            backgroundColor: isLight ? 'rgba(16, 185, 129, 0.1)' : 'rgba(16, 185, 129, 0.15)',
-            border: '1px solid rgba(16, 185, 129, 0.3)',
-            color: isLight ? '#059669' : '#34d399',
+            backgroundColor: isLight ? 'rgba(96, 115, 77, 0.1)' : 'rgba(96, 115, 77, 0.15)',
+            border: '1px solid rgba(96, 115, 77, 0.3)',
+            color: 'var(--success-text)',
             fontWeight: '700',
             borderRadius: '8px',
             cursor: 'pointer',
@@ -152,10 +152,10 @@ const HeroSection = ({ isLight, t, onNavigateToComienzo, onNavigateToJoin, heade
             transition: 'all 0.15s ease',
           }}
           onMouseEnter={e =>
-            (e.currentTarget.style.backgroundColor = isLight ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.25)')
+            (e.currentTarget.style.backgroundColor = isLight ? 'rgba(96, 115, 77, 0.2)' : 'rgba(96, 115, 77, 0.25)')
           }
           onMouseLeave={e =>
-            (e.currentTarget.style.backgroundColor = isLight ? 'rgba(16, 185, 129, 0.1)' : 'rgba(16, 185, 129, 0.15)')
+            (e.currentTarget.style.backgroundColor = isLight ? 'rgba(96, 115, 77, 0.1)' : 'rgba(96, 115, 77, 0.15)')
           }
         >
           <Radio size={16} /> {t('home.joinLive', 'Unirse a Sesión en Vivo')}

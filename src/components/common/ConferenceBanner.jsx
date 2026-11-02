@@ -150,31 +150,31 @@ const ConferenceBanner = ({
     switch (tipo) {
       case 'urgente':
         return {
-          bg: isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.25)',
-          border: isLight ? '#fca5a5' : 'rgba(239, 68, 68, 0.6)',
-          text: isLight ? '#991b1b' : '#fca5a5',
-          badgeBg: '#ef4444',
-          badgeText: '#ffffff',
+          bg: isLight ? '#fee2e2' : 'rgba(161, 60, 50, 0.25)',
+          border: isLight ? '#A13C32' : 'rgba(161, 60, 50, 0.6)',
+          text: '#A13C32',
+          badgeBg: '#A13C32',
+          badgeText: '#F4F0E4',
           Icon: AlertCircle
         };
       case 'alerta':
       case 'logistica':
         return {
-          bg: isLight ? '#fef3c7' : 'rgba(245, 158, 11, 0.25)',
-          border: isLight ? '#fcd34d' : 'rgba(245, 158, 11, 0.6)',
-          text: isLight ? '#92400e' : '#fde68a',
-          badgeBg: '#f59e0b',
+          bg: isLight ? '#fef3c7' : 'rgba(157, 114, 54, 0.25)',
+          border: isLight ? '#9D7236' : 'rgba(157, 114, 54, 0.6)',
+          text: '#9D7236',
+          badgeBg: '#9D7236',
           badgeText: '#000000',
           Icon: AlertTriangle
         };
       case 'info':
       default:
         return {
-          bg: isLight ? '#e0f2fe' : 'rgba(59, 130, 246, 0.22)',
-          border: isLight ? '#bae6fd' : 'rgba(59, 130, 246, 0.55)',
-          text: isLight ? '#075985' : '#93c5fd',
-          badgeBg: '#3b82f6',
-          badgeText: '#ffffff',
+          bg: isLight ? '#D6CEB8' : 'color-mix(in srgb, var(--btn-bg) 22.0%, transparent)',
+          border: isLight ? 'var(--btn-bg)' : 'color-mix(in srgb, var(--btn-bg) 55.0%, transparent)',
+          text: isLight ? 'var(--info-text)' : 'var(--btn-bg)',
+          badgeBg: 'var(--btn-bg)',
+          badgeText: '#F4F0E4',
           Icon: Info
         };
     }
@@ -277,9 +277,9 @@ const ConferenceBanner = ({
             onClick={handleBorrar}
             title={t('avisos.deleteNoticeTooltip', 'Eliminar aviso para toda la conferencia')}
             style={{
-              background: 'rgba(239, 68, 68, 0.2)',
-              border: '1px solid rgba(239, 68, 68, 0.55)',
-              color: '#ef4444',
+              background: 'rgba(161, 60, 50, 0.2)',
+              border: '1px solid rgba(161, 60, 50, 0.55)',
+              color: 'var(--danger-text)',
               cursor: 'pointer',
               padding: '0.2rem 0.55rem',
               display: 'inline-flex',

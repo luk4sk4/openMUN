@@ -226,9 +226,9 @@ const CronometroPrincipal = () => {
                 padding: '0.2rem 0.5rem',
                 fontSize: '0.72rem',
                 borderRadius: '4px',
-                border: `1px solid ${isPipActive ? '#3b82f6' : 'var(--border-color)'}`,
-                backgroundColor: isPipActive ? 'rgba(59, 130, 246, 0.2)' : 'transparent',
-                color: isPipActive ? '#60a5fa' : 'var(--text-color)',
+                border: `1px solid ${isPipActive ? 'var(--btn-bg)' : 'var(--border-color)'}`,
+                backgroundColor: isPipActive ? 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)' : 'transparent',
+                color: isPipActive ? 'var(--info-text)' : 'var(--text-color)',
                 cursor: 'pointer',
                 fontWeight: '600',
                 transition: 'all 0.15s ease'
@@ -376,7 +376,7 @@ const CronometroPrincipal = () => {
           <div style={{ fontSize: '0.82rem', opacity: 0.75, marginTop: '0.4rem', fontWeight: '700', letterSpacing: '0.02em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' }}>
             {segundosRestantes < 0 ? (
               <>
-                <AlertTriangle size={14} color="#ef4444" />
+                <AlertTriangle size={14} color="var(--danger-text)" />
                 <span>{t('timers.overtime', 'TIEMPO EXCEDIDO (OVERTIME)')}</span>
               </>
             ) : (
@@ -398,12 +398,12 @@ const CronometroPrincipal = () => {
             height: '100%',
             width: `${progresoPorcentaje}%`,
             background: segundosRestantes <= 5
-              ? 'linear-gradient(90deg, #ef4444, #dc2626)'
+              ? 'linear-gradient(90deg, #A13C32, #A13C32)'
               : segundosRestantes <= 10
-                ? 'linear-gradient(90deg, #f97316, #ea580c)'
-                : 'linear-gradient(90deg, #3b82f6, #6366f1)',
+                ? 'linear-gradient(90deg, #412D15, #412D15)'
+                : 'linear-gradient(90deg, var(--btn-bg), var(--btn-bg))',
             boxShadow: segundosRestantes <= 10
-              ? '0 0 12px rgba(239, 68, 68, 0.8)'
+              ? '0 0 12px rgba(161, 60, 50, 0.8)'
               : 'none',
             transition: 'width 0.4s linear, background 0.3s ease',
             borderRadius: '0 2px 2px 0'
@@ -415,8 +415,8 @@ const CronometroPrincipal = () => {
             position: 'absolute',
             top: '8px',
             left: '8px',
-            backgroundColor: '#15803d',
-            color: '#ffffff',
+            backgroundColor: '#60734D',
+            color: '#F4F0E4',
             fontSize: '0.72rem',
             padding: '0.2rem 0.5rem',
             borderRadius: '4px',
@@ -436,8 +436,8 @@ const CronometroPrincipal = () => {
           style={{
             flex: '1 1 120px',
             padding: '0.6rem 0.8rem',
-            backgroundColor: corriendo ? '#334155' : '#22c55e',
-            color: corriendo ? '#ffffff' : '#000000',
+            backgroundColor: corriendo ? '#5F492E' : '#60734D',
+            color: corriendo ? '#F4F0E4' : '#000000',
             fontWeight: '700',
             border: 'none',
             borderRadius: '6px',
@@ -480,9 +480,9 @@ const CronometroPrincipal = () => {
             onClick={handleSubtract5Sec}
             style={{
               padding: '0.6rem 0.45rem',
-              backgroundColor: 'rgba(239,68,68,0.1)',
-              border: '1px solid rgba(239,68,68,0.3)',
-              color: '#f87171',
+              backgroundColor: 'rgba(161, 60, 50, 0.1)',
+              border: '1px solid rgba(161, 60, 50, 0.3)',
+              color: 'var(--danger-text)',
               fontWeight: '700',
               borderRadius: '6px',
               cursor: 'pointer',
@@ -502,9 +502,9 @@ const CronometroPrincipal = () => {
             onClick={handleAdd5Sec}
             style={{
               padding: '0.6rem 0.45rem',
-              backgroundColor: 'rgba(34,197,94,0.15)',
-              border: '1px solid #22c55e',
-              color: '#22c55e',
+              backgroundColor: 'rgba(96, 115, 77, 0.15)',
+              border: '1px solid #60734D',
+              color: 'var(--success-text)',
               fontWeight: '700',
               borderRadius: '6px',
               cursor: 'pointer',
@@ -549,8 +549,8 @@ const CronometroPrincipal = () => {
           style={{
             flex: '1 1 110px',
             padding: '0.6rem 0.7rem',
-            backgroundColor: oradoresCola.length > 0 ? '#2563eb' : 'var(--card-header-bg)',
-            color: oradoresCola.length > 0 ? '#ffffff' : 'var(--muted-text)',
+            backgroundColor: oradoresCola.length > 0 ? 'var(--btn-bg)' : 'var(--card-header-bg)',
+            color: oradoresCola.length > 0 ? 'var(--btn-text)' : 'var(--muted-text)',
             fontWeight: '700',
             border: 'none',
             borderRadius: '6px',
@@ -572,8 +572,8 @@ const CronometroPrincipal = () => {
           style={{
             flex: '1 1 135px',
             padding: '0.6rem 0.8rem',
-            backgroundColor: '#ef4444',
-            color: '#ffffff',
+            backgroundColor: '#A13C32',
+            color: '#F4F0E4',
             fontWeight: '700',
             border: 'none',
             borderRadius: '6px',
@@ -619,7 +619,7 @@ const CronometroPrincipal = () => {
             boxShadow: '0 12px 30px rgba(0,0,0,0.5)'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <ArrowRightLeft size={18} color="#3b82f6" />
+              <ArrowRightLeft size={18} color="var(--info-text)" />
               <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: '700' }}>
                 {t('timers.yield', 'Ceder el tiempo (Yield)')}
               </h4>
@@ -647,7 +647,7 @@ const CronometroPrincipal = () => {
                   textAlign: 'left'
                 }}
               >
-                <Shield size={16} color="#eab308" /> {t('timers.yieldChair', 'A la Mesa (Chair)')}
+                <Shield size={16} color="var(--warning-text)" /> {t('timers.yieldChair', 'A la Mesa (Chair)')}
               </button>
 
               <button
@@ -667,7 +667,7 @@ const CronometroPrincipal = () => {
                   textAlign: 'left'
                 }}
               >
-                <HelpCircle size={16} color="#3b82f6" /> {t('timers.yieldQuestions', 'A Preguntas del Pleno')}
+                <HelpCircle size={16} color="var(--info-text)" /> {t('timers.yieldQuestions', 'A Preguntas del Pleno')}
               </button>
 
               <div style={{ borderTop: '1px solid var(--subborder-color)', paddingTop: '0.45rem' }}>
@@ -696,7 +696,7 @@ const CronometroPrincipal = () => {
                   }}
                 >
                   <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', opacity: 0.85 }}>
-                    <Users size={15} color="#3b82f6" />
+                    <Users size={15} color="var(--info-text)" />
                     <span>{t('timers.selectDelegation', 'Seleccionar delegación...')}</span>
                   </span>
                   {delegacionDropdownOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -783,7 +783,7 @@ const CronometroPrincipal = () => {
                               textAlign: 'left',
                               transition: 'background-color 0.15s ease'
                             }}
-                            onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--card-hover, rgba(255,255,255,0.06))'}
+                            onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--card-hover, rgba(225, 220, 201, 0.06))'}
                             onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
                           >
                             <CountryFlag country={p} bandera={p.bandera} nombre={p.nombre} size="sm" />

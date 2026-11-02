@@ -12,15 +12,15 @@ export default function LibreWidgetBanner({ onClose, isLight = false }) {
       style={{
         position: 'relative',
         zIndex: 895,
-        backgroundColor: isLight ? '#eff6ff' : 'rgba(30, 58, 138, 0.25)',
-        borderBottom: `1px solid ${isLight ? '#bfdbfe' : 'rgba(59, 130, 246, 0.3)'}`,
+        backgroundColor: isLight ? '#E1DCC9' : 'color-mix(in srgb, var(--btn-bg) 25.0%, transparent)',
+        borderBottom: `1px solid ${isLight ? 'var(--info-text)' : 'color-mix(in srgb, var(--btn-bg) 30.0%, transparent)'}`,
         padding: '0.4rem 1.25rem',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: '0.75rem',
         fontSize: '0.8rem',
-        color: isLight ? '#1e40af' : '#93c5fd',
+        color: 'var(--info-text)',
         transition: 'all 0.2s ease'
       }}
     >
@@ -50,7 +50,7 @@ export default function LibreWidgetBanner({ onClose, isLight = false }) {
         }}
         onMouseEnter={e => {
           e.currentTarget.style.opacity = '1';
-          e.currentTarget.style.backgroundColor = isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.08)';
+          e.currentTarget.style.backgroundColor = isLight ? 'rgba(0,0,0,0.05)' : 'rgba(225, 220, 201, 0.08)';
         }}
         onMouseLeave={e => {
           e.currentTarget.style.opacity = '0.8';

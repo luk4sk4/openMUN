@@ -40,9 +40,9 @@ export const AVISO_TIPOS_CONFIG = {
     label: 'Informativo General',
     shortLabel: 'Info',
     icon: Info,
-    color: '#3b82f6',
-    border: '#3b82f6',
-    bg: 'rgba(59, 130, 246, 0.14)',
+    color: 'var(--info-text)',
+    border: 'var(--btn-bg)',
+    bg: 'color-mix(in srgb, var(--btn-bg) 14.0%, transparent)',
     badgeText: 'ℹ️ INFORMATIVO'
   },
   alerta: {
@@ -50,9 +50,9 @@ export const AVISO_TIPOS_CONFIG = {
     label: 'Alerta / Atención',
     shortLabel: 'Alerta',
     icon: AlertTriangle,
-    color: '#f59e0b',
-    border: '#f59e0b',
-    bg: 'rgba(245, 158, 11, 0.14)',
+    color: 'var(--warning-text)',
+    border: '#9D7236',
+    bg: 'rgba(157, 114, 54, 0.14)',
     badgeText: '⚠️ ALERTA'
   },
   urgente: {
@@ -60,9 +60,9 @@ export const AVISO_TIPOS_CONFIG = {
     label: 'Urgente / Crítico',
     shortLabel: 'Urgente',
     icon: AlertCircle,
-    color: '#ef4444',
-    border: '#ef4444',
-    bg: 'rgba(239, 68, 68, 0.14)',
+    color: 'var(--danger-text)',
+    border: '#A13C32',
+    bg: 'rgba(161, 60, 50, 0.14)',
     badgeText: '🚨 URGENTE'
   },
   logistica: {
@@ -70,9 +70,9 @@ export const AVISO_TIPOS_CONFIG = {
     label: 'Logística de Conferencia',
     shortLabel: 'Logística',
     icon: Users,
-    color: '#8b5cf6',
-    border: '#8b5cf6',
-    bg: 'rgba(139, 92, 246, 0.14)',
+    color: 'var(--purple-text)',
+    border: 'var(--accent-color)',
+    bg: 'color-mix(in srgb, var(--accent-color) 14.0%, transparent)',
     badgeText: '🛠️ LOGÍSTICA'
   }
 };
@@ -440,12 +440,12 @@ const MensajeriaConferencia = ({
               width: '36px',
               height: '36px',
               borderRadius: '10px',
-              backgroundColor: 'rgba(59, 130, 246, 0.16)',
-              border: '1px solid rgba(59, 130, 246, 0.35)',
+              backgroundColor: 'color-mix(in srgb, var(--btn-bg) 16.0%, transparent)',
+              border: '1px solid color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#3b82f6'
+              color: 'var(--info-text)'
             }}>
               <Globe size={18} />
             </div>
@@ -460,9 +460,9 @@ const MensajeriaConferencia = ({
                     fontWeight: '800',
                     padding: '0.12rem 0.5rem',
                     borderRadius: '100px',
-                    backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                    color: '#3b82f6',
-                    border: '1px solid rgba(59, 130, 246, 0.35)'
+                    backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                    color: 'var(--info-text)',
+                    border: '1px solid color-mix(in srgb, var(--btn-bg) 35.0%, transparent)'
                   }}>
                     {cleanConfId.toUpperCase()}
                   </span>
@@ -566,7 +566,7 @@ const MensajeriaConferencia = ({
             boxShadow: '0 4px 20px rgba(0,0,0,0.1)'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Send size={17} color="#3b82f6" />
+              <Send size={17} color="var(--info-text)" />
               <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: '800' }}>
                 Emitir Comunicado Oficial
               </h4>
@@ -732,7 +732,7 @@ const MensajeriaConferencia = ({
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '0.5rem',
-                  boxShadow: '0 4px 14px rgba(59, 130, 246, 0.25)',
+                  boxShadow: '0 4px 14px color-mix(in srgb, var(--btn-bg) 25.0%, transparent)',
                   transition: 'all 0.15s ease'
                 }}
               >
@@ -740,7 +740,7 @@ const MensajeriaConferencia = ({
               </button>
 
               {!cleanConfId && (
-                <div style={{ fontSize: '0.72rem', color: '#f59e0b', textAlign: 'center' }}>
+                <div style={{ fontSize: '0.72rem', color: 'var(--warning-text)', textAlign: 'center' }}>
                   ⚠️ No hay conferencia activa vinculada. Inicia o accede a una conferencia para emitir comunicados globales.
                 </div>
               )}
@@ -749,7 +749,7 @@ const MensajeriaConferencia = ({
                 <div style={{
                   fontSize: '0.78rem',
                   fontWeight: '700',
-                  color: '#10b981',
+                  color: 'var(--success-text)',
                   textAlign: 'center',
                   display: 'flex',
                   alignItems: 'center',
@@ -861,9 +861,9 @@ const MensajeriaConferencia = ({
                       key={tFilter.id}
                       onClick={() => setFiltroPrioridad(tFilter.id)}
                       style={{
-                        backgroundColor: filtroPrioridad === tFilter.id ? 'rgba(59, 130, 246, 0.18)' : 'transparent',
-                        color: filtroPrioridad === tFilter.id ? '#3b82f6' : 'var(--muted-text)',
-                        border: `1px solid ${filtroPrioridad === tFilter.id ? 'rgba(59, 130, 246, 0.35)' : 'var(--subborder-color)'}`,
+                        backgroundColor: filtroPrioridad === tFilter.id ? 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)' : 'transparent',
+                        color: filtroPrioridad === tFilter.id ? 'var(--info-text)' : 'var(--muted-text)',
+                        border: `1px solid ${filtroPrioridad === tFilter.id ? 'color-mix(in srgb, var(--btn-bg) 35.0%, transparent)' : 'var(--subborder-color)'}`,
                         borderRadius: '6px',
                         padding: '0.28rem 0.55rem',
                         fontSize: '0.72rem',
@@ -880,9 +880,9 @@ const MensajeriaConferencia = ({
                     <button
                       onClick={() => setMostrarIgnorados(prev => !prev)}
                       style={{
-                        backgroundColor: mostrarIgnorados ? 'rgba(239, 68, 68, 0.18)' : 'transparent',
-                        color: mostrarIgnorados ? '#ef4444' : 'var(--muted-text)',
-                        border: `1px solid ${mostrarIgnorados ? 'rgba(239, 68, 68, 0.35)' : 'var(--subborder-color)'}`,
+                        backgroundColor: mostrarIgnorados ? 'rgba(161, 60, 50, 0.18)' : 'transparent',
+                        color: mostrarIgnorados ? 'var(--danger-text)' : 'var(--muted-text)',
+                        border: `1px solid ${mostrarIgnorados ? 'rgba(161, 60, 50, 0.35)' : 'var(--subborder-color)'}`,
                         borderRadius: '6px',
                         padding: '0.28rem 0.55rem',
                         fontSize: '0.72rem',
@@ -1005,9 +1005,9 @@ const MensajeriaConferencia = ({
                             <button
                               onClick={() => handleRestaurarAviso(aviso.id)}
                               style={{
-                                background: 'rgba(59, 130, 246, 0.12)',
-                                border: '1px solid rgba(59, 130, 246, 0.35)',
-                                color: '#3b82f6',
+                                background: 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)',
+                                border: '1px solid color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
+                                color: 'var(--info-text)',
                                 fontSize: '0.72rem',
                                 fontWeight: '700',
                                 cursor: 'pointer',
@@ -1029,9 +1029,9 @@ const MensajeriaConferencia = ({
                                 <button
                                   onClick={() => handleBorrarAviso(aviso.id)}
                                   style={{
-                                    background: 'rgba(239, 68, 68, 0.12)',
-                                    border: '1px solid rgba(239, 68, 68, 0.4)',
-                                    color: '#ef4444',
+                                    background: 'rgba(161, 60, 50, 0.12)',
+                                    border: '1px solid rgba(161, 60, 50, 0.4)',
+                                    color: 'var(--danger-text)',
                                     fontSize: '0.72rem',
                                     fontWeight: '800',
                                     cursor: 'pointer',

@@ -56,7 +56,7 @@ const BuzonPropuestasModal = ({
         {/* Cabecera */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--subborder-color)', paddingBottom: '0.6rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.95rem', fontWeight: '800' }}>
-            <Inbox size={18} color="#a855f7" />
+            <Inbox size={18} color="var(--purple-text)" />
             <span>Buzón de Propuestas Telemáticas de Delegados ({propuestas.length})</span>
           </div>
           <button
@@ -104,8 +104,8 @@ const BuzonPropuestasModal = ({
                         fontWeight: '800',
                         padding: '0.1rem 0.4rem',
                         borderRadius: '4px',
-                        backgroundColor: esAdicion ? 'rgba(34, 197, 94, 0.2)' : esSupresion ? 'rgba(239, 68, 68, 0.2)' : 'rgba(59, 130, 246, 0.2)',
-                        color: esAdicion ? '#22c55e' : esSupresion ? '#ef4444' : '#3b82f6',
+                        backgroundColor: esAdicion ? 'rgba(96, 115, 77, 0.2)' : esSupresion ? 'rgba(161, 60, 50, 0.2)' : 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)',
+                        color: esAdicion ? 'var(--success-text)' : esSupresion ? 'var(--danger-text)' : 'var(--info-text)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '0.2rem'
@@ -127,8 +127,8 @@ const BuzonPropuestasModal = ({
                   {prop.textoOriginal && (
                     <div style={{
                       fontSize: '0.72rem',
-                      color: '#ef4444',
-                      backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                      color: 'var(--danger-text)',
+                      backgroundColor: 'rgba(161, 60, 50, 0.08)',
                       padding: '0.3rem 0.5rem',
                       borderRadius: '4px',
                       textDecoration: 'line-through'
@@ -140,8 +140,8 @@ const BuzonPropuestasModal = ({
                   {prop.textoPropuesto && (
                     <div style={{
                       fontSize: '0.74rem',
-                      color: '#22c55e',
-                      backgroundColor: 'rgba(34, 197, 94, 0.08)',
+                      color: 'var(--success-text)',
+                      backgroundColor: 'rgba(96, 115, 77, 0.08)',
                       padding: '0.3rem 0.5rem',
                       borderRadius: '4px',
                       fontWeight: '600'
@@ -168,9 +168,9 @@ const BuzonPropuestasModal = ({
                     <button
                       onClick={() => onRechazarPropuesta && onRechazarPropuesta(prop.id)}
                       style={{
-                        backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                        border: '1px solid rgba(239, 68, 68, 0.3)',
-                        color: '#ef4444',
+                        backgroundColor: 'rgba(161, 60, 50, 0.15)',
+                        border: '1px solid rgba(161, 60, 50, 0.3)',
+                        color: 'var(--danger-text)',
                         borderRadius: '4px',
                         padding: '0.25rem 0.6rem',
                         fontSize: '0.7rem',
@@ -184,9 +184,9 @@ const BuzonPropuestasModal = ({
                     <button
                       onClick={() => onAprobarPropuesta && onAprobarPropuesta(prop)}
                       style={{
-                        backgroundColor: '#16a34a',
+                        backgroundColor: '#60734D',
                         border: 'none',
-                        color: '#ffffff',
+                        color: '#F4F0E4',
                         borderRadius: '4px',
                         padding: '0.25rem 0.7rem',
                         fontSize: '0.7rem',

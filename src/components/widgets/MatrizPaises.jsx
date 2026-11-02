@@ -157,8 +157,8 @@ const MatrizPaises = () => {
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '0.45rem 0.75rem',
-          backgroundColor: isDragging ? 'rgba(59, 130, 246, 0.15)' : 'var(--card-header-bg)',
-          border: isDragOver ? '2px dashed #3b82f6' : '1px solid var(--border-color)',
+          backgroundColor: isDragging ? 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)' : 'var(--card-header-bg)',
+          border: isDragOver ? '2px dashed var(--btn-bg)' : '1px solid var(--border-color)',
           borderRadius: '6px',
           fontSize: '0.82rem',
           opacity: isDragging ? 0.5 : 1,
@@ -167,8 +167,8 @@ const MatrizPaises = () => {
       >
         {/* Lado Izquierdo: Drag + Bandera + Nombre + Veto */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <GripVertical size={13} style={{ color: '#71717a', cursor: 'grab', flexShrink: 0 }} title="Arrastrar para reordenar país" />
-          
+          <GripVertical size={13} style={{ color: '#66533D', cursor: 'grab', flexShrink: 0 }} title="Arrastrar para reordenar país" />
+
           {/* Bandera con click para editar */}
           <div
             onClick={() => setPaisAEditar(p)}
@@ -207,7 +207,7 @@ const MatrizPaises = () => {
             }}
             title={p.veto ? 'Tiene derecho a Veto (P5)' : 'Sin derecho a Veto'}
           >
-            <Crown size={14} color={p.veto ? '#facc15' : '#888888'} fill={p.veto ? '#facc15' : 'none'} />
+            <Crown size={14} color={p.veto ? 'var(--warning-text)' : '#66533D'} fill={p.veto ? 'var(--warning-text)' : 'none'} />
           </button>
 
           {/* Botón editar delegación */}
@@ -238,9 +238,9 @@ const MatrizPaises = () => {
               fontSize: '0.7rem',
               fontWeight: '600',
               borderRadius: '4px',
-              border: '1px solid #15803d',
-              backgroundColor: p.estatus === 'Presente' ? '#15803d' : 'transparent',
-              color: p.estatus === 'Presente' ? '#ffffff' : '#22c55e',
+              border: '1px solid #60734D',
+              backgroundColor: p.estatus === 'Presente' ? '#60734D' : 'transparent',
+              color: p.estatus === 'Presente' ? '#F4F0E4' : 'var(--success-text)',
               cursor: 'pointer'
             }}
           >
@@ -254,9 +254,9 @@ const MatrizPaises = () => {
               fontSize: '0.7rem',
               fontWeight: '600',
               borderRadius: '4px',
-              border: '1px solid #1d4ed8',
-              backgroundColor: p.estatus === 'Presente y Votando' ? '#1d4ed8' : 'transparent',
-              color: p.estatus === 'Presente y Votando' ? '#ffffff' : '#3b82f6',
+              border: '1px solid var(--btn-bg)',
+              backgroundColor: p.estatus === 'Presente y Votando' ? 'var(--btn-bg)' : 'transparent',
+              color: p.estatus === 'Presente y Votando' ? 'var(--btn-text)' : 'var(--info-text)',
               cursor: 'pointer'
             }}
           >
@@ -270,9 +270,9 @@ const MatrizPaises = () => {
               fontSize: '0.7rem',
               fontWeight: '600',
               borderRadius: '4px',
-              border: '1px solid #b91c1c',
-              backgroundColor: p.estatus === 'Ausente' ? '#b91c1c' : 'transparent',
-              color: p.estatus === 'Ausente' ? '#ffffff' : '#ef4444',
+              border: '1px solid #A13C32',
+              backgroundColor: p.estatus === 'Ausente' ? '#A13C32' : 'transparent',
+              color: p.estatus === 'Ausente' ? '#F4F0E4' : 'var(--danger-text)',
               cursor: 'pointer'
             }}
           >
@@ -337,45 +337,45 @@ const MatrizPaises = () => {
 
         {/* Presentes */}
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: '0.7rem', color: '#22c55e', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <span style={{ fontSize: '0.7rem', color: 'var(--success-text)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             {t('countries.present', 'Presentes')}
           </span>
-          <span style={{ fontSize: '1.25rem', fontWeight: '800', color: '#22c55e' }}>
+          <span style={{ fontSize: '1.25rem', fontWeight: '800', color: 'var(--success-text)' }}>
             {presentes}
           </span>
         </div>
 
         {/* Presentes y Votando */}
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: '0.7rem', color: '#3b82f6', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <span style={{ fontSize: '0.7rem', color: 'var(--info-text)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             {t('countries.presentAndVotingShort', 'P. y Votando')}
           </span>
-          <span style={{ fontSize: '1.25rem', fontWeight: '800', color: '#3b82f6' }}>
+          <span style={{ fontSize: '1.25rem', fontWeight: '800', color: 'var(--info-text)' }}>
             {presentesYVotando}
           </span>
         </div>
 
         {/* Ausentes */}
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: '0.7rem', color: '#ef4444', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <span style={{ fontSize: '0.7rem', color: 'var(--danger-text)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             {t('countries.absent', 'Ausentes')}
           </span>
-          <span style={{ fontSize: '1.25rem', fontWeight: '800', color: '#ef4444' }}>
+          <span style={{ fontSize: '1.25rem', fontWeight: '800', color: 'var(--danger-text)' }}>
             {ausentes}
           </span>
         </div>
 
         {/* Mayorías Calculadas */}
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: '0.7rem', color: '#eab308', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <span style={{ fontSize: '0.7rem', color: 'var(--warning-text)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             {t('voting.majorityRequired', 'Mayorías (Simp / 2/3)')}
           </span>
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'baseline' }}>
-            <span style={{ fontSize: '1.1rem', fontWeight: '800', color: '#eab308' }} title="Mayoría Simple">
+            <span style={{ fontSize: '1.1rem', fontWeight: '800', color: 'var(--warning-text)' }} title="Mayoría Simple">
               {mayoriaSimple}
             </span>
             <span style={{ fontSize: '0.75rem', opacity: 0.5 }}>|</span>
-            <span style={{ fontSize: '1.1rem', fontWeight: '800', color: '#f59e0b' }} title="Mayoría Cualificada (2/3)">
+            <span style={{ fontSize: '1.1rem', fontWeight: '800', color: 'var(--warning-text)' }} title="Mayoría Cualificada (2/3)">
               {mayoriaCualificada}
             </span>
           </div>
@@ -465,7 +465,7 @@ const MatrizPaises = () => {
               backgroundColor: 'var(--card-header-bg)',
               border: '1px solid var(--border-color)',
               borderRadius: '6px',
-              color: '#ef4444',
+              color: 'var(--danger-text)',
               fontSize: '0.78rem',
               fontWeight: '600',
               cursor: 'pointer'
@@ -483,17 +483,17 @@ const MatrizPaises = () => {
               alignItems: 'center',
               gap: '0.35rem',
               padding: '0.4rem 0.85rem',
-              backgroundColor: modoRollCall ? '#ef4444' : '#3b82f6',
+              backgroundColor: modoRollCall ? '#A13C32' : 'var(--btn-bg)',
               border: 'none',
               borderRadius: '6px',
-              color: '#ffffff',
+              color: 'var(--btn-text)',
               fontSize: '0.78rem',
               fontWeight: '700',
               cursor: 'pointer',
               boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
             }}
           >
-            <Play size={13} fill="#ffffff" />
+            <Play size={13} fill="#F4F0E4" />
             <span>{modoRollCall ? t('countries.closeRollCall', 'Cerrar Paso Nominal') : t('countries.rollCall', 'Paso Nominal (Roll Call)')}</span>
           </button>
         </div>
@@ -503,7 +503,7 @@ const MatrizPaises = () => {
       {modoRollCall && (
         <div style={{
           backgroundColor: 'var(--card-header-bg)',
-          border: '2px solid #3b82f6',
+          border: '2px solid var(--btn-bg)',
           borderRadius: '8px',
           padding: '0.75rem 1rem',
           display: 'flex',
@@ -514,8 +514,8 @@ const MatrizPaises = () => {
           {/* Banner de Ronda */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.35rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Sparkles size={15} color={rondaRollCall === 2 ? '#f59e0b' : '#3b82f6'} />
-              <span style={{ fontWeight: '800', fontSize: '0.82rem', color: rondaRollCall === 2 ? '#f59e0b' : '#60a5fa' }}>
+              <Sparkles size={15} color={rondaRollCall === 2 ? 'var(--warning-text)' : 'var(--info-text)'} />
+              <span style={{ fontWeight: '800', fontSize: '0.82rem', color: rondaRollCall === 2 ? 'var(--warning-text)' : 'var(--info-text)' }}>
                 {rondaRollCall === 1 ? t('countries.round1', 'PRIMERA RONDA - PASO DE LISTA NOMINAL') : t('countries.round2', 'SEGUNDA RONDA - PASADOS / AUSENTES')}
               </span>
             </div>
@@ -534,7 +534,7 @@ const MatrizPaises = () => {
                   </div>
                   <div style={{ fontSize: '1.2rem', fontWeight: '800', color: 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
                     <span>{paisActualRollCall.nombre}</span>
-                    {paisActualRollCall.veto && <Crown size={16} color="#facc15" fill="#facc15" title="Veto P5" />}
+                    {paisActualRollCall.veto && <Crown size={16} color="var(--warning-text)" fill="var(--warning-text)" title="Veto P5" />}
                   </div>
                 </div>
               </div>
@@ -544,8 +544,8 @@ const MatrizPaises = () => {
                 <button
                   onClick={() => registrarYAvanzarRollCall('Presente')}
                   style={{
-                    backgroundColor: '#22c55e',
-                    color: '#ffffff',
+                    backgroundColor: '#60734D',
+                    color: '#F4F0E4',
                     border: 'none',
                     borderRadius: '6px',
                     padding: '0.45rem 0.75rem',
@@ -560,8 +560,8 @@ const MatrizPaises = () => {
                 <button
                   onClick={() => registrarYAvanzarRollCall('Presente y Votando')}
                   style={{
-                    backgroundColor: '#3b82f6',
-                    color: '#ffffff',
+                    backgroundColor: 'var(--btn-bg)',
+                    color: 'var(--btn-text)',
                     border: 'none',
                     borderRadius: '6px',
                     padding: '0.45rem 0.75rem',
@@ -576,8 +576,8 @@ const MatrizPaises = () => {
                 <button
                   onClick={() => registrarYAvanzarRollCall('Ausente')}
                   style={{
-                    backgroundColor: '#ef4444',
-                    color: '#ffffff',
+                    backgroundColor: '#A13C32',
+                    color: '#F4F0E4',
                     border: 'none',
                     borderRadius: '6px',
                     padding: '0.45rem 0.75rem',
@@ -591,7 +591,7 @@ const MatrizPaises = () => {
               </div>
             </div>
           ) : (
-            <div style={{ textAlign: 'center', padding: '0.75rem', color: '#22c55e', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}>
+            <div style={{ textAlign: 'center', padding: '0.75rem', color: 'var(--success-text)', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}>
               <Check size={16} />
               <span>{t('countries.rollCallCompleted', 'Paso de lista nominal completado para todas las delegaciones.')}</span>
             </div>

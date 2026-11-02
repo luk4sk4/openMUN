@@ -1,32 +1,32 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Megaphone, 
-  Send, 
-  AlertCircle, 
-  MessageSquare, 
-  LogOut, 
-  Radio, 
-  FileText, 
-  Users, 
-  Clock, 
-  CheckCircle2, 
-  Sliders, 
-  Key, 
-  Volume2, 
-  Download, 
-  Trash2, 
-  Check, 
-  Eye, 
-  EyeOff, 
-  Sun, 
-  Moon, 
-  Bell, 
-  CheckSquare, 
-  Square, 
-  Coffee, 
-  Printer, 
-  BatteryCharging, 
-  ShieldCheck, 
+import {
+  Megaphone,
+  Send,
+  AlertCircle,
+  MessageSquare,
+  LogOut,
+  Radio,
+  FileText,
+  Users,
+  Clock,
+  CheckCircle2,
+  Sliders,
+  Key,
+  Volume2,
+  Download,
+  Trash2,
+  Check,
+  Eye,
+  EyeOff,
+  Sun,
+  Moon,
+  Bell,
+  CheckSquare,
+  Square,
+  Coffee,
+  Printer,
+  BatteryCharging,
+  ShieldCheck,
   Sparkles,
   Layers,
   ArrowRight,
@@ -506,16 +506,16 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
   const getPriorityBadge = (priority) => {
     switch (priority) {
       case 'urgente':
-        return { bg: 'rgba(239, 68, 68, 0.18)', border: 'rgba(239, 68, 68, 0.4)', text: '#ef4444', label: 'URGENTE' };
+        return { bg: 'rgba(161, 60, 50, 0.18)', border: 'rgba(161, 60, 50, 0.4)', text: '#A13C32', label: 'URGENTE' };
       case 'logistica':
-        return { bg: 'rgba(59, 130, 246, 0.18)', border: 'rgba(59, 130, 246, 0.4)', text: '#60a5fa', label: 'LOGÍSTICA' };
+        return { bg: 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)', border: 'color-mix(in srgb, var(--btn-bg) 40.0%, transparent)', text: 'var(--btn-bg)', label: 'LOGÍSTICA' };
       case 'receso':
-        return { bg: 'rgba(16, 185, 129, 0.18)', border: 'rgba(16, 185, 129, 0.4)', text: '#34d399', label: 'RECESO' };
+        return { bg: 'rgba(96, 115, 77, 0.18)', border: 'rgba(96, 115, 77, 0.4)', text: '#60734D', label: 'RECESO' };
       case 'documento':
-        return { bg: 'rgba(168, 85, 247, 0.18)', border: 'rgba(168, 85, 247, 0.4)', text: '#c084fc', label: 'DOCUMENTACIÓN' };
+        return { bg: 'color-mix(in srgb, var(--accent-color) 18.0%, transparent)', border: 'color-mix(in srgb, var(--accent-color) 40.0%, transparent)', text: 'var(--accent-color)', label: 'DOCUMENTACIÓN' };
       case 'general':
       default:
-        return { bg: 'rgba(245, 158, 11, 0.18)', border: 'rgba(245, 158, 11, 0.4)', text: '#fbbf24', label: 'GENERAL' };
+        return { bg: 'rgba(157, 114, 54, 0.18)', border: 'rgba(157, 114, 54, 0.4)', text: '#9D7236', label: 'GENERAL' };
     }
   };
 
@@ -555,7 +555,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
               onClick={handleClickVolver}
               className="openmun-topbar-btn"
               style={{
-                backgroundColor: isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.08)',
+                backgroundColor: isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(225, 220, 201, 0.08)',
                 border: '1px solid var(--subborder-color)',
                 borderRadius: '8px',
                 color: 'var(--text-color)',
@@ -581,7 +581,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                 top: 'calc(100% + 6px)',
                 left: 0,
                 width: '230px',
-                backgroundColor: isLight ? 'rgba(255, 255, 255, 0.98)' : 'rgba(22, 27, 39, 0.96)',
+                backgroundColor: isLight ? 'rgba(225, 220, 201, 0.98)' : 'color-mix(in srgb, var(--panel-color) 96.0%, transparent)',
                 backdropFilter: 'blur(16px)',
                 WebkitBackdropFilter: 'blur(16px)',
                 border: '1px solid var(--subborder-color)',
@@ -611,10 +611,10 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                       textAlign: 'left',
                       transition: 'background-color 0.15s ease'
                     }}
-                    onMouseEnter={e => { e.currentTarget.style.backgroundColor = isLight ? 'rgba(139, 92, 246, 0.08)' : 'rgba(139, 92, 246, 0.15)'; }}
+                    onMouseEnter={e => { e.currentTarget.style.backgroundColor = isLight ? 'color-mix(in srgb, var(--accent-color) 8.0%, transparent)' : 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)'; }}
                     onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; }}
                   >
-                    <Building2 size={15} color="#8b5cf6" />
+                    <Building2 size={15} color="var(--purple-text)" />
                     <span>{t('views.staff.backToConference', 'Volver a Conferencia')}</span>
                   </button>
                 )}
@@ -635,10 +635,10 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                     textAlign: 'left',
                     transition: 'background-color 0.15s ease'
                   }}
-                  onMouseEnter={e => { e.currentTarget.style.backgroundColor = isLight ? 'rgba(59, 130, 246, 0.08)' : 'rgba(59, 130, 246, 0.15)'; }}
+                  onMouseEnter={e => { e.currentTarget.style.backgroundColor = isLight ? 'color-mix(in srgb, var(--btn-bg) 8.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)'; }}
                   onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; }}
                 >
-                  <LayoutDashboard size={15} color="#3b82f6" />
+                  <LayoutDashboard size={15} color="var(--info-text)" />
                   <span>{t('views.staff.backToDashboard', 'Volver a Modo Mesa (Chair)')}</span>
                 </button>
                 {isLocalTab && (
@@ -652,17 +652,17 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                       borderRadius: '7px',
                       border: 'none',
                       backgroundColor: 'transparent',
-                      color: '#ef4444',
+                      color: 'var(--danger-text)',
                       cursor: 'pointer',
                       fontSize: '0.8rem',
                       fontWeight: '600',
                       textAlign: 'left',
                       transition: 'background-color 0.15s ease'
                     }}
-                    onMouseEnter={e => { e.currentTarget.style.backgroundColor = isLight ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.15)'; }}
+                    onMouseEnter={e => { e.currentTarget.style.backgroundColor = isLight ? 'rgba(161, 60, 50, 0.08)' : 'rgba(161, 60, 50, 0.15)'; }}
                     onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; }}
                   >
-                    <X size={15} color="#ef4444" />
+                    <X size={15} color="var(--danger-text)" />
                     <span>{t('views.staff.closeTab', 'Cerrar esta pestaña')}</span>
                   </button>
                 )}
@@ -673,14 +673,14 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
           <OpenMunLogo height={32} isLight={isLight} showText={!isLogoCompact} />
           <div style={{ minWidth: 0, overflow: 'hidden' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'nowrap' }}>
-              <span style={{ fontWeight: '800', fontSize: isExtraCompact ? '0.9rem' : '1.05rem', letterSpacing: '-0.01em', color: '#10b981', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <span style={{ fontWeight: '800', fontSize: isExtraCompact ? '0.9rem' : '1.05rem', letterSpacing: '-0.01em', color: 'var(--success-text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {t('views.staff.title', 'Consola de Staff y Logística')}
               </span>
               <span style={{
                 fontSize: '0.7rem',
                 fontWeight: '700',
-                backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                color: '#10b981',
+                backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                color: 'var(--success-text)',
                 padding: '0.15rem 0.5rem',
                 borderRadius: '6px',
                 display: 'flex',
@@ -688,7 +688,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                 gap: '4px',
                 flexShrink: 0
               }}>
-                <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#10b981' }} />
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#60734D' }} />
                 Sala: {roomId}
               </span>
             </div>
@@ -703,16 +703,16 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
           <div style={{
             display: 'flex',
             alignItems: 'center',
-            backgroundColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.08)',
+            backgroundColor: isLight ? '#D6CEB8' : 'rgba(225, 220, 201, 0.08)',
             borderRadius: '8px',
             padding: '2px',
             gap: '2px'
           }}>
             {[
-              { id: 'formal', label: 'Formal', color: '#22c55e', bg: 'rgba(34, 197, 94, 0.18)' },
-              { id: 'informal', label: 'Informal', color: '#eab308', bg: 'rgba(234, 179, 8, 0.18)' },
-              { id: 'receso', label: 'Receso', color: '#a855f7', bg: 'rgba(168, 85, 247, 0.18)' },
-              { id: 'votacion', label: 'Votando', color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.18)' }
+              { id: 'formal', label: 'Formal', color: 'var(--success-text)', bg: 'rgba(96, 115, 77, 0.18)' },
+              { id: 'informal', label: 'Informal', color: 'var(--warning-text)', bg: 'rgba(157, 114, 54, 0.18)' },
+              { id: 'receso', label: 'Receso', color: 'var(--purple-text)', bg: 'color-mix(in srgb, var(--accent-color) 18.0%, transparent)' },
+              { id: 'votacion', label: 'Votando', color: 'var(--info-text)', bg: 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)' }
             ].map(s => {
               const isActivo = (tipoSesion || state.tipoSesion || 'formal') === s.id;
               return (
@@ -723,7 +723,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                     padding: '0.35rem 0.65rem',
                     borderRadius: '6px',
                     border: isActivo ? `1px solid ${s.color}` : '1px solid transparent',
-                    backgroundColor: isActivo ? (isLight ? '#ffffff' : s.bg) : 'transparent',
+                    backgroundColor: isActivo ? (isLight ? '#F4F0E4' : s.bg) : 'transparent',
                     color: isActivo ? s.color : 'var(--muted-text)',
                     fontWeight: isActivo ? '800' : '600',
                     fontSize: '0.75rem',
@@ -731,7 +731,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.35rem',
-                    boxShadow: isActivo ? `0 0 8px ${s.color}33` : 'none',
+                    boxShadow: isActivo ? `0 0 8px color-mix(in srgb, ${s.color} 20.0%, transparent)` : 'none',
                     transition: 'all 0.15s ease'
                   }}
                   title={`Cambiar estado del comité a ${s.label}`}
@@ -799,9 +799,9 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
             }}
             className="openmun-topbar-btn"
             style={{
-              backgroundColor: 'rgba(239, 68, 68, 0.12)',
-              color: '#ef4444',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
+              backgroundColor: 'rgba(161, 60, 50, 0.12)',
+              color: 'var(--danger-text)',
+              border: '1px solid rgba(161, 60, 50, 0.3)',
               borderRadius: '8px',
               padding: '0.45rem 0.85rem',
               fontSize: '0.8rem',
@@ -863,8 +863,8 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
               <span>{tab.label}</span>
               {tab.badge !== undefined && tab.badge > 0 && (
                 <span style={{
-                  backgroundColor: isActive ? 'rgba(255,255,255,0.25)' : 'var(--subborder-color)',
-                  color: isActive ? '#ffffff' : 'var(--text-color)',
+                  backgroundColor: isActive ? 'rgba(225, 220, 201, 0.25)' : 'var(--subborder-color)',
+                  color: isActive ? '#F4F0E4' : 'var(--text-color)',
                   fontSize: '0.7rem',
                   fontWeight: '800',
                   padding: '1px 6px',
@@ -884,8 +884,8 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
           position: 'fixed',
           top: '70px',
           right: '24px',
-          backgroundColor: '#10b981',
-          color: '#ffffff',
+          backgroundColor: '#60734D',
+          color: '#F4F0E4',
           padding: '0.65rem 1.15rem',
           borderRadius: '10px',
           fontWeight: '700',
@@ -921,7 +921,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
               boxShadow: '0 4px 20px rgba(0,0,0,0.1)'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                <Megaphone size={20} color="#10b981" />
+                <Megaphone size={20} color="var(--success-text)" />
                 <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: '800' }}>
                   {t('views.staff.emitAnnouncement', 'Emitir Aviso a Delegaciones')}
                 </h3>
@@ -960,19 +960,19 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                   </label>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.45rem', marginTop: '0.35rem' }}>
                     {[
-                      { id: 'general', label: t('views.staff.priorityGeneral', 'General'), color: '#fbbf24' },
-                      { id: 'urgente', label: t('views.staff.priorityUrgent', 'Urgente / Importante'), color: '#ef4444' },
-                      { id: 'logistica', label: t('views.staff.priorityLogistics', 'Logística de Sala'), color: '#60a5fa' },
-                      { id: 'receso', label: t('views.staff.priorityRecess', 'Receso / Coffee Break'), color: '#34d399' },
-                      { id: 'documento', label: t('views.staff.priorityDoc', 'Entrega Documentos'), color: '#c084fc' }
+                      { id: 'general', label: t('views.staff.priorityGeneral', 'General'), color: 'var(--warning-text)' },
+                      { id: 'urgente', label: t('views.staff.priorityUrgent', 'Urgente / Importante'), color: 'var(--danger-text)' },
+                      { id: 'logistica', label: t('views.staff.priorityLogistics', 'Logística de Sala'), color: 'var(--info-text)' },
+                      { id: 'receso', label: t('views.staff.priorityRecess', 'Receso / Coffee Break'), color: 'var(--success-text)' },
+                      { id: 'documento', label: t('views.staff.priorityDoc', 'Entrega Documentos'), color: 'var(--purple-text)' }
                     ].map(cat => (
                       <button
                         key={cat.id}
                         type="button"
                         onClick={() => setPrioridadAviso(cat.id)}
                         style={{
-                          backgroundColor: prioridadAviso === cat.id ? 'rgba(16, 185, 129, 0.15)' : 'var(--card-header-bg)',
-                          border: `1.5px solid ${prioridadAviso === cat.id ? '#10b981' : 'var(--subborder-color)'}`,
+                          backgroundColor: prioridadAviso === cat.id ? 'rgba(96, 115, 77, 0.15)' : 'var(--card-header-bg)',
+                          border: `1.5px solid ${prioridadAviso === cat.id ? '#60734D' : 'var(--subborder-color)'}`,
                           borderRadius: '8px',
                           padding: '0.5rem 0.4rem',
                           fontSize: '0.76rem',
@@ -1016,8 +1016,8 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                   type="submit"
                   disabled={!tituloAviso.trim() && !textoAviso.trim()}
                   style={{
-                    backgroundColor: '#10b981',
-                    color: '#ffffff',
+                    backgroundColor: '#60734D',
+                    color: '#F4F0E4',
                     border: 'none',
                     borderRadius: '10px',
                     padding: '0.75rem',
@@ -1029,7 +1029,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '0.5rem',
-                    boxShadow: '0 4px 16px rgba(16, 185, 129, 0.3)',
+                    boxShadow: '0 4px 16px rgba(96, 115, 77, 0.3)',
                     transition: 'all 0.15s ease'
                   }}
                 >
@@ -1050,7 +1050,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
               boxShadow: '0 4px 20px rgba(0,0,0,0.1)'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                <Bell size={20} color="#10b981" />
+                <Bell size={20} color="var(--success-text)" />
                 <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: '800' }}>
                   Avisos Activos en Sala ({visibleAnnouncements.length})
                 </h3>
@@ -1101,9 +1101,9 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                             <span style={{
                               fontSize: '0.68rem',
                               fontWeight: '800',
-                              backgroundColor: 'rgba(16, 185, 129, 0.18)',
-                              color: '#10b981',
-                              border: '1px solid rgba(16, 185, 129, 0.35)',
+                              backgroundColor: 'rgba(96, 115, 77, 0.18)',
+                              color: 'var(--success-text)',
+                              border: '1px solid rgba(96, 115, 77, 0.35)',
                               padding: '0.12rem 0.45rem',
                               borderRadius: '4px'
                             }}>
@@ -1137,9 +1137,9 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                                   }
                                 }}
                                 style={{
-                                  background: 'rgba(239, 68, 68, 0.12)',
-                                  border: '1px solid rgba(239, 68, 68, 0.4)',
-                                  color: '#ef4444',
+                                  background: 'rgba(161, 60, 50, 0.12)',
+                                  border: '1px solid rgba(161, 60, 50, 0.4)',
+                                  color: 'var(--danger-text)',
                                   cursor: 'pointer',
                                   padding: '3px 8px',
                                   borderRadius: '5px',
@@ -1248,11 +1248,11 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                     width: '34px',
                     height: '34px',
                     borderRadius: '9px',
-                    backgroundColor: 'rgba(59, 130, 246, 0.15)',
+                    backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#3b82f6',
+                    color: 'var(--info-text)',
                     flexShrink: 0
                   }}>
                     <Mic size={18} />
@@ -1273,9 +1273,9 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                     onClick={handleVaciarGSL}
                     style={{
                       background: 'none',
-                      border: '1px solid rgba(239, 68, 68, 0.35)',
-                      backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                      color: '#ef4444',
+                      border: '1px solid rgba(161, 60, 50, 0.35)',
+                      backgroundColor: 'rgba(161, 60, 50, 0.08)',
+                      color: 'var(--danger-text)',
                       borderRadius: '7px',
                       padding: '0.35rem 0.75rem',
                       fontSize: '0.76rem',
@@ -1376,7 +1376,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                           <span style={{
                             fontSize: '0.74rem',
                             fontWeight: '800',
-                            color: '#3b82f6',
+                            color: 'var(--info-text)',
                             display: 'flex',
                             alignItems: 'center',
                             gap: '0.2rem'
@@ -1419,12 +1419,12 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                         key={id || index}
                         style={{
                           backgroundColor: esActual
-                            ? 'rgba(16, 185, 129, 0.08)'
-                            : (esSiguiente ? 'rgba(59, 130, 246, 0.06)' : 'var(--card-header-bg)'),
+                            ? 'rgba(96, 115, 77, 0.08)'
+                            : (esSiguiente ? 'color-mix(in srgb, var(--btn-bg) 6.0%, transparent)' : 'var(--card-header-bg)'),
                           border: `1px solid ${
                             esActual
-                              ? 'rgba(16, 185, 129, 0.4)'
-                              : (esSiguiente ? 'rgba(59, 130, 246, 0.35)' : 'var(--subborder-color)')
+                              ? 'rgba(96, 115, 77, 0.4)'
+                              : (esSiguiente ? 'color-mix(in srgb, var(--btn-bg) 35.0%, transparent)' : 'var(--subborder-color)')
                           }`,
                           borderRadius: '12px',
                           padding: esActual ? '0.9rem 1.1rem' : '0.75rem 1rem',
@@ -1432,7 +1432,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                           alignItems: 'center',
                           justifyContent: 'space-between',
                           gap: '0.85rem',
-                          boxShadow: esActual ? '0 4px 14px rgba(16, 185, 129, 0.12)' : 'none',
+                          boxShadow: esActual ? '0 4px 14px rgba(96, 115, 77, 0.12)' : 'none',
                           transition: 'all 0.15s ease'
                         }}
                       >
@@ -1444,9 +1444,9 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                             padding: '0.2rem 0.5rem',
                             borderRadius: '6px',
                             backgroundColor: esActual
-                              ? '#10b981'
-                              : (esSiguiente ? '#3b82f6' : 'var(--subborder-color)'),
-                            color: esActual || esSiguiente ? '#ffffff' : 'var(--muted-text)',
+                              ? '#60734D'
+                              : (esSiguiente ? 'var(--btn-bg)' : 'var(--subborder-color)'),
+                            color: esActual || esSiguiente ? '#F4F0E4' : 'var(--muted-text)',
                             flexShrink: 0
                           }}>
                             #{index + 1}
@@ -1469,7 +1469,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                               <div style={{
                                 fontSize: '0.72rem',
                                 fontWeight: '800',
-                                color: '#10b981',
+                                color: 'var(--success-text)',
                                 letterSpacing: '0.04em',
                                 marginTop: '1px'
                               }}>
@@ -1480,7 +1480,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                               <div style={{
                                 fontSize: '0.72rem',
                                 fontWeight: '800',
-                                color: '#3b82f6',
+                                color: 'var(--info-text)',
                                 letterSpacing: '0.04em',
                                 marginTop: '1px'
                               }}>
@@ -1507,7 +1507,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                             opacity: 0.65,
                             transition: 'all 0.15s ease'
                           }}
-                          onMouseEnter={e => { e.currentTarget.style.color = '#ef4444'; e.currentTarget.style.opacity = '1'; }}
+                          onMouseEnter={e => { e.currentTarget.style.color = 'var(--danger-text)'; e.currentTarget.style.opacity = '1'; }}
                           onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text)'; e.currentTarget.style.opacity = '0.65'; }}
                         >
                           <Trash2 size={15} />
@@ -1538,11 +1538,11 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                     width: '34px',
                     height: '34px',
                     borderRadius: '9px',
-                    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                    backgroundColor: 'rgba(157, 114, 54, 0.15)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#f59e0b',
+                    color: 'var(--warning-text)',
                     flexShrink: 0
                   }}>
                     <Timer size={18} />
@@ -1565,9 +1565,9 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                         onClick={handleAvanzarCaucus}
                         style={{
                           background: 'none',
-                          border: '1px solid rgba(59, 130, 246, 0.35)',
-                          backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                          color: '#3b82f6',
+                          border: '1px solid color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
+                          backgroundColor: 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)',
+                          color: 'var(--info-text)',
                           borderRadius: '7px',
                           padding: '0.35rem 0.65rem',
                           fontSize: '0.76rem',
@@ -1587,9 +1587,9 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                         onClick={handleVaciarCaucus}
                         style={{
                           background: 'none',
-                          border: '1px solid rgba(239, 68, 68, 0.35)',
-                          backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                          color: '#ef4444',
+                          border: '1px solid rgba(161, 60, 50, 0.35)',
+                          backgroundColor: 'rgba(161, 60, 50, 0.08)',
+                          color: 'var(--danger-text)',
                           borderRadius: '7px',
                           padding: '0.35rem 0.65rem',
                           fontSize: '0.76rem',
@@ -1612,8 +1612,8 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
               {/* Banner de Estado del Caucus */}
               {caucusActivo.activo ? (
                 <div style={{
-                  backgroundColor: 'rgba(245, 158, 11, 0.08)',
-                  border: '1px solid rgba(245, 158, 11, 0.28)',
+                  backgroundColor: 'rgba(157, 114, 54, 0.08)',
+                  border: '1px solid rgba(157, 114, 54, 0.28)',
                   borderRadius: '10px',
                   padding: '0.75rem 0.95rem',
                   display: 'flex',
@@ -1626,8 +1626,8 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                       fontWeight: '800',
                       padding: '0.15rem 0.5rem',
                       borderRadius: '5px',
-                      backgroundColor: '#f59e0b',
-                      color: '#ffffff',
+                      backgroundColor: '#9D7236',
+                      color: '#F4F0E4',
                       letterSpacing: '0.04em'
                     }}>
                       CAUCUS MODERADO ACTIVO
@@ -1746,7 +1746,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                           <span style={{
                             fontSize: '0.74rem',
                             fontWeight: '800',
-                            color: '#f59e0b',
+                            color: 'var(--warning-text)',
                             display: 'flex',
                             alignItems: 'center',
                             gap: '0.2rem'
@@ -1790,12 +1790,12 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                         key={id || index}
                         style={{
                           backgroundColor: esActual
-                            ? 'rgba(245, 158, 11, 0.08)'
-                            : (esSiguiente ? 'rgba(245, 158, 11, 0.04)' : 'var(--card-header-bg)'),
+                            ? 'rgba(157, 114, 54, 0.08)'
+                            : (esSiguiente ? 'rgba(157, 114, 54, 0.04)' : 'var(--card-header-bg)'),
                           border: `1px solid ${
                             esActual
-                              ? 'rgba(245, 158, 11, 0.45)'
-                              : (esSiguiente ? 'rgba(245, 158, 11, 0.3)' : 'var(--subborder-color)')
+                              ? 'rgba(157, 114, 54, 0.45)'
+                              : (esSiguiente ? 'rgba(157, 114, 54, 0.3)' : 'var(--subborder-color)')
                           }`,
                           borderRadius: '12px',
                           padding: esActual ? '0.9rem 1.1rem' : '0.75rem 1rem',
@@ -1803,7 +1803,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                           alignItems: 'center',
                           justifyContent: 'space-between',
                           gap: '0.85rem',
-                          boxShadow: esActual ? '0 4px 14px rgba(245, 158, 11, 0.12)' : 'none',
+                          boxShadow: esActual ? '0 4px 14px rgba(157, 114, 54, 0.12)' : 'none',
                           transition: 'all 0.15s ease'
                         }}
                       >
@@ -1815,9 +1815,9 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                             padding: '0.2rem 0.5rem',
                             borderRadius: '6px',
                             backgroundColor: esActual
-                              ? '#f59e0b'
-                              : (esSiguiente ? 'rgba(245, 158, 11, 0.7)' : 'var(--subborder-color)'),
-                            color: esActual || esSiguiente ? '#ffffff' : 'var(--muted-text)',
+                              ? '#9D7236'
+                              : (esSiguiente ? 'rgba(157, 114, 54, 0.7)' : 'var(--subborder-color)'),
+                            color: esActual || esSiguiente ? '#F4F0E4' : 'var(--muted-text)',
                             flexShrink: 0
                           }}>
                             #{index + 1}
@@ -1843,9 +1843,9 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                                   fontWeight: '800',
                                   padding: '0.1rem 0.4rem',
                                   borderRadius: '4px',
-                                  backgroundColor: 'rgba(245, 158, 11, 0.18)',
-                                  color: '#f59e0b',
-                                  border: '1px solid rgba(245, 158, 11, 0.35)'
+                                  backgroundColor: 'rgba(157, 114, 54, 0.18)',
+                                  color: 'var(--warning-text)',
+                                  border: '1px solid rgba(157, 114, 54, 0.35)'
                                 }}>
                                   PROPONENTE
                                 </span>
@@ -1855,7 +1855,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                               <div style={{
                                 fontSize: '0.72rem',
                                 fontWeight: '800',
-                                color: '#f59e0b',
+                                color: 'var(--warning-text)',
                                 letterSpacing: '0.04em',
                                 marginTop: '1px'
                               }}>
@@ -1893,7 +1893,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                             opacity: 0.65,
                             transition: 'all 0.15s ease'
                           }}
-                          onMouseEnter={e => { e.currentTarget.style.color = '#ef4444'; e.currentTarget.style.opacity = '1'; }}
+                          onMouseEnter={e => { e.currentTarget.style.color = 'var(--danger-text)'; e.currentTarget.style.opacity = '1'; }}
                           onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text)'; e.currentTarget.style.opacity = '0.65'; }}
                         >
                           <Trash2 size={15} />
@@ -1929,11 +1929,11 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                     width: '46px',
                     height: '46px',
                     borderRadius: '12px',
-                    backgroundColor: caucusActivo.activo ? 'rgba(245, 158, 11, 0.15)' : 'rgba(59, 130, 246, 0.15)',
+                    backgroundColor: caucusActivo.activo ? 'rgba(157, 114, 54, 0.15)' : 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: caucusActivo.activo ? '#f59e0b' : '#3b82f6',
+                    color: caucusActivo.activo ? 'var(--warning-text)' : 'var(--info-text)',
                     flexShrink: 0
                   }}>
                     {caucusActivo.activo ? <Timer size={24} /> : <Radio size={24} />}
@@ -1968,11 +1968,11 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                     width: '46px',
                     height: '46px',
                     borderRadius: '12px',
-                    backgroundColor: oradorActual ? 'rgba(16, 185, 129, 0.15)' : 'var(--card-header-bg)',
+                    backgroundColor: oradorActual ? 'rgba(96, 115, 77, 0.15)' : 'var(--card-header-bg)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: oradorActual ? '#10b981' : 'var(--muted-text)',
+                    color: oradorActual ? 'var(--success-text)' : 'var(--muted-text)',
                     flexShrink: 0
                   }}>
                     <Mic size={24} />
@@ -1995,7 +1995,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                         </span>
                       )}
                     </div>
-                    <div style={{ fontSize: '0.76rem', color: oradorActual ? '#10b981' : 'var(--muted-text)', marginTop: '2px', fontWeight: '600' }}>
+                    <div style={{ fontSize: '0.76rem', color: oradorActual ? 'var(--success-text)' : 'var(--muted-text)', marginTop: '2px', fontWeight: '600' }}>
                       {oradorActual ? (caucusActivo.activo ? 'En uso de la palabra (Caucus)' : 'En uso de la palabra (GSL)') : 'Esperando asignación'}
                     </div>
                   </div>
@@ -2016,11 +2016,11 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                     width: '46px',
                     height: '46px',
                     borderRadius: '12px',
-                    backgroundColor: 'rgba(139, 92, 246, 0.15)',
+                    backgroundColor: 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#8b5cf6',
+                    color: 'var(--purple-text)',
                     flexShrink: 0
                   }}>
                     <Globe size={24} />
@@ -2051,10 +2051,10 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                 border: '1px solid var(--subborder-color)'
               }}>
                 {[
-                  { id: 'GSL', label: 'Cola GSL', icon: Mic, badge: oradoresGSL.length, color: '#3b82f6' },
-                  { id: 'CAUCUS', label: 'Cola Caucus', icon: Timer, badge: oradoresCaucus.length, color: '#f59e0b' },
-                  { id: 'MATRIZ', label: 'Matriz de Países', icon: Globe, badge: paises.length, color: '#10b981' },
-                  { id: 'AMBAS', label: 'Ambas Colas (GSL + Caucus)', icon: LayoutGrid, color: '#8b5cf6' }
+                  { id: 'GSL', label: 'Cola GSL', icon: Mic, badge: oradoresGSL.length, color: 'var(--info-text)' },
+                  { id: 'CAUCUS', label: 'Cola Caucus', icon: Timer, badge: oradoresCaucus.length, color: 'var(--warning-text)' },
+                  { id: 'MATRIZ', label: 'Matriz de Países', icon: Globe, badge: paises.length, color: 'var(--success-text)' },
+                  { id: 'AMBAS', label: 'Ambas Colas (GSL + Caucus)', icon: LayoutGrid, color: 'var(--purple-text)' }
                 ].map(opt => {
                   const Icon = opt.icon;
                   const isSelected = monitorSubTab === opt.id;
@@ -2086,7 +2086,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                           fontWeight: '800',
                           padding: '1px 7px',
                           borderRadius: '10px',
-                          backgroundColor: isSelected ? 'rgba(255,255,255,0.25)' : 'var(--subborder-color)',
+                          backgroundColor: isSelected ? 'rgba(225, 220, 201, 0.25)' : 'var(--subborder-color)',
                           color: isSelected ? 'inherit' : 'var(--text-color)'
                         }}>
                           {opt.badge}

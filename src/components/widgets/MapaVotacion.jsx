@@ -560,11 +560,11 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
         flexDirection: 'column',
         width: '100%',
         height: '100%',
-        backgroundColor: isLight ? 'var(--panel-color, #ffffff)' : '#040711',
-        color: isLight ? 'var(--text-color, #0f172a)' : '#f8fafc',
+        backgroundColor: isLight ? 'var(--panel-color, #F4F0E4)' : '#000000',
+        color: isLight ? 'var(--text-color, #000000)' : '#F4F0E4',
         borderRadius: isFullscreen ? '0' : 'var(--border-radius, 8px)',
         overflow: 'hidden',
-        border: isFullscreen ? 'none' : `1px solid ${isLight ? 'var(--border-color, #e2e8f0)' : '#2b3042'}`,
+        border: isFullscreen ? 'none' : `1px solid ${isLight ? 'var(--border-color, #D6CEB8)' : '#5F492E'}`,
         boxShadow: isLight ? '0 4px 20px rgba(0,0,0,0.06)' : '0 8px 32px rgba(0,0,0,0.5)',
         position: 'relative',
         userSelect: 'none',
@@ -581,8 +581,8 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
           flexWrap: 'wrap',
           gap: '0.65rem',
           padding: '0.65rem 1rem',
-          backgroundColor: isLight ? 'var(--card-header-bg, #f8fafc)' : '#0a0f1e',
-          borderBottom: `1px solid ${isLight ? 'var(--border-color, #e2e8f0)' : '#1e293b'}`,
+          backgroundColor: isLight ? 'var(--card-header-bg, #F4F0E4)' : '#000000',
+          borderBottom: `1px solid ${isLight ? 'var(--border-color, #D6CEB8)' : '#412D15'}`,
           zIndex: 20
         }}
       >
@@ -592,18 +592,18 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             style={{
               padding: '6px',
               borderRadius: '8px',
-              backgroundColor: isLight ? 'rgba(59, 130, 246, 0.12)' : 'rgba(59, 130, 246, 0.15)',
-              border: `1px solid ${isLight ? 'rgba(59, 130, 246, 0.25)' : 'rgba(59, 130, 246, 0.35)'}`,
+              backgroundColor: isLight ? 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+              border: `1px solid ${isLight ? 'color-mix(in srgb, var(--btn-bg) 25.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 35.0%, transparent)'}`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center'
             }}
           >
-            <Globe size={18} color="#3b82f6" />
+            <Globe size={18} color="var(--info-text)" />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '0.86rem', fontWeight: '800', color: isLight ? 'var(--text-color, #0f172a)' : '#ffffff', letterSpacing: '-0.01em' }}>
+              <span style={{ fontSize: '0.86rem', fontWeight: '800', color: isLight ? 'var(--text-color, #000000)' : '#F4F0E4', letterSpacing: '-0.01em' }}>
                 {t('voting.worldMapTitle', 'Mapa Mundial de Votación')}
               </span>
               <span
@@ -613,16 +613,16 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                   padding: '0.12rem 0.5rem',
                   borderRadius: '4px',
                   backgroundColor: stats.vetoEjercido
-                    ? (isLight ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.25)')
+                    ? (isLight ? 'rgba(161, 60, 50, 0.15)' : 'rgba(161, 60, 50, 0.25)')
                     : (stats.superado
-                      ? (isLight ? 'rgba(34, 197, 94, 0.15)' : 'rgba(34, 197, 94, 0.2)')
-                      : (isLight ? 'rgba(59, 130, 246, 0.12)' : 'rgba(59, 130, 246, 0.18)')),
+                      ? (isLight ? 'rgba(96, 115, 77, 0.15)' : 'rgba(96, 115, 77, 0.2)')
+                      : (isLight ? 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)')),
                   color: stats.vetoEjercido
-                    ? (isLight ? '#dc2626' : '#f87171')
+                    ? ('#A13C32')
                     : (stats.superado
-                      ? (isLight ? '#16a34a' : '#4ade80')
-                      : (isLight ? '#2563eb' : '#60a5fa')),
-                  border: `1px solid ${stats.vetoEjercido ? (isLight ? '#ef4444' : 'rgba(239, 68, 68, 0.45)') : (stats.superado ? (isLight ? '#22c55e' : 'rgba(34, 197, 94, 0.45)') : (isLight ? '#3b82f6' : 'rgba(59, 130, 246, 0.45)'))}`
+                      ? ('#60734D')
+                      : ('var(--btn-bg)')),
+                  border: `1px solid ${stats.vetoEjercido ? (isLight ? '#A13C32' : 'rgba(161, 60, 50, 0.45)') : (stats.superado ? (isLight ? '#60734D' : 'rgba(96, 115, 77, 0.45)') : (isLight ? 'var(--btn-bg)' : 'color-mix(in srgb, var(--btn-bg) 45.0%, transparent)'))}`
                 }}
               >
                 {stats.vetoEjercido ? t('voting.vetoed', 'VETADA') : (stats.superado ? t('voting.passed', 'APROBADA') : (tipoMayoria === 'consensus' ? t('voting.consensus', 'CONSENSO (0 contra)') : `${t('voting.target', 'META')}: ${stats.favor}/${stats.requeridos}`))}
@@ -635,9 +635,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                   fontWeight: '700',
                   padding: '0.1rem 0.4rem',
                   borderRadius: '4px',
-                  backgroundColor: isLight ? '#f1f5f9' : '#1e293b',
-                  color: isLight ? '#475569' : '#94a3b8',
-                  border: `1px solid ${isLight ? '#cbd5e1' : '#334155'}`
+                  backgroundColor: isLight ? '#E1DCC9' : '#412D15',
+                  color: isLight ? '#66533D' : '#B9AA8D',
+                  border: `1px solid ${isLight ? '#B6A58A' : '#5F492E'}`
                 }}
               >
                 {tipoVotacion === 'substantive' ? t('voting.substantive', 'Sustantiva') : t('voting.procedural', 'Procedimental (Sin Abst.)')}
@@ -649,9 +649,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                   fontWeight: '700',
                   padding: '0.1rem 0.4rem',
                   borderRadius: '4px',
-                  backgroundColor: isLight ? '#f1f5f9' : '#1e293b',
-                  color: isLight ? '#475569' : '#94a3b8',
-                  border: `1px solid ${isLight ? '#cbd5e1' : '#334155'}`
+                  backgroundColor: isLight ? '#E1DCC9' : '#412D15',
+                  color: isLight ? '#66533D' : '#B9AA8D',
+                  border: `1px solid ${isLight ? '#B6A58A' : '#5F492E'}`
                 }}
               >
                 {tipoMayoria === 'simple' ? t('voting.simpleMajority', 'Mayoría 50%+1') : (tipoMayoria === '2/3' ? t('voting.twoThirds', 'Mayoría 2/3') : t('voting.consensus', 'Consenso'))}
@@ -664,9 +664,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                     fontWeight: '700',
                     padding: '0.1rem 0.4rem',
                     borderRadius: '4px',
-                    backgroundColor: isLight ? 'rgba(245, 158, 11, 0.12)' : 'rgba(245, 158, 11, 0.18)',
-                    color: isLight ? '#b45309' : '#fbbf24',
-                    border: `1px solid ${isLight ? '#f59e0b55' : '#f59e0b44'}`
+                    backgroundColor: isLight ? 'rgba(157, 114, 54, 0.12)' : 'rgba(157, 114, 54, 0.18)',
+                    color: 'var(--warning-text)',
+                    border: `1px solid ${isLight ? '#9D723655' : '#9D723644'}`
                   }}
                   title="Derecho a Veto del Consejo de Seguridad activo"
                 >
@@ -674,7 +674,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                 </span>
               )}
             </div>
-            <div style={{ fontSize: '0.72rem', color: isLight ? 'var(--muted-text, #64748b)' : '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: '2px' }}>
+            <div style={{ fontSize: '0.72rem', color: isLight ? 'var(--muted-text, #66533D)' : '#B9AA8D', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: '2px' }}>
               {asunto || t('voting.defaultSubject', 'Votación oficial en tiempo real')}
             </div>
           </div>
@@ -691,18 +691,18 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               alignItems: 'center',
               gap: '0.35rem',
               padding: '0.3rem 0.65rem',
-              backgroundColor: filtroVista === 'FAVOR' ? (isLight ? 'rgba(34, 197, 94, 0.25)' : 'rgba(34, 197, 94, 0.35)') : (isLight ? 'rgba(34, 197, 94, 0.12)' : 'rgba(34, 197, 94, 0.12)'),
-              border: `1px solid ${filtroVista === 'FAVOR' ? '#22c55e' : (isLight ? 'rgba(34, 197, 94, 0.4)' : 'rgba(34, 197, 94, 0.3)')}`,
+              backgroundColor: filtroVista === 'FAVOR' ? (isLight ? 'rgba(96, 115, 77, 0.25)' : 'rgba(96, 115, 77, 0.35)') : ('rgba(96, 115, 77, 0.12)'),
+              border: `1px solid ${filtroVista === 'FAVOR' ? '#60734D' : (isLight ? 'rgba(96, 115, 77, 0.4)' : 'rgba(96, 115, 77, 0.3)')}`,
               borderRadius: '6px',
               fontSize: '0.75rem',
               fontWeight: '800',
-              color: isLight ? '#15803d' : '#86efac',
+              color: 'var(--success-text)',
               cursor: 'pointer',
               transition: 'all 0.15s ease'
             }}
             title="Filtrar delegaciones a favor"
           >
-            <CheckCircle2 size={13} color={isLight ? '#16a34a' : '#22c55e'} />
+            <CheckCircle2 size={13} color={'var(--success-text)'} />
             <span>{t('voting.inFavor', 'A Favor')}: {stats.favor}</span>
           </button>
 
@@ -715,18 +715,18 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               alignItems: 'center',
               gap: '0.35rem',
               padding: '0.3rem 0.65rem',
-              backgroundColor: filtroVista === 'CONTRA' ? (isLight ? 'rgba(239, 68, 68, 0.25)' : 'rgba(239, 68, 68, 0.35)') : (isLight ? 'rgba(239, 68, 68, 0.12)' : 'rgba(239, 68, 68, 0.12)'),
-              border: `1px solid ${filtroVista === 'CONTRA' ? '#ef4444' : (isLight ? 'rgba(239, 68, 68, 0.4)' : 'rgba(239, 68, 68, 0.3)')}`,
+              backgroundColor: filtroVista === 'CONTRA' ? (isLight ? 'rgba(161, 60, 50, 0.25)' : 'rgba(161, 60, 50, 0.35)') : ('rgba(161, 60, 50, 0.12)'),
+              border: `1px solid ${filtroVista === 'CONTRA' ? '#A13C32' : (isLight ? 'rgba(161, 60, 50, 0.4)' : 'rgba(161, 60, 50, 0.3)')}`,
               borderRadius: '6px',
               fontSize: '0.75rem',
               fontWeight: '800',
-              color: isLight ? '#b91c1c' : '#fca5a5',
+              color: 'var(--danger-text)',
               cursor: 'pointer',
               transition: 'all 0.15s ease'
             }}
             title="Filtrar delegaciones en contra"
           >
-            <XCircle size={13} color={isLight ? '#dc2626' : '#ef4444'} />
+            <XCircle size={13} color={'var(--danger-text)'} />
             <span>{t('voting.against', 'En Contra')}: {stats.contra}</span>
           </button>
 
@@ -739,18 +739,18 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               alignItems: 'center',
               gap: '0.35rem',
               padding: '0.3rem 0.65rem',
-              backgroundColor: filtroVista === 'ABSTENCION' ? (isLight ? 'rgba(234, 179, 8, 0.25)' : 'rgba(217, 119, 6, 0.35)') : (isLight ? 'rgba(234, 179, 8, 0.12)' : 'rgba(217, 119, 6, 0.12)'),
-              border: `1px solid ${filtroVista === 'ABSTENCION' ? '#f59e0b' : (isLight ? 'rgba(234, 179, 8, 0.4)' : 'rgba(217, 119, 6, 0.3)')}`,
+              backgroundColor: filtroVista === 'ABSTENCION' ? (isLight ? 'rgba(157, 114, 54, 0.25)' : 'rgba(157, 114, 54, 0.35)') : ('rgba(157, 114, 54, 0.12)'),
+              border: `1px solid ${filtroVista === 'ABSTENCION' ? '#9D7236' : (isLight ? 'rgba(157, 114, 54, 0.4)' : 'rgba(157, 114, 54, 0.3)')}`,
               borderRadius: '6px',
               fontSize: '0.75rem',
               fontWeight: '800',
-              color: isLight ? '#a16207' : '#fde047',
+              color: 'var(--warning-text)',
               cursor: 'pointer',
               transition: 'all 0.15s ease'
             }}
             title="Filtrar abstenciones"
           >
-            <AlertTriangle size={13} color={isLight ? '#d97706' : '#f59e0b'} />
+            <AlertTriangle size={13} color={'var(--warning-text)'} />
             <span>{t('voting.abstentionShort', 'Abst')}: {stats.abstencion}</span>
           </button>
 
@@ -763,18 +763,18 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               alignItems: 'center',
               gap: '0.35rem',
               padding: '0.3rem 0.65rem',
-              backgroundColor: filtroVista === 'PENDIENTES' ? (isLight ? 'rgba(59, 130, 246, 0.25)' : 'rgba(59, 130, 246, 0.35)') : (isLight ? 'rgba(59, 130, 246, 0.12)' : 'rgba(59, 130, 246, 0.12)'),
-              border: `1px solid ${filtroVista === 'PENDIENTES' ? '#3b82f6' : (isLight ? 'rgba(59, 130, 246, 0.4)' : 'rgba(59, 130, 246, 0.3)')}`,
+              backgroundColor: filtroVista === 'PENDIENTES' ? (isLight ? 'color-mix(in srgb, var(--btn-bg) 25.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 35.0%, transparent)') : ('color-mix(in srgb, var(--btn-bg) 12.0%, transparent)'),
+              border: `1px solid ${filtroVista === 'PENDIENTES' ? 'var(--btn-bg)' : (isLight ? 'color-mix(in srgb, var(--btn-bg) 40.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 30.0%, transparent)')}`,
               borderRadius: '6px',
               fontSize: '0.75rem',
               fontWeight: '800',
-              color: isLight ? '#1d4ed8' : '#93c5fd',
+              color: 'var(--info-text)',
               cursor: 'pointer',
               transition: 'all 0.15s ease'
             }}
             title="Filtrar delegaciones con voto pendiente"
           >
-            <HelpCircle size={13} color="#3b82f6" />
+            <HelpCircle size={13} color="var(--info-text)" />
             <span>{t('voting.pendingShort', 'Pend')}: {stats.pendientes}</span>
           </button>
         </div>
@@ -787,10 +787,10 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             onClick={() => setMostrarAjustes(prev => !prev)}
             style={{
               padding: '0.35rem 0.65rem',
-              backgroundColor: mostrarAjustes ? (isLight ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.25)') : (isLight ? '#ffffff' : '#131c31'),
-              border: `1px solid ${mostrarAjustes ? '#3b82f6' : (isLight ? 'var(--border-color, #cbd5e1)' : '#2b3956')}`,
+              backgroundColor: mostrarAjustes ? (isLight ? 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 25.0%, transparent)') : (isLight ? '#F4F0E4' : '#1F150C'),
+              border: `1px solid ${mostrarAjustes ? 'var(--btn-bg)' : (isLight ? 'var(--border-color, #B6A58A)' : '#5F492E')}`,
               borderRadius: '6px',
-              color: mostrarAjustes ? (isLight ? '#1d4ed8' : '#60a5fa') : (isLight ? '#334155' : '#cbd5e1'),
+              color: mostrarAjustes ? ('var(--info-text)') : (isLight ? '#5F492E' : '#B6A58A'),
               fontSize: '0.74rem',
               fontWeight: '800',
               cursor: 'pointer',
@@ -801,7 +801,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             }}
             title="Ajustes de la Votación (Tipo, Mayoría, Veto P5, Asunto)"
           >
-            <Settings size={13} color={mostrarAjustes ? (isLight ? '#1d4ed8' : '#60a5fa') : (isLight ? '#64748b' : '#94a3b8')} />
+            <Settings size={13} color={mostrarAjustes ? ('var(--info-text)') : (isLight ? '#66533D' : '#B9AA8D')} />
             <span>{t('common.settings', 'Ajustes')}</span>
           </button>
 
@@ -811,9 +811,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             onClick={toggleModoRollCall}
             style={{
               padding: '0.35rem 0.75rem',
-              backgroundColor: modoRollCall ? '#2563eb' : (isLight ? 'rgba(59, 130, 246, 0.12)' : 'rgba(59, 130, 246, 0.15)'),
-              border: `1px solid ${modoRollCall ? '#2563eb' : (isLight ? 'rgba(59, 130, 246, 0.35)' : '#3b82f6')}`,
-              color: modoRollCall ? '#ffffff' : (isLight ? '#1d4ed8' : '#ffffff'),
+              backgroundColor: modoRollCall ? 'var(--btn-bg)' : (isLight ? 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)'),
+              border: `1px solid ${modoRollCall ? 'var(--btn-bg)' : (isLight ? 'color-mix(in srgb, var(--btn-bg) 35.0%, transparent)' : 'var(--btn-bg)')}`,
+              color: modoRollCall ? 'var(--btn-text)' : (isLight ? 'var(--info-text)' : 'var(--btn-text)'),
               borderRadius: '6px',
               fontSize: '0.75rem',
               fontWeight: '800',
@@ -821,12 +821,12 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               display: 'flex',
               alignItems: 'center',
               gap: '0.35rem',
-              boxShadow: modoRollCall ? '0 0 12px rgba(37, 99, 235, 0.5)' : 'none',
+              boxShadow: modoRollCall ? '0 0 12px color-mix(in srgb, var(--btn-bg) 50.0%, transparent)' : 'none',
               transition: 'all 0.15s ease'
             }}
             title="Iniciar votación nominal delegación por delegación en el mapa"
           >
-            {modoRollCall ? <Square size={12} fill="#ffffff" /> : <Play size={12} fill={isLight ? '#2563eb' : '#60a5fa'} color={isLight ? '#2563eb' : '#60a5fa'} />}
+            {modoRollCall ? <Square size={12} fill="#F4F0E4" /> : <Play size={12} fill={'var(--info-text)'} color={'var(--info-text)'} />}
             <span>{modoRollCall ? t('voting.exitRollCall', 'Salir Roll Call') : t('voting.startRollCall', 'Modo Roll Call')}</span>
           </button>
 
@@ -841,10 +841,10 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             }}
             style={{
               padding: '0.35rem 0.65rem',
-              backgroundColor: isLight ? '#ffffff' : '#131c31',
-              border: `1px solid ${isLight ? 'var(--border-color, #cbd5e1)' : '#2b3956'}`,
+              backgroundColor: isLight ? '#F4F0E4' : '#1F150C',
+              border: `1px solid ${isLight ? 'var(--border-color, #B6A58A)' : '#5F492E'}`,
               borderRadius: '6px',
-              color: isLight ? '#334155' : '#cbd5e1',
+              color: isLight ? '#5F492E' : '#B6A58A',
               fontSize: '0.74rem',
               fontWeight: '700',
               cursor: 'pointer',
@@ -861,7 +861,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
 
           {/* Buscador de país */}
           <div style={{ position: 'relative' }}>
-            <Search size={13} style={{ position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)', color: isLight ? '#94a3b8' : '#64748b' }} />
+            <Search size={13} style={{ position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)', color: isLight ? '#B9AA8D' : '#66533D' }} />
             <input
               type="text"
               placeholder={t('countries.searchPlaceholder', 'Buscar país...')}
@@ -870,10 +870,10 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               style={{
                 width: '110px',
                 padding: '0.3rem 0.5rem 0.3rem 1.6rem',
-                backgroundColor: isLight ? '#ffffff' : '#131c31',
-                border: `1px solid ${isLight ? 'var(--border-color, #cbd5e1)' : '#2b3956'}`,
+                backgroundColor: isLight ? '#F4F0E4' : '#1F150C',
+                border: `1px solid ${isLight ? 'var(--border-color, #B6A58A)' : '#5F492E'}`,
                 borderRadius: '6px',
-                color: isLight ? '#0f172a' : '#ffffff',
+                color: isLight ? '#000000' : '#F4F0E4',
                 fontSize: '0.74rem',
                 outline: 'none'
               }}
@@ -886,10 +886,10 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             onClick={() => setFiltroVista(filtroVista === 'P5' ? 'TODOS' : 'P5')}
             style={{
               padding: '0.35rem 0.55rem',
-              backgroundColor: filtroVista === 'P5' ? (isLight ? 'rgba(245, 158, 11, 0.2)' : 'rgba(245, 158, 11, 0.25)') : (isLight ? '#ffffff' : '#131c31'),
-              border: `1px solid ${filtroVista === 'P5' ? '#f59e0b' : (isLight ? 'var(--border-color, #cbd5e1)' : '#2b3956')}`,
+              backgroundColor: filtroVista === 'P5' ? (isLight ? 'rgba(157, 114, 54, 0.2)' : 'rgba(157, 114, 54, 0.25)') : (isLight ? '#F4F0E4' : '#1F150C'),
+              border: `1px solid ${filtroVista === 'P5' ? '#9D7236' : (isLight ? 'var(--border-color, #B6A58A)' : '#5F492E')}`,
               borderRadius: '6px',
-              color: filtroVista === 'P5' ? (isLight ? '#b45309' : '#fbbf24') : (isLight ? '#64748b' : '#94a3b8'),
+              color: filtroVista === 'P5' ? ('var(--warning-text)') : (isLight ? '#66533D' : '#B9AA8D'),
               fontSize: '0.74rem',
               fontWeight: '800',
               cursor: 'pointer',
@@ -899,16 +899,16 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             }}
             title="Resaltar países del Consejo de Seguridad con derecho a Veto (P5)"
           >
-            <Crown size={13} color="#f59e0b" />
+            <Crown size={13} color="var(--warning-text)" />
             <span>P5</span>
           </button>
 
           {/* Zoom y Reset */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '2px', backgroundColor: isLight ? '#ffffff' : '#131c31', padding: '2px', borderRadius: '6px', border: `1px solid ${isLight ? 'var(--border-color, #cbd5e1)' : '#2b3956'}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '2px', backgroundColor: isLight ? '#F4F0E4' : '#1F150C', padding: '2px', borderRadius: '6px', border: `1px solid ${isLight ? 'var(--border-color, #B6A58A)' : '#5F492E'}` }}>
             <button
               type="button"
               onClick={handleZoomIn}
-              style={{ background: 'transparent', border: 'none', color: isLight ? '#475569' : '#cbd5e1', cursor: 'pointer', padding: '4px', display: 'flex' }}
+              style={{ background: 'transparent', border: 'none', color: isLight ? '#66533D' : '#B6A58A', cursor: 'pointer', padding: '4px', display: 'flex' }}
               title="Acercar (Zoom In)"
             >
               <ZoomIn size={14} />
@@ -916,7 +916,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             <button
               type="button"
               onClick={handleZoomOut}
-              style={{ background: 'transparent', border: 'none', color: isLight ? '#475569' : '#cbd5e1', cursor: 'pointer', padding: '4px', display: 'flex' }}
+              style={{ background: 'transparent', border: 'none', color: isLight ? '#66533D' : '#B6A58A', cursor: 'pointer', padding: '4px', display: 'flex' }}
               title="Alejar (Zoom Out)"
             >
               <ZoomOut size={14} />
@@ -924,7 +924,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             <button
               type="button"
               onClick={handleResetView}
-              style={{ background: 'transparent', border: 'none', color: isLight ? '#475569' : '#cbd5e1', cursor: 'pointer', padding: '4px', display: 'flex' }}
+              style={{ background: 'transparent', border: 'none', color: isLight ? '#66533D' : '#B6A58A', cursor: 'pointer', padding: '4px', display: 'flex' }}
               title="Centrar y Restablecer Vista"
             >
               <RotateCcw size={13} />
@@ -937,10 +937,10 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             onClick={toggleFullscreen}
             style={{
               padding: '0.35rem 0.5rem',
-              backgroundColor: isLight ? '#ffffff' : '#131c31',
-              border: `1px solid ${isLight ? 'var(--border-color, #cbd5e1)' : '#2b3956'}`,
+              backgroundColor: isLight ? '#F4F0E4' : '#1F150C',
+              border: `1px solid ${isLight ? 'var(--border-color, #B6A58A)' : '#5F492E'}`,
               borderRadius: '6px',
-              color: isLight ? '#475569' : '#cbd5e1',
+              color: isLight ? '#66533D' : '#B6A58A',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center'
@@ -962,9 +962,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             zIndex: 70,
             width: 'calc(100% - 2rem)',
             maxWidth: '520px',
-            backgroundColor: isLight ? 'rgba(255, 255, 255, 0.98)' : 'rgba(10, 16, 30, 0.97)',
+            backgroundColor: isLight ? 'rgba(225, 220, 201, 0.98)' : 'color-mix(in srgb, var(--panel-color) 97.0%, transparent)',
             backdropFilter: 'blur(16px)',
-            border: `1.5px solid ${isLight ? '#cbd5e1' : '#2b3956'}`,
+            border: `1.5px solid ${isLight ? '#B6A58A' : '#5F492E'}`,
             borderRadius: '12px',
             padding: '1rem 1.15rem',
             boxShadow: isLight ? '0 16px 45px rgba(0,0,0,0.18)' : '0 20px 50px rgba(0,0,0,0.85)',
@@ -976,16 +976,16 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
           onClick={(e) => e.stopPropagation()}
         >
           {/* Cabecera del Panel de Ajustes */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${isLight ? '#e2e8f0' : '#1e293b'}`, paddingBottom: '0.6rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${isLight ? '#D6CEB8' : '#412D15'}`, paddingBottom: '0.6rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-              <div style={{ padding: '6px', borderRadius: '8px', backgroundColor: 'rgba(59, 130, 246, 0.15)', display: 'flex' }}>
-                <Settings size={17} color="#3b82f6" />
+              <div style={{ padding: '6px', borderRadius: '8px', backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)', display: 'flex' }}>
+                <Settings size={17} color="var(--info-text)" />
               </div>
               <div>
-                <div style={{ fontSize: '0.9rem', fontWeight: '900', color: isLight ? '#0f172a' : '#ffffff' }}>
+                <div style={{ fontSize: '0.9rem', fontWeight: '900', color: isLight ? '#000000' : '#F4F0E4' }}>
                   {t('voting.settingsTitle', 'Ajustes de la Votación')}
                 </div>
-                <div style={{ fontSize: '0.7rem', color: isLight ? '#64748b' : '#94a3b8' }}>
+                <div style={{ fontSize: '0.7rem', color: isLight ? '#66533D' : '#B9AA8D' }}>
                   {t('voting.settingsSubtitle', 'Configuración en tiempo real sincronizada con el comité')}
                 </div>
               </div>
@@ -993,7 +993,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             <button
               type="button"
               onClick={() => setMostrarAjustes(false)}
-              style={{ background: 'transparent', border: 'none', color: isLight ? '#64748b' : '#94a3b8', cursor: 'pointer', padding: '4px' }}
+              style={{ background: 'transparent', border: 'none', color: isLight ? '#66533D' : '#B9AA8D', cursor: 'pointer', padding: '4px' }}
             >
               <X size={18} />
             </button>
@@ -1001,7 +1001,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
 
           {/* 1. Asunto de la Votación */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            <label style={{ fontSize: '0.74rem', fontWeight: '800', color: isLight ? '#334155' : '#cbd5e1' }}>
+            <label style={{ fontSize: '0.74rem', fontWeight: '800', color: isLight ? '#5F492E' : '#B6A58A' }}>
               {t('voting.subjectLabel', 'Asunto / Título del Proyecto de Resolución o Moción')}
             </label>
             <input
@@ -1012,10 +1012,10 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               style={{
                 width: '100%',
                 padding: '0.45rem 0.75rem',
-                backgroundColor: isLight ? '#ffffff' : '#131c31',
-                border: `1px solid ${isLight ? '#cbd5e1' : '#2b3956'}`,
+                backgroundColor: isLight ? '#F4F0E4' : '#1F150C',
+                border: `1px solid ${isLight ? '#B6A58A' : '#5F492E'}`,
                 borderRadius: '8px',
-                color: isLight ? '#0f172a' : '#ffffff',
+                color: isLight ? '#000000' : '#F4F0E4',
                 fontSize: '0.82rem',
                 outline: 'none',
                 fontWeight: '600'
@@ -1026,10 +1026,10 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
           {/* 2. Tipo de Votación: Sustantiva vs Procedimental */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <label style={{ fontSize: '0.74rem', fontWeight: '800', color: isLight ? '#334155' : '#cbd5e1' }}>
+              <label style={{ fontSize: '0.74rem', fontWeight: '800', color: isLight ? '#5F492E' : '#B6A58A' }}>
                 {t('voting.voteType', 'Tipo de Votación')}
               </label>
-              <span style={{ fontSize: '0.68rem', color: isLight ? '#64748b' : '#94a3b8' }}>
+              <span style={{ fontSize: '0.68rem', color: isLight ? '#66533D' : '#B9AA8D' }}>
                 {tipoVotacion === 'procedural' ? `🚫 ${t('voting.abstentionForbidden', 'Abstención prohibida')}` : `✅ ${t('voting.abstentionAllowed', 'Abstención permitida')}`}
               </span>
             </div>
@@ -1041,9 +1041,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                 style={{
                   padding: '0.55rem 0.75rem',
                   borderRadius: '8px',
-                  border: `1.5px solid ${tipoVotacion === 'procedural' ? '#3b82f6' : (isLight ? '#e2e8f0' : '#1e293b')}`,
-                  backgroundColor: tipoVotacion === 'procedural' ? (isLight ? 'rgba(59, 130, 246, 0.15)' : 'rgba(59, 130, 246, 0.2)') : (isLight ? '#ffffff' : '#131c31'),
-                  color: tipoVotacion === 'procedural' ? (isLight ? '#1d4ed8' : '#60a5fa') : (isLight ? '#475569' : '#cbd5e1'),
+                  border: `1.5px solid ${tipoVotacion === 'procedural' ? 'var(--btn-bg)' : (isLight ? '#D6CEB8' : '#412D15')}`,
+                  backgroundColor: tipoVotacion === 'procedural' ? (isLight ? 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)') : (isLight ? '#F4F0E4' : '#1F150C'),
+                  color: tipoVotacion === 'procedural' ? ('var(--info-text)') : (isLight ? '#66533D' : '#B6A58A'),
                   textAlign: 'left',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease'
@@ -1051,9 +1051,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{ fontWeight: '800', fontSize: '0.8rem' }}>{t('voting.procedural', 'Procedimental')}</div>
-                  {tipoVotacion === 'procedural' && <Check size={14} color="#3b82f6" />}
+                  {tipoVotacion === 'procedural' && <Check size={14} color="var(--info-text)" />}
                 </div>
-                <div style={{ fontSize: '0.68rem', color: isLight ? '#64748b' : '#94a3b8', marginTop: '2px' }}>
+                <div style={{ fontSize: '0.68rem', color: isLight ? '#66533D' : '#B9AA8D', marginTop: '2px' }}>
                   {t('voting.proceduralSub', 'Mociones y orden (Sin abstención)')}
                 </div>
               </button>
@@ -1065,9 +1065,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                 style={{
                   padding: '0.55rem 0.75rem',
                   borderRadius: '8px',
-                  border: `1.5px solid ${tipoVotacion === 'substantive' ? '#3b82f6' : (isLight ? '#e2e8f0' : '#1e293b')}`,
-                  backgroundColor: tipoVotacion === 'substantive' ? (isLight ? 'rgba(59, 130, 246, 0.15)' : 'rgba(59, 130, 246, 0.2)') : (isLight ? '#ffffff' : '#131c31'),
-                  color: tipoVotacion === 'substantive' ? (isLight ? '#1d4ed8' : '#60a5fa') : (isLight ? '#475569' : '#cbd5e1'),
+                  border: `1.5px solid ${tipoVotacion === 'substantive' ? 'var(--btn-bg)' : (isLight ? '#D6CEB8' : '#412D15')}`,
+                  backgroundColor: tipoVotacion === 'substantive' ? (isLight ? 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)') : (isLight ? '#F4F0E4' : '#1F150C'),
+                  color: tipoVotacion === 'substantive' ? ('var(--info-text)') : (isLight ? '#66533D' : '#B6A58A'),
                   textAlign: 'left',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease'
@@ -1075,9 +1075,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{ fontWeight: '800', fontSize: '0.8rem' }}>{t('voting.substantive', 'Sustantiva')}</div>
-                  {tipoVotacion === 'substantive' && <Check size={14} color="#3b82f6" />}
+                  {tipoVotacion === 'substantive' && <Check size={14} color="var(--info-text)" />}
                 </div>
-                <div style={{ fontSize: '0.68rem', color: isLight ? '#64748b' : '#94a3b8', marginTop: '2px' }}>
+                <div style={{ fontSize: '0.68rem', color: isLight ? '#66533D' : '#B9AA8D', marginTop: '2px' }}>
                   {t('voting.substantiveSub', 'Resoluciones y enmiendas (Con abstención)')}
                 </div>
               </button>
@@ -1086,7 +1086,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
 
           {/* 3. Regla de Mayoría */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-            <label style={{ fontSize: '0.74rem', fontWeight: '800', color: isLight ? '#334155' : '#cbd5e1' }}>
+            <label style={{ fontSize: '0.74rem', fontWeight: '800', color: isLight ? '#5F492E' : '#B6A58A' }}>
               {t('voting.majorityRequired', 'Regla de Mayoría Requerida')}
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.45rem' }}>
@@ -1097,9 +1097,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                 style={{
                   padding: '0.5rem 0.6rem',
                   borderRadius: '8px',
-                  border: `1.5px solid ${tipoMayoria === 'simple' ? '#3b82f6' : (isLight ? '#e2e8f0' : '#1e293b')}`,
-                  backgroundColor: tipoMayoria === 'simple' ? (isLight ? 'rgba(59, 130, 246, 0.15)' : 'rgba(59, 130, 246, 0.2)') : (isLight ? '#ffffff' : '#131c31'),
-                  color: tipoMayoria === 'simple' ? (isLight ? '#1d4ed8' : '#60a5fa') : (isLight ? '#475569' : '#cbd5e1'),
+                  border: `1.5px solid ${tipoMayoria === 'simple' ? 'var(--btn-bg)' : (isLight ? '#D6CEB8' : '#412D15')}`,
+                  backgroundColor: tipoMayoria === 'simple' ? (isLight ? 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)') : (isLight ? '#F4F0E4' : '#1F150C'),
+                  color: tipoMayoria === 'simple' ? ('var(--info-text)') : (isLight ? '#66533D' : '#B6A58A'),
                   textAlign: 'center',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease'
@@ -1118,9 +1118,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                 style={{
                   padding: '0.5rem 0.6rem',
                   borderRadius: '8px',
-                  border: `1.5px solid ${tipoMayoria === '2/3' ? '#a855f7' : (isLight ? '#e2e8f0' : '#1e293b')}`,
-                  backgroundColor: tipoMayoria === '2/3' ? (isLight ? 'rgba(168, 85, 247, 0.15)' : 'rgba(168, 85, 247, 0.2)') : (isLight ? '#ffffff' : '#131c31'),
-                  color: tipoMayoria === '2/3' ? (isLight ? '#7e22ce' : '#c084fc') : (isLight ? '#475569' : '#cbd5e1'),
+                  border: `1.5px solid ${tipoMayoria === '2/3' ? 'var(--accent-color)' : (isLight ? '#D6CEB8' : '#412D15')}`,
+                  backgroundColor: tipoMayoria === '2/3' ? (isLight ? 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)' : 'color-mix(in srgb, var(--accent-color) 20.0%, transparent)') : (isLight ? '#F4F0E4' : '#1F150C'),
+                  color: tipoMayoria === '2/3' ? (isLight ? 'var(--purple-text)' : 'var(--purple-text)') : (isLight ? '#66533D' : '#B6A58A'),
                   textAlign: 'center',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease'
@@ -1139,9 +1139,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                 style={{
                   padding: '0.5rem 0.6rem',
                   borderRadius: '8px',
-                  border: `1.5px solid ${tipoMayoria === 'consensus' ? '#f59e0b' : (isLight ? '#e2e8f0' : '#1e293b')}`,
-                  backgroundColor: tipoMayoria === 'consensus' ? (isLight ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.2)') : (isLight ? '#ffffff' : '#131c31'),
-                  color: tipoMayoria === 'consensus' ? (isLight ? '#b45309' : '#fbbf24') : (isLight ? '#475569' : '#cbd5e1'),
+                  border: `1.5px solid ${tipoMayoria === 'consensus' ? '#9D7236' : (isLight ? '#D6CEB8' : '#412D15')}`,
+                  backgroundColor: tipoMayoria === 'consensus' ? (isLight ? 'rgba(157, 114, 54, 0.15)' : 'rgba(157, 114, 54, 0.2)') : (isLight ? '#F4F0E4' : '#1F150C'),
+                  color: tipoMayoria === 'consensus' ? ('var(--warning-text)') : (isLight ? '#66533D' : '#B6A58A'),
                   textAlign: 'center',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease'
@@ -1156,14 +1156,14 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
           </div>
 
           {/* 4. Aplicación de Veto P5 (Consejo de Seguridad) */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0.75rem', borderRadius: '8px', backgroundColor: isLight ? '#f8fafc' : '#131c31', border: `1px solid ${isLight ? '#e2e8f0' : '#1e293b'}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0.75rem', borderRadius: '8px', backgroundColor: isLight ? '#F4F0E4' : '#1F150C', border: `1px solid ${isLight ? '#D6CEB8' : '#412D15'}` }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Crown size={18} color="#f59e0b" />
+              <Crown size={18} color="var(--warning-text)" />
               <div>
-                <div style={{ fontSize: '0.78rem', fontWeight: '800', color: isLight ? '#0f172a' : '#ffffff' }}>
+                <div style={{ fontSize: '0.78rem', fontWeight: '800', color: isLight ? '#000000' : '#F4F0E4' }}>
                   {t('voting.vetoRight', 'Derecho a Veto (P5)')}
                 </div>
-                <div style={{ fontSize: '0.68rem', color: isLight ? '#64748b' : '#94a3b8' }}>
+                <div style={{ fontSize: '0.68rem', color: isLight ? '#66533D' : '#B9AA8D' }}>
                   {t('voting.vetoRightDesc', 'Voto en contra de miembros permanentes veta la resolución')}
                 </div>
               </div>
@@ -1174,9 +1174,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               style={{
                 padding: '0.35rem 0.8rem',
                 borderRadius: '6px',
-                border: `1.5px solid ${aplicarVeto ? '#f59e0b' : (isLight ? '#cbd5e1' : '#334155')}`,
-                backgroundColor: aplicarVeto ? (isLight ? 'rgba(245, 158, 11, 0.2)' : 'rgba(245, 158, 11, 0.25)') : 'transparent',
-                color: aplicarVeto ? (isLight ? '#b45309' : '#fbbf24') : (isLight ? '#64748b' : '#94a3b8'),
+                border: `1.5px solid ${aplicarVeto ? '#9D7236' : (isLight ? '#B6A58A' : '#5F492E')}`,
+                backgroundColor: aplicarVeto ? (isLight ? 'rgba(157, 114, 54, 0.2)' : 'rgba(157, 114, 54, 0.25)') : 'transparent',
+                color: aplicarVeto ? ('var(--warning-text)') : (isLight ? '#66533D' : '#B9AA8D'),
                 fontSize: '0.75rem',
                 fontWeight: '900',
                 cursor: 'pointer',
@@ -1188,7 +1188,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
           </div>
 
           {/* 5. Acciones de Reinicio y Cierre */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', paddingTop: '0.4rem', borderTop: `1px solid ${isLight ? '#e2e8f0' : '#1e293b'}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', paddingTop: '0.4rem', borderTop: `1px solid ${isLight ? '#D6CEB8' : '#412D15'}` }}>
             <button
               type="button"
               onClick={() => {
@@ -1199,9 +1199,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               style={{
                 padding: '0.45rem 0.75rem',
                 borderRadius: '6px',
-                border: `1px solid ${isLight ? '#cbd5e1' : '#334155'}`,
+                border: `1px solid ${isLight ? '#B6A58A' : '#5F492E'}`,
                 backgroundColor: 'transparent',
-                color: isLight ? '#dc2626' : '#f87171',
+                color: 'var(--danger-text)',
                 fontSize: '0.74rem',
                 fontWeight: '700',
                 cursor: 'pointer',
@@ -1221,12 +1221,12 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                 padding: '0.45rem 1.1rem',
                 borderRadius: '6px',
                 border: 'none',
-                backgroundColor: '#2563eb',
-                color: '#ffffff',
+                backgroundColor: 'var(--btn-bg)',
+                color: 'var(--btn-text)',
                 fontSize: '0.76rem',
                 fontWeight: '800',
                 cursor: 'pointer',
-                boxShadow: '0 2px 10px rgba(37, 99, 235, 0.35)'
+                boxShadow: '0 2px 10px color-mix(in srgb, var(--btn-bg) 35.0%, transparent)'
               }}
             >
               {t('common.done', 'Listo')}
@@ -1246,9 +1246,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             zIndex: 45,
             width: 'calc(100% - 2rem)',
             maxWidth: '750px',
-            backgroundColor: isLight ? 'rgba(255, 255, 255, 0.98)' : 'rgba(13, 21, 39, 0.96)',
+            backgroundColor: isLight ? 'rgba(225, 220, 201, 0.98)' : 'color-mix(in srgb, var(--panel-color) 96.0%, transparent)',
             backdropFilter: 'blur(12px)',
-            border: `1.5px solid ${rollCallFinalizado ? (stats.vetoEjercido ? '#ef4444' : (stats.superado ? '#22c55e' : '#ef4444')) : (rondaRollCall === 2 ? '#f59e0b' : '#3b82f6')}`,
+            border: `1.5px solid ${rollCallFinalizado ? (stats.vetoEjercido ? '#A13C32' : (stats.superado ? '#60734D' : '#A13C32')) : (rondaRollCall === 2 ? '#9D7236' : 'var(--btn-bg)')}`,
             borderRadius: '12px',
             padding: '0.75rem 1rem',
             boxShadow: isLight ? '0 12px 35px rgba(0,0,0,0.18)' : '0 12px 35px rgba(0,0,0,0.85)',
@@ -1260,15 +1260,15 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
           onClick={(e) => e.stopPropagation()}
         >
           {/* Encabezado del Roll Call */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${isLight ? '#e2e8f0' : '#1e293b'}`, paddingBottom: '0.45rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${isLight ? '#D6CEB8' : '#412D15'}`, paddingBottom: '0.45rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Sparkles size={16} color={rollCallFinalizado ? (stats.vetoEjercido ? '#ef4444' : (stats.superado ? '#22c55e' : '#ef4444')) : (rondaRollCall === 2 ? '#f59e0b' : '#3b82f6')} />
+              <Sparkles size={16} color={rollCallFinalizado ? (stats.vetoEjercido ? 'var(--danger-text)' : (stats.superado ? 'var(--success-text)' : 'var(--danger-text)')) : (rondaRollCall === 2 ? 'var(--warning-text)' : 'var(--info-text)')} />
               <span style={{
                 fontWeight: '900',
                 fontSize: '0.85rem',
                 color: rollCallFinalizado
-                  ? (stats.vetoEjercido ? (isLight ? '#dc2626' : '#f87171') : (stats.superado ? (isLight ? '#16a34a' : '#4ade80') : (isLight ? '#dc2626' : '#f87171')))
-                  : (rondaRollCall === 2 ? (isLight ? '#b45309' : '#fbbf24') : (isLight ? '#1d4ed8' : '#60a5fa')),
+                  ? (stats.vetoEjercido ? ('#A13C32') : (stats.superado ? ('#60734D') : ('#A13C32')))
+                  : (rondaRollCall === 2 ? ('#9D7236') : ('var(--btn-bg)')),
                 letterSpacing: '0.02em'
               }}>
                 {rollCallFinalizado
@@ -1277,7 +1277,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               </span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-              <span style={{ fontSize: '0.75rem', fontWeight: '800', color: isLight ? '#64748b' : '#94a3b8' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: '800', color: isLight ? '#66533D' : '#B9AA8D' }}>
                 {paisActualRollCall ? `${t('voting.turn', 'Turno')} ${indiceRollCall + 1} ${t('common.of', 'de')} ${listaPaisesRondaRollCall.length}` : t('voting.rollCallCompleted', 'Votación Nominal Completada')}
               </span>
               <button
@@ -1286,7 +1286,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  color: isLight ? '#64748b' : '#94a3b8',
+                  color: isLight ? '#66533D' : '#B9AA8D',
                   cursor: 'pointer',
                   padding: '2px',
                   display: 'flex',
@@ -1306,12 +1306,12 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <CountryFlag bandera={paisActualRollCall.bandera} nombre={paisActualRollCall.nombre} size="xl" />
                 <div>
-                  <div style={{ fontSize: '0.7rem', color: isLight ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: '700' }}>
+                  <div style={{ fontSize: '0.7rem', color: isLight ? '#66533D' : '#B9AA8D', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: '700' }}>
                     {paisActualRollCall.estatus}
                   </div>
-                  <div style={{ fontSize: '1.25rem', fontWeight: '900', color: isLight ? '#0f172a' : '#ffffff', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <div style={{ fontSize: '1.25rem', fontWeight: '900', color: isLight ? '#000000' : '#F4F0E4', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                     <span>{paisActualRollCall.nombre}</span>
-                    {paisActualRollCall.veto && <Crown size={16} color="#f59e0b" fill="#f59e0b" title="Miembro Permanente (P5) con Veto" />}
+                    {paisActualRollCall.veto && <Crown size={16} color="var(--warning-text)" fill="var(--warning-text)" title="Miembro Permanente (P5) con Veto" />}
                   </div>
                 </div>
               </div>
@@ -1324,10 +1324,10 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                     onClick={retrocederRollCall}
                     style={{
                       padding: '0.55rem 0.65rem',
-                      backgroundColor: isLight ? '#f1f5f9' : '#1e293b',
-                      color: isLight ? '#334155' : '#cbd5e1',
+                      backgroundColor: isLight ? '#E1DCC9' : '#412D15',
+                      color: isLight ? '#5F492E' : '#B6A58A',
                       fontWeight: '700',
-                      border: `1px solid ${isLight ? '#cbd5e1' : '#334155'}`,
+                      border: `1px solid ${isLight ? '#B6A58A' : '#5F492E'}`,
                       borderRadius: '8px',
                       cursor: 'pointer',
                       fontSize: '0.78rem',
@@ -1346,8 +1346,8 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                   onClick={() => registrarYAvanzarRollCall('favor')}
                   style={{
                     padding: '0.55rem 1rem',
-                    backgroundColor: '#16a34a',
-                    color: '#ffffff',
+                    backgroundColor: '#60734D',
+                    color: '#F4F0E4',
                     fontWeight: '900',
                     border: 'none',
                     borderRadius: '8px',
@@ -1356,7 +1356,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.35rem',
-                    boxShadow: '0 4px 12px rgba(22, 163, 74, 0.4)'
+                    boxShadow: '0 4px 12px rgba(96, 115, 77, 0.4)'
                   }}
                 >
                   <CheckCircle2 size={16} />
@@ -1368,8 +1368,8 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                   onClick={() => registrarYAvanzarRollCall('contra')}
                   style={{
                     padding: '0.55rem 1rem',
-                    backgroundColor: '#dc2626',
-                    color: '#ffffff',
+                    backgroundColor: '#A13C32',
+                    color: '#F4F0E4',
                     fontWeight: '900',
                     border: 'none',
                     borderRadius: '8px',
@@ -1378,7 +1378,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.35rem',
-                    boxShadow: '0 4px 12px rgba(220, 38, 38, 0.4)'
+                    boxShadow: '0 4px 12px rgba(161, 60, 50, 0.4)'
                   }}
                 >
                   <XCircle size={16} />
@@ -1392,8 +1392,8 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                     disabled={paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2}
                     style={{
                       padding: '0.55rem 0.9rem',
-                      backgroundColor: (paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2) ? (isLight ? '#e2e8f0' : '#1e293b') : '#d97706',
-                      color: (paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2) ? (isLight ? '#94a3b8' : '#64748b') : '#ffffff',
+                      backgroundColor: (paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2) ? (isLight ? '#D6CEB8' : '#412D15') : '#9D7236',
+                      color: (paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2) ? (isLight ? '#B9AA8D' : '#66533D') : '#F4F0E4',
                       fontWeight: '800',
                       border: 'none',
                       borderRadius: '8px',
@@ -1421,8 +1421,8 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                     onClick={() => registrarYAvanzarRollCall('pasar')}
                     style={{
                       padding: '0.55rem 0.9rem',
-                      backgroundColor: isLight ? '#64748b' : '#334155',
-                      color: '#ffffff',
+                      backgroundColor: isLight ? '#66533D' : '#5F492E',
+                      color: isLight ? 'var(--on-solid)' : 'var(--on-solid)',
                       fontWeight: '800',
                       border: 'none',
                       borderRadius: '8px',
@@ -1450,25 +1450,25 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                 padding: '0.4rem 1rem',
                 borderRadius: '8px',
                 backgroundColor: stats.vetoEjercido
-                  ? (isLight ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.25)')
+                  ? (isLight ? 'rgba(161, 60, 50, 0.15)' : 'rgba(161, 60, 50, 0.25)')
                   : (stats.superado
-                    ? (isLight ? 'rgba(34, 197, 94, 0.15)' : 'rgba(34, 197, 94, 0.25)')
-                    : (isLight ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.25)')),
-                border: `1.5px solid ${stats.vetoEjercido ? '#ef4444' : (stats.superado ? '#22c55e' : '#ef4444')}`
+                    ? (isLight ? 'rgba(96, 115, 77, 0.15)' : 'rgba(96, 115, 77, 0.25)')
+                    : (isLight ? 'rgba(161, 60, 50, 0.15)' : 'rgba(161, 60, 50, 0.25)')),
+                border: `1.5px solid ${stats.vetoEjercido ? '#A13C32' : (stats.superado ? '#60734D' : '#A13C32')}`
               }}>
                 {stats.vetoEjercido ? (
-                  <ShieldAlert size={24} color="#ef4444" />
+                  <ShieldAlert size={24} color="var(--danger-text)" />
                 ) : stats.superado ? (
-                  <CheckCircle2 size={24} color="#22c55e" />
+                  <CheckCircle2 size={24} color="var(--success-text)" />
                 ) : (
-                  <XCircle size={24} color="#ef4444" />
+                  <XCircle size={24} color="var(--danger-text)" />
                 )}
                 <div style={{
                   fontSize: '1.05rem',
                   fontWeight: '900',
                   color: stats.vetoEjercido
-                    ? (isLight ? '#dc2626' : '#f87171')
-                    : (stats.superado ? (isLight ? '#16a34a' : '#4ade80') : (isLight ? '#dc2626' : '#f87171'))
+                    ? ('#A13C32')
+                    : (stats.superado ? ('#60734D') : ('#A13C32'))
                 }}>
                   {stats.vetoEjercido
                     ? t('voting.vetoedResultBanner', '¡VOTACIÓN REPROBADA POR VETO!')
@@ -1478,30 +1478,30 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
 
               {/* Detalle si hubo veto */}
               {stats.vetoEjercido && stats.paisesVeto.length > 0 && (
-                <div style={{ fontSize: '0.78rem', color: isLight ? '#b91c1c' : '#fca5a5', fontWeight: '700' }}>
+                <div style={{ fontSize: '0.78rem', color: 'var(--danger-text)', fontWeight: '700' }}>
                   {t('voting.vetoExercisedBy', 'Veto ejercido por')}: {stats.paisesVeto.map(p => p.nombre).join(', ')}
                 </div>
               )}
 
               {/* Chips de Conteo */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem', flexWrap: 'wrap', fontSize: '0.8rem', fontWeight: '700' }}>
-                <span style={{ color: isLight ? '#16a34a' : '#4ade80', backgroundColor: isLight ? 'rgba(34, 197, 94, 0.12)' : 'rgba(34, 197, 94, 0.2)', padding: '0.2rem 0.55rem', borderRadius: '6px' }}>
+                <span style={{ color: 'var(--success-text)', backgroundColor: isLight ? 'rgba(96, 115, 77, 0.12)' : 'rgba(96, 115, 77, 0.2)', padding: '0.2rem 0.55rem', borderRadius: '6px' }}>
                   {t('voting.inFavor', 'A Favor')}: {stats.favor}
                 </span>
-                <span style={{ color: isLight ? '#dc2626' : '#f87171', backgroundColor: isLight ? 'rgba(239, 68, 68, 0.12)' : 'rgba(239, 68, 68, 0.2)', padding: '0.2rem 0.55rem', borderRadius: '6px' }}>
+                <span style={{ color: 'var(--danger-text)', backgroundColor: isLight ? 'rgba(161, 60, 50, 0.12)' : 'rgba(161, 60, 50, 0.2)', padding: '0.2rem 0.55rem', borderRadius: '6px' }}>
                   {t('voting.against', 'En Contra')}: {stats.contra}
                 </span>
                 {tipoVotacion === 'substantive' && (
-                  <span style={{ color: isLight ? '#d97706' : '#facc15', backgroundColor: isLight ? 'rgba(234, 179, 8, 0.12)' : 'rgba(234, 179, 8, 0.2)', padding: '0.2rem 0.55rem', borderRadius: '6px' }}>
+                  <span style={{ color: 'var(--warning-text)', backgroundColor: isLight ? 'rgba(157, 114, 54, 0.12)' : 'rgba(157, 114, 54, 0.2)', padding: '0.2rem 0.55rem', borderRadius: '6px' }}>
                     {t('voting.abstention', 'Abstención')}: {stats.abstencion}
                   </span>
                 )}
-                <span style={{ color: isLight ? '#2563eb' : '#60a5fa', backgroundColor: isLight ? 'rgba(59, 130, 246, 0.12)' : 'rgba(59, 130, 246, 0.2)', padding: '0.2rem 0.55rem', borderRadius: '6px' }}>
+                <span style={{ color: 'var(--info-text)', backgroundColor: isLight ? 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)', padding: '0.2rem 0.55rem', borderRadius: '6px' }}>
                   {t('voting.quorum', 'Quórum')}: {stats.totalEmitidos}/{stats.totalAsistentes}
                 </span>
               </div>
 
-              <div style={{ fontSize: '0.74rem', color: isLight ? '#64748b' : '#94a3b8' }}>
+              <div style={{ fontSize: '0.74rem', color: isLight ? '#66533D' : '#B9AA8D' }}>
                 {t('voting.rule', 'Regla')}: {stats.textoRequerido}
               </div>
 
@@ -1515,14 +1515,14 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                   }}
                   style={{
                     padding: '0.45rem 1rem',
-                    backgroundColor: '#2563eb',
-                    color: '#ffffff',
+                    backgroundColor: 'var(--btn-bg)',
+                    color: 'var(--btn-text)',
                     fontWeight: '800',
                     border: 'none',
                     borderRadius: '8px',
                     fontSize: '0.78rem',
                     cursor: 'pointer',
-                    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.4)'
+                    boxShadow: '0 4px 12px color-mix(in srgb, var(--btn-bg) 40.0%, transparent)'
                   }}
                 >
                   {t('voting.viewResultsOnMap', 'Ver Resultados en el Mapa')}
@@ -1539,10 +1539,10 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                   }}
                   style={{
                     padding: '0.45rem 0.85rem',
-                    backgroundColor: isLight ? '#f1f5f9' : '#1e293b',
-                    color: isLight ? '#475569' : '#cbd5e1',
+                    backgroundColor: isLight ? '#E1DCC9' : '#412D15',
+                    color: isLight ? '#66533D' : '#B6A58A',
                     fontWeight: '700',
-                    border: `1px solid ${isLight ? '#cbd5e1' : '#334155'}`,
+                    border: `1px solid ${isLight ? '#B6A58A' : '#5F492E'}`,
                     borderRadius: '8px',
                     fontSize: '0.76rem',
                     cursor: 'pointer'
@@ -1567,10 +1567,10 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
           height: '100%',
           position: 'relative',
           overflow: 'hidden',
-          backgroundColor: isLight ? '#e2e8f0' : '#050914',
+          backgroundColor: isLight ? '#D6CEB8' : '#000000',
           backgroundImage: isLight
-            ? 'radial-gradient(ellipse at center, #f1f5f9 0%, #cbd5e1 100%)'
-            : 'radial-gradient(ellipse at center, #0a1228 0%, #03060f 100%)',
+            ? 'radial-gradient(ellipse at center, #E1DCC9 0%, #D6CEB8 100%)'
+            : 'radial-gradient(ellipse at center, #1F150C 0%, #000000 100%)',
           cursor: isPanning ? 'grabbing' : 'grab',
           display: 'flex',
           alignItems: 'center',
@@ -1606,37 +1606,37 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               const isHovered = hoveredIso && (hoveredIso === p.iso || hoveredIso === p.name || hoveredIso === p.normName);
 
               // 2. Colores y Estilos Declarativos adaptados a Modo Claro y Modo Oscuro
-              let fillColor = isLight ? '#ffffff' : '#172033'; // Base para países no delegados
-              let strokeColor = isLight ? '#cbd5e1' : '#25334d';
+              let fillColor = isLight ? '#B9AA8D' : '#5F492E'; // Base para países no delegados
+              let strokeColor = '#66533D';
               let strokeWidth = 0.5;
               let opacity = 0.85;
 
               if (country) {
                 if (voto === 'favor') {
-                  fillColor = isLight ? '#22c55e' : '#16a34a'; // Verde
-                  strokeColor = isLight ? '#15803d' : '#4ade80';
+                  fillColor = '#60734D'; // Verde
+                  strokeColor = '#60734D';
                   strokeWidth = 1.2;
                   opacity = 1.0;
                 } else if (voto === 'contra') {
-                  fillColor = isLight ? '#ef4444' : '#dc2626'; // Rojo
-                  strokeColor = country.veto && aplicarVeto ? (isLight ? '#d97706' : '#fbbf24') : (isLight ? '#b91c1c' : '#f87171');
+                  fillColor = '#A13C32'; // Rojo
+                  strokeColor = country.veto && aplicarVeto ? ('#9D7236') : ('#A13C32');
                   strokeWidth = country.veto && aplicarVeto ? 2.5 : 1.2;
                   opacity = 1.0;
                 } else if (voto === 'abstencion') {
-                  fillColor = isLight ? '#eab308' : '#d97706'; // Ámbar
-                  strokeColor = isLight ? '#a16207' : '#fde047';
+                  fillColor = '#9D7236'; // Ámbar
+                  strokeColor = '#9D7236';
                   strokeWidth = 1.2;
                   opacity = 1.0;
                 } else if (isPresente) {
                   // Presente pendiente
-                  fillColor = isLight ? '#3b82f6' : '#2563eb'; // Azul delegación
-                  strokeColor = isLight ? '#1d4ed8' : '#93c5fd';
+                  fillColor = 'var(--btn-bg)'; // Azul delegación
+                  strokeColor = 'var(--btn-bg)';
                   strokeWidth = 0.9;
                   opacity = 0.9;
                 } else {
                   // Ausente
-                  fillColor = isLight ? '#e2e8f0' : '#1e293b';
-                  strokeColor = isLight ? '#94a3b8' : '#334155';
+                  fillColor = isLight ? '#D6CEB8' : '#412D15';
+                  strokeColor = isLight ? '#B9AA8D' : '#5F492E';
                   opacity = 0.6;
                 }
 
@@ -1653,7 +1653,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                   if (!match) {
                     opacity = 0.12;
                   } else {
-                    strokeColor = isLight ? '#1e293b' : '#ffffff';
+                    strokeColor = isLight ? '#412D15' : '#F4F0E4';
                     strokeWidth = 2.5;
                     opacity = 1.0;
                   }
@@ -1666,13 +1666,13 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
 
               // Resaltado sincronizado al pasar el ratón
               if (isHovered) {
-                strokeColor = isLight ? '#0f172a' : '#ffffff';
+                strokeColor = isLight ? '#000000' : '#F4F0E4';
                 strokeWidth = Math.max(strokeWidth, 2.2);
               }
 
               // Resaltado especial durante Roll Call
               if (isCurrentRollCall) {
-                strokeColor = isLight ? '#2563eb' : '#60a5fa';
+                strokeColor = 'var(--btn-bg)';
                 strokeWidth = 3.5;
                 opacity = 1.0;
               }
@@ -1706,9 +1706,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               position: 'absolute',
               left: `${tooltipData.x + 14}px`,
               top: `${tooltipData.y + 14}px`,
-              backgroundColor: isLight ? 'rgba(255, 255, 255, 0.97)' : 'rgba(10, 15, 30, 0.96)',
+              backgroundColor: isLight ? 'rgba(225, 220, 201, 0.97)' : 'color-mix(in srgb, var(--panel-color) 96.0%, transparent)',
               backdropFilter: 'blur(10px)',
-              border: `1px solid ${isLight ? '#cbd5e1' : '#2b3956'}`,
+              border: `1px solid ${isLight ? '#B6A58A' : '#5F492E'}`,
               borderRadius: '8px',
               padding: '0.5rem 0.75rem',
               boxShadow: isLight ? '0 8px 24px rgba(0,0,0,0.15)' : '0 8px 24px rgba(0,0,0,0.7)',
@@ -1718,10 +1718,10 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               flexDirection: 'column',
               gap: '0.25rem',
               minWidth: '150px',
-              color: isLight ? '#0f172a' : '#ffffff'
+              color: isLight ? '#000000' : 'var(--text-color)'
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: '800', fontSize: '0.85rem', color: isLight ? '#0f172a' : '#ffffff' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: '800', fontSize: '0.85rem', color: isLight ? '#000000' : '#F4F0E4' }}>
               {tooltipData.countryObj ? (
                 <CountryFlag bandera={tooltipData.countryObj.bandera} nombre={tooltipData.name} size="xs" />
               ) : (
@@ -1731,25 +1731,25 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                 {tooltipData.name}
               </span>
               {tooltipData.isP5 && (
-                <Crown size={13} color="#f59e0b" title="Miembro Permanente (P5) con Veto" />
+                <Crown size={13} color="var(--warning-text)" title="Miembro Permanente (P5) con Veto" />
               )}
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.72rem', color: isLight ? '#64748b' : '#94a3b8' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.72rem', color: isLight ? '#66533D' : '#B9AA8D' }}>
               <span>{t('voting.state', 'Estado')}:</span>
               <span
                 style={{
                   fontWeight: '800',
                   color:
                     tooltipData.vote === 'favor'
-                      ? (isLight ? '#16a34a' : '#4ade80')
+                      ? ('#60734D')
                       : tooltipData.vote === 'contra'
-                      ? (isLight ? '#dc2626' : '#f87171')
+                      ? ('#A13C32')
                       : tooltipData.vote === 'abstencion'
-                      ? (isLight ? '#d97706' : '#facc15')
+                      ? ('#9D7236')
                       : tooltipData.countryObj
-                      ? '#2563eb'
-                      : (isLight ? '#94a3b8' : '#64748b')
+                      ? 'var(--btn-bg)'
+                      : (isLight ? '#B9AA8D' : '#66533D')
                 }}
               >
                 {tooltipData.vote === 'favor'
@@ -1765,7 +1765,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             </div>
 
             {tooltipData.countryObj && (
-              <div style={{ fontSize: '0.65rem', color: isLight ? '#94a3b8' : '#64748b', borderTop: `1px solid ${isLight ? '#e2e8f0' : '#1e293b'}`, paddingTop: '0.2rem', marginTop: '0.1rem' }}>
+              <div style={{ fontSize: '0.65rem', color: isLight ? '#B9AA8D' : '#66533D', borderTop: `1px solid ${isLight ? '#D6CEB8' : '#412D15'}`, paddingTop: '0.2rem', marginTop: '0.1rem' }}>
                 {t('voting.clickToVote', 'Haz clic para registrar o cambiar voto')}
               </div>
             )}
@@ -1780,8 +1780,8 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               position: 'absolute',
               left: `${selectedCountryForVote.x}px`,
               top: `${selectedCountryForVote.y}px`,
-              backgroundColor: isLight ? '#ffffff' : '#0d1527',
-              border: '1.5px solid #3b82f6',
+              backgroundColor: isLight ? '#F4F0E4' : '#1F150C',
+              border: '1.5px solid var(--btn-bg)',
               borderRadius: '12px',
               padding: '0.85rem',
               boxShadow: isLight ? '0 16px 40px rgba(0,0,0,0.2)' : '0 16px 40px rgba(0,0,0,0.85)',
@@ -1790,12 +1790,12 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               flexDirection: 'column',
               gap: '0.6rem',
               minWidth: '210px',
-              color: isLight ? '#0f172a' : '#ffffff',
+              color: isLight ? '#000000' : '#F4F0E4',
               animation: 'fadeIn 0.15s ease-out'
             }}
           >
             {/* Cabecera del País */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${isLight ? '#e2e8f0' : '#1e293b'}`, paddingBottom: '0.45rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${isLight ? '#D6CEB8' : '#412D15'}`, paddingBottom: '0.45rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                 <CountryFlag
                   bandera={selectedCountryForVote.countryObj.bandera}
@@ -1803,11 +1803,11 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                   size="sm"
                 />
                 <div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: '800', color: isLight ? '#0f172a' : '#ffffff', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <div style={{ fontSize: '0.85rem', fontWeight: '800', color: isLight ? '#000000' : '#F4F0E4', display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <span>{selectedCountryForVote.countryObj.nombre}</span>
-                    {selectedCountryForVote.countryObj.veto && <Crown size={13} color="#f59e0b" />}
+                    {selectedCountryForVote.countryObj.veto && <Crown size={13} color="var(--warning-text)" />}
                   </div>
-                  <div style={{ fontSize: '0.68rem', color: isLight ? '#64748b' : '#94a3b8' }}>
+                  <div style={{ fontSize: '0.68rem', color: isLight ? '#66533D' : '#B9AA8D' }}>
                     {selectedCountryForVote.countryObj.estatus}
                   </div>
                 </div>
@@ -1815,19 +1815,19 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               <button
                 type="button"
                 onClick={() => setSelectedCountryForVote(null)}
-                style={{ background: 'transparent', border: 'none', color: isLight ? '#64748b' : '#94a3b8', cursor: 'pointer', padding: '2px' }}
+                style={{ background: 'transparent', border: 'none', color: isLight ? '#66533D' : '#B9AA8D', cursor: 'pointer', padding: '2px' }}
               >
                 <X size={14} />
               </button>
             </div>
 
             {/* Voto Actual */}
-            <div style={{ fontSize: '0.72rem', color: isLight ? '#64748b' : '#94a3b8', display: 'flex', justifyContent: 'space-between' }}>
+            <div style={{ fontSize: '0.72rem', color: isLight ? '#66533D' : '#B9AA8D', display: 'flex', justifyContent: 'space-between' }}>
               <span>{t('voting.recordedVote', 'Voto registrado')}:</span>
               <strong style={{
-                color: (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'favor' ? (isLight ? '#16a34a' : '#4ade80') :
-                  (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'contra' ? (isLight ? '#dc2626' : '#f87171') :
-                  (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'abstencion' ? (isLight ? '#d97706' : '#facc15') : '#2563eb'
+                color: (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'favor' ? ('var(--success-text)') :
+                  (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'contra' ? ('#A13C32') :
+                  (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'abstencion' ? ('#9D7236') : 'var(--btn-bg)'
               }}>
                 {(votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) ? (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]).toUpperCase() : t('voting.pendingUpper', 'PENDIENTE')}
               </strong>
@@ -1841,9 +1841,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                 style={{
                   padding: '0.45rem 0.7rem',
                   borderRadius: '7px',
-                  border: '1px solid #16a34a',
-                  backgroundColor: (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'favor' ? '#16a34a' : (isLight ? 'rgba(34, 197, 94, 0.15)' : 'rgba(34, 197, 94, 0.18)'),
-                  color: (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'favor' ? '#ffffff' : (isLight ? '#15803d' : '#86efac'),
+                  border: '1px solid #60734D',
+                  backgroundColor: (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'favor' ? '#60734D' : (isLight ? 'rgba(96, 115, 77, 0.15)' : 'rgba(96, 115, 77, 0.18)'),
+                  color: (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'favor' ? '#F4F0E4' : ('var(--success-text)'),
                   fontSize: '0.78rem',
                   fontWeight: '800',
                   cursor: 'pointer',
@@ -1853,7 +1853,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                   transition: 'all 0.15s ease'
                 }}
               >
-                <CheckCircle2 size={14} color={(votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'favor' ? '#ffffff' : (isLight ? '#16a34a' : '#22c55e')} />
+                <CheckCircle2 size={14} color={(votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'favor' ? '#F4F0E4' : ('var(--success-text)')} />
                 <span>{t('voting.inFavor', 'A Favor')}</span>
               </button>
 
@@ -1863,9 +1863,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                 style={{
                   padding: '0.45rem 0.7rem',
                   borderRadius: '7px',
-                  border: '1px solid #dc2626',
-                  backgroundColor: (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'contra' ? '#dc2626' : (isLight ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.18)'),
-                  color: (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'contra' ? '#ffffff' : (isLight ? '#b91c1c' : '#fca5a5'),
+                  border: '1px solid #A13C32',
+                  backgroundColor: (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'contra' ? '#A13C32' : (isLight ? 'rgba(161, 60, 50, 0.15)' : 'rgba(161, 60, 50, 0.18)'),
+                  color: (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'contra' ? '#F4F0E4' : ('var(--danger-text)'),
                   fontSize: '0.78rem',
                   fontWeight: '800',
                   cursor: 'pointer',
@@ -1875,7 +1875,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                   transition: 'all 0.15s ease'
                 }}
               >
-                <XCircle size={14} color={(votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'contra' ? '#ffffff' : (isLight ? '#dc2626' : '#ef4444')} />
+                <XCircle size={14} color={(votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'contra' ? '#F4F0E4' : ('var(--danger-text)')} />
                 <span>{t('voting.against', 'En Contra')} {selectedCountryForVote.countryObj.veto && aplicarVeto ? `(${t('voting.vetoWord', 'Veto')})` : ''}</span>
               </button>
 
@@ -1886,9 +1886,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                 style={{
                   padding: '0.45rem 0.7rem',
                   borderRadius: '7px',
-                  border: '1px solid #ca8a04',
-                  backgroundColor: (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'abstencion' ? '#d97706' : (isLight ? 'rgba(234, 179, 8, 0.15)' : 'rgba(234, 179, 8, 0.18)'),
-                  color: (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'abstencion' ? '#ffffff' : (isLight ? '#a16207' : '#fde047'),
+                  border: '1px solid #9D7236',
+                  backgroundColor: (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'abstencion' ? '#9D7236' : (isLight ? 'rgba(157, 114, 54, 0.15)' : 'rgba(157, 114, 54, 0.18)'),
+                  color: (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'abstencion' ? '#F4F0E4' : ('var(--warning-text)'),
                   fontSize: '0.78rem',
                   fontWeight: '800',
                   cursor: (tipoVotacion === 'procedural' || selectedCountryForVote.countryObj.estatus === 'Presente y Votando') ? 'not-allowed' : 'pointer',
@@ -1904,7 +1904,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                     : (selectedCountryForVote.countryObj.estatus === 'Presente y Votando' ? 'Delegaciones en estatus "Presente y Votando" no pueden abstenerse' : 'Abstención')
                 }
               >
-                <AlertTriangle size={14} color={(votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'abstencion' ? '#ffffff' : (isLight ? '#d97706' : '#eab308')} />
+                <AlertTriangle size={14} color={(votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'abstencion' ? '#F4F0E4' : ('var(--warning-text)')} />
                 <span>{t('voting.abstention', 'Abstención')}</span>
               </button>
 
@@ -1915,9 +1915,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                   style={{
                     padding: '0.35rem 0.6rem',
                     borderRadius: '6px',
-                    border: `1px solid ${isLight ? '#cbd5e1' : '#334155'}`,
+                    border: `1px solid ${isLight ? '#B6A58A' : '#5F492E'}`,
                     backgroundColor: 'transparent',
-                    color: isLight ? '#64748b' : '#94a3b8',
+                    color: isLight ? '#66533D' : '#B9AA8D',
                     fontSize: '0.72rem',
                     fontWeight: '700',
                     cursor: 'pointer',
@@ -1944,31 +1944,31 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             display: 'flex',
             alignItems: 'center',
             gap: '0.85rem',
-            backgroundColor: isLight ? 'rgba(255, 255, 255, 0.92)' : 'rgba(10, 15, 30, 0.9)',
+            backgroundColor: isLight ? 'rgba(225, 220, 201, 0.92)' : 'color-mix(in srgb, var(--panel-color) 90.0%, transparent)',
             backdropFilter: 'blur(8px)',
             padding: '0.35rem 0.85rem',
             borderRadius: '8px',
-            border: `1px solid ${isLight ? '#cbd5e1' : 'rgba(43, 57, 86, 0.7)'}`,
+            border: `1px solid ${isLight ? '#B6A58A' : 'rgba(43, 57, 86, 0.7)'}`,
             fontSize: '0.72rem',
-            color: isLight ? '#334155' : '#cbd5e1',
+            color: isLight ? '#5F492E' : '#B6A58A',
             pointerEvents: 'none',
             zIndex: 15
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: isLight ? '#22c55e' : '#16a34a', boxShadow: `0 0 6px ${isLight ? '#22c55e' : '#16a34a'}` }} />
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#60734D', boxShadow: `0 0 6px ${'#60734D'}` }} />
             <span>{t('voting.inFavor', 'A Favor')} ({stats.favor})</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: isLight ? '#ef4444' : '#dc2626', boxShadow: `0 0 6px ${isLight ? '#ef4444' : '#dc2626'}` }} />
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#A13C32', boxShadow: `0 0 6px ${'#A13C32'}` }} />
             <span>{t('voting.against', 'En Contra')} ({stats.contra})</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: isLight ? '#eab308' : '#d97706', boxShadow: `0 0 6px ${isLight ? '#eab308' : '#d97706'}` }} />
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#9D7236', boxShadow: `0 0 6px ${'#9D7236'}` }} />
             <span>{t('voting.abstention', 'Abstención')} ({stats.abstencion})</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: isLight ? '#3b82f6' : '#2563eb', boxShadow: `0 0 6px ${isLight ? '#3b82f6' : '#2563eb'}` }} />
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--btn-bg)', boxShadow: `0 0 6px ${'var(--btn-bg)'}` }} />
             <span>{t('voting.pending', 'Pendiente')} ({stats.pendientes})</span>
           </div>
         </div>

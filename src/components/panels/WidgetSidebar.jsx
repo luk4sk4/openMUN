@@ -1,14 +1,14 @@
 import React, { useState, useMemo, useRef } from 'react';
-import { 
-  X, 
-  Search, 
-  Clock, 
-  Users, 
-  FileText, 
-  Timer, 
-  Hourglass, 
-  Globe, 
-  BarChart3, 
+import {
+  X,
+  Search,
+  Clock,
+  Users,
+  FileText,
+  Timer,
+  Hourglass,
+  Globe,
+  BarChart3,
   Check,
   Zap,
   Sliders,
@@ -49,8 +49,8 @@ export const WIDGET_METADATA = {
     category: 'Debate',
     description: 'Temporizador compacto para oradores en debate de enmiendas, con selección de país, presets (30s-120s) y sincronización directa con el Histórico de Delegaciones.',
     icon: Clock,
-    iconBg: 'rgba(234, 179, 8, 0.2)',
-    iconColor: '#eab308',
+    iconBg: 'rgba(157, 114, 54, 0.2)',
+    iconColor: 'var(--warning-text)',
     defaultColSpan: 4,
     defaultRowSpan: 3,
   },
@@ -59,8 +59,8 @@ export const WIDGET_METADATA = {
     category: 'Debate',
     description: 'Gestión y procesamiento de borradores de resolución (.txt, .md, Google Docs), desglose artículo por artículo y formulación de mociones de adición, supresión y modificación con actualización automática.',
     icon: FileSignature,
-    iconBg: 'rgba(16, 185, 129, 0.2)',
-    iconColor: '#10b981',
+    iconBg: 'rgba(96, 115, 77, 0.2)',
+    iconColor: 'var(--success-text)',
     defaultColSpan: 7,
     defaultRowSpan: 6,
   },
@@ -69,8 +69,8 @@ export const WIDGET_METADATA = {
     category: 'Votaciones',
     description: 'Votación nominal sincronizada en tiempo real para enmiendas, flujo ágil de Roll Call con pasadas en 2da ronda, ajustes rápidos y vista expandible a pantalla completa.',
     icon: Vote,
-    iconBg: 'rgba(59, 130, 246, 0.2)',
-    iconColor: '#3b82f6',
+    iconBg: 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)',
+    iconColor: 'var(--info-text)',
     defaultColSpan: 5,
     defaultRowSpan: 6,
   },
@@ -79,8 +79,8 @@ export const WIDGET_METADATA = {
     category: 'Votaciones',
     description: 'Mapa geopolítico interactivo que colorea en tiempo real cada país según su voto (A Favor, En Contra, Abstención, Veto P5) con zoom y tooltips.',
     icon: Map,
-    iconBg: 'rgba(59, 130, 246, 0.2)',
-    iconColor: '#3b82f6',
+    iconBg: 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)',
+    iconColor: 'var(--info-text)',
     defaultColSpan: 7,
     defaultRowSpan: 5,
   },
@@ -89,8 +89,8 @@ export const WIDGET_METADATA = {
     category: 'Debate',
     description: 'Lienzo táctico para dibujar, marcar posiciones geopolíticas y hacer anotaciones sobre mapas mundiales o imágenes personalizadas.',
     icon: Palette,
-    iconBg: 'rgba(16, 185, 129, 0.2)',
-    iconColor: '#10b981',
+    iconBg: 'rgba(96, 115, 77, 0.2)',
+    iconColor: 'var(--success-text)',
     defaultColSpan: 7,
     defaultRowSpan: 5,
   },
@@ -99,8 +99,8 @@ export const WIDGET_METADATA = {
     category: 'Debate',
     description: 'Monitor con forma de TV que emite exclusivamente la alerta de crisis o noticia que se está proyectando en directo.',
     icon: Tv,
-    iconBg: 'rgba(59, 130, 246, 0.2)',
-    iconColor: '#60a5fa',
+    iconBg: 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)',
+    iconColor: 'var(--info-text)',
     defaultColSpan: 6,
     defaultRowSpan: 5,
   },
@@ -109,8 +109,8 @@ export const WIDGET_METADATA = {
     category: 'Debate',
     description: 'Ruleta animada y sorteo de delegaciones ("Cold Calling") para dinamizar el debate.',
     icon: Dices,
-    iconBg: 'rgba(236, 72, 153, 0.2)',
-    iconColor: '#ec4899',
+    iconBg: 'color-mix(in srgb, var(--accent-color) 20.0%, transparent)',
+    iconColor: 'var(--purple-text)',
     defaultColSpan: 5,
     defaultRowSpan: 5,
   },
@@ -119,8 +119,8 @@ export const WIDGET_METADATA = {
     category: 'Debate',
     description: 'Titulares en vivo estilo noticiero TV ("Última Hora"), reloj de simulación y línea de crisis.',
     icon: Flame,
-    iconBg: 'rgba(239, 68, 68, 0.2)',
-    iconColor: '#ef4444',
+    iconBg: 'rgba(161, 60, 50, 0.2)',
+    iconColor: 'var(--danger-text)',
     defaultColSpan: 7,
     defaultRowSpan: 5,
   },
@@ -129,8 +129,8 @@ export const WIDGET_METADATA = {
     category: 'Debate',
     description: 'Búsqueda rápida y selección de países para la Lista General de Oradores (GSL).',
     icon: UserPlus,
-    iconBg: 'rgba(168, 85, 247, 0.2)',
-    iconColor: '#c084fc',
+    iconBg: 'color-mix(in srgb, var(--accent-color) 20.0%, transparent)',
+    iconColor: 'var(--purple-text)',
     defaultColSpan: 4,
     defaultRowSpan: 5,
   },
@@ -139,8 +139,8 @@ export const WIDGET_METADATA = {
     category: 'Debate',
     description: 'Búsqueda rápida y selección de países para Caucus Moderado y Debate.',
     icon: Timer,
-    iconBg: 'rgba(249, 115, 22, 0.2)',
-    iconColor: '#fb923c',
+    iconBg: 'rgba(65, 45, 21, 0.2)',
+    iconColor: 'var(--orange-text)',
     defaultColSpan: 4,
     defaultRowSpan: 5,
   },
@@ -149,8 +149,8 @@ export const WIDGET_METADATA = {
     category: 'Configuración',
     description: 'Configuración del nombre del comité y gestión ordenada de los puntos de agenda.',
     icon: FileCheck2,
-    iconBg: 'rgba(59, 130, 246, 0.15)',
-    iconColor: '#3b82f6',
+    iconBg: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+    iconColor: 'var(--info-text)',
     defaultColSpan: 6,
     defaultRowSpan: 4,
   },
@@ -159,8 +159,8 @@ export const WIDGET_METADATA = {
     category: 'Votaciones',
     description: 'Votación Procedimental vs Sustantiva, tipos de mayoría, Veto P5, orden alfabético y Roll Call.',
     icon: Vote,
-    iconBg: 'rgba(59, 130, 246, 0.2)',
-    iconColor: '#3b82f6',
+    iconBg: 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)',
+    iconColor: 'var(--info-text)',
     defaultColSpan: 7,
     defaultRowSpan: 5,
   },
@@ -169,8 +169,8 @@ export const WIDGET_METADATA = {
     category: 'Tiempo',
     description: 'Temporizador para discursos de delegaciones con tiempos predefinidos y ceder palabra.',
     icon: Clock,
-    iconBg: 'rgba(59, 130, 246, 0.15)',
-    iconColor: '#3b82f6',
+    iconBg: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+    iconColor: 'var(--info-text)',
     defaultColSpan: 6,
     defaultRowSpan: 3,
   },
@@ -179,8 +179,8 @@ export const WIDGET_METADATA = {
     category: 'Debate',
     description: 'Gestión de la cola de oradores GSL y control de turnos en directo.',
     icon: Users,
-    iconBg: 'rgba(168, 85, 247, 0.15)',
-    iconColor: '#a855f7',
+    iconBg: 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)',
+    iconColor: 'var(--purple-text)',
     defaultColSpan: 6,
     defaultRowSpan: 4,
   },
@@ -189,8 +189,8 @@ export const WIDGET_METADATA = {
     category: 'Mociones',
     description: 'Registro interactivo, ordenamiento y votación rápida de mociones.',
     icon: FileText,
-    iconBg: 'rgba(234, 179, 8, 0.15)',
-    iconColor: '#eab308',
+    iconBg: 'rgba(157, 114, 54, 0.15)',
+    iconColor: 'var(--warning-text)',
     defaultColSpan: 6,
     defaultRowSpan: 4,
   },
@@ -199,8 +199,8 @@ export const WIDGET_METADATA = {
     category: 'Tiempo',
     description: 'Reloj doble para tiempo individual por orador y tiempo total del caucus.',
     icon: Timer,
-    iconBg: 'rgba(249, 115, 22, 0.15)',
-    iconColor: '#f97316',
+    iconBg: 'rgba(65, 45, 21, 0.15)',
+    iconColor: 'var(--orange-text)',
     defaultColSpan: 5,
     defaultRowSpan: 4,
   },
@@ -209,8 +209,8 @@ export const WIDGET_METADATA = {
     category: 'Tiempo',
     description: 'Temporizador simplificado de tiempo total para libres negociaciones.',
     icon: Hourglass,
-    iconBg: 'rgba(236, 72, 153, 0.15)',
-    iconColor: '#ec4899',
+    iconBg: 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)',
+    iconColor: 'var(--purple-text)',
     defaultColSpan: 5,
     defaultRowSpan: 3,
   },
@@ -219,8 +219,8 @@ export const WIDGET_METADATA = {
     category: 'Votaciones',
     description: 'Control de asistencia, derecho a veto, quórum y votaciones roll-call.',
     icon: Globe,
-    iconBg: 'rgba(34, 197, 94, 0.15)',
-    iconColor: '#22c55e',
+    iconBg: 'rgba(96, 115, 77, 0.15)',
+    iconColor: 'var(--success-text)',
     defaultColSpan: 6,
     defaultRowSpan: 4,
   },
@@ -229,8 +229,8 @@ export const WIDGET_METADATA = {
     category: 'Estadísticas',
     description: 'Estadísticas de participación, interrupciones e intervenciones.',
     icon: BarChart3,
-    iconBg: 'rgba(6, 182, 212, 0.15)',
-    iconColor: '#06b6d4',
+    iconBg: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+    iconColor: 'var(--info-text)',
     defaultColSpan: 6,
     defaultRowSpan: 4,
   },
@@ -239,8 +239,8 @@ export const WIDGET_METADATA = {
     category: 'Configuración',
     description: 'Carga delegaciones desde archivo xlsx, csv o json, o añádelas manualmente.',
     icon: Upload,
-    iconBg: 'rgba(234, 179, 8, 0.15)',
-    iconColor: '#eab308',
+    iconBg: 'rgba(157, 114, 54, 0.15)',
+    iconColor: 'var(--warning-text)',
     defaultColSpan: 6,
     defaultRowSpan: 4,
   },
@@ -318,9 +318,9 @@ const StylizedToggle = ({ checked, onChange, disabled }) => {
         height: '26px',
         borderRadius: '9999px',
         padding: '3px',
-        backgroundColor: checked ? '#3b82f6' : (isLight ? '#cbd5e1' : '#27272a'),
-        boxShadow: checked ? '0 0 12px rgba(59, 130, 246, 0.4)' : (isLight ? 'inset 0 1px 2px rgba(0,0,0,0.1)' : 'inset 0 2px 4px rgba(0,0,0,0.5)'),
-        border: `1px solid ${checked ? '#60a5fa' : (isLight ? '#94a3b8' : '#3f3f46')}`,
+        backgroundColor: checked ? 'var(--btn-bg)' : (isLight ? '#B6A58A' : '#412D15'),
+        boxShadow: checked ? '0 0 12px color-mix(in srgb, var(--btn-bg) 40.0%, transparent)' : (isLight ? 'inset 0 1px 2px rgba(0,0,0,0.1)' : 'inset 0 2px 4px rgba(0,0,0,0.5)'),
+        border: `1px solid ${checked ? 'var(--btn-bg)' : (isLight ? '#B9AA8D' : '#5F492E')}`,
         cursor: disabled ? 'not-allowed' : 'pointer',
         transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
         outline: 'none',
@@ -335,25 +335,25 @@ const StylizedToggle = ({ checked, onChange, disabled }) => {
           width: '18px',
           height: '18px',
           borderRadius: '50%',
-          backgroundColor: '#ffffff',
+          backgroundColor: '#F4F0E4',
           boxShadow: '0 2px 5px rgba(0,0,0,0.3)',
           transform: checked ? 'translateX(22px)' : 'translateX(0px)',
           transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s ease',
         }}
       >
-        {checked && <Check size={11} color="#3b82f6" strokeWidth={3.5} />}
+        {checked && <Check size={11} color="var(--info-text)" strokeWidth={3.5} />}
       </span>
     </button>
   );
 };
 
-const WidgetSidebar = ({ 
-  isOpen, 
-  onClose, 
-  currentLayout = [], 
-  activeTab = 'HOME', 
-  onToggleWidget, 
-  onActivateAll, 
+const WidgetSidebar = ({
+  isOpen,
+  onClose,
+  currentLayout = [],
+  activeTab = 'HOME',
+  onToggleWidget,
+  onActivateAll,
   onDeactivateAll,
   onResetDefault,
   onApplyTemplate
@@ -404,7 +404,7 @@ const WidgetSidebar = ({
       const matchesSearch = meta.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                             meta.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
                             id.toLowerCase().includes(searchTerm.toLowerCase());
-      
+
       let matchesCategory = true;
       if (filterCategory === 'Recomendados') {
         matchesCategory = isRec || isDef;
@@ -503,7 +503,7 @@ const WidgetSidebar = ({
   return (
     <>
       {/* Overlay Backdrop */}
-      <div 
+      <div
         onClick={onClose}
         style={{
           position: 'fixed',
@@ -512,9 +512,9 @@ const WidgetSidebar = ({
           backdropFilter: 'blur(4px)',
           zIndex: 998,
           animation: 'fadeIn 0.2s ease-out'
-        }} 
+        }}
       />
-      
+
       {/* Sidebar Content */}
       <div style={{
         position: 'fixed',
@@ -532,8 +532,8 @@ const WidgetSidebar = ({
         fontFamily: 'Inter, system-ui, sans-serif'
       }}>
         {/* Header con tabs de vista */}
-        <div style={{ 
-          padding: '1.25rem 1.5rem 1rem 1.5rem', 
+        <div style={{
+          padding: '1.25rem 1.5rem 1rem 1.5rem',
           borderBottom: '1px solid var(--border-color)',
           backgroundColor: 'var(--card-header-bg)'
         }}>
@@ -564,14 +564,14 @@ const WidgetSidebar = ({
                 {currentView === 'templates' ? t('sidebar.templatesLibrary', 'Biblioteca de Plantillas') : t('sidebar.title', 'Gestor de Widgets')}
               </h3>
             </div>
-            
-            <button 
-              onClick={onClose} 
-              style={{ 
-                background: 'transparent', 
-                border: 'none', 
-                color: 'var(--muted-text)', 
-                cursor: 'pointer', 
+
+            <button
+              onClick={onClose}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--muted-text)',
+                cursor: 'pointer',
                 display: 'flex',
                 padding: '4px',
                 borderRadius: '6px',
@@ -584,25 +584,25 @@ const WidgetSidebar = ({
           </div>
 
           {/* Subheader info aspecto / pestaña */}
-          <div style={{ 
-            marginTop: '0.75rem', 
-            display: 'flex', 
-            alignItems: 'center', 
+          <div style={{
+            marginTop: '0.75rem',
+            display: 'flex',
+            alignItems: 'center',
             justifyContent: 'space-between',
             fontSize: '0.78rem',
-            color: isLight ? 'var(--text-color)' : '#a1a1aa',
-            backgroundColor: isLight ? 'var(--subnav-bg)' : '#18181b',
+            color: isLight ? 'var(--text-color)' : '#B9AA8D',
+            backgroundColor: isLight ? 'var(--subnav-bg)' : '#1F150C',
             padding: '0.4rem 0.75rem',
             borderRadius: '6px',
-            border: isLight ? '1px solid var(--border-color)' : '1px solid #27272a'
+            border: isLight ? '1px solid var(--border-color)' : '1px solid #412D15'
           }}>
             <span>{t('sidebar.tabAspect', 'Pestaña / Aspecto')}:</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <span style={{ 
-                fontWeight: '800', 
-                color: isLight ? '#1d4ed8' : '#60a5fa', 
-                backgroundColor: isLight ? 'rgba(59, 130, 246, 0.15)' : 'rgba(59, 130, 246, 0.15)', 
-                padding: '0.15rem 0.5rem', 
+              <span style={{
+                fontWeight: '800',
+                color: 'var(--info-text)',
+                backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                padding: '0.15rem 0.5rem',
                 borderRadius: '4px',
                 letterSpacing: '0.04em'
               }}>
@@ -624,9 +624,9 @@ const WidgetSidebar = ({
                 justifyContent: 'center',
                 gap: '0.4rem',
                 padding: '0.45rem 0.6rem',
-                backgroundColor: isLight ? 'var(--card-header-bg)' : '#18181b',
-                border: isLight ? '1px solid rgba(59, 130, 246, 0.4)' : '1px solid #3b82f644',
-                color: isLight ? '#1d4ed8' : '#60a5fa',
+                backgroundColor: isLight ? 'var(--card-header-bg)' : '#1F150C',
+                border: isLight ? '1px solid color-mix(in srgb, var(--btn-bg) 40.0%, transparent)' : '1px solid color-mix(in srgb, var(--btn-bg) 26.67%, transparent)',
+                color: 'var(--info-text)',
                 borderRadius: '6px',
                 fontSize: '0.78rem',
                 fontWeight: '700',
@@ -648,13 +648,13 @@ const WidgetSidebar = ({
                 justifyContent: 'center',
                 gap: '0.4rem',
                 padding: '0.45rem 0.6rem',
-                backgroundColor: currentView === 'templates' 
-                  ? (isLight ? '#ede9fe' : 'rgba(168, 85, 247, 0.2)') 
-                  : (isLight ? 'var(--card-header-bg)' : '#18181b'),
-                border: isLight 
-                  ? (currentView === 'templates' ? '1px solid #8b5cf6' : '1px solid rgba(168, 85, 247, 0.35)') 
-                  : (currentView === 'templates' ? '1px solid #a855f7' : '1px solid #a855f744'),
-                color: isLight ? '#7c3aed' : '#c084fc',
+                backgroundColor: currentView === 'templates'
+                  ? (isLight ? '#D6CEB8' : 'color-mix(in srgb, var(--accent-color) 20.0%, transparent)')
+                  : (isLight ? 'var(--card-header-bg)' : '#1F150C'),
+                border: isLight
+                  ? (currentView === 'templates' ? '1px solid var(--accent-color)' : '1px solid color-mix(in srgb, var(--accent-color) 35.0%, transparent)')
+                  : (currentView === 'templates' ? '1px solid var(--accent-color)' : '1px solid color-mix(in srgb, var(--accent-color) 26.67%, transparent)'),
+                color: 'var(--purple-text)',
                 borderRadius: '6px',
                 fontSize: '0.78rem',
                 fontWeight: '700',
@@ -675,10 +675,10 @@ const WidgetSidebar = ({
           <div style={{
             margin: '0.75rem 1.5rem 0 1.5rem',
             padding: '0.5rem 0.85rem',
-            backgroundColor: feedbackToast.type === 'error' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(34, 197, 94, 0.2)',
-            border: `1px solid ${feedbackToast.type === 'error' ? '#ef4444' : '#22c55e'}`,
+            backgroundColor: feedbackToast.type === 'error' ? 'rgba(161, 60, 50, 0.2)' : 'rgba(96, 115, 77, 0.2)',
+            border: `1px solid ${feedbackToast.type === 'error' ? '#A13C32' : '#60734D'}`,
             borderRadius: '6px',
-            color: feedbackToast.type === 'error' ? '#fca5a5' : '#86efac',
+            color: feedbackToast.type === 'error' ? 'var(--danger-text)' : 'var(--success-text)',
             fontSize: '0.78rem',
             fontWeight: '600',
             display: 'flex',
@@ -732,15 +732,15 @@ const WidgetSidebar = ({
                         fontSize: '0.73rem',
                         fontWeight: isSelected ? '700' : '500',
                         borderRadius: '9999px',
-                        border: isSelected 
-                          ? (isRecPill ? '1px solid #f59e0b' : '1px solid var(--btn-bg)') 
-                          : (isRecPill ? '1px solid #f59e0b44' : '1px solid var(--border-color)'),
-                        backgroundColor: isSelected 
-                          ? (isRecPill ? 'rgba(245, 158, 11, 0.25)' : 'rgba(59, 130, 246, 0.15)') 
-                          : (isRecPill ? 'rgba(245, 158, 11, 0.08)' : 'var(--card-header-bg)'),
-                        color: isSelected 
-                          ? (isRecPill ? '#d97706' : 'var(--btn-bg)') 
-                          : (isRecPill ? '#f59e0b' : 'var(--muted-text)'),
+                        border: isSelected
+                          ? (isRecPill ? '1px solid #9D7236' : '1px solid var(--btn-bg)')
+                          : (isRecPill ? '1px solid #9D723644' : '1px solid var(--border-color)'),
+                        backgroundColor: isSelected
+                          ? (isRecPill ? 'rgba(157, 114, 54, 0.25)' : 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)')
+                          : (isRecPill ? 'rgba(157, 114, 54, 0.08)' : 'var(--card-header-bg)'),
+                        color: isSelected
+                          ? (isRecPill ? '#9D7236' : 'var(--btn-bg)')
+                          : (isRecPill ? '#9D7236' : 'var(--muted-text)'),
                         cursor: 'pointer',
                         whiteSpace: 'nowrap',
                         transition: 'all 0.15s ease',
@@ -767,7 +767,7 @@ const WidgetSidebar = ({
                     fontWeight: '600',
                     backgroundColor: 'var(--card-header-bg)',
                     border: '1px solid var(--border-color)',
-                    color: '#16a34a',
+                    color: 'var(--success-text)',
                     borderRadius: '5px',
                     cursor: 'pointer',
                     display: 'flex',
@@ -788,7 +788,7 @@ const WidgetSidebar = ({
                     fontWeight: '600',
                     backgroundColor: 'var(--card-header-bg)',
                     border: '1px solid var(--border-color)',
-                    color: '#dc2626',
+                    color: 'var(--danger-text)',
                     borderRadius: '5px',
                     cursor: 'pointer',
                     display: 'flex',
@@ -804,13 +804,13 @@ const WidgetSidebar = ({
             </div>
 
             {/* Lista de Widgets Ordenada con Default y Recomendados ARRIBA */}
-            <div style={{ 
-              padding: '0.75rem 1.5rem 1.5rem 1.5rem', 
-              overflowY: 'auto', 
-              flex: 1, 
-              display: 'flex', 
-              flexDirection: 'column', 
-              gap: '0.75rem' 
+            <div style={{
+              padding: '0.75rem 1.5rem 1.5rem 1.5rem',
+              overflowY: 'auto',
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.75rem'
             }}>
               {sortedAndFilteredWidgets.length === 0 ? (
                 <div style={{ color: 'var(--muted-text)', textAlign: 'center', marginTop: '3rem', fontSize: '0.85rem' }}>
@@ -823,7 +823,7 @@ const WidgetSidebar = ({
                     category: 'General',
                     description: 'Widget personalizado',
                     icon: Sliders,
-                    iconBg: 'rgba(255, 255, 255, 0.1)',
+                    iconBg: 'rgba(225, 220, 201, 0.1)',
                     iconColor: 'var(--text-color)'
                   };
 
@@ -833,14 +833,14 @@ const WidgetSidebar = ({
                   const IconComp = meta.icon || Sliders;
 
                   return (
-                    <div 
+                    <div
                       key={widgetId}
                       onClick={() => onToggleWidget(widgetId, !isActive)}
                       style={{
                         padding: '0.85rem 1rem',
                         backgroundColor: isActive ? 'var(--card-header-bg)' : 'var(--panel-color)',
-                        border: isDefaultWidget 
-                          ? (isActive ? '1px solid #3b82f6aa' : '1px solid #3b82f644')
+                        border: isDefaultWidget
+                          ? (isActive ? '1px solid color-mix(in srgb, var(--btn-bg) 66.67%, transparent)' : '1px solid color-mix(in srgb, var(--btn-bg) 26.67%, transparent)')
                           : (isActive ? '1px solid var(--subborder-color)' : '1px solid var(--border-color)'),
                         borderRadius: '8px',
                         display: 'flex',
@@ -880,9 +880,9 @@ const WidgetSidebar = ({
                               <span style={{
                                 fontSize: '0.62rem',
                                 fontWeight: '800',
-                                color: '#2563eb',
-                                backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                                border: '1px solid rgba(59, 130, 246, 0.35)',
+                                color: 'var(--info-text)',
+                                backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                                border: '1px solid color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
                                 padding: '0.1rem 0.4rem',
                                 borderRadius: '4px',
                                 display: 'inline-flex',
@@ -898,9 +898,9 @@ const WidgetSidebar = ({
                               <span style={{
                                 fontSize: '0.62rem',
                                 fontWeight: '800',
-                                color: '#d97706',
-                                backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                                border: '1px solid rgba(245, 158, 11, 0.3)',
+                                color: 'var(--warning-text)',
+                                backgroundColor: 'rgba(157, 114, 54, 0.15)',
+                                border: '1px solid rgba(157, 114, 54, 0.3)',
                                 padding: '0.1rem 0.4rem',
                                 borderRadius: '4px',
                                 display: 'inline-flex',
@@ -926,10 +926,10 @@ const WidgetSidebar = ({
                             </span>
                           </div>
 
-                          <div style={{ 
-                            fontSize: '0.73rem', 
-                            color: 'var(--muted-text)', 
-                            marginTop: '0.2rem', 
+                          <div style={{
+                            fontSize: '0.73rem',
+                            color: 'var(--muted-text)',
+                            marginTop: '0.2rem',
                             lineHeight: '1.3',
                             display: '-webkit-box',
                             WebkitLineClamp: 2,
@@ -945,10 +945,10 @@ const WidgetSidebar = ({
                               width: '6px',
                               height: '6px',
                               borderRadius: '50%',
-                              backgroundColor: isActive ? '#22c55e' : 'var(--muted-text)',
-                              boxShadow: isActive ? '0 0 6px #22c55e' : 'none'
+                              backgroundColor: isActive ? '#60734D' : 'var(--muted-text)',
+                              boxShadow: isActive ? '0 0 6px #60734D' : 'none'
                             }} />
-                            <span style={{ fontSize: '0.68rem', fontWeight: '700', color: isActive ? '#16a34a' : 'var(--muted-text)' }}>
+                            <span style={{ fontSize: '0.68rem', fontWeight: '700', color: isActive ? 'var(--success-text)' : 'var(--muted-text)' }}>
                               {isActive ? t('common.active', 'ACTIVO') : t('common.inactive', 'INACTIVO')}
                             </span>
                           </div>
@@ -970,13 +970,13 @@ const WidgetSidebar = ({
 
         {/* ─── VISTA 2: BIBLIOTECA DE PLANTILLAS (LOAD TEMPLATE) ─── */}
         {currentView === 'templates' && (
-          <div style={{ 
-            flex: 1, 
-            display: 'flex', 
-            flexDirection: 'column', 
-            overflowY: 'auto', 
-            padding: '1rem 1.5rem 1.5rem 1.5rem', 
-            gap: '1rem' 
+          <div style={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            overflowY: 'auto',
+            padding: '1rem 1.5rem 1.5rem 1.5rem',
+            gap: '1rem'
           }}>
             {/* Filtros de Categoría de Plantillas */}
             <div style={{ display: 'flex', gap: '0.35rem', overflowX: 'auto', paddingBottom: '0.25rem', scrollbarWidth: 'none' }}>
@@ -989,9 +989,9 @@ const WidgetSidebar = ({
                     fontSize: '0.73rem',
                     fontWeight: templateFilterCategory === cat ? '700' : '500',
                     borderRadius: '9999px',
-                    border: templateFilterCategory === cat ? '1px solid #a855f7' : '1px solid var(--border-color)',
-                    backgroundColor: templateFilterCategory === cat ? 'rgba(168, 85, 247, 0.2)' : 'var(--card-header-bg)',
-                    color: templateFilterCategory === cat ? '#a855f7' : 'var(--muted-text)',
+                    border: templateFilterCategory === cat ? '1px solid var(--accent-color)' : '1px solid var(--border-color)',
+                    backgroundColor: templateFilterCategory === cat ? 'color-mix(in srgb, var(--accent-color) 20.0%, transparent)' : 'var(--card-header-bg)',
+                    color: templateFilterCategory === cat ? 'var(--purple-text)' : 'var(--muted-text)',
                     cursor: 'pointer',
                     whiteSpace: 'nowrap',
                     transition: 'all 0.15s ease'
@@ -1016,7 +1016,7 @@ const WidgetSidebar = ({
                       style={{
                         padding: '1rem',
                         backgroundColor: 'var(--panel-color)',
-                        border: `1px solid ${isMatchingTab ? '#a855f7aa' : 'var(--border-color)'}`,
+                        border: `1px solid ${isMatchingTab ? 'color-mix(in srgb, var(--accent-color) 66.67%, transparent)' : 'var(--border-color)'}`,
                         borderRadius: '8px',
                         display: 'flex',
                         flexDirection: 'column',
@@ -1062,8 +1062,8 @@ const WidgetSidebar = ({
                           onClick={() => handleSelectTemplate(template)}
                           style={{
                             padding: '0.4rem 0.75rem',
-                            backgroundColor: '#a855f7',
-                            color: '#ffffff',
+                            backgroundColor: 'var(--accent-color)',
+                            color: 'var(--accent-text)',
                             border: 'none',
                             borderRadius: '6px',
                             fontSize: '0.75rem',

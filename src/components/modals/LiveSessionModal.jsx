@@ -1,17 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  X, 
-  Radio, 
-  Copy, 
-  Check, 
-  QrCode, 
-  Users, 
-  Key, 
-  ShieldAlert, 
-  ExternalLink, 
-  UserX, 
-  RefreshCw, 
-  Eye, 
+import {
+  X,
+  Radio,
+  Copy,
+  Check,
+  QrCode,
+  Users,
+  Key,
+  ShieldAlert,
+  ExternalLink,
+  UserX,
+  RefreshCw,
+  Eye,
   EyeOff,
   Sparkles,
   Layers,
@@ -195,12 +195,12 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
               width: '42px',
               height: '42px',
               borderRadius: '12px',
-              backgroundColor: isHostActive ? 'rgba(34, 197, 94, 0.16)' : 'rgba(59, 130, 246, 0.16)',
-              border: `1px solid ${isHostActive ? '#22c55e44' : '#3b82f644'}`,
+              backgroundColor: isHostActive ? 'rgba(96, 115, 77, 0.16)' : 'color-mix(in srgb, var(--btn-bg) 16.0%, transparent)',
+              border: `1px solid ${isHostActive ? '#60734D44' : 'color-mix(in srgb, var(--btn-bg) 26.67%, transparent)'}`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: isHostActive ? '#22c55e' : '#3b82f6'
+              color: isHostActive ? 'var(--success-text)' : 'var(--info-text)'
             }}>
               <Radio size={22} className={isHostActive ? 'animate-pulse' : ''} />
             </div>
@@ -216,9 +216,9 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                   letterSpacing: '0.05em',
                   padding: '0.15rem 0.5rem',
                   borderRadius: '100px',
-                  backgroundColor: isHostActive ? 'rgba(34, 197, 94, 0.2)' : 'rgba(113, 113, 122, 0.2)',
-                  color: isHostActive ? '#22c55e' : '#a1a1aa',
-                  border: `1px solid ${isHostActive ? '#22c55e44' : '#71717a44'}`
+                  backgroundColor: isHostActive ? 'rgba(96, 115, 77, 0.2)' : 'rgba(113, 113, 122, 0.2)',
+                  color: isHostActive ? 'var(--success-text)' : '#B9AA8D',
+                  border: `1px solid ${isHostActive ? '#60734D44' : '#75645244'}`
                 }}>
                   {isHostActive ? t('liveSession.onAir', 'En Directo') : t('liveSession.offline', 'Apagado')}
                 </span>
@@ -229,9 +229,9 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                   letterSpacing: '0.04em',
                   padding: '0.15rem 0.55rem',
                   borderRadius: '100px',
-                  backgroundColor: 'rgba(234, 179, 8, 0.15)',
-                  color: '#eab308',
-                  border: '1px solid rgba(234, 179, 8, 0.35)',
+                  backgroundColor: 'rgba(157, 114, 54, 0.15)',
+                  color: 'var(--warning-text)',
+                  border: '1px solid rgba(157, 114, 54, 0.35)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.3rem'
@@ -359,8 +359,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                 width: '8px',
                 height: '8px',
                 borderRadius: '50%',
-                backgroundColor: '#ef4444',
-                boxShadow: '0 0 8px #ef4444'
+                backgroundColor: '#A13C32',
+                boxShadow: '0 0 8px #A13C32'
               }} />
             )}
           </button>
@@ -386,8 +386,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
             <Mail size={15} /> Notas & Pajes
             {unreadNotesCount > 0 && (
               <span style={{
-                backgroundColor: tabActiva === 'NOTAS' ? '#ffffff' : '#ef4444',
-                color: tabActiva === 'NOTAS' ? '#3b82f6' : '#ffffff',
+                backgroundColor: tabActiva === 'NOTAS' ? '#F4F0E4' : '#A13C32',
+                color: tabActiva === 'NOTAS' ? 'var(--info-text)' : '#F4F0E4',
                 fontSize: '0.65rem',
                 fontWeight: '800',
                 padding: '0.1rem 0.45rem',
@@ -408,8 +408,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
             <>
               {/* Card de Estado y Botón de Inicio */}
               <div style={{
-                backgroundColor: isHostActive ? 'rgba(34, 197, 94, 0.08)' : 'var(--card-header-bg)',
-                border: `1px solid ${isHostActive ? '#22c55e44' : 'var(--subborder-color)'}`,
+                backgroundColor: isHostActive ? 'rgba(96, 115, 77, 0.08)' : 'var(--card-header-bg)',
+                border: `1px solid ${isHostActive ? '#60734D44' : 'var(--subborder-color)'}`,
                 borderRadius: '14px',
                 padding: '1.25rem 1.5rem',
                 display: 'flex',
@@ -424,8 +424,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                       width: '12px',
                       height: '12px',
                       borderRadius: '50%',
-                      backgroundColor: isHostActive ? '#22c55e' : '#71717a',
-                      boxShadow: isHostActive ? '0 0 12px #22c55e' : 'none'
+                      backgroundColor: isHostActive ? '#60734D' : '#66533D',
+                      boxShadow: isHostActive ? '0 0 12px #60734D' : 'none'
                     }} />
                     <span style={{ fontWeight: '800', fontSize: '1.05rem' }}>
                       {isHostActive ? t('liveSession.p2pServerActive', 'Servidor P2P Activo y Emitiendo') : t('liveSession.p2pServerOff', 'Servidor P2P Desconectado')}
@@ -437,9 +437,9 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                       letterSpacing: '0.04em',
                       padding: '0.15rem 0.5rem',
                       borderRadius: '100px',
-                      backgroundColor: 'rgba(234, 179, 8, 0.15)',
-                      color: '#eab308',
-                      border: '1px solid rgba(234, 179, 8, 0.35)',
+                      backgroundColor: 'rgba(157, 114, 54, 0.15)',
+                      color: 'var(--warning-text)',
+                      border: '1px solid rgba(157, 114, 54, 0.35)',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.3rem'
@@ -459,8 +459,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                     <button
                       onClick={stopHosting}
                       style={{
-                        backgroundColor: '#ef4444',
-                        color: '#ffffff',
+                        backgroundColor: '#A13C32',
+                        color: '#F4F0E4',
                         border: 'none',
                         borderRadius: '10px',
                         padding: '0.65rem 1.4rem',
@@ -470,7 +470,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                         display: 'flex',
                         alignItems: 'center',
                         gap: '0.45rem',
-                        boxShadow: '0 4px 14px rgba(239, 68, 68, 0.3)',
+                        boxShadow: '0 4px 14px rgba(161, 60, 50, 0.3)',
                         transition: 'all 0.2s ease'
                       }}
                     >
@@ -504,8 +504,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
 
               {/* Bloque Informativo de Recursos de Servidor y Donaciones */}
               <div style={{
-                backgroundColor: 'rgba(245, 158, 11, 0.06)',
-                border: '1px solid rgba(245, 158, 11, 0.25)',
+                backgroundColor: 'rgba(157, 114, 54, 0.06)',
+                border: '1px solid rgba(157, 114, 54, 0.25)',
                 borderRadius: '14px',
                 padding: '1.1rem 1.25rem',
                 display: 'flex',
@@ -517,9 +517,9 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                     width: '36px',
                     height: '36px',
                     borderRadius: '10px',
-                    backgroundColor: 'rgba(245, 158, 11, 0.16)',
-                    border: '1px solid rgba(245, 158, 11, 0.35)',
-                    color: '#f59e0b',
+                    backgroundColor: 'rgba(157, 114, 54, 0.16)',
+                    border: '1px solid rgba(157, 114, 54, 0.35)',
+                    color: 'var(--warning-text)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -541,7 +541,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
 
                 {/* Sección Acordeón: ¿Cuánto debería donar? */}
                 <div style={{
-                  borderTop: '1px solid rgba(245, 158, 11, 0.18)',
+                  borderTop: '1px solid rgba(157, 114, 54, 0.18)',
                   paddingTop: '0.75rem',
                   display: 'flex',
                   flexDirection: 'column',
@@ -553,7 +553,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                       style={{
                         background: 'none',
                         border: 'none',
-                        color: '#f59e0b',
+                        color: 'var(--warning-text)',
                         fontWeight: '800',
                         fontSize: '0.85rem',
                         cursor: 'pointer',
@@ -599,7 +599,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                   {mostrarInfoDonacion && (
                     <div style={{
                       backgroundColor: 'rgba(0, 0, 0, 0.25)',
-                      border: '1px solid rgba(245, 158, 11, 0.2)',
+                      border: '1px solid rgba(157, 114, 54, 0.2)',
                       borderRadius: '10px',
                       padding: '1rem 1.15rem',
                       display: 'flex',
@@ -611,29 +611,29 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                       animation: 'fadeIn 0.2s ease-out'
                     }}>
                       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
-                        <Heart size={16} color="#ef4444" style={{ flexShrink: 0, marginTop: '2px' }} />
+                        <Heart size={16} color="var(--danger-text)" style={{ flexShrink: 0, marginTop: '2px' }} />
                         <span>{t('liveSession.donationP1', 'No estás obligado a donar nada. Creemos firmemente en el acceso gratuito a herramientas de calidad para la comunidad MUN.')}</span>
                       </div>
 
                       <div style={{
-                        backgroundColor: 'rgba(255, 255, 255, 0.03)',
+                        backgroundColor: 'rgba(225, 220, 201, 0.03)',
                         borderRadius: '8px',
                         padding: '0.75rem 0.85rem',
-                        borderLeft: '3px solid #3b82f6'
+                        borderLeft: '3px solid var(--btn-bg)'
                       }}>
-                        <strong style={{ color: '#60a5fa', display: 'block', marginBottom: '0.2rem' }}>
+                        <strong style={{ color: 'var(--info-text)', display: 'block', marginBottom: '0.2rem' }}>
                           {t('liveSession.noOnlineUse', 'Uso sin sala online:')}
                         </strong>
                         {t('liveSession.donationP2', 'Si utilizas OpenMUN sin sala online, nos genera muy poco coste de mantenimiento. En ese caso, si te gusta la herramienta, con una donación voluntaria de 5€ o 10€ por todo el evento estaríamos más que agradecidos.')}
                       </div>
 
                       <div style={{
-                        backgroundColor: 'rgba(255, 255, 255, 0.03)',
+                        backgroundColor: 'rgba(225, 220, 201, 0.03)',
                         borderRadius: '8px',
                         padding: '0.75rem 0.85rem',
-                        borderLeft: '3px solid #f59e0b'
+                        borderLeft: '3px solid #9D7236'
                       }}>
-                        <strong style={{ color: '#fbbf24', display: 'block', marginBottom: '0.2rem' }}>
+                        <strong style={{ color: 'var(--warning-text)', display: 'block', marginBottom: '0.2rem' }}>
                           {t('liveSession.donationP3', 'Ahora bien, el modo de "Sala online"...')}
                         </strong>
                         <p style={{ margin: '0 0 0.5rem 0' }}>
@@ -676,7 +676,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                             padding: 0,
                             cursor: 'pointer',
                             fontSize: '0.72rem',
-                            color: '#f59e0b',
+                            color: 'var(--warning-text)',
                             fontWeight: '700',
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -703,7 +703,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                           style={{
                             width: '100%',
                             backgroundColor: 'var(--card-header-bg)',
-                            border: `1px solid ${roomSettings?.privacyMode === 'hidden' && !revelarCodigoOculto ? 'rgba(245, 158, 11, 0.4)' : 'var(--subborder-color)'}`,
+                            border: `1px solid ${roomSettings?.privacyMode === 'hidden' && !revelarCodigoOculto ? 'rgba(157, 114, 54, 0.4)' : 'var(--subborder-color)'}`,
                             borderRadius: '10px',
                             padding: roomSettings?.privacyMode === 'hidden' ? '0.7rem 2.5rem 0.7rem 1rem' : '0.7rem 1rem',
                             color: 'var(--text-color)',
@@ -744,9 +744,9 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                         <button
                           onClick={handleCopyLink}
                           style={{
-                            backgroundColor: copiado ? '#22c55e' : 'var(--card-header-bg)',
+                            backgroundColor: copiado ? '#60734D' : 'var(--card-header-bg)',
                             border: '1px solid var(--subborder-color)',
-                            color: copiado ? '#ffffff' : 'var(--text-color)',
+                            color: copiado ? '#F4F0E4' : 'var(--text-color)',
                             borderRadius: '10px',
                             padding: '0 1.2rem',
                             fontWeight: '700',
@@ -769,8 +769,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                   {/* Botones de Acceso Rápido a Pantallas Locales (Doble Monitor) */}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
                     <div style={{
-                      backgroundColor: 'rgba(59, 130, 246, 0.08)',
-                      border: '1px dashed rgba(59, 130, 246, 0.35)',
+                      backgroundColor: 'color-mix(in srgb, var(--btn-bg) 8.0%, transparent)',
+                      border: '1px dashed color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
                       borderRadius: '12px',
                       padding: '0.85rem 1rem',
                       display: 'flex',
@@ -780,7 +780,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                     }}>
                       <div>
                         <div style={{ fontSize: '0.85rem', fontWeight: '800', color: 'var(--text-color)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                          <Layers size={15} color="#3b82f6" /> {t('liveSession.localSecretariat', 'Secretaría Local')}
+                          <Layers size={15} color="var(--info-text)" /> {t('liveSession.localSecretariat', 'Secretaría Local')}
                         </div>
                         <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '2px' }}>
                           {t('liveSession.localSecretariatDesc', 'Pestaña secundaria para proyector o pajes')}
@@ -789,8 +789,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                       <button
                         onClick={handleOpenLocalSecretariat}
                         style={{
-                          backgroundColor: '#3b82f6',
-                          color: '#ffffff',
+                          backgroundColor: 'var(--btn-bg)',
+                          color: 'var(--btn-text)',
                           border: 'none',
                           borderRadius: '8px',
                           padding: '0.45rem 0.8rem',
@@ -801,7 +801,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                           alignItems: 'center',
                           gap: '0.35rem',
                           whiteSpace: 'nowrap',
-                          boxShadow: '0 2px 8px rgba(59, 130, 246, 0.3)'
+                          boxShadow: '0 2px 8px color-mix(in srgb, var(--btn-bg) 30.0%, transparent)'
                         }}
                       >
                         <ExternalLink size={13} /> {t('liveSession.openLocal', 'Abrir')}
@@ -809,8 +809,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                     </div>
 
                     <div style={{
-                      backgroundColor: 'rgba(16, 185, 129, 0.08)',
-                      border: '1px dashed rgba(16, 185, 129, 0.35)',
+                      backgroundColor: 'rgba(96, 115, 77, 0.08)',
+                      border: '1px dashed rgba(96, 115, 77, 0.35)',
                       borderRadius: '12px',
                       padding: '0.85rem 1rem',
                       display: 'flex',
@@ -820,7 +820,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                     }}>
                       <div>
                         <div style={{ fontSize: '0.85rem', fontWeight: '800', color: 'var(--text-color)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                          <Megaphone size={15} color="#10b981" /> {t('liveSession.localStaff', 'Staff Local')}
+                          <Megaphone size={15} color="var(--success-text)" /> {t('liveSession.localStaff', 'Staff Local')}
                         </div>
                         <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '2px' }}>
                           {t('liveSession.localStaffDesc', 'Consola de logística y avisos oficiales')}
@@ -829,8 +829,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                       <button
                         onClick={handleOpenLocalStaff}
                         style={{
-                          backgroundColor: '#10b981',
-                          color: '#ffffff',
+                          backgroundColor: '#60734D',
+                          color: '#F4F0E4',
                           border: 'none',
                           borderRadius: '8px',
                           padding: '0.45rem 0.8rem',
@@ -841,7 +841,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                           alignItems: 'center',
                           gap: '0.35rem',
                           whiteSpace: 'nowrap',
-                          boxShadow: '0 2px 8px rgba(16, 185, 129, 0.3)'
+                          boxShadow: '0 2px 8px rgba(96, 115, 77, 0.3)'
                         }}
                       >
                         <ExternalLink size={13} /> {t('liveSession.openLocal', 'Abrir')}
@@ -856,7 +856,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                     onClick={() => setMostrarQRFullscreen(true)}
                     title="Haz clic para ver el código QR en pantalla completa"
                     style={{
-                      backgroundColor: '#ffffff',
+                      backgroundColor: '#F4F0E4',
                       padding: '12px 14px 10px 14px',
                       borderRadius: '14px',
                       display: 'flex',
@@ -871,7 +871,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                     }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.transform = 'translateY(-3px) scale(1.03)';
-                      e.currentTarget.style.boxShadow = '0 14px 35px rgba(59, 130, 246, 0.4)';
+                      e.currentTarget.style.boxShadow = '0 14px 35px color-mix(in srgb, var(--btn-bg) 40.0%, transparent)';
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.transform = 'translateY(0) scale(1)';
@@ -890,13 +890,13 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                       gap: '4px',
                       fontSize: '0.7rem',
                       fontWeight: '800',
-                      color: '#18181b',
+                      color: '#1F150C',
                       marginTop: '6px'
                     }}>
-                      <Maximize2 size={12} color="#2563eb" />
+                      <Maximize2 size={12} color="var(--info-text)" />
                       <span>{t('liveSession.scanToJoin', 'Escanear para Unirse')}</span>
                     </div>
-                    <span style={{ fontSize: '0.6rem', fontWeight: '600', color: '#64748b', marginTop: '1px' }}>
+                    <span style={{ fontSize: '0.6rem', fontWeight: '600', color: '#66533D', marginTop: '1px' }}>
                       {t('liveSession.clickToEnlarge', '(Clic para ampliar)')}
                     </span>
                   </div>
@@ -922,7 +922,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
               }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: '800', fontSize: '0.95rem' }}>
-                    <Shield size={18} color="#3b82f6" /> {t('liveSession.privacyMode', 'Modo de Privacidad y Visualización')}
+                    <Shield size={18} color="var(--info-text)" /> {t('liveSession.privacyMode', 'Modo de Privacidad y Visualización')}
                   </div>
                   <div style={{ fontSize: '0.78rem', color: 'var(--muted-text)', marginTop: '2px' }}>
                     {t('liveSession.privacyModeDesc', 'Configura cómo se muestra el código y el QR de la sala en la interfaz.')}
@@ -934,8 +934,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                   <div
                     onClick={() => updateRoomSettings({ privacyMode: 'normal' })}
                     style={{
-                      border: `1.5px solid ${roomSettings.privacyMode !== 'hidden' ? '#22c55e' : 'var(--subborder-color)'}`,
-                      backgroundColor: roomSettings.privacyMode !== 'hidden' ? 'rgba(34, 197, 94, 0.12)' : 'rgba(255,255,255,0.02)',
+                      border: `1.5px solid ${roomSettings.privacyMode !== 'hidden' ? '#60734D' : 'var(--subborder-color)'}`,
+                      backgroundColor: roomSettings.privacyMode !== 'hidden' ? 'rgba(96, 115, 77, 0.12)' : 'rgba(225, 220, 201, 0.02)',
                       borderRadius: '10px',
                       padding: '0.85rem',
                       cursor: 'pointer',
@@ -946,10 +946,10 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.privacyMode !== 'hidden' ? '#22c55e' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.privacyMode !== 'hidden' ? 'var(--success-text)' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                         <Eye size={15} /> {t('liveSession.modeNormal', 'Modo Normal')}
                       </span>
-                      {roomSettings.privacyMode !== 'hidden' && <CheckCircle2 size={16} color="#22c55e" />}
+                      {roomSettings.privacyMode !== 'hidden' && <CheckCircle2 size={16} color="var(--success-text)" />}
                     </div>
                     <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', lineHeight: '1.3' }}>
                       {t('liveSession.modeNormalDesc', 'Muestra el código en la barra superior, código de sala visible y código QR disponible para escanear.')}
@@ -960,8 +960,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                   <div
                     onClick={() => updateRoomSettings({ privacyMode: 'hidden' })}
                     style={{
-                      border: `1.5px solid ${roomSettings.privacyMode === 'hidden' ? '#eab308' : 'var(--subborder-color)'}`,
-                      backgroundColor: roomSettings.privacyMode === 'hidden' ? 'rgba(234, 179, 8, 0.12)' : 'rgba(255,255,255,0.02)',
+                      border: `1.5px solid ${roomSettings.privacyMode === 'hidden' ? '#9D7236' : 'var(--subborder-color)'}`,
+                      backgroundColor: roomSettings.privacyMode === 'hidden' ? 'rgba(157, 114, 54, 0.12)' : 'rgba(225, 220, 201, 0.02)',
                       borderRadius: '10px',
                       padding: '0.85rem',
                       cursor: 'pointer',
@@ -972,10 +972,10 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.privacyMode === 'hidden' ? '#eab308' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.privacyMode === 'hidden' ? 'var(--warning-text)' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                         <EyeOff size={15} /> {t('liveSession.modeHidden', 'Modo Oculto')}
                       </span>
-                      {roomSettings.privacyMode === 'hidden' && <CheckCircle2 size={16} color="#eab308" />}
+                      {roomSettings.privacyMode === 'hidden' && <CheckCircle2 size={16} color="var(--warning-text)" />}
                     </div>
                     <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', lineHeight: '1.3' }}>
                       {t('liveSession.modeHiddenDesc', 'Muestra "En Vivo" en la barra superior, código censurado (clic para ver) y oculta el código QR.')}
@@ -996,7 +996,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
               }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: '800', fontSize: '0.95rem' }}>
-                    <Zap size={18} color="#3b82f6" /> {t('liveSession.gslRequestMode', 'Modo de Solicitudes a la Lista de Oradores (GSL)')}
+                    <Zap size={18} color="var(--info-text)" /> {t('liveSession.gslRequestMode', 'Modo de Solicitudes a la Lista de Oradores (GSL)')}
                   </div>
                   <div style={{ fontSize: '0.78rem', color: 'var(--muted-text)', marginTop: '2px' }}>
                     {t('liveSession.gslRequestModeDesc', 'Define cómo se procesan las peticiones de los delegados para incorporarse a la Lista General de Oradores.')}
@@ -1009,8 +1009,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                   <div
                     onClick={() => updateRoomSettings({ speakerRequestMode: 'direct' })}
                     style={{
-                      border: `1.5px solid ${roomSettings.speakerRequestMode === 'direct' ? '#22c55e' : 'var(--subborder-color)'}`,
-                      backgroundColor: roomSettings.speakerRequestMode === 'direct' ? 'rgba(34, 197, 94, 0.12)' : 'rgba(255,255,255,0.02)',
+                      border: `1.5px solid ${roomSettings.speakerRequestMode === 'direct' ? '#60734D' : 'var(--subborder-color)'}`,
+                      backgroundColor: roomSettings.speakerRequestMode === 'direct' ? 'rgba(96, 115, 77, 0.12)' : 'rgba(225, 220, 201, 0.02)',
                       borderRadius: '10px',
                       padding: '0.85rem',
                       cursor: 'pointer',
@@ -1021,10 +1021,10 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.speakerRequestMode === 'direct' ? '#22c55e' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.speakerRequestMode === 'direct' ? 'var(--success-text)' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                         <Zap size={14} /> {t('liveSession.requestModeDirect', 'Directas')}
                       </span>
-                      {roomSettings.speakerRequestMode === 'direct' && <CheckCircle2 size={16} color="#22c55e" />}
+                      {roomSettings.speakerRequestMode === 'direct' && <CheckCircle2 size={16} color="var(--success-text)" />}
                     </div>
                     <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', lineHeight: '1.3' }}>
                       {t('liveSession.requestModeDirectGslDesc', 'El delegado entra a la lista automáticamente sin que la Mesa deba aceptar.')}
@@ -1035,8 +1035,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                   <div
                     onClick={() => updateRoomSettings({ speakerRequestMode: 'approval' })}
                     style={{
-                      border: `1.5px solid ${roomSettings.speakerRequestMode === 'approval' ? '#eab308' : 'var(--subborder-color)'}`,
-                      backgroundColor: roomSettings.speakerRequestMode === 'approval' ? 'rgba(234, 179, 8, 0.12)' : 'rgba(255,255,255,0.02)',
+                      border: `1.5px solid ${roomSettings.speakerRequestMode === 'approval' ? '#9D7236' : 'var(--subborder-color)'}`,
+                      backgroundColor: roomSettings.speakerRequestMode === 'approval' ? 'rgba(157, 114, 54, 0.12)' : 'rgba(225, 220, 201, 0.02)',
                       borderRadius: '10px',
                       padding: '0.85rem',
                       cursor: 'pointer',
@@ -1047,10 +1047,10 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.speakerRequestMode === 'approval' ? '#eab308' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.speakerRequestMode === 'approval' ? 'var(--warning-text)' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                         <Hand size={14} /> {t('liveSession.requestModeApproval', 'Con Aprobación')}
                       </span>
-                      {roomSettings.speakerRequestMode === 'approval' && <CheckCircle2 size={16} color="#eab308" />}
+                      {roomSettings.speakerRequestMode === 'approval' && <CheckCircle2 size={16} color="var(--warning-text)" />}
                     </div>
                     <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', lineHeight: '1.3' }}>
                       {t('liveSession.requestModeApprovalGslDesc', 'La solicitud va a la cola de pendientes y el Chair o Secretaría debe aprobarla.')}
@@ -1061,8 +1061,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                   <div
                     onClick={() => updateRoomSettings({ speakerRequestMode: 'disabled' })}
                     style={{
-                      border: `1.5px solid ${roomSettings.speakerRequestMode === 'disabled' ? '#ef4444' : 'var(--subborder-color)'}`,
-                      backgroundColor: roomSettings.speakerRequestMode === 'disabled' ? 'rgba(239, 68, 68, 0.12)' : 'rgba(255,255,255,0.02)',
+                      border: `1.5px solid ${roomSettings.speakerRequestMode === 'disabled' ? '#A13C32' : 'var(--subborder-color)'}`,
+                      backgroundColor: roomSettings.speakerRequestMode === 'disabled' ? 'rgba(161, 60, 50, 0.12)' : 'rgba(225, 220, 201, 0.02)',
                       borderRadius: '10px',
                       padding: '0.85rem',
                       cursor: 'pointer',
@@ -1073,10 +1073,10 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.speakerRequestMode === 'disabled' ? '#ef4444' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.speakerRequestMode === 'disabled' ? 'var(--danger-text)' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                         <Lock size={14} /> {t('liveSession.requestModeDisabled', 'Deshabilitadas')}
                       </span>
-                      {roomSettings.speakerRequestMode === 'disabled' && <CheckCircle2 size={16} color="#ef4444" />}
+                      {roomSettings.speakerRequestMode === 'disabled' && <CheckCircle2 size={16} color="var(--danger-text)" />}
                     </div>
                     <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', lineHeight: '1.3' }}>
                       {t('liveSession.requestModeDisabledGslDesc', 'Los delegados no pueden solicitar añadirse a la lista desde su interfaz.')}
@@ -1097,7 +1097,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
               }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: '800', fontSize: '0.95rem' }}>
-                    <Clock size={18} color="#a855f7" /> {t('liveSession.caucusRequestMode', 'Modo de Solicitudes a Debate')}
+                    <Clock size={18} color="var(--purple-text)" /> {t('liveSession.caucusRequestMode', 'Modo de Solicitudes a Debate')}
                   </div>
                   <div style={{ fontSize: '0.78rem', color: 'var(--muted-text)', marginTop: '2px' }}>
                     {t('liveSession.caucusRequestModeDesc', 'Control de incorporación de delegados a la lista de oradores durante un debate.')}
@@ -1109,8 +1109,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                   <div
                     onClick={() => updateRoomSettings({ caucusRequestMode: 'direct' })}
                     style={{
-                      border: `1.5px solid ${roomSettings.caucusRequestMode === 'direct' ? '#22c55e' : 'var(--subborder-color)'}`,
-                      backgroundColor: roomSettings.caucusRequestMode === 'direct' ? 'rgba(34, 197, 94, 0.12)' : 'rgba(255,255,255,0.02)',
+                      border: `1.5px solid ${roomSettings.caucusRequestMode === 'direct' ? '#60734D' : 'var(--subborder-color)'}`,
+                      backgroundColor: roomSettings.caucusRequestMode === 'direct' ? 'rgba(96, 115, 77, 0.12)' : 'rgba(225, 220, 201, 0.02)',
                       borderRadius: '10px',
                       padding: '0.85rem',
                       cursor: 'pointer',
@@ -1121,10 +1121,10 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.caucusRequestMode === 'direct' ? '#22c55e' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.caucusRequestMode === 'direct' ? 'var(--success-text)' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                         <Zap size={14} /> Directas
                       </span>
-                      {roomSettings.caucusRequestMode === 'direct' && <CheckCircle2 size={16} color="#22c55e" />}
+                      {roomSettings.caucusRequestMode === 'direct' && <CheckCircle2 size={16} color="var(--success-text)" />}
                     </div>
                     <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', lineHeight: '1.3' }}>
                       Ingreso instantáneo a la cola del Caucus.
@@ -1135,8 +1135,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                   <div
                     onClick={() => updateRoomSettings({ caucusRequestMode: 'approval' })}
                     style={{
-                      border: `1.5px solid ${roomSettings.caucusRequestMode === 'approval' ? '#eab308' : 'var(--subborder-color)'}`,
-                      backgroundColor: roomSettings.caucusRequestMode === 'approval' ? 'rgba(234, 179, 8, 0.12)' : 'rgba(255,255,255,0.02)',
+                      border: `1.5px solid ${roomSettings.caucusRequestMode === 'approval' ? '#9D7236' : 'var(--subborder-color)'}`,
+                      backgroundColor: roomSettings.caucusRequestMode === 'approval' ? 'rgba(157, 114, 54, 0.12)' : 'rgba(225, 220, 201, 0.02)',
                       borderRadius: '10px',
                       padding: '0.85rem',
                       cursor: 'pointer',
@@ -1147,10 +1147,10 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.caucusRequestMode === 'approval' ? '#eab308' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.caucusRequestMode === 'approval' ? 'var(--warning-text)' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                         <Hand size={14} /> Con Aprobación
                       </span>
-                      {roomSettings.caucusRequestMode === 'approval' && <CheckCircle2 size={16} color="#eab308" />}
+                      {roomSettings.caucusRequestMode === 'approval' && <CheckCircle2 size={16} color="var(--warning-text)" />}
                     </div>
                     <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', lineHeight: '1.3' }}>
                       La Mesa o Secretaría autoriza cada turno de Caucus.
@@ -1161,8 +1161,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                   <div
                     onClick={() => updateRoomSettings({ caucusRequestMode: 'disabled' })}
                     style={{
-                      border: `1.5px solid ${roomSettings.caucusRequestMode === 'disabled' ? '#ef4444' : 'var(--subborder-color)'}`,
-                      backgroundColor: roomSettings.caucusRequestMode === 'disabled' ? 'rgba(239, 68, 68, 0.12)' : 'rgba(255,255,255,0.02)',
+                      border: `1.5px solid ${roomSettings.caucusRequestMode === 'disabled' ? '#A13C32' : 'var(--subborder-color)'}`,
+                      backgroundColor: roomSettings.caucusRequestMode === 'disabled' ? 'rgba(161, 60, 50, 0.12)' : 'rgba(225, 220, 201, 0.02)',
                       borderRadius: '10px',
                       padding: '0.85rem',
                       cursor: 'pointer',
@@ -1173,10 +1173,10 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.caucusRequestMode === 'disabled' ? '#ef4444' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.caucusRequestMode === 'disabled' ? 'var(--danger-text)' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                         <Lock size={14} /> Deshabilitadas
                       </span>
-                      {roomSettings.caucusRequestMode === 'disabled' && <CheckCircle2 size={16} color="#ef4444" />}
+                      {roomSettings.caucusRequestMode === 'disabled' && <CheckCircle2 size={16} color="var(--danger-text)" />}
                     </div>
                     <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', lineHeight: '1.3' }}>
                       Peticiones de orador bloqueadas durante el Caucus.
@@ -1196,13 +1196,13 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                 gap: '1rem'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: '800', fontSize: '0.95rem' }}>
-                  <Shield size={18} color="#10b981" /> {t('liveSession.delegatePermissions', 'Permisos y Capacidades de Delegados')}
+                  <Shield size={18} color="var(--success-text)" /> {t('liveSession.delegatePermissions', 'Permisos y Capacidades de Delegados')}
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
                   {/* Toggle Notas entre Delegados */}
                   <div style={{
-                    backgroundColor: 'rgba(255,255,255,0.03)',
+                    backgroundColor: 'rgba(225, 220, 201, 0.03)',
                     border: '1px solid var(--subborder-color)',
                     borderRadius: '10px',
                     padding: '0.75rem 1rem',
@@ -1220,13 +1220,13 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                       type="checkbox"
                       checked={roomSettings.allowDelegateNotes}
                       onChange={e => updateRoomSettings({ allowDelegateNotes: e.target.checked })}
-                      style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#22c55e' }}
+                      style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: 'var(--success-text)' }}
                     />
                   </div>
 
                   {/* Toggle Notas a la Mesa */}
                   <div style={{
-                    backgroundColor: 'rgba(255,255,255,0.03)',
+                    backgroundColor: 'rgba(225, 220, 201, 0.03)',
                     border: '1px solid var(--subborder-color)',
                     borderRadius: '10px',
                     padding: '0.75rem 1rem',
@@ -1244,13 +1244,13 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                       type="checkbox"
                       checked={roomSettings.allowChairNotes}
                       onChange={e => updateRoomSettings({ allowChairNotes: e.target.checked })}
-                      style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#22c55e' }}
+                      style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: 'var(--success-text)' }}
                     />
                   </div>
 
                   {/* Toggle Proponer Mociones */}
                   <div style={{
-                    backgroundColor: 'rgba(255,255,255,0.03)',
+                    backgroundColor: 'rgba(225, 220, 201, 0.03)',
                     border: '1px solid var(--subborder-color)',
                     borderRadius: '10px',
                     padding: '0.75rem 1rem',
@@ -1268,13 +1268,13 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                       type="checkbox"
                       checked={roomSettings.allowMotions}
                       onChange={e => updateRoomSettings({ allowMotions: e.target.checked })}
-                      style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#22c55e' }}
+                      style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: 'var(--success-text)' }}
                     />
                   </div>
 
                   {/* Toggle Votación en Vivo */}
                   <div style={{
-                    backgroundColor: 'rgba(255,255,255,0.03)',
+                    backgroundColor: 'rgba(225, 220, 201, 0.03)',
                     border: '1px solid var(--subborder-color)',
                     borderRadius: '10px',
                     padding: '0.75rem 1rem',
@@ -1292,7 +1292,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                       type="checkbox"
                       checked={roomSettings.allowLiveVoting}
                       onChange={e => updateRoomSettings({ allowLiveVoting: e.target.checked })}
-                      style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#22c55e' }}
+                      style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: 'var(--success-text)' }}
                     />
                   </div>
                 </div>
@@ -1309,7 +1309,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                 gap: '1rem'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: '800', fontSize: '0.95rem' }}>
-                  <Key size={18} color="#f59e0b" /> {t('liveSession.accessPasswords', 'Contraseñas de Secretaría, Staff y Backroom')}
+                  <Key size={18} color="var(--warning-text)" /> {t('liveSession.accessPasswords', 'Contraseñas de Secretaría, Staff y Backroom')}
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
@@ -1326,7 +1326,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                           onChange={e => setSecretPassword(e.target.value)}
                           style={{
                             width: '100%',
-                            backgroundColor: 'rgba(255,255,255,0.04)',
+                            backgroundColor: 'rgba(225, 220, 201, 0.04)',
                             border: '1px solid var(--subborder-color)',
                             borderRadius: '8px',
                             padding: '0.55rem 2rem 0.55rem 0.75rem',
@@ -1357,7 +1357,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                         type="button"
                         onClick={() => generarPasswordRandom('secret')}
                         style={{
-                          backgroundColor: 'rgba(255,255,255,0.05)',
+                          backgroundColor: 'rgba(225, 220, 201, 0.05)',
                           border: '1px solid var(--subborder-color)',
                           borderRadius: '8px',
                           padding: '0 0.6rem',
@@ -1384,7 +1384,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                           onChange={e => setStaffPassword(e.target.value)}
                           style={{
                             width: '100%',
-                            backgroundColor: 'rgba(255,255,255,0.04)',
+                            backgroundColor: 'rgba(225, 220, 201, 0.04)',
                             border: '1px solid var(--subborder-color)',
                             borderRadius: '8px',
                             padding: '0.55rem 2rem 0.55rem 0.75rem',
@@ -1415,7 +1415,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                         type="button"
                         onClick={() => generarPasswordRandom('staff')}
                         style={{
-                          backgroundColor: 'rgba(255,255,255,0.05)',
+                          backgroundColor: 'rgba(225, 220, 201, 0.05)',
                           border: '1px solid var(--subborder-color)',
                           borderRadius: '8px',
                           padding: '0 0.6rem',
@@ -1442,7 +1442,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                           onChange={e => setBackroomPassword(e.target.value)}
                           style={{
                             width: '100%',
-                            backgroundColor: 'rgba(255,255,255,0.04)',
+                            backgroundColor: 'rgba(225, 220, 201, 0.04)',
                             border: '1px solid var(--subborder-color)',
                             borderRadius: '8px',
                             padding: '0.55rem 2rem 0.55rem 0.75rem',
@@ -1473,7 +1473,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                         type="button"
                         onClick={() => generarPasswordRandom('backroom')}
                         style={{
-                          backgroundColor: 'rgba(255,255,255,0.05)',
+                          backgroundColor: 'rgba(225, 220, 201, 0.05)',
                           border: '1px solid var(--subborder-color)',
                           borderRadius: '8px',
                           padding: '0 0.6rem',
@@ -1553,8 +1553,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                           width: '8px',
                           height: '8px',
                           borderRadius: '50%',
-                          backgroundColor: '#22c55e',
-                          boxShadow: '0 0 6px #22c55e'
+                          backgroundColor: '#60734D',
+                          boxShadow: '0 0 6px #60734D'
                         }} />
                         <div>
                           <div style={{ fontWeight: '800', fontSize: '0.9rem' }}>
@@ -1572,8 +1572,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                           fontWeight: '700',
                           padding: '0.2rem 0.55rem',
                           borderRadius: '6px',
-                          backgroundColor: peer.role === 'secretariat' ? 'rgba(59, 130, 246, 0.15)' : (peer.role === 'backroom' ? 'rgba(249, 115, 22, 0.15)' : 'rgba(34, 197, 94, 0.15)'),
-                          color: peer.role === 'secretariat' ? '#60a5fa' : (peer.role === 'backroom' ? '#fb923c' : '#4ade80')
+                          backgroundColor: peer.role === 'secretariat' ? 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)' : (peer.role === 'backroom' ? 'rgba(65, 45, 21, 0.15)' : 'rgba(96, 115, 77, 0.15)'),
+                          color: peer.role === 'secretariat' ? 'var(--info-text)' : (peer.role === 'backroom' ? 'var(--orange-text)' : 'var(--success-text)')
                         }}>
                           {peer.role?.toUpperCase()}
                         </span>
@@ -1585,9 +1585,9 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                             }
                           }}
                           style={{
-                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                            border: '1px solid rgba(239, 68, 68, 0.3)',
-                            color: '#ef4444',
+                            backgroundColor: 'rgba(161, 60, 50, 0.1)',
+                            border: '1px solid rgba(161, 60, 50, 0.3)',
+                            color: 'var(--danger-text)',
                             borderRadius: '6px',
                             padding: '0.35rem 0.65rem',
                             fontSize: '0.72rem',
@@ -1614,12 +1614,12 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
           {/* ═══════════════════════════════════════════════════════ */}
           {tabActiva === 'SOLICITUDES' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              
+
               {/* Sección de Propuestas de Enmienda */}
               {enmiendasPropuestas.length > 0 && (
                 <div style={{
-                  backgroundColor: 'rgba(59, 130, 246, 0.08)',
-                  border: '1.5px solid rgba(59, 130, 246, 0.4)',
+                  backgroundColor: 'color-mix(in srgb, var(--btn-bg) 8.0%, transparent)',
+                  border: '1.5px solid color-mix(in srgb, var(--btn-bg) 40.0%, transparent)',
                   borderRadius: '14px',
                   padding: '1.25rem',
                   display: 'flex',
@@ -1627,8 +1627,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                   gap: '0.85rem'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                    <FileText size={18} color="#60a5fa" />
-                    <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: '800', color: '#60a5fa' }}>
+                    <FileText size={18} color="var(--info-text)" />
+                    <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: '800', color: 'var(--info-text)' }}>
                       Propuestas de Enmienda ({enmiendasPropuestas.length})
                     </h4>
                   </div>
@@ -1656,8 +1656,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                               fontWeight: '800',
                               padding: '0.15rem 0.45rem',
                               borderRadius: '4px',
-                              backgroundColor: 'rgba(59, 130, 246, 0.2)',
-                              color: '#60a5fa'
+                              backgroundColor: 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)',
+                              color: 'var(--info-text)'
                             }}>
                               {prop.tipoEnmienda?.toUpperCase() || 'ENMIENDA'}
                             </span>
@@ -1681,8 +1681,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                                 }
                               }}
                               style={{
-                                backgroundColor: '#22c55e',
-                                color: '#ffffff',
+                                backgroundColor: '#60734D',
+                                color: '#F4F0E4',
                                 border: 'none',
                                 borderRadius: '6px',
                                 padding: '0.35rem 0.75rem',
@@ -1719,7 +1719,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                         </div>
 
                         {prop.textoPropuesto && (
-                          <div style={{ fontSize: '0.8rem', color: '#22c55e', backgroundColor: 'rgba(34, 197, 94, 0.08)', padding: '0.4rem 0.6rem', borderRadius: '6px' }}>
+                          <div style={{ fontSize: '0.8rem', color: 'var(--success-text)', backgroundColor: 'rgba(96, 115, 77, 0.08)', padding: '0.4rem 0.6rem', borderRadius: '6px' }}>
                             <strong>Propuesto:</strong> {prop.textoPropuesto}
                           </div>
                         )}
@@ -1778,8 +1778,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                             fontWeight: '800',
                             padding: '0.15rem 0.5rem',
                             borderRadius: '4px',
-                            backgroundColor: req.speechType === 'GSL' ? 'rgba(59, 130, 246, 0.2)' : (req.speechType === 'CAUCUS' ? 'rgba(168, 85, 247, 0.2)' : (req.speechType === 'POINT' ? 'rgba(234, 179, 8, 0.2)' : 'rgba(234, 179, 8, 0.2)')),
-                            color: req.speechType === 'GSL' ? '#60a5fa' : (req.speechType === 'CAUCUS' ? '#c084fc' : (req.speechType === 'POINT' ? '#facc15' : '#facc15'))
+                            backgroundColor: req.speechType === 'GSL' ? 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)' : (req.speechType === 'CAUCUS' ? 'color-mix(in srgb, var(--accent-color) 20.0%, transparent)' : (req.speechType === 'POINT' ? 'rgba(157, 114, 54, 0.2)' : 'rgba(157, 114, 54, 0.2)')),
+                            color: req.speechType === 'GSL' ? 'var(--info-text)' : (req.speechType === 'CAUCUS' ? 'var(--purple-text)' : (req.speechType === 'POINT' ? 'var(--warning-text)' : 'var(--warning-text)'))
                           }}>
                             {req.speechType === 'GSL' ? 'Lista GSL' : (req.speechType === 'CAUCUS' ? 'Debate' : (req.speechType === 'POINT' ? 'Punto Parlamentario (POI)' : (req.details?.tipo === 'Caucus Moderado' ? 'Debate' : (req.details?.tipo || 'Moción'))))}
                           </span>
@@ -1799,8 +1799,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                         <button
                           onClick={() => approveSpeakingRequest(req)}
                           style={{
-                            backgroundColor: '#22c55e',
-                            color: '#ffffff',
+                            backgroundColor: '#60734D',
+                            color: '#F4F0E4',
                             border: 'none',
                             borderRadius: '8px',
                             padding: '0.45rem 0.95rem',
@@ -1810,7 +1810,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                             display: 'flex',
                             alignItems: 'center',
                             gap: '0.35rem',
-                            boxShadow: '0 2px 8px rgba(34, 197, 94, 0.3)'
+                            boxShadow: '0 2px 8px rgba(96, 115, 77, 0.3)'
                           }}
                         >
                           <Check size={14} /> Aceptar
@@ -1819,9 +1819,9 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                         <button
                           onClick={() => rejectSpeakingRequest(req.id)}
                           style={{
-                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                            border: '1px solid rgba(239, 68, 68, 0.3)',
-                            color: '#ef4444',
+                            backgroundColor: 'rgba(161, 60, 50, 0.1)',
+                            border: '1px solid rgba(161, 60, 50, 0.3)',
+                            color: 'var(--danger-text)',
                             borderRadius: '8px',
                             padding: '0.45rem 0.85rem',
                             fontSize: '0.8rem',
@@ -1865,7 +1865,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(5, 8, 18, 0.95)',
+            backgroundColor: 'color-mix(in srgb, var(--panel-color) 95.0%, transparent)',
             backdropFilter: 'blur(16px)',
             zIndex: 100010,
             display: 'flex',
@@ -1888,9 +1888,9 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
               position: 'absolute',
               top: '24px',
               right: '28px',
-              backgroundColor: 'rgba(255, 255, 255, 0.08)',
-              border: '1px solid rgba(255, 255, 255, 0.18)',
-              color: '#ffffff',
+              backgroundColor: 'rgba(225, 220, 201, 0.08)',
+              border: '1px solid rgba(225, 220, 201, 0.18)',
+              color: '#F4F0E4',
               width: '46px',
               height: '46px',
               borderRadius: '50%',
@@ -1903,13 +1903,13 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
               boxShadow: '0 4px 16px rgba(0,0,0,0.4)'
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.25)';
-              e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.5)';
+              e.currentTarget.style.backgroundColor = 'rgba(161, 60, 50, 0.25)';
+              e.currentTarget.style.borderColor = 'rgba(161, 60, 50, 0.5)';
               e.currentTarget.style.transform = 'scale(1.1)';
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)';
-              e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.18)';
+              e.currentTarget.style.backgroundColor = 'rgba(225, 220, 201, 0.08)';
+              e.currentTarget.style.borderColor = 'rgba(225, 220, 201, 0.18)';
               e.currentTarget.style.transform = 'scale(1)';
             }}
           >
@@ -1927,7 +1927,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
               maxWidth: '560px',
               width: '100%',
               textAlign: 'center',
-              color: '#ffffff'
+              color: '#F4F0E4'
             }}
           >
             {/* Cabecera / Badge */}
@@ -1938,30 +1938,30 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                 gap: '0.5rem',
                 padding: '0.4rem 1.1rem',
                 borderRadius: '999px',
-                backgroundColor: 'rgba(59, 130, 246, 0.18)',
-                border: '1px solid rgba(59, 130, 246, 0.35)',
-                color: '#60a5fa',
+                backgroundColor: 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)',
+                border: '1px solid color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
+                color: 'var(--info-text)',
                 fontSize: '0.85rem',
                 fontWeight: '700',
                 letterSpacing: '0.04em'
               }}>
-                <Radio size={16} color="#38bdf8" />
+                <Radio size={16} color="var(--info-text)" />
                 SESIÓN EN DIRECTO OPENMUN
               </div>
-              
+
               <h2 style={{
                 fontSize: '2rem',
                 fontWeight: '800',
                 margin: '0.35rem 0 0 0',
-                color: '#ffffff',
+                color: '#F4F0E4',
                 letterSpacing: '-0.02em'
               }}>
                 Escanear para Unirse
               </h2>
-              
+
               <p style={{
                 fontSize: '0.95rem',
-                color: '#94a3b8',
+                color: '#B9AA8D',
                 margin: 0,
                 maxWidth: '440px',
                 lineHeight: 1.45
@@ -1972,15 +1972,15 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
 
             {/* Contenedor blanco con el QR grande de alta definición */}
             <div style={{
-              backgroundColor: '#ffffff',
+              backgroundColor: '#F4F0E4',
               padding: '24px',
               borderRadius: '24px',
-              boxShadow: '0 25px 70px rgba(0, 0, 0, 0.7), 0 0 50px rgba(59, 130, 246, 0.25)',
+              boxShadow: '0 25px 70px rgba(0, 0, 0, 0.7), 0 0 50px color-mix(in srgb, var(--btn-bg) 25.0%, transparent)',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              border: '4px solid rgba(255, 255, 255, 0.95)',
+              border: '4px solid rgba(225, 220, 201, 0.95)',
               transition: 'transform 0.2s ease'
             }}>
               <QRCodeSVG
@@ -2004,13 +2004,13 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '0.75rem',
-                backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                border: '1px solid rgba(255, 255, 255, 0.16)',
+                backgroundColor: 'rgba(225, 220, 201, 0.08)',
+                border: '1px solid rgba(225, 220, 201, 0.16)',
                 padding: '0.65rem 1.4rem',
                 borderRadius: '14px',
                 backdropFilter: 'blur(8px)'
               }}>
-                <span style={{ fontSize: '0.88rem', color: '#94a3b8', fontWeight: '600' }}>
+                <span style={{ fontSize: '0.88rem', color: '#B9AA8D', fontWeight: '600' }}>
                   Código de Sala:
                 </span>
                 <span style={{
@@ -2018,7 +2018,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                   fontWeight: '800',
                   letterSpacing: '0.12em',
                   fontFamily: 'monospace',
-                  color: '#38bdf8'
+                  color: 'var(--info-text)'
                 }}>
                   {roomId}
                 </span>
@@ -2028,8 +2028,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                 <button
                   onClick={handleCopyLink}
                   style={{
-                    backgroundColor: copiado ? '#10b981' : '#2563eb',
-                    color: '#ffffff',
+                    backgroundColor: copiado ? '#60734D' : 'var(--btn-bg)',
+                    color: 'var(--btn-text)',
                     border: 'none',
                     borderRadius: '12px',
                     padding: '0.65rem 1.25rem',
@@ -2040,7 +2040,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                     alignItems: 'center',
                     gap: '0.45rem',
                     transition: 'all 0.2s ease',
-                    boxShadow: '0 4px 16px rgba(37, 99, 235, 0.4)'
+                    boxShadow: '0 4px 16px color-mix(in srgb, var(--btn-bg) 40.0%, transparent)'
                   }}
                 >
                   {copiado ? <Check size={16} /> : <Copy size={16} />}
@@ -2050,9 +2050,9 @@ const LiveSessionModal = ({ isOpen, onClose, isLight }) => {
                 <button
                   onClick={() => setMostrarQRFullscreen(false)}
                   style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-                    color: '#ffffff',
-                    border: '1px solid rgba(255, 255, 255, 0.2)',
+                    backgroundColor: 'rgba(225, 220, 201, 0.1)',
+                    color: '#F4F0E4',
+                    border: '1px solid rgba(225, 220, 201, 0.2)',
                     borderRadius: '12px',
                     padding: '0.65rem 1.25rem',
                     fontWeight: '600',

@@ -43,7 +43,7 @@ const TACTICAL_RADAR_SVG = createSvgDataUrl(`
     </radialGradient>
   </defs>
   <rect width="1600" height="1000" fill="url(#radarGrad)"/>
-  
+
   <!-- Radar concentric circles -->
   <circle cx="800" cy="500" r="100" fill="none" stroke="#0d9488" stroke-width="1.5" stroke-dasharray="3,3" opacity="0.7"/>
   <circle cx="800" cy="500" r="220" fill="none" stroke="#0d9488" stroke-width="1.5" opacity="0.5"/>
@@ -191,7 +191,7 @@ const PizarraInteractiva = () => {
     if (bgImageRef.current) {
       ctx.drawImage(bgImageRef.current, 0, 0, canvas.width, canvas.height);
     } else {
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
@@ -517,7 +517,7 @@ const PizarraInteractiva = () => {
               padding: '0.4rem 0.6rem',
               borderRadius: '6px',
               border: tool === 'pen' ? '1px solid var(--btn-bg)' : '1px solid var(--border-color)',
-              backgroundColor: tool === 'pen' ? 'rgba(59, 130, 246, 0.2)' : 'transparent',
+              backgroundColor: tool === 'pen' ? 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)' : 'transparent',
               color: tool === 'pen' ? 'var(--btn-bg)' : 'var(--text-color)',
               cursor: 'pointer',
               display: 'flex',
@@ -537,9 +537,9 @@ const PizarraInteractiva = () => {
             style={{
               padding: '0.4rem 0.6rem',
               borderRadius: '6px',
-              border: tool === 'highlighter' ? '1px solid #f59e0b' : '1px solid var(--border-color)',
-              backgroundColor: tool === 'highlighter' ? 'rgba(245, 158, 11, 0.2)' : 'transparent',
-              color: tool === 'highlighter' ? '#f59e0b' : 'var(--text-color)',
+              border: tool === 'highlighter' ? '1px solid #9D7236' : '1px solid var(--border-color)',
+              backgroundColor: tool === 'highlighter' ? 'rgba(157, 114, 54, 0.2)' : 'transparent',
+              color: tool === 'highlighter' ? 'var(--warning-text)' : 'var(--text-color)',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -558,9 +558,9 @@ const PizarraInteractiva = () => {
             style={{
               padding: '0.4rem 0.6rem',
               borderRadius: '6px',
-              border: tool === 'arrow' ? '1px solid #ec4899' : '1px solid var(--border-color)',
-              backgroundColor: tool === 'arrow' ? 'rgba(236, 72, 153, 0.2)' : 'transparent',
-              color: tool === 'arrow' ? '#ec4899' : 'var(--text-color)',
+              border: tool === 'arrow' ? '1px solid var(--accent-color)' : '1px solid var(--border-color)',
+              backgroundColor: tool === 'arrow' ? 'color-mix(in srgb, var(--accent-color) 20.0%, transparent)' : 'transparent',
+              color: tool === 'arrow' ? 'var(--purple-text)' : 'var(--text-color)',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -579,9 +579,9 @@ const PizarraInteractiva = () => {
             style={{
               padding: '0.4rem 0.6rem',
               borderRadius: '6px',
-              border: tool === 'circle' ? '1px solid #10b981' : '1px solid var(--border-color)',
-              backgroundColor: tool === 'circle' ? 'rgba(16, 185, 129, 0.2)' : 'transparent',
-              color: tool === 'circle' ? '#10b981' : 'var(--text-color)',
+              border: tool === 'circle' ? '1px solid #60734D' : '1px solid var(--border-color)',
+              backgroundColor: tool === 'circle' ? 'rgba(96, 115, 77, 0.2)' : 'transparent',
+              color: tool === 'circle' ? 'var(--success-text)' : 'var(--text-color)',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -600,9 +600,9 @@ const PizarraInteractiva = () => {
             style={{
               padding: '0.4rem 0.6rem',
               borderRadius: '6px',
-              border: tool === 'text' ? '1px solid #8b5cf6' : '1px solid var(--border-color)',
-              backgroundColor: tool === 'text' ? 'rgba(139, 92, 246, 0.2)' : 'transparent',
-              color: tool === 'text' ? '#8b5cf6' : 'var(--text-color)',
+              border: tool === 'text' ? '1px solid var(--accent-color)' : '1px solid var(--border-color)',
+              backgroundColor: tool === 'text' ? 'color-mix(in srgb, var(--accent-color) 20.0%, transparent)' : 'transparent',
+              color: tool === 'text' ? 'var(--purple-text)' : 'var(--text-color)',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -621,9 +621,9 @@ const PizarraInteractiva = () => {
             style={{
               padding: '0.4rem 0.6rem',
               borderRadius: '6px',
-              border: tool === 'eraser' ? '1px solid #ef4444' : '1px solid var(--border-color)',
-              backgroundColor: tool === 'eraser' ? 'rgba(239, 68, 68, 0.2)' : 'transparent',
-              color: tool === 'eraser' ? '#ef4444' : 'var(--text-color)',
+              border: tool === 'eraser' ? '1px solid #A13C32' : '1px solid var(--border-color)',
+              backgroundColor: tool === 'eraser' ? 'rgba(161, 60, 50, 0.2)' : 'transparent',
+              color: tool === 'eraser' ? 'var(--danger-text)' : 'var(--text-color)',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -651,8 +651,8 @@ const PizarraInteractiva = () => {
                   height: '18px',
                   borderRadius: '50%',
                   backgroundColor: c,
-                  border: color === c ? '2px solid #ffffff' : '1px solid rgba(0,0,0,0.5)',
-                  boxShadow: color === c ? '0 0 6px rgba(255,255,255,0.6)' : 'none',
+                  border: color === c ? '2px solid #F4F0E4' : '1px solid rgba(0,0,0,0.5)',
+                  boxShadow: color === c ? '0 0 6px rgba(225, 220, 201, 0.6)' : 'none',
                   cursor: 'pointer',
                   padding: 0,
                   transform: color === c ? 'scale(1.2)' : 'scale(1)',
@@ -691,7 +691,7 @@ const PizarraInteractiva = () => {
                   fontWeight: brushSize === b.size ? '700' : '500',
                   borderRadius: '4px',
                   border: brushSize === b.size ? '1px solid var(--btn-bg)' : '1px solid var(--border-color)',
-                  backgroundColor: brushSize === b.size ? 'rgba(59, 130, 246, 0.2)' : 'transparent',
+                  backgroundColor: brushSize === b.size ? 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)' : 'transparent',
                   color: brushSize === b.size ? 'var(--btn-bg)' : 'var(--muted-text)',
                   cursor: 'pointer'
                 }}
@@ -805,9 +805,9 @@ const PizarraInteractiva = () => {
             style={{
               padding: '0.4rem',
               borderRadius: '6px',
-              border: '1px solid rgba(239, 68, 68, 0.4)',
-              backgroundColor: 'rgba(239, 68, 68, 0.1)',
-              color: '#ef4444',
+              border: '1px solid rgba(161, 60, 50, 0.4)',
+              backgroundColor: 'rgba(161, 60, 50, 0.1)',
+              color: 'var(--danger-text)',
               cursor: 'pointer'
             }}
             title="Limpiar todos los trazos (mantiene el fondo)"
@@ -821,9 +821,9 @@ const PizarraInteractiva = () => {
             style={{
               padding: '0.4rem 0.6rem',
               borderRadius: '6px',
-              border: '1px solid #3b82f644',
-              backgroundColor: '#1d4ed8',
-              color: '#ffffff',
+              border: '1px solid color-mix(in srgb, var(--btn-bg) 26.67%, transparent)',
+              backgroundColor: 'var(--btn-bg)',
+              color: 'var(--btn-text)',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -943,8 +943,8 @@ const PizarraInteractiva = () => {
                   padding: '0.3rem 0.65rem',
                   borderRadius: '4px',
                   border: 'none',
-                  backgroundColor: '#3b82f6',
-                  color: '#ffffff',
+                  backgroundColor: 'var(--btn-bg)',
+                  color: 'var(--btn-text)',
                   fontSize: '0.75rem',
                   fontWeight: '600',
                   cursor: 'pointer'

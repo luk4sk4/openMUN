@@ -1,11 +1,10 @@
-import React, { useState, useRef, useEffect, useCallback, Suspense } from 'react';
+import React, { useState, useRef, useEffect, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 
 // Modales y Componentes Comunes (Lazy loaded para agilizar carga inicial)
 const AccessibilityModal = lazyWithRetry(() => import('../components/modals/AccessibilityModal'), 'AccessibilityModal');
 const LiveSessionModal = lazyWithRetry(() => import('../components/modals/LiveSessionModal'), 'LiveSessionModal');
-const DriveSessionsModal = lazyWithRetry(() => import('../components/modals/DriveSessionsModal'), 'DriveSessionsModal');
 const CloudSessionsModal = lazyWithRetry(() => import('../components/modals/CloudSessionsModal'), 'CloudSessionsModal');
 const ExportSessionModal = lazyWithRetry(() => import('../components/modals/ExportSessionModal'), 'ExportSessionModal');
 const CommandPaletteModal = lazyWithRetry(() => import('../components/modals/CommandPaletteModal'), 'CommandPaletteModal');
@@ -48,7 +47,6 @@ const Dashboard = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showLibreBanner, setShowLibreBanner] = useState(true);
   const [sessionMenuOpen, setSessionMenuOpen] = useState(false);
-  const [isDriveModalOpen, setIsDriveModalOpen] = useState(false);
   const [isCloudModalOpen, setIsCloudModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -232,10 +230,6 @@ const Dashboard = () => {
           onClose={p2p.closeLiveModal}
           isLight={isLight}
         />
-        <DriveSessionsModal
-          isOpen={isDriveModalOpen}
-          onClose={() => setIsDriveModalOpen(false)}
-        />
         <CloudSessionsModal
           isOpen={isCloudModalOpen}
           onClose={() => setIsCloudModalOpen(false)}
@@ -318,23 +312,13 @@ const Dashboard = () => {
             unreadNotesCount={p2p.unreadNotesCount}
             sessionMenuOpen={sessionMenuOpen}
             setSessionMenuOpen={setSessionMenuOpen}
-            isDriveLinked={session.isDriveLinked}
-            driveSyncStatus={session.driveSyncStatus}
-            driveUser={session.driveUser}
-            driveFileName={session.driveFileName}
             fileInputRef={fileInputRef}
             setIsExportModalOpen={setIsExportModalOpen}
-            setIsDriveModalOpen={setIsDriveModalOpen}
             isCloudModalOpen={isCloudModalOpen}
             setIsCloudModalOpen={setIsCloudModalOpen}
-            conectarGoogleDrive={session.conectarGoogleDrive}
-            desconectarGoogleDrive={session.desconectarGoogleDrive}
-            sincronizarDriveManual={session.sincronizarDriveManual}
             borrarDatosLocales={session.borrarDatosLocales}
             addToast={addToast}
           />
-
-
 
           {/* Banner Permanente de Alerta de Crisis Activa */}
           <PermanentCrisisBanner isLight={isLight} />

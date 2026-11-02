@@ -69,8 +69,8 @@ const ArticuloItem = memo(({
     setEditTexto(art.texto || '');
   };
 
-  const inputBgColor = isLight ? '#ffffff' : '#1e293b';
-  const inputBorderColor = isLight ? 'var(--subborder-color)' : '#334155';
+  const inputBgColor = isLight ? '#F4F0E4' : '#412D15';
+  const inputBorderColor = isLight ? 'var(--subborder-color)' : '#5F492E';
 
   const enmiendasPendientes = enmiendas.filter(e => e.estado === 'pendiente').length;
 
@@ -80,9 +80,9 @@ const ArticuloItem = memo(({
         backgroundColor: 'var(--card-header-bg)',
         border: `1px solid ${
           art.modificado
-            ? 'rgba(34, 197, 94, 0.4)'
+            ? 'rgba(96, 115, 77, 0.4)'
             : art.suprimido
-              ? 'rgba(239, 68, 68, 0.4)'
+              ? 'rgba(161, 60, 50, 0.4)'
               : 'var(--subborder-color)'
         }`,
         borderRadius: '8px',
@@ -101,11 +101,11 @@ const ArticuloItem = memo(({
           <span style={{
             fontSize: '0.74rem',
             fontWeight: '800',
-            backgroundColor: art.esPreambulo ? 'rgba(168, 85, 247, 0.2)' : 'rgba(59, 130, 246, 0.2)',
-            color: art.esPreambulo ? '#c084fc' : '#60a5fa',
+            backgroundColor: art.esPreambulo ? 'color-mix(in srgb, var(--accent-color) 20.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)',
+            color: art.esPreambulo ? 'var(--purple-text)' : 'var(--info-text)',
             padding: '0.15rem 0.5rem',
             borderRadius: '4px',
-            border: `1px solid ${art.esPreambulo ? 'rgba(168, 85, 247, 0.35)' : 'rgba(59, 130, 246, 0.35)'}`
+            border: `1px solid ${art.esPreambulo ? 'color-mix(in srgb, var(--accent-color) 35.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 35.0%, transparent)'}`
           }}>
             {art.prefijo || (art.esPreambulo ? 'Preámbulo' : `Artículo ${art.numero}`)}
           </span>
@@ -114,9 +114,9 @@ const ArticuloItem = memo(({
             <span style={{
               fontSize: '0.62rem',
               fontWeight: '800',
-              backgroundColor: 'rgba(34, 197, 94, 0.15)',
-              color: '#22c55e',
-              border: '1px solid rgba(34, 197, 94, 0.3)',
+              backgroundColor: 'rgba(96, 115, 77, 0.15)',
+              color: 'var(--success-text)',
+              border: '1px solid rgba(96, 115, 77, 0.3)',
               padding: '0.1rem 0.4rem',
               borderRadius: '3px'
             }}>
@@ -128,9 +128,9 @@ const ArticuloItem = memo(({
             <span style={{
               fontSize: '0.62rem',
               fontWeight: '800',
-              backgroundColor: 'rgba(239, 68, 68, 0.15)',
-              color: '#ef4444',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
+              backgroundColor: 'rgba(161, 60, 50, 0.15)',
+              color: 'var(--danger-text)',
+              border: '1px solid rgba(161, 60, 50, 0.3)',
               padding: '0.1rem 0.4rem',
               borderRadius: '3px'
             }}>
@@ -142,9 +142,9 @@ const ArticuloItem = memo(({
             <span style={{
               fontSize: '0.62rem',
               fontWeight: '800',
-              backgroundColor: 'rgba(234, 179, 8, 0.15)',
-              color: '#eab308',
-              border: '1px solid rgba(234, 179, 8, 0.3)',
+              backgroundColor: 'rgba(157, 114, 54, 0.15)',
+              color: 'var(--warning-text)',
+              border: '1px solid rgba(157, 114, 54, 0.3)',
               padding: '0.1rem 0.4rem',
               borderRadius: '3px'
             }}>
@@ -190,7 +190,7 @@ const ArticuloItem = memo(({
                 style={{
                   background: 'transparent',
                   border: '1px solid var(--subborder-color)',
-                  color: '#ef4444',
+                  color: 'var(--danger-text)',
                   padding: '0.25rem 0.45rem',
                   borderRadius: '4px',
                   fontSize: '0.68rem',
@@ -207,9 +207,9 @@ const ArticuloItem = memo(({
           <button
             onClick={() => onProponerEnmienda && onProponerEnmienda(art.id, textoSeleccionadoLocal)}
             style={{
-              backgroundColor: textoSeleccionadoLocal ? 'rgba(16, 185, 129, 0.2)' : 'rgba(59, 130, 246, 0.15)',
-              border: `1px solid ${textoSeleccionadoLocal ? '#10b981' : 'rgba(59, 130, 246, 0.35)'}`,
-              color: textoSeleccionadoLocal ? '#10b981' : '#3b82f6',
+              backgroundColor: textoSeleccionadoLocal ? 'rgba(96, 115, 77, 0.2)' : 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+              border: `1px solid ${textoSeleccionadoLocal ? '#60734D' : 'color-mix(in srgb, var(--btn-bg) 35.0%, transparent)'}`,
+              color: textoSeleccionadoLocal ? 'var(--success-text)' : 'var(--info-text)',
               padding: '0.25rem 0.55rem',
               borderRadius: '4px',
               fontSize: '0.7rem',
@@ -233,7 +233,7 @@ const ArticuloItem = memo(({
           backgroundColor: 'var(--panel-bg)',
           padding: '0.65rem 0.75rem',
           borderRadius: '6px',
-          border: '1px solid #3b82f6',
+          border: '1px solid var(--btn-bg)',
           display: 'flex',
           flexDirection: 'column',
           gap: '0.5rem'
@@ -295,9 +295,9 @@ const ArticuloItem = memo(({
               type="button"
               onClick={handleSaveEdit}
               style={{
-                backgroundColor: '#16a34a',
+                backgroundColor: '#60734D',
                 border: 'none',
-                color: '#ffffff',
+                color: '#F4F0E4',
                 padding: '0.25rem 0.65rem',
                 borderRadius: '4px',
                 fontSize: '0.7rem',
@@ -339,8 +339,8 @@ const ArticuloItem = memo(({
               position: 'absolute',
               bottom: '8px',
               right: '8px',
-              backgroundColor: '#10b981',
-              color: '#ffffff',
+              backgroundColor: '#60734D',
+              color: '#F4F0E4',
               padding: '0.25rem 0.55rem',
               borderRadius: '4px',
               fontSize: '0.68rem',

@@ -198,7 +198,7 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
           maxWidth: '480px',
           maxHeight: '90vh',
           overflowY: 'auto',
-          boxShadow: isLight 
+          boxShadow: isLight
             ? '0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)'
             : '0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5)',
           display: 'flex',
@@ -208,7 +208,7 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem 1.2rem', borderBottom: '1px solid var(--border-color)', backgroundColor: 'var(--card-header-bg)' }}>
           <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: '700', color: 'var(--text-color)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <Crown size={16} color="#3b82f6" />
+            <Crown size={16} color="var(--info-text)" />
             {t('editCountry.title', 'Editar Delegación')}
           </h3>
           <button
@@ -231,7 +231,7 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
 
           {/* Form Body */}
           <form onSubmit={handleGuardar} style={{ padding: '1.2rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            
+
             {/* Nombre de la delegación */}
             <div>
               <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '600', color: 'var(--muted-text)', marginBottom: '0.35rem' }}>
@@ -246,7 +246,7 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
                   style={{
                     flex: 1,
                     padding: '0.55rem 0.75rem',
-                    backgroundColor: isLight ? '#ffffff' : 'rgba(255,255,255,0.05)',
+                    backgroundColor: isLight ? '#F4F0E4' : 'rgba(225, 220, 201, 0.05)',
                     border: '1px solid var(--border-color)',
                     borderRadius: '6px',
                     color: 'var(--text-color)',
@@ -271,7 +271,7 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
                     gap: '0.3rem'
                   }}
                 >
-                  <Sparkles size={14} color="#eab308" />
+                  <Sparkles size={14} color="var(--warning-text)" />
                   Auto
                 </button>
               </div>
@@ -286,11 +286,11 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
                 <label style={{ fontSize: '0.78rem', fontWeight: '700', color: 'var(--text-color)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <ImageIcon size={14} color="#3b82f6" />
+                  <ImageIcon size={14} color="var(--info-text)" />
                   {t('editCountry.flag', 'Bandera')}
                 </label>
                 {mensajeFeedback && (
-                  <span style={{ fontSize: '0.72rem', color: '#22c55e', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--success-text)', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                     <CheckCircle2 size={13} />
                     {mensajeFeedback}
                   </span>
@@ -307,17 +307,17 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
                   alignItems: 'center',
                   gap: '0.85rem',
                   padding: '0.75rem',
-                  backgroundColor: isDragging ? 'rgba(59, 130, 246, 0.12)' : (isLight ? '#ffffff' : 'rgba(0,0,0,0.2)'),
-                  border: isDragging ? '2px dashed #3b82f6' : '1px dashed var(--border-color)',
+                  backgroundColor: isDragging ? 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)' : (isLight ? '#F4F0E4' : 'rgba(0,0,0,0.2)'),
+                  border: isDragging ? '2px dashed var(--btn-bg)' : '1px dashed var(--border-color)',
                   borderRadius: '6px',
                   marginBottom: '0.75rem'
                 }}
               >
                 <CountryFlag bandera={bandera} nombre={nombre} size="xl" style={{ boxShadow: '0 2px 6px rgba(0,0,0,0.2)' }} />
-                
+
                 <div style={{ flex: 1, fontSize: '0.74rem', color: 'var(--muted-text)' }}>
                   <div style={{ fontWeight: '600', color: 'var(--text-color)', marginBottom: '0.2rem' }}>
-                    {t('editCountry.uploadOrPaste', 'Sube un archivo o haz')} <strong style={{ color: '#3b82f6' }}>Ctrl + V</strong>
+                    {t('editCountry.uploadOrPaste', 'Sube un archivo o haz')} <strong style={{ color: 'var(--info-text)' }}>Ctrl + V</strong>
                   </div>
                   <div>{t('editCountry.dragDropHint', 'Arrastra cualquier imagen PNG, JPG o SVG aquí, o copia y pega directamente de internet.')}</div>
                 </div>
@@ -327,8 +327,8 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
                   onClick={() => fileInputRef.current?.click()}
                   style={{
                     padding: '0.45rem 0.7rem',
-                    backgroundColor: '#3b82f6',
-                    color: '#ffffff',
+                    backgroundColor: 'var(--btn-bg)',
+                    color: 'var(--btn-text)',
                     border: 'none',
                     borderRadius: '5px',
                     cursor: 'pointer',
@@ -363,7 +363,7 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
                     style={{
                       flex: 1,
                       padding: '0.4rem 0.6rem',
-                      backgroundColor: isLight ? '#ffffff' : 'rgba(255,255,255,0.05)',
+                      backgroundColor: isLight ? '#F4F0E4' : 'rgba(225, 220, 201, 0.05)',
                       border: '1px solid var(--border-color)',
                       borderRadius: '5px',
                       color: 'var(--text-color)',
@@ -375,7 +375,7 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
                     onClick={handleAplicarUrl}
                     style={{
                       padding: '0.4rem 0.65rem',
-                      backgroundColor: isLight ? '#e2e8f0' : 'var(--border-color)',
+                      backgroundColor: isLight ? '#D6CEB8' : 'var(--border-color)',
                       color: 'var(--text-color)',
                       border: 'none',
                       borderRadius: '5px',
@@ -396,10 +396,10 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
                     style={{
                       flex: 1,
                       padding: '0.35rem 0.5rem',
-                      backgroundColor: mostrarBuscadorIso ? (isLight ? '#ede9fe' : 'rgba(168, 85, 247, 0.15)') : 'transparent',
-                      border: `1px solid ${mostrarBuscadorIso ? '#8b5cf6' : 'var(--border-color)'}`,
+                      backgroundColor: mostrarBuscadorIso ? (isLight ? '#D6CEB8' : 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)') : 'transparent',
+                      border: `1px solid ${mostrarBuscadorIso ? 'var(--accent-color)' : 'var(--border-color)'}`,
                       borderRadius: '5px',
-                      color: mostrarBuscadorIso ? '#7c3aed' : 'var(--muted-text)',
+                      color: mostrarBuscadorIso ? 'var(--purple-text)' : 'var(--muted-text)',
                       cursor: 'pointer',
                       fontSize: '0.72rem',
                       fontWeight: '600',
@@ -439,7 +439,7 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
                   <div style={{
                     marginTop: '0.5rem',
                     padding: '0.6rem',
-                    backgroundColor: isLight ? '#f8fafc' : 'rgba(0,0,0,0.25)',
+                    backgroundColor: isLight ? '#F4F0E4' : 'rgba(0,0,0,0.25)',
                     border: '1px solid var(--border-color)',
                     borderRadius: '6px',
                     display: 'flex',
@@ -457,7 +457,7 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
                           width: '100%',
                           padding: '0.3rem 0.5rem 0.3rem 1.6rem',
                           fontSize: '0.72rem',
-                          backgroundColor: isLight ? '#ffffff' : 'rgba(255,255,255,0.05)',
+                          backgroundColor: isLight ? '#F4F0E4' : 'rgba(225, 220, 201, 0.05)',
                           border: '1px solid var(--border-color)',
                           borderRadius: '4px',
                           color: 'var(--text-color)',
@@ -487,10 +487,10 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
                             gap: '0.3rem',
                             padding: '0.3rem 0.4rem',
                             borderRadius: '4px',
-                            border: bandera === p.iso ? '1px solid #3b82f6' : '1px solid var(--border-color)',
-                            backgroundColor: bandera === p.iso 
-                              ? (isLight ? '#eff6ff' : 'rgba(59, 130, 246, 0.15)') 
-                              : (isLight ? '#ffffff' : 'rgba(255,255,255,0.03)'),
+                            border: bandera === p.iso ? '1px solid var(--btn-bg)' : '1px solid var(--border-color)',
+                            backgroundColor: bandera === p.iso
+                              ? (isLight ? '#E1DCC9' : 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)')
+                              : (isLight ? '#F4F0E4' : 'rgba(225, 220, 201, 0.03)'),
                             color: 'var(--text-color)',
                             cursor: 'pointer',
                             textAlign: 'left',
@@ -519,7 +519,7 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
               borderRadius: '8px'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Crown size={16} color={veto ? '#eab308' : '#71717a'} />
+                <Crown size={16} color={veto ? 'var(--warning-text)' : '#66533D'} />
                 <div>
                   <div style={{ fontSize: '0.8rem', fontWeight: '700', color: 'var(--text-color)' }}>
                     {t('editCountry.vetoPower', 'Derecho a Veto (P5 / Permanente)')}
@@ -537,7 +537,7 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
                   width: '18px',
                   height: '18px',
                   cursor: 'pointer',
-                  accentColor: '#eab308'
+                  accentColor: 'var(--warning-text)'
                 }}
               />
             </div>
@@ -555,9 +555,9 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
                   }}
                   style={{
                     padding: '0.5rem 0.8rem',
-                    backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                    color: '#ef4444',
-                    border: '1px solid rgba(239, 68, 68, 0.3)',
+                    backgroundColor: 'rgba(161, 60, 50, 0.12)',
+                    color: 'var(--danger-text)',
+                    border: '1px solid rgba(161, 60, 50, 0.3)',
                     borderRadius: '6px',
                     cursor: 'pointer',
                     fontSize: '0.78rem',
@@ -593,8 +593,8 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
                   type="submit"
                   style={{
                     padding: '0.5rem 1.1rem',
-                    backgroundColor: '#22c55e',
-                    color: '#ffffff',
+                    backgroundColor: '#60734D',
+                    color: '#F4F0E4',
                     border: 'none',
                     borderRadius: '6px',
                     cursor: 'pointer',
@@ -603,7 +603,7 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.4rem',
-                    boxShadow: '0 2px 4px rgba(34, 197, 94, 0.25)'
+                    boxShadow: '0 2px 4px rgba(96, 115, 77, 0.25)'
                   }}
                 >
                   <Check size={15} />

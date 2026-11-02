@@ -29,18 +29,10 @@ const DashboardNavbar = ({
   // Props Session Dropdown
   sessionMenuOpen,
   setSessionMenuOpen,
-  isDriveLinked,
-  driveSyncStatus,
-  driveUser,
-  driveFileName,
   fileInputRef,
   setIsExportModalOpen,
-  setIsDriveModalOpen,
   isCloudModalOpen,
   setIsCloudModalOpen,
-  conectarGoogleDrive,
-  desconectarGoogleDrive,
-  sincronizarDriveManual,
   borrarDatosLocales,
   addToast
 }) => {
@@ -99,7 +91,7 @@ const DashboardNavbar = ({
         <div style={{
           display: 'flex',
           alignItems: 'center',
-          backgroundColor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.04)',
+          backgroundColor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(225, 220, 201, 0.04)',
           border: '1px solid var(--subborder-color)',
           borderRadius: '7px',
           padding: '2px',
@@ -131,7 +123,7 @@ const DashboardNavbar = ({
                 fontSize: '0.62rem',
                 padding: '1px 4px',
                 borderRadius: '3px',
-                backgroundColor: isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.08)',
+                backgroundColor: isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(225, 220, 201, 0.08)',
                 border: '1px solid var(--subborder-color)',
                 color: 'var(--muted-text)',
                 fontWeight: '700'
@@ -229,8 +221,8 @@ const DashboardNavbar = ({
         <div style={{
           display: 'flex',
           alignItems: 'center',
-          backgroundColor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.04)',
-          border: `1px solid ${isLiveActive ? 'rgba(34, 197, 94, 0.4)' : 'var(--subborder-color)'}`,
+          backgroundColor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(225, 220, 201, 0.04)',
+          border: `1px solid ${isLiveActive ? 'rgba(96, 115, 77, 0.4)' : 'var(--subborder-color)'}`,
           borderRadius: '7px',
           padding: '2px',
           gap: '2px',
@@ -243,10 +235,10 @@ const DashboardNavbar = ({
               display: 'flex',
               alignItems: 'center',
               gap: '0.3rem',
-              backgroundColor: isLiveActive ? 'rgba(34, 197, 94, 0.15)' : 'transparent',
+              backgroundColor: isLiveActive ? 'rgba(96, 115, 77, 0.15)' : 'transparent',
               border: 'none',
               borderRadius: '5px',
-              color: isLiveActive ? '#22c55e' : 'var(--text-color)',
+              color: isLiveActive ? 'var(--success-text)' : 'var(--text-color)',
               padding: '0.3rem 0.5rem',
               fontSize: '0.75rem',
               fontWeight: '600',
@@ -297,11 +289,11 @@ const DashboardNavbar = ({
                 width: '6px',
                 height: '6px',
                 borderRadius: '50%',
-                backgroundColor: '#ef4444',
+                backgroundColor: '#A13C32',
                 position: 'absolute',
                 top: '2px',
                 right: '2px',
-                boxShadow: '0 0 4px #ef4444'
+                boxShadow: '0 0 4px #A13C32'
               }} />
             )}
           </button>
@@ -329,15 +321,15 @@ const DashboardNavbar = ({
             }}
             title={t('avisos.navTitle', 'Centro de Mensajería & Avisos')}
           >
-            <Megaphone size={12} color="#3b82f6" />
+            <Megaphone size={12} color="var(--info-text)" />
             {!isExtraCompact && <span>{t('header.announcements', 'Mensajería')}</span>}
             {unreadNotesCount > 0 && (
               <span style={{
                 position: 'absolute',
                 top: '-3px',
                 right: '-3px',
-                backgroundColor: '#ef4444',
-                color: '#ffffff',
+                backgroundColor: '#A13C32',
+                color: '#F4F0E4',
                 borderRadius: '100px',
                 fontSize: '0.62rem',
                 fontWeight: '800',
@@ -347,7 +339,7 @@ const DashboardNavbar = ({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: '0 0 6px #ef4444'
+                boxShadow: '0 0 6px #A13C32'
               }}>
                 {unreadNotesCount}
               </span>
@@ -360,18 +352,10 @@ const DashboardNavbar = ({
           sessionMenuOpen={sessionMenuOpen}
           setSessionMenuOpen={setSessionMenuOpen}
           isLight={isLight}
-          isDriveLinked={isDriveLinked}
-          driveSyncStatus={driveSyncStatus}
-          driveUser={driveUser}
-          driveFileName={driveFileName}
           fileInputRef={fileInputRef}
           setIsExportModalOpen={setIsExportModalOpen}
-          setIsDriveModalOpen={setIsDriveModalOpen}
           isCloudModalOpen={isCloudModalOpen}
           setIsCloudModalOpen={setIsCloudModalOpen}
-          conectarGoogleDrive={conectarGoogleDrive}
-          desconectarGoogleDrive={desconectarGoogleDrive}
-          sincronizarDriveManual={sincronizarDriveManual}
           borrarDatosLocales={borrarDatosLocales}
           addToast={addToast}
         />
@@ -380,7 +364,7 @@ const DashboardNavbar = ({
         <div style={{
           display: 'flex',
           alignItems: 'center',
-          backgroundColor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.04)',
+          backgroundColor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(225, 220, 201, 0.04)',
           border: '1px solid var(--subborder-color)',
           borderRadius: '8px',
           padding: '2px',

@@ -1,15 +1,18 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Plus, Check, X, Clock, MessageSquare, Users, Mic, Sparkles, RotateCcw, AlertCircle, ArrowUpDown, GripVertical, Pin, Hourglass, BarChart2, Timer, ChevronDown, Search, Globe, Trash2 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { useToast } from '../../context/ToastContext';
 import CountryFlag from '../common/CountryFlag';
 import EmptyState from '../common/EmptyState';
 import { useTranslation } from 'react-i18next';
 
 const PizarraMociones = () => {
   const { t } = useTranslation();
+  const { addToast } = useToast();
   const { paises, mociones, agregarMocion, votarMocion, eliminarMocion, reordenarMociones, ordenarMocionesDisruptividad } = useSession();
 
   const [mostrarForm, setMostrarForm] = useState(false);
+  const [formErrors, setFormErrors] = useState({});
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [dragOverIndex, setDragOverIndex] = useState(null);
   const [proponente, setProponente] = useState('');
@@ -59,7 +62,15 @@ const PizarraMociones = () => {
 
   const handleSubmitMocion = (e) => {
     e.preventDefault();
-    if (!proponente || !tema.trim()) return;
+    // ponytail: Reel DerLFVuB339 — keep submit active and point to skipped fields with inline messages
+    const nextErrors = {};
+    if (!proponente) nextErrors.proponente = 'Selecciona el país proponente.';
+    if (!tema.trim()) nextErrors.tema = 'Escribe el tema o propósito de la moción.';
+    if (Object.keys(nextErrors).length > 0) {
+      setFormErrors(nextErrors);
+      return;
+    }
+    setFormErrors({});
 
     let totalSeg = Number(tiempoTotalMin) * 60;
     let oradorSeg = Number(tiempoOradorSeg);
@@ -89,6 +100,21 @@ const PizarraMociones = () => {
     setMostrarForm(false);
   };
 
+  // ponytail: Reel DfDJqHvoKIy — Undo toast on routine motion removal
+  const handleEliminarMocionConUndo = (mocionObj) => {
+    if (!eliminarMocion) return;
+    eliminarMocion(mocionObj.id);
+    addToast({
+      type: 'info',
+      title: `Moción de ${mocionObj.proponente} eliminada`,
+      duration: 5000,
+      action: {
+        label: t('common.undo', 'Deshacer'),
+        onClick: () => agregarMocion(mocionObj)
+      }
+    });
+  };
+
   const formatMinutos = (segundos) => {
     if (!segundos || segundos === 0) return 'N/A';
     const mins = Math.floor(segundos / 60);
@@ -113,40 +139,40 @@ const PizarraMociones = () => {
       nombre: 'Caucus Moderado',
       subtitulo: 'Oradores cronometrados por turnos',
       icon: Mic,
-      color: '#3b82f6',
-      activeBg: 'rgba(59, 130, 246, 0.15)',
-      activeBorder: '#3b82f6',
-      textColor: '#93c5fd'
+      color: 'var(--info-text)',
+      activeBg: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+      activeBorder: 'var(--btn-bg)',
+      textColor: 'var(--info-text)'
     },
     {
       id: 'Caucus No Moderado',
       nombre: 'Caucus No Moderado',
       subtitulo: 'Negociación y redacción libre',
       icon: Users,
-      color: '#a855f7',
-      activeBg: 'rgba(168, 85, 247, 0.15)',
-      activeBorder: '#a855f7',
-      textColor: '#d8b4fe'
+      color: 'var(--purple-text)',
+      activeBg: 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)',
+      activeBorder: 'var(--accent-color)',
+      textColor: 'var(--purple-text)'
     },
     {
       id: 'Consulta General',
       nombre: 'Consulta General',
       subtitulo: 'Diálogo abierto o ping-pong temático',
       icon: MessageSquare,
-      color: '#10b981',
-      activeBg: 'rgba(16, 185, 129, 0.15)',
-      activeBorder: '#10b981',
-      textColor: '#6ee7b7'
+      color: 'var(--success-text)',
+      activeBg: 'rgba(96, 115, 77, 0.15)',
+      activeBorder: '#60734D',
+      textColor: 'var(--success-text)'
     },
     {
       id: 'Tour de Table',
       nombre: 'Tour de Table',
       subtitulo: 'Intervención de todas las delegaciones',
       icon: RotateCcw,
-      color: '#f59e0b',
-      activeBg: 'rgba(245, 158, 11, 0.15)',
-      activeBorder: '#f59e0b',
-      textColor: '#fcd34d'
+      color: 'var(--warning-text)',
+      activeBg: 'rgba(157, 114, 54, 0.15)',
+      activeBorder: '#9D7236',
+      textColor: 'var(--warning-text)'
     }
   ];
 
@@ -189,7 +215,7 @@ const PizarraMociones = () => {
               padding: '0.45rem 0.65rem',
               fontSize: '0.75rem',
               fontWeight: '600',
-              backgroundColor: 'rgba(255, 255, 255, 0.05)',
+              backgroundColor: 'rgba(225, 220, 201, 0.05)',
               color: 'var(--text-color)',
               border: '1px solid var(--border-color)',
               borderRadius: '7px',
@@ -212,9 +238,9 @@ const PizarraMociones = () => {
               padding: '0.45rem 0.8rem',
               fontSize: '0.78rem',
               fontWeight: '700',
-              backgroundColor: mostrarForm ? 'rgba(239, 68, 68, 0.15)' : 'var(--btn-bg, #3b82f6)',
-              color: mostrarForm ? '#f87171' : 'var(--btn-text, #ffffff)',
-              border: mostrarForm ? '1px solid rgba(239, 68, 68, 0.4)' : '1px solid rgba(255, 255, 255, 0.15)',
+              backgroundColor: mostrarForm ? 'rgba(161, 60, 50, 0.15)' : 'var(--btn-bg, var(--btn-bg))',
+              color: mostrarForm ? 'var(--danger-text)' : 'var(--btn-text, #F4F0E4)',
+              border: mostrarForm ? '1px solid rgba(161, 60, 50, 0.4)' : '1px solid rgba(225, 220, 201, 0.15)',
               borderRadius: '7px',
               cursor: 'pointer',
               display: 'flex',
@@ -239,8 +265,8 @@ const PizarraMociones = () => {
 
       {/* ── Barra Informativa de Quórum y Mayorías ── */}
       <div style={{
-        backgroundColor: 'var(--card-header-bg, rgba(255, 255, 255, 0.03))',
-        border: '1px solid var(--border-color, rgba(255, 255, 255, 0.08))',
+        backgroundColor: 'var(--card-header-bg, rgba(225, 220, 201, 0.03))',
+        border: '1px solid var(--border-color, rgba(225, 220, 201, 0.08))',
         borderRadius: '7px',
         padding: '0.45rem 0.75rem',
         display: 'flex',
@@ -251,7 +277,7 @@ const PizarraMociones = () => {
         fontSize: '0.74rem'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-          <Users size={14} style={{ color: '#38bdf8' }} />
+          <Users size={14} style={{ color: 'var(--info-text)' }} />
           <span style={{ fontWeight: '600', opacity: 0.9 }}>
             {t('voting.quorum', 'Quórum')}: <strong>{totalAsistentes}</strong>
           </span>
@@ -262,11 +288,11 @@ const PizarraMociones = () => {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
           <span style={{ opacity: 0.8 }}>
-            Simple: <strong style={{ color: '#38bdf8', fontWeight: '800' }}>{mayoriaSimple}</strong>
+            Simple: <strong style={{ color: 'var(--info-text)', fontWeight: '800' }}>{mayoriaSimple}</strong>
           </span>
           <span style={{ opacity: 0.3 }}>•</span>
           <span style={{ opacity: 0.8 }}>
-            Cualificada: <strong style={{ color: '#c084fc', fontWeight: '800' }}>{mayoriaCualificada}</strong>
+            Cualificada: <strong style={{ color: 'var(--purple-text)', fontWeight: '800' }}>{mayoriaCualificada}</strong>
           </span>
         </div>
       </div>
@@ -290,7 +316,7 @@ const PizarraMociones = () => {
           {/* Cabecera del Formulario */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Sparkles size={15} style={{ color: '#38bdf8' }} />
+              <Sparkles size={15} style={{ color: 'var(--info-text)' }} />
               <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: '800', letterSpacing: '0.01em' }}>
                 {t('motions.newMotion', 'Nueva Moción')}
               </h4>
@@ -356,11 +382,11 @@ const PizarraMociones = () => {
                       gap: '0.5rem',
                       cursor: 'pointer',
                       textAlign: 'left',
-                      backgroundColor: isSelected ? tItem.activeBg : 'var(--card-header-bg, rgba(255, 255, 255, 0.03))',
-                      border: isSelected ? `1.5px solid ${tItem.activeBorder}` : '1px solid var(--border-color, rgba(255, 255, 255, 0.1))',
+                      backgroundColor: isSelected ? tItem.activeBg : 'var(--card-header-bg, rgba(225, 220, 201, 0.03))',
+                      border: isSelected ? `1.5px solid ${tItem.activeBorder}` : '1px solid var(--border-color, rgba(225, 220, 201, 0.1))',
                       borderRadius: '8px',
                       color: isSelected ? tItem.textColor : 'var(--text-color)',
-                      boxShadow: isSelected ? `0 0 12px ${tItem.color}30` : 'none',
+                      boxShadow: isSelected ? `0 0 12px color-mix(in srgb, ${tItem.color} 18.82%, transparent)` : 'none',
                       transition: 'all 0.15s ease',
                       outline: 'none'
                     }}
@@ -369,11 +395,11 @@ const PizarraMociones = () => {
                       width: '26px',
                       height: '26px',
                       borderRadius: '6px',
-                      backgroundColor: isSelected ? tItem.color : 'rgba(255, 255, 255, 0.08)',
+                      backgroundColor: isSelected ? tItem.color : 'rgba(225, 220, 201, 0.08)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      color: isSelected ? '#ffffff' : 'var(--muted-text, #94a3b8)',
+                      color: isSelected ? 'var(--btn-text)' : 'var(--muted-text, #B9AA8D)',
                       flexShrink: 0
                     }}>
                       <IconComponent size={14} />
@@ -401,13 +427,13 @@ const PizarraMociones = () => {
 
           {/* 2. País Proponente y Tema / Propósito */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-            {/* País Proponente */}
+            {/* País Proponente (Reel DerLFVuB339: sin asteriscos en campos requeridos; Reel DfAuLfvIvG_: estado en gris discreto) */}
             <div style={{ position: 'relative' }} ref={dropdownPaisRef}>
               <label style={{ fontSize: '0.7rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', opacity: 0.7, display: 'flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.25rem' }}>
-                <span>{t('motions.proponent', '2. País Proponente *')}</span>
+                <span>{t('motions.proponent', '2. País Proponente').replace(/\s*\*\s*$/, '')}</span>
               </label>
               {paises.length === 0 ? (
-                <div style={{ padding: '0.45rem 0.6rem', backgroundColor: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '6px', fontSize: '0.73rem', color: '#fca5a5', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                <div style={{ padding: '0.45rem 0.6rem', backgroundColor: 'rgba(161, 60, 50, 0.1)', border: '1px solid rgba(161, 60, 50, 0.3)', borderRadius: '6px', fontSize: '0.73rem', color: 'var(--danger-text)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                   <AlertCircle size={13} /> Sin delegaciones en la sesión.
                 </div>
               ) : (
@@ -421,8 +447,8 @@ const PizarraMociones = () => {
                     style={{
                       width: '100%',
                       padding: '0.48rem 0.65rem',
-                      backgroundColor: 'var(--card-header-bg, rgba(255, 255, 255, 0.04))',
-                      border: mostrarDropdownPais ? '1px solid #3b82f6' : '1px solid var(--border-color)',
+                      backgroundColor: 'var(--card-header-bg, rgba(225, 220, 201, 0.04))',
+                      border: mostrarDropdownPais ? '1px solid var(--btn-bg)' : '1px solid var(--border-color)',
                       color: 'var(--text-color)',
                       borderRadius: '6px',
                       fontSize: '0.82rem',
@@ -450,8 +476,8 @@ const PizarraMociones = () => {
                               fontSize: '0.65rem',
                               padding: '1px 5px',
                               borderRadius: '4px',
-                              backgroundColor: paisSeleccionado.estatus.includes('Presente') ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                              color: paisSeleccionado.estatus.includes('Presente') ? '#4ade80' : '#f87171',
+                              backgroundColor: paisSeleccionado.estatus.includes('Presente') ? 'rgba(96, 115, 77, 0.15)' : 'rgba(161, 60, 50, 0.15)',
+                              color: paisSeleccionado.estatus.includes('Presente') ? 'var(--success-text)' : 'var(--danger-text)',
                               fontWeight: '600',
                               marginLeft: 'auto'
                             }}>
@@ -460,7 +486,7 @@ const PizarraMociones = () => {
                           )}
                         </>
                       ) : (
-                        <span style={{ color: 'var(--muted-text, #94a3b8)', fontWeight: '500' }}>
+                        <span style={{ color: 'var(--muted-text, #B9AA8D)', fontWeight: '500' }}>
                           {t('motions.selectProponent', 'Selecciona el país proponente...')}
                         </span>
                       )}
@@ -475,7 +501,7 @@ const PizarraMociones = () => {
                       top: 'calc(100% + 4px)',
                       left: 0,
                       right: 0,
-                      backgroundColor: 'var(--panel-color, #1e293b)',
+                      backgroundColor: 'var(--panel-color, #412D15)',
                       border: '1px solid var(--border-color)',
                       borderRadius: '8px',
                       boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.3)',
@@ -491,7 +517,7 @@ const PizarraMociones = () => {
                         display: 'flex',
                         alignItems: 'center',
                         gap: '0.4rem',
-                        backgroundColor: 'var(--card-header-bg, rgba(255, 255, 255, 0.03))'
+                        backgroundColor: 'var(--card-header-bg, rgba(225, 220, 201, 0.03))'
                       }}>
                         <Search size={13} style={{ opacity: 0.5, flexShrink: 0 }} />
                         <input
@@ -539,6 +565,7 @@ const PizarraMociones = () => {
                                 onClick={() => {
                                   setProponente(p.nombre);
                                   setMostrarDropdownPais(false);
+                                  if (formErrors.proponente) setFormErrors(prev => ({ ...prev, proponente: null }));
                                 }}
                                 style={{
                                   padding: '0.45rem 0.65rem',
@@ -546,11 +573,11 @@ const PizarraMociones = () => {
                                   alignItems: 'center',
                                   gap: '0.5rem',
                                   cursor: 'pointer',
-                                  backgroundColor: isSelected ? 'rgba(59, 130, 246, 0.15)' : 'transparent',
+                                  backgroundColor: isSelected ? 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)' : 'transparent',
                                   transition: 'background 0.1s ease'
                                 }}
                                 onMouseEnter={(e) => {
-                                  if (!isSelected) e.currentTarget.style.backgroundColor = 'var(--card-header-bg, rgba(255, 255, 255, 0.06))';
+                                  if (!isSelected) e.currentTarget.style.backgroundColor = 'var(--card-header-bg, rgba(225, 220, 201, 0.06))';
                                 }}
                                 onMouseLeave={(e) => {
                                   if (!isSelected) e.currentTarget.style.backgroundColor = 'transparent';
@@ -560,7 +587,7 @@ const PizarraMociones = () => {
                                 <span style={{
                                   fontSize: '0.8rem',
                                   fontWeight: isSelected ? '700' : '500',
-                                  color: isSelected ? '#38bdf8' : 'var(--text-color)',
+                                  color: isSelected ? 'var(--info-text)' : 'var(--text-color)',
                                   flex: 1,
                                   whiteSpace: 'nowrap',
                                   overflow: 'hidden',
@@ -570,17 +597,14 @@ const PizarraMociones = () => {
                                 </span>
                                 {p.estatus && (
                                   <span style={{
-                                    fontSize: '0.65rem',
-                                    padding: '1px 5px',
-                                    borderRadius: '4px',
-                                    backgroundColor: p.estatus.includes('Presente') ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-                                    color: p.estatus.includes('Presente') ? '#4ade80' : '#f87171',
-                                    opacity: 0.8
+                                    fontSize: '0.68rem',
+                                    color: 'var(--muted-text)',
+                                    whiteSpace: 'nowrap'
                                   }}>
-                                    {p.estatus}
+                                    • {p.estatus}
                                   </span>
                                 )}
-                                {isSelected && <Check size={13} style={{ color: '#38bdf8', flexShrink: 0 }} />}
+                                {isSelected && <Check size={13} style={{ color: 'var(--info-text)', flexShrink: 0 }} />}
                               </div>
                             );
                           })
@@ -590,24 +614,31 @@ const PizarraMociones = () => {
                   )}
                 </>
               )}
+              {formErrors.proponente && (
+                <span style={{ fontSize: '0.72rem', color: 'var(--danger-text)', fontWeight: '600', marginTop: '0.2rem', display: 'block' }}>
+                  {formErrors.proponente}
+                </span>
+              )}
             </div>
 
             {/* Tema / Propósito */}
             <div>
               <label style={{ fontSize: '0.7rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', opacity: 0.7, display: 'block', marginBottom: '0.25rem' }}>
-                {t('motions.topic', '3. Tema / Propósito del Debate *')}
+                {t('motions.topic', '3. Tema / Propósito del Debate').replace(/\s*\*\s*$/, '')}
               </label>
               <input
                 type="text"
                 placeholder={t('motions.topicPlaceholder', 'Ej. Estrategias de cooperación económica...')}
                 value={tema}
-                onChange={e => setTema(e.target.value)}
-                required
+                onChange={e => {
+                  setTema(e.target.value);
+                  if (formErrors.tema) setFormErrors(prev => ({ ...prev, tema: null }));
+                }}
                 style={{
                   width: '100%',
                   padding: '0.45rem 0.65rem',
                   backgroundColor: 'var(--card-header-bg)',
-                  border: '1px solid var(--border-color)',
+                  border: `1px solid ${formErrors.tema ? '#A13C32' : 'var(--border-color)'}`,
                   color: 'var(--text-color)',
                   borderRadius: '6px',
                   fontSize: '0.82rem',
@@ -615,21 +646,26 @@ const PizarraMociones = () => {
                   boxSizing: 'border-box'
                 }}
               />
+              {formErrors.tema && (
+                <span style={{ fontSize: '0.72rem', color: 'var(--danger-text)', fontWeight: '600', marginTop: '0.2rem', display: 'block' }}>
+                  {formErrors.tema}
+                </span>
+              )}
             </div>
           </div>
 
           {/* Opciones Específicas: Turno del Proponente en Caucus Moderado */}
           {esModerado && (
             <div style={{
-              backgroundColor: 'rgba(59, 130, 246, 0.06)',
-              border: '1px solid rgba(59, 130, 246, 0.2)',
+              backgroundColor: 'color-mix(in srgb, var(--btn-bg) 6.0%, transparent)',
+              border: '1px solid color-mix(in srgb, var(--btn-bg) 20.0%, transparent)',
               borderRadius: '7px',
               padding: '0.5rem 0.65rem',
               display: 'flex',
               flexDirection: 'column',
               gap: '0.35rem'
             }}>
-              <label style={{ fontSize: '0.7rem', fontWeight: '700', color: '#93c5fd', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+              <label style={{ fontSize: '0.7rem', fontWeight: '700', color: 'var(--info-text)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                 <Mic size={12} /> {t('motions.speakerTurn', 'Turno de la delegación')} ({proponente || 'Proponente'}):
               </label>
               <div style={{ display: 'flex', gap: '0.4rem' }}>
@@ -639,9 +675,9 @@ const PizarraMociones = () => {
                   style={{
                     flex: 1,
                     padding: '0.35rem 0.5rem',
-                    backgroundColor: posicionProponente === 'Primero' ? '#3b82f6' : 'rgba(255, 255, 255, 0.05)',
-                    color: posicionProponente === 'Primero' ? '#ffffff' : 'var(--text-color)',
-                    border: posicionProponente === 'Primero' ? '1px solid #3b82f6' : '1px solid rgba(255, 255, 255, 0.1)',
+                    backgroundColor: posicionProponente === 'Primero' ? 'var(--btn-bg)' : 'rgba(225, 220, 201, 0.05)',
+                    color: posicionProponente === 'Primero' ? 'var(--btn-text)' : 'var(--text-color)',
+                    border: posicionProponente === 'Primero' ? '1px solid var(--btn-bg)' : '1px solid rgba(225, 220, 201, 0.1)',
                     borderRadius: '5px',
                     fontSize: '0.74rem',
                     fontWeight: '700',
@@ -662,9 +698,9 @@ const PizarraMociones = () => {
                   style={{
                     flex: 1,
                     padding: '0.35rem 0.5rem',
-                    backgroundColor: posicionProponente === 'Ultimo' ? '#3b82f6' : 'rgba(255, 255, 255, 0.05)',
-                    color: posicionProponente === 'Ultimo' ? '#ffffff' : 'var(--text-color)',
-                    border: posicionProponente === 'Ultimo' ? '1px solid #3b82f6' : '1px solid rgba(255, 255, 255, 0.1)',
+                    backgroundColor: posicionProponente === 'Ultimo' ? 'var(--btn-bg)' : 'rgba(225, 220, 201, 0.05)',
+                    color: posicionProponente === 'Ultimo' ? 'var(--btn-text)' : 'var(--text-color)',
+                    border: posicionProponente === 'Ultimo' ? '1px solid var(--btn-bg)' : '1px solid rgba(225, 220, 201, 0.1)',
                     borderRadius: '5px',
                     fontSize: '0.74rem',
                     fontWeight: '700',
@@ -686,15 +722,15 @@ const PizarraMociones = () => {
           {/* Opciones Específicas: Modalidad de Consulta General */}
           {esConsulta && (
             <div style={{
-              backgroundColor: 'rgba(16, 185, 129, 0.06)',
-              border: '1px solid rgba(16, 185, 129, 0.2)',
+              backgroundColor: 'rgba(96, 115, 77, 0.06)',
+              border: '1px solid rgba(96, 115, 77, 0.2)',
               borderRadius: '7px',
               padding: '0.5rem 0.65rem',
               display: 'flex',
               flexDirection: 'column',
               gap: '0.35rem'
             }}>
-              <label style={{ fontSize: '0.7rem', fontWeight: '700', color: '#6ee7b7', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+              <label style={{ fontSize: '0.7rem', fontWeight: '700', color: 'var(--success-text)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                 <MessageSquare size={12} /> {t('motions.consultationMode', 'Modalidad de Consulta:')}
               </label>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.35rem' }}>
@@ -709,9 +745,9 @@ const PizarraMociones = () => {
                     onClick={() => setVarianteConsulta(v.id)}
                     style={{
                       padding: '0.35rem 0.4rem',
-                      backgroundColor: varianteConsulta === v.id ? '#10b981' : 'rgba(255, 255, 255, 0.05)',
+                      backgroundColor: varianteConsulta === v.id ? '#60734D' : 'rgba(225, 220, 201, 0.05)',
                       color: varianteConsulta === v.id ? '#000000' : 'var(--text-color)',
-                      border: varianteConsulta === v.id ? '1px solid #10b981' : '1px solid rgba(255, 255, 255, 0.1)',
+                      border: varianteConsulta === v.id ? '1px solid #60734D' : '1px solid rgba(225, 220, 201, 0.1)',
                       borderRadius: '5px',
                       fontSize: '0.72rem',
                       fontWeight: '700',
@@ -734,8 +770,8 @@ const PizarraMociones = () => {
             {/* Tiempo Total (excepto Tour de Table) */}
             {tipo !== 'Tour de Table' && (
               <div style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.02)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                backgroundColor: 'rgba(225, 220, 201, 0.02)',
+                border: '1px solid rgba(225, 220, 201, 0.08)',
                 borderRadius: '7px',
                 padding: '0.5rem 0.65rem',
                 display: 'flex',
@@ -744,9 +780,9 @@ const PizarraMociones = () => {
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <label style={{ fontSize: '0.7rem', fontWeight: '700', opacity: 0.8, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                    <Clock size={12} style={{ color: '#38bdf8' }} /> {t('motions.totalDuration', 'Total')}
+                    <Clock size={12} style={{ color: 'var(--info-text)' }} /> {t('motions.totalDuration', 'Total')}
                   </label>
-                  <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#38bdf8', fontFamily: 'monospace' }}>
+                  <span style={{ fontSize: '0.85rem', fontWeight: '800', color: 'var(--info-text)', fontFamily: 'monospace' }}>
                     {tiempoTotalMin}m
                   </span>
                 </div>
@@ -760,8 +796,8 @@ const PizarraMociones = () => {
                       width: '26px',
                       height: '26px',
                       borderRadius: '5px',
-                      border: '1px solid rgba(255, 255, 255, 0.15)',
-                      backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                      border: '1px solid rgba(225, 220, 201, 0.15)',
+                      backgroundColor: 'rgba(225, 220, 201, 0.05)',
                       color: 'var(--text-color)',
                       fontSize: '0.9rem',
                       fontWeight: '700',
@@ -787,7 +823,7 @@ const PizarraMociones = () => {
                       textAlign: 'center',
                       padding: '0.25rem 0.2rem',
                       backgroundColor: 'rgba(0, 0, 0, 0.4)',
-                      border: '1px solid rgba(255, 255, 255, 0.12)',
+                      border: '1px solid rgba(225, 220, 201, 0.12)',
                       color: 'var(--text-color)',
                       borderRadius: '5px',
                       fontSize: '0.82rem',
@@ -803,8 +839,8 @@ const PizarraMociones = () => {
                       width: '26px',
                       height: '26px',
                       borderRadius: '5px',
-                      border: '1px solid rgba(255, 255, 255, 0.15)',
-                      backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                      border: '1px solid rgba(225, 220, 201, 0.15)',
+                      backgroundColor: 'rgba(225, 220, 201, 0.05)',
                       color: 'var(--text-color)',
                       fontSize: '0.9rem',
                       fontWeight: '700',
@@ -831,9 +867,9 @@ const PizarraMociones = () => {
                         padding: '0.15rem 0',
                         fontSize: '0.67rem',
                         borderRadius: '4px',
-                        border: Number(tiempoTotalMin) === p ? '1px solid #38bdf8' : '1px solid rgba(255, 255, 255, 0.08)',
-                        backgroundColor: Number(tiempoTotalMin) === p ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.03)',
-                        color: Number(tiempoTotalMin) === p ? '#38bdf8' : 'inherit',
+                        border: Number(tiempoTotalMin) === p ? '1px solid var(--btn-bg)' : '1px solid rgba(225, 220, 201, 0.08)',
+                        backgroundColor: Number(tiempoTotalMin) === p ? 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)' : 'rgba(225, 220, 201, 0.03)',
+                        color: Number(tiempoTotalMin) === p ? 'var(--info-text)' : 'inherit',
                         cursor: 'pointer',
                         fontWeight: '600',
                         textAlign: 'center'
@@ -849,8 +885,8 @@ const PizarraMociones = () => {
             {/* Tiempo por Orador (para Caucus Moderado o Tour de Table) */}
             {(esModerado || esTour) && (
               <div style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.02)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                backgroundColor: 'rgba(225, 220, 201, 0.02)',
+                border: '1px solid rgba(225, 220, 201, 0.08)',
                 borderRadius: '7px',
                 padding: '0.5rem 0.65rem',
                 display: 'flex',
@@ -859,9 +895,9 @@ const PizarraMociones = () => {
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <label style={{ fontSize: '0.7rem', fontWeight: '700', opacity: 0.8, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                    <Mic size={12} style={{ color: '#a855f7' }} /> {t('motions.speakerDuration', 'Orador')}
+                    <Mic size={12} style={{ color: 'var(--purple-text)' }} /> {t('motions.speakerDuration', 'Orador')}
                   </label>
-                  <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#c084fc', fontFamily: 'monospace' }}>
+                  <span style={{ fontSize: '0.85rem', fontWeight: '800', color: 'var(--purple-text)', fontFamily: 'monospace' }}>
                     {tiempoOradorSeg}s
                   </span>
                 </div>
@@ -875,8 +911,8 @@ const PizarraMociones = () => {
                       width: '26px',
                       height: '26px',
                       borderRadius: '5px',
-                      border: '1px solid rgba(255, 255, 255, 0.15)',
-                      backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                      border: '1px solid rgba(225, 220, 201, 0.15)',
+                      backgroundColor: 'rgba(225, 220, 201, 0.05)',
                       color: 'var(--text-color)',
                       fontSize: '0.9rem',
                       fontWeight: '700',
@@ -903,7 +939,7 @@ const PizarraMociones = () => {
                       textAlign: 'center',
                       padding: '0.25rem 0.2rem',
                       backgroundColor: 'rgba(0, 0, 0, 0.4)',
-                      border: '1px solid rgba(255, 255, 255, 0.12)',
+                      border: '1px solid rgba(225, 220, 201, 0.12)',
                       color: 'var(--text-color)',
                       borderRadius: '5px',
                       fontSize: '0.82rem',
@@ -919,8 +955,8 @@ const PizarraMociones = () => {
                       width: '26px',
                       height: '26px',
                       borderRadius: '5px',
-                      border: '1px solid rgba(255, 255, 255, 0.15)',
-                      backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                      border: '1px solid rgba(225, 220, 201, 0.15)',
+                      backgroundColor: 'rgba(225, 220, 201, 0.05)',
                       color: 'var(--text-color)',
                       fontSize: '0.9rem',
                       fontWeight: '700',
@@ -947,9 +983,9 @@ const PizarraMociones = () => {
                         padding: '0.15rem 0',
                         fontSize: '0.67rem',
                         borderRadius: '4px',
-                        border: Number(tiempoOradorSeg) === p ? '1px solid #c084fc' : '1px solid rgba(255, 255, 255, 0.08)',
-                        backgroundColor: Number(tiempoOradorSeg) === p ? 'rgba(192, 132, 252, 0.2)' : 'rgba(255, 255, 255, 0.03)',
-                        color: Number(tiempoOradorSeg) === p ? '#c084fc' : 'inherit',
+                        border: Number(tiempoOradorSeg) === p ? '1px solid var(--accent-color)' : '1px solid rgba(225, 220, 201, 0.08)',
+                        backgroundColor: Number(tiempoOradorSeg) === p ? 'color-mix(in srgb, var(--accent-color) 20.0%, transparent)' : 'rgba(225, 220, 201, 0.03)',
+                        color: Number(tiempoOradorSeg) === p ? 'var(--purple-text)' : 'inherit',
                         cursor: 'pointer',
                         fontWeight: '600',
                         textAlign: 'center'
@@ -966,66 +1002,44 @@ const PizarraMociones = () => {
           {/* Banner de cálculo inteligente para Caucus Moderado */}
           {esModerado && intervencionesEstimadas > 0 && (
             <div style={{
-              backgroundColor: 'rgba(56, 189, 248, 0.08)',
-              border: '1px dashed rgba(56, 189, 248, 0.3)',
+              backgroundColor: 'color-mix(in srgb, var(--btn-bg) 8.0%, transparent)',
+              border: '1px dashed color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
               borderRadius: '6px',
               padding: '0.35rem 0.65rem',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               fontSize: '0.72rem',
-              color: '#bae6fd'
+              color: 'var(--info-text)'
             }}>
               <span><BarChart2 size={13} style={{ display: 'inline', marginRight: '0.35rem', verticalAlign: '-1px' }} />Capacidad estimada:</span>
-              <strong style={{ fontSize: '0.76rem', color: '#38bdf8' }}>
+              <strong style={{ fontSize: '0.76rem', color: 'var(--info-text)' }}>
                 ~{intervencionesEstimadas} {t('motions.estimatedInterventions', 'intervenciones')}
               </strong>
             </div>
           )}
 
-          {/* Botones de Envío / Cancelar */}
-          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.2rem' }}>
-            <button
-              type="button"
-              onClick={() => setMostrarForm(false)}
-              style={{
-                flex: 1,
-                padding: '0.5rem 0.75rem',
-                backgroundColor: 'rgba(255, 255, 255, 0.06)',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
-                color: 'var(--text-color)',
-                borderRadius: '6px',
-                fontSize: '0.8rem',
-                fontWeight: '600',
-                cursor: 'pointer',
-                transition: 'background 0.15s ease'
-              }}
-            >
-              {t('common.cancel', 'Cancelar')}
-            </button>
-
+          {/* Botón único de Acción Principal (Reels DfFGIpYoZ97 & DerLFVuB339: sin botón Cancelar redundante abajo cuando ya hay X arriba, y botón activo con validación inline) */}
+          <div style={{ display: 'flex', marginTop: '0.2rem' }}>
             <button
               type="submit"
-              disabled={!proponente || !tema.trim()}
               style={{
-                flex: 2,
-                padding: '0.5rem 0.85rem',
-                background: (!proponente || !tema.trim())
-                  ? 'rgba(255, 255, 255, 0.1)'
-                  : 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-                color: '#ffffff',
+                width: '100%',
+                minHeight: '40px',
+                padding: '0.55rem 0.85rem',
+                background: 'linear-gradient(135deg, var(--btn-bg) 0%, var(--btn-bg) 100%)',
+                color: 'var(--btn-text)',
                 border: 'none',
-                borderRadius: '6px',
+                borderRadius: 'var(--card-inner-radius, 8px)',
                 fontSize: '0.82rem',
                 fontWeight: '800',
                 letterSpacing: '0.02em',
-                cursor: (!proponente || !tema.trim()) ? 'not-allowed' : 'pointer',
-                opacity: (!proponente || !tema.trim()) ? 0.5 : 1,
+                cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '0.35rem',
-                boxShadow: (!proponente || !tema.trim()) ? 'none' : '0 3px 10px rgba(37, 99, 235, 0.35)',
+                boxShadow: '0 3px 10px color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
                 transition: 'all 0.15s ease'
               }}
             >
@@ -1035,8 +1049,8 @@ const PizarraMociones = () => {
         </form>
       )}
 
-      {/* Lista / Tarjetas de Mociones con Drag & Drop y Adaptabilidad Total */}
-      <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.55rem', paddingRight: '2px' }}>
+      {/* Lista / Tarjetas de Mociones con Drag & Drop y Adaptabilidad Total (Reel DfLRbycoPqz: 12px gap entre tarjetas) */}
+      <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.75rem', paddingRight: '2px' }}>
         {mociones.length === 0 ? (
           <EmptyState
             icon={MessageSquare}
@@ -1055,18 +1069,18 @@ const PizarraMociones = () => {
 
             const getTipoBadgeStyle = (tipoMocion = '') => {
               if (tipoMocion.startsWith('Caucus Moderado')) {
-                return { bg: 'rgba(59, 130, 246, 0.12)', border: 'rgba(59, 130, 246, 0.4)', text: '#60a5fa' };
+                return { bg: 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)', border: 'color-mix(in srgb, var(--btn-bg) 40.0%, transparent)', text: 'var(--btn-bg)' };
               }
               if (tipoMocion.startsWith('Caucus No Moderado')) {
-                return { bg: 'rgba(168, 85, 247, 0.12)', border: 'rgba(168, 85, 247, 0.4)', text: '#c084fc' };
+                return { bg: 'color-mix(in srgb, var(--accent-color) 12.0%, transparent)', border: 'color-mix(in srgb, var(--accent-color) 40.0%, transparent)', text: 'var(--accent-color)' };
               }
               if (tipoMocion.startsWith('Consulta General')) {
-                return { bg: 'rgba(20, 184, 166, 0.12)', border: 'rgba(20, 184, 166, 0.4)', text: '#2dd4bf' };
+                return { bg: 'rgba(96, 115, 77, 0.12)', border: 'rgba(96, 115, 77, 0.4)', text: '#60734D' };
               }
               if (tipoMocion.startsWith('Tour de Table')) {
-                return { bg: 'rgba(245, 158, 11, 0.12)', border: 'rgba(245, 158, 11, 0.4)', text: '#fbbf24' };
+                return { bg: 'rgba(157, 114, 54, 0.12)', border: 'rgba(157, 114, 54, 0.4)', text: '#9D7236' };
               }
-              return { bg: 'rgba(99, 102, 241, 0.12)', border: 'rgba(99, 102, 241, 0.4)', text: '#a5b4fc' };
+              return { bg: 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)', border: 'color-mix(in srgb, var(--btn-bg) 40.0%, transparent)', text: 'var(--btn-bg)' };
             };
 
             const tipoBadge = getTipoBadgeStyle(m.tipo);
@@ -1107,11 +1121,11 @@ const PizarraMociones = () => {
                 }}
                 style={{
                   backgroundColor: isDragging
-                    ? 'rgba(59, 130, 246, 0.15)'
-                    : (esAprobada ? 'rgba(34, 197, 94, 0.08)' : (esFallida ? 'rgba(239, 68, 68, 0.08)' : 'var(--card-header-bg, rgba(255, 255, 255, 0.03))')),
+                    ? 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)'
+                    : (esAprobada ? 'rgba(96, 115, 77, 0.08)' : (esFallida ? 'rgba(161, 60, 50, 0.08)' : 'var(--card-header-bg, rgba(225, 220, 201, 0.03))')),
                   border: isDragOver
-                    ? `2px dashed ${tipoBadge.border || '#3b82f6'}`
-                    : `1px solid ${isDragging ? '#3b82f6' : (esAprobada ? '#166534' : (esFallida ? '#991b1b' : 'var(--border-color, rgba(255, 255, 255, 0.08))'))}`,
+                    ? `2px dashed ${tipoBadge.border || 'var(--btn-bg)'}`
+                    : `1px solid ${isDragging ? 'var(--btn-bg)' : (esAprobada ? '#60734D' : (esFallida ? '#A13C32' : 'var(--border-color, rgba(225, 220, 201, 0.08))'))}`,
                   borderRadius: '9px',
                   padding: '0.65rem 0.75rem',
                   display: 'flex',
@@ -1166,9 +1180,9 @@ const PizarraMociones = () => {
                     {m.posicionProponente === 'Ultimo' && (
                       <span style={{
                         fontSize: '0.62rem',
-                        backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                        border: '1px solid rgba(59, 130, 246, 0.3)',
-                        color: '#93c5fd',
+                        backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                        border: '1px solid color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
+                        color: 'var(--info-text)',
                         padding: '1px 5px',
                         borderRadius: '3px',
                         fontWeight: '700',
@@ -1200,12 +1214,13 @@ const PizarraMociones = () => {
                     {eliminarMocion && (
                       <button
                         type="button"
-                        onClick={() => eliminarMocion(m.id)}
+                        onClick={() => handleEliminarMocionConUndo(m)}
+                        className="touch-target-44"
                         style={{
                           background: 'transparent',
                           border: 'none',
-                          color: 'var(--muted-text, #94a3b8)',
-                          borderRadius: '4px',
+                          color: 'var(--muted-text, #B9AA8D)',
+                          borderRadius: '6px',
                           cursor: 'pointer',
                           padding: '2px',
                           display: 'flex',
@@ -1215,11 +1230,11 @@ const PizarraMociones = () => {
                           transition: 'all 0.15s ease'
                         }}
                         onMouseEnter={e => {
-                          e.currentTarget.style.color = '#ef4444';
+                          e.currentTarget.style.color = 'var(--danger-text)';
                           e.currentTarget.style.opacity = '1';
                         }}
                         onMouseLeave={e => {
-                          e.currentTarget.style.color = 'var(--muted-text, #94a3b8)';
+                          e.currentTarget.style.color = 'var(--muted-text, #B9AA8D)';
                           e.currentTarget.style.opacity = '0.6';
                         }}
                         title={t('common.delete', 'Eliminar')}
@@ -1250,7 +1265,7 @@ const PizarraMociones = () => {
                   gap: '0.5rem',
                   flexWrap: 'wrap',
                   paddingTop: '0.3rem',
-                  borderTop: '1px solid var(--border-color, rgba(255, 255, 255, 0.05))'
+                  borderTop: '1px solid var(--border-color, rgba(225, 220, 201, 0.05))'
                 }}>
                   {/* Chips de Tiempo */}
                   <div style={{
@@ -1259,20 +1274,20 @@ const PizarraMociones = () => {
                     gap: '0.35rem',
                     flexWrap: 'wrap',
                     fontSize: '0.7rem',
-                    color: 'var(--muted-text, #94a3b8)'
+                    color: 'var(--muted-text, #B9AA8D)'
                   }}>
                     {m.tiempoTotal > 0 && (
                       <span style={{
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.2rem',
-                        backgroundColor: 'rgba(255, 255, 255, 0.04)',
+                        backgroundColor: 'rgba(225, 220, 201, 0.04)',
                         padding: '2px 5px',
                         borderRadius: '4px',
-                        border: '1px solid var(--border-color, rgba(255, 255, 255, 0.06))',
+                        border: '1px solid var(--border-color, rgba(225, 220, 201, 0.06))',
                         whiteSpace: 'nowrap'
                       }}>
-                        <Timer size={11} style={{ color: '#38bdf8' }} />
+                        <Timer size={11} style={{ color: 'var(--info-text)' }} />
                         <span>Total:</span>
                         <strong style={{ color: 'var(--text-color)', fontFamily: 'monospace' }}>{formatMinutos(m.tiempoTotal)}</strong>
                       </span>
@@ -1282,13 +1297,13 @@ const PizarraMociones = () => {
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.2rem',
-                        backgroundColor: 'rgba(255, 255, 255, 0.04)',
+                        backgroundColor: 'rgba(225, 220, 201, 0.04)',
                         padding: '2px 5px',
                         borderRadius: '4px',
-                        border: '1px solid var(--border-color, rgba(255, 255, 255, 0.06))',
+                        border: '1px solid var(--border-color, rgba(225, 220, 201, 0.06))',
                         whiteSpace: 'nowrap'
                       }}>
-                        <Mic size={11} style={{ color: '#c084fc' }} />
+                        <Mic size={11} style={{ color: 'var(--purple-text)' }} />
                         <span>Orador:</span>
                         <strong style={{ color: 'var(--text-color)', fontFamily: 'monospace' }}>{m.tiempoOrador}s</strong>
                       </span>
@@ -1314,9 +1329,9 @@ const PizarraMociones = () => {
                       type="button"
                       onClick={() => votarMocion(m.id, 'Aprobada')}
                       style={{
-                        background: esAprobada ? '#16a34a' : 'rgba(34, 197, 94, 0.12)',
-                        border: '1px solid rgba(34, 197, 94, 0.4)',
-                        color: esAprobada ? '#ffffff' : '#4ade80',
+                        background: esAprobada ? '#60734D' : 'rgba(96, 115, 77, 0.12)',
+                        border: '1px solid rgba(96, 115, 77, 0.4)',
+                        color: esAprobada ? '#F4F0E4' : 'var(--success-text)',
                         borderRadius: '5px',
                         cursor: 'pointer',
                         padding: '0.3rem 0.55rem',
@@ -1338,9 +1353,9 @@ const PizarraMociones = () => {
                       type="button"
                       onClick={() => votarMocion(m.id, 'Fallida')}
                       style={{
-                        background: esFallida ? '#dc2626' : 'rgba(239, 68, 68, 0.12)',
-                        border: '1px solid rgba(239, 68, 68, 0.4)',
-                        color: esFallida ? '#ffffff' : '#f87171',
+                        background: esFallida ? '#A13C32' : 'rgba(161, 60, 50, 0.12)',
+                        border: '1px solid rgba(161, 60, 50, 0.4)',
+                        color: esFallida ? '#F4F0E4' : 'var(--danger-text)',
                         borderRadius: '5px',
                         cursor: 'pointer',
                         padding: '0.3rem 0.55rem',

@@ -28,43 +28,43 @@ const ConfirmModal = ({
   const iconConfig = {
     danger: {
       Icon: Trash2,
-      bg: 'rgba(239, 68, 68, 0.15)',
-      border: 'rgba(239, 68, 68, 0.35)',
-      color: '#ef4444',
-      btnBg: '#dc2626',
-      btnHover: '#b91c1c'
+      bg: 'rgba(161, 60, 50, 0.15)',
+      border: 'rgba(161, 60, 50, 0.35)',
+      color: 'var(--danger-text)',
+      btnBg: '#A13C32',
+      btnHover: '#A13C32'
     },
     load: {
       Icon: Download,
-      bg: 'rgba(59, 130, 246, 0.15)',
-      border: 'rgba(59, 130, 246, 0.35)',
-      color: '#3b82f6',
-      btnBg: '#2563eb',
-      btnHover: '#1d4ed8'
+      bg: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+      border: 'color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
+      color: 'var(--info-text)',
+      btnBg: 'var(--btn-bg)',
+      btnHover: 'var(--btn-bg)'
     },
     warning: {
       Icon: AlertTriangle,
-      bg: 'rgba(245, 158, 11, 0.15)',
-      border: 'rgba(245, 158, 11, 0.35)',
-      color: '#f59e0b',
-      btnBg: '#d97706',
-      btnHover: '#b45309'
+      bg: 'rgba(157, 114, 54, 0.15)',
+      border: 'rgba(157, 114, 54, 0.35)',
+      color: 'var(--warning-text)',
+      btnBg: '#9D7236',
+      btnHover: '#9D7236'
     },
     info: {
       Icon: HelpCircle,
-      bg: 'rgba(99, 102, 241, 0.15)',
-      border: 'rgba(99, 102, 241, 0.35)',
-      color: '#6366f1',
-      btnBg: '#4f46e5',
-      btnHover: '#4338ca'
+      bg: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+      border: 'color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
+      color: 'var(--info-text)',
+      btnBg: 'var(--btn-bg)',
+      btnHover: 'var(--btn-bg)'
     }
   }[type] || {
     Icon: HelpCircle,
-    bg: 'rgba(99, 102, 241, 0.15)',
-    border: 'rgba(99, 102, 241, 0.35)',
-    color: '#6366f1',
-    btnBg: '#4f46e5',
-    btnHover: '#4338ca'
+    bg: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+    border: 'color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
+    color: 'var(--info-text)',
+    btnBg: 'var(--btn-bg)',
+    btnHover: 'var(--btn-bg)'
   };
 
   const { Icon, bg, border, color, btnBg } = iconConfig;
@@ -87,14 +87,14 @@ const ConfirmModal = ({
     >
       <div
         style={{
-          backgroundColor: 'var(--card-bg, #161a23)',
-          border: '1px solid var(--subborder-color, rgba(255, 255, 255, 0.12))',
+          backgroundColor: 'var(--card-bg, #1F150C)',
+          border: '1px solid var(--subborder-color, rgba(225, 220, 201, 0.12))',
           borderRadius: '14px',
           width: '100%',
           maxWidth: '430px',
           padding: '1.4rem',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255,255,255,0.05)',
-          color: 'var(--text-color, #ffffff)',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(225, 220, 201, 0.05)',
+          color: 'var(--text-color, #F4F0E4)',
           display: 'flex',
           flexDirection: 'column',
           gap: '1rem',
@@ -126,7 +126,7 @@ const ConfirmModal = ({
             <h3 style={{ margin: '0 0 0.25rem 0', fontSize: '1rem', fontWeight: '700' }}>
               {displayTitle}
             </h3>
-            <div style={{ fontSize: '0.82rem', color: 'var(--muted-text, #94a3b8)', lineHeight: 1.45 }}>
+            <div style={{ fontSize: '0.82rem', color: 'var(--muted-text, #B9AA8D)', lineHeight: 1.45 }}>
               {message}
             </div>
           </div>
@@ -136,7 +136,7 @@ const ConfirmModal = ({
             style={{
               background: 'transparent',
               border: 'none',
-              color: 'var(--muted-text, #94a3b8)',
+              color: 'var(--muted-text, #B9AA8D)',
               cursor: 'pointer',
               padding: '4px',
               borderRadius: '4px',
@@ -152,13 +152,13 @@ const ConfirmModal = ({
         {highlightText && (
           <div
             style={{
-              backgroundColor: 'var(--card-sub-bg, rgba(255, 255, 255, 0.04))',
-              border: '1px solid var(--subborder-color, rgba(255, 255, 255, 0.08))',
+              backgroundColor: 'var(--card-sub-bg, rgba(225, 220, 201, 0.04))',
+              border: '1px solid var(--subborder-color, rgba(225, 220, 201, 0.08))',
               borderRadius: '8px',
               padding: '0.65rem 0.85rem',
               fontSize: '0.82rem',
               fontWeight: '600',
-              color: 'var(--text-color, #ffffff)',
+              color: 'var(--text-color, #F4F0E4)',
               wordBreak: 'break-all',
               display: 'flex',
               alignItems: 'center',
@@ -175,11 +175,11 @@ const ConfirmModal = ({
           <div
             style={{
               fontSize: '0.74rem',
-              color: isDanger ? '#f87171' : 'var(--muted-text, #94a3b8)',
-              backgroundColor: isDanger ? 'rgba(239, 68, 68, 0.08)' : 'transparent',
+              color: isDanger ? 'var(--danger-text)' : 'var(--muted-text, #B9AA8D)',
+              backgroundColor: isDanger ? 'rgba(161, 60, 50, 0.08)' : 'transparent',
               padding: isDanger ? '0.4rem 0.6rem' : 0,
               borderRadius: '6px',
-              border: isDanger ? '1px solid rgba(239, 68, 68, 0.2)' : 'none'
+              border: isDanger ? '1px solid rgba(161, 60, 50, 0.2)' : 'none'
             }}
           >
             {submessage}
@@ -194,9 +194,9 @@ const ConfirmModal = ({
             disabled={loading}
             style={{
               background: 'transparent',
-              border: '1px solid var(--subborder-color, rgba(255, 255, 255, 0.15))',
+              border: '1px solid var(--subborder-color, rgba(225, 220, 201, 0.15))',
               borderRadius: '7px',
-              color: 'var(--text-color, #ffffff)',
+              color: 'var(--text-color, #F4F0E4)',
               padding: '7px 14px',
               fontSize: '0.8rem',
               fontWeight: '500',
@@ -213,7 +213,7 @@ const ConfirmModal = ({
             disabled={loading}
             style={{
               backgroundColor: btnBg,
-              color: '#ffffff',
+              color: '#F4F0E4',
               border: 'none',
               borderRadius: '7px',
               padding: '7px 16px',

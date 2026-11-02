@@ -1251,7 +1251,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     if (!window.confirm('¿Seguro que deseas eliminar este comité de la conferencia? Esta acción no se puede deshacer.')) return;
     try {
       await conferenceService.eliminarComite(comiteId, conferencia?.id);
-      
+
       // Limpiar datos locales específicos del comité
       try {
         localStorage.removeItem(`openmun_comite_data_${comiteId}`);
@@ -1308,7 +1308,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     if (typeof datos === 'string') {
       try { datos = JSON.parse(datos); } catch (e) { datos = null; }
     }
-    
+
     // Si no tiene datos completos o están vacíos, pedir directamente al servidor remoto
     if (!datos || Object.keys(datos).length === 0 || (!datos.paises && !datos.agendaSesion)) {
       try {
@@ -1595,39 +1595,39 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       case 'informal':
         return {
           label: 'Sesión Informal',
-          color: '#eab308',
-          bg: 'rgba(234, 179, 8, 0.18)',
-          border: 'rgba(234, 179, 8, 0.45)',
-          solidBg: '#eab308',
+          color: 'var(--warning-text)',
+          bg: 'rgba(157, 114, 54, 0.18)',
+          border: 'rgba(157, 114, 54, 0.45)',
+          solidBg: '#9D7236',
           solidText: '#000000'
         };
       case 'receso':
         return {
           label: 'En Receso',
-          color: '#a855f7',
-          bg: 'rgba(168, 85, 247, 0.18)',
-          border: 'rgba(168, 85, 247, 0.45)',
-          solidBg: '#a855f7',
-          solidText: '#ffffff'
+          color: 'var(--purple-text)',
+          bg: 'color-mix(in srgb, var(--accent-color) 18.0%, transparent)',
+          border: 'color-mix(in srgb, var(--accent-color) 45.0%, transparent)',
+          solidBg: 'var(--accent-color)',
+          solidText: '#F4F0E4'
         };
       case 'votacion':
         return {
           label: 'En Votación',
-          color: '#3b82f6',
-          bg: 'rgba(59, 130, 246, 0.18)',
-          border: 'rgba(59, 130, 246, 0.45)',
-          solidBg: '#3b82f6',
-          solidText: '#ffffff'
+          color: 'var(--info-text)',
+          bg: 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)',
+          border: 'color-mix(in srgb, var(--btn-bg) 45.0%, transparent)',
+          solidBg: 'var(--btn-bg)',
+          solidText: '#F4F0E4'
         };
       case 'formal':
       default:
         return {
           label: 'Sesión Formal',
-          color: '#22c55e',
-          bg: 'rgba(34, 197, 94, 0.18)',
-          border: 'rgba(34, 197, 94, 0.45)',
-          solidBg: '#22c55e',
-          solidText: '#ffffff'
+          color: 'var(--success-text)',
+          bg: 'rgba(96, 115, 77, 0.18)',
+          border: 'rgba(96, 115, 77, 0.45)',
+          solidBg: '#60734D',
+          solidText: '#F4F0E4'
         };
     }
   };
@@ -1688,11 +1688,11 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   );
 
   // Tokens de estilo
-  const bgMain = isLight ? '#f8fafc' : 'var(--bg-color)';
-  const bgCard = isLight ? '#ffffff' : 'var(--panel-color)';
+  const bgMain = isLight ? '#F4F0E4' : 'var(--bg-color)';
+  const bgCard = isLight ? '#F4F0E4' : 'var(--panel-color)';
   const borderCol = 'var(--border-color)';
   const textMuted = 'var(--muted-text)';
-  const headerBg = isLight ? '#f1f5f9' : 'var(--card-header-bg)';
+  const headerBg = isLight ? '#E1DCC9' : 'var(--card-header-bg)';
 
   // ─────────────────────────────────────────────────────────────
   // VISTA 1: BUSCADOR SI NO HAY CONFERENCIA CARGADA
@@ -1758,9 +1758,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
             <div style={{
               padding: '0.75rem',
               borderRadius: '8px',
-              backgroundColor: isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.15)',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
-              color: isLight ? '#b91c1c' : '#fca5a5',
+              backgroundColor: isLight ? '#fee2e2' : 'rgba(161, 60, 50, 0.15)',
+              border: '1px solid rgba(161, 60, 50, 0.3)',
+              color: 'var(--danger-text)',
               fontSize: '0.85rem',
               marginBottom: '1rem',
               fontWeight: '600'
@@ -1828,8 +1828,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 marginTop: '0.5rem',
                 padding: '0.85rem',
                 borderRadius: '8px',
-                backgroundColor: '#3b82f6',
-                color: '#ffffff',
+                backgroundColor: 'var(--btn-bg)',
+                color: 'var(--btn-text)',
                 border: 'none',
                 fontSize: '0.95rem',
                 fontWeight: '800',
@@ -1873,7 +1873,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
           position: 'fixed',
           inset: 0,
           zIndex: 99999,
-          backgroundColor: isLight ? 'rgba(241, 245, 249, 0.88)' : 'rgba(15, 23, 42, 0.88)',
+          backgroundColor: isLight ? 'rgba(241, 245, 249, 0.88)' : 'color-mix(in srgb, var(--panel-color) 88.0%, transparent)',
           backdropFilter: 'blur(8px)',
           display: 'flex',
           flexDirection: 'column',
@@ -1883,10 +1883,10 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
           padding: '2rem'
         }}>
           <div style={{
-            border: '3px dashed #8b5cf6',
+            border: '3px dashed var(--accent-color)',
             borderRadius: '24px',
             padding: '3.5rem 2.5rem',
-            backgroundColor: isLight ? 'rgba(139, 92, 246, 0.08)' : 'rgba(139, 92, 246, 0.18)',
+            backgroundColor: isLight ? 'color-mix(in srgb, var(--accent-color) 8.0%, transparent)' : 'color-mix(in srgb, var(--accent-color) 18.0%, transparent)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -1894,20 +1894,20 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
             textAlign: 'center',
             maxWidth: '560px',
             width: '90%',
-            boxShadow: '0 20px 50px rgba(139, 92, 246, 0.25)',
+            boxShadow: '0 20px 50px color-mix(in srgb, var(--accent-color) 25.0%, transparent)',
             animation: 'pulse 2s infinite'
           }}>
             <div style={{
               width: '80px',
               height: '80px',
               borderRadius: '20px',
-              backgroundColor: '#8b5cf6',
-              color: '#ffffff',
+              backgroundColor: 'var(--accent-color)',
+              color: 'var(--accent-text)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               marginBottom: '1.5rem',
-              boxShadow: '0 8px 24px rgba(139, 92, 246, 0.4)'
+              boxShadow: '0 8px 24px color-mix(in srgb, var(--accent-color) 40.0%, transparent)'
             }}>
               <Upload size={40} />
             </div>
@@ -1966,8 +1966,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               width: '36px',
               height: '36px',
               borderRadius: '8px',
-              backgroundColor: 'rgba(59, 130, 246, 0.15)',
-              color: '#3b82f6',
+              backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+              color: 'var(--info-text)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center'
@@ -1985,7 +1985,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 {conferencia.email_admin && (
                   <>
                     <span>•</span>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: '#8b5cf6', fontWeight: '600' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: 'var(--purple-text)', fontWeight: '600' }}>
                       <Mail size={12} /> {conferencia.email_admin}
                     </span>
                   </>
@@ -1998,7 +1998,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         {/* SELECTOR DE 3 PESTAÑAS */}
         <div className="openmun-nav-tabs-container openmun-nav-tabs-list" style={{
           display: 'flex',
-          backgroundColor: isLight ? '#e2e8f0' : 'rgba(255, 255, 255, 0.08)',
+          backgroundColor: isLight ? '#D6CEB8' : 'rgba(225, 220, 201, 0.08)',
           borderRadius: '10px',
           padding: '3px',
           gap: '3px'
@@ -2010,8 +2010,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               padding: '0.5rem 1rem',
               borderRadius: '8px',
               border: 'none',
-              backgroundColor: activeMainTab === 'VER_COMITES' ? (isLight ? '#ffffff' : '#27272a') : 'transparent',
-              color: activeMainTab === 'VER_COMITES' ? '#3b82f6' : 'var(--muted-text)',
+              backgroundColor: activeMainTab === 'VER_COMITES' ? (isLight ? '#F4F0E4' : '#412D15') : 'transparent',
+              color: activeMainTab === 'VER_COMITES' ? 'var(--info-text)' : 'var(--muted-text)',
               fontWeight: '800',
               fontSize: '0.85rem',
               cursor: 'pointer',
@@ -2032,8 +2032,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               padding: '0.5rem 1rem',
               borderRadius: '8px',
               border: 'none',
-              backgroundColor: activeMainTab === 'STAFF' ? (isLight ? '#ffffff' : '#27272a') : 'transparent',
-              color: activeMainTab === 'STAFF' ? '#f59e0b' : 'var(--muted-text)',
+              backgroundColor: activeMainTab === 'STAFF' ? (isLight ? '#F4F0E4' : '#412D15') : 'transparent',
+              color: activeMainTab === 'STAFF' ? 'var(--warning-text)' : 'var(--muted-text)',
               fontWeight: '800',
               fontSize: '0.85rem',
               cursor: 'pointer',
@@ -2054,8 +2054,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               padding: '0.5rem 1rem',
               borderRadius: '8px',
               border: 'none',
-              backgroundColor: activeMainTab === 'SECRETARIA' ? (isLight ? '#ffffff' : '#27272a') : 'transparent',
-              color: activeMainTab === 'SECRETARIA' ? '#8b5cf6' : 'var(--muted-text)',
+              backgroundColor: activeMainTab === 'SECRETARIA' ? (isLight ? '#F4F0E4' : '#412D15') : 'transparent',
+              color: activeMainTab === 'SECRETARIA' ? 'var(--purple-text)' : 'var(--muted-text)',
               fontWeight: '800',
               fontSize: '0.85rem',
               cursor: 'pointer',
@@ -2210,7 +2210,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                             <span style={{
                               padding: '0.2rem 0.5rem',
                               borderRadius: '6px',
-                              backgroundColor: isLight ? '#f1f5f9' : 'rgba(255,255,255,0.08)',
+                              backgroundColor: isLight ? '#E1DCC9' : 'rgba(225, 220, 201, 0.08)',
                               color: textMuted,
                               fontSize: '0.7rem',
                               fontWeight: '700',
@@ -2241,8 +2241,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                             flex: 1,
                             padding: '0.7rem',
                             borderRadius: '8px',
-                            backgroundColor: '#3b82f6',
-                            color: '#ffffff',
+                            backgroundColor: 'var(--btn-bg)',
+                            color: 'var(--btn-text)',
                             border: 'none',
                             fontWeight: '800',
                             fontSize: '0.88rem',
@@ -2251,7 +2251,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                             alignItems: 'center',
                             justifyContent: 'center',
                             gap: '0.45rem',
-                            boxShadow: '0 2px 8px rgba(59, 130, 246, 0.25)'
+                            boxShadow: '0 2px 8px color-mix(in srgb, var(--btn-bg) 25.0%, transparent)'
                           }}
                         >
                           <Play size={16} /> Entrar como Mesa
@@ -2262,9 +2262,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           style={{
                             padding: '0.7rem 0.95rem',
                             borderRadius: '8px',
-                            backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.15)',
-                            color: '#10b981',
-                            border: '1.5px solid rgba(16, 185, 129, 0.35)',
+                            backgroundColor: isLight ? '#ecfdf5' : 'rgba(96, 115, 77, 0.15)',
+                            color: 'var(--success-text)',
+                            border: '1.5px solid rgba(96, 115, 77, 0.35)',
                             fontWeight: '800',
                             fontSize: '0.82rem',
                             cursor: 'pointer',
@@ -2304,7 +2304,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               gap: '1rem'
             }}>
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', color: '#f59e0b', marginBottom: '0.25rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', color: 'var(--warning-text)', marginBottom: '0.25rem' }}>
                   <Users size={22} />
                   <h2 style={{ fontSize: '1.25rem', fontWeight: '800', margin: 0, color: 'var(--text-color)' }}>
                     Panel Staff & Logística
@@ -2330,7 +2330,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 gap: '1rem'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem' }}>
-                  <Send size={18} color="#f59e0b" />
+                  <Send size={18} color="var(--warning-text)" />
                   <h3 style={{ fontSize: '1.05rem', fontWeight: '800', margin: 0 }}>
                     Enviar Mensaje / Solicitud a Secretaría o Mesas
                   </h3>
@@ -2343,8 +2343,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   <div style={{
                     padding: '0.65rem 0.85rem',
                     borderRadius: '8px',
-                    backgroundColor: isLight ? '#dcfce7' : 'rgba(34, 197, 94, 0.2)',
-                    color: isLight ? '#15803d' : '#4ade80',
+                    backgroundColor: isLight ? '#dcfce7' : 'rgba(96, 115, 77, 0.2)',
+                    color: 'var(--success-text)',
                     fontSize: '0.82rem',
                     fontWeight: '700'
                   }}>
@@ -2446,7 +2446,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     style={{
                       padding: '0.7rem',
                       borderRadius: '8px',
-                      backgroundColor: '#f59e0b',
+                      backgroundColor: '#9D7236',
                       color: '#000000',
                       border: 'none',
                       fontWeight: '800',
@@ -2456,7 +2456,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: '0.45rem',
-                      boxShadow: '0 2px 8px rgba(245, 158, 11, 0.25)'
+                      boxShadow: '0 2px 8px rgba(157, 114, 54, 0.25)'
                     }}
                   >
                     <Send size={16} /> {enviandoMensajeStaff ? 'Enviando...' : 'Enviar Mensaje'}
@@ -2478,16 +2478,16 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <ClipboardList size={18} color="#3b82f6" />
+                      <ClipboardList size={18} color="var(--info-text)" />
                       <h3 style={{ fontSize: '1.05rem', fontWeight: '800', margin: 0 }}>
                         Checklist Operativo de Staff
                       </h3>
                       <span style={{
                         fontSize: '0.66rem',
                         fontWeight: '800',
-                        backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                        color: '#3b82f6',
-                        border: '1px solid rgba(59, 130, 246, 0.3)',
+                        backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                        color: 'var(--info-text)',
+                        border: '1px solid color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
                         padding: '0.12rem 0.45rem',
                         borderRadius: '6px',
                         letterSpacing: '0.03em',
@@ -2606,8 +2606,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         style={{
                           padding: '0.45rem 0.85rem',
                           borderRadius: '6px',
-                          backgroundColor: nuevaTareaStaff.trim() ? '#3b82f6' : 'var(--card-header-bg)',
-                          color: nuevaTareaStaff.trim() ? '#ffffff' : textMuted,
+                          backgroundColor: nuevaTareaStaff.trim() ? 'var(--btn-bg)' : 'var(--card-header-bg)',
+                          color: nuevaTareaStaff.trim() ? 'var(--btn-text)' : textMuted,
                           border: 'none',
                           fontWeight: '700',
                           fontSize: '0.78rem',
@@ -2648,8 +2648,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                             style={{
                               padding: '0.6rem 0.8rem',
                               borderRadius: '8px',
-                              backgroundColor: task.completado ? 'rgba(34, 197, 94, 0.05)' : headerBg,
-                              border: `1px solid ${task.completado ? 'rgba(34, 197, 94, 0.35)' : borderCol}`,
+                              backgroundColor: task.completado ? 'rgba(96, 115, 77, 0.05)' : headerBg,
+                              border: `1px solid ${task.completado ? 'rgba(96, 115, 77, 0.35)' : borderCol}`,
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'space-between',
@@ -2660,7 +2660,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           >
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flex: 1, minWidth: 0 }}>
                               {task.completado ? (
-                                <CheckSquare size={17} color="#22c55e" style={{ flexShrink: 0 }} />
+                                <CheckSquare size={17} color="var(--success-text)" style={{ flexShrink: 0 }} />
                               ) : (
                                 <Square size={17} color="var(--muted-text)" style={{ flexShrink: 0 }} />
                               )}
@@ -2678,8 +2678,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                                   {task.comite_id ? (
                                     <span style={{
                                       fontSize: '0.68rem',
-                                      backgroundColor: 'rgba(59, 130, 246, 0.12)',
-                                      color: '#3b82f6',
+                                      backgroundColor: 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)',
+                                      color: 'var(--info-text)',
                                       padding: '0.08rem 0.35rem',
                                       borderRadius: '4px',
                                       fontWeight: '600'
@@ -2701,8 +2701,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                                   {task.asignado_a && (
                                     <span style={{
                                       fontSize: '0.68rem',
-                                      backgroundColor: 'rgba(245, 158, 11, 0.12)',
-                                      color: '#f59e0b',
+                                      backgroundColor: 'rgba(157, 114, 54, 0.12)',
+                                      color: 'var(--warning-text)',
                                       padding: '0.08rem 0.35rem',
                                       borderRadius: '4px',
                                       fontWeight: '600'
@@ -2724,7 +2724,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                               style={{
                                 background: 'transparent',
                                 border: 'none',
-                                color: '#ef4444',
+                                color: 'var(--danger-text)',
                                 cursor: 'pointer',
                                 padding: '0.25rem',
                                 opacity: 0.7,
@@ -2755,7 +2755,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       style={{
                         background: 'transparent',
                         border: 'none',
-                        color: '#ef4444',
+                        color: 'var(--danger-text)',
                         fontSize: '0.74rem',
                         fontWeight: '700',
                         cursor: 'pointer',
@@ -2787,7 +2787,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
                 <div>
                   <h3 style={{ fontSize: '1.15rem', fontWeight: '800', margin: '0 0 0.25rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <Megaphone size={18} color="#f59e0b" /> Buzón de Avisos y Comunicados Recibidos ({avisosActivos.filter(a => correspondeAviso(a, { role: 'staff_global', currentComiteId: (filtroComiteChecklist === 'TODOS' || filtroComiteChecklist === 'GLOBAL') ? null : filtroComiteChecklist, comites: listaComitesConsolidada })).length})
+                    <Megaphone size={18} color="var(--warning-text)" /> Buzón de Avisos y Comunicados Recibidos ({avisosActivos.filter(a => correspondeAviso(a, { role: 'staff_global', currentComiteId: (filtroComiteChecklist === 'TODOS' || filtroComiteChecklist === 'GLOBAL') ? null : filtroComiteChecklist, comites: listaComitesConsolidada })).length})
                   </h3>
                   <p style={{ fontSize: '0.82rem', color: textMuted, margin: 0 }}>
                     Visualiza los avisos oficiales dirigidos al personal de Staff {filtroComiteChecklist !== 'TODOS' && filtroComiteChecklist !== 'GLOBAL' ? `de la sala seleccionada (${filtroComiteChecklist})` : 'de toda la conferencia'}.
@@ -2799,7 +2799,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   style={{
                     padding: '0.45rem 0.85rem',
                     borderRadius: '8px',
-                    backgroundColor: isLight ? '#f1f5f9' : 'rgba(255,255,255,0.08)',
+                    backgroundColor: isLight ? '#E1DCC9' : 'rgba(225, 220, 201, 0.08)',
                     border: `1px solid ${borderCol}`,
                     color: 'var(--text-color)',
                     fontSize: '0.8rem',
@@ -2845,7 +2845,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       style={{
                         backgroundColor: headerBg,
                         border: `1px solid ${borderCol}`,
-                        borderLeft: `4px solid ${av.tipo === 'urgente' ? '#ef4444' : av.tipo === 'alerta' ? '#f59e0b' : '#3b82f6'}`,
+                        borderLeft: `4px solid ${av.tipo === 'urgente' ? '#A13C32' : av.tipo === 'alerta' ? '#9D7236' : 'var(--btn-bg)'}`,
                         borderRadius: '10px',
                         padding: '0.9rem 1.15rem',
                         display: 'flex',
@@ -2858,8 +2858,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           <span style={{
                             fontSize: '0.68rem',
                             fontWeight: '800',
-                            backgroundColor: av.tipo === 'urgente' ? '#ef4444' : (av.tipo === 'alerta' ? '#f59e0b' : '#3b82f6'),
-                            color: '#ffffff',
+                            backgroundColor: av.tipo === 'urgente' ? '#A13C32' : (av.tipo === 'alerta' ? '#9D7236' : 'var(--btn-bg)'),
+                            color: 'var(--btn-text)',
                             padding: '0.12rem 0.45rem',
                             borderRadius: '4px',
                             textTransform: 'uppercase'
@@ -2881,9 +2881,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           <button
                             onClick={() => handleBorrarAviso(av.id)}
                             style={{
-                              background: 'rgba(239, 68, 68, 0.1)',
-                              border: '1px solid rgba(239, 68, 68, 0.35)',
-                              color: '#ef4444',
+                              background: 'rgba(161, 60, 50, 0.1)',
+                              border: '1px solid rgba(161, 60, 50, 0.35)',
+                              color: 'var(--danger-text)',
                               fontSize: '0.72rem',
                               fontWeight: '800',
                               cursor: 'pointer',
@@ -2939,7 +2939,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
                 <div>
                   <h3 style={{ fontSize: '1.15rem', fontWeight: '800', margin: '0 0 0.25rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <Layers size={18} color="#3b82f6" /> Estado de Salas y Comités (Base de Datos Central)
+                    <Layers size={18} color="var(--info-text)" /> Estado de Salas y Comités (Base de Datos Central)
                   </h3>
                   <p style={{ fontSize: '0.82rem', color: textMuted, margin: 0 }}>
                     Monitoreo en vivo de los estados de debate y temas activos en toda la conferencia.
@@ -2951,7 +2951,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   style={{
                     padding: '0.45rem 0.85rem',
                     borderRadius: '8px',
-                    backgroundColor: isLight ? '#f1f5f9' : 'rgba(255,255,255,0.08)',
+                    backgroundColor: isLight ? '#E1DCC9' : 'rgba(225, 220, 201, 0.08)',
                     border: `1px solid ${borderCol}`,
                     color: 'var(--text-color)',
                     fontSize: '0.8rem',
@@ -3046,8 +3046,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   width: '54px',
                   height: '54px',
                   borderRadius: '14px',
-                  backgroundColor: 'rgba(139, 92, 246, 0.15)',
-                  color: '#8b5cf6',
+                  backgroundColor: 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)',
+                  color: 'var(--purple-text)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -3067,8 +3067,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   <div style={{
                     padding: '0.65rem',
                     borderRadius: '8px',
-                    backgroundColor: isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.15)',
-                    color: isLight ? '#b91c1c' : '#fca5a5',
+                    backgroundColor: isLight ? '#fee2e2' : 'rgba(161, 60, 50, 0.15)',
+                    color: 'var(--danger-text)',
                     fontSize: '0.82rem',
                     marginBottom: '1rem',
                     fontWeight: '600'
@@ -3119,8 +3119,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     style={{
                       padding: '0.75rem',
                       borderRadius: '8px',
-                      backgroundColor: '#8b5cf6',
-                      color: '#ffffff',
+                      backgroundColor: 'var(--accent-color)',
+                      color: 'var(--accent-text)',
                       border: 'none',
                       fontWeight: '800',
                       fontSize: '0.9rem',
@@ -3143,8 +3143,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   onDragOver={handleDragOver}
                   onDrop={handleDrop}
                   style={{
-                    backgroundColor: isLight ? '#f8fafc' : 'var(--card-header-bg)',
-                    border: `1.5px dashed ${isDraggingFile ? '#8b5cf6' : borderCol}`,
+                    backgroundColor: isLight ? '#F4F0E4' : 'var(--card-header-bg)',
+                    border: `1.5px dashed ${isDraggingFile ? 'var(--accent-color)' : borderCol}`,
                     borderRadius: '16px',
                     padding: '1.25rem 1.5rem',
                     display: 'flex',
@@ -3152,7 +3152,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     justifyContent: 'space-between',
                     flexWrap: 'wrap',
                     gap: '1rem',
-                    boxShadow: isDraggingFile ? '0 0 20px rgba(139, 92, 246, 0.25)' : '0 2px 8px rgba(0,0,0,0.04)',
+                    boxShadow: isDraggingFile ? '0 0 20px color-mix(in srgb, var(--accent-color) 25.0%, transparent)' : '0 2px 8px rgba(0,0,0,0.04)',
                     transition: 'all 0.2s ease'
                   }}
                 >
@@ -3161,8 +3161,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       width: '42px',
                       height: '42px',
                       borderRadius: '10px',
-                      backgroundColor: isLight ? 'rgba(139, 92, 246, 0.12)' : 'rgba(139, 92, 246, 0.25)',
-                      color: '#8b5cf6',
+                      backgroundColor: isLight ? 'color-mix(in srgb, var(--accent-color) 12.0%, transparent)' : 'color-mix(in srgb, var(--accent-color) 25.0%, transparent)',
+                      color: 'var(--purple-text)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center'
@@ -3189,13 +3189,13 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         gap: '0.5rem',
                         padding: '0.65rem 1.15rem',
                         borderRadius: '10px',
-                        backgroundColor: isLight ? '#10b981' : '#059669',
-                        color: '#ffffff',
+                        backgroundColor: '#60734D',
+                        color: '#F4F0E4',
                         border: 'none',
                         fontSize: '0.88rem',
                         fontWeight: '800',
                         cursor: 'pointer',
-                        boxShadow: '0 2px 8px rgba(16, 185, 129, 0.3)',
+                        boxShadow: '0 2px 8px rgba(96, 115, 77, 0.3)',
                         transition: 'transform 0.15s ease'
                       }}
                     >
@@ -3220,7 +3220,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         gap: '0.5rem',
                         padding: '0.65rem 1.15rem',
                         borderRadius: '10px',
-                        backgroundColor: isLight ? '#ffffff' : bgCard,
+                        backgroundColor: isLight ? '#F4F0E4' : bgCard,
                         border: `1px solid ${borderCol}`,
                         color: 'var(--text-color)',
                         fontSize: '0.88rem',
@@ -3230,7 +3230,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         opacity: importandoJSON ? 0.6 : 1
                       }}
                     >
-                      <Upload size={16} color="#8b5cf6" />
+                      <Upload size={16} color="var(--purple-text)" />
                       {importandoJSON ? 'Importando JSON...' : 'Importar Archivo JSON'}
                     </button>
 
@@ -3254,9 +3254,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         gap: '0.45rem',
                         padding: '0.65rem 1rem',
                         borderRadius: '10px',
-                        backgroundColor: isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.15)',
-                        border: '1px solid rgba(239, 68, 68, 0.35)',
-                        color: '#ef4444',
+                        backgroundColor: isLight ? '#fee2e2' : 'rgba(161, 60, 50, 0.15)',
+                        border: '1px solid rgba(161, 60, 50, 0.35)',
+                        color: 'var(--danger-text)',
                         fontSize: '0.88rem',
                         fontWeight: '800',
                         cursor: 'pointer',
@@ -3279,7 +3279,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
                     <div>
                       <h3 style={{ fontSize: '1.15rem', fontWeight: '800', margin: '0 0 0.25rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <Settings size={20} color="#8b5cf6" /> Configuración General de la Conferencia (Base de Datos)
+                        <Settings size={20} color="var(--purple-text)" /> Configuración General de la Conferencia (Base de Datos)
                       </h3>
                       <p style={{ fontSize: '0.85rem', color: textMuted, margin: 0 }}>
                         Gestiona los datos centrales, correo de contacto, PIN de delegados y credenciales de Secretaría.
@@ -3292,9 +3292,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         <span style={{
                           padding: '0.35rem 0.75rem',
                           borderRadius: '8px',
-                          backgroundColor: isLight ? 'rgba(139, 92, 246, 0.1)' : 'rgba(139, 92, 246, 0.2)',
-                          border: '1px solid rgba(139, 92, 246, 0.3)',
-                          color: '#8b5cf6',
+                          backgroundColor: isLight ? 'color-mix(in srgb, var(--accent-color) 10.0%, transparent)' : 'color-mix(in srgb, var(--accent-color) 20.0%, transparent)',
+                          border: '1px solid color-mix(in srgb, var(--accent-color) 30.0%, transparent)',
+                          color: 'var(--purple-text)',
                           fontSize: '0.8rem',
                           fontWeight: '700',
                           display: 'inline-flex',
@@ -3307,9 +3307,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         <span style={{
                           padding: '0.35rem 0.75rem',
                           borderRadius: '8px',
-                          backgroundColor: isLight ? 'rgba(245, 158, 11, 0.1)' : 'rgba(245, 158, 11, 0.2)',
-                          border: '1px solid rgba(245, 158, 11, 0.3)',
-                          color: '#f59e0b',
+                          backgroundColor: isLight ? 'rgba(157, 114, 54, 0.1)' : 'rgba(157, 114, 54, 0.2)',
+                          border: '1px solid rgba(157, 114, 54, 0.3)',
+                          color: 'var(--warning-text)',
                           fontSize: '0.8rem',
                           fontWeight: '700',
                           display: 'inline-flex',
@@ -3324,9 +3324,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         <span style={{
                           padding: '0.35rem 0.75rem',
                           borderRadius: '8px',
-                          backgroundColor: isLight ? 'rgba(59, 130, 246, 0.1)' : 'rgba(59, 130, 246, 0.2)',
-                          border: '1px solid rgba(59, 130, 246, 0.3)',
-                          color: '#3b82f6',
+                          backgroundColor: isLight ? 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)',
+                          border: '1px solid color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
+                          color: 'var(--info-text)',
                           fontSize: '0.8rem',
                           fontWeight: '700',
                           display: 'inline-flex',
@@ -3339,9 +3339,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         <span style={{
                           padding: '0.35rem 0.75rem',
                           borderRadius: '8px',
-                          backgroundColor: isLight ? 'rgba(34, 197, 94, 0.1)' : 'rgba(34, 197, 94, 0.2)',
-                          border: '1px solid rgba(34, 197, 94, 0.3)',
-                          color: isLight ? '#15803d' : '#4ade80',
+                          backgroundColor: isLight ? 'rgba(96, 115, 77, 0.1)' : 'rgba(96, 115, 77, 0.2)',
+                          border: '1px solid rgba(96, 115, 77, 0.3)',
+                          color: 'var(--success-text)',
                           fontSize: '0.8rem',
                           fontWeight: '700',
                           display: 'inline-flex',
@@ -3359,10 +3359,10 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       padding: '0.75rem 1rem',
                       borderRadius: '8px',
                       backgroundColor: confSettingsFeedback.type === 'success'
-                        ? (isLight ? '#dcfce7' : 'rgba(34, 197, 94, 0.2)')
-                        : (isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.2)'),
-                      border: `1px solid ${confSettingsFeedback.type === 'success' ? 'rgba(34, 197, 94, 0.4)' : 'rgba(239, 68, 68, 0.4)'}`,
-                      color: confSettingsFeedback.type === 'success' ? (isLight ? '#15803d' : '#4ade80') : (isLight ? '#b91c1c' : '#fca5a5'),
+                        ? (isLight ? '#dcfce7' : 'rgba(96, 115, 77, 0.2)')
+                        : (isLight ? '#fee2e2' : 'rgba(161, 60, 50, 0.2)'),
+                      border: `1px solid ${confSettingsFeedback.type === 'success' ? 'rgba(96, 115, 77, 0.4)' : 'rgba(161, 60, 50, 0.4)'}`,
+                      color: confSettingsFeedback.type === 'success' ? ('var(--success-text)') : ('var(--danger-text)'),
                       fontSize: '0.85rem',
                       fontWeight: '700',
                       marginBottom: '1.25rem',
@@ -3573,8 +3573,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     <div style={{
                       padding: '1rem',
                       borderRadius: '12px',
-                      backgroundColor: isLight ? 'rgba(139, 92, 246, 0.05)' : 'rgba(139, 92, 246, 0.1)',
-                      border: '1px solid rgba(139, 92, 246, 0.25)',
+                      backgroundColor: isLight ? 'color-mix(in srgb, var(--accent-color) 5.0%, transparent)' : 'color-mix(in srgb, var(--accent-color) 10.0%, transparent)',
+                      border: '1px solid color-mix(in srgb, var(--accent-color) 25.0%, transparent)',
                       display: 'flex',
                       flexWrap: 'wrap',
                       alignItems: 'center',
@@ -3583,7 +3583,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       marginTop: '0.5rem'
                     }}>
                       <div style={{ flex: 1, minWidth: '240px' }}>
-                        <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '700', marginBottom: '0.35rem', color: '#8b5cf6' }}>
+                        <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '700', marginBottom: '0.35rem', color: 'var(--purple-text)' }}>
                           PIN de Secretaría Actual (Autorización Obligatoria) *
                         </label>
                         <div style={{ position: 'relative' }}>
@@ -3610,7 +3610,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                               left: '10px',
                               top: '50%',
                               transform: 'translateY(-50%)',
-                              color: '#8b5cf6'
+                              color: 'var(--purple-text)'
                             }}
                           />
                           <button
@@ -3638,8 +3638,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         style={{
                           padding: '0.75rem 1.5rem',
                           borderRadius: '10px',
-                          backgroundColor: '#8b5cf6',
-                          color: '#ffffff',
+                          backgroundColor: 'var(--accent-color)',
+                          color: 'var(--accent-text)',
                           border: 'none',
                           fontWeight: '800',
                           fontSize: '0.92rem',
@@ -3648,7 +3648,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           alignItems: 'center',
                           justifyContent: 'center',
                           gap: '0.5rem',
-                          boxShadow: '0 4px 14px rgba(139, 92, 246, 0.3)',
+                          boxShadow: '0 4px 14px color-mix(in srgb, var(--accent-color) 30.0%, transparent)',
                           opacity: guardandoConfSettings ? 0.7 : 1,
                           alignSelf: 'flex-end'
                         }}
@@ -3670,7 +3670,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
                     <div>
                       <h3 style={{ fontSize: '1.15rem', fontWeight: '800', margin: '0 0 0.25rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <Layers size={20} color="#8b5cf6" /> Gestión de Comités & Configuración de Widgets
+                        <Layers size={20} color="var(--purple-text)" /> Gestión de Comités & Configuración de Widgets
                       </h3>
                       <p style={{ fontSize: '0.85rem', color: textMuted, margin: 0 }}>
                         Añade o elimina comités y configura para cada uno su Matriz de Países, Importador y Agenda.
@@ -3686,9 +3686,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         gap: '0.45rem',
                         padding: '0.5rem 0.95rem',
                         borderRadius: '8px',
-                        backgroundColor: isLight ? 'rgba(34, 197, 94, 0.1)' : 'rgba(34, 197, 94, 0.2)',
-                        border: '1px solid rgba(34, 197, 94, 0.4)',
-                        color: isLight ? '#15803d' : '#4ade80',
+                        backgroundColor: isLight ? 'rgba(96, 115, 77, 0.1)' : 'rgba(96, 115, 77, 0.2)',
+                        border: '1px solid rgba(96, 115, 77, 0.4)',
+                        color: 'var(--success-text)',
                         fontSize: '0.82rem',
                         fontWeight: '800',
                         cursor: 'pointer'
@@ -3786,8 +3786,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         style={{
                           padding: '0.65rem 1.15rem',
                           borderRadius: '8px',
-                          backgroundColor: '#8b5cf6',
-                          color: '#ffffff',
+                          backgroundColor: 'var(--accent-color)',
+                          color: 'var(--accent-text)',
                           border: 'none',
                           fontWeight: '800',
                           fontSize: '0.88rem',
@@ -3795,7 +3795,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           display: 'flex',
                           alignItems: 'center',
                           gap: '0.4rem',
-                          boxShadow: '0 2px 6px rgba(139, 92, 246, 0.25)'
+                          boxShadow: '0 2px 6px color-mix(in srgb, var(--accent-color) 25.0%, transparent)'
                         }}
                       >
                         <Plus size={16} /> {creandoComite ? 'Creando...' : 'Crear Comité'}
@@ -3808,16 +3808,16 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         style={{
                           padding: '0.65rem 1.15rem',
                           borderRadius: '8px',
-                          backgroundColor: isLight ? '#ffffff' : bgCard,
-                          border: '1.5px dashed #8b5cf6',
-                          color: '#8b5cf6',
+                          backgroundColor: isLight ? '#F4F0E4' : bgCard,
+                          border: '1.5px dashed var(--accent-color)',
+                          color: 'var(--purple-text)',
                           fontWeight: '800',
                           fontSize: '0.88rem',
                           cursor: 'pointer',
                           display: 'flex',
                           alignItems: 'center',
                           gap: '0.45rem',
-                          boxShadow: '0 2px 6px rgba(139, 92, 246, 0.12)',
+                          boxShadow: '0 2px 6px color-mix(in srgb, var(--accent-color) 12.0%, transparent)',
                           transition: 'all 0.15s ease'
                         }}
                         title="Importar un comité individual desde un archivo .JSON (sesion_activa.json o backup de comité)"
@@ -3874,8 +3874,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                               style={{
                                 padding: '0.5rem 0.95rem',
                                 borderRadius: '8px',
-                                backgroundColor: '#8b5cf6',
-                                color: '#ffffff',
+                                backgroundColor: 'var(--accent-color)',
+                                color: 'var(--accent-text)',
                                 border: 'none',
                                 fontSize: '0.82rem',
                                 fontWeight: '800',
@@ -3883,7 +3883,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '0.4rem',
-                                boxShadow: '0 2px 6px rgba(139, 92, 246, 0.25)'
+                                boxShadow: '0 2px 6px color-mix(in srgb, var(--accent-color) 25.0%, transparent)'
                               }}
                             >
                               <Settings size={14} /> Gestionar Comité (Agenda, Países, Matriz)
@@ -3894,9 +3894,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                               style={{
                                 padding: '0.5rem',
                                 borderRadius: '8px',
-                                backgroundColor: isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.15)',
-                                border: '1px solid rgba(239, 68, 68, 0.3)',
-                                color: '#ef4444',
+                                backgroundColor: isLight ? '#fee2e2' : 'rgba(161, 60, 50, 0.15)',
+                                border: '1px solid rgba(161, 60, 50, 0.3)',
+                                color: 'var(--danger-text)',
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -3922,7 +3922,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 }}>
                   <div style={{ marginBottom: '1.25rem' }}>
                     <h3 style={{ fontSize: '1.15rem', fontWeight: '800', margin: '0 0 0.25rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <Megaphone size={20} color="#3b82f6" /> Centro de Avisos & Comunicados Oficiales
+                      <Megaphone size={20} color="var(--info-text)" /> Centro de Avisos & Comunicados Oficiales
                     </h3>
                     <p style={{ fontSize: '0.85rem', color: textMuted, margin: 0 }}>
                       Emite notificaciones a toda la conferencia, al staff o a salas específicas persistidas en base de datos.
@@ -3933,9 +3933,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     <div style={{
                       padding: '0.75rem 1rem',
                       borderRadius: '8px',
-                      backgroundColor: isLight ? '#dcfce7' : 'rgba(34, 197, 94, 0.2)',
-                      border: '1px solid rgba(34, 197, 94, 0.4)',
-                      color: isLight ? '#15803d' : '#4ade80',
+                      backgroundColor: isLight ? '#dcfce7' : 'rgba(96, 115, 77, 0.2)',
+                      border: '1px solid rgba(96, 115, 77, 0.4)',
+                      color: 'var(--success-text)',
                       fontSize: '0.85rem',
                       fontWeight: '700',
                       marginBottom: '1rem'
@@ -4056,8 +4056,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         alignSelf: 'flex-start',
                         padding: '0.65rem 1.25rem',
                         borderRadius: '8px',
-                        backgroundColor: '#3b82f6',
-                        color: '#ffffff',
+                        backgroundColor: 'var(--btn-bg)',
+                        color: 'var(--btn-text)',
                         border: 'none',
                         fontWeight: '800',
                         fontSize: '0.88rem',
@@ -4099,8 +4099,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                                 <span style={{
                                   padding: '0.15rem 0.45rem',
                                   borderRadius: '4px',
-                                  backgroundColor: av.tipo === 'urgente' ? '#ef4444' : (av.tipo === 'alerta' ? '#f59e0b' : '#3b82f6'),
-                                  color: '#ffffff',
+                                  backgroundColor: av.tipo === 'urgente' ? '#A13C32' : (av.tipo === 'alerta' ? '#9D7236' : 'var(--btn-bg)'),
+                                  color: 'var(--btn-text)',
                                   fontSize: '0.68rem',
                                   fontWeight: '800',
                                   textTransform: 'uppercase'
@@ -4121,9 +4121,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                                 <button
                                   onClick={() => handleBorrarAviso(av.id)}
                                   style={{
-                                    background: 'rgba(239, 68, 68, 0.1)',
-                                    border: '1px solid rgba(239, 68, 68, 0.35)',
-                                    color: '#ef4444',
+                                    background: 'rgba(161, 60, 50, 0.1)',
+                                    border: '1px solid rgba(161, 60, 50, 0.35)',
+                                    color: 'var(--danger-text)',
                                     fontSize: '0.73rem',
                                     fontWeight: '800',
                                     cursor: 'pointer',
@@ -4236,8 +4236,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   width: '46px',
                   height: '46px',
                   borderRadius: '12px',
-                  backgroundColor: 'rgba(139, 92, 246, 0.15)',
-                  color: '#8b5cf6',
+                  backgroundColor: 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)',
+                  color: 'var(--purple-text)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -4272,7 +4272,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     <code style={{
                       fontSize: '0.74rem',
                       color: textMuted,
-                      backgroundColor: isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.06)',
+                      backgroundColor: isLight ? 'rgba(0,0,0,0.05)' : 'rgba(225, 220, 201, 0.06)',
                       padding: '0.2rem 0.5rem',
                       borderRadius: '6px'
                     }}>
@@ -4285,8 +4285,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       fontWeight: '700',
                       padding: '0.2rem 0.6rem',
                       borderRadius: '6px',
-                      backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                      color: '#3b82f6',
+                      backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                      color: 'var(--info-text)',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.3rem'
@@ -4299,8 +4299,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       fontWeight: '700',
                       padding: '0.2rem 0.6rem',
                       borderRadius: '6px',
-                      backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                      color: '#10b981',
+                      backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                      color: 'var(--success-text)',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.3rem'
@@ -4313,8 +4313,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       fontWeight: '700',
                       padding: '0.2rem 0.6rem',
                       borderRadius: '6px',
-                      backgroundColor: comiteEditorPinMesa ? 'rgba(245, 158, 11, 0.15)' : 'rgba(107, 114, 128, 0.15)',
-                      color: comiteEditorPinMesa ? '#f59e0b' : textMuted,
+                      backgroundColor: comiteEditorPinMesa ? 'rgba(157, 114, 54, 0.15)' : 'rgba(107, 114, 128, 0.15)',
+                      color: comiteEditorPinMesa ? 'var(--warning-text)' : textMuted,
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.3rem'
@@ -4334,8 +4334,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   style={{
                     padding: '0.55rem 1rem',
                     borderRadius: '10px',
-                    backgroundColor: '#3b82f6',
-                    color: '#ffffff',
+                    backgroundColor: 'var(--btn-bg)',
+                    color: 'var(--btn-text)',
                     border: 'none',
                     fontWeight: '800',
                     fontSize: '0.85rem',
@@ -4343,7 +4343,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.45rem',
-                    boxShadow: '0 2px 8px rgba(59, 130, 246, 0.3)'
+                    boxShadow: '0 2px 8px color-mix(in srgb, var(--btn-bg) 30.0%, transparent)'
                   }}
                   title="Abrir vista de presidencia/moderación directamente para este comité"
                 >
@@ -4356,9 +4356,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   style={{
                     padding: '0.55rem 0.95rem',
                     borderRadius: '10px',
-                    backgroundColor: isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.15)',
-                    color: '#ef4444',
-                    border: '1px solid rgba(239, 68, 68, 0.35)',
+                    backgroundColor: isLight ? '#fee2e2' : 'rgba(161, 60, 50, 0.15)',
+                    color: 'var(--danger-text)',
+                    border: '1px solid rgba(161, 60, 50, 0.35)',
                     fontWeight: '700',
                     fontSize: '0.85rem',
                     cursor: 'pointer',
@@ -4378,8 +4378,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   style={{
                     padding: '0.55rem 1.25rem',
                     borderRadius: '10px',
-                    backgroundColor: '#22c55e',
-                    color: '#ffffff',
+                    backgroundColor: '#60734D',
+                    color: '#F4F0E4',
                     border: 'none',
                     fontWeight: '800',
                     fontSize: '0.88rem',
@@ -4387,7 +4387,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.45rem',
-                    boxShadow: '0 3px 10px rgba(34, 197, 94, 0.35)'
+                    boxShadow: '0 3px 10px rgba(96, 115, 77, 0.35)'
                   }}
                 >
                   <Check size={16} /> {guardandoComite ? 'Guardando en Servidor...' : 'Guardar Cambios'}
@@ -4397,7 +4397,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   type="button"
                   onClick={handleCerrarEditorComite}
                   style={{
-                    background: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)',
+                    background: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(225, 220, 201, 0.08)',
                     border: 'none',
                     borderRadius: '10px',
                     color: 'var(--text-color)',
@@ -4417,8 +4417,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
             {guardadoFeedback && (
               <div style={{
                 padding: '0.75rem 1.75rem',
-                backgroundColor: isLight ? '#dcfce7' : 'rgba(34, 197, 94, 0.2)',
-                color: isLight ? '#15803d' : '#4ade80',
+                backgroundColor: isLight ? '#dcfce7' : 'rgba(96, 115, 77, 0.2)',
+                color: 'var(--success-text)',
                 fontSize: '0.85rem',
                 fontWeight: '700',
                 display: 'flex',
@@ -4444,8 +4444,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   padding: '0.6rem 1.15rem',
                   borderRadius: '10px',
                   border: 'none',
-                  backgroundColor: secretariaWidgetTab === 'AGENDA' ? (isLight ? '#ede9fe' : 'rgba(139, 92, 246, 0.25)') : 'transparent',
-                  color: secretariaWidgetTab === 'AGENDA' ? '#8b5cf6' : textMuted,
+                  backgroundColor: secretariaWidgetTab === 'AGENDA' ? (isLight ? '#D6CEB8' : 'color-mix(in srgb, var(--accent-color) 25.0%, transparent)') : 'transparent',
+                  color: secretariaWidgetTab === 'AGENDA' ? 'var(--purple-text)' : textMuted,
                   fontWeight: '800',
                   fontSize: '0.88rem',
                   cursor: 'pointer',
@@ -4464,8 +4464,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   padding: '0.6rem 1.15rem',
                   borderRadius: '10px',
                   border: 'none',
-                  backgroundColor: secretariaWidgetTab === 'IMPORTAR' ? (isLight ? '#ede9fe' : 'rgba(139, 92, 246, 0.25)') : 'transparent',
-                  color: secretariaWidgetTab === 'IMPORTAR' ? '#8b5cf6' : textMuted,
+                  backgroundColor: secretariaWidgetTab === 'IMPORTAR' ? (isLight ? '#D6CEB8' : 'color-mix(in srgb, var(--accent-color) 25.0%, transparent)') : 'transparent',
+                  color: secretariaWidgetTab === 'IMPORTAR' ? 'var(--purple-text)' : textMuted,
                   fontWeight: '800',
                   fontSize: '0.88rem',
                   cursor: 'pointer',
@@ -4479,8 +4479,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 <span style={{
                   padding: '0.1rem 0.45rem',
                   borderRadius: '12px',
-                  backgroundColor: secretariaWidgetTab === 'IMPORTAR' ? '#8b5cf6' : (isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'),
-                  color: secretariaWidgetTab === 'IMPORTAR' ? '#ffffff' : textMuted,
+                  backgroundColor: secretariaWidgetTab === 'IMPORTAR' ? 'var(--accent-color)' : (isLight ? '#D6CEB8' : 'rgba(225, 220, 201, 0.1)'),
+                  color: secretariaWidgetTab === 'IMPORTAR' ? 'var(--accent-text)' : textMuted,
                   fontSize: '0.72rem',
                   fontWeight: '800'
                 }}>
@@ -4494,8 +4494,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   padding: '0.6rem 1.15rem',
                   borderRadius: '10px',
                   border: 'none',
-                  backgroundColor: secretariaWidgetTab === 'MATRIZ' ? (isLight ? '#ede9fe' : 'rgba(139, 92, 246, 0.25)') : 'transparent',
-                  color: secretariaWidgetTab === 'MATRIZ' ? '#8b5cf6' : textMuted,
+                  backgroundColor: secretariaWidgetTab === 'MATRIZ' ? (isLight ? '#D6CEB8' : 'color-mix(in srgb, var(--accent-color) 25.0%, transparent)') : 'transparent',
+                  color: secretariaWidgetTab === 'MATRIZ' ? 'var(--purple-text)' : textMuted,
                   fontWeight: '800',
                   fontSize: '0.88rem',
                   cursor: 'pointer',
@@ -4509,8 +4509,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 <span style={{
                   padding: '0.1rem 0.45rem',
                   borderRadius: '12px',
-                  backgroundColor: secretariaWidgetTab === 'MATRIZ' ? '#8b5cf6' : (isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'),
-                  color: secretariaWidgetTab === 'MATRIZ' ? '#ffffff' : textMuted,
+                  backgroundColor: secretariaWidgetTab === 'MATRIZ' ? 'var(--accent-color)' : (isLight ? '#D6CEB8' : 'rgba(225, 220, 201, 0.1)'),
+                  color: secretariaWidgetTab === 'MATRIZ' ? 'var(--accent-text)' : textMuted,
                   fontSize: '0.72rem',
                   fontWeight: '800'
                 }}>
@@ -4524,8 +4524,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   padding: '0.6rem 1.15rem',
                   borderRadius: '10px',
                   border: 'none',
-                  backgroundColor: secretariaWidgetTab === 'AJUSTES' ? (isLight ? '#ede9fe' : 'rgba(139, 92, 246, 0.25)') : 'transparent',
-                  color: secretariaWidgetTab === 'AJUSTES' ? '#8b5cf6' : textMuted,
+                  backgroundColor: secretariaWidgetTab === 'AJUSTES' ? (isLight ? '#D6CEB8' : 'color-mix(in srgb, var(--accent-color) 25.0%, transparent)') : 'transparent',
+                  color: secretariaWidgetTab === 'AJUSTES' ? 'var(--purple-text)' : textMuted,
                   fontWeight: '800',
                   fontSize: '0.88rem',
                   cursor: 'pointer',
@@ -4544,7 +4544,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               flex: 1,
               overflowY: 'auto',
               padding: '1.75rem',
-              backgroundColor: isLight ? '#f8fafc' : 'rgba(0, 0, 0, 0.2)'
+              backgroundColor: isLight ? '#F4F0E4' : 'rgba(0, 0, 0, 0.2)'
             }}>
               <Suspense fallback={<div style={{ textAlign: 'center', padding: '3rem', fontSize: '1rem', fontWeight: '700' }}>Cargando módulo de configuración...</div>}>
                 {secretariaWidgetTab === 'AGENDA' && <EstablecerAgenda />}
@@ -4552,7 +4552,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 {secretariaWidgetTab === 'MATRIZ' && <MatrizPaises />}
                 {secretariaWidgetTab === 'AJUSTES' && (
                   <div style={{ maxWidth: '820px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                    
+
                     {/* Tarjeta: PIN de Mesa Directiva */}
                     <div style={{
                       backgroundColor: bgCard,
@@ -4562,7 +4562,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       boxShadow: '0 4px 15px rgba(0,0,0,0.03)'
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.35rem' }}>
-                        <Lock size={20} color="#f59e0b" />
+                        <Lock size={20} color="var(--warning-text)" />
                         <h3 style={{ fontSize: '1.15rem', fontWeight: '800', margin: 0 }}>
                           PIN de Acceso a Mesa Directiva (Presidencia)
                         </h3>
@@ -4618,7 +4618,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
 
                         {comiteEditorPinMesa ? (
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <span style={{ fontSize: '0.8rem', color: '#10b981', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                            <span style={{ fontSize: '0.8rem', color: 'var(--success-text)', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                               <CheckCircle2 size={14} /> PIN configurado para este comité
                             </span>
                             <button
@@ -4627,7 +4627,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                               style={{
                                 background: 'transparent',
                                 border: 'none',
-                                color: '#ef4444',
+                                color: 'var(--danger-text)',
                                 fontSize: '0.78rem',
                                 fontWeight: '700',
                                 cursor: 'pointer'
@@ -4653,7 +4653,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       boxShadow: '0 4px 15px rgba(0,0,0,0.03)'
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.35rem' }}>
-                        <Sliders size={20} color="#8b5cf6" />
+                        <Sliders size={20} color="var(--purple-text)" />
                         <h3 style={{ fontSize: '1.15rem', fontWeight: '800', margin: 0 }}>
                           Tipo de Sesión por Defecto
                         </h3>
@@ -4664,10 +4664,10 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
 
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.75rem' }}>
                         {[
-                          { id: 'formal', label: 'Formal', desc: 'Lista de oradores estándar', color: '#22c55e' },
-                          { id: 'informal', label: 'Informal / Caucus', desc: 'Debate moderado / no moderado', color: '#eab308' },
-                          { id: 'receso', label: 'En Receso', desc: 'Pausa o receso de debate', color: '#a855f7' },
-                          { id: 'votacion', label: 'En Votación', desc: 'Votación de anteproyectos', color: '#3b82f6' }
+                          { id: 'formal', label: 'Formal', desc: 'Lista de oradores estándar', color: 'var(--success-text)' },
+                          { id: 'informal', label: 'Informal / Caucus', desc: 'Debate moderado / no moderado', color: 'var(--warning-text)' },
+                          { id: 'receso', label: 'En Receso', desc: 'Pausa o receso de debate', color: 'var(--purple-text)' },
+                          { id: 'votacion', label: 'En Votación', desc: 'Votación de anteproyectos', color: 'var(--info-text)' }
                         ].map((modo) => (
                           <button
                             key={modo.id}
@@ -4677,7 +4677,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                               padding: '1rem',
                               borderRadius: '12px',
                               border: `2px solid ${comiteEditorTipoSesion === modo.id ? modo.color : borderCol}`,
-                              backgroundColor: comiteEditorTipoSesion === modo.id ? (isLight ? `${modo.color}15` : `${modo.color}25`) : headerBg,
+                              backgroundColor: comiteEditorTipoSesion === modo.id ? (isLight ? `color-mix(in srgb, ${modo.color} 8.24%, transparent)` : `color-mix(in srgb, ${modo.color} 14.51%, transparent)`) : headerBg,
                               textAlign: 'left',
                               cursor: 'pointer',
                               display: 'flex',
@@ -4706,8 +4706,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         style={{
                           padding: '0.85rem 1.75rem',
                           borderRadius: '12px',
-                          backgroundColor: '#22c55e',
-                          color: '#ffffff',
+                          backgroundColor: '#60734D',
+                          color: '#F4F0E4',
                           border: 'none',
                           fontWeight: '800',
                           fontSize: '0.95rem',
@@ -4715,7 +4715,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           display: 'flex',
                           alignItems: 'center',
                           gap: '0.5rem',
-                          boxShadow: '0 4px 15px rgba(34, 197, 94, 0.4)'
+                          boxShadow: '0 4px 15px rgba(96, 115, 77, 0.4)'
                         }}
                       >
                         <Check size={18} /> {guardandoComite ? 'Guardando...' : 'Guardar Ajustes del Comité'}
@@ -4760,8 +4760,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               width: '48px',
               height: '48px',
               borderRadius: '12px',
-              backgroundColor: 'rgba(59, 130, 246, 0.15)',
-              color: '#3b82f6',
+              backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+              color: 'var(--info-text)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -4781,8 +4781,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               <div style={{
                 padding: '0.55rem',
                 borderRadius: '6px',
-                backgroundColor: isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.15)',
-                color: isLight ? '#b91c1c' : '#fca5a5',
+                backgroundColor: isLight ? '#fee2e2' : 'rgba(161, 60, 50, 0.15)',
+                color: 'var(--danger-text)',
                 fontSize: '0.8rem',
                 marginBottom: '1rem',
                 fontWeight: '600'
@@ -4839,8 +4839,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     flex: 1,
                     padding: '0.65rem',
                     borderRadius: '8px',
-                    backgroundColor: '#3b82f6',
-                    color: '#ffffff',
+                    backgroundColor: 'var(--btn-bg)',
+                    color: 'var(--btn-text)',
                     border: 'none',
                     fontWeight: '800',
                     fontSize: '0.85rem',

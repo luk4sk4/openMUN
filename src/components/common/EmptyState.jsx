@@ -26,7 +26,7 @@ const EmptyState = ({
         textAlign: 'center',
         padding: compact ? '1.25rem 1rem' : '2.25rem 1.5rem',
         borderRadius: '8px',
-        backgroundColor: 'rgba(255, 255, 255, 0.02)',
+        backgroundColor: 'rgba(225, 220, 201, 0.02)',
         border: '1px dashed var(--border-color)',
         margin: '0.5rem 0',
         ...style
@@ -39,14 +39,14 @@ const EmptyState = ({
             width: compact ? '40px' : '56px',
             height: compact ? '40px' : '56px',
             borderRadius: '50%',
-            backgroundColor: 'rgba(59, 130, 246, 0.1)',
-            border: '1px solid rgba(59, 130, 246, 0.25)',
+            backgroundColor: 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)',
+            border: '1px solid color-mix(in srgb, var(--btn-bg) 25.0%, transparent)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             color: 'var(--btn-bg)',
             marginBottom: compact ? '0.5rem' : '0.85rem',
-            boxShadow: '0 4px 12px rgba(59, 130, 246, 0.15)'
+            boxShadow: '0 4px 12px color-mix(in srgb, var(--btn-bg) 15.0%, transparent)'
           }}
         >
           <Icon size={compact ? 20 : 28} strokeWidth={1.75} />
@@ -62,8 +62,8 @@ const EmptyState = ({
             letterSpacing: '0.05em',
             padding: '2px 8px',
             borderRadius: '9999px',
-            backgroundColor: 'rgba(59, 130, 246, 0.15)',
-            color: '#60a5fa',
+            backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+            color: 'var(--info-text)',
             marginBottom: '0.4rem'
           }}
         >

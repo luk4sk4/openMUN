@@ -196,13 +196,13 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
   }, []);
 
   // Tokens de estilo limpios y consistentes
-  const surfaceBg = isLight ? '#ffffff' : 'var(--panel-color)';
-  const headerBg = isLight ? '#f8fafc' : 'var(--card-header-bg)';
+  const surfaceBg = isLight ? '#F4F0E4' : 'var(--panel-color)';
+  const headerBg = isLight ? '#F4F0E4' : 'var(--card-header-bg)';
   const borderColor = 'var(--border-color)';
   const subBorderColor = 'var(--subborder-color)';
   const textPrimary = 'var(--text-color)';
   const textMuted = 'var(--muted-text)';
-  const accentColor = '#3b82f6';
+  const accentColor = 'var(--info-text)';
 
   return (
     <div style={{
@@ -227,9 +227,9 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
       }}>
         <KineticGrid
           background="transparent"
-          dotColor={isLight ? "rgba(0, 0, 0, 0.22)" : "rgba(255, 255, 255, 0.25)"}
-          lineColor={isLight ? "rgba(37, 99, 235, 0.28)" : "rgba(59, 130, 246, 0.35)"}
-          trailColor="#3b82f6"
+          dotColor={isLight ? "rgba(0, 0, 0, 0.22)" : "rgba(225, 220, 201, 0.25)"}
+          lineColor={isLight ? "rgba(65, 45, 21, 0.28)" : "rgba(225, 220, 201, 0.35)"}
+          trailColor={isLight ? "#412D15" : "#E1DCC9"}
           spacing={42}
           radius={300}
           strength={6}
@@ -259,13 +259,13 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
             padding: '1rem 1.25rem',
             borderRadius: '14px',
             background: isLight
-              ? 'linear-gradient(135deg, rgba(254, 243, 199, 0.95) 0%, rgba(253, 230, 138, 0.75) 100%)'
-              : 'linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(180, 83, 9, 0.1) 100%)',
+              ? 'linear-gradient(135deg, rgba(254, 243, 199, 0.95) 0%, rgba(157, 114, 54, 0.75) 100%)'
+              : 'linear-gradient(135deg, rgba(157, 114, 54, 0.16) 0%, rgba(157, 114, 54, 0.1) 100%)',
             border: isLight
-              ? '1px solid rgba(245, 158, 11, 0.4)'
-              : '1px solid rgba(245, 158, 11, 0.3)',
+              ? '1px solid rgba(157, 114, 54, 0.4)'
+              : '1px solid rgba(157, 114, 54, 0.3)',
             boxShadow: isLight
-              ? '0 4px 16px rgba(245, 158, 11, 0.12)'
+              ? '0 4px 16px rgba(157, 114, 54, 0.12)'
               : '0 4px 20px rgba(0, 0, 0, 0.25)',
             backdropFilter: 'blur(10px)',
             position: 'relative',
@@ -282,20 +282,20 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                 height: '42px',
                 minWidth: '42px',
                 borderRadius: '10px',
-                backgroundColor: isLight ? '#f59e0b' : 'rgba(245, 158, 11, 0.25)',
-                color: isLight ? '#ffffff' : '#fbbf24',
+                backgroundColor: isLight ? '#9D7236' : 'rgba(157, 114, 54, 0.25)',
+                color: isLight ? '#F4F0E4' : 'var(--warning-text)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: isLight ? '0 2px 8px rgba(245, 158, 11, 0.3)' : 'none'
+                boxShadow: isLight ? '0 2px 8px rgba(157, 114, 54, 0.3)' : 'none'
               }}>
-                <Heart size={20} fill={isLight ? '#ffffff' : '#fbbf24'} />
+                <Heart size={20} fill={isLight ? '#F4F0E4' : '#9D7236'} />
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
                 <div style={{
                   fontSize: '0.95rem',
                   fontWeight: '700',
-                  color: isLight ? '#92400e' : '#fef3c7',
+                  color: isLight ? 'var(--warning-text)' : '#fef3c7',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.4rem'
@@ -304,7 +304,7 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                 </div>
                 <div style={{
                   fontSize: '0.84rem',
-                  color: isLight ? '#78350f' : '#d1d5db',
+                  color: isLight ? '#78350f' : '#B6A58A',
                   lineHeight: '1.4'
                 }}>
                   {t('home.donationBannerDesc', 'OpenMUN es 100% gratuito, libre y sin publicidad. Tu donación nos ayuda a costear los servidores y mantener la plataforma activa para todas las delegaciones.')}
@@ -355,7 +355,7 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                   background: 'transparent',
                   border: 'none',
                   cursor: 'pointer',
-                  color: isLight ? '#92400e' : '#9ca3af',
+                  color: isLight ? 'var(--warning-text)' : '#B9AA8D',
                   padding: '0.35rem',
                   borderRadius: '6px',
                   display: 'flex',
@@ -366,7 +366,7 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.opacity = '1';
-                  e.currentTarget.style.backgroundColor = isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.1)';
+                  e.currentTarget.style.backgroundColor = isLight ? 'rgba(0,0,0,0.06)' : 'rgba(225, 220, 201, 0.1)';
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.opacity = '0.75';
@@ -387,7 +387,7 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
           textAlign: 'center',
           padding: '3rem 2rem 2.5rem 2rem',
           borderRadius: '16px',
-          backgroundColor: isLight ? 'rgba(255, 255, 255, 0.9)' : 'rgba(22, 25, 34, 0.9)',
+          backgroundColor: isLight ? 'rgba(225, 220, 201, 0.9)' : 'color-mix(in srgb, var(--panel-color) 90.0%, transparent)',
           backdropFilter: 'blur(12px)',
           border: `1px solid ${borderColor}`,
           boxShadow: isLight ? '0 4px 20px rgba(0, 0, 0, 0.04)' : '0 10px 30px rgba(0, 0, 0, 0.25)'
@@ -471,8 +471,8 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                   onClick={onNavigateToComienzo}
                   style={{
                     padding: '0.65rem 1rem',
-                    backgroundColor: accentColor,
-                    color: '#ffffff',
+                    backgroundColor: 'var(--btn-bg)',
+                    color: 'var(--btn-text)',
                     fontWeight: '700',
                     border: 'none',
                     borderRadius: '8px',
@@ -484,10 +484,10 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                     gap: '0.5rem',
                     transition: 'background-color 0.15s ease'
                   }}
-                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#2563eb'}
-                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = accentColor}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--btn-bg)'}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'var(--btn-bg)'}
                 >
-                  <Play size={16} fill="#ffffff" /> {t('home.startModerating', 'Iniciar Moderación')}
+                  <Play size={16} fill="currentColor" /> {t('home.startModerating', 'Iniciar Moderación')}
                 </button>
               </div>
 
@@ -506,7 +506,7 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                 }}>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
-                      <Radio size={18} style={{ color: '#10b981' }} />
+                      <Radio size={18} style={{ color: 'var(--success-text)' }} />
                       <h3 style={{ fontSize: '1rem', fontWeight: '700', margin: 0, color: textPrimary }}>
                         {t('home.joinCardTitle', 'Unirse como Delegación')}
                       </h3>
@@ -519,9 +519,9 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                     onClick={onNavigateToJoin}
                     style={{
                       padding: '0.65rem 1rem',
-                      backgroundColor: isLight ? 'rgba(16, 185, 129, 0.1)' : 'rgba(16, 185, 129, 0.15)',
-                      border: '1px solid rgba(16, 185, 129, 0.3)',
-                      color: isLight ? '#059669' : '#34d399',
+                      backgroundColor: isLight ? 'rgba(96, 115, 77, 0.1)' : 'rgba(96, 115, 77, 0.15)',
+                      border: '1px solid rgba(96, 115, 77, 0.3)',
+                      color: 'var(--success-text)',
                       fontWeight: '700',
                       borderRadius: '8px',
                       cursor: 'pointer',
@@ -532,8 +532,8 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                       gap: '0.5rem',
                       transition: 'all 0.15s ease'
                     }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isLight ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.25)'}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = isLight ? 'rgba(16, 185, 129, 0.1)' : 'rgba(16, 185, 129, 0.15)'}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isLight ? 'rgba(96, 115, 77, 0.2)' : 'rgba(96, 115, 77, 0.25)'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = isLight ? 'rgba(96, 115, 77, 0.1)' : 'rgba(96, 115, 77, 0.15)'}
                   >
                     <Radio size={16} /> {t('home.joinLive', 'Unirse a Sesión en Vivo')}
                   </button>
@@ -561,7 +561,7 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                 gap: '0.4rem',
                 whiteSpace: 'nowrap'
               }}>
-                <Building2 size={14} style={{ color: '#8b5cf6' }} /> Eventos & Conferencias Online
+                <Building2 size={14} style={{ color: 'var(--purple-text)' }} /> Eventos & Conferencias Online
               </span>
               <div style={{ flex: 1, height: '1px', backgroundColor: borderColor, opacity: 0.6 }}></div>
             </div>
@@ -587,7 +587,7 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
               }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
-                    <Building2 size={18} style={{ color: '#8b5cf6' }} />
+                    <Building2 size={18} style={{ color: 'var(--purple-text)' }} />
                     <h3 style={{ fontSize: '1rem', fontWeight: '700', margin: 0, color: textPrimary }}>
                       {t('conferences.createTitle', 'Crear Conferencia')}
                     </h3>
@@ -600,9 +600,9 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                   onClick={() => setIsCreateConfModalOpen(true)}
                   style={{
                     padding: '0.65rem 1rem',
-                    backgroundColor: isLight ? 'rgba(139, 92, 246, 0.1)' : 'rgba(139, 92, 246, 0.18)',
-                    border: '1px solid rgba(139, 92, 246, 0.4)',
-                    color: isLight ? '#7c3aed' : '#a78bfa',
+                    backgroundColor: isLight ? 'color-mix(in srgb, var(--accent-color) 10.0%, transparent)' : 'color-mix(in srgb, var(--accent-color) 18.0%, transparent)',
+                    border: '1px solid color-mix(in srgb, var(--accent-color) 40.0%, transparent)',
+                    color: isLight ? 'var(--purple-text)' : 'var(--purple-text)',
                     fontWeight: '700',
                     borderRadius: '8px',
                     cursor: 'pointer',
@@ -613,8 +613,8 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                     gap: '0.5rem',
                     transition: 'all 0.15s ease'
                   }}
-                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isLight ? 'rgba(139, 92, 246, 0.2)' : 'rgba(139, 92, 246, 0.28)'}
-                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = isLight ? 'rgba(139, 92, 246, 0.1)' : 'rgba(139, 92, 246, 0.18)'}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isLight ? 'color-mix(in srgb, var(--accent-color) 20.0%, transparent)' : 'color-mix(in srgb, var(--accent-color) 28.0%, transparent)'}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = isLight ? 'color-mix(in srgb, var(--accent-color) 10.0%, transparent)' : 'color-mix(in srgb, var(--accent-color) 18.0%, transparent)'}
                 >
                   <Sparkles size={16} /> {t('conferences.createBtn', 'Crear Conferencia')}
                 </button>
@@ -634,7 +634,7 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
               }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
-                    <Layers size={18} style={{ color: '#0284c7' }} />
+                    <Layers size={18} style={{ color: 'var(--info-text)' }} />
                     <h3 style={{ fontSize: '1rem', fontWeight: '700', margin: 0, color: textPrimary }}>
                       {t('conferences.joinTitle', 'Unirse a Conferencia')}
                     </h3>
@@ -651,9 +651,9 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                   }}
                   style={{
                     padding: '0.65rem 1rem',
-                    backgroundColor: isLight ? 'rgba(2, 132, 199, 0.1)' : 'rgba(2, 132, 199, 0.18)',
-                    border: '1px solid rgba(2, 132, 199, 0.4)',
-                    color: isLight ? '#0284c7' : '#38bdf8',
+                    backgroundColor: isLight ? 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)',
+                    border: '1px solid color-mix(in srgb, var(--btn-bg) 40.0%, transparent)',
+                    color: 'var(--info-text)',
                     fontWeight: '700',
                     borderRadius: '8px',
                     cursor: 'pointer',
@@ -664,8 +664,8 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                     gap: '0.5rem',
                     transition: 'all 0.15s ease'
                   }}
-                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isLight ? 'rgba(2, 132, 199, 0.2)' : 'rgba(2, 132, 199, 0.28)'}
-                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = isLight ? 'rgba(2, 132, 199, 0.1)' : 'rgba(2, 132, 199, 0.18)'}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isLight ? 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 28.0%, transparent)'}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = isLight ? 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)'}
                 >
                   <Layers size={16} /> {t('conferences.enterConference', 'Entrar en conferencia')}
                 </button>
@@ -719,26 +719,26 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                 gap: '0.5rem',
                 padding: '0.6rem 1.25rem',
                 borderRadius: '8px',
-                border: isLight ? '1px solid rgba(239, 68, 68, 0.35)' : '1px solid rgba(239, 68, 68, 0.45)',
-                backgroundColor: isLight ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.15)',
-                color: isLight ? '#dc2626' : '#f87171',
+                border: isLight ? '1px solid rgba(161, 60, 50, 0.35)' : '1px solid rgba(161, 60, 50, 0.45)',
+                backgroundColor: isLight ? 'rgba(161, 60, 50, 0.08)' : 'rgba(161, 60, 50, 0.15)',
+                color: 'var(--danger-text)',
                 fontSize: '0.88rem',
                 fontWeight: '700',
                 textDecoration: 'none',
-                boxShadow: isLight ? '0 2px 8px rgba(239, 68, 68, 0.08)' : '0 2px 10px rgba(0, 0, 0, 0.2)',
+                boxShadow: isLight ? '0 2px 8px rgba(161, 60, 50, 0.08)' : '0 2px 10px rgba(0, 0, 0, 0.2)',
                 transition: 'all 0.15s ease'
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.transform = 'translateY(-2px)';
-                e.currentTarget.style.backgroundColor = isLight ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.25)';
+                e.currentTarget.style.backgroundColor = isLight ? 'rgba(161, 60, 50, 0.15)' : 'rgba(161, 60, 50, 0.25)';
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.transform = 'translateY(0)';
-                e.currentTarget.style.backgroundColor = isLight ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.15)';
+                e.currentTarget.style.backgroundColor = isLight ? 'rgba(161, 60, 50, 0.08)' : 'rgba(161, 60, 50, 0.15)';
               }}
               title={t('header.tutorialsTooltip', 'Ver Vídeos Tutoriales de OpenMUN (YouTube)')}
             >
-              <YoutubeIcon size={18} color="#ef4444" /> {t('header.tutorials', 'Vídeos Tutoriales')} <ExternalLink size={13} style={{ opacity: 0.7 }} />
+              <YoutubeIcon size={18} color="var(--danger-text)" /> {t('header.tutorials', 'Vídeos Tutoriales')} <ExternalLink size={13} style={{ opacity: 0.7 }} />
             </a>
 
             {/* Botón de GitHub */}
@@ -781,16 +781,16 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
             color: textMuted
           }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: '500' }}>
-              <ShieldCheck size={16} style={{ color: '#22c55e' }} /> {t('home.freeSoftware', 'Software 100% Libre')}
+              <ShieldCheck size={16} style={{ color: 'var(--success-text)' }} /> {t('home.freeSoftware', 'Software 100% Libre')}
             </span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: '500' }}>
-              <Zap size={16} style={{ color: '#eab308' }} /> {t('home.noRegistration', 'Sin Registro Obligatorio')}
+              <Zap size={16} style={{ color: 'var(--warning-text)' }} /> {t('home.noRegistration', 'Sin Registro Obligatorio')}
             </span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: '500' }}>
               <Globe size={16} style={{ color: accentColor }} /> {t('home.p2pSync', 'Sincronización P2P')}
             </span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: '500' }}>
-              <Laptop size={16} style={{ color: '#a855f7' }} /> {t('home.offlineCompatible', 'Compatible Offline')}
+              <Laptop size={16} style={{ color: 'var(--purple-text)' }} /> {t('home.offlineCompatible', 'Compatible Offline')}
             </span>
           </div>
         </section>
@@ -802,7 +802,7 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
           gap: '1.25rem',
           padding: '2.5rem 2rem',
           borderRadius: '16px',
-          backgroundColor: isLight ? 'rgba(255, 255, 255, 0.92)' : 'rgba(22, 25, 34, 0.92)',
+          backgroundColor: isLight ? 'rgba(225, 220, 201, 0.92)' : 'color-mix(in srgb, var(--panel-color) 92.0%, transparent)',
           border: `1px solid ${borderColor}`,
           backdropFilter: 'blur(12px)'
         }}>
@@ -922,7 +922,7 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                     width: '38px',
                     height: '38px',
                     borderRadius: '8px',
-                    backgroundColor: isLight ? 'rgba(59, 130, 246, 0.1)' : 'rgba(59, 130, 246, 0.15)',
+                    backgroundColor: isLight ? 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
                     color: accentColor
                   }}>
                     <IconComponent size={20} />
@@ -1042,7 +1042,7 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                       fontWeight: activa ? '700' : '500',
                       border: `1px solid ${activa ? accentColor : borderColor}`,
                       backgroundColor: activa ? accentColor : 'transparent',
-                      color: activa ? '#ffffff' : textPrimary,
+                      color: activa ? 'var(--btn-text)' : textPrimary,
                       cursor: 'pointer'
                     }}
                   >
@@ -1095,7 +1095,7 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                         <span style={{
                           padding: '0.15rem 0.45rem',
                           borderRadius: '4px',
-                          backgroundColor: isLight ? 'rgba(59, 130, 246, 0.1)' : 'rgba(59, 130, 246, 0.18)',
+                          backgroundColor: isLight ? 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)',
                           color: accentColor,
                           fontSize: '0.7rem',
                           fontWeight: '700'
@@ -1177,7 +1177,7 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                   padding: '0.4rem 0.75rem',
                   borderRadius: '6px',
                   border: 'none',
-                  backgroundColor: copiado ? '#22c55e' : 'var(--btn-bg)',
+                  backgroundColor: copiado ? '#60734D' : 'var(--btn-bg)',
                   color: 'var(--btn-text)',
                   fontSize: '0.8rem',
                   fontWeight: '600',
@@ -1219,7 +1219,7 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
           gap: '1.25rem',
           padding: '2.5rem 2rem',
           borderRadius: '16px',
-          backgroundColor: isLight ? 'rgba(255, 255, 255, 0.92)' : 'rgba(22, 25, 34, 0.92)',
+          backgroundColor: isLight ? 'rgba(225, 220, 201, 0.92)' : 'color-mix(in srgb, var(--panel-color) 92.0%, transparent)',
           border: `1px solid ${borderColor}`,
           backdropFilter: 'blur(12px)'
         }}>
@@ -1251,8 +1251,8 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                 width: '40px',
                 height: '40px',
                 borderRadius: '10px',
-                backgroundColor: 'rgba(14, 165, 233, 0.15)',
-                color: '#0ea5e9',
+                backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                color: 'var(--info-text)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
@@ -1281,8 +1281,8 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                 width: '40px',
                 height: '40px',
                 borderRadius: '10px',
-                backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                color: '#10b981',
+                backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                color: 'var(--success-text)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
@@ -1311,8 +1311,8 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                 width: '40px',
                 height: '40px',
                 borderRadius: '10px',
-                backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                color: '#3b82f6',
+                backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                color: 'var(--info-text)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
@@ -1337,21 +1337,21 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                 gap: '0.5rem',
                 padding: '0.65rem 1.35rem',
                 borderRadius: '10px',
-                backgroundColor: isLight ? 'rgba(37, 99, 235, 0.1)' : 'rgba(37, 99, 235, 0.18)',
-                border: '1.5px solid rgba(59, 130, 246, 0.4)',
-                color: '#3b82f6',
+                backgroundColor: isLight ? 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)',
+                border: '1.5px solid color-mix(in srgb, var(--btn-bg) 40.0%, transparent)',
+                color: 'var(--info-text)',
                 fontWeight: '700',
                 fontSize: '0.9rem',
                 cursor: 'pointer',
                 transition: 'all 0.2s ease'
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#2563eb';
-                e.currentTarget.style.color = '#ffffff';
+                e.currentTarget.style.backgroundColor = 'var(--btn-bg)';
+                e.currentTarget.style.color = '#F4F0E4';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = isLight ? 'rgba(37, 99, 235, 0.1)' : 'rgba(37, 99, 235, 0.18)';
-                e.currentTarget.style.color = '#3b82f6';
+                e.currentTarget.style.backgroundColor = isLight ? 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)';
+                e.currentTarget.style.color = 'var(--info-text)';
               }}
             >
               <ShieldCheck size={16} />
@@ -1408,7 +1408,7 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
               {t('legalBanner.termsLink', 'Términos y Condiciones')}
             </button>
             <span>•</span>
-            <span style={{ color: '#10b981', fontWeight: '700', fontSize: '0.8rem' }}>
+            <span style={{ color: 'var(--success-text)', fontWeight: '700', fontSize: '0.8rem' }}>
               0 Cookies / 100% LocalStorage
             </span>
           </div>

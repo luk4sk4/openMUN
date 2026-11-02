@@ -1,19 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Radio, 
-  ArrowLeft, 
-  Key, 
-  ShieldCheck, 
-  User, 
-  Lock, 
-  Globe, 
-  AlertCircle, 
-  Sparkles, 
-  Layers, 
-  Eye, 
-  EyeOff, 
-  Building2, 
-  ShieldAlert, 
+import {
+  Radio,
+  ArrowLeft,
+  Key,
+  ShieldCheck,
+  User,
+  Lock,
+  Globe,
+  AlertCircle,
+  Sparkles,
+  Layers,
+  Eye,
+  EyeOff,
+  Building2,
+  ShieldAlert,
   CheckCircle2,
   Sun,
   Moon,
@@ -34,6 +34,7 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
   const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
 
   const [roomIdInput, setRoomIdInput] = useState('');
+  const [roomError, setRoomError] = useState(null);
   const [selectedRole, setSelectedRole] = useState('delegate'); // 'delegate' | 'secretariat' | 'staff' | 'backroom'
   const [passwordInput, setPasswordInput] = useState('');
   const [mostrarPassword, setMostrarPassword] = useState(false);
@@ -56,13 +57,16 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
 
   const handleJoin = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
+    // ponytail: Reel DerLFVuB339 — replace blocking alert() with inline field error directly below input
     if (!roomIdInput.trim()) {
-      alert('Por favor introduce el código de la sala');
+      setRoomError('Introduce el código de la sala proporcionado por la Mesa.');
       return;
     }
+    setRoomError(null);
 
     setIsSubmitting(true);
-    const success = await joinRoom({
+    await joinRoom({
       targetRoomId: roomIdInput.trim().toUpperCase(),
       targetRole: selectedRole,
       password: passwordInput,
@@ -173,17 +177,17 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
       </header>
 
       <div className="openmun-join-card" style={{
-        backgroundColor: 'var(--panel-color)',
+        backgroundColor: 'var(--elevated-bg, var(--panel-color))',
         border: '1px solid var(--border-color)',
-        borderRadius: '20px',
+        borderRadius: 'var(--card-radius, 16px)',
         padding: '2.5rem 2.2rem',
         maxWidth: '520px',
         width: '100%',
-        boxShadow: '0 25px 60px rgba(0,0,0,0.55)',
+        boxShadow: 'var(--menu-shadow)',
         display: 'flex',
         flexDirection: 'column',
         gap: '1.5rem',
-        animation: 'fadeIn 0.2s ease-out'
+        animation: 'fadeIn 0.2s var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1))'
       }}>
         {/* Encabezado y Logo */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '0.85rem' }}>
@@ -201,14 +205,14 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
         {/* Mensaje de Error si ocurrió alguno */}
         {error && (
           <div style={{
-            backgroundColor: 'rgba(239, 68, 68, 0.12)',
-            border: '1px solid rgba(239, 68, 68, 0.35)',
+            backgroundColor: 'rgba(161, 60, 50, 0.12)',
+            border: '1px solid rgba(161, 60, 50, 0.35)',
             borderRadius: '10px',
             padding: '0.75rem 1rem',
             display: 'flex',
             alignItems: 'center',
             gap: '0.55rem',
-            color: '#f87171',
+            color: 'var(--danger-text)',
             fontSize: '0.82rem'
           }}>
             <AlertCircle size={17} style={{ flexShrink: 0 }} />
@@ -227,12 +231,15 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
                 type="text"
                 placeholder="Ej: MUN-4921"
                 value={roomIdInput}
-                onChange={e => setRoomIdInput(e.target.value.toUpperCase())}
+                onChange={e => {
+                  setRoomIdInput(e.target.value.toUpperCase());
+                  if (roomError) setRoomError(null);
+                }}
                 style={{
                   width: '100%',
                   backgroundColor: 'var(--card-header-bg)',
-                  border: '1px solid var(--subborder-color)',
-                  borderRadius: '10px',
+                  border: `1px solid ${roomError ? '#A13C32' : 'var(--subborder-color)'}`,
+                  borderRadius: 'var(--card-inner-radius, 8px)',
                   padding: '0.75rem 1rem',
                   color: 'var(--text-color)',
                   fontWeight: '800',
@@ -244,6 +251,15 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
               />
               <Radio size={18} style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--muted-text)' }} />
             </div>
+            {roomError ? (
+              <span style={{ fontSize: '0.75rem', color: 'var(--danger-text)', fontWeight: '600', marginTop: '0.3rem', display: 'block' }}>
+                {roomError}
+              </span>
+            ) : (
+              <span style={{ fontSize: '0.73rem', color: 'var(--muted-text)', marginTop: '0.3rem', display: 'block' }}>
+                Código alfanumérico visible en la barra superior de la Mesa (ej. MUN-4921).
+              </span>
+            )}
           </div>
 
           {/* Selector de Rol en Tarjetas */}
@@ -256,8 +272,8 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
               <div
                 onClick={() => setSelectedRole('delegate')}
                 style={{
-                  border: `1.5px solid ${selectedRole === 'delegate' ? '#22c55e' : 'var(--subborder-color)'}`,
-                  backgroundColor: selectedRole === 'delegate' ? 'rgba(34, 197, 94, 0.12)' : 'rgba(255,255,255,0.02)',
+                  border: `1.5px solid ${selectedRole === 'delegate' ? '#60734D' : 'var(--subborder-color)'}`,
+                  backgroundColor: selectedRole === 'delegate' ? 'rgba(96, 115, 77, 0.12)' : 'rgba(225, 220, 201, 0.02)',
                   borderRadius: '10px',
                   padding: '0.75rem 0.3rem',
                   cursor: 'pointer',
@@ -269,8 +285,8 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
                   transition: 'all 0.15s ease'
                 }}
               >
-                <User size={18} color={selectedRole === 'delegate' ? '#22c55e' : 'var(--muted-text)'} />
-                <span style={{ fontSize: '0.76rem', fontWeight: '800', color: selectedRole === 'delegate' ? '#22c55e' : 'var(--text-color)' }}>
+                <User size={18} color={selectedRole === 'delegate' ? 'var(--success-text)' : 'var(--muted-text)'} />
+                <span style={{ fontSize: '0.76rem', fontWeight: '800', color: selectedRole === 'delegate' ? 'var(--success-text)' : 'var(--text-color)' }}>
                   Delegado
                 </span>
               </div>
@@ -279,8 +295,8 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
               <div
                 onClick={() => setSelectedRole('secretariat')}
                 style={{
-                  border: `1.5px solid ${selectedRole === 'secretariat' ? '#3b82f6' : 'var(--subborder-color)'}`,
-                  backgroundColor: selectedRole === 'secretariat' ? 'rgba(59, 130, 246, 0.12)' : 'rgba(255,255,255,0.02)',
+                  border: `1.5px solid ${selectedRole === 'secretariat' ? 'var(--btn-bg)' : 'var(--subborder-color)'}`,
+                  backgroundColor: selectedRole === 'secretariat' ? 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)' : 'rgba(225, 220, 201, 0.02)',
                   borderRadius: '10px',
                   padding: '0.75rem 0.3rem',
                   cursor: 'pointer',
@@ -292,8 +308,8 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
                   transition: 'all 0.15s ease'
                 }}
               >
-                <Layers size={18} color={selectedRole === 'secretariat' ? '#3b82f6' : 'var(--muted-text)'} />
-                <span style={{ fontSize: '0.76rem', fontWeight: '800', color: selectedRole === 'secretariat' ? '#3b82f6' : 'var(--text-color)' }}>
+                <Layers size={18} color={selectedRole === 'secretariat' ? 'var(--info-text)' : 'var(--muted-text)'} />
+                <span style={{ fontSize: '0.76rem', fontWeight: '800', color: selectedRole === 'secretariat' ? 'var(--info-text)' : 'var(--text-color)' }}>
                   Secretaría
                 </span>
               </div>
@@ -302,8 +318,8 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
               <div
                 onClick={() => setSelectedRole('staff')}
                 style={{
-                  border: `1.5px solid ${selectedRole === 'staff' ? '#10b981' : 'var(--subborder-color)'}`,
-                  backgroundColor: selectedRole === 'staff' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(255,255,255,0.02)',
+                  border: `1.5px solid ${selectedRole === 'staff' ? '#60734D' : 'var(--subborder-color)'}`,
+                  backgroundColor: selectedRole === 'staff' ? 'rgba(96, 115, 77, 0.12)' : 'rgba(225, 220, 201, 0.02)',
                   borderRadius: '10px',
                   padding: '0.75rem 0.3rem',
                   cursor: 'pointer',
@@ -315,8 +331,8 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
                   transition: 'all 0.15s ease'
                 }}
               >
-                <Megaphone size={18} color={selectedRole === 'staff' ? '#10b981' : 'var(--muted-text)'} />
-                <span style={{ fontSize: '0.76rem', fontWeight: '800', color: selectedRole === 'staff' ? '#10b981' : 'var(--text-color)' }}>
+                <Megaphone size={18} color={selectedRole === 'staff' ? 'var(--success-text)' : 'var(--muted-text)'} />
+                <span style={{ fontSize: '0.76rem', fontWeight: '800', color: selectedRole === 'staff' ? 'var(--success-text)' : 'var(--text-color)' }}>
                   Staff
                 </span>
               </div>
@@ -325,8 +341,8 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
               <div
                 onClick={() => setSelectedRole('backroom')}
                 style={{
-                  border: `1.5px solid ${selectedRole === 'backroom' ? '#f97316' : 'var(--subborder-color)'}`,
-                  backgroundColor: selectedRole === 'backroom' ? 'rgba(249, 115, 22, 0.12)' : 'rgba(255,255,255,0.02)',
+                  border: `1.5px solid ${selectedRole === 'backroom' ? '#412D15' : 'var(--subborder-color)'}`,
+                  backgroundColor: selectedRole === 'backroom' ? 'rgba(65, 45, 21, 0.12)' : 'rgba(225, 220, 201, 0.02)',
                   borderRadius: '10px',
                   padding: '0.75rem 0.3rem',
                   cursor: 'pointer',
@@ -338,8 +354,8 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
                   transition: 'all 0.15s ease'
                 }}
               >
-                <ShieldAlert size={18} color={selectedRole === 'backroom' ? '#f97316' : 'var(--muted-text)'} />
-                <span style={{ fontSize: '0.76rem', fontWeight: '800', color: selectedRole === 'backroom' ? '#f97316' : 'var(--text-color)' }}>
+                <ShieldAlert size={18} color={selectedRole === 'backroom' ? 'var(--orange-text)' : 'var(--muted-text)'} />
+                <span style={{ fontSize: '0.76rem', fontWeight: '800', color: selectedRole === 'backroom' ? 'var(--orange-text)' : 'var(--text-color)' }}>
                   Backroom
                 </span>
               </div>
@@ -349,8 +365,8 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
           {/* Formulario según el Rol seleccionado */}
           {selectedRole === 'delegate' ? (
             <div style={{
-              backgroundColor: 'rgba(34, 197, 94, 0.08)',
-              border: '1px solid rgba(34, 197, 94, 0.25)',
+              backgroundColor: 'rgba(96, 115, 77, 0.08)',
+              border: '1px solid rgba(96, 115, 77, 0.25)',
               borderRadius: '12px',
               padding: '1rem',
               display: 'flex',
@@ -361,11 +377,11 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
                 width: '38px',
                 height: '38px',
                 borderRadius: '10px',
-                backgroundColor: 'rgba(34, 197, 94, 0.15)',
+                backgroundColor: 'rgba(96, 115, 77, 0.15)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#22c55e',
+                color: 'var(--success-text)',
                 flexShrink: 0
               }}>
                 <Globe size={20} />
@@ -402,10 +418,11 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
                 />
                 <button
                   type="button"
+                  className="touch-target-44"
                   onClick={() => setMostrarPassword(!mostrarPassword)}
                   style={{
                     position: 'absolute',
-                    right: '10px',
+                    right: '2px',
                     top: '50%',
                     transform: 'translateY(-50%)',
                     background: 'transparent',
@@ -420,29 +437,31 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
             </div>
           )}
 
-          {/* Botón de Enviar */}
+          {/* Botón de Enviar (Reel DfJ8ofuI_MV: feedback de carga con spinner e ignora toques extra) */}
           <button
             type="submit"
-            disabled={isSubmitting}
+            aria-busy={isSubmitting}
             style={{
               backgroundColor: 'var(--btn-bg)',
               color: 'var(--btn-text)',
               border: 'none',
-              borderRadius: '10px',
-              padding: '0.85rem',
+              borderRadius: 'var(--card-inner-radius, 8px)',
+              minHeight: '44px',
+              padding: '0.85rem 1rem',
               fontWeight: '800',
               fontSize: '0.92rem',
               cursor: isSubmitting ? 'wait' : 'pointer',
+              opacity: isSubmitting ? 0.85 : 1,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               gap: '0.5rem',
               marginTop: '0.5rem',
-              boxShadow: '0 4px 16px rgba(0,0,0,0.25)',
+              boxShadow: '0 4px 16px color-mix(in srgb, var(--btn-bg) 25.0%, transparent)',
               transition: 'all 0.15s ease'
             }}
           >
-            <Radio size={17} /> {isSubmitting ? 'Conectando...' : 'Entrar a la Sesión'}
+            <Radio size={17} className={isSubmitting ? 'spin-animation' : ''} /> {isSubmitting ? 'Conectando...' : 'Entrar a la Sesión'}
           </button>
         </form>
       </div>

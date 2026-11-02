@@ -159,10 +159,10 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
         style={{
           width: '100%',
           maxWidth: '560px',
-          backgroundColor: 'var(--panel-color)',
+          backgroundColor: 'var(--elevated-bg, var(--panel-color))',
           border: '1px solid var(--border-color)',
-          borderRadius: '14px',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.75)',
+          borderRadius: 'var(--card-radius, 16px)',
+          boxShadow: 'var(--menu-shadow)',
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
@@ -207,7 +207,7 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
                 fontSize: '0.7rem',
                 padding: '2px 6px',
                 borderRadius: '4px',
-                backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                backgroundColor: 'rgba(225, 220, 201, 0.08)',
                 color: 'var(--muted-text)',
                 border: '1px solid var(--subborder-color)',
                 fontWeight: '600'
@@ -217,6 +217,7 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
             </span>
             <button
               onClick={onClose}
+              className="touch-target-44"
               style={{
                 background: 'transparent',
                 border: 'none',
@@ -226,7 +227,7 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: '4px'
+                borderRadius: '6px'
               }}
             >
               <X size={16} />
@@ -238,7 +239,7 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
         <div
           style={{
             padding: '0.45rem 1.1rem',
-            backgroundColor: 'rgba(255, 255, 255, 0.02)',
+            backgroundColor: 'rgba(225, 220, 201, 0.02)',
             borderBottom: '1px solid var(--subborder-color)',
             display: 'flex',
             alignItems: 'center',
@@ -297,12 +298,12 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
                     padding: '0.55rem 0.8rem',
                     borderRadius: '8px',
                     backgroundColor: isSelected
-                      ? 'rgba(59, 130, 246, 0.12)'
+                      ? 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)'
                       : estaEnLista
-                        ? 'rgba(255, 255, 255, 0.03)'
+                        ? 'rgba(225, 220, 201, 0.03)'
                         : 'transparent',
                     border: isSelected
-                      ? '1px solid rgba(59, 130, 246, 0.3)'
+                      ? '1px solid color-mix(in srgb, var(--btn-bg) 30.0%, transparent)'
                       : '1px solid transparent',
                     cursor: 'pointer',
                     transition: 'all 0.1s ease'
@@ -325,14 +326,13 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
                     {pais.estatus && (
                       <span
                         style={{
-                          fontSize: '0.68rem',
-                          padding: '1px 5px',
-                          borderRadius: '4px',
-                          backgroundColor: pais.estatus === 'Presente y Votando' ? 'rgba(59, 130, 246, 0.15)' : 'rgba(255, 255, 255, 0.06)',
-                          color: 'var(--muted-text)'
+                          fontSize: '0.73rem',
+                          color: 'var(--muted-text)',
+                          fontWeight: '500',
+                          whiteSpace: 'nowrap'
                         }}
                       >
-                        {pais.estatus}
+                        • {pais.estatus}
                       </span>
                     )}
                   </div>
@@ -347,8 +347,8 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
                           fontSize: '0.75rem',
                           padding: '3px 8px',
                           borderRadius: '6px',
-                          backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                          color: '#22c55e',
+                          backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                          color: 'var(--success-text)',
                           fontWeight: '600'
                         }}
                       >
@@ -364,7 +364,7 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
                           fontSize: '0.75rem',
                           padding: '3px 8px',
                           borderRadius: '6px',
-                          backgroundColor: isSelected ? 'rgba(59, 130, 246, 0.2)' : 'rgba(255, 255, 255, 0.05)',
+                          backgroundColor: isSelected ? 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)' : 'rgba(225, 220, 201, 0.05)',
                           color: isSelected ? 'var(--primary-color)' : 'var(--muted-text)',
                           fontWeight: '500'
                         }}
@@ -394,11 +394,11 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-            <span><kbd style={{ padding: '1px 4px', borderRadius: '3px', background: 'rgba(255,255,255,0.08)' }}>↑↓</kbd> Navegar</span>
-            <span><kbd style={{ padding: '1px 4px', borderRadius: '3px', background: 'rgba(255,255,255,0.08)' }}>↵</kbd> Añadir / Retirar</span>
+            <span><kbd style={{ padding: '1px 4px', borderRadius: '3px', background: 'rgba(225, 220, 201, 0.08)' }}>↑↓</kbd> Navegar</span>
+            <span><kbd style={{ padding: '1px 4px', borderRadius: '3px', background: 'rgba(225, 220, 201, 0.08)' }}>↵</kbd> Añadir / Retirar</span>
           </div>
           <span>
-            <kbd style={{ padding: '1px 5px', borderRadius: '3px', background: 'rgba(255,255,255,0.08)', fontWeight: '600' }}>A</kbd>
+            <kbd style={{ padding: '1px 5px', borderRadius: '3px', background: 'rgba(225, 220, 201, 0.08)', fontWeight: '600' }}>A</kbd>
           </span>
         </div>
       </div>

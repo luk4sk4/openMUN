@@ -43,15 +43,15 @@ export default function LegalBanner({ isLight = false }) {
   if (!isVisible) return null;
 
   // Visual Theme Colors
-  const containerBg = isLight ? 'rgba(255, 255, 255, 0.96)' : 'rgba(15, 23, 42, 0.96)';
+  const containerBg = isLight ? 'rgba(225, 220, 201, 0.96)' : 'color-mix(in srgb, var(--panel-color) 96.0%, transparent)';
   const borderColor = isLight ? 'rgba(203, 213, 225, 0.9)' : 'rgba(51, 65, 85, 0.8)';
   const shadowColor = isLight ? 'rgba(0, 0, 0, 0.12)' : 'rgba(0, 0, 0, 0.7)';
-  const titleColor = isLight ? '#0f172a' : '#f8fafc';
-  const descColor = isLight ? '#475569' : '#cbd5e1';
-  const subBorderColor = isLight ? '#e2e8f0' : 'rgba(255, 255, 255, 0.12)';
-  const btnSecondaryBg = isLight ? '#f1f5f9' : '#1e293b';
-  const btnSecondaryBorder = isLight ? '#cbd5e1' : '#334155';
-  const btnSecondaryText = isLight ? '#334155' : '#e2e8f0';
+  const titleColor = isLight ? '#000000' : '#F4F0E4';
+  const descColor = isLight ? '#66533D' : '#B6A58A';
+  const subBorderColor = isLight ? '#D6CEB8' : 'rgba(225, 220, 201, 0.12)';
+  const btnSecondaryBg = isLight ? '#E1DCC9' : '#412D15';
+  const btnSecondaryBorder = isLight ? '#B6A58A' : '#5F492E';
+  const btnSecondaryText = isLight ? '#5F492E' : '#D6CEB8';
 
   return (
     <div
@@ -89,7 +89,7 @@ export default function LegalBanner({ isLight = false }) {
             left: '-30px',
             width: '120px',
             height: '120px',
-            backgroundColor: 'rgba(16, 185, 129, 0.15)',
+            backgroundColor: 'rgba(96, 115, 77, 0.15)',
             borderRadius: '50%',
             filter: 'blur(30px)',
             pointerEvents: 'none'
@@ -103,9 +103,9 @@ export default function LegalBanner({ isLight = false }) {
               style={{
                 padding: '0.5rem',
                 borderRadius: '12px',
-                backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                color: '#10b981',
-                border: '1px solid rgba(16, 185, 129, 0.3)',
+                backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                color: 'var(--success-text)',
+                border: '1px solid rgba(96, 115, 77, 0.3)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -123,9 +123,9 @@ export default function LegalBanner({ isLight = false }) {
                   gap: '0.25rem',
                   padding: '0.15rem 0.5rem',
                   borderRadius: '9999px',
-                  backgroundColor: 'rgba(16, 185, 129, 0.2)',
-                  color: '#10b981',
-                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                  backgroundColor: 'rgba(96, 115, 77, 0.2)',
+                  color: 'var(--success-text)',
+                  border: '1px solid rgba(96, 115, 77, 0.35)',
                   fontSize: '0.68rem',
                   fontWeight: '800',
                   letterSpacing: '0.05em',
@@ -148,7 +148,7 @@ export default function LegalBanner({ isLight = false }) {
             style={{
               background: 'none',
               border: 'none',
-              color: isLight ? '#64748b' : '#94a3b8',
+              color: isLight ? '#66533D' : '#B9AA8D',
               cursor: 'pointer',
               padding: '0.35rem',
               borderRadius: '8px',
@@ -157,7 +157,7 @@ export default function LegalBanner({ isLight = false }) {
               justifyContent: 'center',
               transition: 'background-color 0.2s ease'
             }}
-            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isLight ? '#e2e8f0' : '#334155'}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isLight ? '#D6CEB8' : '#5F492E'}
             onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
           >
             <X size={18} />
@@ -211,7 +211,7 @@ export default function LegalBanner({ isLight = false }) {
                 padding: '0.45rem 0.85rem',
                 borderRadius: '8px',
                 border: `1px solid ${btnSecondaryBorder}`,
-                backgroundColor: hoveredBtn === 'privacy' ? (isLight ? '#e2e8f0' : '#334155') : btnSecondaryBg,
+                backgroundColor: hoveredBtn === 'privacy' ? (isLight ? '#D6CEB8' : '#5F492E') : btnSecondaryBg,
                 color: btnSecondaryText,
                 fontSize: '0.8rem',
                 fontWeight: '600',
@@ -220,7 +220,7 @@ export default function LegalBanner({ isLight = false }) {
                 transition: 'all 0.2s ease'
               }}
             >
-              <ShieldCheck size={14} style={{ color: '#10b981' }} />
+              <ShieldCheck size={14} style={{ color: 'var(--success-text)' }} />
               <span>{t('legalBanner.privacyLink', 'Política de Privacidad')}</span>
             </a>
 
@@ -239,7 +239,7 @@ export default function LegalBanner({ isLight = false }) {
                 padding: '0.45rem 0.85rem',
                 borderRadius: '8px',
                 border: `1px solid ${btnSecondaryBorder}`,
-                backgroundColor: hoveredBtn === 'terms' ? (isLight ? '#e2e8f0' : '#334155') : btnSecondaryBg,
+                backgroundColor: hoveredBtn === 'terms' ? (isLight ? '#D6CEB8' : '#5F492E') : btnSecondaryBg,
                 color: btnSecondaryText,
                 fontSize: '0.8rem',
                 fontWeight: '600',
@@ -248,7 +248,7 @@ export default function LegalBanner({ isLight = false }) {
                 transition: 'all 0.2s ease'
               }}
             >
-              <FileText size={14} style={{ color: '#3b82f6' }} />
+              <FileText size={14} style={{ color: 'var(--info-text)' }} />
               <span>{t('legalBanner.termsLink', 'Términos y Condiciones')}</span>
             </a>
           </div>
@@ -265,12 +265,12 @@ export default function LegalBanner({ isLight = false }) {
               padding: '0.5rem 1.25rem',
               borderRadius: '10px',
               border: 'none',
-              backgroundColor: hoveredBtn === 'accept' ? '#059669' : '#10b981',
-              color: '#ffffff',
+              backgroundColor: hoveredBtn === 'accept' ? '#60734D' : '#60734D',
+              color: hoveredBtn === 'accept' ? 'var(--on-solid)' : 'var(--on-solid)',
               fontSize: '0.85rem',
               fontWeight: '700',
               cursor: 'pointer',
-              boxShadow: '0 4px 12px rgba(16, 185, 129, 0.35)',
+              boxShadow: '0 4px 12px rgba(96, 115, 77, 0.35)',
               transform: hoveredBtn === 'accept' ? 'translateY(-1px)' : 'none',
               transition: 'all 0.2s ease'
             }}

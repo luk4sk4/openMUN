@@ -1,72 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import configMaster from '../config/config_master.json';
 
+import { defaultDark, defaultLight, getThemeCssVars, migrateTheme } from '../utils/theme';
+
 const AccessibilityContext = createContext(null);
-
-export const defaultDark = {
-  backgroundColor: "#0c0e14",
-  panelColor: "#161922",
-  headerColor: "#10121a",
-  subnavColor: "#141720",
-  cardHeaderColor: "#1e222f",
-  textColor: "#f1f5f9",
-  primaryColor: "#3b82f6",
-  fontFamily: "Inter, system-ui, -apple-system, sans-serif",
-  borderRadius: "6px"
-};
-
-export const defaultLight = {
-  backgroundColor: "#f1f5f9",
-  panelColor: "#ffffff",
-  headerColor: "#ffffff",
-  subnavColor: "#e2e8f0",
-  cardHeaderColor: "#f8fafc",
-  textColor: "#0f172a",
-  primaryColor: "#3b82f6",
-  fontFamily: "Inter, system-ui, -apple-system, sans-serif",
-  borderRadius: "6px"
-};
-
-export const getThemeCssVars = (theme, accessibility) => {
-  const isLight = accessibility?.themeMode === 'light';
-  const t = theme || (isLight ? defaultLight : defaultDark);
-
-  return {
-    '--bg-color': t.backgroundColor || (isLight ? '#f1f5f9' : '#0c0e14'),
-    '--panel-color': t.panelColor || (isLight ? '#ffffff' : '#161922'),
-    '--panel-bg': t.panelColor || (isLight ? '#ffffff' : '#161922'),
-    '--card-header-bg': t.cardHeaderColor || (isLight ? '#f8fafc' : '#1e222f'),
-    '--card-hover': isLight ? 'rgba(0, 0, 0, 0.04)' : 'rgba(255, 255, 255, 0.04)',
-    '--input-bg': isLight ? '#ffffff' : 'rgba(255, 255, 255, 0.05)',
-    '--header-bg': t.headerColor || (isLight ? '#ffffff' : '#10121a'),
-    '--subnav-bg': t.subnavColor || (isLight ? '#e2e8f0' : '#141720'),
-    '--text-color': t.textColor || (isLight ? '#0f172a' : '#f1f5f9'),
-    '--muted-text': isLight ? '#64748b' : '#94a3b8',
-    '--border-color': isLight ? '#cbd5e1' : '#2b3042',
-    '--subborder-color': isLight ? '#e2e8f0' : '#222636',
-    '--btn-bg': t.primaryColor || '#3b82f6',
-    '--btn-text': '#ffffff',
-    '--grid-line': isLight ? '#cbd5e1' : '#1c202d',
-    '--timer-display-bg': isLight ? '#f8fafc' : '#08090d',
-    '--timer-display-border': isLight ? '#cbd5e1' : '#2b3042',
-    '--timer-display-shadow': isLight ? '0 4px 16px rgba(0,0,0,0.06)' : '0 4px 20px rgba(0,0,0,0.5)',
-    '--timer-digits-shadow': isLight ? 'none' : '0 4px 20px rgba(0,0,0,0.7)',
-    '--timer-orange-bg': isLight ? '#fff7ed' : '#431407',
-    '--timer-orange-color': isLight ? '#ea580c' : '#f97316',
-    '--timer-orange-border': '#f97316',
-    '--timer-negative-bg': isLight ? '#fef2f2' : '#3f0c0c',
-    '--timer-negative-color': isLight ? '#dc2626' : '#ef4444',
-    '--timer-negative-border': '#ef4444',
-    '--border-radius': t.borderRadius || '6px',
-    '--scrollbar-thumb': isLight ? 'rgba(100, 116, 139, 0.35)' : 'rgba(148, 163, 184, 0.25)',
-    '--scrollbar-thumb-hover': isLight ? 'rgba(100, 116, 139, 0.6)' : 'rgba(148, 163, 184, 0.55)',
-    '--slider-track-bg': isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.08)',
-    '--slider-track-hover': isLight ? 'rgba(0, 0, 0, 0.14)' : 'rgba(255, 255, 255, 0.15)',
-    '--font-family': accessibility?.dyslexiaMode 
-      ? "'OpenDyslexic', 'Atkinson Hyperlegible', 'Lexend', 'Comic Sans MS', sans-serif"
-      : (t.fontFamily || 'Inter, system-ui, -apple-system, sans-serif')
-  };
-};
+export { defaultDark, defaultLight, getThemeCssVars } from '../utils/theme';
 
 export const sanitizeConfig = (raw) => {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return configMaster;
@@ -82,9 +20,7 @@ export const sanitizeConfig = (raw) => {
 
 
   return {
-    theme: (raw.theme && typeof raw.theme === 'object' && !Array.isArray(raw.theme)) 
-      ? { ...configMaster.theme, ...raw.theme } 
-      : configMaster.theme,
+    theme: migrateTheme(raw.theme, raw.accessibility?.themeMode),
     accessibility: (raw.accessibility && typeof raw.accessibility === 'object' && !Array.isArray(raw.accessibility)) 
       ? { ...configMaster.accessibility, ...raw.accessibility } 
       : configMaster.accessibility,

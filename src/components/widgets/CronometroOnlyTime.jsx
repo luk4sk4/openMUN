@@ -111,7 +111,7 @@ const CronometroOnlyTime = () => {
   const arrowButtonStyle = {
     background: 'none',
     border: 'none',
-    color: '#3b82f6',
+    color: 'var(--info-text)',
     cursor: 'pointer',
     display: 'flex',
     alignItems: 'center',
@@ -184,7 +184,7 @@ const CronometroOnlyTime = () => {
                   type="button"
                   onClick={() => setInputMin(m => m + 1)}
                   style={arrowButtonStyle}
-                  onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(59, 130, 246, 0.15)'}
+                  onMouseEnter={e => e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)'}
                   onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
                 >
                   <ChevronUp size={24} />
@@ -203,7 +203,7 @@ const CronometroOnlyTime = () => {
                     fontFamily: 'monospace',
                     textAlign: 'center',
                     backgroundColor: 'var(--panel-color)',
-                    color: 'var(--btn-bg, #3b82f6)',
+                    color: 'var(--btn-bg, var(--info-text))',
                     border: '1px solid var(--border-color)',
                     borderRadius: '8px',
                     padding: '0.1rem',
@@ -215,7 +215,7 @@ const CronometroOnlyTime = () => {
                   type="button"
                   onClick={() => setInputMin(m => Math.max(0, m - 1))}
                   style={arrowButtonStyle}
-                  onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(59, 130, 246, 0.15)'}
+                  onMouseEnter={e => e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)'}
                   onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
                 >
                   <ChevronDown size={24} />
@@ -231,7 +231,7 @@ const CronometroOnlyTime = () => {
                   type="button"
                   onClick={() => setInputSeg(s => (s + 1) % 60)}
                   style={arrowButtonStyle}
-                  onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(59, 130, 246, 0.15)'}
+                  onMouseEnter={e => e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)'}
                   onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
                 >
                   <ChevronUp size={24} />
@@ -250,7 +250,7 @@ const CronometroOnlyTime = () => {
                     fontFamily: 'monospace',
                     textAlign: 'center',
                     backgroundColor: 'var(--panel-color)',
-                    color: 'var(--btn-bg, #3b82f6)',
+                    color: 'var(--btn-bg, var(--info-text))',
                     border: '1px solid var(--border-color)',
                     borderRadius: '8px',
                     padding: '0.1rem',
@@ -262,7 +262,7 @@ const CronometroOnlyTime = () => {
                   type="button"
                   onClick={() => setInputSeg(s => Math.max(0, s - 1))}
                   style={arrowButtonStyle}
-                  onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(59, 130, 246, 0.15)'}
+                  onMouseEnter={e => e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)'}
                   onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
                 >
                   <ChevronDown size={24} />
@@ -276,7 +276,7 @@ const CronometroOnlyTime = () => {
                 onClick={handleSaveTime}
                 style={{
                   padding: '0.4rem 1rem',
-                  backgroundColor: '#22c55e',
+                  backgroundColor: '#60734D',
                   color: '#000000',
                   border: 'none',
                   borderRadius: '6px',
@@ -294,8 +294,8 @@ const CronometroOnlyTime = () => {
                 onClick={() => setEditando(false)}
                 style={{
                   padding: '0.4rem 1rem',
-                  backgroundColor: '#ef4444',
-                  color: '#ffffff',
+                  backgroundColor: '#A13C32',
+                  color: '#F4F0E4',
                   border: 'none',
                   borderRadius: '6px',
                   cursor: 'pointer',
@@ -334,29 +334,29 @@ const CronometroOnlyTime = () => {
                   position: 'absolute',
                   top: '12px',
                   left: '12px',
-                  backgroundColor: 'var(--primary-color, #3b82f6)',
+                  backgroundColor: 'var(--primary-color, var(--btn-bg))',
                   border: 'none',
                   borderRadius: '20px',
                   padding: '5px 12px',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '5px',
-                  color: '#ffffff',
+                  color: 'var(--btn-text)',
                   cursor: 'pointer',
                   fontSize: '0.75rem',
                   fontWeight: '700',
-                  boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)',
+                  boxShadow: '0 4px 12px color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
                   transition: 'all 0.2s ease',
                 }}
                 onMouseEnter={e => {
-                  e.currentTarget.style.backgroundColor = '#2563eb';
+                  e.currentTarget.style.backgroundColor = 'var(--btn-bg)';
                   e.currentTarget.style.transform = 'translateY(-1px)';
-                  e.currentTarget.style.boxShadow = '0 6px 16px rgba(59, 130, 246, 0.4)';
+                  e.currentTarget.style.boxShadow = '0 6px 16px color-mix(in srgb, var(--btn-bg) 40.0%, transparent)';
                 }}
                 onMouseLeave={e => {
-                  e.currentTarget.style.backgroundColor = '#3b82f6';
+                  e.currentTarget.style.backgroundColor = 'var(--btn-bg)';
                   e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(59, 130, 246, 0.3)';
+                  e.currentTarget.style.boxShadow = '0 4px 12px color-mix(in srgb, var(--btn-bg) 30.0%, transparent)';
                 }}
               >
                 <Edit size={12} />
@@ -373,18 +373,18 @@ const CronometroOnlyTime = () => {
           left: 0,
           right: 0,
           height: '4px',
-          backgroundColor: 'rgba(255, 255, 255, 0.08)'
+          backgroundColor: 'rgba(225, 220, 201, 0.08)'
         }}>
           <div style={{
             height: '100%',
             width: `${progresoPorcentaje}%`,
             background: tiempoTotalSeg <= 30
-              ? 'linear-gradient(90deg, #ef4444, #dc2626)'
+              ? 'linear-gradient(90deg, #A13C32, #A13C32)'
               : tiempoTotalSeg <= 60
-                ? 'linear-gradient(90deg, #f97316, #ea580c)'
-                : 'linear-gradient(90deg, #3b82f6, #6366f1)',
+                ? 'linear-gradient(90deg, #412D15, #412D15)'
+                : 'linear-gradient(90deg, var(--btn-bg), var(--btn-bg))',
             boxShadow: tiempoTotalSeg <= 60
-              ? '0 0 12px rgba(239, 68, 68, 0.8)'
+              ? '0 0 12px rgba(161, 60, 50, 0.8)'
               : 'none',
             transition: 'width 0.4s linear, background 0.3s ease',
             borderRadius: '0 2px 2px 0'
@@ -399,8 +399,8 @@ const CronometroOnlyTime = () => {
           style={{
             flex: 2,
             padding: '0.6rem 1rem',
-            backgroundColor: corriendo ? '#334155' : '#22c55e',
-            color: corriendo ? '#ffffff' : '#000000',
+            backgroundColor: corriendo ? '#5F492E' : '#60734D',
+            color: corriendo ? '#F4F0E4' : '#000000',
             fontWeight: '700',
             border: 'none',
             borderRadius: '6px',

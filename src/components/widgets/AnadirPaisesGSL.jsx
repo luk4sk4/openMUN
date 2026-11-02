@@ -128,11 +128,11 @@ const AnadirPaisesGSL = () => {
             width: '28px',
             height: '28px',
             borderRadius: '6px',
-            backgroundColor: 'rgba(168, 85, 247, 0.18)',
+            backgroundColor: 'color-mix(in srgb, var(--accent-color) 18.0%, transparent)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#c084fc'
+            color: 'var(--purple-text)'
           }}>
             <UserPlus size={16} />
           </div>
@@ -166,7 +166,7 @@ const AnadirPaisesGSL = () => {
               fontWeight: '600',
               borderRadius: '6px',
               border: '1px solid var(--border-color)',
-              backgroundColor: 'rgba(255, 255, 255, 0.05)',
+              backgroundColor: 'var(--card-hover)',
               color: 'var(--text-color)',
               cursor: 'pointer'
             }}
@@ -192,9 +192,9 @@ const AnadirPaisesGSL = () => {
               fontSize: '0.72rem',
               fontWeight: '600',
               borderRadius: '6px',
-              border: '1px solid rgba(239, 68, 68, 0.4)',
-              backgroundColor: 'rgba(239, 68, 68, 0.12)',
-              color: '#f87171',
+              border: '1px solid rgba(161, 60, 50, 0.4)',
+              backgroundColor: 'rgba(161, 60, 50, 0.12)',
+              color: 'var(--danger-text)',
               cursor: oradoresCola.length === 0 ? 'not-allowed' : 'pointer',
               opacity: oradoresCola.length === 0 ? 0.4 : 1
             }}
@@ -212,16 +212,16 @@ const AnadirPaisesGSL = () => {
             fontSize: '0.74rem',
             fontWeight: '700',
             borderRadius: '6px',
-            backgroundColor: 'rgba(168, 85, 247, 0.15)',
-            border: '1px solid rgba(168, 85, 247, 0.3)',
-            color: '#c084fc'
+            backgroundColor: 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)',
+            border: '1px solid color-mix(in srgb, var(--accent-color) 30.0%, transparent)',
+            color: 'var(--purple-text)'
           }}>
             <Users size={13} />
             <span>{t('timers.inGSL', 'En GSL:')}</span>
             <span style={{
               fontSize: '0.7rem',
-              backgroundColor: '#a855f7',
-              color: '#ffffff',
+              backgroundColor: 'var(--accent-color)',
+              color: 'var(--accent-text)',
               padding: '0.05rem 0.4rem',
               borderRadius: '9999px',
               fontWeight: '800'
@@ -306,9 +306,9 @@ const AnadirPaisesGSL = () => {
                   padding: '0.15rem 0.5rem',
                   fontSize: '0.7rem',
                   borderRadius: '4px',
-                  border: filtroVista === 'DISPONIBLES' ? '1px solid #22c55e44' : '1px solid transparent',
-                  backgroundColor: filtroVista === 'DISPONIBLES' ? 'rgba(34, 197, 94, 0.15)' : 'transparent',
-                  color: filtroVista === 'DISPONIBLES' ? '#22c55e' : 'var(--muted-text)',
+                  border: filtroVista === 'DISPONIBLES' ? '1px solid #60734D44' : '1px solid transparent',
+                  backgroundColor: filtroVista === 'DISPONIBLES' ? 'rgba(96, 115, 77, 0.15)' : 'transparent',
+                  color: filtroVista === 'DISPONIBLES' ? 'var(--success-text)' : 'var(--muted-text)',
                   cursor: 'pointer',
                   fontWeight: filtroVista === 'DISPONIBLES' ? '700' : '500'
                 }}
@@ -322,9 +322,9 @@ const AnadirPaisesGSL = () => {
                   padding: '0.15rem 0.5rem',
                   fontSize: '0.7rem',
                   borderRadius: '4px',
-                  border: filtroVista === 'EN_GSL' ? '1px solid #a855f7' : '1px solid transparent',
-                  backgroundColor: filtroVista === 'EN_GSL' ? 'rgba(168, 85, 247, 0.2)' : 'transparent',
-                  color: filtroVista === 'EN_GSL' ? '#a855f7' : 'var(--muted-text)',
+                  border: filtroVista === 'EN_GSL' ? '1px solid var(--accent-color)' : '1px solid transparent',
+                  backgroundColor: filtroVista === 'EN_GSL' ? 'color-mix(in srgb, var(--accent-color) 20.0%, transparent)' : 'transparent',
+                  color: filtroVista === 'EN_GSL' ? 'var(--purple-text)' : 'var(--muted-text)',
                   cursor: 'pointer',
                   fontWeight: filtroVista === 'EN_GSL' ? '700' : '500'
                 }}
@@ -360,7 +360,7 @@ const AnadirPaisesGSL = () => {
             borderRadius: '8px',
             maxWidth: '340px'
           }}>
-            <Sparkles size={24} color="#a855f7" style={{ marginBottom: '0.5rem' }} />
+            <Sparkles size={24} color="var(--purple-text)" style={{ marginBottom: '0.5rem' }} />
             <div style={{ fontSize: '0.86rem', fontWeight: '700', color: 'var(--text-color)', marginBottom: '0.3rem' }}>
               {t('countries.noDelegationsLoaded', 'No hay delegaciones cargadas')}
             </div>
@@ -471,10 +471,10 @@ const AnadirPaisesGSL = () => {
                     gap: '0.4rem',
                     transition: 'all 0.18s cubic-bezier(0.4, 0, 0.2, 1)',
                     backgroundColor: isDragging
-                      ? 'rgba(168, 85, 247, 0.2)'
+                      ? 'color-mix(in srgb, var(--accent-color) 20.0%, transparent)'
                       : (estaEnLista ? 'var(--card-header-bg)' : 'var(--panel-color)'),
                     border: isDragOver
-                      ? '2px dashed #a855f7'
+                      ? '2px dashed var(--accent-color)'
                       : (estaEnLista ? '1px solid var(--subborder-color)' : '1px solid var(--border-color)'),
                     opacity: isDragging ? 0.4 : (estaEnLista ? 0.55 : 1),
                     filter: estaEnLista ? 'grayscale(70%)' : 'none',
@@ -482,12 +482,12 @@ const AnadirPaisesGSL = () => {
                   }}
                   onMouseEnter={e => {
                     if (!estaEnLista) {
-                      e.currentTarget.style.borderColor = '#a855f7';
-                      e.currentTarget.style.backgroundColor = 'rgba(168, 85, 247, 0.12)';
+                      e.currentTarget.style.borderColor = 'var(--accent-color)';
+                      e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--accent-color) 12.0%, transparent)';
                       e.currentTarget.style.transform = 'translateY(-1px)';
                     } else {
                       e.currentTarget.style.opacity = '0.85';
-                      e.currentTarget.style.borderColor = '#ef444466';
+                      e.currentTarget.style.borderColor = '#A13C3266';
                     }
                   }}
                   onMouseLeave={e => {
@@ -515,7 +515,7 @@ const AnadirPaisesGSL = () => {
                       {pais.nombre}
                     </span>
                     {pais.veto && (
-                      <Crown size={11} color="#eab308" style={{ flexShrink: 0 }} title="Miembro Permanente (P5)" />
+                      <Crown size={11} color="var(--warning-text)" style={{ flexShrink: 0 }} title="Miembro Permanente (P5)" />
                     )}
                   </div>
 
@@ -525,8 +525,8 @@ const AnadirPaisesGSL = () => {
                       <span style={{
                         fontSize: '0.65rem',
                         fontWeight: '800',
-                        backgroundColor: '#27272a',
-                        color: '#c084fc',
+                        backgroundColor: 'var(--card-header-bg)',
+                        color: 'var(--purple-text)',
                         padding: '0.1rem 0.35rem',
                         borderRadius: '4px',
                         display: 'flex',
@@ -540,11 +540,11 @@ const AnadirPaisesGSL = () => {
                         width: '18px',
                         height: '18px',
                         borderRadius: '50%',
-                        backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                        backgroundColor: 'var(--card-hover)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        color: '#71717a'
+                        color: '#66533D'
                       }}>
                         <Plus size={11} />
                       </div>
@@ -566,17 +566,17 @@ const AnadirPaisesGSL = () => {
           paddingTop: '0.4rem',
           borderTop: '1px solid var(--border-color)',
           fontSize: '0.72rem',
-          color: '#71717a'
+          color: '#66533D'
         }}>
           <span>
-            Destino: <strong style={{ color: '#c084fc' }}>Lista General de Oradores (GSL)</strong>
+            Destino: <strong style={{ color: 'var(--purple-text)' }}>Lista General de Oradores (GSL)</strong>
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
             <span style={{
               width: '6px',
               height: '6px',
               borderRadius: '50%',
-              backgroundColor: cantEnLista > 0 ? '#a855f7' : '#52525b'
+              backgroundColor: cantEnLista > 0 ? 'var(--accent-color)' : '#66533D'
             }} />
             {cantEnLista} en GSL
           </span>

@@ -50,9 +50,9 @@ import VistaConsolidadaOficial from './enmiendas/VistaConsolidadaOficial';
 // Plantilla de ejemplo de resolución MUN para pruebas y demostraciones
 const RESOLUCION_EJEMPLO = `# PROYECTO DE RESOLUCIÓN A/RES/79/L.4
 
-**Comité:** Asamblea General - Primera Comisión (DISEC)  
-**Tema:** Cooperación Internacional en la Prevención de Ciberamenazas y Seguridad Digital  
-**Países Firmantes:** Francia, Brasil, Japón, Sudáfrica, Canadá  
+**Comité:** Asamblea General - Primera Comisión (DISEC)
+**Tema:** Cooperación Internacional en la Prevención de Ciberamenazas y Seguridad Digital
+**Países Firmantes:** Francia, Brasil, Japón, Sudáfrica, Canadá
 
 ---
 
@@ -480,9 +480,9 @@ const ControladorEnmiendas = () => {
           top: '12px',
           left: '50%',
           transform: 'translateX(-50%)',
-          backgroundColor: 'rgba(15, 23, 42, 0.95)',
-          color: '#ffffff',
-          border: '1px solid #3b82f6',
+          backgroundColor: 'color-mix(in srgb, var(--panel-color) 95.0%, transparent)',
+          color: 'var(--text-color)',
+          border: '1px solid var(--btn-bg)',
           padding: '0.45rem 0.9rem',
           borderRadius: '8px',
           fontSize: '0.74rem',
@@ -495,7 +495,7 @@ const ControladorEnmiendas = () => {
           pointerEvents: 'none',
           animation: 'fadeIn 0.2s ease'
         }}>
-          <Sparkles size={14} color="#60a5fa" />
+          <Sparkles size={14} color="var(--info-text)" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -508,8 +508,8 @@ const ControladorEnmiendas = () => {
           left: 0,
           right: 0,
           bottom: 0,
-          backgroundColor: 'rgba(15, 23, 42, 0.92)',
-          border: '3px dashed #3b82f6',
+          backgroundColor: 'color-mix(in srgb, var(--panel-color) 92.0%, transparent)',
+          border: '3px dashed var(--btn-bg)',
           borderRadius: '8px',
           zIndex: 180,
           display: 'flex',
@@ -521,17 +521,17 @@ const ControladorEnmiendas = () => {
           pointerEvents: 'none'
         }}>
           <div style={{
-            backgroundColor: 'rgba(59, 130, 246, 0.25)',
+            backgroundColor: 'color-mix(in srgb, var(--btn-bg) 25.0%, transparent)',
             padding: '1.25rem',
             borderRadius: '50%',
-            color: '#60a5fa'
+            color: 'var(--info-text)'
           }}>
             <Upload size={40} />
           </div>
-          <div style={{ fontSize: '1.1rem', fontWeight: '800', color: '#ffffff' }}>
+          <div style={{ fontSize: '1.1rem', fontWeight: '800', color: '#F4F0E4' }}>
             Suelta aquí el archivo de la resolución
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#93c5fd' }}>
+          <div style={{ fontSize: '0.75rem', color: 'var(--info-text)' }}>
             Formatos soportados: Word (.docx), PDF (.pdf) y Texto (.txt, .md)
           </div>
         </div>
@@ -545,7 +545,7 @@ const ControladorEnmiendas = () => {
           left: 0,
           right: 0,
           bottom: 0,
-          backgroundColor: 'rgba(15, 23, 42, 0.88)',
+          backgroundColor: 'color-mix(in srgb, var(--panel-color) 88.0%, transparent)',
           borderRadius: '8px',
           zIndex: 180,
           display: 'flex',
@@ -555,8 +555,8 @@ const ControladorEnmiendas = () => {
           backdropFilter: 'blur(5px)',
           gap: '0.75rem'
         }}>
-          <Loader2 size={36} color="#3b82f6" style={{ animation: 'spin 1s linear infinite' }} />
-          <div style={{ fontSize: '0.95rem', fontWeight: '800', color: '#ffffff' }}>
+          <Loader2 size={36} color="var(--info-text)" style={{ animation: 'spin 1s linear infinite' }} />
+          <div style={{ fontSize: '0.95rem', fontWeight: '800', color: '#F4F0E4' }}>
             Analizando y estructurando documento...
           </div>
           <div style={{ fontSize: '0.74rem', color: 'var(--muted-text)' }}>
@@ -577,10 +577,10 @@ const ControladorEnmiendas = () => {
         flexShrink: 0
       }}>
         <div style={{
-          backgroundColor: 'rgba(16, 185, 129, 0.15)',
+          backgroundColor: 'rgba(96, 115, 77, 0.15)',
           padding: '0.35rem',
           borderRadius: '6px',
-          color: '#10b981',
+          color: 'var(--success-text)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -612,13 +612,13 @@ const ControladorEnmiendas = () => {
               {tienePreambulo && ' • preámbulo'}
             </span>
             <span>•</span>
-            <span style={{ color: '#eab308', fontWeight: '700' }}>{enmiendasPendientes} pendientes</span>
+            <span style={{ color: 'var(--warning-text)', fontWeight: '700' }}>{enmiendasPendientes} pendientes</span>
             <span>•</span>
-            <span style={{ color: '#22c55e', fontWeight: '700' }}>{enmiendasAceptadas} aceptadas</span>
+            <span style={{ color: 'var(--success-text)', fontWeight: '700' }}>{enmiendasAceptadas} aceptadas</span>
             {enmiendasRechazadas > 0 && (
               <>
                 <span>•</span>
-                <span style={{ color: '#ef4444', fontWeight: '700' }}>{enmiendasRechazadas} rechazadas</span>
+                <span style={{ color: 'var(--danger-text)', fontWeight: '700' }}>{enmiendasRechazadas} rechazadas</span>
               </>
             )}
           </div>
@@ -642,7 +642,7 @@ const ControladorEnmiendas = () => {
           <button
             onClick={() => setTabInterna('articulos')}
             style={{
-              background: tabInterna === 'articulos' ? 'var(--btn-bg)' : 'var(--card-hover, rgba(255,255,255,0.05))',
+              background: tabInterna === 'articulos' ? 'var(--btn-bg)' : 'var(--card-hover, rgba(225, 220, 201, 0.05))',
               color: tabInterna === 'articulos' ? 'var(--btn-text)' : 'var(--muted-text)',
               border: '1px solid var(--subborder-color)',
               borderRadius: '5px',
@@ -662,7 +662,7 @@ const ControladorEnmiendas = () => {
           <button
             onClick={() => setTabInterna('consolidado')}
             style={{
-              background: tabInterna === 'consolidado' ? 'var(--btn-bg)' : 'var(--card-hover, rgba(255,255,255,0.05))',
+              background: tabInterna === 'consolidado' ? 'var(--btn-bg)' : 'var(--card-hover, rgba(225, 220, 201, 0.05))',
               color: tabInterna === 'consolidado' ? 'var(--btn-text)' : 'var(--muted-text)',
               border: '1px solid var(--subborder-color)',
               borderRadius: '5px',
@@ -683,7 +683,7 @@ const ControladorEnmiendas = () => {
             onClick={() => setTabInterna('importar')}
             title="Importar o Pegar Resolución"
             style={{
-              background: tabInterna === 'importar' ? 'var(--btn-bg)' : 'var(--card-hover, rgba(255,255,255,0.05))',
+              background: tabInterna === 'importar' ? 'var(--btn-bg)' : 'var(--card-hover, rgba(225, 220, 201, 0.05))',
               color: tabInterna === 'importar' ? 'var(--btn-text)' : 'var(--muted-text)',
               border: '1px solid var(--subborder-color)',
               borderRadius: '5px',
@@ -707,9 +707,9 @@ const ControladorEnmiendas = () => {
             <button
               onClick={() => setModalBuzonOpen(true)}
               style={{
-                backgroundColor: 'rgba(168, 85, 247, 0.2)',
-                border: '1px solid #a855f7',
-                color: '#c084fc',
+                backgroundColor: 'color-mix(in srgb, var(--accent-color) 20.0%, transparent)',
+                border: '1px solid var(--accent-color)',
+                color: 'var(--purple-text)',
                 borderRadius: '5px',
                 padding: '0.3rem 0.55rem',
                 fontSize: '0.72rem',
@@ -729,9 +729,9 @@ const ControladorEnmiendas = () => {
           <button
             onClick={() => setCronometroVisible(v => !v)}
             style={{
-              background: cronometroVisible ? 'rgba(59, 130, 246, 0.2)' : 'var(--card-hover, rgba(255,255,255,0.05))',
-              border: `1px solid ${cronometroVisible ? '#3b82f6' : 'var(--subborder-color)'}`,
-              color: cronometroVisible ? '#60a5fa' : 'var(--muted-text)',
+              background: cronometroVisible ? 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)' : 'var(--card-hover, rgba(225, 220, 201, 0.05))',
+              border: `1px solid ${cronometroVisible ? 'var(--btn-bg)' : 'var(--subborder-color)'}`,
+              color: cronometroVisible ? 'var(--info-text)' : 'var(--muted-text)',
               borderRadius: '5px',
               padding: '0.3rem 0.55rem',
               cursor: 'pointer',
@@ -782,7 +782,7 @@ const ControladorEnmiendas = () => {
                 border: '2px dashed var(--subborder-color)',
                 borderRadius: '12px',
                 padding: '1.75rem 1.25rem',
-                backgroundColor: 'var(--card-hover, rgba(255,255,255,0.02))',
+                backgroundColor: 'var(--card-hover, rgba(225, 220, 201, 0.02))',
                 cursor: 'pointer',
                 display: 'flex',
                 flexDirection: 'column',
@@ -792,10 +792,10 @@ const ControladorEnmiendas = () => {
               }}
             >
               <div style={{
-                backgroundColor: 'rgba(59, 130, 246, 0.12)',
+                backgroundColor: 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)',
                 padding: '0.9rem',
                 borderRadius: '50%',
-                color: '#3b82f6'
+                color: 'var(--info-text)'
               }}>
                 <Upload size={32} />
               </div>
@@ -809,13 +809,13 @@ const ControladorEnmiendas = () => {
               </div>
 
               <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-                <span style={{ fontSize: '0.65rem', fontWeight: '700', backgroundColor: 'rgba(37, 99, 235, 0.15)', color: '#60a5fa', padding: '0.15rem 0.45rem', borderRadius: '4px' }}>
+                <span style={{ fontSize: '0.65rem', fontWeight: '700', backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)', color: 'var(--info-text)', padding: '0.15rem 0.45rem', borderRadius: '4px' }}>
                   Word (.docx)
                 </span>
-                <span style={{ fontSize: '0.65rem', fontWeight: '700', backgroundColor: 'rgba(239, 68, 68, 0.15)', color: '#f87171', padding: '0.15rem 0.45rem', borderRadius: '4px' }}>
+                <span style={{ fontSize: '0.65rem', fontWeight: '700', backgroundColor: 'rgba(161, 60, 50, 0.15)', color: 'var(--danger-text)', padding: '0.15rem 0.45rem', borderRadius: '4px' }}>
                   PDF (.pdf)
                 </span>
-                <span style={{ fontSize: '0.65rem', fontWeight: '700', backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#34d399', padding: '0.15rem 0.45rem', borderRadius: '4px' }}>
+                <span style={{ fontSize: '0.65rem', fontWeight: '700', backgroundColor: 'rgba(96, 115, 77, 0.15)', color: 'var(--success-text)', padding: '0.15rem 0.45rem', borderRadius: '4px' }}>
                   TXT / Markdown
                 </span>
               </div>
@@ -825,9 +825,9 @@ const ControladorEnmiendas = () => {
               <button
                 onClick={handleCargarEjemplo}
                 style={{
-                  backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                  border: '1px solid rgba(16, 185, 129, 0.4)',
-                  color: '#10b981',
+                  backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                  border: '1px solid rgba(96, 115, 77, 0.4)',
+                  color: 'var(--success-text)',
                   fontWeight: '700',
                   padding: '0.45rem 0.85rem',
                   borderRadius: '6px',
@@ -844,7 +844,7 @@ const ControladorEnmiendas = () => {
               <button
                 onClick={() => setTabInterna('importar')}
                 style={{
-                  backgroundColor: 'var(--card-hover, rgba(255,255,255,0.05))',
+                  backgroundColor: 'var(--card-hover, rgba(225, 220, 201, 0.05))',
                   border: '1px solid var(--subborder-color)',
                   color: 'var(--text-color)',
                   fontWeight: '700',
@@ -879,7 +879,7 @@ const ControladorEnmiendas = () => {
               justifyContent: 'space-between',
               gap: '0.4rem',
               flexWrap: 'wrap',
-              backgroundColor: 'var(--card-hover, rgba(255,255,255,0.02))',
+              backgroundColor: 'var(--card-hover, rgba(225, 220, 201, 0.02))',
               padding: '0.4rem 0.6rem',
               borderRadius: '6px',
               border: '1px solid var(--subborder-color)'
@@ -942,9 +942,9 @@ const ControladorEnmiendas = () => {
                   type="button"
                   onClick={() => setModalConfigApartadosOpen(true)}
                   style={{
-                    backgroundColor: 'rgba(168, 85, 247, 0.15)',
-                    border: '1px solid rgba(168, 85, 247, 0.3)',
-                    color: '#c084fc',
+                    backgroundColor: 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)',
+                    border: '1px solid color-mix(in srgb, var(--accent-color) 30.0%, transparent)',
+                    color: 'var(--purple-text)',
                     padding: '0.3rem 0.6rem',
                     borderRadius: '5px',
                     fontSize: '0.72rem',
@@ -969,9 +969,9 @@ const ControladorEnmiendas = () => {
                     setModalNuevoArticuloOpen(true);
                   }}
                   style={{
-                    backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                    border: '1px solid rgba(16, 185, 129, 0.3)',
-                    color: '#10b981',
+                    backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                    border: '1px solid rgba(96, 115, 77, 0.3)',
+                    color: 'var(--success-text)',
                     padding: '0.3rem 0.6rem',
                     borderRadius: '5px',
                     fontSize: '0.72rem',
@@ -989,9 +989,9 @@ const ControladorEnmiendas = () => {
                 <button
                   onClick={() => handleOpenProponer(null)}
                   style={{
-                    backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                    border: '1px solid rgba(59, 130, 246, 0.3)',
-                    color: '#3b82f6',
+                    backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                    border: '1px solid color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
+                    color: 'var(--info-text)',
                     padding: '0.3rem 0.65rem',
                     borderRadius: '5px',
                     fontSize: '0.72rem',
@@ -1032,15 +1032,15 @@ const ControladorEnmiendas = () => {
             {/* Enmiendas Generales / Adiciones al Final */}
             {enmiendasGeneralesOFinales.length > 0 && (
               <div style={{
-                backgroundColor: 'rgba(59, 130, 246, 0.05)',
-                border: '1px dashed rgba(59, 130, 246, 0.4)',
+                backgroundColor: 'color-mix(in srgb, var(--btn-bg) 5.0%, transparent)',
+                border: '1px dashed color-mix(in srgb, var(--btn-bg) 40.0%, transparent)',
                 borderRadius: '8px',
                 padding: '0.75rem',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '0.6rem'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', fontWeight: '800', color: '#60a5fa' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', fontWeight: '800', color: 'var(--info-text)' }}>
                   <FilePlus size={14} />
                   <span>Nuevos Artículos y Enmiendas Generales al Final ({enmiendasGeneralesOFinales.length})</span>
                 </div>
@@ -1084,7 +1084,7 @@ const ControladorEnmiendas = () => {
                 border: '2px dashed var(--subborder-color)',
                 borderRadius: '8px',
                 padding: '1.25rem 1rem',
-                backgroundColor: 'var(--card-hover, rgba(255,255,255,0.02))',
+                backgroundColor: 'var(--card-hover, rgba(225, 220, 201, 0.02))',
                 cursor: 'pointer',
                 display: 'flex',
                 flexDirection: 'column',
@@ -1095,10 +1095,10 @@ const ControladorEnmiendas = () => {
               }}
             >
               <div style={{
-                backgroundColor: 'rgba(59, 130, 246, 0.15)',
+                backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
                 padding: '0.6rem',
                 borderRadius: '50%',
-                color: '#3b82f6'
+                color: 'var(--info-text)'
               }}>
                 <Upload size={22} />
               </div>
@@ -1131,8 +1131,8 @@ const ControladorEnmiendas = () => {
                   style={{
                     width: '100%',
                     padding: '0.5rem 0.65rem',
-                    backgroundColor: isLight ? '#ffffff' : '#1e293b',
-                    border: `1px solid ${isLight ? 'var(--subborder-color)' : '#334155'}`,
+                    backgroundColor: isLight ? '#F4F0E4' : '#412D15',
+                    border: `1px solid ${isLight ? 'var(--subborder-color)' : '#5F492E'}`,
                     borderRadius: '6px',
                     color: 'var(--text-color)',
                     fontSize: '0.8rem',
@@ -1153,8 +1153,8 @@ const ControladorEnmiendas = () => {
                   style={{
                     width: '100%',
                     padding: '0.6rem',
-                    backgroundColor: isLight ? '#ffffff' : '#1e293b',
-                    border: `1px solid ${isLight ? 'var(--subborder-color)' : '#334155'}`,
+                    backgroundColor: isLight ? '#F4F0E4' : '#412D15',
+                    border: `1px solid ${isLight ? 'var(--subborder-color)' : '#5F492E'}`,
                     borderRadius: '6px',
                     color: 'var(--text-color)',
                     fontSize: '0.78rem',
@@ -1172,9 +1172,9 @@ const ControladorEnmiendas = () => {
                   type="button"
                   onClick={handleCargarEjemplo}
                   style={{
-                    backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                    border: '1px solid rgba(16, 185, 129, 0.3)',
-                    color: '#10b981',
+                    backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                    border: '1px solid rgba(96, 115, 77, 0.3)',
+                    color: 'var(--success-text)',
                     padding: '0.45rem 0.85rem',
                     borderRadius: '6px',
                     fontSize: '0.74rem',
@@ -1273,7 +1273,7 @@ const ControladorEnmiendas = () => {
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.95rem', fontWeight: '800' }}>
-                <Plus size={16} color="#10b981" />
+                <Plus size={16} color="var(--success-text)" />
                 <span>Añadir Nueva Cláusula a la Resolución</span>
               </div>
               <button
@@ -1296,8 +1296,8 @@ const ControladorEnmiendas = () => {
                   style={{
                     width: '100%',
                     padding: '0.5rem 0.65rem',
-                    backgroundColor: isLight ? '#ffffff' : '#1e293b',
-                    border: `1px solid ${isLight ? 'var(--subborder-color)' : '#334155'}`,
+                    backgroundColor: isLight ? '#F4F0E4' : '#412D15',
+                    border: `1px solid ${isLight ? 'var(--subborder-color)' : '#5F492E'}`,
                     borderRadius: '6px',
                     color: 'var(--text-color)',
                     fontSize: '0.78rem',
@@ -1319,8 +1319,8 @@ const ControladorEnmiendas = () => {
                   style={{
                     width: '100%',
                     padding: '0.5rem 0.65rem',
-                    backgroundColor: isLight ? '#ffffff' : '#1e293b',
-                    border: `1px solid ${isLight ? 'var(--subborder-color)' : '#334155'}`,
+                    backgroundColor: isLight ? '#F4F0E4' : '#412D15',
+                    border: `1px solid ${isLight ? 'var(--subborder-color)' : '#5F492E'}`,
                     borderRadius: '6px',
                     color: 'var(--text-color)',
                     fontSize: '0.78rem',
@@ -1355,10 +1355,10 @@ const ControladorEnmiendas = () => {
                   style={{
                     flex: 1,
                     padding: '0.5rem',
-                    backgroundColor: '#10b981',
+                    backgroundColor: '#60734D',
                     border: 'none',
                     borderRadius: '6px',
-                    color: '#ffffff',
+                    color: '#F4F0E4',
                     fontSize: '0.78rem',
                     fontWeight: '800',
                     cursor: 'pointer'

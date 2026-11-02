@@ -33,6 +33,7 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
   const [mostrarPinAcceso, setMostrarPinAcceso] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [creacionExitosa, setCreacionExitosa] = useState(null);
 
   if (!isOpen) return null;
@@ -40,9 +41,11 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
   const handleNombreChange = (e) => {
     const val = e.target.value;
     setNombre(val);
+    if (fieldErrors.nombre) setFieldErrors(prev => ({ ...prev, nombre: null }));
     // Sugerir ID automáticamente si no se ha escrito uno manual
     if (!confId || confId === slugify(nombre)) {
       setConfId(slugify(val));
+      if (fieldErrors.confId) setFieldErrors(prev => ({ ...prev, confId: null }));
     }
   };
 
@@ -57,24 +60,21 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setErrorMsg(null);
 
-    if (!nombre.trim()) {
-      setErrorMsg('El nombre de la conferencia es obligatorio.');
+    // ponytail: Reel DerLFVuB339 — point to skipped fields with inline messages directly under them
+    const nextErrors = {};
+    if (!nombre.trim()) nextErrors.nombre = 'Introduce el nombre de la conferencia.';
+    if (!confId.trim()) nextErrors.confId = 'Introduce un identificador corto para el evento.';
+    if (!pinAdmin.trim()) nextErrors.pinAdmin = 'Define un PIN de Secretaría para proteger el panel.';
+    if (requierePinAcceso && !pinAcceso.trim()) nextErrors.pinAcceso = 'Introduce el PIN de acceso general o desmarca la opción.';
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
       return;
     }
-    if (!confId.trim()) {
-      setErrorMsg('El código / ID de la conferencia es obligatorio.');
-      return;
-    }
-    if (!pinAdmin.trim()) {
-      setErrorMsg('El PIN de Secretaría (Admin) es obligatorio para proteger el evento.');
-      return;
-    }
-    if (requierePinAcceso && !pinAcceso.trim()) {
-      setErrorMsg('Por favor introduce el PIN de acceso general o desmarca la opción.');
-      return;
-    }
+    setFieldErrors({});
 
     setIsSubmitting(true);
     try {
@@ -109,10 +109,10 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
     }
   };
 
-  const bgModal = isLight ? '#ffffff' : 'var(--panel-color)';
+  const bgModal = 'var(--elevated-bg, var(--panel-color))';
   const borderCol = 'var(--border-color)';
   const textMuted = 'var(--muted-text)';
-  const headerBg = isLight ? '#f8fafc' : 'var(--card-header-bg)';
+  const headerBg = isLight ? '#F4F0E4' : 'var(--card-header-bg)';
 
   return (
     <div style={{
@@ -132,13 +132,13 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
       <div style={{
         backgroundColor: bgModal,
         border: `1px solid ${borderCol}`,
-        borderRadius: '16px',
+        borderRadius: 'var(--card-radius, 16px)',
         width: '100%',
         maxWidth: '560px',
         maxHeight: '90vh',
         display: 'flex',
         flexDirection: 'column',
-        boxShadow: '0 20px 50px rgba(0,0,0,0.5)',
+        boxShadow: 'var(--menu-shadow)',
         overflow: 'hidden'
       }}>
         {/* Header */}
@@ -155,11 +155,11 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
               width: '38px',
               height: '38px',
               borderRadius: '10px',
-              backgroundColor: isLight ? 'rgba(59, 130, 246, 0.15)' : 'rgba(59, 130, 246, 0.25)',
+              backgroundColor: isLight ? 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 25.0%, transparent)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#3b82f6'
+              color: 'var(--info-text)'
             }}>
               <Building2 size={22} />
             </div>
@@ -175,13 +175,14 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
 
           <button
             onClick={onClose}
+            className="touch-target-44"
             style={{
               background: 'transparent',
               border: 'none',
               cursor: 'pointer',
               color: textMuted,
               padding: '0.35rem',
-              borderRadius: '6px'
+              borderRadius: '8px'
             }}
           >
             <X size={20} />
@@ -196,8 +197,8 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
                 width: '64px',
                 height: '64px',
                 borderRadius: '50%',
-                backgroundColor: isLight ? '#dcfce7' : 'rgba(34, 197, 94, 0.2)',
-                color: '#22c55e',
+                backgroundColor: isLight ? '#dcfce7' : 'rgba(96, 115, 77, 0.2)',
+                color: 'var(--success-text)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
@@ -235,9 +236,9 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
                   <code style={{
                     padding: '0.2rem 0.5rem',
                     borderRadius: '6px',
-                    backgroundColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)',
+                    backgroundColor: isLight ? '#D6CEB8' : 'rgba(225, 220, 201, 0.1)',
                     fontWeight: '800',
-                    color: '#3b82f6'
+                    color: 'var(--info-text)'
                   }}>
                     {creacionExitosa.id}
                   </code>
@@ -274,21 +275,21 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
                 fontSize: '0.82rem',
                 lineHeight: '1.4'
               }}>
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem', color: isLight ? '#b45309' : '#f59e0b' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem', color: 'var(--warning-text)' }}>
                   <Clock size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
                   <div>
                     <strong style={{ color: 'var(--text-color)' }}>Inactividad:</strong> {t('conferences.inactivityNotice', 'Un mes de inactividad provocará el cierre y eliminación automática de la conferencia para optimizar recursos del servidor.')}
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem', color: '#3b82f6' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem', color: 'var(--info-text)' }}>
                   <Mail size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
                   <div>
                     <strong style={{ color: 'var(--text-color)' }}>Copia de seguridad (Archive):</strong> {t('conferences.archiveEmailNotice', 'Puedes añadir un correo electrónico en la configuración para recibir el archive (copia de seguridad) de tu conferencia.')}
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem', color: isLight ? '#64748b' : '#94a3b8' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem', color: isLight ? '#66533D' : '#B9AA8D' }}>
                   <AlertCircle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
                   <div>
                     <strong style={{ color: 'var(--text-color)' }}>Avisos y mensajes:</strong> {t('conferences.announcementsNotice', 'Los avisos y mensajes emitidos en la conferencia se borran automáticamente a las 24 horas.')}
@@ -308,8 +309,8 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
                     flex: 1,
                     padding: '0.75rem',
                     borderRadius: '8px',
-                    backgroundColor: '#3b82f6',
-                    color: '#ffffff',
+                    backgroundColor: 'var(--btn-bg)',
+                    color: 'var(--btn-text)',
                     border: 'none',
                     fontWeight: '700',
                     cursor: 'pointer',
@@ -344,17 +345,17 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            <form noValidate onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
               {/* Bloque Informativo de Donaciones (Infraestructura y Apoyo) */}
               <div style={{
                 padding: '1rem 1.15rem',
                 borderRadius: '12px',
-                background: isLight 
-                  ? 'linear-gradient(135deg, rgba(254, 243, 199, 0.7) 0%, rgba(253, 230, 138, 0.4) 100%)' 
-                  : 'linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(180, 83, 9, 0.05) 100%)',
-                border: isLight 
-                  ? '1px solid rgba(245, 158, 11, 0.3)' 
-                  : '1px solid rgba(245, 158, 11, 0.15)',
+                background: isLight
+                  ? 'linear-gradient(135deg, rgba(254, 243, 199, 0.7) 0%, rgba(157, 114, 54, 0.4) 100%)'
+                  : 'linear-gradient(135deg, rgba(157, 114, 54, 0.1) 0%, rgba(157, 114, 54, 0.05) 100%)',
+                border: isLight
+                  ? '1px solid rgba(157, 114, 54, 0.3)'
+                  : '1px solid rgba(157, 114, 54, 0.15)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '0.75rem',
@@ -396,9 +397,9 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
                 <div style={{
                   padding: '0.75rem 1rem',
                   borderRadius: '8px',
-                  backgroundColor: isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.15)',
-                  border: '1px solid rgba(239, 68, 68, 0.4)',
-                  color: isLight ? '#b91c1c' : '#fca5a5',
+                  backgroundColor: isLight ? '#fee2e2' : 'rgba(161, 60, 50, 0.15)',
+                  border: '1px solid rgba(161, 60, 50, 0.4)',
+                  color: 'var(--danger-text)',
                   fontSize: '0.85rem',
                   fontWeight: '600'
                 }}>
@@ -406,60 +407,72 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
                 </div>
               )}
 
-              {/* Nombre de la Conferencia */}
+              {/* Nombre de la Conferencia (Reel DerLFVuB339: sin asteriscos en campos obligatorios, solo marcar opcionales) */}
               <div>
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '700', marginBottom: '0.35rem' }}>
-                  {t('conferences.confName', 'Nombre de la Conferencia')} *
+                  {t('conferences.confName', 'Nombre de la Conferencia')}
                 </label>
                 <input
                   type="text"
-                  required
                   value={nombre}
                   onChange={handleNombreChange}
                   placeholder={t('conferences.confNamePlaceholder', 'ej. Harvard National MUN 2026')}
                   style={{
                     width: '100%',
                     padding: '0.65rem 0.85rem',
-                    borderRadius: '8px',
-                    border: `1px solid ${borderCol}`,
+                    borderRadius: 'var(--card-inner-radius, 8px)',
+                    border: `1px solid ${fieldErrors.nombre ? '#A13C32' : borderCol}`,
                     backgroundColor: headerBg,
                     color: 'var(--text-color)',
                     fontSize: '0.9rem'
                   }}
                 />
+                {fieldErrors.nombre && (
+                  <span style={{ fontSize: '0.75rem', color: 'var(--danger-text)', fontWeight: '600', marginTop: '0.25rem', display: 'block' }}>
+                    {fieldErrors.nombre}
+                  </span>
+                )}
               </div>
 
               {/* ID de la Conferencia */}
               <div>
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '700', marginBottom: '0.35rem' }}>
-                  {t('conferences.confId', 'Código / Identificador (ID)')} *
+                  {t('conferences.confId', 'Código / Identificador (ID)')}
                 </label>
                 <input
                   type="text"
-                  required
                   value={confId}
-                  onChange={(e) => setConfId(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))}
+                  onChange={(e) => {
+                    setConfId(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''));
+                    if (fieldErrors.confId) setFieldErrors(prev => ({ ...prev, confId: null }));
+                  }}
                   placeholder={t('conferences.confIdPlaceholder', 'ej. hmun2026')}
                   style={{
                     width: '100%',
                     padding: '0.65rem 0.85rem',
-                    borderRadius: '8px',
-                    border: `1px solid ${borderCol}`,
+                    borderRadius: 'var(--card-inner-radius, 8px)',
+                    border: `1px solid ${fieldErrors.confId ? '#A13C32' : borderCol}`,
                     backgroundColor: headerBg,
                     color: 'var(--text-color)',
                     fontSize: '0.9rem',
                     fontFamily: 'monospace'
                   }}
                 />
-                <span style={{ fontSize: '0.75rem', color: textMuted, marginTop: '0.25rem', display: 'block' }}>
-                  {t('conferences.confIdHelp', 'Identificador único y corto para que los delegados encuentren tu evento.')}
-                </span>
+                {fieldErrors.confId ? (
+                  <span style={{ fontSize: '0.75rem', color: 'var(--danger-text)', fontWeight: '600', marginTop: '0.25rem', display: 'block' }}>
+                    {fieldErrors.confId}
+                  </span>
+                ) : (
+                  <span style={{ fontSize: '0.75rem', color: textMuted, marginTop: '0.25rem', display: 'block' }}>
+                    {t('conferences.confIdHelp', 'Solo minúsculas, números y guiones (máx. 16 caracteres) para que los delegados encuentren tu evento.')}
+                  </span>
+                )}
               </div>
 
               {/* Correo Electrónico de Secretaría (Admin) */}
               <div>
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '700', marginBottom: '0.35rem' }}>
-                  Correo Electrónico de Secretaría (Opcional)
+                  Correo Electrónico de Secretaría <span style={{ fontWeight: '500', color: textMuted }}>(Opcional)</span>
                 </label>
                 <input
                   type="email"
@@ -469,7 +482,7 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
                   style={{
                     width: '100%',
                     padding: '0.65rem 0.85rem',
-                    borderRadius: '8px',
+                    borderRadius: 'var(--card-inner-radius, 8px)',
                     border: `1px solid ${borderCol}`,
                     backgroundColor: headerBg,
                     color: 'var(--text-color)',
@@ -484,20 +497,22 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
               {/* PIN Secretaría (Admin) */}
               <div>
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '700', marginBottom: '0.35rem' }}>
-                  {t('conferences.adminPin', 'PIN de Secretaría (Admin)')} *
+                  {t('conferences.adminPin', 'PIN de Secretaría (Admin)')}
                 </label>
                 <div style={{ position: 'relative' }}>
                   <input
                     type={mostrarPinAdmin ? 'text' : 'password'}
-                    required
                     value={pinAdmin}
-                    onChange={(e) => setPinAdmin(e.target.value)}
+                    onChange={(e) => {
+                      setPinAdmin(e.target.value);
+                      if (fieldErrors.pinAdmin) setFieldErrors(prev => ({ ...prev, pinAdmin: null }));
+                    }}
                     placeholder="ej. secret2026"
                     style={{
                       width: '100%',
-                      padding: '0.65rem 2.5rem 0.65rem 0.85rem',
-                      borderRadius: '8px',
-                      border: `1px solid ${borderCol}`,
+                      padding: '0.65rem 2.75rem 0.65rem 0.85rem',
+                      borderRadius: 'var(--card-inner-radius, 8px)',
+                      border: `1px solid ${fieldErrors.pinAdmin ? '#A13C32' : borderCol}`,
                       backgroundColor: headerBg,
                       color: 'var(--text-color)',
                       fontSize: '0.9rem'
@@ -505,10 +520,11 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
                   />
                   <button
                     type="button"
+                    className="touch-target-44"
                     onClick={() => setMostrarPinAdmin(!mostrarPinAdmin)}
                     style={{
                       position: 'absolute',
-                      right: '10px',
+                      right: '2px',
                       top: '50%',
                       transform: 'translateY(-50%)',
                       background: 'transparent',
@@ -520,15 +536,21 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
                     {mostrarPinAdmin ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
-                <span style={{ fontSize: '0.75rem', color: textMuted, marginTop: '0.25rem', display: 'block' }}>
-                  {t('conferences.adminPinHelp', 'Clave para acceder al panel de control, emitir avisos y crear comités.')}
-                </span>
+                {fieldErrors.pinAdmin ? (
+                  <span style={{ fontSize: '0.75rem', color: 'var(--danger-text)', fontWeight: '600', marginTop: '0.25rem', display: 'block' }}>
+                    {fieldErrors.pinAdmin}
+                  </span>
+                ) : (
+                  <span style={{ fontSize: '0.75rem', color: textMuted, marginTop: '0.25rem', display: 'block' }}>
+                    {t('conferences.adminPinHelp', 'Clave para acceder al panel de control, emitir avisos y crear comités.')}
+                  </span>
+                )}
               </div>
 
               {/* Opción de PIN de Acceso General */}
               <div style={{
                 padding: '0.85rem',
-                borderRadius: '10px',
+                borderRadius: 'var(--card-inner-radius, 8px)',
                 backgroundColor: headerBg,
                 border: `1px solid ${borderCol}`
               }}>
@@ -536,9 +558,12 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
                   <input
                     type="checkbox"
                     checked={requierePinAcceso}
-                    onChange={(e) => setRequierePinAcceso(e.target.checked)}
+                    onChange={(e) => {
+                      setRequierePinAcceso(e.target.checked);
+                      if (fieldErrors.pinAcceso) setFieldErrors(prev => ({ ...prev, pinAcceso: null }));
+                    }}
                   />
-                  {t('conferences.requireAccessPin', 'Proteger acceso general con PIN')}
+                  {t('conferences.requireAccessPin', 'Proteger acceso general con PIN')} <span style={{ fontWeight: '500', color: textMuted, fontSize: '0.78rem' }}>(Opcional)</span>
                 </label>
 
                 {requierePinAcceso && (
@@ -547,13 +572,16 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
                       <input
                         type={mostrarPinAcceso ? 'text' : 'password'}
                         value={pinAcceso}
-                        onChange={(e) => setPinAcceso(e.target.value)}
+                        onChange={(e) => {
+                          setPinAcceso(e.target.value);
+                          if (fieldErrors.pinAcceso) setFieldErrors(prev => ({ ...prev, pinAcceso: null }));
+                        }}
                         placeholder="ej. mun2026"
                         style={{
                           width: '100%',
-                          padding: '0.55rem 2.5rem 0.55rem 0.75rem',
+                          padding: '0.55rem 2.75rem 0.55rem 0.75rem',
                           borderRadius: '6px',
-                          border: `1px solid ${borderCol}`,
+                          border: `1px solid ${fieldErrors.pinAcceso ? '#A13C32' : borderCol}`,
                           backgroundColor: bgModal,
                           color: 'var(--text-color)',
                           fontSize: '0.85rem'
@@ -561,10 +589,11 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
                       />
                       <button
                         type="button"
+                        className="touch-target-44"
                         onClick={() => setMostrarPinAcceso(!mostrarPinAcceso)}
                         style={{
                           position: 'absolute',
-                          right: '10px',
+                          right: '2px',
                           top: '50%',
                           transform: 'translateY(-50%)',
                           background: 'transparent',
@@ -576,36 +605,43 @@ const CreateConferenceModal = ({ isOpen, onClose, isLight, onConferenceCreated }
                         {mostrarPinAcceso ? <EyeOff size={16} /> : <Eye size={16} />}
                       </button>
                     </div>
-                    <span style={{ fontSize: '0.75rem', color: textMuted, marginTop: '0.2rem', display: 'block' }}>
-                      {t('conferences.accessPinHelp', 'Si se deja vacío, la lista de comités será pública para cualquier participante.')}
-                    </span>
+                    {fieldErrors.pinAcceso ? (
+                      <span style={{ fontSize: '0.75rem', color: 'var(--danger-text)', fontWeight: '600', marginTop: '0.2rem', display: 'block' }}>
+                        {fieldErrors.pinAcceso}
+                      </span>
+                    ) : (
+                      <span style={{ fontSize: '0.75rem', color: textMuted, marginTop: '0.2rem', display: 'block' }}>
+                        {t('conferences.accessPinHelp', 'Si se deja vacío, la lista de comités será pública para cualquier participante.')}
+                      </span>
+                    )}
                   </div>
                 )}
               </div>
 
-              {/* Botón Submit */}
+              {/* Botón Submit (Reel DfJ8ofuI_MV: spinner en carga, ignora toques extra) */}
               <button
                 type="submit"
-                disabled={isSubmitting}
+                aria-busy={isSubmitting}
                 style={{
                   marginTop: '0.5rem',
-                  padding: '0.85rem',
-                  borderRadius: '10px',
-                  backgroundColor: '#3b82f6',
-                  color: '#ffffff',
+                  minHeight: '44px',
+                  padding: '0.85rem 1rem',
+                  borderRadius: 'var(--card-inner-radius, 8px)',
+                  backgroundColor: 'var(--btn-bg)',
+                  color: 'var(--btn-text)',
                   border: 'none',
                   fontSize: '0.95rem',
                   fontWeight: '800',
-                  cursor: isSubmitting ? 'not-allowed' : 'pointer',
+                  cursor: isSubmitting ? 'wait' : 'pointer',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '0.5rem',
-                  opacity: isSubmitting ? 0.7 : 1,
-                  boxShadow: '0 4px 14px rgba(59, 130, 246, 0.3)'
+                  opacity: isSubmitting ? 0.85 : 1,
+                  boxShadow: '0 4px 14px color-mix(in srgb, var(--btn-bg) 30.0%, transparent)'
                 }}
               >
-                <Sparkles size={18} />
+                {isSubmitting ? <Clock size={18} className="spin-animation" /> : <Sparkles size={18} />}
                 {isSubmitting ? 'Creando conferencia...' : t('conferences.createBtn', 'Crear Conferencia')}
               </button>
             </form>

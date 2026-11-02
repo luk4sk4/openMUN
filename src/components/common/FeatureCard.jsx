@@ -14,11 +14,12 @@ const FeatureCard = ({
     style={{
       backgroundColor: surfaceBg,
       border: `1px solid ${borderColor}`,
-      borderRadius: '12px',
+      borderRadius: 'var(--card-radius, 16px)',
+      boxShadow: 'var(--card-shadow)',
       padding: '1.25rem',
       display: 'flex',
       flexDirection: 'column',
-      gap: '0.65rem',
+      gap: '1rem',
     }}
   >
     <div
@@ -28,33 +29,35 @@ const FeatureCard = ({
         justifyContent: 'center',
         width: '38px',
         height: '38px',
-        borderRadius: '8px',
-        backgroundColor: isLight ? 'rgba(59, 130, 246, 0.1)' : 'rgba(59, 130, 246, 0.15)',
+        borderRadius: 'var(--card-inner-radius, 8px)',
+        backgroundColor: isLight ? 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
         color: accentColor,
       }}
     >
       <IconComponent size={20} />
     </div>
-    <h3
-      style={{
-        fontSize: '1rem',
-        fontWeight: '700',
-        margin: 0,
-        color: textPrimary,
-      }}
-    >
-      {title}
-    </h3>
-    <p
-      style={{
-        fontSize: '0.86rem',
-        lineHeight: '1.5',
-        color: textPrimary,
-        margin: 0,
-      }}
-    >
-      {desc}
-    </p>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+      <h3
+        style={{
+          fontSize: '1rem',
+          fontWeight: '700',
+          margin: 0,
+          color: textPrimary,
+        }}
+      >
+        {title}
+      </h3>
+      <p
+        style={{
+          fontSize: '0.86rem',
+          lineHeight: '1.5',
+          color: 'var(--muted-text)',
+          margin: 0,
+        }}
+      >
+        {desc}
+      </p>
+    </div>
   </div>
 );
 

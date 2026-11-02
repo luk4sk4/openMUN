@@ -94,7 +94,7 @@ const VistaConsolidadaOficial = ({
         justifyContent: 'space-between',
         flexWrap: 'wrap',
         gap: '0.5rem',
-        backgroundColor: 'var(--card-hover, rgba(255,255,255,0.02))',
+        backgroundColor: 'var(--card-hover, rgba(225, 220, 201, 0.02))',
         padding: '0.45rem 0.65rem',
         borderRadius: '8px',
         border: '1px solid var(--subborder-color)'
@@ -131,9 +131,9 @@ const VistaConsolidadaOficial = ({
           <button
             onClick={() => setModoRaw(m => !m)}
             style={{
-              backgroundColor: modoRaw ? 'rgba(59, 130, 246, 0.2)' : 'transparent',
-              border: `1px solid ${modoRaw ? '#3b82f6' : 'var(--subborder-color)'}`,
-              color: modoRaw ? '#60a5fa' : 'var(--muted-text)',
+              backgroundColor: modoRaw ? 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)' : 'transparent',
+              border: `1px solid ${modoRaw ? 'var(--btn-bg)' : 'var(--subborder-color)'}`,
+              color: modoRaw ? 'var(--info-text)' : 'var(--muted-text)',
               padding: '0.3rem 0.55rem',
               borderRadius: '5px',
               fontSize: '0.72rem',
@@ -154,9 +154,9 @@ const VistaConsolidadaOficial = ({
           <button
             onClick={handleCopiar}
             style={{
-              backgroundColor: copiado ? '#16a34a' : 'var(--card-hover, rgba(255,255,255,0.06))',
-              border: `1px solid ${copiado ? '#16a34a' : 'var(--subborder-color)'}`,
-              color: copiado ? '#ffffff' : 'var(--text-color)',
+              backgroundColor: copiado ? '#60734D' : 'var(--card-hover, rgba(225, 220, 201, 0.06))',
+              border: `1px solid ${copiado ? '#60734D' : 'var(--subborder-color)'}`,
+              color: copiado ? '#F4F0E4' : 'var(--text-color)',
               padding: '0.3rem 0.55rem',
               borderRadius: '5px',
               fontSize: '0.72rem',
@@ -179,9 +179,9 @@ const VistaConsolidadaOficial = ({
             disabled={descargando === 'docx'}
             title="Descargar documento Word (.docx) con formato formal"
             style={{
-              backgroundColor: 'rgba(37, 99, 235, 0.15)',
-              border: '1px solid #3b82f6',
-              color: '#60a5fa',
+              backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+              border: '1px solid var(--btn-bg)',
+              color: 'var(--info-text)',
               padding: '0.3rem 0.55rem',
               borderRadius: '5px',
               fontSize: '0.72rem',
@@ -206,9 +206,9 @@ const VistaConsolidadaOficial = ({
             disabled={descargando === 'pdf'}
             title="Descargar documento formal en PDF (.pdf)"
             style={{
-              backgroundColor: 'rgba(220, 38, 38, 0.15)',
-              border: '1px solid #ef4444',
-              color: '#f87171',
+              backgroundColor: 'rgba(161, 60, 50, 0.15)',
+              border: '1px solid #A13C32',
+              color: 'var(--danger-text)',
               padding: '0.3rem 0.55rem',
               borderRadius: '5px',
               fontSize: '0.72rem',
@@ -233,9 +233,9 @@ const VistaConsolidadaOficial = ({
             disabled={descargando === 'txt'}
             title="Descargar archivo de texto plano (.txt)"
             style={{
-              backgroundColor: 'rgba(16, 185, 129, 0.15)',
-              border: '1px solid #10b981',
-              color: '#34d399',
+              backgroundColor: 'rgba(96, 115, 77, 0.15)',
+              border: '1px solid #60734D',
+              color: 'var(--success-text)',
               padding: '0.3rem 0.55rem',
               borderRadius: '5px',
               fontSize: '0.72rem',
@@ -277,7 +277,7 @@ const VistaConsolidadaOficial = ({
       ) : (
         /* Vista Formal de Documento de Naciones Unidas */
         <div style={{
-          backgroundColor: isLight ? '#ffffff' : '#0f172a',
+          backgroundColor: isLight ? '#F4F0E4' : '#000000',
           border: '1px solid var(--subborder-color)',
           borderRadius: '8px',
           padding: '1.5rem',
@@ -328,7 +328,7 @@ const VistaConsolidadaOficial = ({
               <div style={{
                 fontSize: '0.75rem',
                 fontWeight: '900',
-                color: '#a855f7',
+                color: 'var(--purple-text)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.08em',
                 display: 'flex',
@@ -343,7 +343,7 @@ const VistaConsolidadaOficial = ({
                 color: 'var(--text-color)',
                 fontStyle: 'italic',
                 paddingLeft: '0.75rem',
-                borderLeft: '3px solid rgba(168, 85, 247, 0.4)',
+                borderLeft: '3px solid color-mix(in srgb, var(--accent-color) 40.0%, transparent)',
                 whiteSpace: 'pre-wrap'
               }}>
                 {preambulo.texto}
@@ -365,7 +365,7 @@ const VistaConsolidadaOficial = ({
               <div style={{
                 fontSize: '0.75rem',
                 fontWeight: '900',
-                color: '#3b82f6',
+                color: 'var(--info-text)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.08em'
               }}>
@@ -376,8 +376,8 @@ const VistaConsolidadaOficial = ({
                 <div
                   key={art.id}
                   style={{
-                    backgroundColor: art.modificado ? 'rgba(34, 197, 94, 0.04)' : 'transparent',
-                    border: art.modificado ? '1px solid rgba(34, 197, 94, 0.25)' : '1px solid transparent',
+                    backgroundColor: art.modificado ? 'rgba(96, 115, 77, 0.04)' : 'transparent',
+                    border: art.modificado ? '1px solid rgba(96, 115, 77, 0.25)' : '1px solid transparent',
                     borderRadius: '6px',
                     padding: art.modificado ? '0.5rem 0.65rem' : '0.2rem 0',
                     display: 'flex',
@@ -407,8 +407,8 @@ const VistaConsolidadaOficial = ({
                       <span style={{
                         fontSize: '0.62rem',
                         fontWeight: '800',
-                        color: '#22c55e',
-                        backgroundColor: 'rgba(34, 197, 94, 0.12)',
+                        color: 'var(--success-text)',
+                        backgroundColor: 'rgba(96, 115, 77, 0.12)',
                         padding: '0.1rem 0.35rem',
                         borderRadius: '3px',
                         alignSelf: 'flex-start',

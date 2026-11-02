@@ -128,11 +128,11 @@ const AnadirPaisesDebate = () => {
             width: '28px',
             height: '28px',
             borderRadius: '6px',
-            backgroundColor: 'rgba(249, 115, 22, 0.18)',
+            backgroundColor: 'rgba(65, 45, 21, 0.18)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#fb923c'
+            color: 'var(--orange-text)'
           }}>
             <Timer size={16} />
           </div>
@@ -166,7 +166,7 @@ const AnadirPaisesDebate = () => {
               fontWeight: '600',
               borderRadius: '6px',
               border: '1px solid var(--border-color)',
-              backgroundColor: 'rgba(255, 255, 255, 0.05)',
+              backgroundColor: 'var(--card-hover)',
               color: 'var(--text-color)',
               cursor: 'pointer'
             }}
@@ -192,9 +192,9 @@ const AnadirPaisesDebate = () => {
               fontSize: '0.72rem',
               fontWeight: '600',
               borderRadius: '6px',
-              border: '1px solid rgba(239, 68, 68, 0.4)',
-              backgroundColor: 'rgba(239, 68, 68, 0.12)',
-              color: '#f87171',
+              border: '1px solid rgba(161, 60, 50, 0.4)',
+              backgroundColor: 'rgba(161, 60, 50, 0.12)',
+              color: 'var(--danger-text)',
               cursor: oradoresCaucus.length === 0 ? 'not-allowed' : 'pointer',
               opacity: oradoresCaucus.length === 0 ? 0.4 : 1
             }}
@@ -212,16 +212,16 @@ const AnadirPaisesDebate = () => {
             fontSize: '0.74rem',
             fontWeight: '700',
             borderRadius: '6px',
-            backgroundColor: 'rgba(249, 115, 22, 0.15)',
-            border: '1px solid rgba(249, 115, 22, 0.3)',
-            color: '#fb923c'
+            backgroundColor: 'rgba(65, 45, 21, 0.15)',
+            border: '1px solid rgba(65, 45, 21, 0.3)',
+            color: 'var(--orange-text)'
           }}>
             <Timer size={13} />
             <span>{t('timers.inDebate', 'En Debate:')}</span>
             <span style={{
               fontSize: '0.7rem',
-              backgroundColor: '#f97316',
-              color: '#ffffff',
+              backgroundColor: '#412D15',
+              color: '#F4F0E4',
               padding: '0.05rem 0.4rem',
               borderRadius: '9999px',
               fontWeight: '800'
@@ -306,9 +306,9 @@ const AnadirPaisesDebate = () => {
                   padding: '0.15rem 0.5rem',
                   fontSize: '0.7rem',
                   borderRadius: '4px',
-                  border: filtroVista === 'DISPONIBLES' ? '1px solid #22c55e44' : '1px solid transparent',
-                  backgroundColor: filtroVista === 'DISPONIBLES' ? 'rgba(34, 197, 94, 0.15)' : 'transparent',
-                  color: filtroVista === 'DISPONIBLES' ? '#22c55e' : 'var(--muted-text)',
+                  border: filtroVista === 'DISPONIBLES' ? '1px solid #60734D44' : '1px solid transparent',
+                  backgroundColor: filtroVista === 'DISPONIBLES' ? 'rgba(96, 115, 77, 0.15)' : 'transparent',
+                  color: filtroVista === 'DISPONIBLES' ? 'var(--success-text)' : 'var(--muted-text)',
                   cursor: 'pointer',
                   fontWeight: filtroVista === 'DISPONIBLES' ? '700' : '500'
                 }}
@@ -322,9 +322,9 @@ const AnadirPaisesDebate = () => {
                   padding: '0.15rem 0.5rem',
                   fontSize: '0.7rem',
                   borderRadius: '4px',
-                  border: filtroVista === 'EN_DEBATE' ? '1px solid #f97316' : '1px solid transparent',
-                  backgroundColor: filtroVista === 'EN_DEBATE' ? 'rgba(249, 115, 22, 0.2)' : 'transparent',
-                  color: filtroVista === 'EN_DEBATE' ? '#f97316' : 'var(--muted-text)',
+                  border: filtroVista === 'EN_DEBATE' ? '1px solid #412D15' : '1px solid transparent',
+                  backgroundColor: filtroVista === 'EN_DEBATE' ? 'rgba(65, 45, 21, 0.2)' : 'transparent',
+                  color: filtroVista === 'EN_DEBATE' ? 'var(--orange-text)' : 'var(--muted-text)',
                   cursor: 'pointer',
                   fontWeight: filtroVista === 'EN_DEBATE' ? '700' : '500'
                 }}
@@ -360,7 +360,7 @@ const AnadirPaisesDebate = () => {
             borderRadius: '8px',
             maxWidth: '340px'
           }}>
-            <Sparkles size={24} color="#f97316" style={{ marginBottom: '0.5rem' }} />
+            <Sparkles size={24} color="var(--orange-text)" style={{ marginBottom: '0.5rem' }} />
             <div style={{ fontSize: '0.86rem', fontWeight: '700', color: 'var(--text-color)', marginBottom: '0.3rem' }}>
               No hay delegaciones cargadas
             </div>
@@ -470,10 +470,10 @@ const AnadirPaisesDebate = () => {
                     gap: '0.4rem',
                     transition: 'all 0.18s cubic-bezier(0.4, 0, 0.2, 1)',
                     backgroundColor: isDragging
-                      ? 'rgba(249, 115, 22, 0.2)'
+                      ? 'rgba(65, 45, 21, 0.2)'
                       : (estaEnLista ? 'var(--card-header-bg)' : 'var(--panel-color)'),
                     border: isDragOver
-                      ? '2px dashed #f97316'
+                      ? '2px dashed #412D15'
                       : (estaEnLista ? '1px solid var(--subborder-color)' : '1px solid var(--border-color)'),
                     opacity: isDragging ? 0.4 : (estaEnLista ? 0.55 : 1),
                     filter: estaEnLista ? 'grayscale(70%)' : 'none',
@@ -481,12 +481,12 @@ const AnadirPaisesDebate = () => {
                   }}
                   onMouseEnter={e => {
                     if (!estaEnLista) {
-                      e.currentTarget.style.borderColor = '#f97316';
-                      e.currentTarget.style.backgroundColor = 'rgba(249, 115, 22, 0.12)';
+                      e.currentTarget.style.borderColor = '#412D15';
+                      e.currentTarget.style.backgroundColor = 'rgba(65, 45, 21, 0.12)';
                       e.currentTarget.style.transform = 'translateY(-1px)';
                     } else {
                       e.currentTarget.style.opacity = '0.85';
-                      e.currentTarget.style.borderColor = '#ef444466';
+                      e.currentTarget.style.borderColor = '#A13C3266';
                     }
                   }}
                   onMouseLeave={e => {
@@ -514,7 +514,7 @@ const AnadirPaisesDebate = () => {
                       {pais.nombre}
                     </span>
                     {pais.veto && (
-                      <Crown size={11} color="#eab308" style={{ flexShrink: 0 }} title="Miembro Permanente (P5)" />
+                      <Crown size={11} color="var(--warning-text)" style={{ flexShrink: 0 }} title="Miembro Permanente (P5)" />
                     )}
                   </div>
 
@@ -524,8 +524,8 @@ const AnadirPaisesDebate = () => {
                       <span style={{
                         fontSize: '0.65rem',
                         fontWeight: '800',
-                        backgroundColor: '#27272a',
-                        color: '#fb923c',
+                        backgroundColor: 'var(--card-header-bg)',
+                        color: 'var(--orange-text)',
                         padding: '0.1rem 0.35rem',
                         borderRadius: '4px',
                         display: 'flex',
@@ -539,11 +539,11 @@ const AnadirPaisesDebate = () => {
                         width: '18px',
                         height: '18px',
                         borderRadius: '50%',
-                        backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                        backgroundColor: 'var(--card-hover)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        color: '#71717a'
+                        color: '#66533D'
                       }}>
                         <Plus size={11} />
                       </div>
@@ -565,17 +565,17 @@ const AnadirPaisesDebate = () => {
           paddingTop: '0.4rem',
           borderTop: '1px solid var(--border-color)',
           fontSize: '0.72rem',
-          color: '#71717a'
+          color: '#66533D'
         }}>
           <span>
-            Destino: <strong style={{ color: '#fb923c' }}>Debate y Caucus</strong>
+            Destino: <strong style={{ color: 'var(--orange-text)' }}>Debate y Caucus</strong>
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
             <span style={{
               width: '6px',
               height: '6px',
               borderRadius: '50%',
-              backgroundColor: cantEnLista > 0 ? '#f97316' : '#52525b'
+              backgroundColor: cantEnLista > 0 ? '#412D15' : '#66533D'
             }} />
             {cantEnLista} en debate
           </span>

@@ -1,16 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Radio, 
-  Layers, 
-  Search, 
-  Filter, 
-  Download, 
-  Trash2, 
-  LogOut, 
-  Users, 
-  Clock, 
-  MessageSquare, 
-  Eye, 
+import {
+  Radio,
+  Layers,
+  Search,
+  Filter,
+  Download,
+  Trash2,
+  LogOut,
+  Users,
+  Clock,
+  MessageSquare,
+  Eye,
   EyeOff,
   RefreshCw,
   Send,
@@ -388,7 +388,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
               onClick={handleClickVolver}
               className="openmun-topbar-btn"
               style={{
-                backgroundColor: isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.08)',
+                backgroundColor: isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(225, 220, 201, 0.08)',
                 border: '1px solid var(--border-color)',
                 borderRadius: '8px',
                 color: 'var(--text-color)',
@@ -414,7 +414,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                 top: 'calc(100% + 6px)',
                 left: 0,
                 width: '230px',
-                backgroundColor: isLight ? 'rgba(255, 255, 255, 0.98)' : 'rgba(22, 27, 39, 0.96)',
+                backgroundColor: isLight ? 'rgba(225, 220, 201, 0.98)' : 'color-mix(in srgb, var(--panel-color) 96.0%, transparent)',
                 backdropFilter: 'blur(16px)',
                 WebkitBackdropFilter: 'blur(16px)',
                 border: '1px solid var(--border-color)',
@@ -444,10 +444,10 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                       textAlign: 'left',
                       transition: 'background-color 0.15s ease'
                     }}
-                    onMouseEnter={e => { e.currentTarget.style.backgroundColor = isLight ? 'rgba(139, 92, 246, 0.08)' : 'rgba(139, 92, 246, 0.15)'; }}
+                    onMouseEnter={e => { e.currentTarget.style.backgroundColor = isLight ? 'color-mix(in srgb, var(--accent-color) 8.0%, transparent)' : 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)'; }}
                     onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; }}
                   >
-                    <Building2 size={15} color="#8b5cf6" />
+                    <Building2 size={15} color="var(--purple-text)" />
                     <span>{t('views.secretariat.backToConference', 'Volver a Conferencia')}</span>
                   </button>
                 )}
@@ -468,10 +468,10 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                     textAlign: 'left',
                     transition: 'background-color 0.15s ease'
                   }}
-                  onMouseEnter={e => { e.currentTarget.style.backgroundColor = isLight ? 'rgba(59, 130, 246, 0.08)' : 'rgba(59, 130, 246, 0.15)'; }}
+                  onMouseEnter={e => { e.currentTarget.style.backgroundColor = isLight ? 'color-mix(in srgb, var(--btn-bg) 8.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)'; }}
                   onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; }}
                 >
-                  <LayoutDashboard size={15} color="#3b82f6" />
+                  <LayoutDashboard size={15} color="var(--info-text)" />
                   <span>{t('views.secretariat.backToDashboard', 'Volver a Modo Mesa (Chair)')}</span>
                 </button>
                 {isLocalTab && (
@@ -485,17 +485,17 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                       borderRadius: '7px',
                       border: 'none',
                       backgroundColor: 'transparent',
-                      color: '#ef4444',
+                      color: 'var(--danger-text)',
                       cursor: 'pointer',
                       fontSize: '0.8rem',
                       fontWeight: '600',
                       textAlign: 'left',
                       transition: 'background-color 0.15s ease'
                     }}
-                    onMouseEnter={e => { e.currentTarget.style.backgroundColor = isLight ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.15)'; }}
+                    onMouseEnter={e => { e.currentTarget.style.backgroundColor = isLight ? 'rgba(161, 60, 50, 0.08)' : 'rgba(161, 60, 50, 0.15)'; }}
                     onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; }}
                   >
-                    <X size={15} color="#ef4444" />
+                    <X size={15} color="var(--danger-text)" />
                     <span>{t('views.secretariat.closeTab', 'Cerrar esta pestaña')}</span>
                   </button>
                 )}
@@ -512,17 +512,17 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
               <span style={{
                 fontSize: '0.7rem',
                 fontWeight: '700',
-                backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                color: '#60a5fa',
+                backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                color: 'var(--info-text)',
                 padding: '0.15rem 0.5rem',
                 borderRadius: '6px',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '4px',
-                border: '1px solid rgba(59, 130, 246, 0.3)',
+                border: '1px solid color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
                 flexShrink: 0
               }}>
-                <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#60a5fa' }} />
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--btn-bg)' }} />
                 {t('liveSession.roomCode', 'Sala')}: {roomId || 'Local'}
               </span>
             </div>
@@ -539,16 +539,16 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
           <div style={{
             display: 'flex',
             alignItems: 'center',
-            backgroundColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.08)',
+            backgroundColor: isLight ? '#D6CEB8' : 'rgba(225, 220, 201, 0.08)',
             borderRadius: '8px',
             padding: '2px',
             gap: '2px'
           }}>
             {[
-              { id: 'formal', label: 'Formal', color: '#22c55e', bg: 'rgba(34, 197, 94, 0.18)' },
-              { id: 'informal', label: 'Informal', color: '#eab308', bg: 'rgba(234, 179, 8, 0.18)' },
-              { id: 'receso', label: 'Receso', color: '#a855f7', bg: 'rgba(168, 85, 247, 0.18)' },
-              { id: 'votacion', label: 'Votando', color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.18)' }
+              { id: 'formal', label: 'Formal', color: 'var(--success-text)', bg: 'rgba(96, 115, 77, 0.18)' },
+              { id: 'informal', label: 'Informal', color: 'var(--warning-text)', bg: 'rgba(157, 114, 54, 0.18)' },
+              { id: 'receso', label: 'Receso', color: 'var(--purple-text)', bg: 'color-mix(in srgb, var(--accent-color) 18.0%, transparent)' },
+              { id: 'votacion', label: 'Votando', color: 'var(--info-text)', bg: 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)' }
             ].map(s => {
               const isActivo = (tipoSesion || state.tipoSesion || 'formal') === s.id;
               return (
@@ -559,7 +559,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                     padding: '0.35rem 0.65rem',
                     borderRadius: '6px',
                     border: isActivo ? `1px solid ${s.color}` : '1px solid transparent',
-                    backgroundColor: isActivo ? (isLight ? '#ffffff' : s.bg) : 'transparent',
+                    backgroundColor: isActivo ? (isLight ? '#F4F0E4' : s.bg) : 'transparent',
                     color: isActivo ? s.color : 'var(--muted-text)',
                     fontWeight: isActivo ? '800' : '600',
                     fontSize: '0.75rem',
@@ -567,7 +567,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.35rem',
-                    boxShadow: isActivo ? `0 0 8px ${s.color}33` : 'none',
+                    boxShadow: isActivo ? `0 0 8px color-mix(in srgb, ${s.color} 20.0%, transparent)` : 'none',
                     transition: 'all 0.15s ease'
                   }}
                   title={`Cambiar estado del comité a ${s.label}`}
@@ -663,10 +663,10 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
             }}
             className="openmun-topbar-btn"
             style={{
-              background: 'rgba(239, 68, 68, 0.12)',
-              border: '1px solid rgba(239, 68, 68, 0.35)',
+              background: 'rgba(161, 60, 50, 0.12)',
+              border: '1px solid rgba(161, 60, 50, 0.35)',
               borderRadius: '8px',
-              color: '#ef4444',
+              color: 'var(--danger-text)',
               padding: '0.45rem 0.8rem',
               fontSize: '0.75rem',
               fontWeight: '700',
@@ -762,8 +762,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
               width: '8px',
               height: '8px',
               borderRadius: '50%',
-              backgroundColor: '#ef4444',
-              boxShadow: '0 0 8px #ef4444'
+              backgroundColor: '#A13C32',
+              boxShadow: '0 0 8px #A13C32'
             }} />
           )}
         </button>
@@ -838,8 +838,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
             padding: '0.5rem 0.95rem',
             borderRadius: '8px',
             border: 'none',
-            backgroundColor: activeTab === 'CRISIS' ? '#ef4444' : 'transparent',
-            color: activeTab === 'CRISIS' ? '#ffffff' : 'var(--muted-text)',
+            backgroundColor: activeTab === 'CRISIS' ? '#A13C32' : 'transparent',
+            color: activeTab === 'CRISIS' ? '#F4F0E4' : 'var(--muted-text)',
             fontWeight: '700',
             fontSize: '0.82rem',
             cursor: 'pointer',
@@ -849,7 +849,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
             transition: 'all 0.15s ease'
           }}
         >
-          <Flame size={15} color={activeTab === 'CRISIS' ? '#ffffff' : '#ef4444'} /> Gabinete de Crisis & Noticiero
+          <Flame size={15} color={activeTab === 'CRISIS' ? '#F4F0E4' : 'var(--danger-text)'} /> Gabinete de Crisis & Noticiero
         </button>
 
         <button
@@ -932,7 +932,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
               boxShadow: '0 4px 20px rgba(0,0,0,0.1)'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                <Megaphone size={20} color="#f59e0b" />
+                <Megaphone size={20} color="var(--warning-text)" />
                 <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: '800' }}>
                   {t('views.staff.emitAnnouncement', 'Emitir Aviso a Delegaciones')}
                 </h3>
@@ -985,19 +985,19 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                   </label>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.45rem', marginTop: '0.35rem' }}>
                     {[
-                      { id: 'general', label: t('views.staff.priorityGeneral', 'General'), color: '#fbbf24' },
-                      { id: 'urgente', label: t('views.staff.priorityUrgent', 'Urgente / Importante'), color: '#ef4444' },
-                      { id: 'logistica', label: t('views.staff.priorityLogistics', 'Logística de Sala'), color: '#60a5fa' },
-                      { id: 'receso', label: t('views.staff.priorityRecess', 'Receso / Coffee Break'), color: '#34d399' },
-                      { id: 'documento', label: t('views.staff.priorityDoc', 'Entrega Documentos'), color: '#c084fc' }
+                      { id: 'general', label: t('views.staff.priorityGeneral', 'General'), color: 'var(--warning-text)' },
+                      { id: 'urgente', label: t('views.staff.priorityUrgent', 'Urgente / Importante'), color: 'var(--danger-text)' },
+                      { id: 'logistica', label: t('views.staff.priorityLogistics', 'Logística de Sala'), color: 'var(--info-text)' },
+                      { id: 'receso', label: t('views.staff.priorityRecess', 'Receso / Coffee Break'), color: 'var(--success-text)' },
+                      { id: 'documento', label: t('views.staff.priorityDoc', 'Entrega Documentos'), color: 'var(--purple-text)' }
                     ].map(cat => (
                       <button
                         key={cat.id}
                         type="button"
                         onClick={() => setPrioridadAvisoSec(cat.id)}
                         style={{
-                          backgroundColor: prioridadAvisoSec === cat.id ? 'rgba(245, 158, 11, 0.15)' : 'var(--card-header-bg)',
-                          border: `1.5px solid ${prioridadAvisoSec === cat.id ? '#f59e0b' : 'var(--subborder-color)'}`,
+                          backgroundColor: prioridadAvisoSec === cat.id ? 'rgba(157, 114, 54, 0.15)' : 'var(--card-header-bg)',
+                          border: `1.5px solid ${prioridadAvisoSec === cat.id ? '#9D7236' : 'var(--subborder-color)'}`,
                           borderRadius: '8px',
                           padding: '0.5rem 0.4rem',
                           fontSize: '0.76rem',
@@ -1039,9 +1039,9 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
 
                 {feedbackAvisoSec && (
                   <div style={{
-                    backgroundColor: 'rgba(34, 197, 94, 0.12)',
-                    border: '1px solid rgba(34, 197, 94, 0.3)',
-                    color: '#22c55e',
+                    backgroundColor: 'rgba(96, 115, 77, 0.12)',
+                    border: '1px solid rgba(96, 115, 77, 0.3)',
+                    color: 'var(--success-text)',
                     borderRadius: '8px',
                     padding: '0.55rem 0.75rem',
                     fontSize: '0.78rem',
@@ -1058,7 +1058,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                   type="submit"
                   disabled={!tituloAvisoSec.trim() && !textoAvisoSec.trim()}
                   style={{
-                    backgroundColor: '#f59e0b',
+                    backgroundColor: '#9D7236',
                     color: '#000000',
                     border: 'none',
                     borderRadius: '10px',
@@ -1071,7 +1071,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '0.5rem',
-                    boxShadow: '0 4px 16px rgba(245, 158, 11, 0.3)',
+                    boxShadow: '0 4px 16px rgba(157, 114, 54, 0.3)',
                     transition: 'all 0.15s ease'
                   }}
                 >
@@ -1093,7 +1093,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                  <Megaphone size={20} color="#f59e0b" />
+                  <Megaphone size={20} color="var(--warning-text)" />
                   <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: '800' }}>
                     {t('views.staff.activeAnnouncements', 'Avisos Activos en Sala')} ({visibleAnnouncements.length})
                   </h3>
@@ -1129,8 +1129,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                         key={ann.id}
                         style={{
                           backgroundColor: 'var(--card-header-bg)',
-                          border: `1px solid ${isUrgent ? 'rgba(239, 68, 68, 0.4)' : 'var(--subborder-color)'}`,
-                          borderLeft: `4px solid ${isUrgent ? '#ef4444' : '#f59e0b'}`,
+                          border: `1px solid ${isUrgent ? 'rgba(161, 60, 50, 0.4)' : 'var(--subborder-color)'}`,
+                          borderLeft: `4px solid ${isUrgent ? '#A13C32' : '#9D7236'}`,
                           borderRadius: '12px',
                           padding: '1.1rem 1.25rem',
                           display: 'flex',
@@ -1144,8 +1144,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                             <span style={{
                               fontSize: '0.68rem',
                               fontWeight: '800',
-                              backgroundColor: isUrgent ? 'rgba(239, 68, 68, 0.18)' : 'rgba(245, 158, 11, 0.18)',
-                              color: isUrgent ? '#ef4444' : '#f59e0b',
+                              backgroundColor: isUrgent ? 'rgba(161, 60, 50, 0.18)' : 'rgba(157, 114, 54, 0.18)',
+                              color: isUrgent ? 'var(--danger-text)' : 'var(--warning-text)',
                               padding: '0.15rem 0.5rem',
                               borderRadius: '6px',
                               letterSpacing: '0.04em'
@@ -1168,9 +1168,9 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                                 }
                               }}
                               style={{
-                                background: 'rgba(239, 68, 68, 0.12)',
-                                border: '1px solid rgba(239, 68, 68, 0.4)',
-                                color: '#ef4444',
+                                background: 'rgba(161, 60, 50, 0.12)',
+                                border: '1px solid rgba(161, 60, 50, 0.4)',
+                                color: 'var(--danger-text)',
                                 cursor: 'pointer',
                                 padding: '3px 8px',
                                 borderRadius: '5px',
@@ -1184,7 +1184,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                               title={t('avisos.deleteNoticeTooltip', 'Eliminar aviso para toda la sala')}
                               aria-label={t('avisos.deleteNotice', 'Eliminar')}
                             >
-                              <Trash2 size={13} color="#ef4444" /> {t('avisos.deleteNotice', 'Eliminar')}
+                              <Trash2 size={13} color="var(--danger-text)" /> {t('avisos.deleteNotice', 'Eliminar')}
                             </button>
                             <button
                               onClick={() => handleIgnorarAnnouncement(ann.id)}
@@ -1271,8 +1271,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                     fontSize: '0.72rem',
                     padding: '0.1rem 0.45rem',
                     borderRadius: '10px',
-                    backgroundColor: subTabNotas === 'COMITE' ? 'rgba(255,255,255,0.22)' : 'var(--card-header-bg)',
-                    color: subTabNotas === 'COMITE' ? '#ffffff' : 'var(--text-color)',
+                    backgroundColor: subTabNotas === 'COMITE' ? 'rgba(225, 220, 201, 0.22)' : 'var(--card-header-bg)',
+                    color: subTabNotas === 'COMITE' ? '#F4F0E4' : 'var(--text-color)',
                     fontWeight: '800'
                   }}>
                     {notes.length}
@@ -1283,8 +1283,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                   type="button"
                   onClick={() => setSubTabNotas('CONFERENCIA')}
                   style={{
-                    backgroundColor: subTabNotas === 'CONFERENCIA' ? '#3b82f6' : 'transparent',
-                    color: subTabNotas === 'CONFERENCIA' ? '#ffffff' : 'var(--muted-text)',
+                    backgroundColor: subTabNotas === 'CONFERENCIA' ? 'var(--btn-bg)' : 'transparent',
+                    color: subTabNotas === 'CONFERENCIA' ? 'var(--btn-text)' : 'var(--muted-text)',
                     border: 'none',
                     borderRadius: '8px',
                     padding: '0.5rem 0.95rem',
@@ -1304,8 +1304,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                       fontSize: '0.72rem',
                       padding: '0.1rem 0.45rem',
                       borderRadius: '10px',
-                      backgroundColor: subTabNotas === 'CONFERENCIA' ? 'rgba(255,255,255,0.25)' : 'rgba(59, 130, 246, 0.15)',
-                      color: subTabNotas === 'CONFERENCIA' ? '#ffffff' : '#60a5fa',
+                      backgroundColor: subTabNotas === 'CONFERENCIA' ? 'rgba(225, 220, 201, 0.25)' : 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                      color: subTabNotas === 'CONFERENCIA' ? '#F4F0E4' : 'var(--info-text)',
                       fontWeight: '800'
                     }}>
                       {avisosDB.length}
@@ -1346,23 +1346,23 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
 
           return (
             <div style={{ maxWidth: '900px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-              
+
               {/* ── SECCIÓN PRIORITARIA: AVISOS ESPECIALES / PUNTOS PARLAMENTARIOS ── */}
               {puntosParlamentarios.length > 0 && (
                 <div style={{
-                  backgroundColor: 'rgba(234, 179, 8, 0.08)',
-                  border: '1.5px solid rgba(234, 179, 8, 0.45)',
+                  backgroundColor: 'rgba(157, 114, 54, 0.08)',
+                  border: '1.5px solid rgba(157, 114, 54, 0.45)',
                   borderRadius: '16px',
                   padding: '1.25rem',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '1rem',
-                  boxShadow: '0 8px 24px rgba(234, 179, 8, 0.12)'
+                  boxShadow: '0 8px 24px rgba(157, 114, 54, 0.12)'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
                       <div style={{
-                        backgroundColor: '#eab308',
+                        backgroundColor: '#9D7236',
                         color: '#000000',
                         padding: '0.35rem',
                         borderRadius: '8px',
@@ -1373,7 +1373,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                         <HelpCircle size={18} />
                       </div>
                       <div>
-                        <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: '800', color: '#facc15' }}>
+                        <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: '800', color: 'var(--warning-text)' }}>
                           Avisos Especiales: Puntos Parlamentarios ({puntosParlamentarios.length})
                         </h3>
                         <p style={{ margin: '0.15rem 0 0 0', fontSize: '0.78rem', color: 'var(--muted-text)' }}>
@@ -1392,7 +1392,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                           key={point.id}
                           style={{
                             backgroundColor: 'var(--panel-color)',
-                            border: '1px solid rgba(234, 179, 8, 0.35)',
+                            border: '1px solid rgba(157, 114, 54, 0.35)',
                             borderRadius: '12px',
                             padding: '1.1rem 1.25rem',
                             display: 'flex',
@@ -1412,9 +1412,9 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                                 fontWeight: '800',
                                 padding: '0.15rem 0.55rem',
                                 borderRadius: '6px',
-                                backgroundColor: 'rgba(234, 179, 8, 0.18)',
-                                color: '#facc15',
-                                border: '1px solid rgba(234, 179, 8, 0.35)'
+                                backgroundColor: 'rgba(157, 114, 54, 0.18)',
+                                color: 'var(--warning-text)',
+                                border: '1px solid rgba(157, 114, 54, 0.35)'
                               }}>
                                 {point.details?.tipo || 'Punto Parlamentario'}
                               </span>
@@ -1470,9 +1470,9 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                                   key={chip.label}
                                   onClick={() => respondToPointWithNote(point, chip.text)}
                                   style={{
-                                    backgroundColor: 'rgba(59, 130, 246, 0.12)',
-                                    border: '1px solid rgba(59, 130, 246, 0.35)',
-                                    color: '#60a5fa',
+                                    backgroundColor: 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)',
+                                    border: '1px solid color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
+                                    color: 'var(--info-text)',
                                     borderRadius: '6px',
                                     padding: '0.35rem 0.65rem',
                                     fontSize: '0.75rem',
@@ -1548,20 +1548,20 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
               {/* ── SECCIÓN PRIORITARIA: SOLICITUDES DE ENMIENDAS DE DELEGACIONES ── */}
               {enmiendasPropuestas.length > 0 && (
                 <div style={{
-                  backgroundColor: 'rgba(168, 85, 247, 0.08)',
-                  border: '1.5px solid rgba(168, 85, 247, 0.45)',
+                  backgroundColor: 'color-mix(in srgb, var(--accent-color) 8.0%, transparent)',
+                  border: '1.5px solid color-mix(in srgb, var(--accent-color) 45.0%, transparent)',
                   borderRadius: '16px',
                   padding: '1.25rem',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '1rem',
-                  boxShadow: '0 8px 24px rgba(168, 85, 247, 0.12)'
+                  boxShadow: '0 8px 24px color-mix(in srgb, var(--accent-color) 12.0%, transparent)'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
                       <div style={{
-                        backgroundColor: '#a855f7',
-                        color: '#ffffff',
+                        backgroundColor: 'var(--accent-color)',
+                        color: 'var(--accent-text)',
                         padding: '0.35rem',
                         borderRadius: '8px',
                         display: 'flex',
@@ -1571,7 +1571,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                         <FileText size={18} />
                       </div>
                       <div>
-                        <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: '800', color: '#c084fc' }}>
+                        <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: '800', color: 'var(--purple-text)' }}>
                           Solicitudes de Enmiendas de Delegaciones ({enmiendasPropuestas.length})
                         </h3>
                         <p style={{ margin: '0.15rem 0 0 0', fontSize: '0.78rem', color: 'var(--muted-text)' }}>
@@ -1587,7 +1587,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                         key={prop.id}
                         style={{
                           backgroundColor: 'var(--panel-color)',
-                          border: '1px solid rgba(168, 85, 247, 0.35)',
+                          border: '1px solid color-mix(in srgb, var(--accent-color) 35.0%, transparent)',
                           borderRadius: '12px',
                           padding: '1.1rem 1.25rem',
                           display: 'flex',
@@ -1607,8 +1607,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                               fontWeight: '800',
                               padding: '0.15rem 0.55rem',
                               borderRadius: '6px',
-                              backgroundColor: prop.tipo === 'supresion' ? 'rgba(239, 68, 68, 0.18)' : (prop.tipo === 'adicion' ? 'rgba(34, 197, 94, 0.18)' : 'rgba(59, 130, 246, 0.18)'),
-                              color: prop.tipo === 'supresion' ? '#ef4444' : (prop.tipo === 'adicion' ? '#22c55e' : '#60a5fa'),
+                              backgroundColor: prop.tipo === 'supresion' ? 'rgba(161, 60, 50, 0.18)' : (prop.tipo === 'adicion' ? 'rgba(96, 115, 77, 0.18)' : 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)'),
+                              color: prop.tipo === 'supresion' ? 'var(--danger-text)' : (prop.tipo === 'adicion' ? 'var(--success-text)' : 'var(--info-text)'),
                               border: '1px solid currentColor'
                             }}>
                               {prop.tipo?.toUpperCase()} · {prop.articuloNumero || 'Cláusula'}
@@ -1634,8 +1634,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                                 }
                               }}
                               style={{
-                                backgroundColor: '#22c55e',
-                                color: '#ffffff',
+                                backgroundColor: '#60734D',
+                                color: '#F4F0E4',
                                 border: 'none',
                                 borderRadius: '8px',
                                 padding: '0.45rem 0.95rem',
@@ -1645,7 +1645,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '0.35rem',
-                                boxShadow: '0 2px 8px rgba(34, 197, 94, 0.3)'
+                                boxShadow: '0 2px 8px rgba(96, 115, 77, 0.3)'
                               }}
                             >
                               <Check size={14} /> Incorporar a Resolución
@@ -1690,12 +1690,12 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                           gap: '0.4rem'
                         }}>
                           {prop.textoOriginal && (
-                            <div style={{ color: '#ef4444', textDecoration: 'line-through', opacity: 0.9 }}>
+                            <div style={{ color: 'var(--danger-text)', textDecoration: 'line-through', opacity: 0.9 }}>
                               <strong>Texto original:</strong> {prop.textoOriginal}
                             </div>
                           )}
                           {prop.textoPropuesto && (
-                            <div style={{ color: '#22c55e', fontWeight: '600' }}>
+                            <div style={{ color: 'var(--success-text)', fontWeight: '600' }}>
                               <strong>Texto propuesto:</strong> {prop.textoPropuesto}
                             </div>
                           )}
@@ -1734,9 +1734,9 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                   fontWeight: '800',
                   padding: '0.3rem 0.75rem',
                   borderRadius: '8px',
-                  backgroundColor: otrasSolicitudes.length > 0 ? 'rgba(59, 130, 246, 0.15)' : 'rgba(34, 197, 94, 0.15)',
-                  color: otrasSolicitudes.length > 0 ? '#60a5fa' : '#22c55e',
-                  border: `1px solid ${otrasSolicitudes.length > 0 ? 'rgba(59, 130, 246, 0.3)' : 'rgba(34, 197, 94, 0.3)'}`
+                  backgroundColor: otrasSolicitudes.length > 0 ? 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)' : 'rgba(96, 115, 77, 0.15)',
+                  color: otrasSolicitudes.length > 0 ? 'var(--info-text)' : 'var(--success-text)',
+                  border: `1px solid ${otrasSolicitudes.length > 0 ? 'color-mix(in srgb, var(--btn-bg) 30.0%, transparent)' : 'rgba(96, 115, 77, 0.3)'}`
                 }}>
                   {otrasSolicitudes.length} Turnos Pendientes
                 </span>
@@ -1782,9 +1782,9 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                             fontWeight: '800',
                             padding: '0.2rem 0.6rem',
                             borderRadius: '6px',
-                            backgroundColor: req.speechType === 'GSL' ? 'rgba(59, 130, 246, 0.18)' : (req.speechType === 'CAUCUS' ? 'rgba(168, 85, 247, 0.18)' : 'rgba(234, 179, 8, 0.18)'),
-                            color: req.speechType === 'GSL' ? '#60a5fa' : (req.speechType === 'CAUCUS' ? '#c084fc' : '#facc15'),
-                            border: `1px solid ${req.speechType === 'GSL' ? '#3b82f644' : (req.speechType === 'CAUCUS' ? '#a855f744' : '#eab30844')}`
+                            backgroundColor: req.speechType === 'GSL' ? 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)' : (req.speechType === 'CAUCUS' ? 'color-mix(in srgb, var(--accent-color) 18.0%, transparent)' : 'rgba(157, 114, 54, 0.18)'),
+                            color: req.speechType === 'GSL' ? 'var(--info-text)' : (req.speechType === 'CAUCUS' ? 'var(--purple-text)' : 'var(--warning-text)'),
+                            border: `1px solid ${req.speechType === 'GSL' ? 'color-mix(in srgb, var(--btn-bg) 26.67%, transparent)' : (req.speechType === 'CAUCUS' ? 'color-mix(in srgb, var(--accent-color) 26.67%, transparent)' : '#9D723644')}`
                           }}>
                             {req.speechType === 'GSL' ? 'Lista GSL' : (req.speechType === 'CAUCUS' ? 'Debate' : (req.details?.tipo === 'Caucus Moderado' ? 'Debate' : (req.details?.tipo || 'Moción')))}
                           </span>
@@ -1807,8 +1807,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                         <button
                           onClick={() => approveSpeakingRequest(req)}
                           style={{
-                            backgroundColor: '#22c55e',
-                            color: '#ffffff',
+                            backgroundColor: '#60734D',
+                            color: '#F4F0E4',
                             border: 'none',
                             borderRadius: '8px',
                             padding: '0.55rem 1.2rem',
@@ -1818,7 +1818,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                             display: 'flex',
                             alignItems: 'center',
                             gap: '0.4rem',
-                            boxShadow: '0 2px 10px rgba(34, 197, 94, 0.35)',
+                            boxShadow: '0 2px 10px rgba(96, 115, 77, 0.35)',
                             transition: 'all 0.15s ease'
                           }}
                         >
@@ -1828,9 +1828,9 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                         <button
                           onClick={() => rejectSpeakingRequest(req.id)}
                           style={{
-                            backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                            border: '1px solid rgba(239, 68, 68, 0.35)',
-                            color: '#ef4444',
+                            backgroundColor: 'rgba(161, 60, 50, 0.12)',
+                            border: '1px solid rgba(161, 60, 50, 0.35)',
+                            color: 'var(--danger-text)',
                             borderRadius: '8px',
                             padding: '0.55rem 1rem',
                             fontSize: '0.85rem',
@@ -2127,7 +2127,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
             }}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: '800', fontSize: '0.95rem' }}>
-                  <Zap size={18} color="#3b82f6" /> Modo de Solicitudes a la Lista de Oradores (GSL)
+                  <Zap size={18} color="var(--info-text)" /> Modo de Solicitudes a la Lista de Oradores (GSL)
                 </div>
                 <div style={{ fontSize: '0.78rem', color: 'var(--muted-text)', marginTop: '2px' }}>
                   Define cómo se procesan las peticiones de los delegados para incorporarse a la Lista General de Oradores.
@@ -2140,8 +2140,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                 <div
                   onClick={() => updateRoomSettings({ speakerRequestMode: 'direct' })}
                   style={{
-                    border: `1.5px solid ${roomSettings.speakerRequestMode === 'direct' ? '#22c55e' : 'var(--border-color)'}`,
-                    backgroundColor: roomSettings.speakerRequestMode === 'direct' ? 'rgba(34, 197, 94, 0.12)' : 'var(--card-header-bg)',
+                    border: `1.5px solid ${roomSettings.speakerRequestMode === 'direct' ? '#60734D' : 'var(--border-color)'}`,
+                    backgroundColor: roomSettings.speakerRequestMode === 'direct' ? 'rgba(96, 115, 77, 0.12)' : 'var(--card-header-bg)',
                     borderRadius: '10px',
                     padding: '0.85rem',
                     cursor: 'pointer',
@@ -2152,10 +2152,10 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.speakerRequestMode === 'direct' ? '#22c55e' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.speakerRequestMode === 'direct' ? 'var(--success-text)' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                       <Zap size={14} /> Directas
                     </span>
-                    {roomSettings.speakerRequestMode === 'direct' && <CheckCircle2 size={16} color="#22c55e" />}
+                    {roomSettings.speakerRequestMode === 'direct' && <CheckCircle2 size={16} color="var(--success-text)" />}
                   </div>
                   <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', lineHeight: '1.3' }}>
                     El delegado entra a la lista automáticamente sin confirmación de la Mesa.
@@ -2166,8 +2166,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                 <div
                   onClick={() => updateRoomSettings({ speakerRequestMode: 'approval' })}
                   style={{
-                    border: `1.5px solid ${roomSettings.speakerRequestMode === 'approval' ? '#eab308' : 'var(--border-color)'}`,
-                    backgroundColor: roomSettings.speakerRequestMode === 'approval' ? 'rgba(234, 179, 8, 0.12)' : 'var(--card-header-bg)',
+                    border: `1.5px solid ${roomSettings.speakerRequestMode === 'approval' ? '#9D7236' : 'var(--border-color)'}`,
+                    backgroundColor: roomSettings.speakerRequestMode === 'approval' ? 'rgba(157, 114, 54, 0.12)' : 'var(--card-header-bg)',
                     borderRadius: '10px',
                     padding: '0.85rem',
                     cursor: 'pointer',
@@ -2178,10 +2178,10 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.speakerRequestMode === 'approval' ? '#eab308' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.speakerRequestMode === 'approval' ? 'var(--warning-text)' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                       <Hand size={14} /> Con Aprobación
                     </span>
-                    {roomSettings.speakerRequestMode === 'approval' && <CheckCircle2 size={16} color="#eab308" />}
+                    {roomSettings.speakerRequestMode === 'approval' && <CheckCircle2 size={16} color="var(--warning-text)" />}
                   </div>
                   <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', lineHeight: '1.3' }}>
                     Requiere validación de la Mesa o de Secretaría.
@@ -2192,8 +2192,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                 <div
                   onClick={() => updateRoomSettings({ speakerRequestMode: 'disabled' })}
                   style={{
-                    border: `1.5px solid ${roomSettings.speakerRequestMode === 'disabled' ? '#ef4444' : 'var(--border-color)'}`,
-                    backgroundColor: roomSettings.speakerRequestMode === 'disabled' ? 'rgba(239, 68, 68, 0.12)' : 'var(--card-header-bg)',
+                    border: `1.5px solid ${roomSettings.speakerRequestMode === 'disabled' ? '#A13C32' : 'var(--border-color)'}`,
+                    backgroundColor: roomSettings.speakerRequestMode === 'disabled' ? 'rgba(161, 60, 50, 0.12)' : 'var(--card-header-bg)',
                     borderRadius: '10px',
                     padding: '0.85rem',
                     cursor: 'pointer',
@@ -2204,10 +2204,10 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.speakerRequestMode === 'disabled' ? '#ef4444' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.speakerRequestMode === 'disabled' ? 'var(--danger-text)' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                       <Lock size={14} /> Deshabilitadas
                     </span>
-                    {roomSettings.speakerRequestMode === 'disabled' && <CheckCircle2 size={16} color="#ef4444" />}
+                    {roomSettings.speakerRequestMode === 'disabled' && <CheckCircle2 size={16} color="var(--danger-text)" />}
                   </div>
                   <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', lineHeight: '1.3' }}>
                     Bloquea solicitudes de turno desde la vista de delegado.
@@ -2228,7 +2228,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
             }}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: '800', fontSize: '0.95rem' }}>
-                  <Clock size={18} color="#a855f7" /> Modo de Solicitudes a Caucus Moderado
+                  <Clock size={18} color="var(--purple-text)" /> Modo de Solicitudes a Caucus Moderado
                 </div>
                 <div style={{ fontSize: '0.78rem', color: 'var(--muted-text)', marginTop: '2px' }}>
                   Control de incorporación de delegados a la lista durante un debate moderado.
@@ -2240,8 +2240,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                 <div
                   onClick={() => updateRoomSettings({ caucusRequestMode: 'direct' })}
                   style={{
-                    border: `1.5px solid ${roomSettings.caucusRequestMode === 'direct' ? '#22c55e' : 'var(--border-color)'}`,
-                    backgroundColor: roomSettings.caucusRequestMode === 'direct' ? 'rgba(34, 197, 94, 0.12)' : 'var(--card-header-bg)',
+                    border: `1.5px solid ${roomSettings.caucusRequestMode === 'direct' ? '#60734D' : 'var(--border-color)'}`,
+                    backgroundColor: roomSettings.caucusRequestMode === 'direct' ? 'rgba(96, 115, 77, 0.12)' : 'var(--card-header-bg)',
                     borderRadius: '10px',
                     padding: '0.85rem',
                     cursor: 'pointer',
@@ -2252,10 +2252,10 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.caucusRequestMode === 'direct' ? '#22c55e' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.caucusRequestMode === 'direct' ? 'var(--success-text)' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                       <Zap size={14} /> Directas
                     </span>
-                    {roomSettings.caucusRequestMode === 'direct' && <CheckCircle2 size={16} color="#22c55e" />}
+                    {roomSettings.caucusRequestMode === 'direct' && <CheckCircle2 size={16} color="var(--success-text)" />}
                   </div>
                   <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', lineHeight: '1.3' }}>
                     Ingreso automático a la lista de Caucus.
@@ -2266,8 +2266,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                 <div
                   onClick={() => updateRoomSettings({ caucusRequestMode: 'approval' })}
                   style={{
-                    border: `1.5px solid ${roomSettings.caucusRequestMode === 'approval' ? '#eab308' : 'var(--border-color)'}`,
-                    backgroundColor: roomSettings.caucusRequestMode === 'approval' ? 'rgba(234, 179, 8, 0.12)' : 'var(--card-header-bg)',
+                    border: `1.5px solid ${roomSettings.caucusRequestMode === 'approval' ? '#9D7236' : 'var(--border-color)'}`,
+                    backgroundColor: roomSettings.caucusRequestMode === 'approval' ? 'rgba(157, 114, 54, 0.12)' : 'var(--card-header-bg)',
                     borderRadius: '10px',
                     padding: '0.85rem',
                     cursor: 'pointer',
@@ -2278,10 +2278,10 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.caucusRequestMode === 'approval' ? '#eab308' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.caucusRequestMode === 'approval' ? 'var(--warning-text)' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                       <Hand size={14} /> Con Aprobación
                     </span>
-                    {roomSettings.caucusRequestMode === 'approval' && <CheckCircle2 size={16} color="#eab308" />}
+                    {roomSettings.caucusRequestMode === 'approval' && <CheckCircle2 size={16} color="var(--warning-text)" />}
                   </div>
                   <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', lineHeight: '1.3' }}>
                     La Mesa o Secretaría autoriza cada turno.
@@ -2292,8 +2292,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                 <div
                   onClick={() => updateRoomSettings({ caucusRequestMode: 'disabled' })}
                   style={{
-                    border: `1.5px solid ${roomSettings.caucusRequestMode === 'disabled' ? '#ef4444' : 'var(--border-color)'}`,
-                    backgroundColor: roomSettings.caucusRequestMode === 'disabled' ? 'rgba(239, 68, 68, 0.12)' : 'var(--card-header-bg)',
+                    border: `1.5px solid ${roomSettings.caucusRequestMode === 'disabled' ? '#A13C32' : 'var(--border-color)'}`,
+                    backgroundColor: roomSettings.caucusRequestMode === 'disabled' ? 'rgba(161, 60, 50, 0.12)' : 'var(--card-header-bg)',
                     borderRadius: '10px',
                     padding: '0.85rem',
                     cursor: 'pointer',
@@ -2304,10 +2304,10 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.caucusRequestMode === 'disabled' ? '#ef4444' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <span style={{ fontSize: '0.85rem', fontWeight: '800', color: roomSettings.caucusRequestMode === 'disabled' ? 'var(--danger-text)' : 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                       <Lock size={14} /> Deshabilitadas
                     </span>
-                    {roomSettings.caucusRequestMode === 'disabled' && <CheckCircle2 size={16} color="#ef4444" />}
+                    {roomSettings.caucusRequestMode === 'disabled' && <CheckCircle2 size={16} color="var(--danger-text)" />}
                   </div>
                   <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', lineHeight: '1.3' }}>
                     Peticiones bloqueadas durante el Caucus.
@@ -2327,7 +2327,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
               gap: '1rem'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: '800', fontSize: '0.95rem' }}>
-                <Shield size={18} color="#10b981" /> Permisos y Capacidades de Delegados
+                <Shield size={18} color="var(--success-text)" /> Permisos y Capacidades de Delegados
               </div>
 
               <div className="openmun-grid-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
@@ -2351,7 +2351,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                     type="checkbox"
                     checked={roomSettings.allowDelegateNotes}
                     onChange={e => updateRoomSettings({ allowDelegateNotes: e.target.checked })}
-                    style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#22c55e' }}
+                    style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: 'var(--success-text)' }}
                   />
                 </div>
 
@@ -2375,7 +2375,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                     type="checkbox"
                     checked={roomSettings.allowChairNotes}
                     onChange={e => updateRoomSettings({ allowChairNotes: e.target.checked })}
-                    style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#22c55e' }}
+                    style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: 'var(--success-text)' }}
                   />
                 </div>
 
@@ -2399,7 +2399,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                     type="checkbox"
                     checked={roomSettings.allowMotions}
                     onChange={e => updateRoomSettings({ allowMotions: e.target.checked })}
-                    style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#22c55e' }}
+                    style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: 'var(--success-text)' }}
                   />
                 </div>
 
@@ -2423,7 +2423,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                     type="checkbox"
                     checked={roomSettings.allowLiveVoting}
                     onChange={e => updateRoomSettings({ allowLiveVoting: e.target.checked })}
-                    style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#22c55e' }}
+                    style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: 'var(--success-text)' }}
                   />
                 </div>
               </div>
@@ -2487,8 +2487,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                         width: '9px',
                         height: '9px',
                         borderRadius: '50%',
-                        backgroundColor: '#22c55e',
-                        boxShadow: '0 0 8px #22c55e'
+                        backgroundColor: '#60734D',
+                        boxShadow: '0 0 8px #60734D'
                       }} />
                       <div>
                         <div style={{ fontWeight: '800', fontSize: '0.95rem' }}>
@@ -2506,8 +2506,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                         fontWeight: '700',
                         padding: '0.2rem 0.6rem',
                         borderRadius: '6px',
-                        backgroundColor: peer.role === 'secretariat' ? 'rgba(59, 130, 246, 0.15)' : (peer.role === 'backroom' ? 'rgba(249, 115, 22, 0.15)' : 'rgba(34, 197, 94, 0.15)'),
-                        color: peer.role === 'secretariat' ? '#60a5fa' : (peer.role === 'backroom' ? '#fb923c' : '#4ade80')
+                        backgroundColor: peer.role === 'secretariat' ? 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)' : (peer.role === 'backroom' ? 'rgba(65, 45, 21, 0.15)' : 'rgba(96, 115, 77, 0.15)'),
+                        color: peer.role === 'secretariat' ? 'var(--info-text)' : (peer.role === 'backroom' ? 'var(--orange-text)' : 'var(--success-text)')
                       }}>
                         {peer.role?.toUpperCase()}
                       </span>
@@ -2519,9 +2519,9 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                           }
                         }}
                         style={{
-                          backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                          border: '1px solid rgba(239, 68, 68, 0.35)',
-                          color: '#ef4444',
+                          backgroundColor: 'rgba(161, 60, 50, 0.12)',
+                          border: '1px solid rgba(161, 60, 50, 0.35)',
+                          color: 'var(--danger-text)',
                           borderRadius: '6px',
                           padding: '0.35rem 0.75rem',
                           fontSize: '0.75rem',
@@ -2621,14 +2621,14 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div style={{ fontWeight: '800', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                      <Users size={16} color="#c084fc" /> Lista General de Oradores ({oradoresGSL.length})
+                      <Users size={16} color="var(--purple-text)" /> Lista General de Oradores ({oradoresGSL.length})
                     </div>
                     <button
                       onClick={() => setSubTabDebate('ANADIR')}
                       style={{
-                        backgroundColor: 'rgba(168, 85, 247, 0.15)',
-                        border: '1px solid rgba(168, 85, 247, 0.35)',
-                        color: '#c084fc',
+                        backgroundColor: 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)',
+                        border: '1px solid color-mix(in srgb, var(--accent-color) 35.0%, transparent)',
+                        color: 'var(--purple-text)',
                         borderRadius: '6px',
                         padding: '0.25rem 0.6rem',
                         fontSize: '0.72rem',
@@ -2653,8 +2653,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                         <div
                           key={o.id || idx}
                           style={{
-                            backgroundColor: idx === 0 ? 'rgba(34, 197, 94, 0.12)' : 'var(--card-header-bg)',
-                            border: `1px solid ${idx === 0 ? 'rgba(34, 197, 94, 0.35)' : 'var(--border-color)'}`,
+                            backgroundColor: idx === 0 ? 'rgba(96, 115, 77, 0.12)' : 'var(--card-header-bg)',
+                            border: `1px solid ${idx === 0 ? 'rgba(96, 115, 77, 0.35)' : 'var(--border-color)'}`,
                             borderRadius: '8px',
                             padding: '0.6rem 0.85rem',
                             display: 'flex',
@@ -2667,8 +2667,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                               width: '22px',
                               height: '22px',
                               borderRadius: '50%',
-                              backgroundColor: idx === 0 ? '#22c55e' : 'rgba(255,255,255,0.08)',
-                              color: idx === 0 ? '#ffffff' : 'var(--muted-text)',
+                              backgroundColor: idx === 0 ? '#60734D' : 'rgba(225, 220, 201, 0.08)',
+                              color: idx === 0 ? '#F4F0E4' : 'var(--muted-text)',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -2684,7 +2684,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                             {idx === 0 && (
-                              <span style={{ fontSize: '0.68rem', fontWeight: '800', color: '#22c55e' }}>
+                              <span style={{ fontSize: '0.68rem', fontWeight: '800', color: 'var(--success-text)' }}>
                                 EN TURNO
                               </span>
                             )}
@@ -2725,16 +2725,16 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
                     <div style={{ fontWeight: '800', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                      <Clock size={16} color="#fb923c" /> Caucus Moderado ({oradoresCaucus.length})
+                      <Clock size={16} color="var(--orange-text)" /> Caucus Moderado ({oradoresCaucus.length})
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                       {oradoresCaucus.length > 0 && (
                         <button
                           onClick={avanzarOradorCaucus}
                           style={{
-                            backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                            border: '1px solid rgba(34, 197, 94, 0.35)',
-                            color: '#22c55e',
+                            backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                            border: '1px solid rgba(96, 115, 77, 0.35)',
+                            color: 'var(--success-text)',
                             borderRadius: '6px',
                             padding: '0.25rem 0.6rem',
                             fontSize: '0.72rem',
@@ -2751,9 +2751,9 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                       <button
                         onClick={() => setSubTabDebate('ANADIR')}
                         style={{
-                          backgroundColor: 'rgba(249, 115, 22, 0.15)',
-                          border: '1px solid rgba(249, 115, 22, 0.35)',
-                          color: '#fb923c',
+                          backgroundColor: 'rgba(65, 45, 21, 0.15)',
+                          border: '1px solid rgba(65, 45, 21, 0.35)',
+                          color: 'var(--orange-text)',
                           borderRadius: '6px',
                           padding: '0.25rem 0.6rem',
                           fontSize: '0.72rem',
@@ -2771,8 +2771,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                         fontWeight: '800',
                         padding: '0.15rem 0.45rem',
                         borderRadius: '4px',
-                        backgroundColor: caucusActivo.activo ? 'rgba(34, 197, 94, 0.15)' : 'rgba(113, 113, 122, 0.15)',
-                        color: caucusActivo.activo ? '#22c55e' : '#a1a1aa'
+                        backgroundColor: caucusActivo.activo ? 'rgba(96, 115, 77, 0.15)' : 'rgba(113, 113, 122, 0.15)',
+                        color: caucusActivo.activo ? 'var(--success-text)' : '#B9AA8D'
                       }}>
                         {caucusActivo.activo ? 'Activo' : 'Inactivo'}
                       </span>
@@ -2795,8 +2795,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                         <div
                           key={o.id || idx}
                           style={{
-                            backgroundColor: idx === 0 ? 'rgba(168, 85, 247, 0.12)' : 'var(--card-header-bg)',
-                            border: `1px solid ${idx === 0 ? 'rgba(168, 85, 247, 0.35)' : 'var(--border-color)'}`,
+                            backgroundColor: idx === 0 ? 'color-mix(in srgb, var(--accent-color) 12.0%, transparent)' : 'var(--card-header-bg)',
+                            border: `1px solid ${idx === 0 ? 'color-mix(in srgb, var(--accent-color) 35.0%, transparent)' : 'var(--border-color)'}`,
                             borderRadius: '8px',
                             padding: '0.6rem 0.85rem',
                             display: 'flex',
@@ -2809,8 +2809,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                               width: '22px',
                               height: '22px',
                               borderRadius: '50%',
-                              backgroundColor: idx === 0 ? '#a855f7' : 'rgba(255,255,255,0.08)',
-                              color: idx === 0 ? '#ffffff' : 'var(--muted-text)',
+                              backgroundColor: idx === 0 ? 'var(--accent-color)' : 'rgba(225, 220, 201, 0.08)',
+                              color: idx === 0 ? 'var(--accent-text)' : 'var(--muted-text)',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -2826,7 +2826,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                             {idx === 0 && (
-                              <span style={{ fontSize: '0.68rem', fontWeight: '800', color: '#c084fc' }}>
+                              <span style={{ fontSize: '0.68rem', fontWeight: '800', color: 'var(--purple-text)' }}>
                                 EN TURNO
                               </span>
                             )}

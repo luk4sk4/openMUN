@@ -41,8 +41,8 @@ const FullscreenMenu = ({ activeTab, setActiveTab, tabs, toggleMaximize, isLight
           display: 'flex',
           alignItems: 'center',
           gap: '0.4rem',
-          backgroundColor: isLight ? 'rgba(255,255,255,0.95)' : 'rgba(15,15,18,0.95)',
-          border: `1px solid ${open ? 'var(--btn-bg)' : (isLight ? '#e2e8f0' : '#27272a')}`,
+          backgroundColor: isLight ? 'rgba(225, 220, 201, 0.95)' : 'color-mix(in srgb, var(--panel-color) 95.0%, transparent)',
+          border: `1px solid ${open ? 'var(--btn-bg)' : (isLight ? '#D6CEB8' : '#412D15')}`,
           borderRadius: '8px',
           padding: '0.4rem 0.65rem',
           boxShadow: '0 8px 25px rgba(0,0,0,0.45)',
@@ -52,19 +52,19 @@ const FullscreenMenu = ({ activeTab, setActiveTab, tabs, toggleMaximize, isLight
           pointerEvents: 'auto' // solo la pastilla captura eventos
         }}
       >
-        <Minimize2 size={15} color={isLight ? '#0f172a' : '#ffffff'} />
-        <ActiveIcon size={14} color={isLight ? '#0f172a' : '#ffffff'} />
+        <Minimize2 size={15} color={isLight ? '#000000' : '#F4F0E4'} />
+        <ActiveIcon size={14} color={isLight ? '#000000' : '#F4F0E4'} />
         <span style={{
           fontSize: '0.72rem',
           fontWeight: '700',
-          color: isLight ? '#0f172a' : '#ffffff',
+          color: isLight ? '#000000' : '#F4F0E4',
           transition: 'color 0.2s ease'
         }}>
           {currentTabLabel}
         </span>
         <ChevronRight
           size={13}
-          color={isLight ? '#64748b' : '#71717a'}
+          color={'#66533D'}
           style={{ transform: open ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }}
         />
       </div>
@@ -74,8 +74,8 @@ const FullscreenMenu = ({ activeTab, setActiveTab, tabs, toggleMaximize, isLight
         onMouseEnter={cancelClose}
         onMouseLeave={startClose}
         style={{
-          backgroundColor: isLight ? 'rgba(255,255,255,0.97)' : 'rgba(15,15,18,0.97)',
-          border: `1px solid ${isLight ? '#cbd5e1' : '#3f3f46'}`,
+          backgroundColor: isLight ? 'rgba(225, 220, 201, 0.97)' : 'color-mix(in srgb, var(--panel-color) 97.0%, transparent)',
+          border: `1px solid ${isLight ? '#B6A58A' : '#5F492E'}`,
           borderRadius: '10px',
           boxShadow: '0 16px 40px rgba(0,0,0,0.6)',
           backdropFilter: 'blur(12px)',
@@ -91,7 +91,7 @@ const FullscreenMenu = ({ activeTab, setActiveTab, tabs, toggleMaximize, isLight
         {nombreComite && (
           <div style={{
             padding: '0.55rem 0.85rem',
-            borderBottom: `1px solid ${isLight ? '#e2e8f0' : '#27272a'}`,
+            borderBottom: `1px solid ${isLight ? '#D6CEB8' : '#412D15'}`,
             fontSize: '0.7rem',
             fontWeight: '800',
             color: 'var(--text-color)',
@@ -132,7 +132,7 @@ const FullscreenMenu = ({ activeTab, setActiveTab, tabs, toggleMaximize, isLight
                   textAlign: 'left',
                   transition: 'background-color 0.12s ease'
                 }}
-                onMouseEnter={e => { if (!isActive) e.currentTarget.style.backgroundColor = isLight ? '#f1f5f9' : '#18181b'; }}
+                onMouseEnter={e => { if (!isActive) e.currentTarget.style.backgroundColor = isLight ? '#E1DCC9' : '#1F150C'; }}
                 onMouseLeave={e => { if (!isActive) e.currentTarget.style.backgroundColor = 'transparent'; }}
               >
                 <TabIcon size={14} />
@@ -144,7 +144,7 @@ const FullscreenMenu = ({ activeTab, setActiveTab, tabs, toggleMaximize, isLight
         </div>
 
         {/* Divider + Salir de pantalla completa */}
-        <div style={{ borderTop: `1px solid ${isLight ? '#e2e8f0' : '#27272a'}`, padding: '0.35rem' }}>
+        <div style={{ borderTop: `1px solid ${isLight ? '#D6CEB8' : '#412D15'}`, padding: '0.35rem' }}>
           <button
             onClick={() => { toggleMaximize(); setOpen(false); }}
             style={{
@@ -156,7 +156,7 @@ const FullscreenMenu = ({ activeTab, setActiveTab, tabs, toggleMaximize, isLight
               borderRadius: '6px',
               border: 'none',
               backgroundColor: 'transparent',
-              color: '#ef4444',
+              color: 'var(--danger-text)',
               fontWeight: '700',
               fontSize: '0.8rem',
               cursor: 'pointer',

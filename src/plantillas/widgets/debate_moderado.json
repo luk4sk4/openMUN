@@ -5,8 +5,8 @@
   "category": "Debate",
   "badge": "Ideal para Caucus",
   "icon": "Timer",
-  "iconBg": "rgba(249, 115, 22, 0.2)",
-  "iconColor": "#fb923c",
+  "iconBg": "rgba(65, 45, 21, 0.2)",
+  "iconColor": "var(--orange-text)",
   "description": "Reloj dual para tiempo individual y total, pizarra interactiva de mociones y selector ágil de oradores para caucus moderados.",
   "widgets": [
     { "i": "cronometro_dual", "col": 0, "row": 0, "colSpan": 4, "rowSpan": 5 },

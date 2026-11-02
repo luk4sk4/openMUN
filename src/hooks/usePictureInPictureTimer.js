@@ -22,8 +22,10 @@ export function usePictureInPictureTimer() {
 
       // 2. Establecer variables CSS básicas y fondo
       const rootStyle = getComputedStyle(document.documentElement);
-      targetDoc.documentElement.style.backgroundColor = rootStyle.getPropertyValue('--panel-color') || '#161922';
-      targetDoc.documentElement.style.color = rootStyle.getPropertyValue('--text-color') || '#f1f5f9';
+      targetDoc.documentElement.style.cssText = document.documentElement.style.cssText;
+      targetDoc.documentElement.dataset.theme = document.documentElement.dataset.theme;
+      targetDoc.documentElement.style.backgroundColor = rootStyle.getPropertyValue('--panel-color') || '#1F150C';
+      targetDoc.documentElement.style.color = rootStyle.getPropertyValue('--text-color') || '#E1DCC9';
       targetDoc.documentElement.style.fontFamily = rootStyle.getPropertyValue('--font-family') || 'Inter, system-ui, sans-serif';
       targetDoc.body.style.margin = '0';
       targetDoc.body.style.padding = '0';

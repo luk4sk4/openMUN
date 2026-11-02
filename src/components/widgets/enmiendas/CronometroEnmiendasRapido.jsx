@@ -90,19 +90,19 @@ const CronometroEnmiendasRapido = memo(({
   }, [paises, cronometroPais]);
 
   const colorReloj = cronometroSegundos < 0
-    ? '#ef4444'
+    ? 'var(--danger-text)'
     : cronometroSegundos <= 10
-      ? '#f87171'
+      ? 'var(--danger-text)'
       : cronometroSegundos <= 20
-        ? '#eab308'
-        : '#22c55e';
+        ? 'var(--warning-text)'
+        : 'var(--success-text)';
 
   const porcentaje = cronometroInicial > 0
     ? Math.max(0, Math.min(100, (Math.max(0, cronometroSegundos) / cronometroInicial) * 100))
     : 0;
 
-  const optionBgColor = isLight ? '#ffffff' : '#1e293b';
-  const optionTextColor = isLight ? '#0f172a' : '#f8fafc';
+  const optionBgColor = isLight ? '#F4F0E4' : '#412D15';
+  const optionTextColor = isLight ? '#000000' : '#F4F0E4';
 
   if (colapsado) {
     return (
@@ -117,7 +117,7 @@ const CronometroEnmiendasRapido = memo(({
         flexShrink: 0
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-          <Clock size={12} color="#3b82f6" />
+          <Clock size={12} color="var(--info-text)" />
           <span style={{ fontWeight: '700' }}>Cronómetro de Debate</span>
           <span style={{
             fontFamily: 'monospace',
@@ -137,8 +137,8 @@ const CronometroEnmiendasRapido = memo(({
           <button
             onClick={() => setCronometroCorriendo(c => !c)}
             style={{
-              background: cronometroCorriendo ? '#eab308' : '#10b981',
-              color: '#ffffff',
+              background: cronometroCorriendo ? '#9D7236' : '#60734D',
+              color: cronometroCorriendo ? 'var(--on-solid)' : 'var(--on-solid)',
               border: 'none',
               borderRadius: '3px',
               padding: '0.15rem 0.4rem',
@@ -182,7 +182,7 @@ const CronometroEnmiendasRapido = memo(({
       <div style={{
         width: '100%',
         height: '3px',
-        backgroundColor: 'rgba(255,255,255,0.06)',
+        backgroundColor: 'rgba(225, 220, 201, 0.06)',
         borderRadius: '2px',
         overflow: 'hidden'
       }}>
@@ -256,7 +256,7 @@ const CronometroEnmiendasRapido = memo(({
             minWidth: '55px',
             textAlign: 'center',
             letterSpacing: '0.02em',
-            textShadow: `0 0 12px ${colorReloj}33`
+            textShadow: isLight ? 'none' : `0 0 12px color-mix(in srgb, ${colorReloj} 20.0%, transparent)`
           }}>
             {formatTiempo(cronometroSegundos)}
           </div>
@@ -264,9 +264,9 @@ const CronometroEnmiendasRapido = memo(({
           <button
             onClick={() => setCronometroCorriendo(c => !c)}
             style={{
-              backgroundColor: cronometroCorriendo ? '#eab308' : '#16a34a',
+              backgroundColor: cronometroCorriendo ? '#9D7236' : '#60734D',
               border: 'none',
-              color: '#ffffff',
+              color: cronometroCorriendo ? 'var(--on-solid)' : 'var(--on-solid)',
               borderRadius: '4px',
               padding: '0.25rem 0.55rem',
               fontSize: '0.7rem',
@@ -344,9 +344,9 @@ const CronometroEnmiendasRapido = memo(({
                   setCronometroCorriendo(false);
                 }}
                 style={{
-                  backgroundColor: cronometroInicial === s ? 'rgba(59, 130, 246, 0.25)' : 'transparent',
-                  border: `1px solid ${cronometroInicial === s ? '#3b82f6' : 'var(--subborder-color)'}`,
-                  color: cronometroInicial === s ? '#60a5fa' : 'var(--muted-text)',
+                  backgroundColor: cronometroInicial === s ? 'color-mix(in srgb, var(--btn-bg) 25.0%, transparent)' : 'transparent',
+                  border: `1px solid ${cronometroInicial === s ? 'var(--btn-bg)' : 'var(--subborder-color)'}`,
+                  color: cronometroInicial === s ? 'var(--info-text)' : 'var(--muted-text)',
                   borderRadius: '3px',
                   padding: '0.15rem 0.35rem',
                   fontSize: '0.64rem',
@@ -364,7 +364,7 @@ const CronometroEnmiendasRapido = memo(({
             onClick={handleGuardar}
             title="Guardar intervención en el Histórico de Delegaciones"
             style={{
-              backgroundColor: intervencionGuardadaFeedback ? '#16a34a' : 'var(--btn-bg)',
+              backgroundColor: intervencionGuardadaFeedback ? '#60734D' : 'var(--btn-bg)',
               border: 'none',
               color: 'var(--btn-text)',
               borderRadius: '4px',
@@ -388,7 +388,7 @@ const CronometroEnmiendasRapido = memo(({
             style={{
               background: 'transparent',
               border: 'none',
-              color: sonidoHabilitado ? '#3b82f6' : 'var(--muted-text)',
+              color: sonidoHabilitado ? 'var(--info-text)' : 'var(--muted-text)',
               cursor: 'pointer',
               padding: '0.2rem',
               display: 'flex',

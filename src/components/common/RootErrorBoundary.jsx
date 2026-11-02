@@ -93,7 +93,7 @@ ${this.state.errorInfo?.componentStack || 'No component stack available'}`;
 
   render() {
     if (this.state.hasError) {
-      const isLight = document.documentElement.classList.contains('light-theme') || 
+      const isLight = document.documentElement.classList.contains('light-theme') ||
                       localStorage.getItem('openmun_theme') === 'light';
       const isChunk = this.state.isChunkError;
 
@@ -209,7 +209,7 @@ ${this.state.errorInfo?.componentStack || 'No component stack available'}`;
 
           <div
             className={`mt-6 text-xs relative z-10 ${
-              isLight ? 'text-slate-500' : 'text-slate-500'
+              'text-slate-500'
             }`}
           >
             OpenMUN &copy; {new Date().getFullYear()} — Plataforma Web para Modelos de Naciones Unidas

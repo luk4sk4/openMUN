@@ -57,10 +57,10 @@ const ProponerEnmiendaModal = ({
 
   if (!isOpen) return null;
 
-  const inputBgColor = isLight ? '#ffffff' : '#1e293b';
-  const inputBorderColor = isLight ? 'var(--subborder-color)' : '#334155';
-  const optionBgColor = isLight ? '#ffffff' : '#1e293b';
-  const optionTextColor = isLight ? '#0f172a' : '#f8fafc';
+  const inputBgColor = isLight ? '#F4F0E4' : '#412D15';
+  const inputBorderColor = isLight ? 'var(--subborder-color)' : '#5F492E';
+  const optionBgColor = isLight ? '#F4F0E4' : '#412D15';
+  const optionTextColor = isLight ? '#000000' : '#F4F0E4';
 
   const paisObj = (paises || []).find(p => p.nombre?.toLowerCase() === paisProponente?.toLowerCase());
   const artTarget = articulos.find(a => a.id === selectedArticuloId);
@@ -134,7 +134,7 @@ const ProponerEnmiendaModal = ({
         {/* Cabecera del modal */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.95rem', fontWeight: '800' }}>
-            <FilePlus size={18} color="#3b82f6" />
+            <FilePlus size={18} color="var(--info-text)" />
             <span>Proponer Enmienda a la Resolución</span>
           </div>
           <button
@@ -170,9 +170,9 @@ const ProponerEnmiendaModal = ({
                 style={{
                   padding: '0.45rem 0.3rem',
                   borderRadius: '6px',
-                  border: `1px solid ${tipoEnmienda === 'adicion' ? '#22c55e' : 'var(--subborder-color)'}`,
-                  backgroundColor: tipoEnmienda === 'adicion' ? 'rgba(34, 197, 94, 0.2)' : 'transparent',
-                  color: tipoEnmienda === 'adicion' ? '#22c55e' : 'var(--text-color)',
+                  border: `1px solid ${tipoEnmienda === 'adicion' ? '#60734D' : 'var(--subborder-color)'}`,
+                  backgroundColor: tipoEnmienda === 'adicion' ? 'rgba(96, 115, 77, 0.2)' : 'transparent',
+                  color: tipoEnmienda === 'adicion' ? 'var(--success-text)' : 'var(--text-color)',
                   fontWeight: '700',
                   fontSize: '0.74rem',
                   cursor: 'pointer',
@@ -192,9 +192,9 @@ const ProponerEnmiendaModal = ({
                 style={{
                   padding: '0.45rem 0.3rem',
                   borderRadius: '6px',
-                  border: `1px solid ${tipoEnmienda === 'supresion' ? '#ef4444' : 'var(--subborder-color)'}`,
-                  backgroundColor: tipoEnmienda === 'supresion' ? 'rgba(239, 68, 68, 0.2)' : 'transparent',
-                  color: tipoEnmienda === 'supresion' ? '#ef4444' : 'var(--text-color)',
+                  border: `1px solid ${tipoEnmienda === 'supresion' ? '#A13C32' : 'var(--subborder-color)'}`,
+                  backgroundColor: tipoEnmienda === 'supresion' ? 'rgba(161, 60, 50, 0.2)' : 'transparent',
+                  color: tipoEnmienda === 'supresion' ? 'var(--danger-text)' : 'var(--text-color)',
                   fontWeight: '700',
                   fontSize: '0.74rem',
                   cursor: 'pointer',
@@ -214,9 +214,9 @@ const ProponerEnmiendaModal = ({
                 style={{
                   padding: '0.45rem 0.3rem',
                   borderRadius: '6px',
-                  border: `1px solid ${tipoEnmienda === 'modificacion' ? '#3b82f6' : 'var(--subborder-color)'}`,
-                  backgroundColor: tipoEnmienda === 'modificacion' ? 'rgba(59, 130, 246, 0.2)' : 'transparent',
-                  color: tipoEnmienda === 'modificacion' ? '#3b82f6' : 'var(--text-color)',
+                  border: `1px solid ${tipoEnmienda === 'modificacion' ? 'var(--btn-bg)' : 'var(--subborder-color)'}`,
+                  backgroundColor: tipoEnmienda === 'modificacion' ? 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)' : 'transparent',
+                  color: tipoEnmienda === 'modificacion' ? 'var(--info-text)' : 'var(--text-color)',
                   fontWeight: '700',
                   fontSize: '0.74rem',
                   cursor: 'pointer',
@@ -327,7 +327,7 @@ const ProponerEnmiendaModal = ({
           {(tipoEnmienda === 'supresion' || tipoEnmienda === 'modificacion') && (
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-                <label style={{ fontSize: '0.74rem', fontWeight: '700', color: '#ef4444' }}>
+                <label style={{ fontSize: '0.74rem', fontWeight: '700', color: 'var(--danger-text)' }}>
                   {tipoEnmienda === 'supresion' ? 'Texto o cláusula a suprimir:' : 'Texto original a reemplazar:'}
                 </label>
                 {artTarget && (
@@ -345,8 +345,8 @@ const ProponerEnmiendaModal = ({
                   minHeight: '130px',
                   maxHeight: '280px',
                   padding: '0.6rem 0.75rem',
-                  backgroundColor: 'rgba(239, 68, 68, 0.05)',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
+                  backgroundColor: 'rgba(161, 60, 50, 0.05)',
+                  border: '1px solid rgba(161, 60, 50, 0.3)',
                   borderRadius: '6px',
                   color: 'var(--text-color)',
                   fontSize: '0.82rem',
@@ -364,7 +364,7 @@ const ProponerEnmiendaModal = ({
           {(tipoEnmienda === 'adicion' || tipoEnmienda === 'modificacion') && (
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-                <label style={{ fontSize: '0.74rem', fontWeight: '700', color: '#22c55e' }}>
+                <label style={{ fontSize: '0.74rem', fontWeight: '700', color: 'var(--success-text)' }}>
                   {tipoEnmienda === 'adicion' ? 'Texto nuevo a añadir:' : 'Nueva redacción propuesta:'}
                 </label>
                 {tipoEnmienda === 'modificacion' && textoOriginal && (
@@ -374,7 +374,7 @@ const ProponerEnmiendaModal = ({
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: '#3b82f6',
+                      color: 'var(--info-text)',
                       fontSize: '0.72rem',
                       fontWeight: '700',
                       cursor: 'pointer',
@@ -397,8 +397,8 @@ const ProponerEnmiendaModal = ({
                   minHeight: '130px',
                   maxHeight: '280px',
                   padding: '0.6rem 0.75rem',
-                  backgroundColor: 'rgba(34, 197, 94, 0.05)',
-                  border: '1px solid rgba(34, 197, 94, 0.3)',
+                  backgroundColor: 'rgba(96, 115, 77, 0.05)',
+                  border: '1px solid rgba(96, 115, 77, 0.3)',
                   borderRadius: '6px',
                   color: 'var(--text-color)',
                   fontSize: '0.82rem',

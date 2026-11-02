@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
-import { 
-  ShieldAlert, 
-  Send, 
-  AlertTriangle, 
-  MessageSquare, 
-  LogOut, 
-  Radio, 
-  FileText, 
-  Users, 
+import {
+  ShieldAlert,
+  Send,
+  AlertTriangle,
+  MessageSquare,
+  LogOut,
+  Radio,
+  FileText,
+  Users,
   Clock,
   Sparkles,
   Zap,
@@ -60,7 +60,7 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
   } = useP2P();
 
   const [activeTab, setActiveTab] = useState('CRISIS'); // 'CRISIS' | 'TV_PREVIEW' | 'DELEGADOS' | 'CHAIR' | 'AJUSTES'
-  
+
   // Ajustes de Backroom
   const [nuevaPassBackroom, setNuevaPassBackroom] = useState(backroomPassword || 'crisis123');
   const [mostrarPass, setMostrarPass] = useState(false);
@@ -71,8 +71,8 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
   const paises = state.paises || [];
 
   // Filtrar notas relevantes para el Backroom
-  const notasBackroom = notes.filter(n => 
-    n.to === 'BACKROOM' || 
+  const notasBackroom = notes.filter(n =>
+    n.to === 'BACKROOM' ||
     n.fromRole === 'backroom' ||
     n.from?.toUpperCase() === 'BACKROOM' ||
     n.type === 'crisis'
@@ -122,21 +122,21 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
           <OpenMunLogo height={32} isLight={isLight} />
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-              <span style={{ fontWeight: '800', fontSize: '1.05rem', letterSpacing: '-0.01em', color: '#f97316' }}>
+              <span style={{ fontWeight: '800', fontSize: '1.05rem', letterSpacing: '-0.01em', color: 'var(--orange-text)' }}>
                 Consola de Backroom y Crisis
               </span>
               <span style={{
                 fontSize: '0.7rem',
                 fontWeight: '700',
-                backgroundColor: 'rgba(249, 115, 22, 0.15)',
-                color: '#f97316',
+                backgroundColor: 'rgba(65, 45, 21, 0.15)',
+                color: 'var(--orange-text)',
                 padding: '0.15rem 0.5rem',
                 borderRadius: '6px',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '4px'
               }}>
-                <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#f97316' }} />
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#412D15' }} />
                 Sala: {roomId}
               </span>
             </div>
@@ -204,10 +204,10 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
             }}
             className="openmun-topbar-btn"
             style={{
-              background: 'rgba(239, 68, 68, 0.1)',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
+              background: 'rgba(161, 60, 50, 0.1)',
+              border: '1px solid rgba(161, 60, 50, 0.3)',
               borderRadius: '8px',
-              color: '#ef4444',
+              color: 'var(--danger-text)',
               padding: '0.45rem 0.75rem',
               fontSize: '0.75rem',
               fontWeight: '600',
@@ -239,8 +239,8 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
             padding: '0.5rem 0.95rem',
             borderRadius: '8px',
             border: 'none',
-            backgroundColor: activeTab === 'CRISIS' ? 'rgba(249, 115, 22, 0.2)' : 'transparent',
-            color: activeTab === 'CRISIS' ? '#f97316' : 'var(--muted-text)',
+            backgroundColor: activeTab === 'CRISIS' ? 'rgba(65, 45, 21, 0.2)' : 'transparent',
+            color: activeTab === 'CRISIS' ? 'var(--orange-text)' : 'var(--muted-text)',
             fontWeight: '700',
             fontSize: '0.82rem',
             cursor: 'pointer',
@@ -249,7 +249,7 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
             gap: '0.45rem'
           }}
         >
-          <Flame size={15} color={activeTab === 'CRISIS' ? '#f97316' : 'var(--muted-text)'} /> Gestor de Crisis
+          <Flame size={15} color={activeTab === 'CRISIS' ? 'var(--orange-text)' : 'var(--muted-text)'} /> Gestor de Crisis
         </button>
 
         <button
@@ -259,8 +259,8 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
             padding: '0.5rem 0.95rem',
             borderRadius: '8px',
             border: 'none',
-            backgroundColor: activeTab === 'TV_PREVIEW' ? 'rgba(59, 130, 246, 0.2)' : 'transparent',
-            color: activeTab === 'TV_PREVIEW' ? '#60a5fa' : 'var(--muted-text)',
+            backgroundColor: activeTab === 'TV_PREVIEW' ? 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)' : 'transparent',
+            color: activeTab === 'TV_PREVIEW' ? 'var(--info-text)' : 'var(--muted-text)',
             fontWeight: '700',
             fontSize: '0.82rem',
             cursor: 'pointer',
@@ -269,7 +269,7 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
             gap: '0.45rem'
           }}
         >
-          <Tv size={15} color={activeTab === 'TV_PREVIEW' ? '#60a5fa' : 'var(--muted-text)'} /> Monitor TV Noticiero
+          <Tv size={15} color={activeTab === 'TV_PREVIEW' ? 'var(--info-text)' : 'var(--muted-text)'} /> Monitor TV Noticiero
         </button>
 
         <button
@@ -339,8 +339,8 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
           position: 'fixed',
           top: '70px',
           right: '20px',
-          backgroundColor: '#10b981',
-          color: '#ffffff',
+          backgroundColor: '#60734D',
+          color: '#F4F0E4',
           padding: '8px 16px',
           borderRadius: '8px',
           fontWeight: '700',
@@ -385,7 +385,7 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
             gap: '10px'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ fontSize: '0.9rem', fontWeight: '800', color: '#60a5fa', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ fontSize: '0.9rem', fontWeight: '800', color: 'var(--info-text)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Tv size={16} /> Vista Previa del Noticiero en Directo (Pantalla Principal)
               </div>
               <div style={{ fontSize: '0.75rem', color: 'var(--muted-text)' }}>
@@ -412,7 +412,7 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
               gap: '1.2rem'
             }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: '800', color: '#f97316', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: '800', color: 'var(--orange-text)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <Sliders size={18} /> Ajustes de Seguridad y Control de Backroom
                 </h3>
                 <p style={{ margin: '4px 0 0', fontSize: '0.78rem', color: 'var(--muted-text)' }}>
@@ -462,8 +462,8 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
                   <button
                     type="submit"
                     style={{
-                      backgroundColor: '#f97316',
-                      color: '#ffffff',
+                      backgroundColor: '#412D15',
+                      color: '#F4F0E4',
                       border: 'none',
                       borderRadius: '8px',
                       padding: '0 16px',
@@ -501,9 +501,9 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
                     type="button"
                     onClick={() => playBreakingNewsAlert(0.45)}
                     style={{
-                      backgroundColor: 'rgba(59, 130, 246, 0.2)',
-                      color: '#60a5fa',
-                      border: '1px solid rgba(59, 130, 246, 0.4)',
+                      backgroundColor: 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)',
+                      color: 'var(--info-text)',
+                      border: '1px solid color-mix(in srgb, var(--btn-bg) 40.0%, transparent)',
                       borderRadius: '6px',
                       padding: '6px 10px',
                       fontSize: '0.75rem',
@@ -520,9 +520,9 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
                     type="button"
                     onClick={() => playEmergencyPulse(0.45)}
                     style={{
-                      backgroundColor: 'rgba(239, 68, 68, 0.2)',
-                      color: '#f87171',
-                      border: '1px solid rgba(239, 68, 68, 0.4)',
+                      backgroundColor: 'rgba(161, 60, 50, 0.2)',
+                      color: 'var(--danger-text)',
+                      border: '1px solid rgba(161, 60, 50, 0.4)',
                       borderRadius: '6px',
                       padding: '6px 10px',
                       fontSize: '0.75rem',

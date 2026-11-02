@@ -3,7 +3,7 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 /**
  * Componente de virtualización de listas de alto rendimiento (Windowing).
  * Renderiza exclusivamente los elementos visibles en el viewport + un margen de sobreescaneo.
- * 
+ *
  * @param {Array} items - Colección completa de datos
  * @param {number} itemHeight - Altura estimada / fija en píxeles de cada fila (ej. 42px)
  * @param {number} overscan - Cantidad de filas adicionales a renderizar fuera del viewport (ej. 4)

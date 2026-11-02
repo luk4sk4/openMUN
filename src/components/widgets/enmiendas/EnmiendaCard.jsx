@@ -39,27 +39,27 @@ const EnmiendaCard = memo(({
 
   const estadoBadge = {
     aceptada: {
-      bg: 'rgba(34, 197, 94, 0.15)',
-      border: 'rgba(34, 197, 94, 0.35)',
-      color: '#22c55e',
+      bg: 'rgba(96, 115, 77, 0.15)',
+      border: 'rgba(96, 115, 77, 0.35)',
+      color: 'var(--success-text)',
       label: 'Aceptada'
     },
     rechazada: {
-      bg: 'rgba(239, 68, 68, 0.15)',
-      border: 'rgba(239, 68, 68, 0.35)',
-      color: '#ef4444',
+      bg: 'rgba(161, 60, 50, 0.15)',
+      border: 'rgba(161, 60, 50, 0.35)',
+      color: 'var(--danger-text)',
       label: 'Rechazada'
     },
     pendiente: {
-      bg: 'rgba(234, 179, 8, 0.15)',
-      border: 'rgba(234, 179, 8, 0.35)',
-      color: '#eab308',
+      bg: 'rgba(157, 114, 54, 0.15)',
+      border: 'rgba(157, 114, 54, 0.35)',
+      color: 'var(--warning-text)',
       label: 'Pendiente'
     }
   }[enm.estado || 'pendiente'] || {
-    bg: 'rgba(148, 163, 184, 0.15)',
-    border: 'rgba(148, 163, 184, 0.35)',
-    color: '#94a3b8',
+    bg: 'rgba(102, 83, 61, 0.15)',
+    border: 'rgba(102, 83, 61, 0.35)',
+    color: '#B9AA8D',
     label: enm.estado
   };
 
@@ -88,15 +88,15 @@ const EnmiendaCard = memo(({
     <div
       style={{
         backgroundColor: enm.estado === 'aceptada'
-          ? 'rgba(34, 197, 94, 0.05)'
+          ? 'rgba(96, 115, 77, 0.05)'
           : enm.estado === 'rechazada'
-            ? 'rgba(239, 68, 68, 0.05)'
-            : 'var(--card-hover, rgba(255, 255, 255, 0.03))',
+            ? 'rgba(161, 60, 50, 0.05)'
+            : 'var(--card-hover, rgba(225, 220, 201, 0.03))',
         border: `1px solid ${
           enm.estado === 'aceptada'
-            ? 'rgba(34, 197, 94, 0.35)'
+            ? 'rgba(96, 115, 77, 0.35)'
             : enm.estado === 'rechazada'
-              ? 'rgba(239, 68, 68, 0.35)'
+              ? 'rgba(161, 60, 50, 0.35)'
               : 'var(--subborder-color)'
         }`,
         borderRadius: '8px',
@@ -118,11 +118,11 @@ const EnmiendaCard = memo(({
             padding: '0.15rem 0.45rem',
             borderRadius: '4px',
             backgroundColor: esAdicion
-              ? 'rgba(34, 197, 94, 0.2)'
+              ? 'rgba(96, 115, 77, 0.2)'
               : esSupresion
-                ? 'rgba(239, 68, 68, 0.2)'
-                : 'rgba(59, 130, 246, 0.2)',
-            color: esAdicion ? '#22c55e' : esSupresion ? '#ef4444' : '#3b82f6',
+                ? 'rgba(161, 60, 50, 0.2)'
+                : 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)',
+            color: esAdicion ? 'var(--success-text)' : esSupresion ? 'var(--danger-text)' : 'var(--info-text)',
             display: 'flex',
             alignItems: 'center',
             gap: '0.25rem',
@@ -140,7 +140,7 @@ const EnmiendaCard = memo(({
             display: 'flex',
             alignItems: 'center',
             gap: '0.3rem',
-            backgroundColor: 'rgba(255,255,255,0.05)',
+            backgroundColor: 'rgba(225, 220, 201, 0.05)',
             padding: '0.15rem 0.45rem',
             borderRadius: '4px',
             border: '1px solid var(--subborder-color)'
@@ -178,11 +178,11 @@ const EnmiendaCard = memo(({
       <div style={{ fontSize: '0.76rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
         {esAdicion && (
           <div style={{
-            backgroundColor: 'rgba(34, 197, 94, 0.1)',
-            borderLeft: '3px solid #22c55e',
+            backgroundColor: 'rgba(96, 115, 77, 0.1)',
+            borderLeft: '3px solid #60734D',
             padding: '0.4rem 0.55rem',
             borderRadius: '0 6px 6px 0',
-            color: '#22c55e',
+            color: 'var(--success-text)',
             fontWeight: '600',
             lineHeight: 1.4,
             wordBreak: 'break-word'
@@ -194,11 +194,11 @@ const EnmiendaCard = memo(({
 
         {esSupresion && (
           <div style={{
-            backgroundColor: 'rgba(239, 68, 68, 0.1)',
-            borderLeft: '3px solid #ef4444',
+            backgroundColor: 'rgba(161, 60, 50, 0.1)',
+            borderLeft: '3px solid #A13C32',
             padding: '0.4rem 0.55rem',
             borderRadius: '0 6px 6px 0',
-            color: '#ef4444',
+            color: 'var(--danger-text)',
             textDecoration: 'line-through',
             fontWeight: '500',
             lineHeight: 1.4,
@@ -213,11 +213,11 @@ const EnmiendaCard = memo(({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
             {enm.textoOriginal && (
               <div style={{
-                backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                borderLeft: '3px solid #ef4444',
+                backgroundColor: 'rgba(161, 60, 50, 0.08)',
+                borderLeft: '3px solid #A13C32',
                 padding: '0.3rem 0.5rem',
                 borderRadius: '0 4px 4px 0',
-                color: '#ef4444',
+                color: 'var(--danger-text)',
                 textDecoration: 'line-through',
                 fontSize: '0.73rem',
                 lineHeight: 1.35,
@@ -228,11 +228,11 @@ const EnmiendaCard = memo(({
               </div>
             )}
             <div style={{
-              backgroundColor: 'rgba(34, 197, 94, 0.1)',
-              borderLeft: '3px solid #22c55e',
+              backgroundColor: 'rgba(96, 115, 77, 0.1)',
+              borderLeft: '3px solid #60734D',
               padding: '0.35rem 0.5rem',
               borderRadius: '0 4px 4px 0',
-              color: '#22c55e',
+              color: 'var(--success-text)',
               fontWeight: '600',
               fontSize: '0.75rem',
               lineHeight: 1.4,
@@ -266,7 +266,7 @@ const EnmiendaCard = memo(({
       {mostrarPreviewContexto && (
         <div style={{
           backgroundColor: 'var(--panel-bg)',
-          border: '1px dashed #3b82f6',
+          border: '1px dashed var(--btn-bg)',
           borderRadius: '6px',
           padding: '0.5rem 0.65rem',
           fontSize: '0.72rem',
@@ -274,11 +274,11 @@ const EnmiendaCard = memo(({
           flexDirection: 'column',
           gap: '0.3rem'
         }}>
-          <div style={{ fontWeight: '800', color: '#60a5fa', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+          <div style={{ fontWeight: '800', color: 'var(--info-text)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
             <Eye size={12} /> Previsualización del artículo si se aprueba:
           </div>
           <div style={{
-            backgroundColor: 'rgba(59, 130, 246, 0.08)',
+            backgroundColor: 'color-mix(in srgb, var(--btn-bg) 8.0%, transparent)',
             padding: '0.4rem 0.55rem',
             borderRadius: '4px',
             color: 'var(--text-color)',
@@ -306,9 +306,9 @@ const EnmiendaCard = memo(({
             onClick={() => onVotar && onVotar(enm)}
             title="Llevar esta enmienda al widget de Votación de la Sesión"
             style={{
-              backgroundColor: 'rgba(59, 130, 246, 0.15)',
-              border: '1px solid rgba(59, 130, 246, 0.3)',
-              color: '#3b82f6',
+              backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+              border: '1px solid color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
+              color: 'var(--info-text)',
               padding: '0.25rem 0.55rem',
               borderRadius: '4px',
               fontSize: '0.68rem',
@@ -330,9 +330,9 @@ const EnmiendaCard = memo(({
               onClick={() => setMostrarPreviewContexto(p => !p)}
               title={mostrarPreviewContexto ? 'Ocultar previsualización' : 'Previsualizar en el artículo'}
               style={{
-                backgroundColor: mostrarPreviewContexto ? 'rgba(59, 130, 246, 0.2)' : 'transparent',
+                backgroundColor: mostrarPreviewContexto ? 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)' : 'transparent',
                 border: '1px solid var(--subborder-color)',
-                color: mostrarPreviewContexto ? '#60a5fa' : 'var(--muted-text)',
+                color: mostrarPreviewContexto ? 'var(--info-text)' : 'var(--muted-text)',
                 padding: '0.25rem 0.45rem',
                 borderRadius: '4px',
                 fontSize: '0.68rem',
@@ -356,9 +356,9 @@ const EnmiendaCard = memo(({
                 onClick={() => onResolver && onResolver(enm.id, 'aceptada')}
                 title="Aceptar enmienda y actualizar automáticamente el texto de la resolución"
                 style={{
-                  backgroundColor: '#16a34a',
+                  backgroundColor: '#60734D',
                   border: 'none',
-                  color: '#ffffff',
+                  color: '#F4F0E4',
                   padding: '0.25rem 0.55rem',
                   borderRadius: '4px',
                   fontSize: '0.68rem',
@@ -378,9 +378,9 @@ const EnmiendaCard = memo(({
                 onClick={() => onResolver && onResolver(enm.id, 'rechazada')}
                 title="Rechazar enmienda"
                 style={{
-                  backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                  border: '1px solid rgba(239, 68, 68, 0.4)',
-                  color: '#ef4444',
+                  backgroundColor: 'rgba(161, 60, 50, 0.15)',
+                  border: '1px solid rgba(161, 60, 50, 0.4)',
+                  color: 'var(--danger-text)',
                   padding: '0.25rem 0.55rem',
                   borderRadius: '4px',
                   fontSize: '0.68rem',

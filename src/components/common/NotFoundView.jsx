@@ -67,7 +67,7 @@ export default function NotFoundView({ isLight = false, onGoHome }) {
             <Home className="w-4 h-4" />
             <span>{t('notFound.backHome', 'Volver al Inicio')}</span>
           </button>
-          
+
           <button
             onClick={() => window.history.back()}
             className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm transition-all border ${
@@ -83,7 +83,7 @@ export default function NotFoundView({ isLight = false, onGoHome }) {
       </div>
 
       {/* Footer hint */}
-      <div className={`mt-8 text-xs relative z-10 ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>
+      <div className={`mt-8 text-xs relative z-10 ${'text-slate-500'}`}>
         OpenMUN &copy; {new Date().getFullYear()} — Plataforma Web de Modelo de Naciones Unidas
       </div>
     </div>

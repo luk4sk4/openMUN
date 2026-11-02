@@ -1,16 +1,16 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { 
-  Radio, 
-  Send, 
-  Mic, 
-  Clock, 
-  MessageSquare, 
-  FileText, 
-  LogOut, 
-  CheckCircle, 
-  AlertTriangle, 
-  ShieldCheck, 
-  Layers, 
+import {
+  Radio,
+  Send,
+  Mic,
+  Clock,
+  MessageSquare,
+  FileText,
+  LogOut,
+  CheckCircle,
+  AlertTriangle,
+  ShieldCheck,
+  Layers,
   Sparkles,
   Inbox,
   PenTool,
@@ -151,16 +151,16 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const getPriorityBadge = (priority) => {
     switch (priority) {
       case 'urgente':
-        return { bg: 'rgba(239, 68, 68, 0.18)', border: 'rgba(239, 68, 68, 0.4)', text: '#ef4444', label: 'URGENTE' };
+        return { bg: 'rgba(161, 60, 50, 0.18)', border: 'rgba(161, 60, 50, 0.4)', text: '#A13C32', label: 'URGENTE' };
       case 'logistica':
-        return { bg: 'rgba(59, 130, 246, 0.18)', border: 'rgba(59, 130, 246, 0.4)', text: '#60a5fa', label: 'LOGÍSTICA' };
+        return { bg: 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)', border: 'color-mix(in srgb, var(--btn-bg) 40.0%, transparent)', text: 'var(--btn-bg)', label: 'LOGÍSTICA' };
       case 'receso':
-        return { bg: 'rgba(16, 185, 129, 0.18)', border: 'rgba(16, 185, 129, 0.4)', text: '#34d399', label: 'RECESO' };
+        return { bg: 'rgba(96, 115, 77, 0.18)', border: 'rgba(96, 115, 77, 0.4)', text: '#60734D', label: 'RECESO' };
       case 'documento':
-        return { bg: 'rgba(168, 85, 247, 0.18)', border: 'rgba(168, 85, 247, 0.4)', text: '#c084fc', label: 'DOCUMENTACIÓN' };
+        return { bg: 'color-mix(in srgb, var(--accent-color) 18.0%, transparent)', border: 'color-mix(in srgb, var(--accent-color) 40.0%, transparent)', text: 'var(--accent-color)', label: 'DOCUMENTACIÓN' };
       case 'general':
       default:
-        return { bg: 'rgba(245, 158, 11, 0.18)', border: 'rgba(245, 158, 11, 0.4)', text: '#fbbf24', label: 'GENERAL' };
+        return { bg: 'rgba(157, 114, 54, 0.18)', border: 'rgba(157, 114, 54, 0.4)', text: '#9D7236', label: 'GENERAL' };
     }
   };
 
@@ -243,7 +243,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const articulosFiltradosDoc = useMemo(() => {
     if (!busquedaDocEnmiendas.trim()) return articulosOperativosDoc;
     const query = busquedaDocEnmiendas.toLowerCase().trim();
-    return articulosOperativosDoc.filter(a => 
+    return articulosOperativosDoc.filter(a =>
       (a.prefijo && a.prefijo.toLowerCase().includes(query)) ||
       (a.texto && a.texto.toLowerCase().includes(query))
     );
@@ -355,40 +355,40 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
       nombre: 'Caucus Moderado',
       subtitulo: 'Oradores cronometrados por turnos',
       icon: Mic,
-      color: '#3b82f6',
-      activeBg: 'rgba(59, 130, 246, 0.15)',
-      activeBorder: '#3b82f6',
-      textColor: '#93c5fd'
+      color: 'var(--info-text)',
+      activeBg: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+      activeBorder: 'var(--btn-bg)',
+      textColor: 'var(--info-text)'
     },
     {
       id: 'Caucus No Moderado',
       nombre: 'Caucus No Moderado',
       subtitulo: 'Negociación y redacción libre',
       icon: Users,
-      color: '#a855f7',
-      activeBg: 'rgba(168, 85, 247, 0.15)',
-      activeBorder: '#a855f7',
-      textColor: '#d8b4fe'
+      color: 'var(--purple-text)',
+      activeBg: 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)',
+      activeBorder: 'var(--accent-color)',
+      textColor: 'var(--purple-text)'
     },
     {
       id: 'Consulta General',
       nombre: 'Consulta General',
       subtitulo: 'Diálogo abierto o ping-pong temático',
       icon: MessageSquare,
-      color: '#10b981',
-      activeBg: 'rgba(16, 185, 129, 0.15)',
-      activeBorder: '#10b981',
-      textColor: '#6ee7b7'
+      color: 'var(--success-text)',
+      activeBg: 'rgba(96, 115, 77, 0.15)',
+      activeBorder: '#60734D',
+      textColor: 'var(--success-text)'
     },
     {
       id: 'Tour de Table',
       nombre: 'Tour de Table',
       subtitulo: 'Intervención de todas las delegaciones',
       icon: RotateCcw,
-      color: '#f59e0b',
-      activeBg: 'rgba(245, 158, 11, 0.15)',
-      activeBorder: '#f59e0b',
-      textColor: '#fcd34d'
+      color: 'var(--warning-text)',
+      activeBg: 'rgba(157, 114, 54, 0.15)',
+      activeBorder: '#9D7236',
+      textColor: 'var(--warning-text)'
     }
   ];
 
@@ -507,7 +507,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   };
 
   // Filtrar notas que pertenecen a este país
-  const misNotas = notes.filter(n => 
+  const misNotas = notes.filter(n =>
     n.from?.toLowerCase() === clientCountry?.toLowerCase() ||
     n.to?.toLowerCase() === clientCountry?.toLowerCase() ||
     n.to?.toUpperCase() === 'TODOS'
@@ -548,15 +548,15 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 <span style={{
                   fontSize: '0.7rem',
                   fontWeight: '700',
-                  backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                  color: '#22c55e',
+                  backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                  color: 'var(--success-text)',
                   padding: '0.15rem 0.5rem',
                   borderRadius: '4px',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '4px'
                 }}>
-                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#22c55e' }} />
+                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#60734D' }} />
                   Sala {roomId}
                 </span>
               </div>
@@ -668,8 +668,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
               <div style={{
-                backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                color: '#22c55e',
+                backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                color: 'var(--success-text)',
                 borderRadius: '8px',
                 padding: '0.35rem 0.75rem',
                 fontSize: '0.75rem',
@@ -698,14 +698,14 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
           {/* Mensaje de Error */}
           {countrySelectError && (
             <div style={{
-              backgroundColor: 'rgba(239, 68, 68, 0.12)',
-              border: '1px solid rgba(239, 68, 68, 0.35)',
+              backgroundColor: 'rgba(161, 60, 50, 0.12)',
+              border: '1px solid rgba(161, 60, 50, 0.35)',
               borderRadius: '12px',
               padding: '0.85rem 1.15rem',
               display: 'flex',
               alignItems: 'center',
               gap: '0.65rem',
-              color: '#f87171',
+              color: 'var(--danger-text)',
               fontSize: '0.85rem'
             }}>
               <AlertCircle size={18} style={{ flexShrink: 0 }} />
@@ -732,8 +732,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 width: '56px',
                 height: '56px',
                 borderRadius: '50%',
-                backgroundColor: 'rgba(234, 179, 8, 0.12)',
-                color: '#eab308',
+                backgroundColor: 'rgba(157, 114, 54, 0.12)',
+                color: 'var(--warning-text)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
@@ -837,11 +837,11 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       }}
                       style={{
                         backgroundColor: isSelected
-                          ? 'rgba(34, 197, 94, 0.12)'
-                          : (estaOcupado ? 'rgba(255,255,255,0.015)' : 'var(--panel-color)'),
+                          ? 'rgba(96, 115, 77, 0.12)'
+                          : (estaOcupado ? 'rgba(225, 220, 201, 0.015)' : 'var(--panel-color)'),
                         border: `1.5px solid ${
                           isSelected
-                            ? '#22c55e'
+                            ? '#60734D'
                             : (estaOcupado ? 'var(--subborder-color)' : 'var(--border-color)')
                         }`,
                         borderRadius: '12px',
@@ -853,7 +853,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                         justifyContent: 'space-between',
                         gap: '0.75rem',
                         transition: 'all 0.15s ease',
-                        boxShadow: isSelected ? '0 0 16px rgba(34, 197, 94, 0.2)' : 'none'
+                        boxShadow: isSelected ? '0 0 16px rgba(96, 115, 77, 0.2)' : 'none'
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
@@ -861,7 +861,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                         <span style={{
                           fontWeight: isSelected ? '800' : '700',
                           fontSize: '0.88rem',
-                          color: isSelected ? '#22c55e' : 'var(--text-color)',
+                          color: isSelected ? 'var(--success-text)' : 'var(--text-color)',
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis'
@@ -874,8 +874,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                         <span style={{
                           fontSize: '0.65rem',
                           fontWeight: '800',
-                          color: '#ef4444',
-                          backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                          color: 'var(--danger-text)',
+                          backgroundColor: 'rgba(161, 60, 50, 0.15)',
                           padding: '0.15rem 0.45rem',
                           borderRadius: '4px',
                           whiteSpace: 'nowrap'
@@ -883,7 +883,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           Ocupado
                         </span>
                       ) : isSelected ? (
-                        <CheckCircle2 size={18} color="#22c55e" style={{ flexShrink: 0 }} />
+                        <CheckCircle2 size={18} color="var(--success-text)" style={{ flexShrink: 0 }} />
                       ) : null}
                     </div>
                   );
@@ -952,7 +952,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               <div style={{ fontSize: '0.72rem', fontWeight: '800', color: 'var(--muted-text)', textTransform: 'uppercase' }}>
                 Delegación seleccionada:
               </div>
-              <div style={{ fontSize: '1.05rem', fontWeight: '800', color: (paisSeleccionadoTemp || paisPersonalizadoInput) ? '#22c55e' : 'var(--muted-text)', marginTop: '2px' }}>
+              <div style={{ fontSize: '1.05rem', fontWeight: '800', color: (paisSeleccionadoTemp || paisPersonalizadoInput) ? 'var(--success-text)' : 'var(--muted-text)', marginTop: '2px' }}>
                 {paisSeleccionadoTemp || paisPersonalizadoInput || 'Ningún país seleccionado'}
               </div>
             </div>
@@ -961,7 +961,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               disabled={(!paisSeleccionadoTemp && !paisPersonalizadoInput.trim()) || isSubmittingCountry}
               onClick={() => handleConfirmCountrySelection(paisSeleccionadoTemp || paisPersonalizadoInput)}
               style={{
-                backgroundColor: (!paisSeleccionadoTemp && !paisPersonalizadoInput.trim()) ? 'rgba(255,255,255,0.05)' : 'var(--btn-bg)',
+                backgroundColor: (!paisSeleccionadoTemp && !paisPersonalizadoInput.trim()) ? 'rgba(225, 220, 201, 0.05)' : 'var(--btn-bg)',
                 color: (!paisSeleccionadoTemp && !paisPersonalizadoInput.trim()) ? 'var(--muted-text)' : 'var(--btn-text)',
                 border: 'none',
                 borderRadius: '10px',
@@ -1051,15 +1051,15 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               <span style={{
                 fontSize: '0.68rem',
                 fontWeight: '700',
-                backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                color: '#22c55e',
+                backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                color: 'var(--success-text)',
                 padding: '0.1rem 0.45rem',
                 borderRadius: '4px',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '3px'
               }}>
-                <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: '#22c55e' }} />
+                <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: '#60734D' }} />
                 En Vivo ({roomId})
               </span>
             </div>
@@ -1269,17 +1269,17 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
         {visibleAnnouncements.length > 0 && activeTab !== 'AVISOS' && (
           <div style={{
             backgroundColor: 'var(--panel-color)',
-            border: '1.5px solid rgba(245, 158, 11, 0.45)',
+            border: '1.5px solid rgba(157, 114, 54, 0.45)',
             borderRadius: '14px',
             overflow: 'hidden',
-            boxShadow: '0 4px 20px rgba(245, 158, 11, 0.15)',
+            boxShadow: '0 4px 20px rgba(157, 114, 54, 0.15)',
             animation: 'fadeIn 0.2s ease-out'
           }}>
             {/* Cabecera del Holder */}
             <div
               onClick={() => setAvisosExpanded(!avisosExpanded)}
               style={{
-                backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                backgroundColor: 'rgba(157, 114, 54, 0.12)',
                 padding: '0.75rem 1rem',
                 display: 'flex',
                 alignItems: 'center',
@@ -1289,12 +1289,12 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                <Megaphone size={17} color="#f59e0b" />
+                <Megaphone size={17} color="var(--warning-text)" />
                 <span style={{ fontSize: '0.86rem', fontWeight: '800', color: 'var(--text-color)' }}>
                   {t('views.announcements.holderTitle', 'Avisos Importantes de Secretaría & Staff')}
                 </span>
                 <span style={{
-                  backgroundColor: '#f59e0b',
+                  backgroundColor: '#9D7236',
                   color: '#000000',
                   fontSize: '0.68rem',
                   fontWeight: '900',
@@ -1368,9 +1368,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                                 }
                               }}
                               style={{
-                                background: 'rgba(239, 68, 68, 0.12)',
-                                border: '1px solid rgba(239, 68, 68, 0.4)',
-                                color: '#ef4444',
+                                background: 'rgba(161, 60, 50, 0.12)',
+                                border: '1px solid rgba(161, 60, 50, 0.4)',
+                                color: 'var(--danger-text)',
                                 fontSize: '0.72rem',
                                 fontWeight: '800',
                                 cursor: 'pointer',
@@ -1432,8 +1432,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
             {/* 1. Votación en Vivo si está activa y permitida */}
             {settings.allowLiveVoting && votacionSesion?.asunto && (
               <div style={{
-                backgroundColor: 'rgba(59, 130, 246, 0.08)',
-                border: '1.5px solid rgba(59, 130, 246, 0.35)',
+                backgroundColor: 'color-mix(in srgb, var(--btn-bg) 8.0%, transparent)',
+                border: '1.5px solid color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
                 borderRadius: '12px',
                 padding: '1rem',
                 display: 'flex',
@@ -1441,11 +1441,11 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 gap: '0.75rem'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: '800', fontSize: '0.9rem', color: '#60a5fa' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: '800', fontSize: '0.9rem', color: 'var(--info-text)' }}>
                     <Vote size={18} /> Votación Telemática en Vivo
                   </div>
                   {miVotoRegistrado && (
-                    <span style={{ fontSize: '0.74rem', fontWeight: '800', color: '#22c55e', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                    <span style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--success-text)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                       <Check size={13} /> Voto Emitido: {
                         miVotoRegistrado === 'favor' ? 'A Favor' :
                         miVotoRegistrado === 'contra' ? 'En Contra' :
@@ -1461,7 +1461,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 </div>
 
                 {votacionSesion?.tipoVotacion === 'procedural' && (
-                  <div style={{ fontSize: '0.72rem', color: '#fbbf24', fontWeight: '600' }}>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--warning-text)', fontWeight: '600' }}>
                     ℹ️ Votación de procedimiento: No se permiten abstenciones.
                   </div>
                 )}
@@ -1470,9 +1470,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   <button
                     onClick={() => handleEmitirVoto('favor')}
                     style={{
-                      backgroundColor: miVotoRegistrado === 'favor' ? '#22c55e' : 'rgba(34, 197, 94, 0.15)',
-                      color: miVotoRegistrado === 'favor' ? '#ffffff' : '#4ade80',
-                      border: '1px solid rgba(34, 197, 94, 0.4)',
+                      backgroundColor: miVotoRegistrado === 'favor' ? '#60734D' : 'rgba(96, 115, 77, 0.15)',
+                      color: miVotoRegistrado === 'favor' ? '#F4F0E4' : 'var(--success-text)',
+                      border: '1px solid rgba(96, 115, 77, 0.4)',
                       borderRadius: '8px',
                       padding: '0.55rem 0.3rem',
                       fontWeight: '800',
@@ -1486,9 +1486,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   <button
                     onClick={() => handleEmitirVoto('contra')}
                     style={{
-                      backgroundColor: miVotoRegistrado === 'contra' ? '#ef4444' : 'rgba(239, 68, 68, 0.15)',
-                      color: miVotoRegistrado === 'contra' ? '#ffffff' : '#f87171',
-                      border: '1px solid rgba(239, 68, 68, 0.4)',
+                      backgroundColor: miVotoRegistrado === 'contra' ? '#A13C32' : 'rgba(161, 60, 50, 0.15)',
+                      color: miVotoRegistrado === 'contra' ? '#F4F0E4' : 'var(--danger-text)',
+                      border: '1px solid rgba(161, 60, 50, 0.4)',
                       borderRadius: '8px',
                       padding: '0.55rem 0.3rem',
                       fontWeight: '800',
@@ -1504,12 +1504,12 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     onClick={() => handleEmitirVoto('abstencion')}
                     style={{
                       backgroundColor: votacionSesion?.tipoVotacion === 'procedural'
-                        ? 'rgba(255,255,255,0.03)'
-                        : (miVotoRegistrado === 'abstencion' ? '#eab308' : 'rgba(234, 179, 8, 0.15)'),
+                        ? 'rgba(225, 220, 201, 0.03)'
+                        : (miVotoRegistrado === 'abstencion' ? '#9D7236' : 'rgba(157, 114, 54, 0.15)'),
                       color: votacionSesion?.tipoVotacion === 'procedural'
                         ? 'var(--muted-text)'
-                        : (miVotoRegistrado === 'abstencion' ? '#ffffff' : '#fde047'),
-                      border: `1px solid ${votacionSesion?.tipoVotacion === 'procedural' ? 'var(--subborder-color)' : 'rgba(234, 179, 8, 0.4)'}`,
+                        : (miVotoRegistrado === 'abstencion' ? '#F4F0E4' : '#9D7236'),
+                      border: `1px solid ${votacionSesion?.tipoVotacion === 'procedural' ? 'var(--subborder-color)' : 'rgba(157, 114, 54, 0.4)'}`,
                       borderRadius: '8px',
                       padding: '0.55rem 0.3rem',
                       fontWeight: '800',
@@ -1525,8 +1525,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   <button
                     onClick={() => handleEmitirVoto('pasar')}
                     style={{
-                      backgroundColor: miVotoRegistrado === 'pasar' ? '#6b7280' : 'rgba(107, 114, 128, 0.15)',
-                      color: miVotoRegistrado === 'pasar' ? '#ffffff' : '#d1d5db',
+                      backgroundColor: miVotoRegistrado === 'pasar' ? '#66533D' : 'rgba(107, 114, 128, 0.15)',
+                      color: miVotoRegistrado === 'pasar' ? '#F4F0E4' : '#B6A58A',
                       border: '1px solid rgba(107, 114, 128, 0.4)',
                       borderRadius: '8px',
                       padding: '0.55rem 0.3rem',
@@ -1556,7 +1556,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               }}>
                 <div>
                   <div style={{ fontSize: '0.85rem', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <Zap size={16} color="#3b82f6" /> Lista General (GSL)
+                    <Zap size={16} color="var(--info-text)" /> Lista General (GSL)
                   </div>
                   <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '3px' }}>
                     {settings.speakerRequestMode === 'direct'
@@ -1569,9 +1569,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
                 {estaEnGSL ? (
                   <div style={{
-                    backgroundColor: 'rgba(34, 197, 94, 0.12)',
-                    border: '1px solid rgba(34, 197, 94, 0.3)',
-                    color: '#22c55e',
+                    backgroundColor: 'rgba(96, 115, 77, 0.12)',
+                    border: '1px solid rgba(96, 115, 77, 0.3)',
+                    color: 'var(--success-text)',
                     borderRadius: '8px',
                     padding: '0.5rem',
                     textAlign: 'center',
@@ -1590,8 +1590,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     onClick={handlePedirGSL}
                     style={{
                       backgroundColor: settings.speakerRequestMode === 'disabled'
-                        ? 'rgba(255,255,255,0.05)'
-                        : (solicitudGSLHecha ? '#22c55e' : 'var(--btn-bg)'),
+                        ? 'rgba(225, 220, 201, 0.05)'
+                        : (solicitudGSLHecha ? '#60734D' : 'var(--btn-bg)'),
                       color: settings.speakerRequestMode === 'disabled' ? 'var(--muted-text)' : 'var(--btn-text)',
                       border: 'none',
                       borderRadius: '8px',
@@ -1629,7 +1629,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               }}>
                 <div>
                   <div style={{ fontSize: '0.85rem', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <Clock size={16} color="#a855f7" /> Debate
+                    <Clock size={16} color="var(--purple-text)" /> Debate
                   </div>
                   <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '3px' }}>
                     {settings.caucusRequestMode === 'direct'
@@ -1642,9 +1642,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
                 {estaEnCaucus ? (
                   <div style={{
-                    backgroundColor: 'rgba(168, 85, 247, 0.12)',
-                    border: '1px solid rgba(168, 85, 247, 0.3)',
-                    color: '#c084fc',
+                    backgroundColor: 'color-mix(in srgb, var(--accent-color) 12.0%, transparent)',
+                    border: '1px solid color-mix(in srgb, var(--accent-color) 30.0%, transparent)',
+                    color: 'var(--purple-text)',
                     borderRadius: '8px',
                     padding: '0.5rem',
                     textAlign: 'center',
@@ -1663,8 +1663,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     onClick={handlePedirCaucus}
                     style={{
                       backgroundColor: settings.caucusRequestMode === 'disabled'
-                        ? 'rgba(255,255,255,0.05)'
-                        : (solicitudCaucusHecha ? '#a855f7' : 'var(--btn-bg)'),
+                        ? 'rgba(225, 220, 201, 0.05)'
+                        : (solicitudCaucusHecha ? 'var(--accent-color)' : 'var(--btn-bg)'),
                       color: settings.caucusRequestMode === 'disabled' ? 'var(--muted-text)' : 'var(--btn-text)',
                       border: 'none',
                       borderRadius: '8px',
@@ -1704,7 +1704,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 gap: '0.75rem'
               }}>
                 <div>
-                  <div style={{ fontWeight: '800', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#3b82f6' }}>
+                  <div style={{ fontWeight: '800', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--info-text)' }}>
                     <FileText size={16} /> Moción de Debate
                   </div>
                   <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '4px', lineHeight: '1.4' }}>
@@ -1718,7 +1718,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   disabled={!settings.allowMotions}
                   onClick={() => setPedirMocionOpen(true)}
                   style={{
-                    backgroundColor: settings.allowMotions ? 'var(--card-header-bg)' : 'rgba(255,255,255,0.04)',
+                    backgroundColor: settings.allowMotions ? 'var(--card-header-bg)' : 'rgba(225, 220, 201, 0.04)',
                     border: '1px solid var(--subborder-color)',
                     color: settings.allowMotions ? 'var(--text-color)' : 'var(--muted-text)',
                     borderRadius: '8px',
@@ -1735,7 +1735,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 >
                   {settings.allowMotions ? (
                     solicitudMocionHecha ? (
-                      <><Check size={14} style={{ color: '#22c55e' }} /> Moción Transmitida</>
+                      <><Check size={14} style={{ color: 'var(--success-text)' }} /> Moción Transmitida</>
                     ) : (
                       <><Plus size={14} /> Proponer Moción</>
                     )
@@ -1757,7 +1757,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 gap: '0.75rem'
               }}>
                 <div>
-                  <div style={{ fontWeight: '800', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#eab308' }}>
+                  <div style={{ fontWeight: '800', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--warning-text)' }}>
                     <HelpCircle size={16} /> Puntos & POI
                   </div>
                   <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '4px', lineHeight: '1.4' }}>
@@ -1768,9 +1768,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 <button
                   onClick={() => setPedirPuntoOpen(true)}
                   style={{
-                    backgroundColor: 'rgba(234, 179, 8, 0.12)',
-                    border: '1px solid rgba(234, 179, 8, 0.35)',
-                    color: '#eab308',
+                    backgroundColor: 'rgba(157, 114, 54, 0.12)',
+                    border: '1px solid rgba(157, 114, 54, 0.35)',
+                    color: 'var(--warning-text)',
                     borderRadius: '8px',
                     padding: '0.55rem 0.75rem',
                     fontWeight: '800',
@@ -1823,7 +1823,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <div>
                   <div style={{ fontSize: '0.95rem', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                    <FileSignature size={18} color="#3b82f6" />
+                    <FileSignature size={18} color="var(--info-text)" />
                     <span>{tituloResolucion}</span>
                   </div>
                   <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -1831,8 +1831,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     <span>•</span>
                     <span>{enmiendasGlobales.length} enmiendas en sesión</span>
                     <span>•</span>
-                    <span style={{ color: '#22c55e', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                      <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: '#22c55e' }} />
+                    <span style={{ color: 'var(--success-text)', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                      <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: '#60734D' }} />
                       Sincronizado en Vivo
                     </span>
                   </div>
@@ -1929,7 +1929,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       fontSize: '0.65rem',
                       padding: '0.05rem 0.35rem',
                       borderRadius: '10px',
-                      backgroundColor: subTabEnmiendas === 'DOCUMENTO' ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.08)',
+                      backgroundColor: subTabEnmiendas === 'DOCUMENTO' ? 'rgba(0,0,0,0.2)' : 'rgba(225, 220, 201, 0.08)',
                       fontWeight: '800'
                     }}>
                       {articulosDoc.length}
@@ -2017,9 +2017,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
             {/* Notificaciones de Feedback (Copiado / Enmienda enviada) */}
             {copiadoFeedback && (
               <div style={{
-                backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                border: '1px solid rgba(59, 130, 246, 0.4)',
-                color: '#60a5fa',
+                backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                border: '1px solid color-mix(in srgb, var(--btn-bg) 40.0%, transparent)',
+                color: 'var(--info-text)',
                 borderRadius: '8px',
                 padding: '0.65rem 1rem',
                 fontSize: '0.8rem',
@@ -2035,9 +2035,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
             {enmiendaEnviadaFeedback && (
               <div style={{
-                backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                border: '1px solid rgba(34, 197, 94, 0.4)',
-                color: '#22c55e',
+                backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                border: '1px solid rgba(96, 115, 77, 0.4)',
+                color: 'var(--success-text)',
                 borderRadius: '8px',
                 padding: '0.75rem 1rem',
                 fontSize: '0.82rem',
@@ -2137,9 +2137,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       <button
                         onClick={() => handlePrepararEnmiendaDeArticulo(null, 'adicion')}
                         style={{
-                          backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                          border: '1px solid rgba(34, 197, 94, 0.4)',
-                          color: '#22c55e',
+                          backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                          border: '1px solid rgba(96, 115, 77, 0.4)',
+                          color: 'var(--success-text)',
                           borderRadius: '6px',
                           padding: '0.45rem 0.9rem',
                           fontSize: '0.78rem',
@@ -2182,7 +2182,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       }}>
                         NACIONES UNIDAS • DOCUMENTO DE TRABAJO OFICIAL
                       </div>
-                      <div style={{ fontSize: '1.2rem', fontWeight: '900', color: '#60a5fa', lineHeight: 1.3 }}>
+                      <div style={{ fontSize: '1.2rem', fontWeight: '900', color: 'var(--info-text)', lineHeight: 1.3 }}>
                         {tituloResolucion}
                       </div>
                       <div style={{ fontSize: '0.8rem', color: 'var(--muted-text)' }}>
@@ -2193,8 +2193,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     {/* Sección Preambular */}
                     {preambuloDoc && (
                       <div style={{
-                        backgroundColor: 'rgba(168, 85, 247, 0.04)',
-                        borderLeft: '3px solid #a855f7',
+                        backgroundColor: 'color-mix(in srgb, var(--accent-color) 4.0%, transparent)',
+                        borderLeft: '3px solid var(--accent-color)',
                         borderRadius: '0 8px 8px 0',
                         padding: '1rem',
                         display: 'flex',
@@ -2209,7 +2209,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           <span style={{
                             fontSize: '0.72rem',
                             fontWeight: '800',
-                            color: '#a855f7',
+                            color: 'var(--purple-text)',
                             textTransform: 'uppercase',
                             letterSpacing: '0.05em'
                           }}>
@@ -2218,9 +2218,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           <button
                             onClick={() => handlePrepararEnmiendaDeArticulo(preambuloDoc, 'modificacion')}
                             style={{
-                              backgroundColor: 'rgba(168, 85, 247, 0.15)',
-                              border: '1px solid rgba(168, 85, 247, 0.3)',
-                              color: '#c084fc',
+                              backgroundColor: 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)',
+                              border: '1px solid color-mix(in srgb, var(--accent-color) 30.0%, transparent)',
+                              color: 'var(--purple-text)',
                               borderRadius: '5px',
                               padding: '0.2rem 0.5rem',
                               fontSize: '0.68rem',
@@ -2251,7 +2251,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       <div style={{
                         fontSize: '0.74rem',
                         fontWeight: '800',
-                        color: '#3b82f6',
+                        color: 'var(--info-text)',
                         textTransform: 'uppercase',
                         letterSpacing: '0.06em',
                         display: 'flex',
@@ -2262,9 +2262,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                         <button
                           onClick={() => handlePrepararEnmiendaDeArticulo(null, 'adicion')}
                           style={{
-                            backgroundColor: 'rgba(34, 197, 94, 0.12)',
-                            border: '1px solid rgba(34, 197, 94, 0.3)',
-                            color: '#22c55e',
+                            backgroundColor: 'rgba(96, 115, 77, 0.12)',
+                            border: '1px solid rgba(96, 115, 77, 0.3)',
+                            color: 'var(--success-text)',
                             borderRadius: '5px',
                             padding: '0.25rem 0.55rem',
                             fontSize: '0.7rem',
@@ -2289,7 +2289,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                             key={art.id}
                             style={{
                               backgroundColor: 'var(--card-header-bg)',
-                              border: `1px solid ${art.modificado || tieneEnmiendasAprobadas ? 'rgba(34, 197, 94, 0.4)' : 'var(--subborder-color)'}`,
+                              border: `1px solid ${art.modificado || tieneEnmiendasAprobadas ? 'rgba(96, 115, 77, 0.4)' : 'var(--subborder-color)'}`,
                               borderRadius: '8px',
                               padding: '0.9rem',
                               display: 'flex',
@@ -2305,8 +2305,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                                 <span style={{
                                   fontSize: '0.75rem',
                                   fontWeight: '800',
-                                  backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                                  color: '#3b82f6',
+                                  backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                                  color: 'var(--info-text)',
                                   padding: '0.15rem 0.5rem',
                                   borderRadius: '4px'
                                 }}>
@@ -2317,8 +2317,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                                   <span style={{
                                     fontSize: '0.65rem',
                                     fontWeight: '800',
-                                    backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                                    color: '#22c55e',
+                                    backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                                    color: 'var(--success-text)',
                                     padding: '0.1rem 0.4rem',
                                     borderRadius: '4px',
                                     display: 'flex',
@@ -2333,8 +2333,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                                   <span style={{
                                     fontSize: '0.65rem',
                                     fontWeight: '800',
-                                    backgroundColor: 'rgba(234, 179, 8, 0.15)',
-                                    color: '#eab308',
+                                    backgroundColor: 'rgba(157, 114, 54, 0.15)',
+                                    color: 'var(--warning-text)',
                                     padding: '0.1rem 0.4rem',
                                     borderRadius: '4px'
                                   }}>
@@ -2368,9 +2368,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                                 <button
                                   onClick={() => handlePrepararEnmiendaDeArticulo(art, 'modificacion')}
                                   style={{
-                                    backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                                    border: '1px solid rgba(59, 130, 246, 0.3)',
-                                    color: '#60a5fa',
+                                    backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                                    border: '1px solid color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
+                                    color: 'var(--info-text)',
                                     borderRadius: '4px',
                                     padding: '0.2rem 0.5rem',
                                     fontSize: '0.7rem',
@@ -2388,9 +2388,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                                 <button
                                   onClick={() => handlePrepararEnmiendaDeArticulo(art, 'supresion')}
                                   style={{
-                                    backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                                    color: '#f87171',
+                                    backgroundColor: 'rgba(161, 60, 50, 0.12)',
+                                    border: '1px solid rgba(161, 60, 50, 0.3)',
+                                    color: 'var(--danger-text)',
                                     borderRadius: '4px',
                                     padding: '0.2rem 0.45rem',
                                     fontSize: '0.7rem',
@@ -2468,9 +2468,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   <button
                     onClick={() => handlePrepararEnmiendaDeArticulo(null, 'adicion')}
                     style={{
-                      backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                      border: '1px solid rgba(34, 197, 94, 0.3)',
-                      color: '#22c55e',
+                      backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                      border: '1px solid rgba(96, 115, 77, 0.3)',
+                      color: 'var(--success-text)',
                       borderRadius: '6px',
                       padding: '0.3rem 0.65rem',
                       fontSize: '0.74rem',
@@ -2509,7 +2509,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           <span style={{
                             fontSize: '0.8rem',
                             fontWeight: '800',
-                            color: '#60a5fa'
+                            color: 'var(--info-text)'
                           }}>
                             {art.prefijo || `Artículo ${art.numero}`}
                           </span>
@@ -2517,8 +2517,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                             <span style={{
                               fontSize: '0.65rem',
                               fontWeight: '800',
-                              backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                              color: '#22c55e',
+                              backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                              color: 'var(--success-text)',
                               padding: '0.1rem 0.4rem',
                               borderRadius: '4px'
                             }}>
@@ -2531,9 +2531,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           <button
                             onClick={() => handlePrepararEnmiendaDeArticulo(art, 'modificacion')}
                             style={{
-                              backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                              border: '1px solid rgba(59, 130, 246, 0.3)',
-                              color: '#60a5fa',
+                              backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                              border: '1px solid color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
+                              color: 'var(--info-text)',
                               borderRadius: '5px',
                               padding: '0.25rem 0.55rem',
                               fontSize: '0.72rem',
@@ -2549,9 +2549,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           <button
                             onClick={() => handlePrepararEnmiendaDeArticulo(art, 'supresion')}
                             style={{
-                              backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                              border: '1px solid rgba(239, 68, 68, 0.3)',
-                              color: '#f87171',
+                              backgroundColor: 'rgba(161, 60, 50, 0.12)',
+                              border: '1px solid rgba(161, 60, 50, 0.3)',
+                              color: 'var(--danger-text)',
                               borderRadius: '5px',
                               padding: '0.25rem 0.55rem',
                               fontSize: '0.72rem',
@@ -2589,7 +2589,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                               key={e.id}
                               style={{
                                 backgroundColor: 'var(--card-header-bg)',
-                                border: `1px solid ${e.estado === 'aceptada' ? 'rgba(34, 197, 94, 0.4)' : e.estado === 'rechazada' ? 'rgba(239, 68, 68, 0.3)' : 'var(--subborder-color)'}`,
+                                border: `1px solid ${e.estado === 'aceptada' ? 'rgba(96, 115, 77, 0.4)' : e.estado === 'rechazada' ? 'rgba(161, 60, 50, 0.3)' : 'var(--subborder-color)'}`,
                                 borderRadius: '6px',
                                 padding: '0.5rem 0.65rem',
                                 fontSize: '0.75rem',
@@ -2599,7 +2599,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                               }}
                             >
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                <span style={{ fontWeight: '800', color: '#60a5fa' }}>
+                                <span style={{ fontWeight: '800', color: 'var(--info-text)' }}>
                                   {e.tipo?.toUpperCase()} por {e.paisProponente}
                                 </span>
                                 <span style={{
@@ -2607,14 +2607,14 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                                   fontWeight: '800',
                                   padding: '0.1rem 0.35rem',
                                   borderRadius: '4px',
-                                  backgroundColor: e.estado === 'aceptada' ? 'rgba(34, 197, 94, 0.2)' : e.estado === 'rechazada' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(234, 179, 8, 0.2)',
-                                  color: e.estado === 'aceptada' ? '#22c55e' : e.estado === 'rechazada' ? '#ef4444' : '#eab308'
+                                  backgroundColor: e.estado === 'aceptada' ? 'rgba(96, 115, 77, 0.2)' : e.estado === 'rechazada' ? 'rgba(161, 60, 50, 0.2)' : 'rgba(157, 114, 54, 0.2)',
+                                  color: e.estado === 'aceptada' ? 'var(--success-text)' : e.estado === 'rechazada' ? 'var(--danger-text)' : 'var(--warning-text)'
                                 }}>
                                   {e.estado?.toUpperCase() || 'EN DEBATE'}
                                 </span>
                               </div>
                               {e.textoPropuesto && (
-                                <div style={{ color: '#22c55e', fontSize: '0.75rem' }}>
+                                <div style={{ color: 'var(--success-text)', fontSize: '0.75rem' }}>
                                   + {e.textoPropuesto}
                                 </div>
                               )}
@@ -2644,7 +2644,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                    <Edit3 size={18} color="#3b82f6" />
+                    <Edit3 size={18} color="var(--info-text)" />
                     <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: '800' }}>
                       Redactar Propuesta de Enmienda
                     </h3>
@@ -2652,8 +2652,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   <span style={{
                     fontSize: '0.7rem',
                     fontWeight: '800',
-                    backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                    color: '#60a5fa',
+                    backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                    color: 'var(--info-text)',
                     padding: '0.2rem 0.5rem',
                     borderRadius: '5px'
                   }}>
@@ -2670,12 +2670,12 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   <label style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--muted-text)', textTransform: 'uppercase' }}>
                     Tipo de Enmienda
                   </label>
-                  <div 
+                  <div
                     className="selector-tipo-enmienda-del"
-                    style={{ 
-                      display: 'grid', 
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', 
-                      gap: '0.45rem', 
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))',
+                      gap: '0.45rem',
                       marginTop: '0.35rem',
                       width: '100%',
                       boxSizing: 'border-box'
@@ -2687,9 +2687,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       style={{
                         padding: '0.5rem 0.3rem',
                         borderRadius: '8px',
-                        border: `1.5px solid ${tipoEnmiendaDel === 'modificacion' ? '#3b82f6' : 'var(--subborder-color)'}`,
-                        backgroundColor: tipoEnmiendaDel === 'modificacion' ? 'rgba(59, 130, 246, 0.2)' : 'var(--card-header-bg)',
-                        color: tipoEnmiendaDel === 'modificacion' ? '#60a5fa' : 'var(--text-color)',
+                        border: `1.5px solid ${tipoEnmiendaDel === 'modificacion' ? 'var(--btn-bg)' : 'var(--subborder-color)'}`,
+                        backgroundColor: tipoEnmiendaDel === 'modificacion' ? 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)' : 'var(--card-header-bg)',
+                        color: tipoEnmiendaDel === 'modificacion' ? 'var(--info-text)' : 'var(--text-color)',
                         fontWeight: '800',
                         fontSize: '0.76rem',
                         cursor: 'pointer',
@@ -2714,9 +2714,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       style={{
                         padding: '0.5rem 0.3rem',
                         borderRadius: '8px',
-                        border: `1.5px solid ${tipoEnmiendaDel === 'adicion' ? '#22c55e' : 'var(--subborder-color)'}`,
-                        backgroundColor: tipoEnmiendaDel === 'adicion' ? 'rgba(34, 197, 94, 0.2)' : 'var(--card-header-bg)',
-                        color: tipoEnmiendaDel === 'adicion' ? '#22c55e' : 'var(--text-color)',
+                        border: `1.5px solid ${tipoEnmiendaDel === 'adicion' ? '#60734D' : 'var(--subborder-color)'}`,
+                        backgroundColor: tipoEnmiendaDel === 'adicion' ? 'rgba(96, 115, 77, 0.2)' : 'var(--card-header-bg)',
+                        color: tipoEnmiendaDel === 'adicion' ? 'var(--success-text)' : 'var(--text-color)',
                         fontWeight: '800',
                         fontSize: '0.76rem',
                         cursor: 'pointer',
@@ -2741,9 +2741,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       style={{
                         padding: '0.5rem 0.3rem',
                         borderRadius: '8px',
-                        border: `1.5px solid ${tipoEnmiendaDel === 'supresion' ? '#ef4444' : 'var(--subborder-color)'}`,
-                        backgroundColor: tipoEnmiendaDel === 'supresion' ? 'rgba(239, 68, 68, 0.2)' : 'var(--card-header-bg)',
-                        color: tipoEnmiendaDel === 'supresion' ? '#ef4444' : 'var(--text-color)',
+                        border: `1.5px solid ${tipoEnmiendaDel === 'supresion' ? '#A13C32' : 'var(--subborder-color)'}`,
+                        backgroundColor: tipoEnmiendaDel === 'supresion' ? 'rgba(161, 60, 50, 0.2)' : 'var(--card-header-bg)',
+                        color: tipoEnmiendaDel === 'supresion' ? 'var(--danger-text)' : 'var(--text-color)',
                         fontWeight: '800',
                         fontSize: '0.76rem',
                         cursor: 'pointer',
@@ -2783,7 +2783,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                         style={{
                           background: 'transparent',
                           border: 'none',
-                          color: '#60a5fa',
+                          color: 'var(--info-text)',
                           fontSize: '0.7rem',
                           fontWeight: '700',
                           cursor: 'pointer'
@@ -2834,7 +2834,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 {/* 3. Texto Original (para modificación o supresión) */}
                 {(tipoEnmiendaDel === 'supresion' || tipoEnmiendaDel === 'modificacion') && (
                   <div>
-                    <label style={{ fontSize: '0.74rem', fontWeight: '800', color: '#ef4444', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                    <label style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--danger-text)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                       <FileMinus size={13} />
                       <span>{tipoEnmiendaDel === 'supresion' ? 'Texto a Suprimir' : 'Texto Original a Modificar'}</span>
                     </label>
@@ -2846,8 +2846,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       style={{
                         width: '100%',
                         marginTop: '0.35rem',
-                        backgroundColor: 'rgba(239, 68, 68, 0.05)',
-                        border: '1px solid rgba(239, 68, 68, 0.35)',
+                        backgroundColor: 'rgba(161, 60, 50, 0.05)',
+                        border: '1px solid rgba(161, 60, 50, 0.35)',
                         borderRadius: '8px',
                         padding: '0.65rem',
                         color: 'var(--text-color)',
@@ -2861,7 +2861,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 {/* 4. Texto Propuesto (para modificación o adición) */}
                 {(tipoEnmiendaDel === 'adicion' || tipoEnmiendaDel === 'modificacion') && (
                   <div>
-                    <label style={{ fontSize: '0.74rem', fontWeight: '800', color: '#22c55e', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                    <label style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--success-text)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                       <FilePlus size={13} />
                       <span>Texto Propuesto / Nueva Redacción</span>
                     </label>
@@ -2874,8 +2874,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       style={{
                         width: '100%',
                         marginTop: '0.35rem',
-                        backgroundColor: 'rgba(34, 197, 94, 0.05)',
-                        border: '1px solid rgba(34, 197, 94, 0.35)',
+                        backgroundColor: 'rgba(96, 115, 77, 0.05)',
+                        border: '1px solid rgba(96, 115, 77, 0.35)',
                         borderRadius: '8px',
                         padding: '0.65rem',
                         color: 'var(--text-color)',
@@ -2907,7 +2907,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       alignItems: 'center',
                       gap: '0.3rem'
                     }}>
-                      <Sparkles size={12} color="#eab308" />
+                      <Sparkles size={12} color="var(--warning-text)" />
                       <span>Previsualización del Cambio en el Documento</span>
                     </div>
 
@@ -2915,12 +2915,12 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       {tipoEnmiendaDel === 'modificacion' && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
                           {textoOriginalDel && (
-                            <div style={{ textDecoration: 'line-through', color: '#ef4444', opacity: 0.85 }}>
+                            <div style={{ textDecoration: 'line-through', color: 'var(--danger-text)', opacity: 0.85 }}>
                               {textoOriginalDel}
                             </div>
                           )}
                           {textoPropuestoDel && (
-                            <div style={{ color: '#22c55e', fontWeight: '700' }}>
+                            <div style={{ color: 'var(--success-text)', fontWeight: '700' }}>
                               {textoPropuestoDel}
                             </div>
                           )}
@@ -2928,13 +2928,13 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       )}
 
                       {tipoEnmiendaDel === 'supresion' && (
-                        <div style={{ textDecoration: 'line-through', color: '#ef4444' }}>
+                        <div style={{ textDecoration: 'line-through', color: 'var(--danger-text)' }}>
                           {textoOriginalDel || '(Texto a suprimir)'}
                         </div>
                       )}
 
                       {tipoEnmiendaDel === 'adicion' && (
-                        <div style={{ color: '#22c55e', fontWeight: '700' }}>
+                        <div style={{ color: 'var(--success-text)', fontWeight: '700' }}>
                           + {textoPropuestoDel || '(Nueva cláusula propuesta)'}
                         </div>
                       )}
@@ -3046,7 +3046,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           <span style={{
                             fontSize: '0.75rem',
                             fontWeight: '800',
-                            color: prop.tipo === 'supresion' ? '#ef4444' : prop.tipo === 'adicion' ? '#22c55e' : '#60a5fa'
+                            color: prop.tipo === 'supresion' ? 'var(--danger-text)' : prop.tipo === 'adicion' ? 'var(--success-text)' : 'var(--info-text)'
                           }}>
                             {prop.tipo?.toUpperCase()} · {prop.articuloNumero}
                           </span>
@@ -3054,8 +3054,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                             <span style={{
                               fontSize: '0.65rem',
                               fontWeight: '700',
-                              backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                              color: '#60a5fa',
+                              backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                              color: 'var(--info-text)',
                               padding: '0.1rem 0.4rem',
                               borderRadius: '4px'
                             }}>
@@ -3078,13 +3078,13 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                         </div>
 
                         {prop.textoOriginal && (
-                          <div style={{ fontSize: '0.75rem', textDecoration: 'line-through', color: '#ef4444' }}>
+                          <div style={{ fontSize: '0.75rem', textDecoration: 'line-through', color: 'var(--danger-text)' }}>
                             {prop.textoOriginal}
                           </div>
                         )}
 
                         {prop.textoPropuesto && (
-                          <div style={{ fontSize: '0.78rem', color: '#22c55e', fontWeight: '700' }}>
+                          <div style={{ fontSize: '0.78rem', color: 'var(--success-text)', fontWeight: '700' }}>
                             + {prop.textoPropuesto}
                           </div>
                         )}
@@ -3127,7 +3127,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                         key={e.id}
                         style={{
                           backgroundColor: 'var(--panel-color)',
-                          border: `1px solid ${e.estado === 'aceptada' ? 'rgba(34, 197, 94, 0.4)' : e.estado === 'rechazada' ? 'rgba(239, 68, 68, 0.3)' : 'var(--border-color)'}`,
+                          border: `1px solid ${e.estado === 'aceptada' ? 'rgba(96, 115, 77, 0.4)' : e.estado === 'rechazada' ? 'rgba(161, 60, 50, 0.3)' : 'var(--border-color)'}`,
                           borderRadius: '8px',
                           padding: '0.85rem',
                           display: 'flex',
@@ -3144,25 +3144,25 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                             fontWeight: '800',
                             padding: '0.15rem 0.45rem',
                             borderRadius: '4px',
-                            backgroundColor: e.estado === 'aceptada' ? 'rgba(34, 197, 94, 0.2)' : e.estado === 'rechazada' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(234, 179, 8, 0.2)',
-                            color: e.estado === 'aceptada' ? '#22c55e' : e.estado === 'rechazada' ? '#ef4444' : '#eab308'
+                            backgroundColor: e.estado === 'aceptada' ? 'rgba(96, 115, 77, 0.2)' : e.estado === 'rechazada' ? 'rgba(161, 60, 50, 0.2)' : 'rgba(157, 114, 54, 0.2)',
+                            color: e.estado === 'aceptada' ? 'var(--success-text)' : e.estado === 'rechazada' ? 'var(--danger-text)' : 'var(--warning-text)'
                           }}>
                             {e.estado?.toUpperCase() || 'EN DEBATE'}
                           </span>
                         </div>
 
                         <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)' }}>
-                          Proponente: <strong style={{ color: '#60a5fa' }}>{e.paisProponente || 'Delegación'}</strong>
+                          Proponente: <strong style={{ color: 'var(--info-text)' }}>{e.paisProponente || 'Delegación'}</strong>
                         </div>
 
                         {e.textoOriginal && (
-                          <div style={{ fontSize: '0.75rem', textDecoration: 'line-through', color: '#ef4444' }}>
+                          <div style={{ fontSize: '0.75rem', textDecoration: 'line-through', color: 'var(--danger-text)' }}>
                             {e.textoOriginal}
                           </div>
                         )}
 
                         {e.textoPropuesto && (
-                          <div style={{ fontSize: '0.78rem', color: '#22c55e', fontWeight: '700' }}>
+                          <div style={{ fontSize: '0.78rem', color: 'var(--success-text)', fontWeight: '700' }}>
                             + {e.textoPropuesto}
                           </div>
                         )}
@@ -3199,7 +3199,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 boxShadow: '0 4px 20px rgba(0,0,0,0.1)'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Megaphone size={20} color="#f59e0b" />
+                  <Megaphone size={20} color="var(--warning-text)" />
                   <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: '800' }}>
                     {t('views.announcements.holderTitle', 'Avisos Inmediatos de Sala')} ({visibleAnnouncements.length})
                   </h3>
@@ -3253,9 +3253,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                                   }
                                 }}
                                 style={{
-                                  background: 'rgba(239, 68, 68, 0.12)',
-                                  border: '1px solid rgba(239, 68, 68, 0.4)',
-                                  color: '#ef4444',
+                                  background: 'rgba(161, 60, 50, 0.12)',
+                                  border: '1px solid rgba(161, 60, 50, 0.4)',
+                                  color: 'var(--danger-text)',
                                   fontSize: '0.72rem',
                                   fontWeight: '800',
                                   cursor: 'pointer',
@@ -3358,7 +3358,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
             {/* Cabecera del Formulario */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <Sparkles size={16} style={{ color: '#38bdf8' }} />
+                <Sparkles size={16} style={{ color: 'var(--info-text)' }} />
                 <div>
                   <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: '800', letterSpacing: '-0.01em', color: 'var(--text-color)' }}>
                     Proponer Moción de Debate
@@ -3430,11 +3430,11 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           gap: '0.5rem',
                           cursor: 'pointer',
                           textAlign: 'left',
-                          backgroundColor: isSelected ? tItem.activeBg : 'var(--card-header-bg, rgba(255, 255, 255, 0.03))',
-                          border: isSelected ? `1.5px solid ${tItem.activeBorder}` : '1px solid var(--border-color, rgba(255, 255, 255, 0.1))',
+                          backgroundColor: isSelected ? tItem.activeBg : 'var(--card-header-bg, rgba(225, 220, 201, 0.03))',
+                          border: isSelected ? `1.5px solid ${tItem.activeBorder}` : '1px solid var(--border-color, rgba(225, 220, 201, 0.1))',
                           borderRadius: '8px',
                           color: isSelected ? tItem.textColor : 'var(--text-color)',
-                          boxShadow: isSelected ? `0 0 12px ${tItem.color}30` : 'none',
+                          boxShadow: isSelected ? `0 0 12px color-mix(in srgb, ${tItem.color} 18.82%, transparent)` : 'none',
                           transition: 'all 0.15s ease',
                           outline: 'none'
                         }}
@@ -3443,11 +3443,11 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           width: '26px',
                           height: '26px',
                           borderRadius: '6px',
-                          backgroundColor: isSelected ? tItem.color : 'rgba(255, 255, 255, 0.08)',
+                          backgroundColor: isSelected ? tItem.color : 'rgba(225, 220, 201, 0.08)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          color: isSelected ? '#ffffff' : 'var(--muted-text, #94a3b8)',
+                          color: isSelected ? 'var(--btn-text)' : 'var(--muted-text, #B9AA8D)',
                           flexShrink: 0
                         }}>
                           <IconComponent size={14} />
@@ -3482,7 +3482,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   style={{
                     width: '100%',
                     padding: '0.5rem 0.75rem',
-                    backgroundColor: 'var(--card-header-bg, rgba(255, 255, 255, 0.04))',
+                    backgroundColor: 'var(--card-header-bg, rgba(225, 220, 201, 0.04))',
                     border: '1px solid var(--border-color)',
                     color: 'var(--text-color)',
                     borderRadius: '7px',
@@ -3504,9 +3504,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       fontSize: '0.67rem',
                       padding: '2px 7px',
                       borderRadius: '4px',
-                      backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                      color: '#60a5fa',
-                      border: '1px solid rgba(59, 130, 246, 0.3)',
+                      backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                      color: 'var(--info-text)',
+                      border: '1px solid color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
                       fontWeight: '700',
                       display: 'flex',
                       alignItems: 'center',
@@ -3546,15 +3546,15 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               {/* Opciones Específicas: Turno del Proponente en Caucus Moderado */}
               {esModeradoMocion && (
                 <div style={{
-                  backgroundColor: 'rgba(59, 130, 246, 0.06)',
-                  border: '1px solid rgba(59, 130, 246, 0.2)',
+                  backgroundColor: 'color-mix(in srgb, var(--btn-bg) 6.0%, transparent)',
+                  border: '1px solid color-mix(in srgb, var(--btn-bg) 20.0%, transparent)',
                   borderRadius: '7px',
                   padding: '0.5rem 0.65rem',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '0.35rem'
                 }}>
-                  <label style={{ fontSize: '0.7rem', fontWeight: '700', color: '#93c5fd', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <label style={{ fontSize: '0.7rem', fontWeight: '700', color: 'var(--info-text)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                     <Mic size={12} /> {t('motions.speakerTurn', 'Turno de la delegación')} ({clientCountry || 'Proponente'}):
                   </label>
                   <div style={{ display: 'flex', gap: '0.4rem' }}>
@@ -3564,9 +3564,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       style={{
                         flex: 1,
                         padding: '0.38rem 0.5rem',
-                        backgroundColor: posicionProponenteMocion === 'Primero' ? '#3b82f6' : 'rgba(255, 255, 255, 0.05)',
-                        color: posicionProponenteMocion === 'Primero' ? '#ffffff' : 'var(--text-color)',
-                        border: posicionProponenteMocion === 'Primero' ? '1px solid #3b82f6' : '1px solid rgba(255, 255, 255, 0.1)',
+                        backgroundColor: posicionProponenteMocion === 'Primero' ? 'var(--btn-bg)' : 'rgba(225, 220, 201, 0.05)',
+                        color: posicionProponenteMocion === 'Primero' ? 'var(--btn-text)' : 'var(--text-color)',
+                        border: posicionProponenteMocion === 'Primero' ? '1px solid var(--btn-bg)' : '1px solid rgba(225, 220, 201, 0.1)',
                         borderRadius: '5px',
                         fontSize: '0.74rem',
                         fontWeight: '700',
@@ -3587,9 +3587,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       style={{
                         flex: 1,
                         padding: '0.38rem 0.5rem',
-                        backgroundColor: posicionProponenteMocion === 'Ultimo' ? '#3b82f6' : 'rgba(255, 255, 255, 0.05)',
-                        color: posicionProponenteMocion === 'Ultimo' ? '#ffffff' : 'var(--text-color)',
-                        border: posicionProponenteMocion === 'Ultimo' ? '1px solid #3b82f6' : '1px solid rgba(255, 255, 255, 0.1)',
+                        backgroundColor: posicionProponenteMocion === 'Ultimo' ? 'var(--btn-bg)' : 'rgba(225, 220, 201, 0.05)',
+                        color: posicionProponenteMocion === 'Ultimo' ? 'var(--btn-text)' : 'var(--text-color)',
+                        border: posicionProponenteMocion === 'Ultimo' ? '1px solid var(--btn-bg)' : '1px solid rgba(225, 220, 201, 0.1)',
                         borderRadius: '5px',
                         fontSize: '0.74rem',
                         fontWeight: '700',
@@ -3611,15 +3611,15 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               {/* Opciones Específicas: Modalidad de Consulta General */}
               {esConsultaMocion && (
                 <div style={{
-                  backgroundColor: 'rgba(16, 185, 129, 0.06)',
-                  border: '1px solid rgba(16, 185, 129, 0.2)',
+                  backgroundColor: 'rgba(96, 115, 77, 0.06)',
+                  border: '1px solid rgba(96, 115, 77, 0.2)',
                   borderRadius: '7px',
                   padding: '0.5rem 0.65rem',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '0.35rem'
                 }}>
-                  <label style={{ fontSize: '0.7rem', fontWeight: '700', color: '#6ee7b7', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <label style={{ fontSize: '0.7rem', fontWeight: '700', color: 'var(--success-text)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                     <MessageSquare size={12} /> {t('motions.consultationMode', 'Modalidad de Consulta:')}
                   </label>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.35rem' }}>
@@ -3634,9 +3634,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                         onClick={() => setVarianteConsultaMocion(v.id)}
                         style={{
                           padding: '0.35rem 0.4rem',
-                          backgroundColor: varianteConsultaMocion === v.id ? '#10b981' : 'rgba(255, 255, 255, 0.05)',
+                          backgroundColor: varianteConsultaMocion === v.id ? '#60734D' : 'rgba(225, 220, 201, 0.05)',
                           color: varianteConsultaMocion === v.id ? '#000000' : 'var(--text-color)',
-                          border: varianteConsultaMocion === v.id ? '1px solid #10b981' : '1px solid rgba(255, 255, 255, 0.1)',
+                          border: varianteConsultaMocion === v.id ? '1px solid #60734D' : '1px solid rgba(225, 220, 201, 0.1)',
                           borderRadius: '5px',
                           fontSize: '0.72rem',
                           fontWeight: '700',
@@ -3659,8 +3659,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 {/* Tiempo Total (excepto Tour de Table) */}
                 {!esTourMocion && (
                   <div style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.02)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    backgroundColor: 'rgba(225, 220, 201, 0.02)',
+                    border: '1px solid rgba(225, 220, 201, 0.08)',
                     borderRadius: '7px',
                     padding: '0.5rem 0.65rem',
                     display: 'flex',
@@ -3669,9 +3669,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <label style={{ fontSize: '0.7rem', fontWeight: '700', opacity: 0.8, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                        <Clock size={12} style={{ color: '#38bdf8' }} /> {t('motions.totalDuration', 'Total')}
+                        <Clock size={12} style={{ color: 'var(--info-text)' }} /> {t('motions.totalDuration', 'Total')}
                       </label>
-                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#38bdf8', fontFamily: 'monospace' }}>
+                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: 'var(--info-text)', fontFamily: 'monospace' }}>
                         {tiempoTotalMinMocion}m
                       </span>
                     </div>
@@ -3685,8 +3685,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           width: '26px',
                           height: '26px',
                           borderRadius: '5px',
-                          border: '1px solid rgba(255, 255, 255, 0.15)',
-                          backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                          border: '1px solid rgba(225, 220, 201, 0.15)',
+                          backgroundColor: 'rgba(225, 220, 201, 0.05)',
                           color: 'var(--text-color)',
                           fontSize: '0.9rem',
                           fontWeight: '700',
@@ -3712,7 +3712,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           textAlign: 'center',
                           padding: '0.25rem 0.2rem',
                           backgroundColor: 'rgba(0, 0, 0, 0.4)',
-                          border: '1px solid rgba(255, 255, 255, 0.12)',
+                          border: '1px solid rgba(225, 220, 201, 0.12)',
                           color: 'var(--text-color)',
                           borderRadius: '5px',
                           fontSize: '0.82rem',
@@ -3728,8 +3728,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           width: '26px',
                           height: '26px',
                           borderRadius: '5px',
-                          border: '1px solid rgba(255, 255, 255, 0.15)',
-                          backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                          border: '1px solid rgba(225, 220, 201, 0.15)',
+                          backgroundColor: 'rgba(225, 220, 201, 0.05)',
                           color: 'var(--text-color)',
                           fontSize: '0.9rem',
                           fontWeight: '700',
@@ -3756,9 +3756,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                             padding: '0.15rem 0',
                             fontSize: '0.67rem',
                             borderRadius: '4px',
-                            border: Number(tiempoTotalMinMocion) === p ? '1px solid #38bdf8' : '1px solid rgba(255, 255, 255, 0.08)',
-                            backgroundColor: Number(tiempoTotalMinMocion) === p ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.03)',
-                            color: Number(tiempoTotalMinMocion) === p ? '#38bdf8' : 'inherit',
+                            border: Number(tiempoTotalMinMocion) === p ? '1px solid var(--btn-bg)' : '1px solid rgba(225, 220, 201, 0.08)',
+                            backgroundColor: Number(tiempoTotalMinMocion) === p ? 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)' : 'rgba(225, 220, 201, 0.03)',
+                            color: Number(tiempoTotalMinMocion) === p ? 'var(--info-text)' : 'inherit',
                             cursor: 'pointer',
                             fontWeight: '600',
                             textAlign: 'center'
@@ -3774,8 +3774,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 {/* Tiempo por Orador (para Caucus Moderado o Tour de Table) */}
                 {(esModeradoMocion || esTourMocion) && (
                   <div style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.02)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    backgroundColor: 'rgba(225, 220, 201, 0.02)',
+                    border: '1px solid rgba(225, 220, 201, 0.08)',
                     borderRadius: '7px',
                     padding: '0.5rem 0.65rem',
                     display: 'flex',
@@ -3784,9 +3784,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <label style={{ fontSize: '0.7rem', fontWeight: '700', opacity: 0.8, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                        <Mic size={12} style={{ color: '#a855f7' }} /> {t('motions.speakerDuration', 'Orador')}
+                        <Mic size={12} style={{ color: 'var(--purple-text)' }} /> {t('motions.speakerDuration', 'Orador')}
                       </label>
-                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#c084fc', fontFamily: 'monospace' }}>
+                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: 'var(--purple-text)', fontFamily: 'monospace' }}>
                         {tiempoOradorSegMocion}s
                       </span>
                     </div>
@@ -3800,8 +3800,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           width: '26px',
                           height: '26px',
                           borderRadius: '5px',
-                          border: '1px solid rgba(255, 255, 255, 0.15)',
-                          backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                          border: '1px solid rgba(225, 220, 201, 0.15)',
+                          backgroundColor: 'rgba(225, 220, 201, 0.05)',
                           color: 'var(--text-color)',
                           fontSize: '0.9rem',
                           fontWeight: '700',
@@ -3828,7 +3828,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           textAlign: 'center',
                           padding: '0.25rem 0.2rem',
                           backgroundColor: 'rgba(0, 0, 0, 0.4)',
-                          border: '1px solid rgba(255, 255, 255, 0.12)',
+                          border: '1px solid rgba(225, 220, 201, 0.12)',
                           color: 'var(--text-color)',
                           borderRadius: '5px',
                           fontSize: '0.82rem',
@@ -3844,8 +3844,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           width: '26px',
                           height: '26px',
                           borderRadius: '5px',
-                          border: '1px solid rgba(255, 255, 255, 0.15)',
-                          backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                          border: '1px solid rgba(225, 220, 201, 0.15)',
+                          backgroundColor: 'rgba(225, 220, 201, 0.05)',
                           color: 'var(--text-color)',
                           fontSize: '0.9rem',
                           fontWeight: '700',
@@ -3872,9 +3872,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                             padding: '0.15rem 0',
                             fontSize: '0.67rem',
                             borderRadius: '4px',
-                            border: Number(tiempoOradorSegMocion) === p ? '1px solid #c084fc' : '1px solid rgba(255, 255, 255, 0.08)',
-                            backgroundColor: Number(tiempoOradorSegMocion) === p ? 'rgba(192, 132, 252, 0.2)' : 'rgba(255, 255, 255, 0.03)',
-                            color: Number(tiempoOradorSegMocion) === p ? '#c084fc' : 'inherit',
+                            border: Number(tiempoOradorSegMocion) === p ? '1px solid var(--accent-color)' : '1px solid rgba(225, 220, 201, 0.08)',
+                            backgroundColor: Number(tiempoOradorSegMocion) === p ? 'color-mix(in srgb, var(--accent-color) 20.0%, transparent)' : 'rgba(225, 220, 201, 0.03)',
+                            color: Number(tiempoOradorSegMocion) === p ? 'var(--purple-text)' : 'inherit',
                             cursor: 'pointer',
                             fontWeight: '600',
                             textAlign: 'center'
@@ -3891,18 +3891,18 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               {/* Banner de cálculo inteligente para Caucus Moderado */}
               {esModeradoMocion && intervencionesEstimadasMocion > 0 && (
                 <div style={{
-                  backgroundColor: 'rgba(56, 189, 248, 0.08)',
-                  border: '1px dashed rgba(56, 189, 248, 0.3)',
+                  backgroundColor: 'color-mix(in srgb, var(--btn-bg) 8.0%, transparent)',
+                  border: '1px dashed color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
                   borderRadius: '6px',
                   padding: '0.35rem 0.65rem',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   fontSize: '0.72rem',
-                  color: '#bae6fd'
+                  color: 'var(--info-text)'
                 }}>
                   <span><BarChart2 size={13} style={{ display: 'inline', marginRight: '0.35rem', verticalAlign: '-1px' }} />Capacidad estimada:</span>
-                  <strong style={{ fontSize: '0.76rem', color: '#38bdf8' }}>
+                  <strong style={{ fontSize: '0.76rem', color: 'var(--info-text)' }}>
                     ~{intervencionesEstimadasMocion} {t('motions.estimatedInterventions', 'intervenciones')}
                   </strong>
                 </div>
@@ -3916,8 +3916,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   style={{
                     flex: 1,
                     padding: '0.5rem 0.75rem',
-                    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-                    border: '1px solid rgba(255, 255, 255, 0.12)',
+                    backgroundColor: 'rgba(225, 220, 201, 0.06)',
+                    border: '1px solid rgba(225, 220, 201, 0.12)',
                     color: 'var(--text-color)',
                     borderRadius: '6px',
                     fontSize: '0.8rem',
@@ -3936,9 +3936,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     flex: 2,
                     padding: '0.5rem 0.85rem',
                     background: (!clientCountry || !temaMocion.trim())
-                      ? 'rgba(255, 255, 255, 0.1)'
-                      : 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-                    color: '#ffffff',
+                      ? 'rgba(225, 220, 201, 0.1)'
+                      : 'linear-gradient(135deg, var(--btn-bg) 0%, var(--btn-bg) 100%)',
+                    color: !clientCountry || !temaMocion.trim() ? 'var(--on-solid)' : 'var(--btn-text)',
                     border: 'none',
                     borderRadius: '6px',
                     fontSize: '0.82rem',
@@ -3950,7 +3950,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '0.35rem',
-                    boxShadow: (!clientCountry || !temaMocion.trim()) ? 'none' : '0 3px 10px rgba(37, 99, 235, 0.35)',
+                    boxShadow: (!clientCountry || !temaMocion.trim()) ? 'none' : '0 3px 10px color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
                     transition: 'all 0.15s ease'
                   }}
                 >
@@ -3990,7 +3990,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
             gap: '1rem'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: '800', fontSize: '1.1rem', color: '#eab308' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: '800', fontSize: '1.1rem', color: 'var(--warning-text)' }}>
                 <HelpCircle size={18} /> Levantar Punto Parlamentario / POI
               </div>
               <button
@@ -4050,7 +4050,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               <button
                 type="submit"
                 style={{
-                  backgroundColor: '#eab308',
+                  backgroundColor: '#9D7236',
                   color: '#000000',
                   border: 'none',
                   borderRadius: '8px',
@@ -4059,7 +4059,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   fontSize: '0.85rem',
                   cursor: 'pointer',
                   marginTop: '0.5rem',
-                  boxShadow: '0 4px 14px rgba(234, 179, 8, 0.3)'
+                  boxShadow: '0 4px 14px rgba(157, 114, 54, 0.3)'
                 }}
               >
                 Transmitir Punto / POI a la Presidencia

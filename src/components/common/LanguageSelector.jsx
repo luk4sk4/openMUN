@@ -14,7 +14,7 @@ export default function LanguageSelector({ showIcon = true, className = '', styl
   const currentLang = i18n.language || 'es';
 
   return (
-    <div 
+    <div
       className={`language-selector-container ${className}`}
       style={{
         display: 'inline-flex',
@@ -29,7 +29,7 @@ export default function LanguageSelector({ showIcon = true, className = '', styl
         onChange={(e) => changeAppLanguage(e.target.value)}
         aria-label="Seleccionar idioma / Select language"
         style={{
-          backgroundColor: isLight ? '#ffffff' : 'var(--card-header-bg, #1e1e24)',
+          backgroundColor: isLight ? '#F4F0E4' : 'var(--card-header-bg, #1F150C)',
           color: 'var(--text-color)',
           border: '1px solid var(--border-color)',
           borderRadius: '6px',
@@ -39,16 +39,17 @@ export default function LanguageSelector({ showIcon = true, className = '', styl
           outline: 'none',
           transition: 'all 0.2s ease',
           fontWeight: '600',
+          width: '100%',
           boxShadow: isLight ? '0 1px 2px rgba(0,0,0,0.05)' : 'none'
         }}
       >
         {AVAILABLE_LANGUAGES.map((lang) => (
-          <option 
-            key={lang.code} 
-            value={lang.code} 
-            style={{ 
-              backgroundColor: isLight ? '#ffffff' : '#18181b', 
-              color: isLight ? '#0f172a' : '#ffffff' 
+          <option
+            key={lang.code}
+            value={lang.code}
+            style={{
+              backgroundColor: isLight ? '#F4F0E4' : '#1F150C',
+              color: isLight ? '#000000' : '#F4F0E4'
             }}
           >
             {lang.flag} {lang.label}

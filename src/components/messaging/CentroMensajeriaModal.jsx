@@ -101,12 +101,12 @@ const CentroMensajeriaModal = ({
               width: '42px',
               height: '42px',
               borderRadius: '12px',
-              backgroundColor: activeTab === 'COMITE' ? 'rgba(59, 130, 246, 0.16)' : 'rgba(139, 92, 246, 0.16)',
-              border: `1px solid ${activeTab === 'COMITE' ? '#3b82f644' : '#8b5cf644'}`,
+              backgroundColor: activeTab === 'COMITE' ? 'color-mix(in srgb, var(--btn-bg) 16.0%, transparent)' : 'color-mix(in srgb, var(--accent-color) 16.0%, transparent)',
+              border: `1px solid ${activeTab === 'COMITE' ? 'color-mix(in srgb, var(--btn-bg) 26.67%, transparent)' : 'color-mix(in srgb, var(--accent-color) 26.67%, transparent)'}`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: activeTab === 'COMITE' ? '#3b82f6' : '#8b5cf6',
+              color: activeTab === 'COMITE' ? 'var(--info-text)' : 'var(--purple-text)',
               transition: 'all 0.2s ease'
             }}>
               {activeTab === 'COMITE' ? <MessageSquare size={22} /> : <Globe size={22} />}
@@ -123,9 +123,9 @@ const CentroMensajeriaModal = ({
                   textTransform: 'uppercase',
                   padding: '0.15rem 0.55rem',
                   borderRadius: '100px',
-                  backgroundColor: isLiveActive ? 'rgba(34, 197, 94, 0.18)' : 'rgba(113, 113, 122, 0.2)',
-                  color: isLiveActive ? '#22c55e' : '#a1a1aa',
-                  border: `1px solid ${isLiveActive ? '#22c55e44' : '#71717a44'}`
+                  backgroundColor: isLiveActive ? 'rgba(96, 115, 77, 0.18)' : 'rgba(113, 113, 122, 0.2)',
+                  color: isLiveActive ? 'var(--success-text)' : '#B9AA8D',
+                  border: `1px solid ${isLiveActive ? '#60734D44' : '#75645244'}`
                 }}>
                   {isLiveActive ? `Sala ${p2p.roomId}` : 'Local / Offline'}
                 </span>
@@ -185,8 +185,8 @@ const CentroMensajeriaModal = ({
             <span>Mensajería de Comité (Notas & Pajes)</span>
             {p2p.unreadNotesCount > 0 && (
               <span style={{
-                backgroundColor: activeTab === 'COMITE' ? '#ffffff' : '#ef4444',
-                color: activeTab === 'COMITE' ? '#3b82f6' : '#ffffff',
+                backgroundColor: activeTab === 'COMITE' ? '#F4F0E4' : '#A13C32',
+                color: activeTab === 'COMITE' ? 'var(--info-text)' : '#F4F0E4',
                 fontSize: '0.66rem',
                 fontWeight: '800',
                 padding: '0.1rem 0.45rem',

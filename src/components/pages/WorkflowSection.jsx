@@ -4,21 +4,21 @@ import WorkflowStep from './WorkflowStep';
 const stepsData = [
   {
     badge: 'PASO 01',
-    badgeColor: '#10b981', // green
+    badgeColor: '#60734D', // green
     badgeLabelKey: 'home.step1Badge',
     titleKey: 'home.step1Title',
     descKey: 'home.step1Desc',
   },
   {
     badge: 'PASO 02',
-    badgeColor: '#10b981', // green
+    badgeColor: '#60734D', // green
     badgeLabelKey: 'home.step2Badge',
     titleKey: 'home.step2Title',
     descKey: 'home.step2Desc',
   },
   {
     badge: 'PASO 03',
-    badgeColor: '#8b5cf6', // purple
+    badgeColor: 'var(--accent-color)', // purple
     badgeLabelKey: 'home.step3Badge',
     titleKey: 'home.step3Title',
     descKey: 'home.step3Desc',

@@ -43,7 +43,7 @@ const FooterLinks = ({ navigateTo, accentColor, textPrimary }) => (
         {/* i18n key placeholder */}Terms &amp; Conditions
       </a>
       <span>•</span>
-      <span style={{ color: '#10b981', fontWeight: '700', fontSize: '0.8rem' }}>
+      <span style={{ color: 'var(--success-text)', fontWeight: '700', fontSize: '0.8rem' }}>
         🍪 0 Cookies / 100% LocalStorage
       </span>
     </div>

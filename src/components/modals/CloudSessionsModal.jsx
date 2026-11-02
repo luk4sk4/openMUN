@@ -221,16 +221,16 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
     >
       <div
         style={{
-          backgroundColor: 'var(--card-bg, #1a1e29)',
-          border: '1px solid rgba(62, 207, 142, 0.3)',
+          backgroundColor: 'var(--card-bg, #1F150C)',
+          border: '1px solid rgba(96, 115, 77, 0.3)',
           borderRadius: '14px',
           width: '100%',
           maxWidth: '640px',
           maxHeight: '88vh',
           display: 'flex',
           flexDirection: 'column',
-          boxShadow: '0 25px 50px rgba(0, 0, 0, 0.6), 0 0 20px rgba(62, 207, 142, 0.1)',
-          color: 'var(--text-color, #ffffff)',
+          boxShadow: '0 25px 50px rgba(0, 0, 0, 0.6), 0 0 20px rgba(96, 115, 77, 0.1)',
+          color: 'var(--text-color, #F4F0E4)',
           overflow: 'hidden'
         }}
         onClick={(e) => e.stopPropagation()}
@@ -239,11 +239,11 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
         <div
           style={{
             padding: '1.1rem 1.3rem',
-            borderBottom: '1px solid var(--subborder-color, rgba(255, 255, 255, 0.08))',
+            borderBottom: '1px solid var(--subborder-color, rgba(225, 220, 201, 0.08))',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            background: 'linear-gradient(180deg, rgba(62, 207, 142, 0.08) 0%, rgba(0, 0, 0, 0) 100%)'
+            background: 'linear-gradient(180deg, rgba(96, 115, 77, 0.08) 0%, rgba(0, 0, 0, 0) 100%)'
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -252,12 +252,12 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                 width: '36px',
                 height: '36px',
                 borderRadius: '8px',
-                backgroundColor: 'rgba(62, 207, 142, 0.15)',
-                border: '1px solid rgba(62, 207, 142, 0.35)',
+                backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                border: '1px solid rgba(96, 115, 77, 0.35)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#3ecf8e'
+                color: 'var(--success-text)'
               }}
             >
               <Database size={20} />
@@ -268,9 +268,9 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                 <span
                   style={{
                     fontSize: '0.65rem',
-                    backgroundColor: 'rgba(62, 207, 142, 0.2)',
-                    color: '#3ecf8e',
-                    border: '1px solid rgba(62, 207, 142, 0.4)',
+                    backgroundColor: 'rgba(96, 115, 77, 0.2)',
+                    color: 'var(--success-text)',
+                    border: '1px solid rgba(96, 115, 77, 0.4)',
                     padding: '1px 6px',
                     borderRadius: '4px',
                     fontWeight: '600'
@@ -279,7 +279,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                   PostgreSQL
                 </span>
               </h3>
-              <div style={{ fontSize: '0.72rem', color: 'var(--muted-text, #94a3b8)', marginTop: '2px' }}>
+              <div style={{ fontSize: '0.72rem', color: 'var(--muted-text, #B9AA8D)', marginTop: '2px' }}>
                 {isCloudLinked && cloudAccount
                   ? `Conferencia activa: ${cloudAccount.name}`
                   : 'Sincroniza y guarda los comités de tu conferencia'}
@@ -293,7 +293,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
               style={{
                 background: 'transparent',
                 border: 'none',
-                color: 'var(--muted-text, #94a3b8)',
+                color: 'var(--muted-text, #B9AA8D)',
                 cursor: 'pointer',
                 padding: '4px',
                 borderRadius: '4px',
@@ -311,9 +311,9 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
           <div
             style={{
               padding: '0.5rem 1rem',
-              backgroundColor: mensajeFeedback.type === 'success' ? 'rgba(62, 207, 142, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-              borderBottom: `1px solid ${mensajeFeedback.type === 'success' ? 'rgba(62, 207, 142, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
-              color: mensajeFeedback.type === 'success' ? '#3ecf8e' : '#f87171',
+              backgroundColor: mensajeFeedback.type === 'success' ? 'rgba(96, 115, 77, 0.15)' : 'rgba(161, 60, 50, 0.15)',
+              borderBottom: `1px solid ${mensajeFeedback.type === 'success' ? 'rgba(96, 115, 77, 0.3)' : 'rgba(161, 60, 50, 0.3)'}`,
+              color: mensajeFeedback.type === 'success' ? 'var(--success-text)' : 'var(--danger-text)',
               fontSize: '0.78rem',
               display: 'flex',
               alignItems: 'center',
@@ -331,7 +331,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
             /* Vista de Inicio de Sesión / Registro */
             <div style={{ maxWidth: '420px', width: '100%', margin: '0.5rem auto' }}>
               <div style={{ textAlign: 'center', marginBottom: '1.2rem' }}>
-                <Cloud size={40} style={{ color: '#3ecf8e', marginBottom: '0.6rem', opacity: 0.9 }} />
+                <Cloud size={40} style={{ color: 'var(--success-text)', marginBottom: '0.6rem', opacity: 0.9 }} />
                 <h4 style={{ margin: '0 0 0.3rem 0', fontSize: '1.1rem', fontWeight: '700' }}>
                   {authMode === 'login' ? 'Conectar con tu Conferencia' : 'Crear Cuenta para la Conferencia'}
                 </h4>
@@ -347,7 +347,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                 style={{
                   display: 'grid',
                   gridTemplateColumns: '1fr 1fr',
-                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                  backgroundColor: 'rgba(225, 220, 201, 0.05)',
                   borderRadius: '8px',
                   padding: '3px',
                   marginBottom: '1rem',
@@ -361,7 +361,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                     padding: '6px 10px',
                     borderRadius: '6px',
                     border: 'none',
-                    backgroundColor: authMode === 'login' ? '#3ecf8e' : 'transparent',
+                    backgroundColor: authMode === 'login' ? '#60734D' : 'transparent',
                     color: authMode === 'login' ? '#000000' : 'var(--muted-text)',
                     fontWeight: authMode === 'login' ? '700' : '500',
                     fontSize: '0.78rem',
@@ -378,7 +378,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                     padding: '6px 10px',
                     borderRadius: '6px',
                     border: 'none',
-                    backgroundColor: authMode === 'register' ? '#3ecf8e' : 'transparent',
+                    backgroundColor: authMode === 'register' ? '#60734D' : 'transparent',
                     color: authMode === 'register' ? '#000000' : 'var(--muted-text)',
                     fontWeight: authMode === 'register' ? '700' : '500',
                     fontSize: '0.78rem',
@@ -407,7 +407,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                       padding: '8px 12px',
                       borderRadius: '7px',
                       border: '1px solid var(--subborder-color)',
-                      backgroundColor: 'var(--input-bg, rgba(255,255,255,0.05))',
+                      backgroundColor: 'var(--input-bg, rgba(225, 220, 201, 0.05))',
                       color: 'var(--text-color)',
                       fontSize: '0.82rem',
                       boxSizing: 'border-box'
@@ -431,7 +431,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                         padding: '8px 36px 8px 12px',
                         borderRadius: '7px',
                         border: '1px solid var(--subborder-color)',
-                        backgroundColor: 'var(--input-bg, rgba(255,255,255,0.05))',
+                        backgroundColor: 'var(--input-bg, rgba(225, 220, 201, 0.05))',
                         color: 'var(--text-color)',
                         fontSize: '0.82rem',
                         boxSizing: 'border-box'
@@ -466,7 +466,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                     marginTop: '0.4rem',
                     padding: '9px 16px',
                     borderRadius: '7px',
-                    backgroundColor: '#3ecf8e',
+                    backgroundColor: '#60734D',
                     color: '#000000',
                     border: 'none',
                     fontWeight: '700',
@@ -476,7 +476,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '0.5rem',
-                    boxShadow: '0 4px 12px rgba(62, 207, 142, 0.25)',
+                    boxShadow: '0 4px 12px rgba(96, 115, 77, 0.25)',
                     transition: 'all 0.15s ease'
                   }}
                 >
@@ -502,12 +502,12 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                   justifyContent: 'space-between',
                   padding: '0.75rem 1rem',
                   borderRadius: '9px',
-                  backgroundColor: 'rgba(62, 207, 142, 0.08)',
-                  border: '1px solid rgba(62, 207, 142, 0.25)'
+                  backgroundColor: 'rgba(96, 115, 77, 0.08)',
+                  border: '1px solid rgba(96, 115, 77, 0.25)'
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '0.68rem', color: '#3ecf8e', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <div style={{ fontSize: '0.68rem', color: 'var(--success-text)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                     Conferencia Vinculada
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginTop: '1px' }}>
@@ -520,15 +520,15 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                       padding: '1px 6px',
                       borderRadius: '4px',
                       backgroundColor: cloudSyncStatus === 'syncing'
-                        ? 'rgba(59, 130, 246, 0.2)'
+                        ? 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)'
                         : cloudSyncStatus === 'error'
-                          ? 'rgba(239, 68, 68, 0.2)'
-                          : 'rgba(62, 207, 142, 0.2)',
+                          ? 'rgba(161, 60, 50, 0.2)'
+                          : 'rgba(96, 115, 77, 0.2)',
                       color: cloudSyncStatus === 'syncing'
-                        ? '#3b82f6'
+                        ? 'var(--btn-bg)'
                         : cloudSyncStatus === 'error'
-                          ? '#ef4444'
-                          : '#3ecf8e'
+                          ? '#A13C32'
+                          : '#60734D'
                     }}>
                       {cloudSyncStatus === 'syncing'
                         ? 'Guardando cambios...'
@@ -555,7 +555,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                     disabled={loading}
                     title="Actualizar lista de comités"
                     style={{
-                      background: 'rgba(255,255,255,0.06)',
+                      background: 'rgba(225, 220, 201, 0.06)',
                       border: '1px solid var(--subborder-color)',
                       color: 'var(--text-color)',
                       borderRadius: '6px',
@@ -575,9 +575,9 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                     onClick={desconectarCloud}
                     title="Cerrar sesión de la conferencia"
                     style={{
-                      background: 'rgba(239, 68, 68, 0.1)',
-                      border: '1px solid rgba(239, 68, 68, 0.3)',
-                      color: '#ef4444',
+                      background: 'rgba(161, 60, 50, 0.1)',
+                      border: '1px solid rgba(161, 60, 50, 0.3)',
+                      color: 'var(--danger-text)',
                       borderRadius: '6px',
                       padding: '6px 10px',
                       fontSize: '0.75rem',
@@ -604,16 +604,16 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                     gap: '0.5rem',
                     padding: '0.7rem',
                     borderRadius: '8px',
-                    backgroundColor: 'rgba(62, 207, 142, 0.12)',
-                    border: '1px dashed rgba(62, 207, 142, 0.4)',
-                    color: '#3ecf8e',
+                    backgroundColor: 'rgba(96, 115, 77, 0.12)',
+                    border: '1px dashed rgba(96, 115, 77, 0.4)',
+                    color: 'var(--success-text)',
                     fontSize: '0.82rem',
                     fontWeight: '700',
                     cursor: 'pointer',
                     transition: 'all 0.15s ease'
                   }}
-                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(62, 207, 142, 0.2)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'rgba(62, 207, 142, 0.12)'; }}
+                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(96, 115, 77, 0.2)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'rgba(96, 115, 77, 0.12)'; }}
                 >
                   <Plus size={16} />
                   <span>Guardar Sesión Actual como Nuevo Comité en la Nube</span>
@@ -624,8 +624,8 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                   style={{
                     padding: '0.85rem',
                     borderRadius: '8px',
-                    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-                    border: '1px solid rgba(62, 207, 142, 0.3)',
+                    backgroundColor: 'rgba(225, 220, 201, 0.04)',
+                    border: '1px solid rgba(96, 115, 77, 0.3)',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '0.6rem'
@@ -647,7 +647,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                         padding: '7px 10px',
                         borderRadius: '6px',
                         border: '1px solid var(--subborder-color)',
-                        backgroundColor: 'var(--input-bg, rgba(255,255,255,0.05))',
+                        backgroundColor: 'var(--input-bg, rgba(225, 220, 201, 0.05))',
                         color: 'var(--text-color)',
                         fontSize: '0.82rem'
                       }}
@@ -658,7 +658,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                       style={{
                         padding: '7px 14px',
                         borderRadius: '6px',
-                        backgroundColor: '#3ecf8e',
+                        backgroundColor: '#60734D',
                         color: '#000',
                         border: 'none',
                         fontWeight: '700',
@@ -707,7 +707,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                     style={{
                       textAlign: 'center',
                       padding: '2.5rem 1rem',
-                      backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                      backgroundColor: 'rgba(225, 220, 201, 0.02)',
                       border: '1px dashed var(--subborder-color)',
                       borderRadius: '8px'
                     }}
@@ -733,15 +733,15 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                             justifyContent: 'space-between',
                             padding: '0.65rem 0.85rem',
                             borderRadius: '8px',
-                            backgroundColor: isActive ? 'rgba(62, 207, 142, 0.1)' : 'rgba(255, 255, 255, 0.03)',
-                            border: `1px solid ${isActive ? 'rgba(62, 207, 142, 0.35)' : 'var(--subborder-color)'}`,
+                            backgroundColor: isActive ? 'rgba(96, 115, 77, 0.1)' : 'rgba(225, 220, 201, 0.03)',
+                            border: `1px solid ${isActive ? 'rgba(96, 115, 77, 0.35)' : 'var(--subborder-color)'}`,
                             transition: 'all 0.15s ease'
                           }}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', overflow: 'hidden' }}>
                             <div
                               style={{
-                                color: isActive ? '#3ecf8e' : 'var(--muted-text)',
+                                color: isActive ? 'var(--success-text)' : 'var(--muted-text)',
                                 display: 'flex',
                                 alignItems: 'center'
                               }}
@@ -756,7 +756,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                                   whiteSpace: 'nowrap',
                                   overflow: 'hidden',
                                   textOverflow: 'ellipsis',
-                                  color: isActive ? '#3ecf8e' : 'var(--text-color)'
+                                  color: isActive ? 'var(--success-text)' : 'var(--text-color)'
                                 }}
                               >
                                 {comite.name}
@@ -765,8 +765,8 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                                     style={{
                                       marginLeft: '0.5rem',
                                       fontSize: '0.65rem',
-                                      backgroundColor: 'rgba(62, 207, 142, 0.2)',
-                                      color: '#3ecf8e',
+                                      backgroundColor: 'rgba(96, 115, 77, 0.2)',
+                                      color: 'var(--success-text)',
                                       padding: '1px 5px',
                                       borderRadius: '4px',
                                       fontWeight: '600'
@@ -791,9 +791,9 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '0.3rem',
-                                backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                                color: '#60a5fa',
-                                border: '1px solid rgba(59, 130, 246, 0.35)',
+                                backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+                                color: 'var(--info-text)',
+                                border: '1px solid color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
                                 borderRadius: '5px',
                                 padding: '4px 8px',
                                 fontSize: '0.74rem',
@@ -812,7 +812,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '0.3rem',
-                                backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                                backgroundColor: 'rgba(225, 220, 201, 0.05)',
                                 color: 'var(--text-color)',
                                 border: '1px solid var(--subborder-color)',
                                 borderRadius: '5px',
@@ -833,8 +833,8 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 backgroundColor: 'transparent',
-                                color: '#ef4444',
-                                border: '1px solid rgba(239, 68, 68, 0.3)',
+                                color: 'var(--danger-text)',
+                                border: '1px solid rgba(161, 60, 50, 0.3)',
                                 borderRadius: '5px',
                                 padding: '4px 6px',
                                 cursor: 'pointer'

@@ -1,22 +1,22 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { 
-  Tv, 
-  Radio, 
-  Settings, 
-  Volume2, 
-  VolumeX, 
-  Maximize2, 
-  Minimize2, 
-  Flame, 
-  ShieldAlert, 
-  Megaphone, 
-  TrendingUp, 
-  Zap, 
-  Clock, 
-  Sparkles, 
-  Sliders, 
-  X, 
-  Check, 
+import {
+  Tv,
+  Radio,
+  Settings,
+  Volume2,
+  VolumeX,
+  Maximize2,
+  Minimize2,
+  Flame,
+  ShieldAlert,
+  Megaphone,
+  TrendingUp,
+  Zap,
+  Clock,
+  Sparkles,
+  Sliders,
+  X,
+  Check,
   RotateCcw,
   Globe,
   Film
@@ -32,41 +32,41 @@ const CATEGORIAS = {
   CRITICA: {
     nombre: 'Última Hora',
     badge: '🔴 ÚLTIMA HORA',
-    color: '#ef4444',
-    bg: '#dc2626',
-    border: '#f87171',
+    color: 'var(--danger-text)',
+    bg: '#A13C32',
+    border: '#A13C32',
     icon: Flame
   },
   MILITAR: {
     nombre: 'Alerta Militar',
     badge: '⚔️ ALERTA MILITAR',
-    color: '#f97316',
-    bg: '#ea580c',
-    border: '#fb923c',
+    color: 'var(--orange-text)',
+    bg: '#412D15',
+    border: '#412D15',
     icon: ShieldAlert
   },
   DIPLOMATICA: {
     nombre: 'Comunicado',
     badge: '🌐 COMUNICADO DIPLOMÁTICO',
-    color: '#3b82f6',
-    bg: '#2563eb',
-    border: '#60a5fa',
+    color: 'var(--info-text)',
+    bg: 'var(--btn-bg)',
+    border: 'var(--btn-bg)',
     icon: Megaphone
   },
   ECONOMICA: {
     nombre: 'Crisis Financiera',
     badge: '💵 IMPACTO ECONÓMICO',
-    color: '#a855f7',
-    bg: '#9333ea',
-    border: '#c084fc',
+    color: 'var(--purple-text)',
+    bg: 'var(--accent-color)',
+    border: 'var(--accent-color)',
     icon: TrendingUp
   },
   CIBERNETICA: {
     nombre: 'Ciberataque',
     badge: '⚡ FILTRACIÓN / CIBER',
-    color: '#10b981',
-    bg: '#059669',
-    border: '#34d399',
+    color: 'var(--success-text)',
+    bg: '#60734D',
+    border: '#60734D',
     icon: Zap
   }
 };
@@ -208,8 +208,8 @@ const TeleNoticiasCrisis = () => {
     return '26s';
   }, [configTV.velocidadTicker]);
 
-  const catMeta = eventoProyectado 
-    ? (CATEGORIAS[eventoProyectado.categoria] || CATEGORIAS.CRITICA) 
+  const catMeta = eventoProyectado
+    ? (CATEGORIAS[eventoProyectado.categoria] || CATEGORIAS.CRITICA)
     : CATEGORIAS.CRITICA;
   const CategoryIcon = catMeta.icon || Flame;
 
@@ -221,8 +221,8 @@ const TeleNoticiasCrisis = () => {
       height: '100%',
       display: 'flex',
       flexDirection: 'column',
-      backgroundColor: isLight ? 'var(--panel-color)' : '#07090e',
-      color: '#ffffff',
+      backgroundColor: isLight ? 'var(--panel-color)' : '#000000',
+      color: isLight ? 'var(--text-color)' : 'var(--on-solid)',
       boxSizing: 'border-box',
       overflow: 'hidden',
       position: 'relative',
@@ -234,17 +234,17 @@ const TeleNoticiasCrisis = () => {
         flex: 1,
         display: 'flex',
         flexDirection: 'column',
-        backgroundColor: configTV.estiloMarco === 'minimal' ? 'transparent' : (isLight ? '#f1f5f9' : '#141721'),
-        border: configTV.estiloMarco === 'minimal' 
-          ? 'none' 
-          : configTV.estiloMarco === 'tactical_hud' 
-            ? '3px solid #0ea5e9' 
-            : configTV.estiloMarco === 'retro_crt' 
-              ? (isLight ? '8px solid #94a3b8' : '8px solid #27272a') 
-              : (isLight ? '4px solid #cbd5e1' : '5px solid #1e2433'),
+        backgroundColor: configTV.estiloMarco === 'minimal' ? 'transparent' : (isLight ? '#E1DCC9' : '#1F150C'),
+        border: configTV.estiloMarco === 'minimal'
+          ? 'none'
+          : configTV.estiloMarco === 'tactical_hud'
+            ? '3px solid var(--btn-bg)'
+            : configTV.estiloMarco === 'retro_crt'
+              ? (isLight ? '8px solid #B9AA8D' : '8px solid #412D15')
+              : (isLight ? '4px solid #B6A58A' : '5px solid #412D15'),
         borderRadius: configTV.estiloMarco === 'retro_crt' ? '20px' : configTV.estiloMarco === 'minimal' ? '0px' : '12px',
-        boxShadow: configTV.efectoGlow 
-          ? `0 0 25px ${catMeta.color}33, inset 0 0 15px rgba(0,0,0,0.8)` 
+        boxShadow: configTV.efectoGlow
+          ? `0 0 25px color-mix(in srgb, ${catMeta.color} 20.0%, transparent), inset 0 0 15px rgba(0,0,0,0.8)`
           : (isLight ? '0 4px 16px rgba(0,0,0,0.1)' : '0 8px 24px rgba(0,0,0,0.6)'),
         margin: configTV.estiloMarco === 'minimal' ? '0' : '4px',
         overflow: 'hidden',
@@ -262,8 +262,8 @@ const TeleNoticiasCrisis = () => {
             zIndex: 30,
             opacity: 0.7
           }}>
-            <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: isTvOn ? '#22c55e' : '#ef4444', boxShadow: '0 0 6px #22c55e' }} />
-            <span style={{ fontSize: '0.6rem', fontWeight: '800', color: '#94a3b8' }}>CRT-400</span>
+            <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: isTvOn ? '#60734D' : '#A13C32', boxShadow: '0 0 6px #60734D' }} />
+            <span style={{ fontSize: '0.6rem', fontWeight: '800', color: '#B9AA8D' }}>CRT-400</span>
           </div>
         )}
 
@@ -292,7 +292,7 @@ const TeleNoticiasCrisis = () => {
           <div style={{
             position: 'absolute',
             top: 0, left: 0, right: 0, height: '40%',
-            background: 'linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0) 100%)',
+            background: 'linear-gradient(180deg, rgba(225, 220, 201, 0.06) 0%, rgba(225, 220, 201, 0) 100%)',
             pointerEvents: 'none',
             zIndex: 20
           }} />
@@ -303,7 +303,7 @@ const TeleNoticiasCrisis = () => {
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '6px 12px',
-            backgroundColor: '#090b10',
+            backgroundColor: '#000000',
             borderBottom: `2px solid ${catMeta.color}`,
             zIndex: 10,
             gap: '8px'
@@ -311,7 +311,7 @@ const TeleNoticiasCrisis = () => {
             {/* Logotipo del Canal de TV */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <div style={{
-                backgroundColor: '#ffffff',
+                backgroundColor: '#F4F0E4',
                 color: '#000000',
                 padding: '2px 6px',
                 borderRadius: '3px',
@@ -327,8 +327,8 @@ const TeleNoticiasCrisis = () => {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '4px',
-                backgroundColor: '#ef4444',
-                color: '#ffffff',
+                backgroundColor: '#A13C32',
+                color: '#F4F0E4',
                 padding: '2px 6px',
                 borderRadius: '3px',
                 fontSize: '0.62rem',
@@ -339,7 +339,7 @@ const TeleNoticiasCrisis = () => {
                   width: '6px',
                   height: '6px',
                   borderRadius: '50%',
-                  backgroundColor: '#ffffff',
+                  backgroundColor: '#F4F0E4',
                   display: 'inline-block',
                   animation: 'pulse 1s infinite'
                 }} />
@@ -354,14 +354,14 @@ const TeleNoticiasCrisis = () => {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '4px',
-                  backgroundColor: 'rgba(255,255,255,0.08)',
+                  backgroundColor: 'rgba(225, 220, 201, 0.08)',
                   padding: '2px 6px',
                   borderRadius: '3px',
                   fontSize: '0.68rem',
                   fontWeight: '700',
-                  color: '#e2e8f0'
+                  color: '#D6CEB8'
                 }}>
-                  <Clock size={11} color="#60a5fa" />
+                  <Clock size={11} color="var(--info-text)" />
                   <span>{formatoHora}</span>
                 </div>
               )}
@@ -373,7 +373,7 @@ const TeleNoticiasCrisis = () => {
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  color: '#94a3b8',
+                  color: '#B9AA8D',
                   cursor: 'pointer',
                   padding: '2px',
                   display: 'flex',
@@ -381,8 +381,8 @@ const TeleNoticiasCrisis = () => {
                   justifyContent: 'center',
                   transition: 'color 0.15s ease'
                 }}
-                onMouseEnter={(e) => e.currentTarget.style.color = '#ffffff'}
-                onMouseLeave={(e) => e.currentTarget.style.color = '#94a3b8'}
+                onMouseEnter={(e) => e.currentTarget.style.color = '#F4F0E4'}
+                onMouseLeave={(e) => e.currentTarget.style.color = '#B9AA8D'}
               >
                 <Settings size={14} />
               </button>
@@ -397,7 +397,7 @@ const TeleNoticiasCrisis = () => {
             justifyContent: 'center',
             padding: fullScreenMode ? '24px 20px' : '12px 16px',
             position: 'relative',
-            background: 'radial-gradient(ellipse at center, #111522 0%, #05070c 100%)',
+            background: 'radial-gradient(ellipse at center, #1F150C 0%, #000000 100%)',
             overflow: 'hidden'
           }}>
             {!eventoProyectado ? (
@@ -420,15 +420,15 @@ const TeleNoticiasCrisis = () => {
                   width: '56px',
                   height: '56px',
                   borderRadius: '50%',
-                  backgroundColor: 'rgba(59, 130, 246, 0.12)',
-                  border: '1px solid rgba(59, 130, 246, 0.3)'
+                  backgroundColor: 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)',
+                  border: '1px solid color-mix(in srgb, var(--btn-bg) 30.0%, transparent)'
                 }}>
-                  <Radio size={28} color="#60a5fa" style={{ animation: 'pulse 2s infinite' }} />
+                  <Radio size={28} color="var(--info-text)" style={{ animation: 'pulse 2s infinite' }} />
                 </div>
-                <div style={{ fontSize: '1rem', fontWeight: '800', color: '#ffffff', letterSpacing: '0.5px' }}>
+                <div style={{ fontSize: '1rem', fontWeight: '800', color: '#F4F0E4', letterSpacing: '0.5px' }}>
                   {t('crisis.standbyTitle', 'SEÑAL DE CRISIS EN ESPERA')}
                 </div>
-                <div style={{ fontSize: '0.75rem', color: '#94a3b8', maxWidth: '320px', lineHeight: '1.4' }}>
+                <div style={{ fontSize: '0.75rem', color: '#B9AA8D', maxWidth: '320px', lineHeight: '1.4' }}>
                   {t('crisis.standbyDesc', 'Esperando que la Mesa de Presidencia o el Gabinete de Crisis emita una alerta o proyecte un suceso.')}
                 </div>
               </div>
@@ -450,20 +450,20 @@ const TeleNoticiasCrisis = () => {
                     alignItems: 'center',
                     gap: '4px',
                     backgroundColor: catMeta.color,
-                    color: '#ffffff',
+                    color: '#F4F0E4',
                     padding: '3px 8px',
                     borderRadius: '4px',
                     fontSize: '0.72rem',
                     fontWeight: '900',
                     letterSpacing: '0.8px',
-                    boxShadow: `0 2px 8px ${catMeta.color}66`
+                    boxShadow: `0 2px 8px color-mix(in srgb, ${catMeta.color} 40.0%, transparent)`
                   }}>
                     <CategoryIcon size={12} />
                     <span>{catMeta.badge}</span>
                   </div>
 
                   {configTV.mostrarFuente && eventoProyectado.fuente && (
-                    <span style={{ fontSize: '0.7rem', color: '#94a3b8', fontWeight: '600' }}>
+                    <span style={{ fontSize: '0.7rem', color: '#B9AA8D', fontWeight: '600' }}>
                       {t('crisis.source', 'FUENTE')}: {eventoProyectado.fuente}
                     </span>
                   )}
@@ -482,7 +482,7 @@ const TeleNoticiasCrisis = () => {
                     <div style={{
                       fontSize: fullScreenMode ? '1.6rem' : eventoProyectado.imagen ? '1.15rem' : '1.25rem',
                       fontWeight: '900',
-                      color: '#ffffff',
+                      color: '#F4F0E4',
                       lineHeight: '1.2',
                       letterSpacing: '-0.3px',
                       textShadow: '0 2px 10px rgba(0,0,0,0.8)'
@@ -493,7 +493,7 @@ const TeleNoticiasCrisis = () => {
                     {/* Descripción / Comunicado */}
                     <div style={{
                       fontSize: fullScreenMode ? '0.98rem' : '0.82rem',
-                      color: '#cbd5e1',
+                      color: '#B6A58A',
                       lineHeight: '1.42',
                       backgroundColor: 'rgba(0,0,0,0.45)',
                       padding: '8px 10px',
@@ -513,7 +513,7 @@ const TeleNoticiasCrisis = () => {
                         gap: '6px',
                         flexWrap: 'wrap'
                       }}>
-                        <span style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: '700' }}>
+                        <span style={{ fontSize: '0.68rem', color: '#B9AA8D', fontWeight: '700' }}>
                           {t('crisis.involvedDelegations', 'DELEGACIONES AFECTADAS:')}
                         </span>
                         {eventoProyectado.paisesInvolucrados.map(nombrePais => {
@@ -523,12 +523,12 @@ const TeleNoticiasCrisis = () => {
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '4px',
-                              backgroundColor: 'rgba(255,255,255,0.08)',
+                              backgroundColor: 'rgba(225, 220, 201, 0.08)',
                               padding: '2px 6px',
                               borderRadius: '4px',
                               fontSize: '0.72rem',
                               fontWeight: '700',
-                              color: '#ffffff'
+                              color: '#F4F0E4'
                             }}>
                               <CountryFlag bandera={p?.bandera} nombre={nombrePais} size="sm" />
                               {nombrePais}
@@ -546,7 +546,7 @@ const TeleNoticiasCrisis = () => {
                       borderRadius: '8px',
                       overflow: 'hidden',
                       border: `1px solid ${catMeta.border}`,
-                      boxShadow: `0 4px 15px ${catMeta.color}33`,
+                      boxShadow: `0 4px 15px color-mix(in srgb, ${catMeta.color} 20.0%, transparent)`,
                       aspectRatio: '16/9',
                       backgroundColor: '#000000'
                     }}>
@@ -566,12 +566,12 @@ const TeleNoticiasCrisis = () => {
                         top: '6px',
                         left: '6px',
                         backgroundColor: 'rgba(0,0,0,0.75)',
-                        border: '1px solid rgba(255,255,255,0.2)',
+                        border: '1px solid rgba(225, 220, 201, 0.2)',
                         padding: '2px 6px',
                         borderRadius: '3px',
                         fontSize: '0.62rem',
                         fontWeight: '900',
-                        color: '#ffffff',
+                        color: '#F4F0E4',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '4px',
@@ -581,7 +581,7 @@ const TeleNoticiasCrisis = () => {
                           width: '5px',
                           height: '5px',
                           borderRadius: '50%',
-                          backgroundColor: '#ef4444',
+                          backgroundColor: '#A13C32',
                           animation: 'pulse 1s infinite'
                         }} />
                         <span>{t('crisis.exclusiveBroadcast', 'RETRANSMISIÓN EXCLUSIVA')}</span>
@@ -596,7 +596,7 @@ const TeleNoticiasCrisis = () => {
                         padding: '1px 5px',
                         borderRadius: '2px',
                         fontSize: '0.58rem',
-                        color: '#cbd5e1',
+                        color: '#B6A58A',
                         fontFamily: 'monospace'
                       }}>
                         LIVE FEED · CAM-01
@@ -610,8 +610,8 @@ const TeleNoticiasCrisis = () => {
 
           {/* ── TICKER INFERIOR CONTINUO (L-BAR CHYRON) ───────────────────── */}
           <div style={{
-            backgroundColor: '#090b10',
-            borderTop: '1px solid #1e2433',
+            backgroundColor: '#000000',
+            borderTop: '1px solid #412D15',
             display: 'flex',
             alignItems: 'center',
             height: '28px',
@@ -621,8 +621,8 @@ const TeleNoticiasCrisis = () => {
           }}>
             {/* Etiqueta Ticker */}
             <div style={{
-              backgroundColor: '#ef4444',
-              color: '#ffffff',
+              backgroundColor: '#A13C32',
+              color: '#F4F0E4',
               padding: '0 10px',
               height: '100%',
               display: 'flex',
@@ -652,7 +652,7 @@ const TeleNoticiasCrisis = () => {
                 animation: configTV.velocidadTicker === 'pausado' ? 'none' : `marquee ${tickerDuration} linear infinite`,
                 fontSize: '0.72rem',
                 fontWeight: '700',
-                color: '#f8fafc',
+                color: '#F4F0E4',
                 letterSpacing: '0.3px'
               }}>
                 {tickerText}
@@ -701,7 +701,7 @@ const TeleNoticiasCrisis = () => {
               color: 'var(--text-color)'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Tv size={16} color="#60a5fa" />
+                <Tv size={16} color="var(--info-text)" />
                 <span>{t('crisis.tvSettingsTitle', 'Ajustes de la Pantalla de Televisión')}</span>
               </div>
               <button
@@ -746,11 +746,11 @@ const TeleNoticiasCrisis = () => {
                       style={{
                         padding: '6px 8px',
                         borderRadius: '6px',
-                        border: `1px solid ${configTV.estiloMarco === est.id ? '#3b82f6' : 'var(--border-color)'}`,
-                        backgroundColor: configTV.estiloMarco === est.id 
-                          ? (isLight ? '#eff6ff' : 'rgba(59, 130, 246, 0.2)') 
-                          : (isLight ? 'var(--card-header-bg)' : '#181d2a'),
-                        color: configTV.estiloMarco === est.id ? (isLight ? '#1d4ed8' : '#60a5fa') : 'var(--text-color)',
+                        border: `1px solid ${configTV.estiloMarco === est.id ? 'var(--btn-bg)' : 'var(--border-color)'}`,
+                        backgroundColor: configTV.estiloMarco === est.id
+                          ? (isLight ? '#E1DCC9' : 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)')
+                          : (isLight ? 'var(--card-header-bg)' : '#1F150C'),
+                        color: configTV.estiloMarco === est.id ? ('var(--info-text)') : 'var(--text-color)',
                         fontSize: '0.72rem',
                         fontWeight: '600',
                         cursor: 'pointer',
@@ -773,7 +773,7 @@ const TeleNoticiasCrisis = () => {
                   onChange={(e) => setConfigTV(prev => ({ ...prev, canal: e.target.value }))}
                   style={{
                     width: '100%',
-                    backgroundColor: isLight ? '#ffffff' : '#181d2a',
+                    backgroundColor: isLight ? '#F4F0E4' : '#1F150C',
                     color: 'var(--text-color)',
                     border: '1px solid var(--border-color)',
                     borderRadius: '6px',
@@ -802,11 +802,11 @@ const TeleNoticiasCrisis = () => {
                         flex: 1,
                         padding: '5px',
                         borderRadius: '5px',
-                        border: `1px solid ${configTV.velocidadTicker === vel ? '#3b82f6' : 'var(--border-color)'}`,
-                        backgroundColor: configTV.velocidadTicker === vel 
-                          ? (isLight ? '#eff6ff' : 'rgba(59, 130, 246, 0.2)') 
-                          : (isLight ? 'var(--card-header-bg)' : '#181d2a'),
-                        color: configTV.velocidadTicker === vel ? (isLight ? '#1d4ed8' : '#60a5fa') : 'var(--text-color)',
+                        border: `1px solid ${configTV.velocidadTicker === vel ? 'var(--btn-bg)' : 'var(--border-color)'}`,
+                        backgroundColor: configTV.velocidadTicker === vel
+                          ? (isLight ? '#E1DCC9' : 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)')
+                          : (isLight ? 'var(--card-header-bg)' : '#1F150C'),
+                        color: configTV.velocidadTicker === vel ? ('var(--info-text)') : 'var(--text-color)',
                         fontSize: '0.7rem',
                         fontWeight: '600',
                         textTransform: 'capitalize',
@@ -831,7 +831,7 @@ const TeleNoticiasCrisis = () => {
                   onChange={(e) => setConfigTV(prev => ({ ...prev, tickerPersonalizado: e.target.value }))}
                   style={{
                     width: '100%',
-                    backgroundColor: isLight ? '#ffffff' : '#181d2a',
+                    backgroundColor: isLight ? '#F4F0E4' : '#1F150C',
                     color: 'var(--text-color)',
                     border: '1px solid var(--border-color)',
                     borderRadius: '6px',
@@ -843,7 +843,7 @@ const TeleNoticiasCrisis = () => {
               </div>
 
               {/* Interruptores de Efectos Visuales y Sonido */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', backgroundColor: isLight ? 'var(--card-header-bg)' : '#181d2a', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', backgroundColor: isLight ? 'var(--card-header-bg)' : '#1F150C', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
                 <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-color)', cursor: 'pointer' }}>
                   <span>{t('crisis.scanlinesEffect', 'Efecto Scanlines (Líneas CRT)')}</span>
                   <input
@@ -892,8 +892,8 @@ const TeleNoticiasCrisis = () => {
                 style={{
                   width: '100%',
                   padding: '8px',
-                  backgroundColor: '#3b82f6',
-                  color: '#ffffff',
+                  backgroundColor: 'var(--btn-bg)',
+                  color: 'var(--btn-text)',
                   border: 'none',
                   borderRadius: '6px',
                   fontSize: '0.8rem',

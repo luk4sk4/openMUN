@@ -4,22 +4,51 @@
 /* Reset and base styles */
 :root {
   /* Dynamic CSS custom properties managed by AccessibilityContext */
-  --bg-color: #0c0e14;
-  --panel-color: #161922;
-  --panel-bg: #161922;
-  --card-header-bg: #1e222f;
+  --bg-color: #000000;
+  --panel-color: #1F150C;
+  --panel-bg: #1F150C;
+  --card-header-bg: #412D15;
+  --elevated-bg: #412D15;
+  --card-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --menu-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), 0 16px 40px rgba(0, 0, 0, 0.65);
+  --card-radius: 16px;
+  --card-inner-radius: 8px;
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
   --card-hover: rgba(255, 255, 255, 0.04);
-  --input-bg: rgba(255, 255, 255, 0.05);
-  --header-bg: #10121a;
-  --subnav-bg: #141720;
-  --border-color: #2b3042;
-  --subborder-color: #222636;
-  --text-color: #f1f5f9;
-  --muted-text: #94a3b8;
-  --btn-bg: #3b82f6;
-  --btn-text: #ffffff;
+  --input-bg: #412D15;
+  --header-bg: #1F150C;
+  --subnav-bg: #412D15;
+  --border-color: #5F492E;
+  --subborder-color: #412D15;
+  --text-color: #E1DCC9;
+  --muted-text: #B9AA8D;
+  --btn-bg: #E1DCC9;
+  --btn-text: #000000;
   --font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  transition: filter 0.25s ease, background-color 0.25s ease, color 0.25s ease;
+  transition: filter 0.25s var(--ease-snappy), background-color 0.25s var(--ease-snappy), color 0.25s var(--ease-snappy);
+}
+
+/* Keep native controls and status labels legible on light surfaces. */
+:root {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+input, textarea, select, button {
+  font-family: inherit;
+}
+
+input::placeholder, textarea::placeholder {
+  color: var(--muted-text);
+  opacity: 1;
+}
+
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--btn-bg);
+  outline-offset: 2px;
 }
 
 html {
@@ -84,7 +113,7 @@ html.dyslexia-mode *,
 }
 
 ::-webkit-scrollbar-thumb:active {
-  background: var(--btn-bg, #3b82f6);
+  background: var(--btn-bg, #E1DCC9);
 }
 
 ::-webkit-scrollbar-corner {
@@ -108,7 +137,7 @@ input[type="range"] {
 
 input[type="range"]:hover {
   background: var(--slider-track-hover, rgba(255, 255, 255, 0.15));
-  border-color: rgba(59, 130, 246, 0.4);
+  border-color: color-mix(in srgb, var(--btn-bg) 40.0%, transparent);
 }
 
 /* Slider Thumb - Webkit */
@@ -118,21 +147,21 @@ input[type="range"]::-webkit-slider-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--btn-bg, #3b82f6);
-  border: 2px solid #ffffff;
-  box-shadow: 0 0 10px rgba(59, 130, 246, 0.5), 0 2px 4px rgba(0, 0, 0, 0.3);
+  background: var(--btn-bg, #E1DCC9);
+  border: 2px solid var(--panel-color);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--btn-bg) 50.0%, transparent), 0 2px 4px rgba(0, 0, 0, 0.3);
   cursor: pointer;
   transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 input[type="range"]::-webkit-slider-thumb:hover {
   transform: scale(1.2);
-  box-shadow: 0 0 14px rgba(59, 130, 246, 0.8), 0 2px 6px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--btn-bg) 80.0%, transparent), 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
 input[type="range"]::-webkit-slider-thumb:active {
   transform: scale(0.95);
-  background: #2563eb;
+  background: var(--btn-hover);
 }
 
 /* Slider Thumb - Firefox */
@@ -140,21 +169,21 @@ input[type="range"]::-moz-range-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--btn-bg, #3b82f6);
-  border: 2px solid #ffffff;
-  box-shadow: 0 0 10px rgba(59, 130, 246, 0.5), 0 2px 4px rgba(0, 0, 0, 0.3);
+  background: var(--btn-bg, #E1DCC9);
+  border: 2px solid var(--panel-color);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--btn-bg) 50.0%, transparent), 0 2px 4px rgba(0, 0, 0, 0.3);
   cursor: pointer;
   transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 input[type="range"]::-moz-range-thumb:hover {
   transform: scale(1.2);
-  box-shadow: 0 0 14px rgba(59, 130, 246, 0.8), 0 2px 6px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--btn-bg) 80.0%, transparent), 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
 input[type="range"]::-moz-range-thumb:active {
   transform: scale(0.95);
-  background: #2563eb;
+  background: var(--btn-hover);
 }
 
 input[type="range"]::-moz-range-track {
@@ -166,13 +195,13 @@ input[type="range"]::-moz-range-track {
 
 input[type="range"]::-moz-range-progress {
   height: 6px;
-  background: var(--btn-bg, #3b82f6);
+  background: var(--btn-bg, #E1DCC9);
   border-radius: 9999px 0 0 9999px;
 }
 
 /* React Grid Layout overrides for better visuals */
 .react-grid-item.react-grid-placeholder {
-  background: var(--btn-bg, #3b82f6) !important;
+  background: var(--btn-bg, #E1DCC9) !important;
   opacity: 0.15;
   transition-duration: 100ms;
   z-index: 2;
@@ -190,7 +219,7 @@ input[type="range"]::-moz-range-progress {
   50% {
     background-color: var(--card-header-bg, #1e222f);
     border-color: rgba(239, 68, 68, 0.4);
-    color: var(--text-color, #f1f5f9);
+    color: var(--text-color, #E1DCC9);
     box-shadow: 0 0 4px rgba(239, 68, 68, 0.15);
   }
 }
@@ -263,9 +292,9 @@ input[type="range"]::-moz-range-progress {
   user-select: none;
 }
 .timer-arrow-btn:hover {
-  background-color: rgba(59, 130, 246, 0.15);
-  border-color: #3b82f6;
-  color: #3b82f6;
+  background-color: color-mix(in srgb, var(--btn-bg) 15.0%, transparent);
+  border-color: var(--btn-bg);
+  color: var(--info-text);
 }
 .timer-arrow-btn:active {
   transform: scale(0.92);
@@ -280,184 +309,62 @@ input[type="range"]::-moz-range-progress {
   }
 }
 
-/* Custom Modern Range Sliders (Inputs de rango) */
-input[type="range"] {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 6px;
-  background: var(--slider-track-bg, rgba(255, 255, 255, 0.08));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.15));
-  border-radius: 9999px;
-  outline: none;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  margin: 6px 0;
+/* ponytail: global CSS rules for uxy.app reels instead of per-component JS wrappers */
+/* Reel DfAIessIV3z: Tabular numerals so timers, counts, and tallies never jitter */
+[data-timer-display],
+.timer-digits,
+.reloj-gsl-display,
+.tabular-nums,
+input[type="number"],
+time {
+  font-variant-numeric: tabular-nums;
 }
 
-input[type="range"]:hover {
-  background: var(--slider-track-hover, rgba(255, 255, 255, 0.15));
-  border-color: rgba(59, 130, 246, 0.4);
+/* Reels DfJ8ofuI_MV & Deg8lfjBz3b: Tactile active button feedback + flexible height for 200% text scaling */
+button {
+  height: auto;
+  overflow-wrap: break-word;
+  transition: transform 0.16s var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1)), background-color 0.2s var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1)), opacity 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-/* Slider Thumb - Webkit */
-input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--btn-bg, #3b82f6);
-  border: 2px solid #ffffff;
-  box-shadow: 0 0 10px rgba(59, 130, 246, 0.5), 0 2px 4px rgba(0, 0, 0, 0.3);
-  cursor: pointer;
-  transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+button:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
-input[type="range"]::-webkit-slider-thumb:hover {
-  transform: scale(1.2);
-  box-shadow: 0 0 14px rgba(59, 130, 246, 0.8), 0 2px 6px rgba(0, 0, 0, 0.4);
+/* Reel Deoi7f0toc5: Optical centering for play triangles (visual weight is on the flat left edge) */
+button svg.lucide-play {
+  transform: translateX(1px);
 }
 
-input[type="range"]::-webkit-slider-thumb:active {
-  transform: scale(0.95);
-  background: #2563eb;
-}
-
-/* Slider Thumb - Firefox */
-input[type="range"]::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--btn-bg, #3b82f6);
-  border: 2px solid #ffffff;
-  box-shadow: 0 0 10px rgba(59, 130, 246, 0.5), 0 2px 4px rgba(0, 0, 0, 0.3);
-  cursor: pointer;
-  transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-input[type="range"]::-moz-range-thumb:hover {
-  transform: scale(1.2);
-  box-shadow: 0 0 14px rgba(59, 130, 246, 0.8), 0 2px 6px rgba(0, 0, 0, 0.4);
-}
-
-input[type="range"]::-moz-range-thumb:active {
-  transform: scale(0.95);
-  background: #2563eb;
-}
-
-input[type="range"]::-moz-range-track {
-  height: 6px;
-  background: var(--slider-track-bg, rgba(255, 255, 255, 0.08));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.15));
-  border-radius: 9999px;
-}
-
-input[type="range"]::-moz-range-progress {
-  height: 6px;
-  background: var(--btn-bg, #3b82f6);
-  border-radius: 9999px 0 0 9999px;
-}
-
-/* React Grid Layout overrides for better visuals */
-.react-grid-item.react-grid-placeholder {
-  background: var(--btn-bg, #3b82f6) !important;
-  opacity: 0.15;
-  transition-duration: 100ms;
-  z-index: 2;
-  user-select: none;
-}
-
-/* Animaciones y Clases para Alertas de Temporizadores */
-@keyframes blinkRed {
-  0%, 100% {
-    background-color: var(--timer-negative-bg, #3f0c0c);
-    border-color: var(--timer-negative-border, #ef4444);
-    color: var(--timer-negative-color, #ef4444);
-    box-shadow: 0 0 22px rgba(239, 68, 68, 0.55);
-  }
-  50% {
-    background-color: var(--card-header-bg, #1e222f);
-    border-color: rgba(239, 68, 68, 0.4);
-    color: var(--text-color, #f1f5f9);
-    box-shadow: 0 0 4px rgba(239, 68, 68, 0.15);
-  }
-}
-
-.timer-blink-red {
-  animation: blinkRed 1s infinite cubic-bezier(0.4, 0, 0.2, 1) !important;
-  transition: none !important;
-}
-
-.timer-warning-red {
-  background-color: var(--timer-negative-bg, #3f0c0c) !important;
-  border-color: var(--timer-negative-border, #ef4444) !important;
-  color: var(--timer-negative-color, #ef4444) !important;
-  box-shadow: 0 0 16px rgba(239, 68, 68, 0.35) !important;
-}
-
-.timer-negative {
-  background-color: var(--timer-negative-bg, #3f0c0c) !important;
-  border-color: var(--timer-negative-border, #ef4444) !important;
-  color: var(--timer-negative-color, #ef4444) !important;
-  box-shadow: 0 0 20px rgba(239, 68, 68, 0.45) !important;
-}
-
-.timer-orange {
-  background-color: var(--timer-orange-bg, #431407) !important;
-  border-color: var(--timer-orange-border, #f97316) !important;
-  color: var(--timer-orange-color, #f97316) !important;
-}
-
-
-/* Controles flotantes de Widgets (Visibles solo al pasar el ratón o interactuar) */
-.widget-card .widget-floating-controls {
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(-4px);
-  transition: opacity 0.2s cubic-bezier(0.2, 0, 0, 1), transform 0.2s cubic-bezier(0.2, 0, 0, 1);
-}
-
-.widget-card:hover .widget-floating-controls,
-.widget-card:focus-within .widget-floating-controls,
-.widget-card.is-interacting .widget-floating-controls {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateY(0);
-}
-
-/* Ocultar flechas default de los inputs de tipo number */
-.no-spin::-webkit-outer-spin-button,
-.no-spin::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-.no-spin[type=number] {
-  -moz-appearance: textfield;
-  appearance: textfield;
-}
-
-/* Estilo para flechas personalizadas de ajuste de tiempo */
-.timer-arrow-btn {
+/* Reel DeeNDx-uWF_: Small icon (14-18px), minimum 44x44px touch target on coarse pointers & icon helpers */
+.touch-target-44 {
+  min-width: 44px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: transparent;
-  border: 1px solid var(--border-color);
-  color: var(--text-color);
-  border-radius: 4px;
-  cursor: pointer;
-  padding: 2px 4px;
-  transition: all 0.15s ease;
-  user-select: none;
 }
-.timer-arrow-btn:hover {
-  background-color: rgba(59, 130, 246, 0.15);
-  border-color: #3b82f6;
-  color: #3b82f6;
+
+@media (pointer: coarse) {
+  button,
+  [role="button"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }
-.timer-arrow-btn:active {
-  transform: scale(0.92);
+
+/* Reel DfCaEa9IFmG: Anti-flicker 300ms delay before showing skeletons so fast loads never flash */
+@keyframes skeletonDelayReveal {
+  0%, 99% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.skeleton-anti-flicker {
+  animation: skeletonDelayReveal 0.3s step-end forwards;
 }
 
 .spin-animation {
@@ -724,7 +631,7 @@ body.density-projector .selector-tipo-enmienda-del button {
   }
   50% {
     opacity: 1;
-    border-color: #3b82f6;
+    border-color: var(--btn-bg);
   }
 }
 

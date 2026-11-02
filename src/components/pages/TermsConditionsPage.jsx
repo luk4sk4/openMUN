@@ -12,18 +12,18 @@ export default function TermsConditionsPage({ isLight = false, onBack }) {
   }, [t]);
 
   // Color Tokens
-  const pageBg = isLight ? '#f8fafc' : '#090d16';
-  const textPrimary = isLight ? '#0f172a' : '#f8fafc';
-  const textMuted = isLight ? '#475569' : '#94a3b8';
-  const cardBg = isLight ? 'rgba(255, 255, 255, 0.95)' : 'rgba(22, 27, 38, 0.85)';
-  const cardBorder = isLight ? '#e2e8f0' : 'rgba(255, 255, 255, 0.08)';
-  const innerCardBg = isLight ? '#f1f5f9' : 'rgba(255, 255, 255, 0.04)';
-  const headerBg = isLight ? 'rgba(255, 255, 255, 0.85)' : 'rgba(15, 23, 42, 0.85)';
+  const pageBg = isLight ? '#F4F0E4' : '#000000';
+  const textPrimary = isLight ? '#000000' : '#F4F0E4';
+  const textMuted = isLight ? '#66533D' : '#B9AA8D';
+  const cardBg = isLight ? 'rgba(225, 220, 201, 0.95)' : 'color-mix(in srgb, var(--panel-color) 85.0%, transparent)';
+  const cardBorder = isLight ? '#D6CEB8' : 'rgba(225, 220, 201, 0.08)';
+  const innerCardBg = isLight ? '#E1DCC9' : 'rgba(225, 220, 201, 0.04)';
+  const headerBg = isLight ? 'rgba(225, 220, 201, 0.85)' : 'color-mix(in srgb, var(--panel-color) 85.0%, transparent)';
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: pageBg, color: textPrimary, fontFamily: 'Inter, system-ui, -apple-system, sans-serif', position: 'relative', overflowX: 'hidden' }}>
       {/* Background ambient lighting */}
-      <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', maxWidth: '1200px', height: '350px', background: 'radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, rgba(0,0,0,0) 70%)', pointerEvents: 'none', borderRadius: '50%' }} />
+      <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', maxWidth: '1200px', height: '350px', background: 'radial-gradient(circle, color-mix(in srgb, var(--btn-bg) 15.0%, transparent) 0%, rgba(0,0,0,0) 70%)', pointerEvents: 'none', borderRadius: '50%' }} />
 
       {/* Header Bar */}
       <header style={{ position: 'sticky', top: 0, zIndex: 30, backgroundColor: headerBg, backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', borderBottom: `1px solid ${cardBorder}` }}>
@@ -41,13 +41,13 @@ export default function TermsConditionsPage({ isLight = false, onBack }) {
               gap: '0.5rem',
               padding: '0.5rem 1.1rem',
               borderRadius: '10px',
-              backgroundColor: '#2563eb',
-              color: '#ffffff',
+              backgroundColor: 'var(--btn-bg)',
+              color: 'var(--btn-text)',
               fontWeight: '600',
               fontSize: '0.875rem',
               border: 'none',
               cursor: 'pointer',
-              boxShadow: '0 4px 12px rgba(37, 99, 235, 0.3)',
+              boxShadow: '0 4px 12px color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
               transition: 'all 0.2s ease'
             }}
           >
@@ -61,12 +61,12 @@ export default function TermsConditionsPage({ isLight = false, onBack }) {
       <main style={{ maxWidth: '850px', margin: '0 auto', padding: '2.5rem 1.25rem 4rem 1.25rem', position: 'relative', zIndex: 10 }}>
         {/* Title Header */}
         <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.35rem 0.85rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.05em', backgroundColor: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6', border: '1px solid rgba(59, 130, 246, 0.3)', marginBottom: '1rem' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.35rem 0.85rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.05em', backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)', color: 'var(--info-text)', border: '1px solid color-mix(in srgb, var(--btn-bg) 30.0%, transparent)', marginBottom: '1rem' }}>
             <Scale size={14} />
             <span>{t('terms.badge', 'Condiciones de Uso y Licencia Libre')}</span>
           </div>
 
-          <h1 style={{ fontSize: '2.5rem', fontWeight: '900', letterSpacing: '-0.03em', marginBottom: '0.75rem', background: 'linear-gradient(135deg, #60a5fa 0%, #3b82f6 50%, #93c5fd 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+          <h1 style={{ fontSize: '2.5rem', fontWeight: '900', letterSpacing: '-0.03em', marginBottom: '0.75rem', background: 'linear-gradient(135deg, var(--btn-bg) 0%, var(--btn-bg) 50%, var(--btn-bg) 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
             {t('terms.title', 'Términos y Condiciones de Uso')}
           </h1>
 
@@ -83,7 +83,7 @@ export default function TermsConditionsPage({ isLight = false, onBack }) {
           {/* Section 1: Carácter Gratuito y Educativo */}
           <div style={{ padding: '1.75rem', borderRadius: '16px', backgroundColor: cardBg, border: `1px solid ${cardBorder}`, backdropFilter: 'blur(12px)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.85rem' }}>
-              <div style={{ padding: '0.6rem', borderRadius: '12px', backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#10b981', border: '1px solid rgba(16, 185, 129, 0.25)' }}>
+              <div style={{ padding: '0.6rem', borderRadius: '12px', backgroundColor: 'rgba(96, 115, 77, 0.15)', color: 'var(--success-text)', border: '1px solid rgba(96, 115, 77, 0.25)' }}>
                 <Heart size={22} />
               </div>
               <h3 style={{ fontSize: '1.2rem', fontWeight: '700', margin: 0, color: textPrimary }}>
@@ -101,7 +101,7 @@ export default function TermsConditionsPage({ isLight = false, onBack }) {
           {/* Section 2: Propiedad Intelectual y Licencia Libre */}
           <div style={{ padding: '1.75rem', borderRadius: '16px', backgroundColor: cardBg, border: `1px solid ${cardBorder}`, backdropFilter: 'blur(12px)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.85rem' }}>
-              <div style={{ padding: '0.6rem', borderRadius: '12px', backgroundColor: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6', border: '1px solid rgba(59, 130, 246, 0.25)' }}>
+              <div style={{ padding: '0.6rem', borderRadius: '12px', backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)', color: 'var(--info-text)', border: '1px solid color-mix(in srgb, var(--btn-bg) 25.0%, transparent)' }}>
                 <Award size={22} />
               </div>
               <h3 style={{ fontSize: '1.2rem', fontWeight: '700', margin: 0, color: textPrimary }}>
@@ -119,7 +119,7 @@ export default function TermsConditionsPage({ isLight = false, onBack }) {
           {/* Section 3: Gestión de Datos, Sincronización y Copias de Seguridad */}
           <div style={{ padding: '1.75rem', borderRadius: '16px', backgroundColor: cardBg, border: `1px solid ${cardBorder}`, backdropFilter: 'blur(12px)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.85rem' }}>
-              <div style={{ padding: '0.6rem', borderRadius: '12px', backgroundColor: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b', border: '1px solid rgba(245, 158, 11, 0.25)' }}>
+              <div style={{ padding: '0.6rem', borderRadius: '12px', backgroundColor: 'rgba(157, 114, 54, 0.15)', color: 'var(--warning-text)', border: '1px solid rgba(157, 114, 54, 0.25)' }}>
                 <FileText size={22} />
               </div>
               <h3 style={{ fontSize: '1.2rem', fontWeight: '700', margin: 0, color: textPrimary }}>
@@ -151,7 +151,7 @@ export default function TermsConditionsPage({ isLight = false, onBack }) {
           {/* Section 4: Uso Aceptable */}
           <div style={{ padding: '1.75rem', borderRadius: '16px', backgroundColor: cardBg, border: `1px solid ${cardBorder}`, backdropFilter: 'blur(12px)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.85rem' }}>
-              <div style={{ padding: '0.6rem', borderRadius: '12px', backgroundColor: 'rgba(239, 68, 68, 0.15)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.25)' }}>
+              <div style={{ padding: '0.6rem', borderRadius: '12px', backgroundColor: 'rgba(161, 60, 50, 0.15)', color: 'var(--danger-text)', border: '1px solid rgba(161, 60, 50, 0.25)' }}>
                 <ShieldAlert size={22} />
               </div>
               <h3 style={{ fontSize: '1.2rem', fontWeight: '700', margin: 0, color: textPrimary }}>
@@ -169,7 +169,7 @@ export default function TermsConditionsPage({ isLight = false, onBack }) {
           {/* Section 5: Exención de Garantías y Responsabilidad */}
           <div style={{ padding: '1.75rem', borderRadius: '16px', backgroundColor: cardBg, border: `1px solid ${cardBorder}`, backdropFilter: 'blur(12px)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.85rem' }}>
-              <div style={{ padding: '0.6rem', borderRadius: '12px', backgroundColor: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b', border: '1px solid rgba(245, 158, 11, 0.25)' }}>
+              <div style={{ padding: '0.6rem', borderRadius: '12px', backgroundColor: 'rgba(157, 114, 54, 0.15)', color: 'var(--warning-text)', border: '1px solid rgba(157, 114, 54, 0.25)' }}>
                 <AlertTriangle size={22} />
               </div>
               <h3 style={{ fontSize: '1.2rem', fontWeight: '700', margin: 0, color: textPrimary }}>
@@ -187,7 +187,7 @@ export default function TermsConditionsPage({ isLight = false, onBack }) {
           {/* Section 6: Modificaciones de los Términos */}
           <div style={{ padding: '1.75rem', borderRadius: '16px', backgroundColor: cardBg, border: `1px solid ${cardBorder}`, backdropFilter: 'blur(12px)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.85rem' }}>
-              <div style={{ padding: '0.6rem', borderRadius: '12px', backgroundColor: 'rgba(99, 102, 241, 0.15)', color: '#6366f1', border: '1px solid rgba(99, 102, 241, 0.25)' }}>
+              <div style={{ padding: '0.6rem', borderRadius: '12px', backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)', color: 'var(--info-text)', border: '1px solid color-mix(in srgb, var(--btn-bg) 25.0%, transparent)' }}>
                 <RefreshCw size={22} />
               </div>
               <h3 style={{ fontSize: '1.2rem', fontWeight: '700', margin: 0, color: textPrimary }}>
@@ -205,7 +205,7 @@ export default function TermsConditionsPage({ isLight = false, onBack }) {
           {/* Section 7: Contacto */}
           <div style={{ padding: '1.75rem', borderRadius: '16px', backgroundColor: cardBg, border: `1px solid ${cardBorder}`, backdropFilter: 'blur(12px)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.85rem' }}>
-              <div style={{ padding: '0.6rem', borderRadius: '12px', backgroundColor: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6', border: '1px solid rgba(59, 130, 246, 0.25)' }}>
+              <div style={{ padding: '0.6rem', borderRadius: '12px', backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)', color: 'var(--info-text)', border: '1px solid color-mix(in srgb, var(--btn-bg) 25.0%, transparent)' }}>
                 <Mail size={22} />
               </div>
               <h3 style={{ fontSize: '1.2rem', fontWeight: '700', margin: 0, color: textPrimary }}>
@@ -226,7 +226,7 @@ export default function TermsConditionsPage({ isLight = false, onBack }) {
           <p style={{ margin: '0 0 0.75rem 0' }}>Última actualización: Agosto {new Date().getFullYear()} — OpenMUN</p>
           <button
             onClick={onBack}
-            style={{ background: 'none', border: 'none', color: '#3b82f6', cursor: 'pointer', fontWeight: '700', fontSize: '0.9rem', textDecoration: 'underline' }}
+            style={{ background: 'none', border: 'none', color: 'var(--info-text)', cursor: 'pointer', fontWeight: '700', fontSize: '0.9rem', textDecoration: 'underline' }}
           >
             ← Volver al panel principal de OpenMUN
           </button>

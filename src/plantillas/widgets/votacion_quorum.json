@@ -5,8 +5,8 @@
   "category": "Votaciones",
   "badge": "Ideal para Voting",
   "icon": "Vote",
-  "iconBg": "rgba(59, 130, 246, 0.2)",
-  "iconColor": "#3b82f6",
+  "iconBg": "color-mix(in srgb, var(--btn-bg) 20%, transparent)",
+  "iconColor": "var(--info-text)",
   "description": "Sistema completo de votaciones sustantivas y procedimentales, mayorías cualificadas, veto P5 y matriz de asistencia / roll call.",
   "widgets": [
     { "i": "votacion_oficial", "col": 0, "row": 0, "colSpan": 7, "rowSpan": 5 },

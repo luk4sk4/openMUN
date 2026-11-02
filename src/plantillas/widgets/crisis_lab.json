@@ -5,8 +5,8 @@
   "category": "Debate",
   "badge": "Nuevo",
   "icon": "Flame",
-  "iconBg": "rgba(239, 68, 68, 0.2)",
-  "iconColor": "#ef4444",
+  "iconBg": "rgba(161, 60, 50, 0.2)",
+  "iconColor": "var(--danger-text)",
   "description": "Sala de situación con noticiero en vivo, cronómetro dual, selector aleatorio de intervenciones y pizarra de mociones.",
   "widgets": [
     { "i": "gestor_crisis", "col": 0, "row": 0, "colSpan": 7, "rowSpan": 5 },

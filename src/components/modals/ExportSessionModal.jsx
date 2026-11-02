@@ -42,15 +42,15 @@ const ExportSessionModal = ({ isOpen, onClose }) => {
     >
       <div
         style={{
-          backgroundColor: 'var(--card-bg, #1a1e29)',
-          border: '1px solid var(--subborder-color, rgba(255, 255, 255, 0.12))',
+          backgroundColor: 'var(--card-bg, #1F150C)',
+          border: '1px solid var(--subborder-color, rgba(225, 220, 201, 0.12))',
           borderRadius: '10px',
           width: '100%',
           maxWidth: '460px',
           display: 'flex',
           flexDirection: 'column',
           boxShadow: '0 16px 36px rgba(0, 0, 0, 0.4)',
-          color: 'var(--text-color, #ffffff)',
+          color: 'var(--text-color, #F4F0E4)',
           overflow: 'hidden'
         }}
         onClick={(e) => e.stopPropagation()}
@@ -59,15 +59,15 @@ const ExportSessionModal = ({ isOpen, onClose }) => {
         <div
           style={{
             padding: '0.9rem 1.1rem',
-            borderBottom: '1px solid var(--subborder-color, rgba(255, 255, 255, 0.08))',
+            borderBottom: '1px solid var(--subborder-color, rgba(225, 220, 201, 0.08))',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            background: 'var(--card-header-bg, rgba(255, 255, 255, 0.02))'
+            background: 'var(--card-header-bg, rgba(225, 220, 201, 0.02))'
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <FileJson size={18} style={{ color: '#3b82f6' }} />
+            <FileJson size={18} style={{ color: 'var(--info-text)' }} />
             <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: '700' }}>
               Exportar Sesión a JSON
             </h3>
@@ -77,7 +77,7 @@ const ExportSessionModal = ({ isOpen, onClose }) => {
             style={{
               background: 'transparent',
               border: 'none',
-              color: 'var(--muted-text, #94a3b8)',
+              color: 'var(--muted-text, #B9AA8D)',
               cursor: 'pointer',
               padding: '4px',
               borderRadius: '4px'
@@ -102,7 +102,7 @@ const ExportSessionModal = ({ isOpen, onClose }) => {
                 style={{
                   width: '100%',
                   background: 'var(--input-bg, rgba(0,0,0,0.3))',
-                  border: '1px solid var(--subborder-color, rgba(255,255,255,0.15))',
+                  border: '1px solid var(--subborder-color, rgba(225, 220, 201, 0.15))',
                   borderRadius: '6px',
                   color: 'var(--text-color)',
                   padding: '8px 12px',
@@ -141,8 +141,8 @@ const ExportSessionModal = ({ isOpen, onClose }) => {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.35rem',
-                backgroundColor: '#3b82f6',
-                color: '#ffffff',
+                backgroundColor: 'var(--btn-bg)',
+                color: 'var(--btn-text)',
                 border: 'none',
                 borderRadius: '6px',
                 padding: '6px 14px',

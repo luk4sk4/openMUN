@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { Search, Trash2, Plus, ArrowUpDown, GripVertical, Users, Mic } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { useToast } from '../../context/ToastContext';
 import CountryFlag from '../common/CountryFlag';
 import EmptyState from '../common/EmptyState';
 import { useTranslation } from 'react-i18next';
 
 const ListaOradores = () => {
   const { t } = useTranslation();
+  const { addToast } = useToast();
   const {
     paises,
     oradoresCola,
@@ -22,7 +24,7 @@ const ListaOradores = () => {
   const [dragOverIndex, setDragOverIndex] = useState(null);
 
   // Filtrar lista de países disponibles que no estén en la cola
-  const paisesDisponibles = paises.filter(p => 
+  const paisesDisponibles = paises.filter(p =>
     p.nombre.toLowerCase().includes(busqueda.toLowerCase()) &&
     !oradoresCola.some(o => o.nombre === p.nombre)
   );
@@ -32,9 +34,33 @@ const ListaOradores = () => {
     setBusqueda('');
   };
 
+  // ponytail: Reel DfDJqHvoKIy — routine removal executes immediately and shows an Undo toast
+  const handleRemoverOradorConUndo = (orador) => {
+    removerOrador(orador.id);
+    addToast({
+      type: 'info',
+      title: `${orador.nombre} retirado de la lista`,
+      duration: 5000,
+      action: {
+        label: t('common.undo', 'Deshacer'),
+        onClick: () => agregarOrador(orador)
+      }
+    });
+  };
+
   const handleVaciarLista = () => {
     if (oradoresCola.length === 0) return;
+    const copiaOradores = [...oradoresCola];
     vaciarOradoresGSL();
+    addToast({
+      type: 'info',
+      title: 'Lista de oradores vaciada',
+      duration: 5500,
+      action: {
+        label: t('common.undo', 'Deshacer'),
+        onClick: () => copiaOradores.forEach(o => agregarOrador(o))
+      }
+    });
   };
 
   return (
@@ -55,7 +81,7 @@ const ListaOradores = () => {
           <Users size={16} />
           <span>{t('timers.gslSpeakersList', 'Lista de Oradores GSL')} ({oradoresCola.length})</span>
         </h3>
-        
+
         {/* Botones de acción masiva */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
           <button
@@ -72,7 +98,7 @@ const ListaOradores = () => {
               fontWeight: '600',
               borderRadius: '5px',
               border: '1px solid var(--border-color)',
-              backgroundColor: 'rgba(255, 255, 255, 0.05)',
+              backgroundColor: 'rgba(225, 220, 201, 0.05)',
               color: 'var(--text-color)',
               cursor: oradoresCola.length <= 1 ? 'not-allowed' : 'pointer',
               opacity: oradoresCola.length <= 1 ? 0.4 : 1,
@@ -96,9 +122,9 @@ const ListaOradores = () => {
               fontSize: '0.72rem',
               fontWeight: '600',
               borderRadius: '5px',
-              border: '1px solid rgba(239, 68, 68, 0.4)',
-              backgroundColor: 'rgba(239, 68, 68, 0.12)',
-              color: '#f87171',
+              border: '1px solid rgba(161, 60, 50, 0.4)',
+              backgroundColor: 'rgba(161, 60, 50, 0.12)',
+              color: 'var(--danger-text)',
               cursor: oradoresCola.length === 0 ? 'not-allowed' : 'pointer',
               opacity: oradoresCola.length === 0 ? 0.4 : 1,
               transition: 'all 0.15s ease'
@@ -248,12 +274,12 @@ const ListaOradores = () => {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   padding: '0.55rem 0.75rem',
-                  backgroundColor: isDragging 
-                    ? 'rgba(168, 85, 247, 0.15)' 
-                    : (esActual ? 'rgba(34, 197, 94, 0.12)' : (esSiguiente ? 'rgba(59, 130, 246, 0.07)' : 'var(--card-header-bg)')),
+                  backgroundColor: isDragging
+                    ? 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)'
+                    : (esActual ? 'rgba(96, 115, 77, 0.12)' : (esSiguiente ? 'color-mix(in srgb, var(--btn-bg) 7.0%, transparent)' : 'var(--card-header-bg)')),
                   border: isDragOver
-                    ? '2px dashed #a855f7'
-                    : `1px solid ${isDragging ? '#a855f7' : (esActual ? '#166534' : (esSiguiente ? 'rgba(59, 130, 246, 0.3)' : 'var(--border-color)'))}`,
+                    ? '2px dashed var(--accent-color)'
+                    : `1px solid ${isDragging ? 'var(--accent-color)' : (esActual ? '#60734D' : (esSiguiente ? 'color-mix(in srgb, var(--btn-bg) 30.0%, transparent)' : 'var(--border-color)'))}`,
                   borderRadius: '6px',
                   opacity: isDragging ? 0.5 : 1,
                   cursor: 'grab',
@@ -261,11 +287,11 @@ const ListaOradores = () => {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
-                  <GripVertical size={14} style={{ color: '#71717a', cursor: 'grab', flexShrink: 0 }} title="Arrastrar para reordenar" />
+                  <GripVertical size={14} style={{ color: '#66533D', cursor: 'grab', flexShrink: 0 }} title="Arrastrar para reordenar" />
                   <span style={{
                     fontSize: '0.75rem',
                     fontWeight: '800',
-                    color: esActual ? '#4ade80' : (esSiguiente ? '#60a5fa' : 'var(--muted-text)'),
+                    color: esActual ? 'var(--success-text)' : (esSiguiente ? 'var(--info-text)' : 'var(--muted-text)'),
                     width: '20px'
                   }}>
                     #{index + 1}
@@ -281,8 +307,8 @@ const ListaOradores = () => {
                   {esActual && (
                     <span style={{
                       fontSize: '0.65rem',
-                      backgroundColor: '#15803d',
-                      color: '#ffffff',
+                      backgroundColor: '#60734D',
+                      color: '#F4F0E4',
                       padding: '0.1rem 0.4rem',
                       borderRadius: '3px',
                       fontWeight: '800'
@@ -293,8 +319,8 @@ const ListaOradores = () => {
                   {esSiguiente && (
                     <span style={{
                       fontSize: '0.65rem',
-                      backgroundColor: 'rgba(59, 130, 246, 0.2)',
-                      color: '#93c5fd',
+                      backgroundColor: 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)',
+                      color: 'var(--info-text)',
                       padding: '0.1rem 0.4rem',
                       borderRadius: '3px',
                       fontWeight: '700'
@@ -304,21 +330,25 @@ const ListaOradores = () => {
                   )}
                 </div>
 
-                {/* Botón de acción: Quitar de la lista */}
+                {/* Botón de acción: Quitar de la lista (Reel DeeNDx-uWF_ & DfDJqHvoKIy) */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', flexShrink: 0 }}>
                   <button
-                    onClick={() => removerOrador(orador.id)}
+                    onClick={() => handleRemoverOradorConUndo(orador)}
+                    className="touch-target-44"
                     style={{
                       background: 'transparent',
                       border: 'none',
-                      color: '#ef4444',
-                      opacity: 0.7,
+                      color: 'var(--muted-text, #B9AA8D)',
+                      opacity: 0.75,
                       cursor: 'pointer',
                       padding: '4px',
                       display: 'flex',
                       alignItems: 'center',
-                      borderRadius: '4px'
+                      justifyContent: 'center',
+                      borderRadius: '6px'
                     }}
+                    onMouseEnter={e => { e.currentTarget.style.color = 'var(--danger-text)'; e.currentTarget.style.opacity = '1'; }}
+                    onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text, #B9AA8D)'; e.currentTarget.style.opacity = '0.75'; }}
                     title="Quitar de la lista"
                   >
                     <Trash2 size={15} />

@@ -1,18 +1,18 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { 
-  Search, 
-  Trophy, 
-  Clock, 
-  FileText, 
-  CheckCircle, 
-  HelpCircle, 
-  ArrowUpDown, 
-  Calendar, 
-  Layers, 
-  Mic, 
-  TrendingUp, 
-  Flame, 
-  RotateCcw, 
+import {
+  Search,
+  Trophy,
+  Clock,
+  FileText,
+  CheckCircle,
+  HelpCircle,
+  ArrowUpDown,
+  Calendar,
+  Layers,
+  Mic,
+  TrendingUp,
+  Flame,
+  RotateCcw,
   FileSignature,
   BarChart3,
   Table,
@@ -78,10 +78,10 @@ const formatTiempoCompacto = (totalSeg) => {
 const HistoricoDelegaciones = () => {
   const { t } = useTranslation();
   const { isLight } = useAccessibility();
-  const { 
-    paises, 
-    mociones = [], 
-    historicoMociones = [], 
+  const {
+    paises,
+    mociones = [],
+    historicoMociones = [],
     registroIntervenciones = [],
     enmiendasSesion,
     comiteConfig,
@@ -209,13 +209,13 @@ const HistoricoDelegaciones = () => {
 
       // Mociones en el filtro activo
       const mocPresentadas = mocionesFiltradas.filter(m => m.proponente?.toLowerCase().trim() === nombreNorm).length;
-      const mocAprobadas = mocionesFiltradas.filter(m => 
-        m.proponente?.toLowerCase().trim() === nombreNorm && 
+      const mocAprobadas = mocionesFiltradas.filter(m =>
+        m.proponente?.toLowerCase().trim() === nombreNorm &&
         (m.estado === 'Aprobada' || m.estado === 'Aprobado')
       ).length;
 
       // Enmiendas en el filtro activo (propuestas y aprobadas/aceptadas)
-      const enmPresentadas = enmiendasFiltradas.filter(e => 
+      const enmPresentadas = enmiendasFiltradas.filter(e =>
         (e.paisProponente || e.proponente || '').toLowerCase().trim() === nombreNorm
       ).length;
       const enmAprobadas = enmiendasFiltradas.filter(e => {
@@ -396,27 +396,27 @@ const HistoricoDelegaciones = () => {
       overflow: 'hidden'
     }}>
       {/* ─── CABECERA SUPERIOR: TÍTULO, SELECTOR DE VISTA, EXPORTACIÓN Y BUSCADOR ─── */}
-      <div style={{ 
-        display: 'flex', 
-        flexWrap: 'wrap', 
-        justifyContent: 'space-between', 
-        alignItems: 'center', 
+      <div style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+        alignItems: 'center',
         gap: '0.6rem',
-        borderBottom: '1px solid var(--border-color)', 
-        paddingBottom: '0.6rem' 
+        borderBottom: '1px solid var(--border-color)',
+        paddingBottom: '0.6rem'
       }}>
         {/* Título */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <div style={{
-            background: 'rgba(255, 0, 127, 0.15)',
-            border: '1px solid rgba(255, 0, 127, 0.4)',
+            background: 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)',
+            border: '1px solid color-mix(in srgb, var(--accent-color) 40.0%, transparent)',
             padding: '4px',
             borderRadius: '6px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center'
           }}>
-            <Trophy size={16} color="#ff007f" />
+            <Trophy size={16} color="var(--purple-text)" />
           </div>
           <div>
             <div style={{ fontWeight: '800', fontSize: '0.92rem', letterSpacing: '0.04em', color: 'var(--text-color)' }}>
@@ -487,9 +487,9 @@ const HistoricoDelegaciones = () => {
               alignItems: 'center',
               gap: '0.35rem',
               padding: '0.3rem 0.65rem',
-              backgroundColor: 'rgba(239, 68, 68, 0.12)',
-              border: '1px solid rgba(239, 68, 68, 0.35)',
-              color: '#f87171',
+              backgroundColor: 'rgba(161, 60, 50, 0.12)',
+              border: '1px solid rgba(161, 60, 50, 0.35)',
+              color: 'var(--danger-text)',
               borderRadius: '6px',
               fontSize: '0.74rem',
               fontWeight: '700',
@@ -505,7 +505,7 @@ const HistoricoDelegaciones = () => {
           <div style={{
             display: 'flex',
             alignItems: 'center',
-            backgroundColor: isLight ? '#ffffff' : 'rgba(5, 5, 8, 0.75)',
+            backgroundColor: isLight ? '#F4F0E4' : 'color-mix(in srgb, var(--panel-color) 75.0%, transparent)',
             border: '1px solid var(--border-color)',
             borderRadius: 'var(--border-radius)',
             padding: '0.28rem 0.6rem',
@@ -513,7 +513,7 @@ const HistoricoDelegaciones = () => {
             maxWidth: '180px',
             boxShadow: isLight ? 'inset 0 1px 2px rgba(0,0,0,0.04)' : 'none'
           }}>
-            <Search size={13} style={{ opacity: 0.6, color: '#3b82f6' }} />
+            <Search size={13} style={{ opacity: 0.6, color: 'var(--info-text)' }} />
             <input
               type="text"
               placeholder={t('history.searchPlaceholder', 'BUSCAR PAÍS...')}
@@ -542,17 +542,17 @@ const HistoricoDelegaciones = () => {
         paddingBottom: '0.2rem',
         scrollbarWidth: 'thin'
       }}>
-        <div style={{ 
-          display: 'flex', 
-          alignItems: 'center', 
-          gap: '0.3rem', 
-          fontSize: '0.72rem', 
-          color: 'var(--muted-text)', 
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.3rem',
+          fontSize: '0.72rem',
+          color: 'var(--muted-text)',
           fontWeight: '700',
           marginRight: '0.2rem',
           whiteSpace: 'nowrap'
         }}>
-          <Calendar size={13} style={{ color: '#ff007f' }} />
+          <Calendar size={13} style={{ color: 'var(--purple-text)' }} />
           <span>{t('history.filterByDay', 'FILTRAR POR DÍA:')}</span>
         </div>
 
@@ -562,11 +562,11 @@ const HistoricoDelegaciones = () => {
           style={{
             padding: '0.3rem 0.65rem',
             borderRadius: '6px',
-            border: diaSeleccionado === 'TODOS' ? '1px solid #ff007f' : '1px solid var(--border-color)',
-            backgroundColor: diaSeleccionado === 'TODOS' 
-              ? (isLight ? '#fdf2f8' : 'rgba(255, 0, 127, 0.2)') 
-              : (isLight ? 'var(--card-header-bg)' : 'rgba(255, 255, 255, 0.03)'),
-            color: diaSeleccionado === 'TODOS' ? '#db2777' : 'var(--text-color)',
+            border: diaSeleccionado === 'TODOS' ? '1px solid var(--accent-color)' : '1px solid var(--border-color)',
+            backgroundColor: diaSeleccionado === 'TODOS'
+              ? (isLight ? '#fdf2f8' : 'color-mix(in srgb, var(--accent-color) 20.0%, transparent)')
+              : (isLight ? 'var(--card-header-bg)' : 'rgba(225, 220, 201, 0.03)'),
+            color: diaSeleccionado === 'TODOS' ? 'var(--purple-text)' : 'var(--text-color)',
             fontSize: '0.72rem',
             fontWeight: diaSeleccionado === 'TODOS' ? '800' : '500',
             cursor: 'pointer',
@@ -591,11 +591,11 @@ const HistoricoDelegaciones = () => {
               style={{
                 padding: '0.3rem 0.65rem',
                 borderRadius: '6px',
-                border: isSelected ? '1px solid #3b82f6' : '1px solid var(--border-color)',
-                backgroundColor: isSelected 
-                  ? (isLight ? '#eff6ff' : 'rgba(59, 130, 246, 0.22)') 
-                  : (isLight ? 'var(--card-header-bg)' : 'rgba(255, 255, 255, 0.03)'),
-                color: isSelected ? (isLight ? '#1d4ed8' : '#60a5fa') : 'var(--text-color)',
+                border: isSelected ? '1px solid var(--btn-bg)' : '1px solid var(--border-color)',
+                backgroundColor: isSelected
+                  ? (isLight ? '#E1DCC9' : 'color-mix(in srgb, var(--btn-bg) 22.0%, transparent)')
+                  : (isLight ? 'var(--card-header-bg)' : 'rgba(225, 220, 201, 0.03)'),
+                color: isSelected ? ('var(--info-text)') : 'var(--text-color)',
                 fontSize: '0.72rem',
                 fontWeight: isSelected ? '800' : '500',
                 cursor: 'pointer',
@@ -612,10 +612,10 @@ const HistoricoDelegaciones = () => {
                 <span style={{
                   fontSize: '0.58rem',
                   padding: '1px 4px',
-                  backgroundColor: 'rgba(34, 197, 94, 0.2)',
-                  border: '1px solid rgba(34, 197, 94, 0.5)',
+                  backgroundColor: 'rgba(96, 115, 77, 0.2)',
+                  border: '1px solid rgba(96, 115, 77, 0.5)',
                   borderRadius: '3px',
-                  color: '#22c55e',
+                  color: 'var(--success-text)',
                   fontWeight: '700'
                 }}>
                   {t('history.today', 'HOY')}
@@ -646,19 +646,19 @@ const HistoricoDelegaciones = () => {
           }}>
         {/* KPI 1: Cómputo Total de Minutos Hablados */}
         <div style={{
-          backgroundColor: 'rgba(255, 0, 127, 0.08)',
-          border: '1px solid rgba(255, 0, 127, 0.3)',
+          backgroundColor: 'color-mix(in srgb, var(--accent-color) 8.0%, transparent)',
+          border: '1px solid color-mix(in srgb, var(--accent-color) 30.0%, transparent)',
           borderRadius: '8px',
           padding: '0.5rem 0.7rem',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#ff007f', fontSize: '0.66rem', fontWeight: '700' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--purple-text)', fontSize: '0.66rem', fontWeight: '700' }}>
             <span>{t('history.totalTime', 'CÓMPUTO TOTAL TIEMPO')}</span>
             <Clock size={13} />
           </div>
-          <div style={{ fontSize: '1.05rem', fontWeight: '900', color: '#ff007f', marginTop: '2px' }}>
+          <div style={{ fontSize: '1.05rem', fontWeight: '900', color: 'var(--purple-text)', marginTop: '2px' }}>
             {estadisticasGenerales.totalMinutos} <span style={{ fontSize: '0.72rem', fontWeight: '600' }}>min</span>
           </div>
           <div style={{ fontSize: '0.64rem', color: 'var(--muted-text)' }}>
@@ -668,19 +668,19 @@ const HistoricoDelegaciones = () => {
 
         {/* KPI 2: Intervenciones Totales */}
         <div style={{
-          backgroundColor: 'rgba(59, 130, 246, 0.08)',
-          border: '1px solid rgba(59, 130, 246, 0.25)',
+          backgroundColor: 'color-mix(in srgb, var(--btn-bg) 8.0%, transparent)',
+          border: '1px solid color-mix(in srgb, var(--btn-bg) 25.0%, transparent)',
           borderRadius: '8px',
           padding: '0.5rem 0.7rem',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#60a5fa', fontSize: '0.66rem', fontWeight: '700' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--info-text)', fontSize: '0.66rem', fontWeight: '700' }}>
             <span>{t('history.interventions', 'INTERVENCIONES')}</span>
             <Mic size={13} />
           </div>
-          <div style={{ fontSize: '1.05rem', fontWeight: '900', color: '#60a5fa', marginTop: '2px' }}>
+          <div style={{ fontSize: '1.05rem', fontWeight: '900', color: 'var(--info-text)', marginTop: '2px' }}>
             {estadisticasGenerales.totalIntervenciones}
           </div>
           <div style={{ fontSize: '0.64rem', color: 'var(--muted-text)' }}>
@@ -690,19 +690,19 @@ const HistoricoDelegaciones = () => {
 
         {/* KPI 3: Mociones Aprobadas */}
         <div style={{
-          backgroundColor: 'rgba(34, 197, 94, 0.08)',
-          border: '1px solid rgba(34, 197, 94, 0.25)',
+          backgroundColor: 'rgba(96, 115, 77, 0.08)',
+          border: '1px solid rgba(96, 115, 77, 0.25)',
           borderRadius: '8px',
           padding: '0.5rem 0.7rem',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#4ade80', fontSize: '0.66rem', fontWeight: '700' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--success-text)', fontSize: '0.66rem', fontWeight: '700' }}>
             <span>{t('history.motionsPassed', 'MOCIONES APROBADAS')}</span>
             <CheckCircle size={13} />
           </div>
-          <div style={{ fontSize: '1.05rem', fontWeight: '900', color: '#4ade80', marginTop: '2px' }}>
+          <div style={{ fontSize: '1.05rem', fontWeight: '900', color: 'var(--success-text)', marginTop: '2px' }}>
             {estadisticasGenerales.totalMocionesAprobadas} <span style={{ fontSize: '0.72rem', fontWeight: '600', color: 'var(--muted-text)' }}>/ {estadisticasGenerales.totalMociones}</span>
           </div>
           <div style={{ fontSize: '0.64rem', color: 'var(--muted-text)' }}>
@@ -712,19 +712,19 @@ const HistoricoDelegaciones = () => {
 
         {/* KPI 4: Enmiendas Aprobadas */}
         <div style={{
-          backgroundColor: 'rgba(168, 85, 247, 0.08)',
-          border: '1px solid rgba(168, 85, 247, 0.25)',
+          backgroundColor: 'color-mix(in srgb, var(--accent-color) 8.0%, transparent)',
+          border: '1px solid color-mix(in srgb, var(--accent-color) 25.0%, transparent)',
           borderRadius: '8px',
           padding: '0.5rem 0.7rem',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#c084fc', fontSize: '0.66rem', fontWeight: '700' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--purple-text)', fontSize: '0.66rem', fontWeight: '700' }}>
             <span>{t('history.amendmentsPassed', 'ENMIENDAS APROBADAS')}</span>
             <FileSignature size={13} />
           </div>
-          <div style={{ fontSize: '1.05rem', fontWeight: '900', color: '#c084fc', marginTop: '2px' }}>
+          <div style={{ fontSize: '1.05rem', fontWeight: '900', color: 'var(--purple-text)', marginTop: '2px' }}>
             {estadisticasGenerales.totalEnmiendasAprobadas} <span style={{ fontSize: '0.72rem', fontWeight: '600', color: 'var(--muted-text)' }}>/ {estadisticasGenerales.totalEnmiendas}</span>
           </div>
           <div style={{ fontSize: '0.64rem', color: 'var(--muted-text)' }}>
@@ -734,15 +734,15 @@ const HistoricoDelegaciones = () => {
 
         {/* KPI 5: Delegación Más Activa */}
         <div style={{
-          backgroundColor: 'rgba(234, 179, 8, 0.08)',
-          border: '1px solid rgba(234, 179, 8, 0.25)',
+          backgroundColor: 'rgba(157, 114, 54, 0.08)',
+          border: '1px solid rgba(157, 114, 54, 0.25)',
           borderRadius: '8px',
           padding: '0.5rem 0.7rem',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#facc15', fontSize: '0.66rem', fontWeight: '700' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--warning-text)', fontSize: '0.66rem', fontWeight: '700' }}>
             <span>{t('history.leaderDelegation', 'DELEGACIÓN LÍDER')}</span>
             <Flame size={13} />
           </div>
@@ -765,10 +765,10 @@ const HistoricoDelegaciones = () => {
       </div>
 
       {/* ─── TABLA DEL HISTÓRICO ─── */}
-      <div style={{ 
-        flex: 1, 
-        overflowY: 'auto', 
-        border: '1px solid var(--border-color)', 
+      <div style={{
+        flex: 1,
+        overflowY: 'auto',
+        border: '1px solid var(--border-color)',
         borderRadius: 'var(--border-radius)',
         backgroundColor: isLight ? 'var(--panel-color)' : 'rgba(0, 0, 0, 0.15)'
       }}>
@@ -814,11 +814,11 @@ const HistoricoDelegaciones = () => {
                 const porcentajeCuota = totalComiteSeg > 0 ? Math.round((p.segHablados / totalComiteSeg) * 100) : 0;
 
                 return (
-                  <tr 
-                    key={p.id} 
+                  <tr
+                    key={p.id}
                     style={{
                       borderBottom: '1px solid var(--subborder-color)',
-                      backgroundColor: idx % 2 === 0 ? 'transparent' : (isLight ? 'rgba(0, 0, 0, 0.02)' : 'rgba(255, 255, 255, 0.015)'),
+                      backgroundColor: idx % 2 === 0 ? 'transparent' : (isLight ? 'rgba(0, 0, 0, 0.02)' : 'rgba(225, 220, 201, 0.015)'),
                       transition: 'background-color 0.15s ease'
                     }}
                   >
@@ -831,22 +831,22 @@ const HistoricoDelegaciones = () => {
                     </td>
 
                     {/* Mociones Presentadas */}
-                    <td style={{ padding: '0.45rem 0.6rem', textAlign: 'center', fontWeight: '700', color: p.mocPresentadas > 0 ? '#3b82f6' : 'inherit' }}>
+                    <td style={{ padding: '0.45rem 0.6rem', textAlign: 'center', fontWeight: '700', color: p.mocPresentadas > 0 ? 'var(--info-text)' : 'inherit' }}>
                       {p.mocPresentadas}
                     </td>
 
                     {/* Mociones Aprobadas */}
-                    <td style={{ padding: '0.45rem 0.6rem', textAlign: 'center', fontWeight: '700', color: p.mocAprobadas > 0 ? '#22c55e' : 'inherit' }}>
+                    <td style={{ padding: '0.45rem 0.6rem', textAlign: 'center', fontWeight: '700', color: p.mocAprobadas > 0 ? 'var(--success-text)' : 'inherit' }}>
                       {p.mocAprobadas}
                     </td>
 
                     {/* Enmiendas Propuestas */}
-                    <td style={{ padding: '0.45rem 0.6rem', textAlign: 'center', fontWeight: '700', color: p.enmPresentadas > 0 ? '#c084fc' : 'inherit' }}>
+                    <td style={{ padding: '0.45rem 0.6rem', textAlign: 'center', fontWeight: '700', color: p.enmPresentadas > 0 ? 'var(--purple-text)' : 'inherit' }}>
                       {p.enmPresentadas}
                     </td>
 
                     {/* Enmiendas Aprobadas */}
-                    <td style={{ padding: '0.45rem 0.6rem', textAlign: 'center', fontWeight: '700', color: p.enmAprobadas > 0 ? '#10b981' : 'inherit' }}>
+                    <td style={{ padding: '0.45rem 0.6rem', textAlign: 'center', fontWeight: '700', color: p.enmAprobadas > 0 ? 'var(--success-text)' : 'inherit' }}>
                       {p.enmAprobadas}
                     </td>
 
@@ -871,9 +871,9 @@ const HistoricoDelegaciones = () => {
                           </button>
 
                           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: '65px' }}>
-                            <span style={{ 
-                              fontWeight: '800', 
-                              color: p.segHablados > 0 ? '#ff007f' : 'inherit', 
+                            <span style={{
+                              fontWeight: '800',
+                              color: p.segHablados > 0 ? 'var(--purple-text)' : 'inherit',
                               fontSize: '0.82rem'
                             }}>
                               {formatTiempoCompacto(p.segHablados)}
@@ -886,9 +886,9 @@ const HistoricoDelegaciones = () => {
                           <button
                             onClick={() => handleAjustarTiempo(p.id, 60)}
                             style={{
-                              background: 'rgba(255, 0, 127, 0.12)',
-                              border: '1px solid #ff007f',
-                              color: '#ff007f',
+                              background: 'color-mix(in srgb, var(--accent-color) 12.0%, transparent)',
+                              border: '1px solid var(--accent-color)',
+                              color: 'var(--purple-text)',
                               padding: '1px 3px',
                               fontSize: '0.65rem',
                               borderRadius: '3px',
@@ -939,9 +939,9 @@ const HistoricoDelegaciones = () => {
                         <button
                           onClick={() => handleIncrementarPregunta(p.id)}
                           style={{
-                            background: 'rgba(255, 0, 127, 0.15)',
-                            border: '1px solid #ff007f',
-                            color: '#ff007f',
+                            background: 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)',
+                            border: '1px solid var(--accent-color)',
+                            color: 'var(--purple-text)',
                             width: '18px',
                             height: '18px',
                             borderRadius: '3px',
@@ -966,14 +966,14 @@ const HistoricoDelegaciones = () => {
                         <div style={{
                           width: '45px',
                           height: '6px',
-                          backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                          backgroundColor: 'rgba(225, 220, 201, 0.1)',
                           borderRadius: '3px',
                           overflow: 'hidden'
                         }}>
                           <div style={{
                             width: `${Math.min(100, porcentajeCuota)}%`,
                             height: '100%',
-                            backgroundColor: porcentajeCuota > 15 ? '#ff007f' : '#3b82f6',
+                            backgroundColor: porcentajeCuota > 15 ? 'var(--accent-color)' : 'var(--btn-bg)',
                             borderRadius: '3px',
                             transition: 'width 0.3s ease'
                           }} />

@@ -39,8 +39,8 @@ const ConfiguradorApartadosModal = ({
 
   if (!isOpen) return null;
 
-  const inputBgColor = isLight ? '#ffffff' : '#1e293b';
-  const inputBorderColor = isLight ? 'var(--subborder-color)' : '#334155';
+  const inputBgColor = isLight ? '#F4F0E4' : '#412D15';
+  const inputBorderColor = isLight ? 'var(--subborder-color)' : '#5F492E';
 
   const handleToggleTipo = (id) => {
     setApartados(prev => prev.map(ap => {
@@ -184,7 +184,7 @@ const ConfiguradorApartadosModal = ({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--subborder-color)', paddingBottom: '0.6rem' }}>
           <div>
             <div style={{ fontSize: '0.95rem', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Layers size={18} color="#a855f7" />
+              <Layers size={18} color="var(--purple-text)" />
               <span>Configurador y Reordenador de Apartados</span>
             </div>
             <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '0.15rem' }}>
@@ -208,9 +208,9 @@ const ConfiguradorApartadosModal = ({
             type="button"
             onClick={handleAnadir}
             style={{
-              backgroundColor: 'rgba(59, 130, 246, 0.15)',
-              border: '1px solid rgba(59, 130, 246, 0.35)',
-              color: '#3b82f6',
+              backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+              border: '1px solid color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
+              color: 'var(--info-text)',
               padding: '0.3rem 0.65rem',
               borderRadius: '5px',
               fontSize: '0.72rem',
@@ -234,8 +234,8 @@ const ConfiguradorApartadosModal = ({
                 key={ap.id}
                 style={{
                   backgroundColor: 'var(--card-header-bg)',
-                  border: `1px solid ${esPreambulo ? 'rgba(168, 85, 247, 0.35)' : 'rgba(59, 130, 246, 0.35)'}`,
-                  borderLeft: `4px solid ${esPreambulo ? '#a855f7' : '#3b82f6'}`,
+                  border: `1px solid ${esPreambulo ? 'color-mix(in srgb, var(--accent-color) 35.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 35.0%, transparent)'}`,
+                  borderLeft: `4px solid ${esPreambulo ? 'var(--accent-color)' : 'var(--btn-bg)'}`,
                   borderRadius: '8px',
                   padding: '0.65rem 0.75rem',
                   display: 'flex',
@@ -250,9 +250,9 @@ const ConfiguradorApartadosModal = ({
                       onClick={() => handleToggleTipo(ap.id)}
                       title="Alternar entre Preámbulo y Artículo Operativo"
                       style={{
-                        backgroundColor: esPreambulo ? 'rgba(168, 85, 247, 0.2)' : 'rgba(59, 130, 246, 0.2)',
-                        border: `1px solid ${esPreambulo ? '#a855f7' : '#3b82f6'}`,
-                        color: esPreambulo ? '#c084fc' : '#60a5fa',
+                        backgroundColor: esPreambulo ? 'color-mix(in srgb, var(--accent-color) 20.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)',
+                        border: `1px solid ${esPreambulo ? 'var(--accent-color)' : 'var(--btn-bg)'}`,
+                        color: esPreambulo ? 'var(--purple-text)' : 'var(--info-text)',
                         padding: '0.2rem 0.5rem',
                         borderRadius: '4px',
                         fontSize: '0.7rem',
@@ -325,9 +325,9 @@ const ConfiguradorApartadosModal = ({
                       onClick={() => handleDividir(ap.id)}
                       title="Dividir este párrafo en dos"
                       style={{
-                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                        border: '1px solid rgba(59, 130, 246, 0.25)',
-                        color: '#3b82f6',
+                        backgroundColor: 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)',
+                        border: '1px solid color-mix(in srgb, var(--btn-bg) 25.0%, transparent)',
+                        color: 'var(--info-text)',
                         padding: '0.2rem 0.4rem',
                         borderRadius: '3px',
                         fontSize: '0.66rem',
@@ -370,7 +370,7 @@ const ConfiguradorApartadosModal = ({
                       style={{
                         backgroundColor: 'transparent',
                         border: 'none',
-                        color: '#ef4444',
+                        color: 'var(--danger-text)',
                         padding: '0.2rem',
                         cursor: 'pointer'
                       }}
@@ -426,17 +426,17 @@ const ConfiguradorApartadosModal = ({
             onClick={handleGuardarDefinitivo}
             style={{
               padding: '0.45rem 1rem',
-              backgroundColor: '#16a34a',
+              backgroundColor: '#60734D',
               border: 'none',
               borderRadius: '6px',
-              color: '#ffffff',
+              color: '#F4F0E4',
               fontSize: '0.74rem',
               fontWeight: '800',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
               gap: '0.3rem',
-              boxShadow: '0 2px 6px rgba(22, 163, 74, 0.3)'
+              boxShadow: '0 2px 6px rgba(96, 115, 77, 0.3)'
             }}
           >
             <Check size={14} /> Guardar y Aplicar Resolución

@@ -32,24 +32,24 @@ import { useTranslation } from 'react-i18next';
 import { useAccessibility } from '../../context/AccessibilityContext';
 
 const COMITES_PREDEFINIDOS = [
-  { nombre: 'Consejo de Seguridad (UNSC / CSNU)', icon: Shield, color: '#3b82f6' },
-  { nombre: 'Asamblea General (AG / UNGA)', icon: Globe, color: '#2563eb' },
-  { nombre: 'AG1 - DISEC (Desarme y Seguridad)', icon: Shield, color: '#6366f1' },
-  { nombre: 'AG2 - ECOFIN (Asuntos Económicos y Financieros)', icon: Coins, color: '#0ea5e9' },
-  { nombre: 'Organización Mundial de la Salud (OMS / WHO)', icon: HeartPulse, color: '#14b8a6' },
-  { nombre: 'UNESCO (Educación, Ciencia y Cultura)', icon: BookOpen, color: '#ec4899' },
-  { nombre: 'UNODC (Drogas y Delito)', icon: Scale, color: '#f59e0b' },
-  { nombre: 'Organización Internacional del Trabajo (OIT / ILO)', icon: Briefcase, color: '#10b981' },
-  { nombre: 'ACNUR (Refugiados / UNHCR)', icon: Landmark, color: '#06b6d4' },
-  { nombre: 'Consejo de Derechos Humanos (UNHRC)', icon: Scale, color: '#8b5cf6' },
-  { nombre: 'Gabinete de Crisis Histórica / Futura', icon: Flame, color: '#ef4444' }
+  { nombre: 'Consejo de Seguridad (UNSC / CSNU)', icon: Shield, color: 'var(--info-text)' },
+  { nombre: 'Asamblea General (AG / UNGA)', icon: Globe, color: 'var(--info-text)' },
+  { nombre: 'AG1 - DISEC (Desarme y Seguridad)', icon: Shield, color: 'var(--info-text)' },
+  { nombre: 'AG2 - ECOFIN (Asuntos Económicos y Financieros)', icon: Coins, color: 'var(--info-text)' },
+  { nombre: 'Organización Mundial de la Salud (OMS / WHO)', icon: HeartPulse, color: 'var(--success-text)' },
+  { nombre: 'UNESCO (Educación, Ciencia y Cultura)', icon: BookOpen, color: 'var(--purple-text)' },
+  { nombre: 'UNODC (Drogas y Delito)', icon: Scale, color: 'var(--warning-text)' },
+  { nombre: 'Organización Internacional del Trabajo (OIT / ILO)', icon: Briefcase, color: 'var(--success-text)' },
+  { nombre: 'ACNUR (Refugiados / UNHCR)', icon: Landmark, color: 'var(--info-text)' },
+  { nombre: 'Consejo de Derechos Humanos (UNHRC)', icon: Scale, color: 'var(--purple-text)' },
+  { nombre: 'Gabinete de Crisis Histórica / Futura', icon: Flame, color: 'var(--danger-text)' }
 ];
 
 const ESTADOS_TEMA = [
-  { id: 'En Discusión', key: 'agenda.discussion', defaultLabel: 'En Discusión', color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.15)', border: '#3b82f6', icon: Play },
-  { id: 'Pendiente', key: 'agenda.pending', defaultLabel: 'Pendiente', color: '#a1a1aa', bg: 'rgba(161, 161, 170, 0.1)', border: '#3f3f46', icon: Clock },
-  { id: 'Concluido', key: 'agenda.completed', defaultLabel: 'Concluido', color: '#22c55e', bg: 'rgba(34, 197, 94, 0.12)', border: '#22c55e', icon: CheckCircle2 },
-  { id: 'Pausado', key: 'agenda.paused', defaultLabel: 'Pausado', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)', border: '#f59e0b', icon: PauseCircle },
+  { id: 'En Discusión', key: 'agenda.discussion', defaultLabel: 'En Discusión', color: 'var(--info-text)', bg: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)', border: 'var(--info-text)', icon: Play },
+  { id: 'Pendiente', key: 'agenda.pending', defaultLabel: 'Pendiente', color: '#B9AA8D', bg: 'rgba(161, 161, 170, 0.1)', border: '#5F492E', icon: Clock },
+  { id: 'Concluido', key: 'agenda.completed', defaultLabel: 'Concluido', color: 'var(--success-text)', bg: 'rgba(96, 115, 77, 0.12)', border: 'var(--success-text)', icon: CheckCircle2 },
+  { id: 'Pausado', key: 'agenda.paused', defaultLabel: 'Pausado', color: 'var(--warning-text)', bg: 'rgba(157, 114, 54, 0.12)', border: 'var(--warning-text)', icon: PauseCircle },
 ];
 
 const EstablecerAgenda = () => {
@@ -298,8 +298,8 @@ const EstablecerAgenda = () => {
             width: '24px',
             height: '24px',
             borderRadius: '5px',
-            backgroundColor: 'rgba(59, 130, 246, 0.15)',
-            color: '#3b82f6',
+            backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
+            color: 'var(--info-text)',
             flexShrink: 0
           }}>
             <Building2 size={14} />
@@ -335,7 +335,7 @@ const EstablecerAgenda = () => {
                 alignItems: 'center',
                 gap: '0.2rem',
                 padding: '0.2rem 0.45rem',
-                backgroundColor: isLight ? 'rgba(0, 0, 0, 0.04)' : 'rgba(255, 255, 255, 0.05)',
+                backgroundColor: isLight ? 'rgba(0, 0, 0, 0.04)' : 'rgba(225, 220, 201, 0.05)',
                 border: '1px solid var(--border-color)',
                 borderRadius: '5px',
                 color: 'var(--text-color)',
@@ -343,10 +343,10 @@ const EstablecerAgenda = () => {
                 cursor: 'pointer',
                 transition: 'all 0.15s ease'
               }}
-              onMouseEnter={e => e.currentTarget.style.backgroundColor = isLight ? 'rgba(59, 130, 246, 0.1)' : 'rgba(59, 130, 246, 0.15)'}
-              onMouseLeave={e => e.currentTarget.style.backgroundColor = isLight ? 'rgba(0, 0, 0, 0.04)' : 'rgba(255, 255, 255, 0.05)'}
+              onMouseEnter={e => e.currentTarget.style.backgroundColor = isLight ? 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)'}
+              onMouseLeave={e => e.currentTarget.style.backgroundColor = isLight ? 'rgba(0, 0, 0, 0.04)' : 'rgba(225, 220, 201, 0.05)'}
             >
-              <Sparkles size={11} color="#60a5fa" />
+              <Sparkles size={11} color="var(--info-text)" />
               <span style={{ fontSize: '0.68rem', fontWeight: '500' }}>Presets</span>
               <ChevronDown size={11} style={{ transform: mostrarPresets ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
             </button>
@@ -371,7 +371,7 @@ const EstablecerAgenda = () => {
                   padding: '0.25rem 0.45rem',
                   fontSize: '0.68rem',
                   fontWeight: '700',
-                  color: '#94a3b8',
+                  color: '#B9AA8D',
                   textTransform: 'uppercase',
                   letterSpacing: '0.04em'
                 }}>
@@ -389,7 +389,7 @@ const EstablecerAgenda = () => {
                         alignItems: 'center',
                         gap: '0.45rem',
                         padding: '0.4rem 0.5rem',
-                        backgroundColor: comite === p.nombre ? 'rgba(59, 130, 246, 0.15)' : 'transparent',
+                        backgroundColor: comite === p.nombre ? 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)' : 'transparent',
                         border: 'none',
                         borderRadius: '5px',
                         color: 'var(--text-color)',
@@ -398,14 +398,14 @@ const EstablecerAgenda = () => {
                         cursor: 'pointer',
                         transition: 'background-color 0.15s'
                       }}
-                      onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)'}
-                      onMouseLeave={e => e.currentTarget.style.backgroundColor = comite === p.nombre ? 'rgba(59, 130, 246, 0.15)' : 'transparent'}
+                      onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(225, 220, 201, 0.08)'}
+                      onMouseLeave={e => e.currentTarget.style.backgroundColor = comite === p.nombre ? 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)' : 'transparent'}
                     >
                       <Icon size={13} color={p.color} />
                       <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {p.nombre}
                       </span>
-                      {comite === p.nombre && <Check size={12} color="#22c55e" />}
+                      {comite === p.nombre && <Check size={12} color="var(--success-text)" />}
                     </button>
                   );
                 })}
@@ -426,7 +426,7 @@ const EstablecerAgenda = () => {
             <span style={{
               fontSize: '0.68rem',
               fontWeight: '600',
-              color: '#94a3b8',
+              color: '#B9AA8D',
               display: 'flex',
               alignItems: 'center',
               gap: '0.25rem'
@@ -440,9 +440,9 @@ const EstablecerAgenda = () => {
                 fontWeight: '600',
                 padding: '0.1rem 0.35rem',
                 borderRadius: '4px',
-                backgroundColor: 'rgba(34, 197, 94, 0.12)',
-                color: '#22c55e',
-                border: '1px solid rgba(34, 197, 94, 0.3)'
+                backgroundColor: 'rgba(96, 115, 77, 0.12)',
+                color: 'var(--success-text)',
+                border: '1px solid rgba(96, 115, 77, 0.3)'
               }}>
                 {concluidosCount} {concluidosCount > 1 ? t('agenda.completedPlural', 'Concluidos') : t('agenda.completedSingular', 'Concluido')}
               </span>
@@ -459,17 +459,17 @@ const EstablecerAgenda = () => {
                 alignItems: 'center',
                 gap: '0.2rem',
                 padding: '0.15rem 0.45rem',
-                backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                border: '1px solid rgba(59, 130, 246, 0.3)',
+                backgroundColor: 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)',
+                border: '1px solid color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
                 borderRadius: '4px',
-                color: '#60a5fa',
+                color: 'var(--info-text)',
                 fontSize: '0.68rem',
                 fontWeight: '600',
                 cursor: 'pointer',
                 transition: 'all 0.15s'
               }}
-              onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(59, 130, 246, 0.2)'}
-              onMouseLeave={e => e.currentTarget.style.backgroundColor = 'rgba(59, 130, 246, 0.1)'}
+              onMouseEnter={e => e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)'}
+              onMouseLeave={e => e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)'}
               title={t('agenda.markDoneAndPass', "Marcar actual como concluido y pasar al siguiente punto")}
             >
               <span>{t('common.next', 'Siguiente')}</span>
@@ -489,7 +489,7 @@ const EstablecerAgenda = () => {
           style={{
             flex: 1,
             padding: '0.4rem 0.6rem',
-            backgroundColor: isLight ? '#ffffff' : 'var(--card-header-bg)',
+            backgroundColor: isLight ? '#F4F0E4' : 'var(--card-header-bg)',
             border: '1px solid var(--border-color)',
             borderRadius: '6px',
             color: 'var(--text-color)',
@@ -497,7 +497,7 @@ const EstablecerAgenda = () => {
             outline: 'none',
             transition: 'border-color 0.2s'
           }}
-          onFocus={e => e.target.style.borderColor = '#3b82f6'}
+          onFocus={e => e.target.style.borderColor = 'var(--btn-bg)'}
           onBlur={e => e.target.style.borderColor = 'var(--border-color)'}
         />
         <button
@@ -505,8 +505,8 @@ const EstablecerAgenda = () => {
           disabled={!nuevoTema.trim()}
           style={{
             padding: '0.4rem 0.75rem',
-            backgroundColor: nuevoTema.trim() ? '#3b82f6' : (isLight ? '#e2e8f0' : '#27272a'),
-            color: nuevoTema.trim() ? '#ffffff' : (isLight ? '#94a3b8' : '#71717a'),
+            backgroundColor: nuevoTema.trim() ? 'var(--btn-bg)' : (isLight ? '#D6CEB8' : '#412D15'),
+            color: nuevoTema.trim() ? 'var(--btn-text)' : (isLight ? '#B9AA8D' : '#66533D'),
             border: 'none',
             borderRadius: '6px',
             cursor: nuevoTema.trim() ? 'pointer' : 'default',
@@ -519,10 +519,10 @@ const EstablecerAgenda = () => {
             flexShrink: 0
           }}
           onMouseEnter={e => {
-            if (nuevoTema.trim()) e.currentTarget.style.backgroundColor = '#2563eb';
+            if (nuevoTema.trim()) e.currentTarget.style.backgroundColor = 'var(--btn-bg)';
           }}
           onMouseLeave={e => {
-            if (nuevoTema.trim()) e.currentTarget.style.backgroundColor = '#3b82f6';
+            if (nuevoTema.trim()) e.currentTarget.style.backgroundColor = 'var(--btn-bg)';
           }}
         >
           <Plus size={13} /> {t('common.add', 'Añadir')}
@@ -544,7 +544,7 @@ const EstablecerAgenda = () => {
             margin: 'auto',
             textAlign: 'center',
             padding: '1.2rem 0.8rem',
-            backgroundColor: isLight ? 'rgba(0, 0, 0, 0.02)' : 'rgba(255, 255, 255, 0.02)',
+            backgroundColor: isLight ? 'rgba(0, 0, 0, 0.02)' : 'rgba(225, 220, 201, 0.02)',
             border: '1px dashed var(--border-color)',
             borderRadius: '8px',
             display: 'flex',
@@ -556,11 +556,11 @@ const EstablecerAgenda = () => {
               width: '36px',
               height: '36px',
               borderRadius: '50%',
-              backgroundColor: 'rgba(59, 130, 246, 0.1)',
+              backgroundColor: 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#3b82f6'
+              color: 'var(--info-text)'
             }}>
               <Layers size={18} />
             </div>
@@ -568,7 +568,7 @@ const EstablecerAgenda = () => {
               <div style={{ fontWeight: '600', fontSize: '0.8rem', color: 'var(--text-color)' }}>
                 {t('agenda.noTopics', 'Sin puntos de agenda asignados')}
               </div>
-              <div style={{ color: '#71717a', fontSize: '0.72rem', marginTop: '2px' }}>
+              <div style={{ color: '#66533D', fontSize: '0.72rem', marginTop: '2px' }}>
                 {t('agenda.addOrPreset', 'Añade tópicos o carga una plantilla rápida:')}
               </div>
             </div>
@@ -589,7 +589,7 @@ const EstablecerAgenda = () => {
                   fontWeight: '500',
                   transition: 'all 0.15s'
                 }}
-                onMouseEnter={e => e.currentTarget.style.borderColor = '#3b82f6'}
+                onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--btn-bg)'}
                 onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border-color)'}
               >
                 📑 {t('agenda.templateAB', 'Tópico A / Tópico B')}
@@ -608,7 +608,7 @@ const EstablecerAgenda = () => {
                   fontWeight: '500',
                   transition: 'all 0.15s'
                 }}
-                onMouseEnter={e => e.currentTarget.style.borderColor = '#3b82f6'}
+                onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--btn-bg)'}
                 onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border-color)'}
               >
                 🏛️ {t('agenda.templateGA', 'Asamblea General')}
@@ -627,7 +627,7 @@ const EstablecerAgenda = () => {
                   fontWeight: '500',
                   transition: 'all 0.15s'
                 }}
-                onMouseEnter={e => e.currentTarget.style.borderColor = '#3b82f6'}
+                onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--btn-bg)'}
                 onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border-color)'}
               >
                 ⚡ {t('agenda.templateCrisis', 'Fases de Crisis')}
@@ -649,9 +649,9 @@ const EstablecerAgenda = () => {
                 style={{
                   padding: '0.45rem 0.55rem',
                   backgroundColor: esActual
-                    ? 'rgba(59, 130, 246, 0.1)'
-                    : (item.estado === 'Concluido' ? 'rgba(34, 197, 94, 0.05)' : 'var(--card-header-bg)'),
-                  border: `1px solid ${esActual ? '#3b82f6' : (item.estado === 'Concluido' ? 'rgba(34, 197, 94, 0.3)' : 'var(--border-color)')}`,
+                    ? 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)'
+                    : (item.estado === 'Concluido' ? 'rgba(96, 115, 77, 0.05)' : 'var(--card-header-bg)'),
+                  border: `1px solid ${esActual ? 'var(--btn-bg)' : (item.estado === 'Concluido' ? 'rgba(96, 115, 77, 0.3)' : 'var(--border-color)')}`,
                   borderRadius: '6px',
                   display: 'flex',
                   alignItems: 'center',
@@ -665,7 +665,7 @@ const EstablecerAgenda = () => {
                 <span style={{
                   fontSize: '0.72rem',
                   fontWeight: '700',
-                  color: esActual ? '#60a5fa' : (item.estado === 'Concluido' ? '#22c55e' : '#71717a'),
+                  color: esActual ? 'var(--info-text)' : (item.estado === 'Concluido' ? 'var(--success-text)' : '#66533D'),
                   width: '16px',
                   textAlign: 'center',
                   flexShrink: 0
@@ -689,8 +689,8 @@ const EstablecerAgenda = () => {
                         style={{
                           flex: 1,
                           padding: '0.2rem 0.4rem',
-                          backgroundColor: isLight ? '#ffffff' : 'var(--panel-color)',
-                          border: '1px solid #3b82f6',
+                          backgroundColor: isLight ? '#F4F0E4' : 'var(--panel-color)',
+                          border: '1px solid var(--btn-bg)',
                           borderRadius: '4px',
                           color: 'var(--text-color)',
                           fontSize: '0.78rem',
@@ -702,8 +702,8 @@ const EstablecerAgenda = () => {
                         onClick={() => handleGuardarEdicion(item.id)}
                         style={{
                           padding: '0.2rem 0.4rem',
-                          backgroundColor: '#22c55e',
-                          color: '#ffffff',
+                          backgroundColor: '#60734D',
+                          color: '#F4F0E4',
                           border: 'none',
                           borderRadius: '4px',
                           cursor: 'pointer',
@@ -719,8 +719,8 @@ const EstablecerAgenda = () => {
                         onClick={() => setEditingId(null)}
                         style={{
                           padding: '0.2rem 0.4rem',
-                          backgroundColor: isLight ? '#e2e8f0' : '#3f3f46',
-                          color: isLight ? '#334155' : '#ffffff',
+                          backgroundColor: isLight ? '#D6CEB8' : '#5F492E',
+                          color: isLight ? '#5F492E' : '#F4F0E4',
                           border: 'none',
                           borderRadius: '4px',
                           cursor: 'pointer',
@@ -741,7 +741,7 @@ const EstablecerAgenda = () => {
                       <span style={{
                         fontSize: '0.78rem',
                         fontWeight: esActual ? '600' : '400',
-                        color: esActual ? 'var(--text-color)' : (item.estado === 'Concluido' ? '#a1a1aa' : 'var(--text-color)'),
+                        color: esActual ? 'var(--text-color)' : (item.estado === 'Concluido' ? '#B9AA8D' : 'var(--text-color)'),
                         textDecoration: item.estado === 'Concluido' ? 'line-through' : 'none',
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
@@ -853,7 +853,7 @@ const EstablecerAgenda = () => {
                         alignItems: 'center',
                         borderRadius: '3px'
                       }}
-                      onMouseEnter={e => { e.currentTarget.style.opacity = 1; e.currentTarget.style.color = '#3b82f6'; }}
+                      onMouseEnter={e => { e.currentTarget.style.opacity = 1; e.currentTarget.style.color = 'var(--info-text)'; }}
                       onMouseLeave={e => { e.currentTarget.style.opacity = 0.6; e.currentTarget.style.color = 'var(--text-color)'; }}
                       title="Editar título"
                     >
@@ -913,7 +913,7 @@ const EstablecerAgenda = () => {
                       style={{
                         background: 'transparent',
                         border: 'none',
-                        color: '#71717a',
+                        color: '#66533D',
                         cursor: 'pointer',
                         padding: '3px',
                         display: 'flex',
@@ -921,8 +921,8 @@ const EstablecerAgenda = () => {
                         borderRadius: '3px',
                         marginLeft: '1px'
                       }}
-                      onMouseEnter={e => e.currentTarget.style.color = '#ef4444'}
-                      onMouseLeave={e => e.currentTarget.style.color = '#71717a'}
+                      onMouseEnter={e => e.currentTarget.style.color = 'var(--danger-text)'}
+                      onMouseLeave={e => e.currentTarget.style.color = '#66533D'}
                       title="Eliminar punto"
                     >
                       <X size={12} />

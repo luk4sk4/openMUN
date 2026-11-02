@@ -591,7 +591,7 @@ const ImportarPaises = () => {
   const [nuevoNombre, setNuevoNombre] = useState('');
   const [nuevaBandera, setNuevaBandera] = useState('');
   const [nuevoVeto, setNuevoVeto] = useState(false);
-  
+
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
@@ -1082,8 +1082,8 @@ const ImportarPaises = () => {
   const presetsFiltrados = useMemo(() => {
     if (!busquedaPreset.trim()) return PLANTILLAS_PAISES;
     const q = normalizarTexto(busquedaPreset);
-    return PLANTILLAS_PAISES.filter(p => 
-      normalizarTexto(p.nombre).includes(q) || 
+    return PLANTILLAS_PAISES.filter(p =>
+      normalizarTexto(p.nombre).includes(q) ||
       normalizarTexto(p.descripcion).includes(q) ||
       normalizarTexto(p.categoria).includes(q)
     );
@@ -1143,11 +1143,11 @@ const ImportarPaises = () => {
             width: '28px',
             height: '28px',
             borderRadius: '6px',
-            backgroundColor: 'rgba(59, 130, 246, 0.15)',
+            backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#3b82f6'
+            color: 'var(--info-text)'
           }}>
             <Globe2 size={16} />
           </div>
@@ -1156,8 +1156,8 @@ const ImportarPaises = () => {
               <span>Importar Países</span>
               <span style={{
                 fontSize: '0.68rem',
-                backgroundColor: 'rgba(59, 130, 246, 0.18)',
-                color: '#60a5fa',
+                backgroundColor: 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)',
+                color: 'var(--info-text)',
                 padding: '0.1rem 0.4rem',
                 borderRadius: '4px',
                 fontWeight: '700'
@@ -1167,8 +1167,8 @@ const ImportarPaises = () => {
               {totalVetosSesion > 0 && (
                 <span style={{
                   fontSize: '0.66rem',
-                  backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                  color: '#22c55e',
+                  backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                  color: 'var(--success-text)',
                   padding: '0.1rem 0.35rem',
                   borderRadius: '4px',
                   display: 'flex',
@@ -1194,7 +1194,7 @@ const ImportarPaises = () => {
               alignItems: 'center',
               gap: '0.3rem',
               padding: '0.25rem 0.5rem',
-              backgroundColor: 'rgba(255, 255, 255, 0.05)',
+              backgroundColor: 'rgba(225, 220, 201, 0.05)',
               border: '1px solid var(--border-color)',
               borderRadius: '5px',
               color: 'var(--text-color)',
@@ -1204,7 +1204,7 @@ const ImportarPaises = () => {
               transition: 'all 0.15s ease'
             }}
           >
-            <Download size={12} color="#3b82f6" />
+            <Download size={12} color="var(--info-text)" />
             <span>Plantilla</span>
           </button>
 
@@ -1217,10 +1217,10 @@ const ImportarPaises = () => {
                 alignItems: 'center',
                 gap: '0.25rem',
                 padding: '0.25rem 0.5rem',
-                backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                border: '1px solid rgba(239, 68, 68, 0.3)',
+                backgroundColor: 'rgba(161, 60, 50, 0.12)',
+                border: '1px solid rgba(161, 60, 50, 0.3)',
                 borderRadius: '5px',
-                color: '#ef4444',
+                color: 'var(--danger-text)',
                 fontSize: '0.7rem',
                 fontWeight: '600',
                 cursor: 'pointer'
@@ -1233,12 +1233,12 @@ const ImportarPaises = () => {
           )}
 
           {confirmandoVaciar && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: 'rgba(239,68,68,0.2)', padding: '0.15rem 0.4rem', borderRadius: '5px', border: '1px solid #ef4444' }}>
-              <span style={{ fontSize: '0.68rem', color: '#ef4444', fontWeight: '700' }}>¿Vaciar?</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: 'rgba(161, 60, 50, 0.2)', padding: '0.15rem 0.4rem', borderRadius: '5px', border: '1px solid #A13C32' }}>
+              <span style={{ fontSize: '0.68rem', color: 'var(--danger-text)', fontWeight: '700' }}>¿Vaciar?</span>
               <button
                 type="button"
                 onClick={handleVaciarLista}
-                style={{ background: '#ef4444', color: '#fff', border: 'none', borderRadius: '3px', padding: '1px 6px', fontSize: '0.66rem', fontWeight: '700', cursor: 'pointer' }}
+                style={{ background: 'var(--danger-text)', color: '#F4F0E4', border: 'none', borderRadius: '3px', padding: '1px 6px', fontSize: '0.66rem', fontWeight: '700', cursor: 'pointer' }}
               >
                 Sí
               </button>
@@ -1293,11 +1293,11 @@ const ImportarPaises = () => {
                 fontWeight: activo ? '800' : '600',
                 borderRadius: '6px',
                 border: 'none',
-                backgroundColor: activo ? '#3b82f6' : 'transparent',
-                color: activo ? '#ffffff' : 'var(--muted-text)',
+                backgroundColor: activo ? 'var(--btn-bg)' : 'transparent',
+                color: activo ? 'var(--btn-text)' : 'var(--muted-text)',
                 cursor: 'pointer',
                 transition: 'all 0.18s ease',
-                boxShadow: activo ? '0 2px 6px rgba(59, 130, 246, 0.3)' : 'none'
+                boxShadow: activo ? '0 2px 6px color-mix(in srgb, var(--btn-bg) 30.0%, transparent)' : 'none'
               }}
             >
               <Icon size={14} />
@@ -1313,16 +1313,16 @@ const ImportarPaises = () => {
           display: 'flex',
           alignItems: 'center',
           gap: '0.45rem',
-          backgroundColor: 'rgba(239, 68, 68, 0.12)',
-          border: '1px solid rgba(239, 68, 68, 0.4)',
+          backgroundColor: 'rgba(161, 60, 50, 0.12)',
+          border: '1px solid rgba(161, 60, 50, 0.4)',
           borderRadius: '6px',
           padding: '0.45rem 0.65rem',
           fontSize: '0.74rem',
-          color: '#f87171'
+          color: 'var(--danger-text)'
         }}>
           <AlertCircle size={14} style={{ flexShrink: 0 }} />
           <span style={{ flex: 1 }}>{error}</span>
-          <button onClick={() => setError('')} style={{ background: 'transparent', border: 'none', color: '#f87171', cursor: 'pointer' }}>
+          <button onClick={() => setError('')} style={{ background: 'transparent', border: 'none', color: 'var(--danger-text)', cursor: 'pointer' }}>
             <X size={12} />
           </button>
         </div>
@@ -1332,16 +1332,16 @@ const ImportarPaises = () => {
           display: 'flex',
           alignItems: 'center',
           gap: '0.45rem',
-          backgroundColor: 'rgba(34, 197, 94, 0.12)',
-          border: '1px solid rgba(34, 197, 94, 0.4)',
+          backgroundColor: 'rgba(96, 115, 77, 0.12)',
+          border: '1px solid rgba(96, 115, 77, 0.4)',
           borderRadius: '6px',
           padding: '0.45rem 0.65rem',
           fontSize: '0.74rem',
-          color: '#4ade80'
+          color: 'var(--success-text)'
         }}>
           <CheckCircle2 size={14} style={{ flexShrink: 0 }} />
           <span style={{ flex: 1 }}>{exito}</span>
-          <button onClick={() => setExito('')} style={{ background: 'transparent', border: 'none', color: '#4ade80', cursor: 'pointer' }}>
+          <button onClick={() => setExito('')} style={{ background: 'transparent', border: 'none', color: 'var(--success-text)', cursor: 'pointer' }}>
             <X size={12} />
           </button>
         </div>
@@ -1358,13 +1358,13 @@ const ImportarPaises = () => {
             onDrop={handleDrop}
             style={{
               flex: 1,
-              border: isDraggingFile ? '2px dashed #3b82f6' : '2px dashed var(--border-color)',
+              border: isDraggingFile ? '2px dashed var(--btn-bg)' : '2px dashed var(--border-color)',
               borderRadius: '10px',
               padding: '1rem',
               textAlign: 'center',
               cursor: 'pointer',
               transition: 'all 0.2s ease',
-              backgroundColor: isDraggingFile ? 'rgba(59, 130, 246, 0.1)' : 'rgba(59, 130, 246, 0.02)',
+              backgroundColor: isDraggingFile ? 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)' : 'color-mix(in srgb, var(--btn-bg) 2.0%, transparent)',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -1373,14 +1373,14 @@ const ImportarPaises = () => {
             }}
             onMouseEnter={e => {
               if (!isDraggingFile) {
-                e.currentTarget.style.borderColor = '#3b82f6';
-                e.currentTarget.style.backgroundColor = 'rgba(59, 130, 246, 0.05)';
+                e.currentTarget.style.borderColor = 'var(--btn-bg)';
+                e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--btn-bg) 5.0%, transparent)';
               }
             }}
             onMouseLeave={e => {
               if (!isDraggingFile) {
                 e.currentTarget.style.borderColor = 'var(--border-color)';
-                e.currentTarget.style.backgroundColor = 'rgba(59, 130, 246, 0.02)';
+                e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--btn-bg) 2.0%, transparent)';
               }
             }}
           >
@@ -1388,11 +1388,11 @@ const ImportarPaises = () => {
               width: '42px',
               height: '42px',
               borderRadius: '50%',
-              backgroundColor: 'rgba(59, 130, 246, 0.15)',
+              backgroundColor: 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#3b82f6'
+              color: 'var(--info-text)'
             }}>
               <Upload size={22} />
             </div>
@@ -1407,7 +1407,7 @@ const ImportarPaises = () => {
                   fontSize: '0.67rem',
                   padding: '0.1rem 0.4rem',
                   borderRadius: '4px',
-                  backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                  backgroundColor: 'rgba(225, 220, 201, 0.06)',
                   border: '1px solid var(--border-color)',
                   color: 'var(--muted-text)',
                   fontFamily: 'monospace'
@@ -1420,7 +1420,7 @@ const ImportarPaises = () => {
             {cargando && (
               <div style={{
                 fontSize: '0.72rem',
-                color: '#3b82f6',
+                color: 'var(--info-text)',
                 marginTop: '0.2rem',
                 display: 'flex',
                 alignItems: 'center',
@@ -1454,7 +1454,7 @@ const ImportarPaises = () => {
               justifyContent: 'space-between'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <FileSpreadsheet size={13} color="#3b82f6" />
+                <FileSpreadsheet size={13} color="var(--info-text)" />
                 <span>Columnas Soportadas</span>
               </div>
               <button
@@ -1463,7 +1463,7 @@ const ImportarPaises = () => {
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  color: '#3b82f6',
+                  color: 'var(--info-text)',
                   cursor: 'pointer',
                   fontSize: '0.68rem',
                   fontWeight: '700',
@@ -1481,14 +1481,14 @@ const ImportarPaises = () => {
                 { col: 'Veto / P5', req: false, desc: 'true/si/1 para derecho a veto' }
               ].map(c => (
                 <div key={c.col} style={{
-                  backgroundColor: 'rgba(255, 255, 255, 0.03)',
+                  backgroundColor: 'rgba(225, 220, 201, 0.03)',
                   border: '1px solid var(--subborder-color, var(--border-color))',
                   borderRadius: '5px',
                   padding: '0.35rem 0.45rem'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', marginBottom: '2px' }}>
-                    <code style={{ fontSize: '0.7rem', fontWeight: '700', color: '#60a5fa' }}>{c.col}</code>
-                    {c.req && <span style={{ color: '#ef4444', fontSize: '0.7rem', fontWeight: '800' }}>*</span>}
+                    <code style={{ fontSize: '0.7rem', fontWeight: '700', color: 'var(--info-text)' }}>{c.col}</code>
+                    {c.req && <span style={{ color: 'var(--danger-text)', fontSize: '0.7rem', fontWeight: '800' }}>*</span>}
                   </div>
                   <div style={{ fontSize: '0.64rem', color: 'var(--muted-text)', lineHeight: '1.2' }}>
                     {c.desc}
@@ -1522,10 +1522,10 @@ const ImportarPaises = () => {
                   alignItems: 'center',
                   gap: '0.25rem',
                   padding: '0.25rem 0.5rem',
-                  backgroundColor: 'rgba(59, 130, 246, 0.12)',
-                  border: '1px solid rgba(59, 130, 246, 0.3)',
+                  backgroundColor: 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)',
+                  border: '1px solid color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
                   borderRadius: '4px',
-                  color: '#60a5fa',
+                  color: 'var(--info-text)',
                   fontSize: '0.7rem',
                   fontWeight: '700',
                   cursor: 'pointer'
@@ -1540,7 +1540,7 @@ const ImportarPaises = () => {
                 onClick={() => setTextoPegar("España\nFrancia\nAlemania\nEstados Unidos\nChina\nJapón\nBrasil")}
                 style={{
                   padding: '0.25rem 0.45rem',
-                  backgroundColor: 'rgba(255,255,255,0.05)',
+                  backgroundColor: 'rgba(225, 220, 201, 0.05)',
                   border: '1px solid var(--border-color)',
                   borderRadius: '4px',
                   color: 'var(--text-color)',
@@ -1556,7 +1556,7 @@ const ImportarPaises = () => {
                 onClick={() => setTextoPegar("nombre,bandera,veto\nEstados Unidos,us,true\nFrancia,fr,true\nEspaña,es,false\nChile,cl,false")}
                 style={{
                   padding: '0.25rem 0.45rem',
-                  backgroundColor: 'rgba(255,255,255,0.05)',
+                  backgroundColor: 'rgba(225, 220, 201, 0.05)',
                   border: '1px solid var(--border-color)',
                   borderRadius: '4px',
                   color: 'var(--text-color)',
@@ -1597,7 +1597,7 @@ const ImportarPaises = () => {
                 flex: 1,
                 minHeight: '120px',
                 padding: '0.65rem',
-                backgroundColor: 'var(--input-bg, rgba(255,255,255,0.04))',
+                backgroundColor: 'var(--input-bg, rgba(225, 220, 201, 0.04))',
                 border: '1px solid var(--border-color)',
                 borderRadius: '8px',
                 color: 'var(--text-color)',
@@ -1629,8 +1629,8 @@ const ImportarPaises = () => {
             onClick={handleProcesarPegado}
             style={{
               padding: '0.55rem',
-              backgroundColor: '#3b82f6',
-              color: '#ffffff',
+              backgroundColor: 'var(--btn-bg)',
+              color: 'var(--btn-text)',
               fontWeight: '800',
               border: 'none',
               borderRadius: '6px',
@@ -1640,7 +1640,7 @@ const ImportarPaises = () => {
               alignItems: 'center',
               justifyContent: 'center',
               gap: '0.4rem',
-              boxShadow: '0 2px 6px rgba(59, 130, 246, 0.25)'
+              boxShadow: '0 2px 6px color-mix(in srgb, var(--btn-bg) 25.0%, transparent)'
             }}
           >
             <Sparkles size={14} />
@@ -1722,7 +1722,7 @@ const ImportarPaises = () => {
                   style={{
                     width: '100%',
                     padding: '0.48rem 0.65rem',
-                    backgroundColor: 'var(--input-bg, rgba(255,255,255,0.05))',
+                    backgroundColor: 'var(--input-bg, rgba(225, 220, 201, 0.05))',
                     border: '1px solid var(--border-color)',
                     borderRadius: '6px',
                     color: 'var(--text-color)',
@@ -1741,7 +1741,7 @@ const ImportarPaises = () => {
                     left: 0,
                     right: 0,
                     zIndex: 40,
-                    backgroundColor: 'var(--card-bg, #1e293b)',
+                    backgroundColor: 'var(--card-bg, #412D15)',
                     border: '1px solid var(--border-color)',
                     borderRadius: '6px',
                     boxShadow: '0 6px 16px rgba(0,0,0,0.35)',
@@ -1763,10 +1763,10 @@ const ImportarPaises = () => {
                           gap: '0.5rem',
                           fontSize: '0.76rem',
                           cursor: 'pointer',
-                          borderBottom: '1px solid var(--subborder-color, rgba(255,255,255,0.05))',
+                          borderBottom: '1px solid var(--subborder-color, rgba(225, 220, 201, 0.05))',
                           transition: 'background 0.15s ease'
                         }}
-                        onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(59, 130, 246, 0.15)'}
+                        onMouseEnter={e => e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)'}
                         onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
                       >
                         <CountryFlag bandera={sug.iso} nombre={sug.nombre} size="xs" />
@@ -1790,9 +1790,9 @@ const ImportarPaises = () => {
                   gap: '0.3rem',
                   padding: '0.45rem 0.55rem',
                   borderRadius: '6px',
-                  border: nuevoVeto ? '1px solid #eab308' : '1px solid var(--border-color)',
-                  backgroundColor: nuevoVeto ? 'rgba(234, 179, 8, 0.15)' : 'transparent',
-                  color: nuevoVeto ? '#eab308' : 'var(--muted-text)',
+                  border: nuevoVeto ? '1px solid #9D7236' : '1px solid var(--border-color)',
+                  backgroundColor: nuevoVeto ? 'rgba(157, 114, 54, 0.15)' : 'transparent',
+                  color: nuevoVeto ? 'var(--warning-text)' : 'var(--muted-text)',
                   cursor: 'pointer',
                   fontSize: '0.74rem',
                   fontWeight: nuevoVeto ? '700' : '500',
@@ -1801,7 +1801,7 @@ const ImportarPaises = () => {
                 }}
                 title={nuevoVeto ? 'Miembro Permanente con Derecho a Veto (P5) activado' : 'Hacer clic para otorgar derecho a veto (P5)'}
               >
-                <Crown size={13} fill={nuevoVeto ? '#eab308' : 'none'} color={nuevoVeto ? '#eab308' : 'currentColor'} />
+                <Crown size={13} fill={nuevoVeto ? 'var(--warning-text)' : 'none'} color={nuevoVeto ? 'var(--warning-text)' : 'currentColor'} />
                 <span>{nuevoVeto ? 'Veto P5' : 'Veto'}</span>
               </button>
 
@@ -1813,15 +1813,15 @@ const ImportarPaises = () => {
                   alignItems: 'center',
                   gap: '0.3rem',
                   padding: '0.48rem 0.8rem',
-                  backgroundColor: '#22c55e',
-                  color: '#ffffff',
+                  backgroundColor: '#60734D',
+                  color: '#F4F0E4',
                   fontWeight: '800',
                   border: 'none',
                   borderRadius: '6px',
                   cursor: 'pointer',
                   fontSize: '0.78rem',
                   flexShrink: 0,
-                  boxShadow: '0 2px 6px rgba(34, 197, 94, 0.25)',
+                  boxShadow: '0 2px 6px rgba(96, 115, 77, 0.25)',
                   transition: 'all 0.15s ease'
                 }}
               >
@@ -1833,7 +1833,7 @@ const ImportarPaises = () => {
             {/* Fila informativa inferior */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--muted-text)', paddingTop: '2px' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <Check size={12} color="#22c55e" />
+                <Check size={12} color="var(--success-text)" />
                 {nuevaBandera ? 'Bandera personalizada activa' : 'Bandera y Veto detectados automáticamente'}
               </span>
               <button
@@ -1842,7 +1842,7 @@ const ImportarPaises = () => {
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  color: mostrarPersonalizarBandera ? '#3b82f6' : 'var(--muted-text)',
+                  color: mostrarPersonalizarBandera ? 'var(--info-text)' : 'var(--muted-text)',
                   fontSize: '0.7rem',
                   cursor: 'pointer',
                   display: 'flex',
@@ -1871,11 +1871,11 @@ const ImportarPaises = () => {
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: '0.74rem', fontWeight: '700', color: 'var(--text-color)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <ImageIcon size={13} color="#3b82f6" />
+                  <ImageIcon size={13} color="var(--info-text)" />
                   Personalizar imagen de bandera
                 </span>
                 {mensajeFeedbackIndividual && (
-                  <span style={{ fontSize: '0.7rem', color: '#22c55e', fontWeight: '600' }}>
+                  <span style={{ fontSize: '0.7rem', color: 'var(--success-text)', fontWeight: '600' }}>
                     {mensajeFeedbackIndividual}
                   </span>
                 )}
@@ -1891,7 +1891,7 @@ const ImportarPaises = () => {
                   style={{
                     flex: 1,
                     padding: '0.35rem 0.55rem',
-                    backgroundColor: 'var(--input-bg, rgba(255,255,255,0.05))',
+                    backgroundColor: 'var(--input-bg, rgba(225, 220, 201, 0.05))',
                     border: '1px solid var(--border-color)',
                     borderRadius: '5px',
                     color: 'var(--text-color)',
@@ -1919,8 +1919,8 @@ const ImportarPaises = () => {
                   onClick={() => individualFileInputRef.current?.click()}
                   style={{
                     padding: '0.35rem 0.6rem',
-                    backgroundColor: '#3b82f6',
-                    color: '#ffffff',
+                    backgroundColor: 'var(--btn-bg)',
+                    color: 'var(--btn-text)',
                     border: 'none',
                     borderRadius: '5px',
                     cursor: 'pointer',
@@ -2015,7 +2015,7 @@ const ImportarPaises = () => {
                       cursor: 'pointer',
                       transition: 'all 0.15s ease'
                     }}
-                    onMouseEnter={e => e.currentTarget.style.borderColor = '#3b82f6'}
+                    onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--btn-bg)'}
                     onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border-color)'}
                   >
                     <CountryFlag bandera={item.iso} nombre={item.nombre} size="xs" />
@@ -2106,9 +2106,9 @@ const ImportarPaises = () => {
                       fontWeight: '700',
                       padding: '0.1rem 0.35rem',
                       borderRadius: '4px',
-                      backgroundColor: 'rgba(59, 130, 246, 0.12)',
-                      border: '1px solid rgba(59, 130, 246, 0.25)',
-                      color: '#60a5fa',
+                      backgroundColor: 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)',
+                      border: '1px solid color-mix(in srgb, var(--btn-bg) 25.0%, transparent)',
+                      color: 'var(--info-text)',
                       whiteSpace: 'nowrap'
                     }}>
                       {p.categoria}
@@ -2129,11 +2129,11 @@ const ImportarPaises = () => {
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <span style={{ fontSize: '0.68rem', fontWeight: '700', color: '#3b82f6' }}>
+                      <span style={{ fontSize: '0.68rem', fontWeight: '700', color: 'var(--info-text)' }}>
                         {p.paises.length} delegaciones
                       </span>
                       {vetosCount > 0 && (
-                        <span style={{ fontSize: '0.64rem', color: '#22c55e', display: 'inline-flex', alignItems: 'center', gap: '1px', fontWeight: '700' }}>
+                        <span style={{ fontSize: '0.64rem', color: 'var(--success-text)', display: 'inline-flex', alignItems: 'center', gap: '1px', fontWeight: '700' }}>
                           • <Crown size={10} /> {vetosCount} Veto
                         </span>
                       )}
@@ -2147,7 +2147,7 @@ const ImportarPaises = () => {
                       onClick={() => handleCargarPreset(p, false)}
                       style={{
                         padding: '0.3rem',
-                        backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                        backgroundColor: 'rgba(225, 220, 201, 0.05)',
                         border: '1px solid var(--border-color)',
                         borderRadius: '5px',
                         color: 'var(--text-color)',
@@ -2169,8 +2169,8 @@ const ImportarPaises = () => {
                       onClick={() => handleCargarPreset(p, true)}
                       style={{
                         padding: '0.3rem',
-                        backgroundColor: '#22c55e',
-                        color: '#ffffff',
+                        backgroundColor: '#60734D',
+                        color: '#F4F0E4',
                         border: 'none',
                         borderRadius: '5px',
                         fontWeight: '800',
@@ -2207,9 +2207,9 @@ const ImportarPaises = () => {
             borderRadius: '6px'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Sparkles size={14} color="#3b82f6" />
+              <Sparkles size={14} color="var(--info-text)" />
               <span style={{ fontWeight: '800', fontSize: '0.8rem' }}>
-                Revisión: <strong style={{ color: '#3b82f6' }}>{preview.length} delegaciones</strong>
+                Revisión: <strong style={{ color: 'var(--info-text)' }}>{preview.length} delegaciones</strong>
               </span>
             </div>
 
@@ -2223,7 +2223,7 @@ const ImportarPaises = () => {
                   fontSize: '0.68rem',
                   fontWeight: '600',
                   borderRadius: '4px',
-                  backgroundColor: 'rgba(255,255,255,0.06)',
+                  backgroundColor: 'rgba(225, 220, 201, 0.06)',
                   border: '1px solid var(--border-color)',
                   color: 'var(--text-color)',
                   cursor: 'pointer',
@@ -2289,9 +2289,9 @@ const ImportarPaises = () => {
                   padding: '0.2rem 0.45rem',
                   fontSize: '0.68rem',
                   borderRadius: '4px',
-                  border: filtroPreview === 'VETO' ? '1px solid #3b82f6' : '1px solid var(--border-color)',
-                  backgroundColor: filtroPreview === 'VETO' ? 'rgba(59, 130, 246, 0.18)' : 'transparent',
-                  color: filtroPreview === 'VETO' ? '#60a5fa' : 'var(--muted-text)',
+                  border: filtroPreview === 'VETO' ? '1px solid var(--btn-bg)' : '1px solid var(--border-color)',
+                  backgroundColor: filtroPreview === 'VETO' ? 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)' : 'transparent',
+                  color: filtroPreview === 'VETO' ? 'var(--info-text)' : 'var(--muted-text)',
                   cursor: 'pointer',
                   fontWeight: '700'
                 }}
@@ -2310,7 +2310,7 @@ const ImportarPaises = () => {
             gap: '0.3rem',
             padding: '0.15rem 0.2rem'
           }}>
-            <Camera size={12} color="#3b82f6" />
+            <Camera size={12} color="var(--info-text)" />
             <span>Haz clic en una fila y presiona <strong>Ctrl+V</strong> o el icono de cámara para cambiar la bandera.</span>
           </div>
 
@@ -2347,8 +2347,8 @@ const ImportarPaises = () => {
                       fontSize: '0.75rem',
                       padding: '0.25rem 0.45rem',
                       borderRadius: '5px',
-                      backgroundColor: isSelected ? 'rgba(59, 130, 246, 0.15)' : 'transparent',
-                      border: isSelected ? '1px solid #3b82f6' : '1px solid transparent',
+                      backgroundColor: isSelected ? 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)' : 'transparent',
+                      border: isSelected ? '1px solid var(--btn-bg)' : '1px solid transparent',
                       cursor: 'pointer',
                       transition: 'all 0.15s ease'
                     }}
@@ -2369,7 +2369,7 @@ const ImportarPaises = () => {
                         background: 'transparent',
                         border: 'none',
                         padding: '2px',
-                        color: isSelected ? '#3b82f6' : 'var(--muted-text)',
+                        color: isSelected ? 'var(--info-text)' : 'var(--muted-text)',
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center'
@@ -2395,7 +2395,7 @@ const ImportarPaises = () => {
                         flex: 1,
                         background: 'transparent',
                         border: 'none',
-                        borderBottom: '1px dashed rgba(255,255,255,0.15)',
+                        borderBottom: '1px dashed rgba(225, 220, 201, 0.15)',
                         color: 'var(--text-color)',
                         fontWeight: '700',
                         fontSize: '0.76rem',
@@ -2409,9 +2409,9 @@ const ImportarPaises = () => {
                         title={`Delegado asignado: ${p.delegado}`}
                         style={{
                           fontSize: '0.66rem',
-                          color: '#60a5fa',
-                          backgroundColor: 'rgba(59, 130, 246, 0.12)',
-                          border: '1px solid rgba(59, 130, 246, 0.25)',
+                          color: 'var(--info-text)',
+                          backgroundColor: 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)',
+                          border: '1px solid color-mix(in srgb, var(--btn-bg) 25.0%, transparent)',
                           padding: '0.1rem 0.4rem',
                           borderRadius: '4px',
                           whiteSpace: 'nowrap',
@@ -2446,7 +2446,7 @@ const ImportarPaises = () => {
                         opacity: p.veto ? 1 : 0.25
                       }}
                     >
-                      <Crown size={14} color="#3b82f6" fill={p.veto ? '#3b82f6' : 'none'} />
+                      <Crown size={14} color="var(--info-text)" fill={p.veto ? 'var(--info-text)' : 'none'} />
                     </button>
 
                     {/* Eliminar fila */}
@@ -2478,11 +2478,11 @@ const ImportarPaises = () => {
           {sesionCompletaDetectada && (
             <div style={{
               padding: '0.45rem 0.65rem',
-              backgroundColor: 'rgba(59, 130, 246, 0.12)',
-              border: '1px solid rgba(59, 130, 246, 0.3)',
+              backgroundColor: 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)',
+              border: '1px solid color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
               borderRadius: '6px',
               fontSize: '0.72rem',
-              color: '#60a5fa',
+              color: 'var(--info-text)',
               display: 'flex',
               alignItems: 'center',
               gap: '0.4rem'
@@ -2501,14 +2501,14 @@ const ImportarPaises = () => {
               onClick={() => handleAplicar('reemplazar')}
               style={{
                 padding: '0.55rem',
-                backgroundColor: '#3b82f6',
-                color: '#ffffff',
+                backgroundColor: 'var(--btn-bg)',
+                color: 'var(--btn-text)',
                 fontWeight: '800',
                 border: 'none',
                 borderRadius: '6px',
                 cursor: 'pointer',
                 fontSize: '0.76rem',
-                boxShadow: '0 2px 6px rgba(59, 130, 246, 0.25)'
+                boxShadow: '0 2px 6px color-mix(in srgb, var(--btn-bg) 25.0%, transparent)'
               }}
             >
               {t('countries.importReplace', 'Reemplazar Lista Actual')}
@@ -2518,14 +2518,14 @@ const ImportarPaises = () => {
               onClick={() => handleAplicar('fusionar')}
               style={{
                 padding: '0.55rem',
-                backgroundColor: '#22c55e',
-                color: '#ffffff',
+                backgroundColor: '#60734D',
+                color: '#F4F0E4',
                 fontWeight: '800',
                 border: 'none',
                 borderRadius: '6px',
                 cursor: 'pointer',
                 fontSize: '0.76rem',
-                boxShadow: '0 2px 6px rgba(34, 197, 94, 0.25)'
+                boxShadow: '0 2px 6px rgba(96, 115, 77, 0.25)'
               }}
             >
               {t('countries.importAppend', 'Añadir a la Actual (Fusionar)')}

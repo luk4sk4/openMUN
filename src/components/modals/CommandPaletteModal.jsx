@@ -262,7 +262,7 @@ const CommandPaletteModal = ({
         id: 'session-export',
         category: 'Sesión',
         title: t('header.exportSession', 'Exportar / Guardar Sesión'),
-        desc: t('palette.exportDesc', 'Descargar respaldo en JSON o sincronizar con Drive'),
+        desc: t('palette.exportDesc', 'Descargar respaldo en formato JSON'),
         icon: Download,
         shortcut: '',
         action: () => openExportModal?.()
@@ -385,7 +385,7 @@ const CommandPaletteModal = ({
                 fontSize: '0.7rem',
                 padding: '2px 6px',
                 borderRadius: '4px',
-                backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                backgroundColor: 'rgba(225, 220, 201, 0.08)',
                 color: 'var(--muted-text)',
                 fontWeight: '600'
               }}
@@ -445,8 +445,8 @@ const CommandPaletteModal = ({
                     justifyContent: 'space-between',
                     padding: '0.65rem 0.85rem',
                     borderRadius: '8px',
-                    backgroundColor: isSelected ? 'rgba(59, 130, 246, 0.15)' : 'transparent',
-                    border: isSelected ? '1px solid rgba(59, 130, 246, 0.35)' : '1px solid transparent',
+                    backgroundColor: isSelected ? 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)' : 'transparent',
+                    border: isSelected ? '1px solid color-mix(in srgb, var(--btn-bg) 35.0%, transparent)' : '1px solid transparent',
                     cursor: 'pointer',
                     transition: 'all 0.1s ease',
                     marginBottom: '2px'
@@ -459,7 +459,7 @@ const CommandPaletteModal = ({
                         height: '32px',
                         borderRadius: '6px',
                         backgroundColor: isSelected ? 'var(--btn-bg)' : 'var(--card-header-bg)',
-                        color: isSelected ? '#ffffff' : 'var(--text-color)',
+                        color: isSelected ? 'var(--btn-text)' : 'var(--text-color)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -474,7 +474,7 @@ const CommandPaletteModal = ({
                         style={{
                           fontSize: '0.88rem',
                           fontWeight: isSelected ? '700' : '600',
-                          color: isSelected ? '#ffffff' : 'var(--text-color)',
+                          color: isSelected ? '#F4F0E4' : 'var(--text-color)',
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis'
@@ -515,9 +515,9 @@ const CommandPaletteModal = ({
                           fontSize: '0.7rem',
                           padding: '2px 7px',
                           borderRadius: '4px',
-                          backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                          backgroundColor: 'rgba(225, 220, 201, 0.08)',
                           border: '1px solid var(--border-color)',
-                          color: isSelected ? '#93c5fd' : 'var(--text-color)',
+                          color: isSelected ? 'var(--info-text)' : 'var(--text-color)',
                           fontWeight: '700',
                           fontFamily: 'inherit'
                         }}

@@ -328,9 +328,9 @@ const VotacionOficial = () => {
               gap: '0.35rem',
               padding: '0.35rem 0.65rem',
               borderRadius: '6px',
-              border: `1px solid ${aplicarVeto ? '#ca8a04' : 'var(--border-color)'}`,
-              backgroundColor: aplicarVeto ? 'rgba(202, 138, 4, 0.15)' : 'transparent',
-              color: aplicarVeto ? '#facc15' : 'var(--muted-text)',
+              border: `1px solid ${aplicarVeto ? '#9D7236' : 'var(--border-color)'}`,
+              backgroundColor: aplicarVeto ? 'rgba(157, 114, 54, 0.15)' : 'transparent',
+              color: aplicarVeto ? 'var(--warning-text)' : 'var(--muted-text)',
               fontSize: '0.75rem',
               fontWeight: '700',
               cursor: 'pointer',
@@ -338,7 +338,7 @@ const VotacionOficial = () => {
             }}
             title="Activar/desactivar evaluación de Veto P5"
           >
-            <Crown size={14} color={aplicarVeto ? '#facc15' : '#888888'} />
+            <Crown size={14} color={aplicarVeto ? 'var(--warning-text)' : '#66533D'} />
             <span>{t('voting.vetoP5', 'Veto P5')}: {aplicarVeto ? t('common.activeOn', 'ON') : t('common.inactiveOff', 'OFF')}</span>
           </button>
         </div>
@@ -357,9 +357,9 @@ const VotacionOficial = () => {
             style={{
               padding: '0.45rem 0.6rem',
               borderRadius: '6px',
-              border: `1.5px solid ${tipoMayoria === 'simple' ? '#3b82f6' : 'var(--subborder-color)'}`,
-              backgroundColor: tipoMayoria === 'simple' ? 'rgba(59, 130, 246, 0.15)' : 'var(--panel-color)',
-              color: tipoMayoria === 'simple' ? '#60a5fa' : 'var(--muted-text)',
+              border: `1.5px solid ${tipoMayoria === 'simple' ? 'var(--btn-bg)' : 'var(--subborder-color)'}`,
+              backgroundColor: tipoMayoria === 'simple' ? 'color-mix(in srgb, var(--btn-bg) 15.0%, transparent)' : 'var(--panel-color)',
+              color: tipoMayoria === 'simple' ? 'var(--info-text)' : 'var(--muted-text)',
               fontWeight: tipoMayoria === 'simple' ? '800' : '600',
               cursor: 'pointer',
               display: 'flex',
@@ -371,7 +371,7 @@ const VotacionOficial = () => {
             }}
           >
             <span style={{ fontSize: '0.8rem', fontWeight: '800' }}>{t('voting.simpleMajority', 'Mayoría Simple (50%+1)')}</span>
-            <span style={{ fontSize: '0.7rem', opacity: tipoMayoria === 'simple' ? 1 : 0.7, color: tipoMayoria === 'simple' ? '#93c5fd' : 'inherit' }}>
+            <span style={{ fontSize: '0.7rem', opacity: tipoMayoria === 'simple' ? 1 : 0.7, color: tipoMayoria === 'simple' ? 'var(--info-text)' : 'inherit' }}>
               {t('voting.requiresVotes', 'Requiere')} <strong>{reqSimpleQuorum}</strong> {reqSimpleQuorum === 1 ? t('voting.vote', 'voto') : t('voting.votes', 'votos')}
             </span>
           </button>
@@ -383,9 +383,9 @@ const VotacionOficial = () => {
             style={{
               padding: '0.45rem 0.6rem',
               borderRadius: '6px',
-              border: `1.5px solid ${tipoMayoria === '2/3' ? '#a855f7' : 'var(--subborder-color)'}`,
-              backgroundColor: tipoMayoria === '2/3' ? 'rgba(168, 85, 247, 0.15)' : 'var(--panel-color)',
-              color: tipoMayoria === '2/3' ? '#c084fc' : 'var(--muted-text)',
+              border: `1.5px solid ${tipoMayoria === '2/3' ? 'var(--accent-color)' : 'var(--subborder-color)'}`,
+              backgroundColor: tipoMayoria === '2/3' ? 'color-mix(in srgb, var(--accent-color) 15.0%, transparent)' : 'var(--panel-color)',
+              color: tipoMayoria === '2/3' ? 'var(--purple-text)' : 'var(--muted-text)',
               fontWeight: tipoMayoria === '2/3' ? '800' : '600',
               cursor: 'pointer',
               display: 'flex',
@@ -397,7 +397,7 @@ const VotacionOficial = () => {
             }}
           >
             <span style={{ fontSize: '0.8rem', fontWeight: '800' }}>{t('voting.twoThirds', 'Cualificada (2/3)')}</span>
-            <span style={{ fontSize: '0.7rem', opacity: tipoMayoria === '2/3' ? 1 : 0.7, color: tipoMayoria === '2/3' ? '#e9d5ff' : 'inherit' }}>
+            <span style={{ fontSize: '0.7rem', opacity: tipoMayoria === '2/3' ? 1 : 0.7, color: tipoMayoria === '2/3' ? 'var(--purple-text)' : 'inherit' }}>
               {t('voting.requiresVotes', 'Requiere')} <strong>{reqDosTerciosQuorum}</strong> {reqDosTerciosQuorum === 1 ? t('voting.vote', 'voto') : t('voting.votes', 'votos')}
             </span>
           </button>
@@ -409,9 +409,9 @@ const VotacionOficial = () => {
             style={{
               padding: '0.45rem 0.6rem',
               borderRadius: '6px',
-              border: `1.5px solid ${tipoMayoria === 'consensus' ? '#d97706' : 'var(--subborder-color)'}`,
-              backgroundColor: tipoMayoria === 'consensus' ? 'rgba(217, 119, 6, 0.15)' : 'var(--panel-color)',
-              color: tipoMayoria === 'consensus' ? '#fbbf24' : 'var(--muted-text)',
+              border: `1.5px solid ${tipoMayoria === 'consensus' ? '#9D7236' : 'var(--subborder-color)'}`,
+              backgroundColor: tipoMayoria === 'consensus' ? 'rgba(157, 114, 54, 0.15)' : 'var(--panel-color)',
+              color: tipoMayoria === 'consensus' ? 'var(--warning-text)' : 'var(--muted-text)',
               fontWeight: tipoMayoria === 'consensus' ? '800' : '600',
               cursor: 'pointer',
               display: 'flex',
@@ -423,7 +423,7 @@ const VotacionOficial = () => {
             }}
           >
             <span style={{ fontSize: '0.8rem', fontWeight: '800' }}>{t('voting.consensus', 'Consenso (100%)')}</span>
-            <span style={{ fontSize: '0.7rem', opacity: tipoMayoria === 'consensus' ? 1 : 0.7, color: tipoMayoria === 'consensus' ? '#fde68a' : 'inherit' }}>
+            <span style={{ fontSize: '0.7rem', opacity: tipoMayoria === 'consensus' ? 1 : 0.7, color: tipoMayoria === 'consensus' ? 'var(--warning-text)' : 'inherit' }}>
               {t('voting.requiresZeroAgainst', 'Requiere 0 En Contra')}
             </span>
           </button>
@@ -437,22 +437,22 @@ const VotacionOficial = () => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        backgroundColor: estadoVotacion === 'APROBADA' ? 'rgba(34, 197, 94, 0.15)' :
-          estadoVotacion === 'VETADA' ? 'rgba(239, 68, 68, 0.22)' :
-            estadoVotacion === 'REPROBADA' ? 'rgba(239, 68, 68, 0.15)' :
-              estadoVotacion === 'SIN_VOTOS' ? 'var(--card-header-bg)' : 'rgba(59, 130, 246, 0.1)',
-        border: `1px solid ${estadoVotacion === 'APROBADA' ? '#22c55e' :
-            estadoVotacion === 'VETADA' ? '#ef4444' :
-              estadoVotacion === 'REPROBADA' ? '#ef4444' :
-                estadoVotacion === 'SIN_VOTOS' ? 'var(--border-color)' : '#3b82f6'
+        backgroundColor: estadoVotacion === 'APROBADA' ? 'rgba(96, 115, 77, 0.15)' :
+          estadoVotacion === 'VETADA' ? 'rgba(161, 60, 50, 0.22)' :
+            estadoVotacion === 'REPROBADA' ? 'rgba(161, 60, 50, 0.15)' :
+              estadoVotacion === 'SIN_VOTOS' ? 'var(--card-header-bg)' : 'color-mix(in srgb, var(--btn-bg) 10.0%, transparent)',
+        border: `1px solid ${estadoVotacion === 'APROBADA' ? '#60734D' :
+            estadoVotacion === 'VETADA' ? '#A13C32' :
+              estadoVotacion === 'REPROBADA' ? '#A13C32' :
+                estadoVotacion === 'SIN_VOTOS' ? 'var(--border-color)' : 'var(--btn-bg)'
           }`,
         transition: 'all 0.2s ease'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          {estadoVotacion === 'APROBADA' && <CheckCircle2 size={20} color="#22c55e" />}
-          {estadoVotacion === 'VETADA' && <ShieldAlert size={20} color="#ef4444" />}
-          {estadoVotacion === 'REPROBADA' && <XCircle size={20} color="#ef4444" />}
-          {estadoVotacion === 'EN_PROCESO' && <Info size={20} color="#3b82f6" />}
+          {estadoVotacion === 'APROBADA' && <CheckCircle2 size={20} color="var(--success-text)" />}
+          {estadoVotacion === 'VETADA' && <ShieldAlert size={20} color="var(--danger-text)" />}
+          {estadoVotacion === 'REPROBADA' && <XCircle size={20} color="var(--danger-text)" />}
+          {estadoVotacion === 'EN_PROCESO' && <Info size={20} color="var(--info-text)" />}
           {estadoVotacion === 'SIN_VOTOS' && <HelpCircle size={20} style={{ opacity: 0.6 }} />}
 
           <div>
@@ -471,9 +471,9 @@ const VotacionOficial = () => {
             onClick={toggleModoRollCall}
             style={{
               padding: '0.35rem 0.65rem',
-              backgroundColor: modoRollCall ? '#2563eb' : 'transparent',
-              border: '1px solid #3b82f6',
-              color: modoRollCall ? '#ffffff' : '#3b82f6',
+              backgroundColor: modoRollCall ? 'var(--btn-bg)' : 'transparent',
+              border: '1px solid var(--btn-bg)',
+              color: modoRollCall ? 'var(--btn-text)' : 'var(--info-text)',
               borderRadius: '5px',
               fontWeight: '700',
               fontSize: '0.73rem',
@@ -514,7 +514,7 @@ const VotacionOficial = () => {
       {modoRollCall && (
         <div style={{
           backgroundColor: 'var(--card-header-bg)',
-          border: `1px solid ${rondaRollCall === 2 ? '#d97706' : '#3b82f6'}`,
+          border: `1px solid ${rondaRollCall === 2 ? '#9D7236' : 'var(--btn-bg)'}`,
           borderRadius: '8px',
           padding: '0.75rem 1rem',
           display: 'flex',
@@ -525,8 +525,8 @@ const VotacionOficial = () => {
           {/* Banner de Ronda */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--subborder-color)', paddingBottom: '0.35rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Sparkles size={15} color={rondaRollCall === 2 ? '#f59e0b' : '#3b82f6'} />
-              <span style={{ fontWeight: '800', fontSize: '0.82rem', color: rondaRollCall === 2 ? '#f59e0b' : '#60a5fa' }}>
+              <Sparkles size={15} color={rondaRollCall === 2 ? 'var(--warning-text)' : 'var(--info-text)'} />
+              <span style={{ fontWeight: '800', fontSize: '0.82rem', color: rondaRollCall === 2 ? 'var(--warning-text)' : 'var(--info-text)' }}>
                 {rondaRollCall === 1 ? t('voting.rollCallRound1', 'PRIMERA RONDA - VOTACIÓN NOMINAL') : t('voting.rollCallRound2', 'SEGUNDA RONDA - DELEGACIONES QUE PASARON')}
               </span>
             </div>
@@ -545,7 +545,7 @@ const VotacionOficial = () => {
                   </div>
                   <div style={{ fontSize: '1.2rem', fontWeight: '800', color: 'var(--text-color)', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
                     <span>{paisActualRollCall.nombre}</span>
-                    {paisActualRollCall.veto && <Crown size={16} color="#facc15" fill="#facc15" title="Veto P5" />}
+                    {paisActualRollCall.veto && <Crown size={16} color="var(--warning-text)" fill="var(--warning-text)" title="Veto P5" />}
                   </div>
                 </div>
               </div>
@@ -556,7 +556,7 @@ const VotacionOficial = () => {
                   onClick={() => registrarYAvanzarRollCall('favor')}
                   style={{
                     padding: '0.5rem 0.85rem',
-                    backgroundColor: '#22c55e',
+                    backgroundColor: '#60734D',
                     color: '#000000',
                     fontWeight: '800',
                     border: 'none',
@@ -575,8 +575,8 @@ const VotacionOficial = () => {
                     disabled={paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2}
                     style={{
                       padding: '0.5rem 0.85rem',
-                      backgroundColor: (paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2) ? '#27272a' : '#d97706',
-                      color: (paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2) ? '#71717a' : '#ffffff',
+                      backgroundColor: (paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2) ? '#412D15' : '#9D7236',
+                      color: (paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2) ? '#66533D' : '#F4F0E4',
                       fontWeight: '800',
                       border: 'none',
                       borderRadius: '5px',
@@ -597,8 +597,8 @@ const VotacionOficial = () => {
                   onClick={() => registrarYAvanzarRollCall('contra')}
                   style={{
                     padding: '0.5rem 0.85rem',
-                    backgroundColor: '#ef4444',
-                    color: '#ffffff',
+                    backgroundColor: '#A13C32',
+                    color: '#F4F0E4',
                     fontWeight: '800',
                     border: 'none',
                     borderRadius: '5px',
@@ -615,8 +615,8 @@ const VotacionOficial = () => {
                     onClick={() => registrarYAvanzarRollCall('pasar')}
                     style={{
                       padding: '0.5rem 0.75rem',
-                      backgroundColor: '#3f3f46',
-                      color: '#ffffff',
+                      backgroundColor: '#5F492E',
+                      color: '#F4F0E4',
                       fontWeight: '700',
                       border: 'none',
                       borderRadius: '5px',
@@ -645,33 +645,33 @@ const VotacionOficial = () => {
         gap: '0.5rem',
         textAlign: 'center'
       }}>
-        <div style={{ backgroundColor: 'rgba(34, 197, 94, 0.1)', border: '1px solid #166534', borderRadius: '7px', padding: '0.5rem' }}>
-          <div style={{ fontSize: '0.68rem', color: '#4ade80', fontWeight: '800', letterSpacing: '0.04em' }}>{t('voting.inFavor', 'A FAVOR')}</div>
-          <div style={{ fontSize: '1.6rem', fontWeight: '900', color: '#22c55e', lineHeight: 1.1 }}>{favor}</div>
+        <div style={{ backgroundColor: 'rgba(96, 115, 77, 0.1)', border: '1px solid #60734D', borderRadius: '7px', padding: '0.5rem' }}>
+          <div style={{ fontSize: '0.68rem', color: 'var(--success-text)', fontWeight: '800', letterSpacing: '0.04em' }}>{t('voting.inFavor', 'A FAVOR')}</div>
+          <div style={{ fontSize: '1.6rem', fontWeight: '900', color: 'var(--success-text)', lineHeight: 1.1 }}>{favor}</div>
           <div style={{ fontSize: '0.65rem', opacity: 0.6 }}>
             {totalAsistentes > 0 ? Math.round((favor / totalAsistentes) * 100) : 0}% {t('voting.room', 'sala')}
           </div>
         </div>
 
-        <div style={{ backgroundColor: 'rgba(239, 68, 68, 0.1)', border: '1px solid #991b1b', borderRadius: '7px', padding: '0.5rem' }}>
-          <div style={{ fontSize: '0.68rem', color: '#f87171', fontWeight: '800', letterSpacing: '0.04em' }}>{t('voting.against', 'EN CONTRA')}</div>
-          <div style={{ fontSize: '1.6rem', fontWeight: '900', color: '#ef4444', lineHeight: 1.1 }}>{contra}</div>
+        <div style={{ backgroundColor: 'rgba(161, 60, 50, 0.1)', border: '1px solid #A13C32', borderRadius: '7px', padding: '0.5rem' }}>
+          <div style={{ fontSize: '0.68rem', color: 'var(--danger-text)', fontWeight: '800', letterSpacing: '0.04em' }}>{t('voting.against', 'EN CONTRA')}</div>
+          <div style={{ fontSize: '1.6rem', fontWeight: '900', color: 'var(--danger-text)', lineHeight: 1.1 }}>{contra}</div>
           <div style={{ fontSize: '0.65rem', opacity: 0.6 }}>
             {totalAsistentes > 0 ? Math.round((contra / totalAsistentes) * 100) : 0}% {t('voting.room', 'sala')}
           </div>
         </div>
 
         <div style={{
-          backgroundColor: tipoVotacion === 'procedural' ? 'var(--card-header-bg)' : 'rgba(217, 119, 6, 0.1)',
-          border: `1px solid ${tipoVotacion === 'procedural' ? 'var(--border-color)' : '#92400e'}`,
+          backgroundColor: tipoVotacion === 'procedural' ? 'var(--card-header-bg)' : 'rgba(157, 114, 54, 0.1)',
+          border: `1px solid ${tipoVotacion === 'procedural' ? 'var(--border-color)' : '#9D7236'}`,
           borderRadius: '7px',
           padding: '0.5rem',
           opacity: tipoVotacion === 'procedural' ? 0.35 : 1
         }}>
-          <div style={{ fontSize: '0.68rem', color: tipoVotacion === 'procedural' ? 'var(--muted-text)' : '#f59e0b', fontWeight: '800', letterSpacing: '0.04em' }}>
+          <div style={{ fontSize: '0.68rem', color: tipoVotacion === 'procedural' ? 'var(--muted-text)' : 'var(--warning-text)', fontWeight: '800', letterSpacing: '0.04em' }}>
             {t('voting.abstention', 'ABSTENCIÓN')} {tipoVotacion === 'procedural' && '(N/A)'}
           </div>
-          <div style={{ fontSize: '1.6rem', fontWeight: '900', color: tipoVotacion === 'procedural' ? 'var(--muted-text)' : '#f59e0b', lineHeight: 1.1 }}>
+          <div style={{ fontSize: '1.6rem', fontWeight: '900', color: tipoVotacion === 'procedural' ? 'var(--muted-text)' : 'var(--warning-text)', lineHeight: 1.1 }}>
             {tipoVotacion === 'procedural' ? 0 : abstencion}
           </div>
           <div style={{ fontSize: '0.65rem', opacity: 0.6 }}>
@@ -698,10 +698,10 @@ const VotacionOficial = () => {
       }}>
         {totalAsistentes > 0 && (
           <>
-            <div style={{ width: `${(favor / totalAsistentes) * 100}%`, backgroundColor: '#22c55e', transition: 'width 0.3s ease' }} title={`A Favor: ${favor}`} />
-            <div style={{ width: `${(contra / totalAsistentes) * 100}%`, backgroundColor: '#ef4444', transition: 'width 0.3s ease' }} title={`En Contra: ${contra}`} />
+            <div style={{ width: `${(favor / totalAsistentes) * 100}%`, backgroundColor: '#60734D', transition: 'width 0.3s ease' }} title={`A Favor: ${favor}`} />
+            <div style={{ width: `${(contra / totalAsistentes) * 100}%`, backgroundColor: '#A13C32', transition: 'width 0.3s ease' }} title={`En Contra: ${contra}`} />
             {tipoVotacion === 'substantive' && (
-              <div style={{ width: `${(abstencion / totalAsistentes) * 100}%`, backgroundColor: '#d97706', transition: 'width 0.3s ease' }} title={`Abstención: ${abstencion}`} />
+              <div style={{ width: `${(abstencion / totalAsistentes) * 100}%`, backgroundColor: '#9D7236', transition: 'width 0.3s ease' }} title={`Abstención: ${abstencion}`} />
             )}
           </>
         )}
@@ -784,13 +784,13 @@ const VotacionOficial = () => {
                 justifyContent: 'space-between',
                 padding: '0.45rem 0.75rem',
                 backgroundColor: esAusente ? 'transparent' : (
-                  votoActual === 'favor' ? 'rgba(34, 197, 94, 0.08)' :
-                    votoActual === 'contra' ? 'rgba(239, 68, 68, 0.08)' :
-                      votoActual === 'abstencion' ? 'rgba(217, 119, 6, 0.08)' : 'var(--card-header-bg)'
+                  votoActual === 'favor' ? 'rgba(96, 115, 77, 0.08)' :
+                    votoActual === 'contra' ? 'rgba(161, 60, 50, 0.08)' :
+                      votoActual === 'abstencion' ? 'rgba(157, 114, 54, 0.08)' : 'var(--card-header-bg)'
                 ),
-                border: `1px solid ${votoActual === 'favor' ? '#166534' :
-                    votoActual === 'contra' ? '#991b1b' :
-                      votoActual === 'abstencion' ? '#92400e' : 'var(--border-color)'
+                border: `1px solid ${votoActual === 'favor' ? '#60734D' :
+                    votoActual === 'contra' ? '#A13C32' :
+                      votoActual === 'abstencion' ? '#9D7236' : 'var(--border-color)'
                   }`,
                 borderRadius: '6px',
                 opacity: esAusente ? 0.35 : 1,
@@ -807,13 +807,13 @@ const VotacionOficial = () => {
                     {p.nombre}
                   </span>
                   {p.veto && (
-                    <Crown size={14} color="#facc15" fill="#facc15" title="Miembro Permanente con Derecho a Veto (P5)" />
+                    <Crown size={14} color="var(--warning-text)" fill="var(--warning-text)" title="Miembro Permanente con Derecho a Veto (P5)" />
                   )}
                   <span style={{
                     fontSize: '0.62rem',
                     fontWeight: '600',
-                    color: esAusente ? '#ef4444' : (esPresenteYVotando ? '#60a5fa' : '#4ade80'),
-                    backgroundColor: 'rgba(255,255,255,0.05)',
+                    color: esAusente ? 'var(--danger-text)' : (esPresenteYVotando ? 'var(--info-text)' : 'var(--success-text)'),
+                    backgroundColor: 'rgba(225, 220, 201, 0.05)',
                     padding: '0.05rem 0.3rem',
                     borderRadius: '3px'
                   }}>
@@ -824,22 +824,22 @@ const VotacionOficial = () => {
 
               {/* Indicador de Voto Actual y Botones */}
               {esAusente ? (
-                <span style={{ fontSize: '0.72rem', color: '#ef4444', fontStyle: 'italic' }}>{t('countries.absent', 'Ausente')}</span>
+                <span style={{ fontSize: '0.72rem', color: 'var(--danger-text)', fontStyle: 'italic' }}>{t('countries.absent', 'Ausente')}</span>
               ) : (
                 <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexShrink: 0 }}>
                   {/* Badge Prominente de Estado de Voto */}
                   {votoActual === 'favor' && (
-                    <span style={{ fontSize: '0.68rem', fontWeight: '800', backgroundColor: '#15803d', color: '#ffffff', padding: '0.15rem 0.45rem', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                    <span style={{ fontSize: '0.68rem', fontWeight: '800', backgroundColor: 'var(--success-text)', color: '#F4F0E4', padding: '0.15rem 0.45rem', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                       <Check size={12} /> {t('voting.inFavor', 'A FAVOR')}
                     </span>
                   )}
                   {votoActual === 'contra' && (
-                    <span style={{ fontSize: '0.68rem', fontWeight: '800', backgroundColor: '#b91c1c', color: '#ffffff', padding: '0.15rem 0.45rem', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                    <span style={{ fontSize: '0.68rem', fontWeight: '800', backgroundColor: 'var(--danger-text)', color: '#F4F0E4', padding: '0.15rem 0.45rem', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                       <X size={12} /> {t('voting.against', 'EN CONTRA')}
                     </span>
                   )}
                   {votoActual === 'abstencion' && (
-                    <span style={{ fontSize: '0.68rem', fontWeight: '800', backgroundColor: '#b45309', color: '#ffffff', padding: '0.15rem 0.45rem', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                    <span style={{ fontSize: '0.68rem', fontWeight: '800', backgroundColor: 'var(--warning-text)', color: '#F4F0E4', padding: '0.15rem 0.45rem', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                       <RotateCcw size={11} /> {t('voting.abstention', 'ABSTENCIÓN')}
                     </span>
                   )}
@@ -857,9 +857,9 @@ const VotacionOficial = () => {
                       fontSize: '0.72rem',
                       fontWeight: '700',
                       borderRadius: '4px',
-                      border: '1px solid #22c55e',
-                      backgroundColor: votoActual === 'favor' ? '#22c55e' : 'transparent',
-                      color: votoActual === 'favor' ? '#000000' : '#4ade80',
+                      border: '1px solid #60734D',
+                      backgroundColor: votoActual === 'favor' ? '#60734D' : 'transparent',
+                      color: votoActual === 'favor' ? '#000000' : 'var(--success-text)',
                       cursor: 'pointer',
                       transition: 'all 0.15s ease'
                     }}
@@ -878,9 +878,9 @@ const VotacionOficial = () => {
                         fontSize: '0.72rem',
                         fontWeight: '700',
                         borderRadius: '4px',
-                        border: `1px solid ${deshabilitarAbstencion ? 'var(--border-color)' : '#d97706'}`,
-                        backgroundColor: votoActual === 'abstencion' ? '#d97706' : 'transparent',
-                        color: deshabilitarAbstencion ? 'var(--muted-text)' : (votoActual === 'abstencion' ? '#ffffff' : '#fbbf24'),
+                        border: `1px solid ${deshabilitarAbstencion ? 'var(--border-color)' : '#9D7236'}`,
+                        backgroundColor: votoActual === 'abstencion' ? '#9D7236' : 'transparent',
+                        color: deshabilitarAbstencion ? 'var(--muted-text)' : (votoActual === 'abstencion' ? '#F4F0E4' : 'var(--warning-text)'),
                         cursor: deshabilitarAbstencion ? 'not-allowed' : 'pointer',
                         opacity: deshabilitarAbstencion ? 0.3 : 1,
                         transition: 'all 0.15s ease'
@@ -899,9 +899,9 @@ const VotacionOficial = () => {
                       fontSize: '0.72rem',
                       fontWeight: '700',
                       borderRadius: '4px',
-                      border: '1px solid #ef4444',
-                      backgroundColor: votoActual === 'contra' ? '#ef4444' : 'transparent',
-                      color: votoActual === 'contra' ? '#ffffff' : '#f87171',
+                      border: '1px solid #A13C32',
+                      backgroundColor: votoActual === 'contra' ? '#A13C32' : 'transparent',
+                      color: votoActual === 'contra' ? '#F4F0E4' : 'var(--danger-text)',
                       cursor: 'pointer',
                       transition: 'all 0.15s ease'
                     }}

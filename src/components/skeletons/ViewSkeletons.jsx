@@ -90,7 +90,7 @@ export const DashboardSkeleton = ({ isLight }) => {
                 <Skeleton variant="text" width="40%" height="1.1rem" isLight={isLight} />
                 <Skeleton variant="badge" width="3rem" height="1.1rem" isLight={isLight} />
               </div>
-              <div style={{ flex: 1, backgroundColor: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)', borderRadius: '6px', border: '1px solid var(--border-color)', padding: '0.75rem' }}>
+              <div style={{ flex: 1, backgroundColor: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(225, 220, 201, 0.02)', borderRadius: '6px', border: '1px solid var(--border-color)', padding: '0.75rem' }}>
                 <SkeletonText lines={4} lineHeight="0.85rem" isLight={isLight} />
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>

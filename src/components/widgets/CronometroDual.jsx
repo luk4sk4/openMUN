@@ -76,7 +76,7 @@ const CronometroDual = ({ modoInicial = null }) => {
 
   const handleSiguienteOrador = () => {
     setCorriendo(false);
-    
+
     // Registrar el tiempo hablado en el histórico
     if (oradorActual && oradorActual.nombre && oradorActual.nombre !== 'Sin orador en cola') {
       const tiempoHabladoExacto = Math.max(1, limiteOradorSeg - tiempoOradorSeg);
@@ -293,9 +293,9 @@ const CronometroDual = ({ modoInicial = null }) => {
                 padding: '0.25rem 0.55rem',
                 fontSize: '0.72rem',
                 borderRadius: '4px',
-                border: `1px solid ${isPipActive ? '#3b82f6' : 'var(--border-color)'}`,
-                backgroundColor: isPipActive ? 'rgba(59, 130, 246, 0.2)' : 'transparent',
-                color: isPipActive ? '#60a5fa' : 'var(--text-color)',
+                border: `1px solid ${isPipActive ? 'var(--btn-bg)' : 'var(--border-color)'}`,
+                backgroundColor: isPipActive ? 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)' : 'transparent',
+                color: isPipActive ? 'var(--info-text)' : 'var(--text-color)',
                 cursor: 'pointer',
                 fontWeight: '600',
                 transition: 'all 0.15s ease'
@@ -348,19 +348,19 @@ const CronometroDual = ({ modoInicial = null }) => {
               left: 0,
               right: 0,
               height: '4px',
-              backgroundColor: 'rgba(255, 255, 255, 0.08)'
+              backgroundColor: 'rgba(225, 220, 201, 0.08)'
             }}>
               <div style={{
                 height: '100%',
                 width: `${progresoTotalPorcentaje}%`,
                 background: tiempoTotalSeg <= 30
-                  ? 'linear-gradient(90deg, #ef4444, #dc2626)'
+                  ? 'linear-gradient(90deg, #A13C32, #A13C32)'
                   : tiempoTotalSeg <= 60
-                    ? 'linear-gradient(90deg, #f97316, #ea580c)'
-                    : 'linear-gradient(90deg, #3b82f6, #6366f1, #ec4899)',
+                    ? 'linear-gradient(90deg, #412D15, #412D15)'
+                    : 'linear-gradient(90deg, var(--btn-bg), var(--btn-bg), var(--accent-color))',
                 boxShadow: tiempoTotalSeg <= 60
-                  ? '0 0 12px rgba(239, 68, 68, 0.8)'
-                  : '0 0 10px rgba(99, 102, 241, 0.6)',
+                  ? '0 0 12px rgba(161, 60, 50, 0.8)'
+                  : '0 0 10px color-mix(in srgb, var(--btn-bg) 60.0%, transparent)',
                 transition: 'width 0.4s linear, background 0.3s ease',
                 borderRadius: '0 2px 2px 0'
               }} />
@@ -374,8 +374,8 @@ const CronometroDual = ({ modoInicial = null }) => {
               style={{
                 flex: '2 1 120px',
                 padding: '0.6rem',
-                backgroundColor: corriendo ? '#334155' : '#22c55e',
-                color: corriendo ? '#ffffff' : '#000000',
+                backgroundColor: corriendo ? '#5F492E' : '#60734D',
+                color: corriendo ? '#F4F0E4' : '#000000',
                 fontWeight: '700',
                 border: 'none',
                 borderRadius: '6px',
@@ -421,9 +421,9 @@ const CronometroDual = ({ modoInicial = null }) => {
                 onClick={() => handleModificarTiempoTotal(-300)}
                 style={{
                   padding: '0.6rem 0.45rem',
-                  backgroundColor: 'rgba(239,68,68,0.1)',
-                  border: '1px solid rgba(239,68,68,0.3)',
-                  color: '#f87171',
+                  backgroundColor: 'rgba(161, 60, 50, 0.1)',
+                  border: '1px solid rgba(161, 60, 50, 0.3)',
+                  color: 'var(--danger-text)',
                   fontWeight: '700',
                   borderRadius: '6px',
                   cursor: 'pointer',
@@ -444,9 +444,9 @@ const CronometroDual = ({ modoInicial = null }) => {
                 onClick={() => handleModificarTiempoTotal(-60)}
                 style={{
                   padding: '0.6rem 0.45rem',
-                  backgroundColor: 'rgba(239,68,68,0.1)',
-                  border: '1px solid rgba(239,68,68,0.3)',
-                  color: '#f87171',
+                  backgroundColor: 'rgba(161, 60, 50, 0.1)',
+                  border: '1px solid rgba(161, 60, 50, 0.3)',
+                  color: 'var(--danger-text)',
                   fontWeight: '700',
                   borderRadius: '6px',
                   cursor: 'pointer',
@@ -467,9 +467,9 @@ const CronometroDual = ({ modoInicial = null }) => {
                 onClick={() => handleModificarTiempoTotal(60)}
                 style={{
                   padding: '0.6rem 0.45rem',
-                  backgroundColor: 'rgba(34,197,94,0.15)',
-                  border: '1px solid #22c55e',
-                  color: '#22c55e',
+                  backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                  border: '1px solid #60734D',
+                  color: 'var(--success-text)',
                   fontWeight: '700',
                   borderRadius: '6px',
                   cursor: 'pointer',
@@ -547,7 +547,7 @@ const CronometroDual = ({ modoInicial = null }) => {
             </div>
             <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', alignItems: 'center', marginTop: '0.2rem' }}>
               <span style={{ fontSize: '0.7rem', opacity: 0.6 }}>Asignado ({limiteOradorSeg}s)</span>
-              
+
               {/* Flechas estilizadas para sumar/quitar tiempo al orador en Tour de Table */}
               <div style={{ display: 'flex', gap: '0.25rem', alignItems: 'center' }}>
                 <button
@@ -555,9 +555,9 @@ const CronometroDual = ({ modoInicial = null }) => {
                   onClick={() => handleModificarTiempoOrador(-5)}
                   style={{
                     padding: '0.15rem 0.4rem',
-                    backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                    color: '#f87171',
+                    backgroundColor: 'rgba(161, 60, 50, 0.12)',
+                    border: '1px solid rgba(161, 60, 50, 0.3)',
+                    color: 'var(--danger-text)',
                     borderRadius: '4px',
                     cursor: 'pointer',
                     fontSize: '0.7rem',
@@ -578,9 +578,9 @@ const CronometroDual = ({ modoInicial = null }) => {
                   onClick={() => handleModificarTiempoOrador(5)}
                   style={{
                     padding: '0.15rem 0.4rem',
-                    backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                    border: '1px solid #22c55e',
-                    color: '#22c55e',
+                    backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                    border: '1px solid #60734D',
+                    color: 'var(--success-text)',
                     borderRadius: '4px',
                     cursor: 'pointer',
                     fontSize: '0.7rem',
@@ -605,16 +605,16 @@ const CronometroDual = ({ modoInicial = null }) => {
               left: 0,
               right: 0,
               height: '4px',
-              backgroundColor: 'rgba(255, 255, 255, 0.08)'
+              backgroundColor: 'rgba(225, 220, 201, 0.08)'
             }}>
               <div style={{
                 height: '100%',
                 width: `${progresoOradorPorcentaje}%`,
                 background: tiempoOradorSeg <= 5
-                  ? 'linear-gradient(90deg, #ef4444, #dc2626)'
+                  ? 'linear-gradient(90deg, #A13C32, #A13C32)'
                   : tiempoOradorSeg <= 10
-                    ? 'linear-gradient(90deg, #f97316, #ea580c)'
-                    : 'linear-gradient(90deg, #3b82f6, #6366f1)',
+                    ? 'linear-gradient(90deg, #412D15, #412D15)'
+                    : 'linear-gradient(90deg, var(--btn-bg), var(--btn-bg))',
                 transition: 'width 0.4s linear, background 0.3s ease',
                 borderRadius: '0 2px 2px 0'
               }} />
@@ -628,8 +628,8 @@ const CronometroDual = ({ modoInicial = null }) => {
               style={{
                 flex: 2,
                 padding: '0.55rem',
-                backgroundColor: corriendo ? '#334155' : '#22c55e',
-                color: corriendo ? '#ffffff' : '#000000',
+                backgroundColor: corriendo ? '#5F492E' : '#60734D',
+                color: corriendo ? '#F4F0E4' : '#000000',
                 fontWeight: '700',
                 border: 'none',
                 borderRadius: '6px',
@@ -650,8 +650,8 @@ const CronometroDual = ({ modoInicial = null }) => {
               style={{
                 flex: 2,
                 padding: '0.55rem',
-                backgroundColor: '#2563eb',
-                color: '#ffffff',
+                backgroundColor: 'var(--btn-bg)',
+                color: 'var(--btn-text)',
                 fontWeight: '700',
                 border: 'none',
                 borderRadius: '6px',
@@ -710,7 +710,7 @@ const CronometroDual = ({ modoInicial = null }) => {
                     fontWeight: '600',
                     borderRadius: '4px',
                     border: '1px solid var(--border-color)',
-                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                    backgroundColor: 'rgba(225, 220, 201, 0.05)',
                     color: 'var(--text-color)',
                     cursor: oradoresCaucus.length <= 1 ? 'not-allowed' : 'pointer',
                     opacity: oradoresCaucus.length <= 1 ? 0.4 : 1
@@ -737,9 +737,9 @@ const CronometroDual = ({ modoInicial = null }) => {
                     fontSize: '0.68rem',
                     fontWeight: '600',
                     borderRadius: '4px',
-                    border: '1px solid rgba(239, 68, 68, 0.4)',
-                    backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                    color: '#f87171',
+                    border: '1px solid rgba(161, 60, 50, 0.4)',
+                    backgroundColor: 'rgba(161, 60, 50, 0.15)',
+                    color: 'var(--danger-text)',
                     cursor: oradoresCaucus.length === 0 ? 'not-allowed' : 'pointer',
                     opacity: oradoresCaucus.length === 0 ? 0.4 : 1
                   }}
@@ -796,11 +796,11 @@ const CronometroDual = ({ modoInicial = null }) => {
                       padding: '0.45rem 0.65rem',
                       fontSize: '0.92rem',
                       backgroundColor: isDragging
-                        ? 'rgba(245, 158, 11, 0.15)'
-                        : (idx === 0 ? 'rgba(34,197,94,0.12)' : (idx === 1 ? 'rgba(59,130,246,0.08)' : 'var(--panel-color)')),
+                        ? 'rgba(157, 114, 54, 0.15)'
+                        : (idx === 0 ? 'rgba(96, 115, 77, 0.12)' : (idx === 1 ? 'color-mix(in srgb, var(--btn-bg) 8.0%, transparent)' : 'var(--panel-color)')),
                       border: isDragOver
-                        ? '2px dashed #f59e0b'
-                        : `1px solid ${isDragging ? '#f59e0b' : (idx === 0 ? '#166534' : (idx === 1 ? 'rgba(59,130,246,0.3)' : 'var(--subborder-color)'))}`,
+                        ? '2px dashed #9D7236'
+                        : `1px solid ${isDragging ? '#9D7236' : (idx === 0 ? '#60734D' : (idx === 1 ? 'color-mix(in srgb, var(--btn-bg) 30.0%, transparent)' : 'var(--subborder-color)'))}`,
                       borderRadius: '5px',
                       opacity: isDragging ? 0.5 : 1,
                       cursor: 'grab',
@@ -808,8 +808,8 @@ const CronometroDual = ({ modoInicial = null }) => {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
-                      <GripVertical size={13} style={{ color: '#71717a', cursor: 'grab', flexShrink: 0 }} title="Arrastrar para reordenar" />
-                      <span style={{ fontSize: '0.78rem', fontWeight: '800', color: idx === 0 ? '#4ade80' : (idx === 1 ? '#60a5fa' : 'var(--muted-text)'), width: '22px' }}>
+                      <GripVertical size={13} style={{ color: '#66533D', cursor: 'grab', flexShrink: 0 }} title="Arrastrar para reordenar" />
+                      <span style={{ fontSize: '0.78rem', fontWeight: '800', color: idx === 0 ? 'var(--success-text)' : (idx === 1 ? 'var(--info-text)' : 'var(--muted-text)'), width: '22px' }}>
                         #{idx + 1}
                       </span>
                       <CountryFlag bandera={o.bandera} nombre={o.nombre} size="md" />
@@ -820,12 +820,12 @@ const CronometroDual = ({ modoInicial = null }) => {
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                       {idx === 0 && (
-                        <span style={{ backgroundColor: '#15803d', color: '#ffffff', fontWeight: '800', fontSize: '0.65rem', padding: '0.1rem 0.4rem', borderRadius: '3px' }}>
+                        <span style={{ backgroundColor: 'var(--success-text)', color: '#F4F0E4', fontWeight: '800', fontSize: '0.65rem', padding: '0.1rem 0.4rem', borderRadius: '3px' }}>
                           HABLANDO
                         </span>
                       )}
                       {idx === 1 && (
-                        <span style={{ backgroundColor: 'rgba(59,130,246,0.2)', color: '#93c5fd', fontWeight: '700', fontSize: '0.65rem', padding: '0.1rem 0.4rem', borderRadius: '3px' }}>
+                        <span style={{ backgroundColor: 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)', color: 'var(--info-text)', fontWeight: '700', fontSize: '0.65rem', padding: '0.1rem 0.4rem', borderRadius: '3px' }}>
                           SIGUIENTE
                         </span>
                       )}
@@ -834,7 +834,7 @@ const CronometroDual = ({ modoInicial = null }) => {
                         style={{
                           background: 'transparent',
                           border: 'none',
-                          color: '#ef4444',
+                          color: 'var(--danger-text)',
                           opacity: 0.7,
                           cursor: 'pointer',
                           padding: '2px',
@@ -872,10 +872,10 @@ const CronometroDual = ({ modoInicial = null }) => {
           }}>
             <span style={{ fontSize: '0.85rem', opacity: 0.75, fontWeight: '700', letterSpacing: '0.02em' }}>{t('timers.totalCaucusTime', 'Tiempo Total Caucus:')}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <span style={{ fontFamily: 'monospace', fontWeight: '900', fontSize: '1.65rem', letterSpacing: '0.04em', color: tiempoTotalSeg < 0 ? '#ef4444' : 'var(--text-color)', textShadow: '0 2px 8px rgba(0,0,0,0.5)' }}>
+              <span style={{ fontFamily: 'monospace', fontWeight: '900', fontSize: '1.65rem', letterSpacing: '0.04em', color: tiempoTotalSeg < 0 ? 'var(--danger-text)' : 'var(--text-color)', textShadow: '0 2px 8px rgba(0,0,0,0.5)' }}>
                 {formatTimeWithNegative(tiempoTotalSeg)}
               </span>
-              
+
               {/* Flechas estilizadas para sumar/quitar tiempo al total del Caucus */}
               <div style={{ display: 'flex', gap: '0.2rem', alignItems: 'center' }}>
                 <button
@@ -883,9 +883,9 @@ const CronometroDual = ({ modoInicial = null }) => {
                   onClick={() => handleModificarTiempoTotal(-300)}
                   style={{
                     padding: '0.2rem 0.4rem',
-                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                    color: '#f87171',
+                    backgroundColor: 'rgba(161, 60, 50, 0.1)',
+                    border: '1px solid rgba(161, 60, 50, 0.3)',
+                    color: 'var(--danger-text)',
                     borderRadius: '4px',
                     fontWeight: '700',
                     fontSize: '0.72rem',
@@ -906,9 +906,9 @@ const CronometroDual = ({ modoInicial = null }) => {
                   onClick={() => handleModificarTiempoTotal(-60)}
                   style={{
                     padding: '0.2rem 0.4rem',
-                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                    color: '#f87171',
+                    backgroundColor: 'rgba(161, 60, 50, 0.1)',
+                    border: '1px solid rgba(161, 60, 50, 0.3)',
+                    color: 'var(--danger-text)',
                     borderRadius: '4px',
                     fontWeight: '700',
                     fontSize: '0.72rem',
@@ -929,9 +929,9 @@ const CronometroDual = ({ modoInicial = null }) => {
                   onClick={() => handleModificarTiempoTotal(60)}
                   style={{
                     padding: '0.2rem 0.4rem',
-                    backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                    border: '1px solid #22c55e',
-                    color: '#22c55e',
+                    backgroundColor: 'rgba(96, 115, 77, 0.15)',
+                    border: '1px solid #60734D',
+                    color: 'var(--success-text)',
                     borderRadius: '4px',
                     fontWeight: '700',
                     fontSize: '0.72rem',
@@ -991,7 +991,7 @@ const CronometroDual = ({ modoInicial = null }) => {
               <CountryFlag bandera={oradorActual.bandera} nombre={oradorActual.nombre} size="lg" />
               <span>{oradorActual.nombre}</span>
               {oradorActual.esProponenteUltimo && (
-                <span style={{ fontSize: '0.68rem', backgroundColor: 'rgba(255,255,255,0.12)', color: 'var(--text-color)', padding: '0.12rem 0.4rem', borderRadius: '4px', fontWeight: '700' }}>
+                <span style={{ fontSize: '0.68rem', backgroundColor: 'rgba(225, 220, 201, 0.12)', color: 'var(--text-color)', padding: '0.12rem 0.4rem', borderRadius: '4px', fontWeight: '700' }}>
                   PROPONENTE
                 </span>
               )}
@@ -1010,7 +1010,7 @@ const CronometroDual = ({ modoInicial = null }) => {
             </div>
             <div style={{ display: 'flex', justifyContent: 'center', gap: '0.6rem', alignItems: 'center', marginTop: '0.3rem' }}>
               <span style={{ fontSize: '0.78rem', opacity: 0.75, fontWeight: '600' }}>Límite ({limiteOradorSeg}s)</span>
-              
+
               {/* Flechas estilizadas para sumar/quitar tiempo al orador */}
               <div style={{ display: 'flex', gap: '0.25rem', alignItems: 'center' }}>
                 <button
@@ -1018,9 +1018,9 @@ const CronometroDual = ({ modoInicial = null }) => {
                   onClick={() => handleModificarTiempoOrador(-5)}
                   style={{
                     padding: '0.15rem 0.45rem',
-                    backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                    color: '#f87171',
+                    backgroundColor: 'rgba(161, 60, 50, 0.12)',
+                    border: '1px solid rgba(161, 60, 50, 0.3)',
+                    color: 'var(--danger-text)',
                     borderRadius: '4px',
                     cursor: 'pointer',
                     fontSize: '0.72rem',
@@ -1041,9 +1041,9 @@ const CronometroDual = ({ modoInicial = null }) => {
                   onClick={() => handleModificarTiempoOrador(5)}
                   style={{
                     padding: '0.15rem 0.45rem',
-                    backgroundColor: 'rgba(34, 197, 94, 0.18)',
-                    border: '1px solid #22c55e',
-                    color: '#22c55e',
+                    backgroundColor: 'rgba(96, 115, 77, 0.18)',
+                    border: '1px solid #60734D',
+                    color: 'var(--success-text)',
                     borderRadius: '4px',
                     cursor: 'pointer',
                     fontSize: '0.72rem',
@@ -1068,16 +1068,16 @@ const CronometroDual = ({ modoInicial = null }) => {
               left: 0,
               right: 0,
               height: '4px',
-              backgroundColor: 'rgba(255, 255, 255, 0.08)'
+              backgroundColor: 'rgba(225, 220, 201, 0.08)'
             }}>
               <div style={{
                 height: '100%',
                 width: `${progresoOradorPorcentaje}%`,
                 background: tiempoOradorSeg <= 5
-                  ? 'linear-gradient(90deg, #ef4444, #dc2626)'
+                  ? 'linear-gradient(90deg, #A13C32, #A13C32)'
                   : tiempoOradorSeg <= 10
-                    ? 'linear-gradient(90deg, #f97316, #ea580c)'
-                    : 'linear-gradient(90deg, #3b82f6, #6366f1)',
+                    ? 'linear-gradient(90deg, #412D15, #412D15)'
+                    : 'linear-gradient(90deg, var(--btn-bg), var(--btn-bg))',
                 transition: 'width 0.4s linear, background 0.3s ease',
                 borderRadius: '0 2px 2px 0'
               }} />
@@ -1091,8 +1091,8 @@ const CronometroDual = ({ modoInicial = null }) => {
               style={{
                 flex: 2,
                 padding: '0.55rem',
-                backgroundColor: corriendo ? '#334155' : '#22c55e',
-                color: corriendo ? '#ffffff' : '#000000',
+                backgroundColor: corriendo ? '#5F492E' : '#60734D',
+                color: corriendo ? '#F4F0E4' : '#000000',
                 fontWeight: '700',
                 border: 'none',
                 borderRadius: '6px',
@@ -1113,8 +1113,8 @@ const CronometroDual = ({ modoInicial = null }) => {
               style={{
                 flex: 2,
                 padding: '0.55rem',
-                backgroundColor: '#2563eb',
-                color: '#ffffff',
+                backgroundColor: 'var(--btn-bg)',
+                color: 'var(--btn-text)',
                 fontWeight: '700',
                 border: 'none',
                 borderRadius: '6px',
@@ -1157,7 +1157,7 @@ const CronometroDual = ({ modoInicial = null }) => {
               <span style={{ fontSize: '0.72rem', fontWeight: '700', opacity: 0.8, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                 <Mic size={13} /> {t('timers.debateSpeakers', 'Oradores Debate')} ({oradoresCaucus.length})
               </span>
-              
+
               {/* Botones de orden alfabético y eliminar todos de debate */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                 <button
@@ -1174,7 +1174,7 @@ const CronometroDual = ({ modoInicial = null }) => {
                     fontWeight: '600',
                     borderRadius: '4px',
                     border: '1px solid var(--border-color)',
-                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                    backgroundColor: 'rgba(225, 220, 201, 0.05)',
                     color: 'var(--text-color)',
                     cursor: oradoresCaucus.length <= 1 ? 'not-allowed' : 'pointer',
                     opacity: oradoresCaucus.length <= 1 ? 0.4 : 1
@@ -1201,9 +1201,9 @@ const CronometroDual = ({ modoInicial = null }) => {
                     fontSize: '0.68rem',
                     fontWeight: '600',
                     borderRadius: '4px',
-                    border: '1px solid rgba(239, 68, 68, 0.4)',
-                    backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                    color: '#f87171',
+                    border: '1px solid rgba(161, 60, 50, 0.4)',
+                    backgroundColor: 'rgba(161, 60, 50, 0.15)',
+                    color: 'var(--danger-text)',
                     cursor: oradoresCaucus.length === 0 ? 'not-allowed' : 'pointer',
                     opacity: oradoresCaucus.length === 0 ? 0.4 : 1
                   }}
@@ -1314,12 +1314,12 @@ const CronometroDual = ({ modoInicial = null }) => {
                         justifyContent: 'space-between',
                         alignItems: 'center',
                         padding: '0.45rem 0.65rem',
-                        backgroundColor: isDragging 
-                          ? 'rgba(249, 115, 22, 0.15)' 
-                          : (idx === 0 ? 'rgba(34,197,94,0.12)' : (idx === 1 ? 'rgba(59,130,246,0.08)' : 'var(--panel-color)')),
+                        backgroundColor: isDragging
+                          ? 'rgba(65, 45, 21, 0.15)'
+                          : (idx === 0 ? 'rgba(96, 115, 77, 0.12)' : (idx === 1 ? 'color-mix(in srgb, var(--btn-bg) 8.0%, transparent)' : 'var(--panel-color)')),
                         border: isDragOver
-                          ? '2px dashed #f97316'
-                          : `1px solid ${isDragging ? '#f97316' : (idx === 0 ? '#166534' : (idx === 1 ? 'rgba(59,130,246,0.3)' : 'var(--subborder-color)'))}`,
+                          ? '2px dashed #412D15'
+                          : `1px solid ${isDragging ? '#412D15' : (idx === 0 ? '#60734D' : (idx === 1 ? 'color-mix(in srgb, var(--btn-bg) 30.0%, transparent)' : 'var(--subborder-color)'))}`,
                         borderRadius: '5px',
                         opacity: isDragging ? 0.5 : 1,
                         cursor: 'grab',
@@ -1327,8 +1327,8 @@ const CronometroDual = ({ modoInicial = null }) => {
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
-                        <GripVertical size={13} style={{ color: '#71717a', cursor: 'grab', flexShrink: 0 }} title="Arrastrar para reordenar" />
-                        <span style={{ fontSize: '0.78rem', fontWeight: '800', color: idx === 0 ? '#4ade80' : (idx === 1 ? '#60a5fa' : 'var(--muted-text)'), width: '22px' }}>
+                        <GripVertical size={13} style={{ color: '#66533D', cursor: 'grab', flexShrink: 0 }} title="Arrastrar para reordenar" />
+                        <span style={{ fontSize: '0.78rem', fontWeight: '800', color: idx === 0 ? 'var(--success-text)' : (idx === 1 ? 'var(--info-text)' : 'var(--muted-text)'), width: '22px' }}>
                           #{idx + 1}
                         </span>
                         <CountryFlag bandera={o.bandera} nombre={o.nombre} size="md" />
@@ -1336,7 +1336,7 @@ const CronometroDual = ({ modoInicial = null }) => {
                           {o.nombre}
                         </span>
                         {o.esProponenteUltimo && (
-                          <span style={{ fontSize: '0.62rem', backgroundColor: 'rgba(255,255,255,0.08)', padding: '1px 5px', borderRadius: '3px', opacity: 0.7 }}>
+                          <span style={{ fontSize: '0.62rem', backgroundColor: 'rgba(225, 220, 201, 0.08)', padding: '1px 5px', borderRadius: '3px', opacity: 0.7 }}>
                             (Último)
                           </span>
                         )}
@@ -1344,12 +1344,12 @@ const CronometroDual = ({ modoInicial = null }) => {
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.2rem' }}>
                         {idx === 0 && (
-                          <span style={{ backgroundColor: '#15803d', color: '#ffffff', fontWeight: '800', fontSize: '0.65rem', padding: '0.1rem 0.4rem', borderRadius: '3px', marginRight: '4px' }}>
+                          <span style={{ backgroundColor: 'var(--success-text)', color: '#F4F0E4', fontWeight: '800', fontSize: '0.65rem', padding: '0.1rem 0.4rem', borderRadius: '3px', marginRight: '4px' }}>
                             HABLANDO
                           </span>
                         )}
                         {idx === 1 && (
-                          <span style={{ backgroundColor: 'rgba(59,130,246,0.2)', color: '#93c5fd', fontWeight: '700', fontSize: '0.65rem', padding: '0.1rem 0.4rem', borderRadius: '3px', marginRight: '4px' }}>
+                          <span style={{ backgroundColor: 'color-mix(in srgb, var(--btn-bg) 20.0%, transparent)', color: 'var(--info-text)', fontWeight: '700', fontSize: '0.65rem', padding: '0.1rem 0.4rem', borderRadius: '3px', marginRight: '4px' }}>
                             SIGUIENTE
                           </span>
                         )}
@@ -1359,7 +1359,7 @@ const CronometroDual = ({ modoInicial = null }) => {
                           style={{
                             background: 'transparent',
                             border: 'none',
-                            color: '#ef4444',
+                            color: 'var(--danger-text)',
                             opacity: 0.7,
                             cursor: 'pointer',
                             padding: '4px',

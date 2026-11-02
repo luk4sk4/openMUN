@@ -39,9 +39,9 @@ export const NOTE_TYPES_CONFIG = {
     label: 'General / Mensaje',
     shortLabel: 'General',
     icon: FileText,
-    color: '#94a3b8',
-    bg: 'rgba(148, 163, 184, 0.12)',
-    border: 'rgba(148, 163, 184, 0.3)',
+    color: '#B9AA8D',
+    bg: 'rgba(102, 83, 61, 0.12)',
+    border: 'rgba(102, 83, 61, 0.3)',
     badgeText: '📄 GENERAL'
   },
   paje: {
@@ -49,9 +49,9 @@ export const NOTE_TYPES_CONFIG = {
     label: 'Mensaje de Paje / Entrega',
     shortLabel: 'Paje',
     icon: Mail,
-    color: '#38bdf8',
-    bg: 'rgba(56, 189, 248, 0.14)',
-    border: 'rgba(56, 189, 248, 0.35)',
+    color: 'var(--info-text)',
+    bg: 'color-mix(in srgb, var(--btn-bg) 14.0%, transparent)',
+    border: 'color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
     badgeText: '✉️ PAJE'
   },
   urgente: {
@@ -59,9 +59,9 @@ export const NOTE_TYPES_CONFIG = {
     label: 'Urgente / Prioritario',
     shortLabel: 'Urgente',
     icon: Zap,
-    color: '#ef4444',
-    bg: 'rgba(239, 68, 68, 0.14)',
-    border: 'rgba(239, 68, 68, 0.4)',
+    color: 'var(--danger-text)',
+    bg: 'rgba(161, 60, 50, 0.14)',
+    border: 'rgba(161, 60, 50, 0.4)',
     badgeText: '🚨 URGENTE'
   },
   logistica: {
@@ -69,9 +69,9 @@ export const NOTE_TYPES_CONFIG = {
     label: 'Logística / Asistencia',
     shortLabel: 'Logística',
     icon: Coffee,
-    color: '#60a5fa',
-    bg: 'rgba(96, 165, 250, 0.14)',
-    border: 'rgba(96, 165, 250, 0.35)',
+    color: 'var(--info-text)',
+    bg: 'color-mix(in srgb, var(--btn-bg) 14.0%, transparent)',
+    border: 'color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
     badgeText: '🛠️ LOGÍSTICA'
   },
   crisis: {
@@ -79,9 +79,9 @@ export const NOTE_TYPES_CONFIG = {
     label: 'Crisis / Confidencial',
     shortLabel: 'Crisis',
     icon: Flame,
-    color: '#f97316',
-    bg: 'rgba(249, 115, 22, 0.14)',
-    border: 'rgba(249, 115, 22, 0.4)',
+    color: 'var(--orange-text)',
+    bg: 'rgba(65, 45, 21, 0.14)',
+    border: 'rgba(65, 45, 21, 0.4)',
     badgeText: '🛡️ CRISIS'
   },
   pregunta: {
@@ -89,9 +89,9 @@ export const NOTE_TYPES_CONFIG = {
     label: 'Duda de Procedimiento',
     shortLabel: 'Procedimiento',
     icon: HelpCircle,
-    color: '#eab308',
-    bg: 'rgba(234, 179, 8, 0.14)',
-    border: 'rgba(234, 179, 8, 0.4)',
+    color: 'var(--warning-text)',
+    bg: 'rgba(157, 114, 54, 0.14)',
+    border: 'rgba(157, 114, 54, 0.4)',
     badgeText: '❓ PROCEDIMIENTO'
   }
 };
@@ -172,6 +172,10 @@ const MensajeriaComite = ({
   const [filtroTipo, setFiltroTipo] = useState('TODOS'); // 'TODOS' | 'URGENTES' | 'PAJES' | 'CRISIS'
   const [busqueda, setBusqueda] = useState('');
   const [feedbackEnvio, setFeedbackEnvio] = useState(null);
+  const [errorTexto, setErrorTexto] = useState(null);
+  // ponytail: Reel DepmqsPPFNg — lightweight optimistic state (sending clock -> check, or failed red + retry)
+  const [failedNotes, setFailedNotes] = useState([]);
+  const [sendingTimestamps, setSendingTimestamps] = useState({});
 
   const textareaRef = useRef(null);
   const feedEndRef = useRef(null);
@@ -275,15 +279,25 @@ const MensajeriaComite = ({
     });
   }, [notasRol, filtroDireccion, filtroTipo, busqueda, effectiveCountry, effectiveRole]);
 
-  // Manejador de Envío
-  const handleEnviarNota = (e) => {
-    if (e) e.preventDefault();
-    if (!textoNota.trim() || enviando) return;
-
+  // Manejador de Envío (Reels DepmqsPPFNg & DerLFVuB339: validación inline + UI optimista con reloj -> check o reintento)
+  const transmitirNota = (toDest, cleanText, noteType, retryId = null) => {
     setEnviando(true);
-    const ok = sendNote(destinatario, textoNota.trim(), tipoNota);
+    const ok = sendNote(toDest, cleanText, noteType);
+    const nowTs = Date.now();
 
     if (ok) {
+      if (retryId) {
+        setFailedNotes(prev => prev.filter(n => n.id !== retryId));
+      }
+      setSendingTimestamps(prev => ({ ...prev, [cleanText]: nowTs }));
+      setTimeout(() => {
+        setSendingTimestamps(prev => {
+          const next = { ...prev };
+          delete next[cleanText];
+          return next;
+        });
+      }, 900);
+
       if (sonidoHabilitado) {
         try { playChimeAlert(0.35); } catch {}
       }
@@ -292,15 +306,43 @@ const MensajeriaComite = ({
       setTimeout(() => setFeedbackEnvio(null), 2500);
 
       if (typeof onNoteSent === 'function') {
-        onNoteSent({ to: destinatario, text: textoNota.trim(), type: tipoNota });
+        onNoteSent({ to: toDest, text: cleanText, type: noteType });
       }
 
-      // Si estamos en vista móvil tabs, pasar a buzón
       if (layout === 'tabs') {
         setTabMovil('BUZON');
       }
+    } else if (!retryId) {
+      // Si el envío falla, conservamos el mensaje en el buzón marcado en rojo para reintentar
+      setFailedNotes(prev => [
+        {
+          id: `failed-${nowTs}`,
+          from: effectiveCountry || 'Tú',
+          fromRole: effectiveRole,
+          to: toDest,
+          text: cleanText,
+          type: noteType,
+          timestamp: nowTs,
+          isOutgoing: true,
+          sendFailed: true
+        },
+        ...prev
+      ]);
+      setTextoNota('');
     }
     setEnviando(false);
+  };
+
+  const handleEnviarNota = (e) => {
+    if (e) e.preventDefault();
+    if (enviando) return;
+    if (!textoNota.trim()) {
+      setErrorTexto('Escribe el mensaje de la nota antes de enviarla.');
+      textareaRef.current?.focus();
+      return;
+    }
+    setErrorTexto(null);
+    transmitirNota(destinatario, textoNota.trim(), tipoNota);
   };
 
   // Atajo de teclado: Ctrl+Enter o Cmd+Enter para enviar
@@ -387,12 +429,12 @@ const MensajeriaComite = ({
               width: '36px',
               height: '36px',
               borderRadius: '10px',
-              backgroundColor: 'rgba(59, 130, 246, 0.16)',
-              border: '1px solid rgba(59, 130, 246, 0.35)',
+              backgroundColor: 'color-mix(in srgb, var(--btn-bg) 16.0%, transparent)',
+              border: '1px solid color-mix(in srgb, var(--btn-bg) 35.0%, transparent)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#3b82f6'
+              color: 'var(--info-text)'
             }}>
               <MessageSquare size={18} />
             </div>
@@ -406,9 +448,9 @@ const MensajeriaComite = ({
                   fontWeight: '800',
                   padding: '0.12rem 0.5rem',
                   borderRadius: '100px',
-                  backgroundColor: 'rgba(34, 197, 94, 0.16)',
-                  color: '#22c55e',
-                  border: '1px solid rgba(34, 197, 94, 0.35)'
+                  backgroundColor: 'rgba(96, 115, 77, 0.16)',
+                  color: 'var(--success-text)',
+                  border: '1px solid rgba(96, 115, 77, 0.35)'
                 }}>
                   {p2p.connectionStatus === 'host_active' ? 'Host P2P' : 'Enlace en Vivo'}
                 </span>
@@ -436,7 +478,7 @@ const MensajeriaComite = ({
               }}
               title={sonidoHabilitado ? 'Silenciar alertas' : 'Activar sonido de notas'}
             >
-              {sonidoHabilitado ? <Volume2 size={14} color="#3b82f6" /> : <VolumeX size={14} />}
+              {sonidoHabilitado ? <Volume2 size={14} color="var(--info-text)" /> : <VolumeX size={14} />}
             </button>
 
             {notasRol.length > 0 && (
@@ -522,21 +564,21 @@ const MensajeriaComite = ({
           <div style={{
             backgroundColor: 'var(--panel-color)',
             border: '1px solid var(--border-color)',
-            borderRadius: '16px',
+            borderRadius: 'var(--card-radius, 16px)',
             padding: '1.25rem',
             display: 'flex',
             flexDirection: 'column',
             gap: '1rem',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.1)'
+            boxShadow: 'var(--card-shadow)'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <Send size={17} color="#3b82f6" />
+                <Send size={17} color="var(--info-text)" />
                 <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: '800' }}>
                   {t('messaging.composeTitle', 'Redactar Mensaje')}
                 </h4>
               </div>
-              <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', fontWeight: '600' }}>
+              <span className="tabular-nums" style={{ fontSize: '0.72rem', color: 'var(--muted-text)', fontWeight: '600' }}>
                 {textoNota.length}/400
               </span>
             </div>
@@ -653,14 +695,17 @@ const MensajeriaComite = ({
                       : `Escribe el mensaje para ${destinatario}...`
                   }
                   value={textoNota}
-                  onChange={e => setTextoNota(e.target.value)}
+                  onChange={e => {
+                    setTextoNota(e.target.value);
+                    if (errorTexto) setErrorTexto(null);
+                  }}
                   onKeyDown={handleKeyDownTextarea}
                   style={{
                     width: '100%',
                     marginTop: '0.35rem',
                     backgroundColor: 'var(--card-header-bg)',
-                    border: '1px solid var(--subborder-color)',
-                    borderRadius: '8px',
+                    border: `1px solid ${errorTexto ? '#A13C32' : 'var(--subborder-color)'}`,
+                    borderRadius: 'var(--card-inner-radius, 8px)',
                     padding: '0.65rem 0.8rem',
                     color: 'var(--text-color)',
                     fontSize: '0.85rem',
@@ -670,41 +715,48 @@ const MensajeriaComite = ({
                     lineHeight: '1.4'
                   }}
                 />
-                <div style={{ fontSize: '0.68rem', color: 'var(--muted-text)', marginTop: '2px', display: 'flex', justifyContent: 'space-between' }}>
-                  <span>Atajo: <strong>Ctrl + Enter</strong> para enviar</span>
-                </div>
+                {errorTexto ? (
+                  <div style={{ fontSize: '0.73rem', color: 'var(--danger-text)', fontWeight: '600', marginTop: '4px' }}>
+                    {errorTexto}
+                  </div>
+                ) : (
+                  <div style={{ fontSize: '0.68rem', color: 'var(--muted-text)', marginTop: '4px', display: 'flex', justifyContent: 'space-between' }}>
+                    <span>Atajo: <strong>Ctrl + Enter</strong> para enviar</span>
+                  </div>
+                )}
               </div>
 
-              {/* Botón Enviar */}
+              {/* Botón Enviar (Reel DerLFVuB339: activo con validación inline en lugar de botón gris mudo) */}
               <button
                 type="submit"
-                disabled={!textoNota.trim() || enviando}
+                aria-busy={enviando}
                 style={{
                   backgroundColor: 'var(--btn-bg)',
                   color: 'var(--btn-text)',
                   border: 'none',
-                  borderRadius: '9px',
-                  padding: '0.75rem',
+                  borderRadius: 'var(--card-inner-radius, 8px)',
+                  minHeight: '44px',
+                  padding: '0.75rem 1rem',
                   fontWeight: '800',
                   fontSize: '0.88rem',
-                  cursor: textoNota.trim() && !enviando ? 'pointer' : 'not-allowed',
-                  opacity: textoNota.trim() && !enviando ? 1 : 0.45,
+                  cursor: enviando ? 'wait' : 'pointer',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '0.5rem',
-                  boxShadow: '0 4px 14px rgba(59, 130, 246, 0.25)',
+                  boxShadow: '0 4px 14px color-mix(in srgb, var(--btn-bg) 25.0%, transparent)',
                   transition: 'all 0.15s ease'
                 }}
               >
-                <Send size={15} /> {enviando ? 'Transmitiendo...' : t('messaging.sendBtn', 'Enviar Nota')}
+                {enviando ? <Clock size={15} className="spin-animation" /> : <Send size={15} />}
+                {enviando ? 'Transmitiendo...' : t('messaging.sendBtn', 'Enviar Nota')}
               </button>
 
               {feedbackEnvio && (
                 <div style={{
                   fontSize: '0.78rem',
                   fontWeight: '700',
-                  color: '#10b981',
+                  color: 'var(--success-text)',
                   textAlign: 'center',
                   display: 'flex',
                   alignItems: 'center',
@@ -739,8 +791,8 @@ const MensajeriaComite = ({
                   </h4>
                   {p2p.unreadNotesCount > 0 && (
                     <span style={{
-                      backgroundColor: '#ef4444',
-                      color: '#ffffff',
+                      backgroundColor: '#A13C32',
+                      color: '#F4F0E4',
                       fontSize: '0.65rem',
                       fontWeight: '800',
                       padding: '0.1rem 0.45rem',
@@ -823,9 +875,9 @@ const MensajeriaComite = ({
                       key={tFilter.id}
                       onClick={() => setFiltroTipo(tFilter.id)}
                       style={{
-                        backgroundColor: filtroTipo === tFilter.id ? 'rgba(59, 130, 246, 0.18)' : 'transparent',
-                        color: filtroTipo === tFilter.id ? '#3b82f6' : 'var(--muted-text)',
-                        border: `1px solid ${filtroTipo === tFilter.id ? 'rgba(59, 130, 246, 0.35)' : 'var(--subborder-color)'}`,
+                        backgroundColor: filtroTipo === tFilter.id ? 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)' : 'transparent',
+                        color: filtroTipo === tFilter.id ? 'var(--info-text)' : 'var(--muted-text)',
+                        border: `1px solid ${filtroTipo === tFilter.id ? 'color-mix(in srgb, var(--btn-bg) 35.0%, transparent)' : 'var(--subborder-color)'}`,
                         borderRadius: '6px',
                         padding: '0.28rem 0.55rem',
                         fontSize: '0.72rem',
@@ -841,16 +893,16 @@ const MensajeriaComite = ({
               </div>
             </div>
 
-            {/* Listado de Mensajes */}
+            {/* Listado de Mensajes (Reel DfLRbycoPqz: 12px gap entre tarjetas con bordes; Reel DepmqsPPFNg: UI optimista) */}
             <div style={{
               display: 'flex',
               flexDirection: 'column',
-              gap: '0.65rem',
+              gap: '0.75rem',
               maxHeight: '480px',
               overflowY: 'auto',
               paddingRight: '4px'
             }}>
-              {notasFiltradas.length === 0 ? (
+              {failedNotes.length === 0 && notasFiltradas.length === 0 ? (
                 <div style={{
                   padding: '3rem 1.5rem',
                   textAlign: 'center',
@@ -870,8 +922,10 @@ const MensajeriaComite = ({
                   </div>
                 </div>
               ) : (
-                notasFiltradas.map(nota => {
+                [...failedNotes, ...notasFiltradas].map(nota => {
                   const typeCfg = NOTE_TYPES_CONFIG[nota.type] || NOTE_TYPES_CONFIG.general;
+                  const isFailed = Boolean(nota.sendFailed);
+                  const isOptimisticSending = Boolean(sendingTimestamps[nota.text]);
                   const isOutgoing =
                     nota.isOutgoing ||
                     (effectiveCountry && nota.from?.toLowerCase().trim() === effectiveCountry.toLowerCase().trim()) ||
@@ -889,31 +943,54 @@ const MensajeriaComite = ({
                     <div
                       key={nota.id}
                       style={{
-                        backgroundColor: isOutgoing ? 'rgba(59, 130, 246, 0.05)' : 'var(--card-header-bg)',
-                        border: `1px solid ${isOutgoing ? 'rgba(59, 130, 246, 0.25)' : 'var(--subborder-color)'}`,
-                        borderLeft: `4px solid ${typeCfg.color}`,
-                        borderRadius: '11px',
+                        backgroundColor: isFailed
+                          ? 'rgba(161, 60, 50, 0.08)'
+                          : (isOutgoing ? 'color-mix(in srgb, var(--btn-bg) 5.0%, transparent)' : 'var(--card-header-bg)'),
+                        border: `1px solid ${isFailed ? 'rgba(161, 60, 50, 0.45)' : (isOutgoing ? 'color-mix(in srgb, var(--btn-bg) 25.0%, transparent)' : 'var(--subborder-color)')}`,
+                        borderLeft: `4px solid ${isFailed ? '#A13C32' : typeCfg.color}`,
+                        borderRadius: 'var(--card-inner-radius, 8px)',
                         padding: '0.85rem 1rem',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '0.45rem',
-                        transition: 'all 0.15s ease'
+                        transition: 'all 0.2s var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1))'
                       }}
                     >
                       {/* Cabecera de la nota */}
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.4rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                          {/* Badge de Dirección */}
+                          {/* Badge de Dirección con estado optimista (Reloj -> Check / Error) */}
                           <span style={{
                             fontSize: '0.65rem',
                             fontWeight: '800',
                             padding: '0.1rem 0.4rem',
                             borderRadius: '4px',
-                            backgroundColor: isOutgoing ? 'rgba(16, 185, 129, 0.18)' : 'rgba(59, 130, 246, 0.18)',
-                            color: isOutgoing ? '#10b981' : '#3b82f6',
-                            border: `1px solid ${isOutgoing ? 'rgba(16, 185, 129, 0.3)' : 'rgba(59, 130, 246, 0.3)'}`
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '3px',
+                            backgroundColor: isFailed
+                              ? 'rgba(161, 60, 50, 0.18)'
+                              : (isOutgoing ? 'rgba(96, 115, 77, 0.18)' : 'color-mix(in srgb, var(--btn-bg) 18.0%, transparent)'),
+                            color: isFailed ? 'var(--danger-text)' : (isOutgoing ? 'var(--success-text)' : 'var(--info-text)'),
+                            border: `1px solid ${isFailed ? 'rgba(161, 60, 50, 0.35)' : (isOutgoing ? 'rgba(96, 115, 77, 0.3)' : 'color-mix(in srgb, var(--btn-bg) 30.0%, transparent)')}`
                           }}>
-                            {isOutgoing ? '➔ Enviada' : '⬅ Recibida'}
+                            {isFailed ? (
+                              <>
+                                <AlertCircle size={10} /> Error al enviar
+                              </>
+                            ) : isOutgoing ? (
+                              isOptimisticSending ? (
+                                <>
+                                  <Clock size={10} /> Enviando...
+                                </>
+                              ) : (
+                                <>
+                                  <CheckCircle2 size={10} /> Enviada
+                                </>
+                              )
+                            ) : (
+                              '⬅ Recibida'
+                            )}
                           </span>
 
                           {/* Remitente y Destinatario */}
@@ -921,7 +998,7 @@ const MensajeriaComite = ({
                             {nota.from}
                           </span>
                           <span style={{ fontSize: '0.75rem', color: 'var(--muted-text)' }}>➔</span>
-                          <span style={{ fontSize: '0.82rem', fontWeight: '800', color: '#60a5fa' }}>
+                          <span style={{ fontSize: '0.82rem', fontWeight: '800', color: 'var(--info-text)' }}>
                             {nota.to === 'TODOS' ? '📢 Toda la Sala' : nota.to === 'CHAIR' ? '🏛️ Mesa' : nota.to}
                           </span>
 
@@ -939,20 +1016,39 @@ const MensajeriaComite = ({
                           </span>
                         </div>
 
-                        {/* Hora y Acción Responder */}
+                        {/* Hora y Acción Responder / Reintentar */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                          <span style={{ fontSize: '0.7rem', color: 'var(--muted-text)', display: 'flex', alignItems: 'center', gap: '3px' }}>
+                          <span className="tabular-nums" style={{ fontSize: '0.7rem', color: 'var(--muted-text)', display: 'flex', alignItems: 'center', gap: '3px' }}>
                             <Clock size={11} /> {fechaHora}
                           </span>
 
-                          {!isOutgoing && (
+                          {isFailed && (
+                            <button
+                              type="button"
+                              onClick={() => transmitirNota(nota.to, nota.text, nota.type, nota.id)}
+                              style={{
+                                background: 'rgba(161, 60, 50, 0.16)',
+                                border: '1px solid rgba(161, 60, 50, 0.4)',
+                                borderRadius: '5px',
+                                color: 'var(--danger-text)',
+                                padding: '0.2rem 0.5rem',
+                                fontSize: '0.7rem',
+                                fontWeight: '700',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              Reintentar
+                            </button>
+                          )}
+
+                          {!isOutgoing && !isFailed && (
                             <button
                               onClick={() => handleResponder(nota)}
                               style={{
-                                background: 'rgba(59, 130, 246, 0.12)',
-                                border: '1px solid rgba(59, 130, 246, 0.3)',
+                                background: 'color-mix(in srgb, var(--btn-bg) 12.0%, transparent)',
+                                border: '1px solid color-mix(in srgb, var(--btn-bg) 30.0%, transparent)',
                                 borderRadius: '5px',
-                                color: '#60a5fa',
+                                color: 'var(--info-text)',
                                 padding: '0.2rem 0.45rem',
                                 fontSize: '0.7rem',
                                 fontWeight: '700',

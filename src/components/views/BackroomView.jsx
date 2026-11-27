@@ -223,6 +223,7 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
         {/* PESTAÑA: MENSAJERÍA / DELEGADOS / CHAIR */}
         {(activeTab === 'DELEGADOS' || activeTab === 'CHAIR') && (
           <MensajeriaComite
+            key={activeTab}
             currentRole="backroom"
             defaultType="crisis"
             defaultDestination={activeTab === 'CHAIR' ? 'CHAIR' : 'TODOS'}

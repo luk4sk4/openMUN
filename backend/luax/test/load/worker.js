@@ -3,7 +3,7 @@
 // person rebuilds each committee's debate state from the server's pushes alone; at the end it must
 // hold every vote and request, at the exact revision the server reached, with no gap.
 const { parentPort, workerData } = require('node:worker_threads');
-const { performance } = require('node:perf_hooks');
+const { performance, monitorEventLoopDelay } = require('node:perf_hooks');
 const { io } = require('socket.io-client');
 const { applyOps } = require('../../src/shared/debate.mjs');
 
@@ -23,10 +23,16 @@ async function pool(items, limit, run) {
   }));
 }
 
+// Chairs, staff, the conference-wide people and every eighth delegate rebuild the full state;
+// the rest only follow the revisions (no gap, last one reached), which keeps the clients, who
+// share the machine with the server, light.
 const users = people.map(person => ({
-  ...person, token: null, socket: null,
+  ...person, token: null, socket: null, rebuild: person.kind !== 'delegate' || person.index % 8 === 0,
   notes: new Map(), notices: [], states: new Map(), presence: new Map(), approvals: [], voteSentAt: 0, voteSeen: false
 }));
+// How late this client thread runs its callbacks: client time included in every latency.
+const lag = monitorEventLoopDelay({ resolution: 10 });
+lag.enable();
 const watchers = new Set(['org', 'global']);
 const scopes = user => watchers.has(user.kind) ? config.committees : [user.committee];
 
@@ -109,13 +115,24 @@ function applyPush(user, copy, data) {
     copy.disorder++;
     return;
   } else {
-    for (const [revision, ops] of data.steps) if (revision > copy.revision) copy.state = applyOps(copy.state, ops);
+    for (const [revision, ops] of data.steps) {
+      if (revision <= copy.revision) continue;
+      if (user.rebuild) copy.state = applyOps(copy.state, ops);
+      if (user.voteSentAt && !user.voteSeen && ops.some(op => carriesVote(op, user.country))) {
+        user.voteSeen = true;
+        record('delivery:vote', Date.now() - user.voteSentAt);
+      }
+    }
   }
   copy.revision = data.revision;
-  if (user.kind === 'delegate' && user.voteSentAt && !user.voteSeen && copy.state.votacionSesion?.votos?.[user.country]) {
-    user.voteSeen = true;
-    record('delivery:vote', Date.now() - user.voteSentAt);
-  }
+}
+
+// Whether one operation sets this delegation's vote.
+function carriesVote([path, value], country) {
+  if (path[0] !== 'votacionSesion') return false;
+  if (path.length === 1) return Boolean(value?.votos?.[country]);
+  if (path[1] !== 'votos') return false;
+  return path.length === 2 ? Boolean(value?.[country]) : path[2] === country && value !== undefined;
 }
 
 function enter(user, cid, result) {
@@ -151,7 +168,9 @@ function gaps(user) {
     const wantRevision = (copy?.joined ?? 0) + config.delegates + config.speakers + config.chairs * config.patches;
     if (!copy?.state || copy.revision !== wantRevision || copy.disorder) {
       missing.push(`${cid} revision ${copy?.revision}/${wantRevision} disorder ${copy?.disorder}`);
-    } else {
+    } else if (user.kind === 'delegate' && !user.voteSeen) {
+      missing.push(`${cid} own vote never pushed`);
+    } else if (user.rebuild) {
       const votes = Object.keys(copy.state.votacionSesion?.votos ?? {}).length;
       const requests = copy.state.speakingRequests?.length ?? 0;
       if (votes !== config.delegates) missing.push(`${cid} votes ${votes}/${config.delegates}`);
@@ -298,5 +317,7 @@ parentPort.on('message', async name => {
     fail(`${name} crashed: ${error.stack}`);
   }
   parentPort.postMessage({ name, ms: Math.round(performance.now() - start), failures: failures.splice(0),
+    lagP99: lag.percentile(99) / 1e6,
     latencies: Object.fromEntries(Object.entries(latencies).map(([key, values]) => [key, values.splice(0)])) });
+  lag.reset();
 });

@@ -138,6 +138,7 @@ test('5,000 people sign in, connect, read and write at the same time without los
     const failures = [];
     const latencies = {};
     const durations = {};
+    const clientLag = {};
     const run = async name => {
       const results = await Promise.all(workers.map(worker => new Promise((resolve, reject) => {
         worker.once('message', resolve);
@@ -145,6 +146,7 @@ test('5,000 people sign in, connect, read and write at the same time without los
         worker.postMessage(name);
       })));
       durations[name] = Math.max(...results.map(result => result.ms));
+      clientLag[name] = Math.max(...results.map(result => Math.round(result.lagP99)));
       for (const result of results) {
         failures.push(...result.failures);
         for (const [key, values] of Object.entries(result.latencies)) (latencies[key] ||= []).push(...values);
@@ -161,6 +163,7 @@ test('5,000 people sign in, connect, read and write at the same time without los
       p50: percentile(values, 50), p95: percentile(values, 95), p99: percentile(values, 99), max: values.reduce((a, b) => Math.max(a, b), 0) }));
     console.log(`\n${users.length} people in ${committees.length} committees, ${config.workers} client workers`);
     console.log('Phase durations (ms):', durations);
+    console.log('Slowest client thread, event loop p99 per phase (ms; client time inside every latency):', clientLag);
     console.table(rows);
     const { database, ...server_ } = metrics;
     console.log('Server during activity:', server_);

@@ -11,8 +11,9 @@ const symbolicRoles = { CHAIR: 'chair', MESA: 'chair', STAFF: 'staff', BACKROOM:
 const statusView = { pending_approval: 'pending', delivered: 'approved', rejected: 'rejected' };
 const messageIdPattern = /^[1-9][0-9]{0,18}$/;
 const actionIdPattern = /^[A-Za-z0-9_.:-]{1,64}$/;
-// A chair's browser names its actions, so its own copy and the server's give new items the same id.
-const actionId = value => typeof value === 'string' && actionIdPattern.test(value) ? value : randomUUID();
+// A chair's browser names its actions, so its own copy and the server's give new items the same id;
+// the push echoes that id so the browser knows its change was applied.
+const clientActionId = value => typeof value === 'string' && actionIdPattern.test(value) ? value : null;
 const presenceWindow = 100;
 const pushWindow = 50;
 
@@ -350,12 +351,13 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
       }
 
       // Everything else changes the debate: the server applies it, whoever sends it.
-      const apply = (name, body, id = randomUUID()) => debate.apply(entry, { type: name, payload: body, id, at: Date.now() });
+      const apply = (name, body, id = null) => debate.apply(entry, { type: name, payload: body, id: id ?? randomUUID(), at: Date.now() },
+        { echo: id !== null });
       if (type === 'SESSION_ACTION') {
         if (!sessionActions.has(payload.action)) throw httpError(403, 'Acción no permitida');
         const inner = payload.payload ?? {};
         if (!inner || typeof inner !== 'object' || Array.isArray(inner)) throw httpError(400, 'Datos inválidos');
-        return { revision: apply(payload.action, inner, actionId(payload.id)).revision };
+        return { revision: apply(payload.action, inner, clientActionId(payload.id)).revision };
       }
       if (type === 'UPDATE_ROOM_SETTINGS') {
         const result = apply('actualizarAjustesSala', { settings: payload });
@@ -364,7 +366,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
       }
       if (type === 'PROCESS_SPEAKING_REQUEST') {
         if (!['accept', 'reject'].includes(payload.action) || typeof payload.requestId !== 'string') throw httpError(400, 'Solicitud inválida');
-        return { revision: apply('procesarSolicitud', { requestId: payload.requestId, decision: payload.action }, actionId(payload.id)).revision };
+        return { revision: apply('procesarSolicitud', { requestId: payload.requestId, decision: payload.action }, clientActionId(payload.id)).revision };
       }
       // Votes, requests and amendments carry the sender's delegation, whatever the payload claims.
       const country = member.country;

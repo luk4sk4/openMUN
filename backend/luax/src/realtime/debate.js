@@ -14,10 +14,10 @@ const privileged = ['chair', 'org'];
 const isPublicKey = key => typeof key === 'string' && !chairOnly.has(key) && Object.hasOwn(publicState({ [key]: null }), key);
 
 // Pushes for one committee are grouped: the first change after a quiet moment goes out at once,
-// later ones travel together after a pause that grows with the room (2 ms per member, 50 ms to
-// 1 s). Each push costs one write per member, so a full room of 264 where every delegate votes in
-// the same seconds receives about two pushes a second, not one per vote.
-const stateWindow = entry => Math.min(1000, Math.max(50, entry.members.size * 2));
+// later ones travel together after a pause that grows with the room (4 ms per member, 50 ms to
+// 1 s). Each push costs one socket write per member, so a full room of 264 where every delegate
+// votes in the same seconds receives one push a second with all the votes, not one per vote.
+const stateWindow = entry => Math.min(1000, Math.max(50, entry.members.size * 4));
 
 function createDebate({ io, live }) {
   const chairRooms = cid => privileged.map(role => rooms.liveRole(cid, role));
@@ -61,7 +61,8 @@ function createDebate({ io, live }) {
     },
 
     // Apply one action. Returns the revision it produced, or the current one when nothing changed.
-    apply(entry, action) {
+    // echo: the push names the action, for the browser that sent it.
+    apply(entry, action, { echo = false } = {}) {
       const current = { ...entry.state, ...entry.private };
       let next;
       try {
@@ -86,7 +87,7 @@ function createDebate({ io, live }) {
       const revision = entry.revision + 1;
       entry.private = { ...entry.private, ...cleanPrivate };
       live.apply(entry, revision, { ...entry.state, ...cleanPublic });
-      queue(entry, revision, ops, action.id);
+      queue(entry, revision, ops, echo ? action.id : null);
       return { changed: true, revision };
     },
 

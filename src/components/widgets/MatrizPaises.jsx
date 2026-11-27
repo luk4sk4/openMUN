@@ -194,8 +194,8 @@ const MatrizPaises = () => {
         }}
       >
         {/* Lado Izquierdo: Drag + Bandera + Nombre + Veto */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <GripVertical size={13} style={{ color: '#71717a', cursor: 'grab', flexShrink: 0 }} title={t('ui.dragToReorderCountry')} />
+        <div className="attendance-identity" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
+          <GripVertical className="attendance-grip" size={13} style={{ color: 'var(--muted-text)', cursor: 'grab', flexShrink: 0 }} title={t('ui.dragToReorderCountry')} />
           
           {/* Bandera con click para editar */}
           <div
@@ -207,6 +207,7 @@ const MatrizPaises = () => {
           </div>
 
           <span
+            className="attendance-name"
             onClick={() => setPaisAEditar(p)}
             style={{
               fontWeight: '700',
@@ -248,6 +249,7 @@ const MatrizPaises = () => {
 
           {/* Botón / Indicador de Veto 👑 */}
           <button
+            className={`attendance-veto${p.veto ? ' is-veto' : ''}`}
             onClick={() => toggleVetoPais(p.id)}
             style={{
               background: 'transparent',
@@ -260,11 +262,12 @@ const MatrizPaises = () => {
             }}
             title={p.veto ? t('ui.hasVetoPowerP5') : t('ui.noVetoPower')}
           >
-            <Crown size={14} color={p.veto ? 'var(--warning-color)' : '#888888'} fill={p.veto ? 'var(--warning-color)' : 'none'} />
+            <Crown size={14} color={p.veto ? 'var(--warning-color)' : 'var(--muted-text)'} fill={p.veto ? 'var(--warning-color)' : 'none'} />
           </button>
 
           {/* Botón editar delegación */}
           <button
+            className="attendance-edit"
             onClick={() => setPaisAEditar(p)}
             style={{
               background: 'transparent',
@@ -286,6 +289,7 @@ const MatrizPaises = () => {
         <div className="attendance-status" style={{ display: 'flex', gap: '0.25rem' }}>
           <button
             aria-pressed={p.estatus === 'Presente'}
+            aria-label={t('countries.present', 'Presente')}
             onClick={() => cambiarEstatusPais(p.id, 'Presente')}
             style={{
               padding: '0.2rem 0.45rem',
@@ -298,11 +302,13 @@ const MatrizPaises = () => {
               cursor: 'pointer'
             }}
           >
-            {t('countries.present', 'Presente')}
+            <span className="attendance-label-long">{t('countries.present', 'Presente')}</span>
+            <span className="attendance-label-short" aria-hidden="true">{t('flow.statusShortPresent', 'P')}</span>
           </button>
 
           <button
             aria-pressed={p.estatus === 'Presente y Votando'}
+            aria-label={t('countries.presentAndVoting', 'Presente y votando')}
             onClick={() => cambiarEstatusPais(p.id, 'Presente y Votando')}
             style={{
               padding: '0.2rem 0.45rem',
@@ -315,11 +321,13 @@ const MatrizPaises = () => {
               cursor: 'pointer'
             }}
           >
-            {t('countries.presentAndVotingShort', 'P. y Votando')}
+            <span className="attendance-label-long">{t('countries.presentAndVotingShort', 'P. y Votando')}</span>
+            <span className="attendance-label-short" aria-hidden="true">{t('flow.statusShortPresentVoting', 'PV')}</span>
           </button>
 
           <button
             aria-pressed={p.estatus === 'Ausente'}
+            aria-label={t('countries.absent', 'Ausente')}
             onClick={() => cambiarEstatusPais(p.id, 'Ausente')}
             style={{
               padding: '0.2rem 0.45rem',
@@ -332,7 +340,8 @@ const MatrizPaises = () => {
               cursor: 'pointer'
             }}
           >
-            {t('countries.absent', 'Ausente')}
+            <span className="attendance-label-long">{t('countries.absent', 'Ausente')}</span>
+            <span className="attendance-label-short" aria-hidden="true">{t('flow.statusShortAbsent', 'A')}</span>
           </button>
         </div>
       </div>

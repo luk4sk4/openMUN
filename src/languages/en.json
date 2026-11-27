@@ -4296,6 +4296,9 @@
     "joinConfPinHelp": "Only if the organisers protected the committee list with a PIN.",
     "countriesImportedFromFile": "Imported {{count}} delegations from “{{file}}”.",
     "continueChair": "Continue chairing",
-    "continueChairDesc": "{{committee}} · {{count}} delegations"
+    "continueChairDesc": "{{committee}} · {{count}} delegations",
+    "statusShortPresent": "P",
+    "statusShortPresentVoting": "PV",
+    "statusShortAbsent": "A"
   }
 }

@@ -4296,6 +4296,9 @@
     "joinConfPinHelp": "Solo si la organización protegió la lista de comités con un PIN.",
     "countriesImportedFromFile": "Se importaron {{count}} delegaciones de «{{file}}».",
     "continueChair": "Continuar como Mesa",
-    "continueChairDesc": "{{committee}} · {{count}} delegaciones"
+    "continueChairDesc": "{{committee}} · {{count}} delegaciones",
+    "statusShortPresent": "P",
+    "statusShortPresentVoting": "PV",
+    "statusShortAbsent": "A"
   }
 }

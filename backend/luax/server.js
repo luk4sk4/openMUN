@@ -24,7 +24,7 @@ function createServer(db, env = process.env, options = {}) {
   }
   const originAllowed = origin => origin === undefined || origins.has(origin);
   const corsOptions = { origin: (origin, callback) => callback(null, originAllowed(origin)) };
-  const sessions = createSessionStore(db);
+  const sessions = createSessionStore(db, { lifetime: options.sessionLifetime });
   const persistence = createPersistence(db, options.persistDelay ?? 3000);
   const live = createLive(db, persistence);
   const app = express();

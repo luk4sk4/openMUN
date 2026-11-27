@@ -121,6 +121,12 @@ function createSessionStore(db, { now = Date.now, lifetime = sessionLifetime, li
         rol text,usuario_id text,pais text,nombre text,expira_en timestamptz)`, [JSON.stringify(rows)]);
     return rows.map(() => true);
   });
+  const renewals = createBatcher(async rows => {
+    await db.query(`UPDATE sesiones s SET expira_en=v.expira_en
+      FROM jsonb_to_recordset($1::jsonb) AS v(token_hash text, expira_en timestamptz) WHERE s.token_hash=v.token_hash`,
+    [JSON.stringify(rows)]);
+    return rows.map(() => true);
+  });
 
   function byDigest(digest) {
     const entry = entries.get(digest);
@@ -140,6 +146,23 @@ function createSessionStore(db, { now = Date.now, lifetime = sessionLifetime, li
   return {
     digestOf,
     byDigest,
+    lifetime,
+    // A session in use stays open: a connected device renews it once half its lifetime has
+    // passed, so a venue that signed in together is not cut off together eight hours later. A
+    // session nobody uses expires `lifetime` after its last renewal.
+    async renew(digest) {
+      const entry = byDigest(digest);
+      if (!entry) return undefined;
+      if (entry.expiresAt - now() > lifetime / 2) return entry;
+      const expiresAt = now() + lifetime;
+      await renewals.add({ token_hash: digest, expira_en: new Date(expiresAt).toISOString() });
+      // Revoked meanwhile: its row is gone and it stays gone.
+      const latest = entries.get(digest);
+      if (!latest) return undefined;
+      const next = identityOf(latest, Math.max(latest.expiresAt, expiresAt));
+      entries.set(digest, next);
+      return next;
+    },
     get(token) {
       if (typeof token !== 'string' || !tokenPattern.test(token)) return undefined;
       return byDigest(digestOf(token));

@@ -55,6 +55,9 @@ test('sessions are stored, expire, reload and revoke by filter', async () => {
       }
     }
     if (sql.startsWith('DELETE FROM sesiones WHERE token_hash')) for (const digest of params[0]) rows.delete(digest);
+    if (sql.startsWith('UPDATE sesiones s SET expira_en')) {
+      for (const row of JSON.parse(params[0])) if (rows.has(row.token_hash)) rows.get(row.token_hash)[8] = new Date(row.expira_en);
+    }
     if (sql.startsWith('SELECT token_hash')) {
       return { rows: [...rows.values()].map(([token_hash, conferencia_id, comite_id, perfil_id, rol, usuario_id, pais, nombre, expira_en]) =>
         ({ token_hash, conferencia_id, comite_id, perfil_id, rol, usuario_id, pais, nombre, expira_en })) };
@@ -80,6 +83,38 @@ test('sessions are stored, expire, reload and revoke by filter', async () => {
   assert.equal(rows.has(chair.digest), false);
   time = delegate.expiresAt;
   assert.equal(sessions.get(delegate.token), undefined);
+});
+
+test('a session in use is renewed once half its lifetime has passed, and a revoked one is not', async () => {
+  let time = 1_000;
+  const rows = new Map();
+  const db = { async query(sql, params) {
+    if (sql.startsWith('INSERT INTO sesiones')) for (const row of JSON.parse(params[0])) rows.set(row.token_hash, row.expira_en);
+    if (sql.startsWith('UPDATE sesiones s SET expira_en')) {
+      for (const row of JSON.parse(params[0])) if (rows.has(row.token_hash)) rows.set(row.token_hash, row.expira_en);
+    }
+    if (sql.startsWith('DELETE FROM sesiones WHERE token_hash')) for (const digest of params[0]) rows.delete(digest);
+    return { rows: [], rowCount: 0 };
+  } };
+  const sessions = createSessionStore(db, { now: () => time, lifetime: 1000 });
+  const delegate = await sessions.issue({ role: 'delegate', conferenceId: 'c', committeeId: 'a', userId: 'u1', country: 'Chad' });
+  const chair = await sessions.issue({ role: 'chair', conferenceId: 'c', committeeId: 'a', userId: 'chair:a' });
+
+  time = 1_200;
+  assert.equal((await sessions.renew(delegate.digest)).expiresAt, 2_000, 'too early: unchanged');
+  time = 1_600;
+  const renewed = await sessions.renew(delegate.digest);
+  assert.equal(renewed.expiresAt, 2_600);
+  assert.equal(renewed.country, 'Chad');
+  assert.equal(rows.get(delegate.digest), new Date(2_600).toISOString());
+  time = 2_100;
+  assert.equal(sessions.get(chair.token), undefined, 'the unrenewed session expired');
+  assert.equal(sessions.get(delegate.token).country, 'Chad');
+  assert.equal(await sessions.renew(chair.digest), undefined);
+
+  await sessions.revoke({ userId: 'u1' });
+  assert.equal(await sessions.renew(delegate.digest), undefined);
+  assert.equal(rows.has(delegate.digest), false);
 });
 
 test('each connection gets a request budget with a short burst', () => {

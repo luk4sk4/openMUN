@@ -7,11 +7,11 @@ const env = {
 };
 process.env.PIN_PEPPER = env.PIN_PEPPER;
 
-async function startServer({ db, limits, persistDelay = 50 } = {}) {
+async function startServer({ db, limits, persistDelay = 50, sessionLifetime } = {}) {
   const { createTestDatabase } = require('./database');
   const { createServer } = require('../../server');
   const database = db || await createTestDatabase();
-  const server = createServer(database, env, { limits, persistDelay });
+  const server = createServer(database, env, { limits, persistDelay, sessionLifetime });
   const { port } = await server.start(0);
   const base = 'http://127.0.0.1:' + port;
   return {

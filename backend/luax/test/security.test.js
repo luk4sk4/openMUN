@@ -405,6 +405,34 @@ test('sessions survive a server restart and expire on revocation only', { timeou
   }
 });
 
+test('a connected session is renewed instead of cut off, and a restart does not sign anyone out', { timeout: 60_000 }, async () => {
+  const server = await startServer({ sessionLifetime: 1600 });
+  try {
+    const registered = await server.post('/conferencias/registro', { id: 'delta', nombre: 'Delta', pin_admin: 'delta-org-pin' });
+    const org = await server.connect(registered.data.token);
+    const idle = await server.connect(registered.data.token);
+    idle.close();
+    const renewed = await org.waitFor(entry => entry.event === 'session-renewed', 3000);
+    assert.ok(renewed.data.expiresAt > registered.data.expiresAt);
+    await settle(1800);
+    assert.equal(org.socket.connected, true, 'still connected past the original expiry');
+    await org.ok('conference.summary', {});
+
+    // While the server shuts down for a restart, a request is refused but the session is kept:
+    // the server never tells the client it was signed out, so it reconnects afterwards.
+    const reasons = [];
+    org.socket.on('disconnect', reason => reasons.push(reason));
+    const closing = server.server.close();
+    const during = await org.rpc('conference.summary', {}).catch(() => null);
+    if (during && !during.ok) assert.equal(during.status, 503);
+    await closing;
+    await settle(100);
+    assert.equal(reasons.includes('io server disconnect'), false, JSON.stringify(reasons));
+  } finally {
+    await server.db.end();
+  }
+});
+
 test('several chairs run the room at once and delegates vote with no chair connected', { timeout: 60_000 }, async () => {
   const w = await world();
   const c = w.clients;

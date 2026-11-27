@@ -54,8 +54,10 @@ function createGateway({ io, db, sessions, live, pepper, accepting, limits = {} 
 
   async function run(socket, message) {
     const digest = socket.data.digest;
+    // Shutting down for a restart: the session survives it, so the client keeps it and retries.
+    if (!accepting()) throw httpError(503, 'Servicio no disponible');
     const actor = sessions.byDigest(digest);
-    if (!accepting() || !actor) {
+    if (!actor) {
       socket.disconnect(true);
       throw httpError(401, 'Sesión no disponible');
     }
@@ -90,7 +92,33 @@ function createGateway({ io, db, sessions, live, pepper, accepting, limits = {} 
     if (!group) bySession.set(digest, group = new Set());
     group.add(socket);
     socket.join(identityRooms(actor));
-    const expiry = setTimeout(() => socket.disconnect(true), Math.max(0, actor.expiresAt - Date.now()));
+    // While connected the session is renewed before it expires; the client stores the new expiry.
+    // A venue's renewals are spread over a few minutes instead of landing in the same second.
+    let expiry;
+    let closed = false;
+    const keepAlive = () => {
+      if (closed) return;
+      const current = sessions.byDigest(digest);
+      if (!current) return socket.disconnect(true);
+      const ahead = sessions.lifetime / 2;
+      const wait = Math.max(0, current.expiresAt - Date.now() - ahead) + Math.random() * Math.min(ahead / 4, 5 * 60_000);
+      expiry = setTimeout(async () => {
+        try {
+          if (closed) return;
+          const renewed = await sessions.renew(digest);
+          if (closed) return;
+          if (!renewed) return socket.disconnect(true);
+          socket.emit('session-renewed', { expiresAt: renewed.expiresAt });
+          keepAlive();
+        } catch (error) {
+          console.error('Session renewal failed:', error.code || error.name);
+          const left = (sessions.byDigest(digest)?.expiresAt ?? 0) - Date.now();
+          if (left <= 0) return socket.disconnect(true);
+          expiry = setTimeout(keepAlive, Math.min(60_000, left));
+        }
+      }, wait);
+    };
+    keepAlive();
     const take = createBucket(limits.rate ?? 20, limits.burst ?? 60);
 
     socket.on('rpc', (message, reply) => {
@@ -110,6 +138,7 @@ function createGateway({ io, db, sessions, live, pepper, accepting, limits = {} 
     });
 
     socket.on('disconnect', () => {
+      closed = true;
       clearTimeout(expiry);
       committee.disconnected(socket);
       group.delete(socket);

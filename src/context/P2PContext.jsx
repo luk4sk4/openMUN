@@ -1016,13 +1016,19 @@ export const P2PProvider = ({ children }) => {
     addNotification(t('ui.requestRejected'), 'info');
   }, [connectionStatus, addNotification, t]);
 
+  // Devuelve true solo si el servidor registró el voto. Sin conexión lo dice claramente: el voto
+  // NO cuenta y hay que votar de nuevo.
   const castVote = useCallback(async (voteOption) => {
-    if (connectionStatus === 'connected' && role === 'delegate') {
-      // Solo se confirma el voto que el servidor recibió; si falla, el aviso de error lo explica.
-      const enviado = await peerService.castVoteAsClient(clientCountry, voteOption);
-      if (enviado) addNotification(`Voto emitido: ${voteOption}`, 'success');
-      else if (!peerService.socket?.connected) addNotification(t('ui.couldNotProcess'), 'warning');
+    if (role !== 'delegate') return false;
+    if (connectionStatus !== 'connected' || !peerService.socket?.connected) {
+      addNotification(t('connection.voteNotSent'), 'error');
+      return false;
     }
+    const ronda = peerService.latestSessionState?.votacionSesion?.ronda;
+    const enviado = await peerService.castVoteAsClient(clientCountry, voteOption, typeof ronda === 'string' ? ronda : undefined);
+    if (enviado) addNotification(t('connection.voteRegistered', { v0: t({ favor: 'voting.inFavor', contra: 'voting.against', abstencion: 'voting.abstention', pasar: 'voting.pass', favor_derechos: 'voting.inFavorWithRights', contra_derechos: 'voting.againstWithRights' }[voteOption] || 'voting.vote') }), 'success');
+    else if (!peerService.socket?.connected) addNotification(t('connection.voteNotSent'), 'error');
+    return Boolean(enviado);
   }, [connectionStatus, role, clientCountry, addNotification, t]);
 
   const kickPeer = useCallback((peerId) => {

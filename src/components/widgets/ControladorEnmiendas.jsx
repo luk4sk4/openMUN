@@ -63,6 +63,10 @@ const ControladorEnmiendas = () => {
     agregarEnmiendaResolucion,
     resolverEnmiendaResolucion,
     eliminarEnmiendaResolucion,
+    editarArticulo,
+    eliminarArticulo,
+    agregarArticulo,
+    aceptarPropuestaEnmienda,
     configurarVotacion,
     resetearVotacion,
     registrarIntervencion
@@ -225,7 +229,16 @@ const ControladorEnmiendas = () => {
   };
 
   const handleResolverEnmienda = (id, nuevoEstado) => {
-    if (!resolverEnmiendaResolucion(id, nuevoEstado)) {
+    const resultado = resolverEnmiendaResolucion(id, nuevoEstado);
+    if (resultado === 'texto') {
+      showToast(t('ui.amendmentConflictText'), 'error');
+      return;
+    }
+    if (resultado === 'posterior') {
+      showToast(t('ui.amendmentConflictLater'), 'error');
+      return;
+    }
+    if (!resultado) {
       showToast(t('ui.amendmentSelectionOutdated'), 'error');
       return;
     }
@@ -263,7 +276,7 @@ const ControladorEnmiendas = () => {
   };
 
   const handleAprobarPropuestaDelegado = (prop) => {
-    agregarEnmiendaResolucion({
+    aceptarPropuestaEnmienda(prop.id, {
       tipo: prop.tipo || 'modificacion',
       articuloId: prop.articuloId || null,
       articuloNumero: prop.articuloNumero || i18n.t('ui.article4'),
@@ -279,31 +292,23 @@ const ControladorEnmiendas = () => {
     showToast(`Propuesta de ${prop.paisProponente || 'Delegado'} aprobada e incorporada`);
   };
 
+  // Cada cambio toca una sola cláusula del texto actual: si otra Mesa edita otra cláusula a la vez,
+  // se conservan las dos ediciones.
   const handleEditarArticulo = (artId, prefijo, texto) => {
-    const updated = articulosActuales.map(a => {
-      if (a.id !== artId) return a;
-      return {
-        ...a,
-        prefijo: prefijo.trim() || a.prefijo,
-        texto: texto.trim(),
-        modificado: true
-      };
-    });
-    const nuevoTexto = reconstruirTextoResolucion(updated);
-    guardarResolucionEnmiendas({
-      articulos: updated,
-      texto: nuevoTexto
-    });
+    if (Array.isArray(articulos) && articulos.length > 0) editarArticulo(artId, prefijo, texto);
+    else {
+      const updated = articulosActuales.map(a => a.id !== artId ? a : { ...a, prefijo: prefijo.trim() || a.prefijo, texto: texto.trim(), modificado: true });
+      guardarResolucionEnmiendas({ articulos: updated, texto: reconstruirTextoResolucion(updated) });
+    }
     showToast(t('ui.clauseUpdatedSuccessfully'));
   };
 
   const handleEliminarArticulo = (artId) => {
-    const updated = articulosActuales.filter(a => a.id !== artId);
-    const nuevoTexto = reconstruirTextoResolucion(updated);
-    guardarResolucionEnmiendas({
-      articulos: updated,
-      texto: nuevoTexto
-    });
+    if (Array.isArray(articulos) && articulos.length > 0) eliminarArticulo(artId);
+    else {
+      const updated = articulosActuales.filter(a => a.id !== artId);
+      guardarResolucionEnmiendas({ articulos: updated, texto: reconstruirTextoResolucion(updated) });
+    }
     showToast(t('ui.sectionDeletedFromResolution'));
   };
 
@@ -318,12 +323,11 @@ const ControladorEnmiendas = () => {
       texto: nuevoArticuloTexto.trim(),
       modificado: true
     };
-    const updated = [...articulosActuales, nuevo];
-    const nuevoTexto = reconstruirTextoResolucion(updated);
-    guardarResolucionEnmiendas({
-      articulos: updated,
-      texto: nuevoTexto
-    });
+    if (Array.isArray(articulos) && articulos.length > 0) agregarArticulo({ prefijo: nuevo.prefijo, texto: nuevo.texto });
+    else {
+      const updated = [...articulosActuales, nuevo];
+      guardarResolucionEnmiendas({ articulos: updated, texto: reconstruirTextoResolucion(updated) });
+    }
     setModalNuevoArticuloOpen(false);
     setNuevoArticuloTexto('');
     setNuevoArticuloPrefijo('');

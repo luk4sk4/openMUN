@@ -18,8 +18,8 @@ import {
 } from '../services/supabaseService';
 import { validateSessionJSON, normalizarDatosComite, SESSION_STORAGE_KEYS } from '../utils/sessionValidator';
 import { getFlagEmoji } from '../utils/flags';
-import { parsearResolucion, reconstruirTextoResolucion, aplicarEnmiendaAArticulos } from '../utils/resolutionUtils';
-import { reduceDebate, relojEn } from '../../backend/luax/src/shared/debate.mjs';
+import { parsearResolucion, etiquetasResolucion } from '../utils/resolutionUtils';
+import { reduceDebate, relojEn, SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
 import { LUAX_API_URL } from '../services/luaxAccess';
 
 const SessionContext = createContext();
@@ -919,9 +919,19 @@ export const SessionProvider = ({ children }) => {
     despachar('ordenarPaisesAlfabetico', {}, emitir);
   }, [despachar]);
 
+  // Los movimientos llevan el id del elemento que se ve en esa posición: si otra Mesa cambió la
+  // lista mientras tanto, el servidor mueve el elemento correcto.
+  const idEn = (lista, index) => (Array.isArray(lista) ? lista[index]?.id : undefined) ?? undefined;
+
   const reordenarPaises = useCallback((fromIndex, toIndex, emitir = true) => {
     if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
-    despachar('reordenarPaises', { fromIndex, toIndex }, emitir);
+    despachar('reordenarPaises', { id: idEn(stateRef.current.paises, fromIndex), fromIndex, toIndex }, emitir);
+  }, [despachar]);
+
+  // Una delegación nueva se añade a la lista actual, sin reemplazar la lista entera (que podría
+  // deshacer el pase de lista que otra Mesa hace a la vez).
+  const agregarPais = useCallback((pais, emitir = true) => {
+    if (pais?.nombre) despachar('agregarPais', { pais }, emitir);
   }, [despachar]);
 
   // Oradores GSL
@@ -935,7 +945,7 @@ export const SessionProvider = ({ children }) => {
   }, [despachar]);
 
   const moverOrador = useCallback((index, direccion, emitir = true) => {
-    despachar('moverOrador', { index, direccion }, emitir);
+    despachar('moverOrador', { id: idEn(stateRef.current.oradoresCola, index), index, direccion }, emitir);
   }, [despachar]);
 
   const vaciarOradoresGSL = useCallback((emitir = true) => {
@@ -948,7 +958,7 @@ export const SessionProvider = ({ children }) => {
 
   const reordenarOradoresGSL = useCallback((fromIndex, toIndex, emitir = true) => {
     if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
-    despachar('reordenarOradoresGSL', { fromIndex, toIndex }, emitir);
+    despachar('reordenarOradoresGSL', { id: idEn(stateRef.current.oradoresCola, fromIndex), fromIndex, toIndex }, emitir);
   }, [despachar]);
 
   // Registro de Intervención
@@ -970,7 +980,8 @@ export const SessionProvider = ({ children }) => {
     const { segundosRestantes, tiempoInicial } = stateRef.current.relojGSLState;
 
     // El reloj de este navegador viaja con la acción: el servidor no lo sigue segundo a segundo.
-    despachar('cederTiempo', { tipo, destinoPaisName, segundosRestantes, tiempoInicial }, emitir);
+    // oradorId: si dos Mesas ceden a la vez, se cede una sola vez.
+    despachar('cederTiempo', { tipo, destinoPaisName, segundosRestantes, tiempoInicial, oradorId: cola[0]?.id }, emitir);
     if (tipo === 'mesa' || tipo === 'preguntas') {
       setYieldEvento({ tipo, timestamp: Date.now() });
     } else if (tipo === 'delegado' && destinoPaisName) {
@@ -994,7 +1005,7 @@ export const SessionProvider = ({ children }) => {
   }, [despachar]);
 
   const avanzarOradorCaucus = useCallback((emitir = true) => {
-    despachar('avanzarOradorCaucus', {}, emitir);
+    despachar('avanzarOradorCaucus', { oradorId: stateRef.current.oradoresCaucus?.[0]?.id }, emitir);
   }, [despachar]);
 
   const vaciarOradoresDebate = useCallback((emitir = true) => {
@@ -1007,11 +1018,11 @@ export const SessionProvider = ({ children }) => {
 
   const reordenarOradoresDebate = useCallback((fromIndex, toIndex, emitir = true) => {
     if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
-    despachar('reordenarOradoresDebate', { fromIndex, toIndex }, emitir);
+    despachar('reordenarOradoresDebate', { id: idEn(stateRef.current.oradoresCaucus, fromIndex), fromIndex, toIndex }, emitir);
   }, [despachar]);
 
   const moverOradorCaucus = useCallback((index, direccion, emitir = true) => {
-    despachar('moverOradorCaucus', { index, direccion }, emitir);
+    despachar('moverOradorCaucus', { id: idEn(stateRef.current.oradoresCaucus, index), index, direccion }, emitir);
   }, [despachar]);
 
   const setCaucusActivo = useCallback((nuevoCaucus, emitir = true) => {
@@ -1152,8 +1163,9 @@ export const SessionProvider = ({ children }) => {
       activeIdx = temas.findIndex(item => item.estado === 'En Discusión');
     }
 
-    // Concluye el tema actual, abre el siguiente pendiente y reinicia la votación.
-    const siguiente = despachar('irASiguienteTema', {}, emitir);
+    // Concluye el tema actual, abre el siguiente pendiente y reinicia la votación. temaActual: si se
+    // pulsa dos veces (o dos Mesas a la vez), se avanza una sola vez.
+    const siguiente = despachar('irASiguienteTema', { temaActual: temaActualStr }, emitir);
     const siguienteTema = siguiente.agendaSesion?.temaActual || '';
 
     return {
@@ -1174,7 +1186,7 @@ export const SessionProvider = ({ children }) => {
 
   const reordenarMociones = useCallback((fromIndex, toIndex, emitir = true) => {
     if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
-    despachar('reordenarMociones', { fromIndex, toIndex }, emitir);
+    despachar('reordenarMociones', { id: idEn(stateRef.current.mociones, fromIndex), fromIndex, toIndex }, emitir);
   }, [despachar]);
 
   const agregarMocion = useCallback((mocionData, emitir = true) => {
@@ -1229,29 +1241,45 @@ export const SessionProvider = ({ children }) => {
   }, [despachar]);
 
   // Devuelve false si la enmienda no existe o no se puede aplicar al texto.
+  // El servidor aplica la enmienda al texto que tiene en ese momento (regla compartida): dos Mesas
+  // que aceptan dos enmiendas a la vez las ven ambas en el texto. Devuelve la enmienda como queda;
+  // si su texto ya no está en la cláusula, sigue pendiente y marcada (conflicto).
   const resolverEnmiendaResolucion = useCallback((enmiendaId, nuevoEstado, emitir = true) => {
     const prev = stateRef.current.enmiendasSesion || {};
     const target = (prev.enmiendas || []).find(e => e.id === enmiendaId);
     if (!target) return false;
-    const payload = { enmiendaId, nuevoEstado };
-
-    if (nuevoEstado === 'aceptada') {
-      // El texto enmendado se calcula aquí (resolutionUtils) y viaja con la acción; al deshacerla,
-      // la regla compartida restaura el texto guardado en la enmienda.
-      const articulosBase = Array.isArray(prev.articulos) && prev.articulos.length > 0
-        ? prev.articulos
-        : (prev.textoResolucion ? parsearResolucion(prev.textoResolucion) : []);
-      const articulos = aplicarEnmiendaAArticulos(articulosBase, target);
-      if (articulos === articulosBase) return false;
-      payload.articulosBase = articulosBase;
-      payload.articulos = articulos;
-      payload.textoResolucion = reconstruirTextoResolucion(articulos);
-    } else if (target.estado === 'aceptada' && target.articulosPrevios?.length) {
-      payload.textoResolucion = reconstruirTextoResolucion(target.articulosPrevios);
+    const payload = { enmiendaId, nuevoEstado, etiquetas: etiquetasResolucion() };
+    if (nuevoEstado === 'aceptada' && !(Array.isArray(prev.articulos) && prev.articulos.length > 0) && prev.textoResolucion) {
+      payload.articulosBase = parsearResolucion(prev.textoResolucion);
     }
+    const siguiente = despachar('resolverEnmiendaResolucion', payload, emitir);
+    const resultado = (siguiente.enmiendasSesion?.enmiendas || []).find(e => e.id === enmiendaId);
+    return resultado?.estado === nuevoEstado ? true : (resultado?.conflicto || false);
+  }, [despachar]);
 
-    despachar('resolverEnmiendaResolucion', payload, emitir);
-    return true;
+  // Una sola cláusula, sobre el texto actual: dos Mesas que editan cláusulas distintas a la vez
+  // conservan las dos ediciones.
+  const editarArticulo = useCallback((articuloId, prefijo, texto, emitir = true) => {
+    despachar('editarArticulo', { articuloId, prefijo, texto, etiquetas: etiquetasResolucion() }, emitir);
+  }, [despachar]);
+
+  const eliminarArticulo = useCallback((articuloId, emitir = true) => {
+    despachar('eliminarArticulo', { articuloId, etiquetas: etiquetasResolucion() }, emitir);
+  }, [despachar]);
+
+  const agregarArticulo = useCallback((articulo, emitir = true) => {
+    despachar('agregarArticulo', { articulo, etiquetas: etiquetasResolucion() }, emitir);
+  }, [despachar]);
+
+  // Aprobar la propuesta de una delegación la pasa a las enmiendas una sola vez, aunque dos Mesas
+  // la aprueben a la vez.
+  const aceptarPropuestaEnmienda = useCallback((id, enmiendaData = {}, emitir = true) => {
+    // Sin servidor las propuestas viven solo en la Mesa: se añade la enmienda con el id de la propuesta.
+    if (!servidorLuax) {
+      despachar('agregarEnmiendaResolucion', { enmiendaData: { ...enmiendaData, id } }, emitir);
+      return;
+    }
+    despachar('aceptarPropuestaEnmienda', { id, enmiendaData }, emitir);
   }, [despachar]);
 
   const cambiarTipoSesion = useCallback((nuevoTipo, emitir = true) => {
@@ -1421,7 +1449,8 @@ export const SessionProvider = ({ children }) => {
         eliminarEnmiendaResolucion(payload.enmiendaId, false);
         break;
       default:
-        console.warn(`Acción desconocida en SessionContext: ${accion}`);
+        if (SESSION_ACTIONS.includes(accion)) despachar(accion, payload, false);
+        else console.warn(`Acción desconocida en SessionContext: ${accion}`);
     }
   }, [
     registrarVotoPais, configurarVotacion, resetearVotacion, setPaises, cambiarEstatusPais, actualizarPais,
@@ -2223,6 +2252,11 @@ export const SessionProvider = ({ children }) => {
     agregarEnmiendaResolucion,
     resolverEnmiendaResolucion,
     eliminarEnmiendaResolucion,
+    editarArticulo,
+    eliminarArticulo,
+    agregarArticulo,
+    aceptarPropuestaEnmienda,
+    agregarPais,
     agendaSesion,
     establecerAgenda,
     cambiarTemaActual,
@@ -2312,6 +2346,11 @@ export const SessionProvider = ({ children }) => {
     agregarEnmiendaResolucion,
     resolverEnmiendaResolucion,
     eliminarEnmiendaResolucion,
+    editarArticulo,
+    eliminarArticulo,
+    agregarArticulo,
+    aceptarPropuestaEnmienda,
+    agregarPais,
     agendaSesion,
     establecerAgenda,
     cambiarTemaActual,

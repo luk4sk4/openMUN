@@ -101,6 +101,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
     ejecutarAccion,
     aplicarEstadoExterno,
     agregarEnmiendaResolucion,
+    aceptarPropuestaEnmienda,
     controlarRelojDebate
   } = useSession();
 
@@ -1711,8 +1712,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                             <button
                               onClick={() => {
-                                if (agregarEnmiendaResolucion) {
-                                  agregarEnmiendaResolucion({
+                                if (aceptarPropuestaEnmienda) {
+                                  aceptarPropuestaEnmienda(prop.id, {
                                     tipo: prop.tipo || 'modificacion',
                                     articuloId: prop.articuloId || null,
                                     articuloNumero: prop.articuloNumero || i18n.t('ui.article4'),

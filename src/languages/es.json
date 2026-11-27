@@ -3510,7 +3510,9 @@
     "filterByTeam": "Filtrar por Equipo / Institución",
     "clickToEdit": "Haz clic para editar",
     "editAssignedTeam": "Editar equipo asignado:",
-    "deleteClause": "Eliminar cláusula"
+    "deleteClause": "Eliminar cláusula",
+    "amendmentConflictText": "No se pudo aplicar: el texto que cambia esta enmienda ya no está en la cláusula (otra enmienda o una edición lo cambió). Sigue pendiente: edítala o recházala.",
+    "amendmentConflictLater": "No se puede deshacer todavía: otra enmienda aceptada o una edición posterior cambió esta cláusula. Deshaz primero ese cambio."
   },
   "sessionValues": {
     "Presente": "Presente",
@@ -3786,6 +3788,8 @@
     },
     "sessionEndedTitleConference": "Sesión caducada",
     "orgSessionEnded": "Tu sesión de organización ha caducado o se ha cerrado. Vuelve a entrar con el PIN de organización o con tu código personal para seguir gestionando la conferencia.",
-    "conferenceSessionEnded": "Tu sesión en esta conferencia ha caducado o se ha cerrado. Vuelve a entrar con el PIN de la conferencia o con tu código personal."
+    "conferenceSessionEnded": "Tu sesión en esta conferencia ha caducado o se ha cerrado. Vuelve a entrar con el PIN de la conferencia o con tu código personal.",
+    "voteNotSent": "Sin conexión: tu voto NO se ha registrado. Vota de nuevo cuando vuelva la conexión.",
+    "voteRegistered": "Voto registrado: {{v0}}"
   }
 }

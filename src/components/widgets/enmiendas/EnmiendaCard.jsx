@@ -14,7 +14,8 @@ import {
   Eye,
   EyeOff,
   Quote,
-  ArrowRight
+  ArrowRight,
+  AlertTriangle
 } from 'lucide-react';
 import { aplicarRangoEnmienda } from '../../../utils/resolutionUtils';
 import CountryFlag from '../../common/CountryFlag';
@@ -276,6 +277,26 @@ const EnmiendaCard = memo(({
           }}>
             <Quote size={11} style={{ flexShrink: 0, marginTop: '2px', opacity: 0.7 }} />
             <span>{enm.justificacion}</span>
+          </div>
+        )}
+
+        {/* La regla del servidor no pudo aplicarla o deshacerla: se dice por qué y qué hacer */}
+        {(enm.conflicto === 'texto' || enm.conflicto === 'posterior') && (
+          <div role="status" style={{
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '0.35rem',
+            fontSize: '0.72rem',
+            lineHeight: 1.4,
+            color: 'var(--text-color)',
+            backgroundColor: 'var(--warning-soft)',
+            border: '1px solid var(--border-color)',
+            borderRadius: 'var(--border-radius, 6px)',
+            padding: '0.4rem 0.55rem',
+            marginTop: '0.25rem'
+          }}>
+            <AlertTriangle size={13} aria-hidden="true" style={{ flexShrink: 0, marginTop: '1px', color: 'var(--warning-color)' }} />
+            <span>{enm.conflicto === 'texto' ? t('ui.amendmentConflictText') : t('ui.amendmentConflictLater')}</span>
           </div>
         )}
       </div>

@@ -86,7 +86,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
       detail: { view: 'conference', confId: salaRapidaInfo?.conferenceId, mode: 'admin' }
     }));
   };
-  const { agregarEnmiendaResolucion } = useSession();
+  const { aceptarPropuestaEnmienda } = useSession();
   const totalSolicitudes = (speakingRequests?.length || 0) + (enmiendasPropuestas?.length || 0);
 
   const [copiado, setCopiado] = useState(false);
@@ -1768,8 +1768,8 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                             <button
                               onClick={() => {
-                                if (agregarEnmiendaResolucion) {
-                                  agregarEnmiendaResolucion({
+                                if (aceptarPropuestaEnmienda) {
+                                  aceptarPropuestaEnmienda(prop.id, {
                                     articuloId: prop.articuloId,
                                     tipo: prop.tipo || prop.tipoEnmienda,
                                     paisProponente: prop.paisProponente,

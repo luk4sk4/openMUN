@@ -1578,10 +1578,11 @@ class NetworkService {
     });
   }
 
-  castVoteAsClient(country, vote) {
+  castVoteAsClient(country, vote, ronda) {
     return this.sendToServer(MSG_TYPES.CAST_VOTE, {
       country,
       vote,
+      ...(ronda ? { ronda } : {}),
       timestamp: Date.now()
     });
   }

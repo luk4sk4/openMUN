@@ -189,17 +189,143 @@ test('draft resolution and its amendments', () => {
   assert.equal(added.enmiendasSesion.enmiendas[0].id, 'act-1');
   assert.equal(added.enmiendasSesion.enmiendas[0].estado, 'pendiente');
   assert.deepEqual(added.enmiendasSesion.enmiendas[0].rangoTexto, { inicio: 0, fin: 1, texto: 'x' });
-  const accepted = run('resolverEnmiendaResolucion', { enmiendaId: 'e1', nuevoEstado: 'aceptada', articulos: [{ id: 'a1', texto: 'dos' }], textoResolucion: 'dos' });
-  assert.equal(accepted.enmiendasSesion.textoResolucion, 'dos');
-  assert.deepEqual(accepted.enmiendasSesion.enmiendas[0].articulosPrevios, [{ id: 'a1', texto: 'uno' }]);
-  const undone = run('resolverEnmiendaResolucion', { enmiendaId: 'e1', nuevoEstado: 'pendiente' }, accepted);
+  // An amendment whose text cannot be applied stays pending, marked.
+  const unusable = run('resolverEnmiendaResolucion', { enmiendaId: 'e1', nuevoEstado: 'aceptada' });
+  assert.equal(unusable.enmiendasSesion.enmiendas[0].estado, 'pendiente');
+  assert.equal(unusable.enmiendasSesion.enmiendas[0].conflicto, 'texto');
+  assert.deepEqual(unusable.enmiendasSesion.articulos, base().enmiendasSesion.articulos);
+
+  // Amendments accepted before the server worked out the text kept a full copy; undoing still works.
+  const legacy = deepFreeze({ ...base(), enmiendasSesion: { textoResolucion: 'dos', articulos: [{ id: 'a1', texto: 'dos' }],
+    enmiendas: [{ id: 'e1', estado: 'aceptada', articulosPrevios: [{ id: 'a1', texto: 'uno' }], textoResolucionPrevio: 'texto' }] } });
+  const undone = run('resolverEnmiendaResolucion', { enmiendaId: 'e1', nuevoEstado: 'pendiente' }, legacy);
   assert.equal(undone.enmiendasSesion.textoResolucion, 'texto', 'undoing restores the previous text');
   assert.deepEqual(undone.enmiendasSesion.articulos, [{ id: 'a1', texto: 'uno' }]);
-  const state = base();
-  assert.equal(run('resolverEnmiendaResolucion', { enmiendaId: 'e1', nuevoEstado: 'aceptada' }, state), state,
-    'accepting needs the amended text');
+  assert.equal(undone.enmiendasSesion.enmiendas[0].articulosPrevios, undefined);
   assert.deepEqual(run('eliminarEnmiendaResolucion', { enmiendaId: 'e1' }).enmiendasSesion.enmiendas, []);
   assert.deepEqual(run('eliminar_propuesta_enmienda', { id: 'p1' }).enmiendasPropuestas, []);
+});
+
+test('two chairs accepting amendments at once both reach the text, and undoing one keeps the others', () => {
+  const clausulas = [
+    { id: 'a1', numero: 1, prefijo: 'Artículo 1.', texto: 'Insta a los Estados a cooperar.' },
+    { id: 'a2', numero: 2, prefijo: 'Artículo 2.', texto: 'Decide seguir ocupándose.' }
+  ];
+  const start = deepFreeze({ ...base(), enmiendasSesion: { tituloProyecto: 'R1', textoResolucion: '', articulos: clausulas, enmiendas: [
+    { id: 'e1', estado: 'pendiente', tipo: 'modificacion', articuloId: 'a1', textoOriginal: 'cooperar', textoPropuesto: 'colaborar' },
+    { id: 'e2', estado: 'pendiente', tipo: 'modificacion', articuloId: 'a2', textoOriginal: 'seguir ocupándose', textoPropuesto: 'mantener la cuestión' },
+    { id: 'e3', estado: 'pendiente', tipo: 'modificacion', articuloId: 'a1', textoOriginal: 'cooperar', textoPropuesto: 'actuar' },
+    { id: 'e4', estado: 'pendiente', tipo: 'adicion', textoPropuesto: 'Pide un informe.' },
+    { id: 'e5', estado: 'pendiente', tipo: 'modificacion', articuloId: 'a1', rangoTexto: { texto: 'Insta a los Estados a cooperar.', inicio: 22, fin: 30 }, textoPropuesto: 'unir fuerzas' }
+  ] } });
+  const textos = state => state.enmiendasSesion.articulos.map(a => a.texto);
+  const estado = (state, id) => state.enmiendasSesion.enmiendas.find(e => e.id === id);
+  const accept = (id, state) => run('resolverEnmiendaResolucion', { enmiendaId: id, nuevoEstado: 'aceptada' }, state);
+  const undo = (id, state) => run('resolverEnmiendaResolucion', { enmiendaId: id, nuevoEstado: 'pendiente' }, state);
+
+  const both = accept('e2', accept('e1', start));
+  assert.deepEqual(textos(both), ['Insta a los Estados a colaborar.', 'Decide mantener la cuestión.']);
+  assert.match(both.enmiendasSesion.textoResolucion, /colaborar[\s\S]*mantener la cuestión/);
+  assert.equal(accept('e1', both), both, 'accepting twice changes nothing');
+
+  const late = accept('e3', both);
+  assert.equal(estado(late, 'e3').estado, 'pendiente', 'its text is no longer in the clause');
+  assert.equal(estado(late, 'e3').conflicto, 'texto');
+  assert.deepEqual(textos(late), textos(both));
+  assert.equal(estado(accept('e5', both), 'e5').conflicto, 'texto', 'a marked range applies only to the text it was made on');
+  assert.deepEqual(textos(accept('e5', start)), ['Insta a los Estados a unir fuerzas.', 'Decide seguir ocupándose.']);
+
+  const firstUndone = undo('e1', both);
+  assert.deepEqual(textos(firstUndone), ['Insta a los Estados a cooperar.', 'Decide mantener la cuestión.'], 'the later amendment stays');
+  assert.equal(estado(firstUndone, 'e2').estado, 'aceptada');
+
+  const added = run('resolverEnmiendaResolucion', { enmiendaId: 'e4', nuevoEstado: 'aceptada', etiquetas: { articulo: 'Article {n}.' } }, both);
+  assert.deepEqual(added.enmiendasSesion.articulos.at(-1), { id: 'art_act-1', numero: 3, prefijo: 'Article 3.', texto: 'Pide un informe.', modificado: true });
+  assert.deepEqual(textos(undo('e4', added)), textos(both), 'undoing an added clause removes it');
+
+  const editedAgain = run('editarArticulo', { articuloId: 'a1', texto: 'Insta a todos.' }, both);
+  const waits = undo('e1', editedAgain);
+  assert.equal(estado(waits, 'e1').estado, 'aceptada', 'a clause changed again after the amendment is not rolled back');
+  assert.equal(estado(waits, 'e1').conflicto, 'posterior');
+  assert.deepEqual(textos(waits), ['Insta a todos.', 'Decide mantener la cuestión.']);
+  assert.ok(JSON.stringify(both.enmiendasSesion).length < JSON.stringify(start.enmiendasSesion).length * 3,
+    'an accepted amendment keeps only the clause it changed, not a copy of the whole text');
+});
+
+test('one clause is edited, removed or added against the current text', () => {
+  const start = deepFreeze({ ...base(), enmiendasSesion: { articulos: [{ id: 'a1', numero: 1, prefijo: 'Artículo 1.', texto: 'uno' },
+    { id: 'a2', numero: 2, prefijo: 'Artículo 2.', texto: 'dos' }] } });
+  const edited = run('editarArticulo', { articuloId: 'a2', texto: ' DOS ', prefijo: '' }, start);
+  assert.deepEqual(edited.enmiendasSesion.articulos[1], { id: 'a2', numero: 2, prefijo: 'Artículo 2.', texto: 'DOS', modificado: true });
+  assert.match(edited.enmiendasSesion.textoResolucion, /\*\*Artículo 2\.\*\* DOS/);
+  // Another chair edits clause 1 at the same moment: both edits stay.
+  const both = run('editarArticulo', { articuloId: 'a1', texto: 'UNO' }, edited);
+  assert.deepEqual(both.enmiendasSesion.articulos.map(a => a.texto), ['UNO', 'DOS']);
+  assert.deepEqual(run('eliminarArticulo', { articuloId: 'a1' }, both).enmiendasSesion.articulos.map(a => a.id), ['a2']);
+  const added = run('agregarArticulo', { articulo: { prefijo: 'Artículo 3.', texto: 'tres' } }, both);
+  assert.deepEqual(added.enmiendasSesion.articulos.at(-1), { prefijo: 'Artículo 3.', id: 'art_act-1', numero: 3, texto: 'tres', modificado: true });
+  assert.equal(run('editarArticulo', { articuloId: 'zz', texto: 'x' }, start), start);
+  assert.equal(run('agregarArticulo', { articulo: { texto: '  ' } }, start), start);
+});
+
+test('approving a delegation proposal moves it to the amendments once', () => {
+  const approved = run('aceptarPropuestaEnmienda', { id: 'p1', enmiendaData: { tipo: 'adicion', textoPropuesto: 'Nuevo' } });
+  assert.deepEqual(approved.enmiendasPropuestas, []);
+  assert.deepEqual([approved.enmiendasSesion.enmiendas[0].id, approved.enmiendasSesion.enmiendas[0].paisProponente,
+    approved.enmiendasSesion.enmiendas[0].estado], ['p1', 'Chile', 'pendiente']);
+  assert.equal(run('aceptarPropuestaEnmienda', { id: 'p1' }, approved), approved, 'a second approval changes nothing');
+  const same = run('agregarEnmiendaResolucion', { enmiendaData: { id: 'p1' } }, approved);
+  assert.equal(same, approved, 'an amendment id is added once');
+});
+
+test('pressed twice, or by two chairs at once, it happens once', () => {
+  const yielded = run('cederTiempo', { tipo: 'mesa', oradorId: 'o1' });
+  assert.deepEqual(names(yielded.oradoresCola), ['España']);
+  assert.equal(run('cederTiempo', { tipo: 'mesa', oradorId: 'o1' }, yielded), yielded);
+  const caucus = run('avanzarOradorCaucus', { oradorId: 'c1' });
+  assert.deepEqual(names(caucus.oradoresCaucus), ['Francia']);
+  assert.equal(run('avanzarOradorCaucus', { oradorId: 'c1' }, caucus), caucus);
+  const next = run('irASiguienteTema', { temaActual: 'A' });
+  assert.equal(next.agendaSesion.temaActual, 'B');
+  assert.equal(run('irASiguienteTema', { temaActual: 'A' }, next), next, 'topic B is not concluded without being discussed');
+});
+
+test('moves name the item, so a list another chair changed meanwhile moves the right one', () => {
+  // Chair B advanced the list while chair A dragged España (seen at index 1) to the top.
+  const advanced = run('pasarSiguienteOrador', { oradorId: 'o1' });
+  const withThree = run('agregarOrador', { paisObj: { nombre: 'Chile' } }, advanced);
+  const moved = run('reordenarOradoresGSL', { id: 'act-1', fromIndex: 2, toIndex: 0 }, withThree);
+  assert.deepEqual(names(moved.oradoresCola), ['Chile', 'España']);
+  assert.deepEqual(names(run('moverOradorCaucus', { id: 'c2', index: 0, direccion: -1 }).oradoresCaucus), ['Francia', 'Chile']);
+  const state = base();
+  assert.equal(run('reordenarOradoresGSL', { id: 'gone', fromIndex: 0, toIndex: 1 }, state), state, 'an item that is gone does not move');
+
+  const delegation = run('agregarPais', { pais: { nombre: 'Perú', bandera: '🇵🇪' } });
+  assert.deepEqual(delegation.paises.at(-1), { estatus: 'Ausente', nombre: 'Perú', bandera: '🇵🇪', id: 'act-1' });
+  assert.deepEqual(delegation.paises.slice(0, 3), base().paises, 'the roll call of the others is untouched');
+  assert.equal(run('agregarPais', { pais: { id: 'fr', nombre: 'Francia' } }, state), state, 'the same delegation is added once');
+
+  const manual = deepFreeze({ ...base(), mociones: [{ id: 'x', tipo: 'Caucus Simple' }, { id: 'y', tipo: 'Caucus Moderado' }] });
+  const motion = run('agregarMocion', { mocionData: { tipo: 'Caucus Simple' } }, manual);
+  assert.equal(motion.mociones.length, 3);
+  assert.deepEqual(motion.mociones.filter(m => m.id !== 'act-1').map(m => m.id), ['x', 'y'], 'the order set by hand stays');
+});
+
+test('a full request tray keeps the oldest requests and refuses the new one', () => {
+  const full = deepFreeze({ ...base(), speakingRequests: Array.from({ length: 300 }, (_, i) => ({ id: 'r' + i, country: 'P' + i, speechType: 'GSL' })),
+    enmiendasPropuestas: Array.from({ length: 300 }, (_, i) => ({ id: 'p' + i })) });
+  assert.equal(run('solicitarPalabra', { country: 'Chile', speechType: 'GSL' }, full), full);
+  assert.equal(run('proponerEnmienda', { country: 'Chile', textoPropuesto: 'x' }, full), full);
+});
+
+test('a vote cast before the chairs reset the vote does not land in the new one', () => {
+  const reset = run('resetearVotacion');
+  assert.equal(reset.votacionSesion.ronda, 'act-1');
+  const late = reduceDebate(reset, { type: 'votoDelegacion', payload: { country: 'Francia', vote: 'favor', ronda: 'older' }, id: 'v', at: AT });
+  assert.equal(late, reset);
+  const current = reduceDebate(reset, { type: 'votoDelegacion', payload: { country: 'Francia', vote: 'favor', ronda: 'act-1' }, id: 'v', at: AT });
+  assert.equal(current.votacionSesion.votos.fr, 'favor');
+  assert.equal(run('irASiguienteTema').votacionSesion.ronda !== undefined, true, 'a new topic starts a new vote');
 });
 
 test('delegate votes follow the room settings', () => {

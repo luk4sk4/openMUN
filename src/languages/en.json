@@ -3510,7 +3510,9 @@
     "filterByTeam": "Filter by Team / Institution",
     "clickToEdit": "Click to edit",
     "editAssignedTeam": "Edit assigned team:",
-    "deleteClause": "Delete clause"
+    "deleteClause": "Delete clause",
+    "amendmentConflictText": "Could not apply it: the text this amendment changes is no longer in the clause (another amendment or an edit changed it). It stays pending: edit or reject it.",
+    "amendmentConflictLater": "It cannot be undone yet: another accepted amendment or a later edit changed this clause. Undo that change first."
   },
   "sessionValues": {
     "Presente": "Present",
@@ -3786,6 +3788,8 @@
     },
     "sessionEndedTitleConference": "Session expired",
     "orgSessionEnded": "Your organization session expired or was closed. Enter the organization PIN or your personal code again to keep managing the conference.",
-    "conferenceSessionEnded": "Your session in this conference expired or was closed. Enter the conference PIN or your personal code again."
+    "conferenceSessionEnded": "Your session in this conference expired or was closed. Enter the conference PIN or your personal code again.",
+    "voteNotSent": "No connection: your vote was NOT recorded. Vote again when the connection is back.",
+    "voteRegistered": "Vote recorded: {{v0}}"
   }
 }

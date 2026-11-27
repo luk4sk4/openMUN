@@ -257,6 +257,16 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     return (paisesDisponibles || []).find(p => (typeof p === 'string' ? p : p.nombre)?.toLowerCase() === clientCountry.toLowerCase());
   }, [paisesDisponibles, clientCountry]);
 
+  // Cuando la Mesa reinicia la votación (o pasa de tema), el voto de la anterior deja de mostrarse.
+  const rondaVotacion = votacionSesion?.ronda;
+  const votosVacios = !votacionSesion?.votos || Object.keys(votacionSesion.votos).length === 0;
+  useEffect(() => {
+    setMiVotoEmitido(null);
+  }, [rondaVotacion, votacionSesion?.asunto]);
+  useEffect(() => {
+    if (votosVacios) setMiVotoEmitido(null);
+  }, [votosVacios]);
+
   // Voto registrado en la sesión
   const miVotoRegistrado = useMemo(() => {
     const targetKey = miPaisObj?.id || clientCountry;
@@ -435,9 +445,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
 
 
-  const handleEmitirVoto = (opcion) => {
-    castVote(opcion);
-    setMiVotoEmitido(opcion);
+  // El voto se muestra como emitido solo cuando el servidor lo registró.
+  const handleEmitirVoto = async (opcion) => {
+    if (await castVote(opcion)) setMiVotoEmitido(opcion);
   };
 
   const articuloEnmienda = artIdDel === null

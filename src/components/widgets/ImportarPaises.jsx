@@ -601,6 +601,7 @@ const ImportarPaises = () => {
   const {
     paises,
     setPaises,
+    agregarPais,
     nombreComite,
     setNombreComite,
     agendaSesion,
@@ -949,7 +950,7 @@ const ImportarPaises = () => {
       }
     }
 
-    setPaises([...paises, nuevo]);
+    agregarPais(nuevo);
     setNuevoNombre('');
     setNuevaBandera('');
     setNuevoVeto(false);

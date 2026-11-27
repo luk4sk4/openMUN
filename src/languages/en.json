@@ -21,7 +21,9 @@
     "hidePassword": "Hide password",
     "joinConfIdHelp": "The code the organisers gave you, for example hmun2026.",
     "joinConfPinHelp": "Only if the organisers protected the committee list with a PIN.",
-    "countriesImportedFromFile": "Imported {{count}} delegations from “{{file}}”."
+    "countriesImportedFromFile": "Imported {{count}} delegations from “{{file}}”.",
+    "caucusCardTitle": "Moderated caucus",
+    "requestCaucusTurn": "Ask to speak in the caucus"
   },
   "common": {
     "saveChanges": "Save changes",

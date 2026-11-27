@@ -21,7 +21,9 @@
     "hidePassword": "Ocultar contraseña",
     "joinConfIdHelp": "El código que te ha dado la organización, por ejemplo hmun2026.",
     "joinConfPinHelp": "Solo si la organización protegió la lista de comités con un PIN.",
-    "countriesImportedFromFile": "Se importaron {{count}} delegaciones de «{{file}}»."
+    "countriesImportedFromFile": "Se importaron {{count}} delegaciones de «{{file}}».",
+    "caucusCardTitle": "Caucus moderado",
+    "requestCaucusTurn": "Pedir turno en el caucus"
   },
   "common": {
     "backToApp": "Volver a la App",

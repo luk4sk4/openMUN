@@ -1213,6 +1213,19 @@ body.density-projector .selector-tipo-enmienda-del button {
   .join-role-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* Delegate live vote: four large choices, the pressed one filled and ticked. */
+.delegate-vote-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.delegate-vote-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 48px; padding: 8px 4px; border: 1px solid var(--vote-color); border-radius: 6px; background: var(--vote-soft); color: var(--vote-color); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.delegate-vote-btn.is-success { --vote-color: var(--success-color); --vote-soft: var(--success-soft); --vote-solid: var(--success-solid); }
+.delegate-vote-btn.is-danger { --vote-color: var(--danger-color); --vote-soft: var(--danger-soft); --vote-solid: var(--danger-solid); }
+.delegate-vote-btn.is-warning { --vote-color: var(--warning-color); --vote-soft: var(--warning-soft); --vote-solid: var(--warning-solid); }
+.delegate-vote-btn.is-neutral { --vote-color: var(--text-color); --vote-soft: transparent; --vote-solid: var(--muted-text); }
+.delegate-vote-btn.is-neutral { border-color: var(--border-color); }
+.delegate-vote-btn[aria-pressed="true"] { background: var(--vote-solid); border-color: var(--vote-solid); color: var(--btn-text); }
+.delegate-vote-btn.is-neutral[aria-pressed="true"] { color: var(--bg-color); }
+.delegate-vote-btn:disabled { opacity: .45; cursor: not-allowed; }
+.delegate-vote-btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+
 /* Let typography and spacing carry the information; color marks status. */
 .attendance-summary > div > span:first-child::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 6px; border-radius: 50%; vertical-align: middle; background: var(--muted-text); }
 .attendance-summary > div:nth-child(2) > span:first-child::before { background: var(--success-color); }

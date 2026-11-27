@@ -1046,8 +1046,10 @@ body.density-projector .selector-tipo-enmienda-del button {
 .dashboard-session-state[aria-pressed="true"] { color: var(--text-color); background: var(--accent-soft); border-color: var(--accent-color); }
 .dashboard-sidebar-edge { --dashboard-tools-top: 64px; position: fixed; z-index: 1001; inset: var(--dashboard-tools-top) 0 0 auto; width: 8px; }
 .dashboard-sidebar-edge.has-context { --dashboard-tools-top: 108px; }
-.dashboard-sidebar { position: absolute; inset: 0 calc(-1 * var(--dashboard-sidebar-width)) 0 auto; transition: right .18s ease; width: var(--dashboard-sidebar-width); display: flex; flex-direction: column; gap: 16px; padding: 16px 10px; background: var(--header-bg); border-left: 1px solid var(--border-color); box-shadow: -4px 0 16px rgba(0, 0, 0, .15); overflow-y: auto; }
-.dashboard-sidebar-edge:hover .dashboard-sidebar, .dashboard-sidebar-edge:has(:focus-visible) .dashboard-sidebar, .dashboard-sidebar-edge.is-open .dashboard-sidebar { right: 0; }
+/* The panel starts on the header's bottom line, so its top border redraws that line.
+   Its shadow falls only to the left and only while it is shown: parked off-screen, it would tint the page's right edge. */
+.dashboard-sidebar { position: absolute; inset: 0 calc(-1 * var(--dashboard-sidebar-width)) 0 auto; transition: right .18s ease, box-shadow .18s ease; width: var(--dashboard-sidebar-width); display: flex; flex-direction: column; gap: 16px; padding: 16px 10px; background: var(--header-bg); border-top: 1px solid var(--border-color); border-left: 1px solid var(--border-color); overflow-y: auto; }
+.dashboard-sidebar-edge:hover .dashboard-sidebar, .dashboard-sidebar-edge:has(:focus-visible) .dashboard-sidebar, .dashboard-sidebar-edge.is-open .dashboard-sidebar { right: 0; box-shadow: -20px 0 16px -16px rgba(0, 0, 0, .15); }
 @media (prefers-reduced-motion: reduce) {
   .dashboard-sidebar { transition: none; }
 }
@@ -1128,8 +1130,8 @@ body.density-projector .selector-tipo-enmienda-del button {
   .dashboard-session-states { flex: 1 0 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; border: 0; background: transparent; }
   .dashboard-session-state { min-height: 44px; padding: 4px; white-space: normal; overflow-wrap: anywhere; }
   .dashboard-sidebar-edge, .dashboard-sidebar-edge.has-context { --dashboard-tools-top: 56px; width: min(320px, 100%); pointer-events: none; }
-  .dashboard-sidebar-edge .dashboard-sidebar { inset: 0; width: auto; visibility: hidden; padding: 12px 12px max(12px, env(safe-area-inset-bottom)); box-shadow: none; overscroll-behavior: contain; transition: none; }
-  .dashboard-sidebar-edge.is-open .dashboard-sidebar { visibility: visible; pointer-events: auto; }
+  .dashboard-sidebar-edge .dashboard-sidebar { inset: 0; width: auto; visibility: hidden; padding: 12px 12px max(12px, env(safe-area-inset-bottom)); overscroll-behavior: contain; transition: none; }
+  .dashboard-sidebar-edge.is-open .dashboard-sidebar { visibility: visible; pointer-events: auto; box-shadow: none; }
   .dashboard-sidebar kbd { display: none; }
   .dashboard-sidebar-session-menu { inset-inline: auto 8px !important; width: min(360px, calc(100vw - 16px)) !important; }
 

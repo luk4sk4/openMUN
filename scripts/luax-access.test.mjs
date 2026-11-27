@@ -107,3 +107,43 @@ test('organization profiles manage people and a conference-wide staff profile re
   await client.setProfileOnly('alpha', true);
   assert.deepEqual(gateway.calls.at(-1), { token: 'org-token', action: 'conference.update', payload: { solo_perfiles: true } });
 });
+
+test('a personal-code session survives a reload of the same tab; shared-PIN sessions do not', async () => {
+  const saved = new Map();
+  const storage = { getItem: name => saved.get(name) ?? null, setItem: (name, value) => saved.set(name, value), removeItem: name => saved.delete(name) };
+  const fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    if (body.codigo) return Response.json({ token: 'profile-token', expiresAt: 100, conferenceId: 'alpha', committeeId: 'alpha-one',
+      role: 'delegate', country: 'Chad', profileId: 'p1', userId: 'p1' });
+    return Response.json({ token: 'org-token', expiresAt: 100, conferenceId: 'alpha', committeeId: null, role: 'org' });
+  };
+  let deny = false;
+  const gateway = fakeGateway(() => {
+    if (deny) throw Object.assign(new Error('Sesión no disponible'), { status: 401 });
+    return {};
+  });
+  const before = createLuaxAccess('https://luax.test', fetch, () => 10, gateway, storage);
+  await before.accessProfile('ABCD-EFGH-JKMN');
+  await before.verifyOrganization('alpha', '0034');
+
+  const reloaded = createLuaxAccess('https://luax.test', fetch, () => 10, gateway, storage);
+  assert.equal(reloaded.socketSession('alpha-one', 'alpha', 'delegate').country, 'Chad');
+  assert.equal(reloaded.hasOrganization('alpha'), false, 'shared PINs are asked again after a reload');
+  assert.equal(JSON.stringify(JSON.parse(saved.get('openmun_luax_perfiles'))).includes('org-token'), false);
+
+  assert.equal(createLuaxAccess('https://luax.test', fetch, () => 100, gateway, storage).socketSession('alpha-one', 'alpha', 'delegate'), null,
+    'an expired session is not restored');
+  saved.set('openmun_luax_perfiles', JSON.stringify({ 'chair:alpha-one': { token: 't', expiresAt: 100, conferenceId: 'alpha',
+    committeeId: 'alpha-one', role: 'delegate', profileId: 'p1' } }));
+  assert.equal(createLuaxAccess('https://luax.test', fetch, () => 10, gateway, storage).hasChair('alpha-one'), false,
+    'a stored session must sit under its own role and committee');
+
+  await reloaded.accessProfile('ABCD-EFGH-JKMN');
+  deny = true;
+  await assert.rejects(reloaded.getNotices('alpha', 'alpha-one'), { status: 401 });
+  assert.equal(saved.has('openmun_luax_perfiles'), false, 'a session the server refuses is forgotten');
+  deny = false;
+  await reloaded.accessProfile('ABCD-EFGH-JKMN');
+  reloaded.clear();
+  assert.equal(saved.has('openmun_luax_perfiles'), false, 'signing out empties the tab');
+});

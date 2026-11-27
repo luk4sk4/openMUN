@@ -2,10 +2,24 @@ import { createGateway } from './luaxGateway.js';
 
 export const LUAX_API_URL = import.meta.env?.VITE_LUAX_API_URL?.trim().replace(/\/$/, '') || '';
 
+const storageKey = 'openmun_luax_perfiles';
+
+function tabStorage() {
+  try {
+    return typeof window !== 'undefined' ? window.sessionStorage : null;
+  } catch {
+    return null;
+  }
+}
+
 // Sessions and requests for the OpenMUN server. Signing in (PINs, passwords, personal profile
 // codes) and committee history backups use HTTP; every other read and write goes through the
 // realtime gateway on the session's single connection.
-export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gateway = createGateway(baseUrl)) {
+//
+// A session opened with a personal code is kept in the tab's sessionStorage, so reloading the page
+// keeps the person signed in as themselves; it is never shared with other tabs and disappears when
+// the tab closes. Shared-PIN sessions live only in memory.
+export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gateway = createGateway(baseUrl), storage = tabStorage()) {
   const origin = new URL(baseUrl);
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname);
   if ((origin.protocol !== 'https:' && !(loopback && origin.protocol === 'http:')) || origin.origin !== baseUrl) {
@@ -16,10 +30,24 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
   const key = (role, id) => role + ':' + id;
   const unauthorized = () => Object.assign(new Error('Sesión no disponible'), { status: 401 });
 
+  function persist() {
+    if (!storage) return;
+    const kept = [...sessions].filter(([, session]) => session.profileId && session.expiresAt > now());
+    try {
+      if (kept.length) storage.setItem(storageKey, JSON.stringify(Object.fromEntries(kept)));
+      else storage.removeItem(storageKey);
+    } catch { /* storage full or blocked: the session still works until the page reloads */ }
+  }
+
+  function forget(scope) {
+    sessions.delete(scope);
+    persist();
+  }
+
   function current(scope) {
     const session = sessions.get(scope);
     if (session?.expiresAt > now()) return session;
-    sessions.delete(scope);
+    if (sessions.has(scope)) forget(scope);
     return null;
   }
 
@@ -39,7 +67,7 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
     });
     const data = await response.json().catch(() => null);
     if (!response.ok) {
-      if (response.status === 401 && session && sessions.get(scope) === session) sessions.delete(scope);
+      if (response.status === 401 && session && sessions.get(scope) === session) forget(scope);
       throw Object.assign(new Error(data?.error || response.statusText), { status: response.status, data });
     }
     if (!data || typeof data !== 'object') throw new Error('Respuesta inválida de LUAX');
@@ -53,7 +81,7 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
       return await gateway.rpc(session, action, payload);
     } catch (error) {
       if (error.status === 401 && sessions.get(scope) === session) {
-        sessions.delete(scope);
+        forget(scope);
         gateway.close(session.token);
       }
       throw error;
@@ -63,6 +91,7 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
 
   function remember(data, scopeId) {
     sessions.set(key(data.role, scopeId), data);
+    persist();
     return data;
   }
 
@@ -75,6 +104,16 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
   }
   const validSession = data => typeof data?.token === 'string' && data.token && Number.isFinite(data.expiresAt) &&
     data.expiresAt > now() && typeof data.conferenceId === 'string' && data.conferenceId;
+
+  // Bring back this tab's personal-code sessions after a reload; drop expired or malformed ones.
+  try {
+    const saved = JSON.parse(storage?.getItem(storageKey) || '{}');
+    for (const [scope, data] of Object.entries(saved)) {
+      if (validSession(data) && typeof data.profileId === 'string' && typeof data.role === 'string' &&
+          scope === key(data.role, data.committeeId ?? data.conferenceId)) sessions.set(scope, data);
+    }
+  } catch { /* unreadable storage: start signed out */ }
+  persist();
 
   const conferencePath = id => '/conferencias/' + encodeURIComponent(id);
   const committeePath = id => '/comites/' + encodeURIComponent(id);
@@ -172,12 +211,13 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
     lockOrganization(id) {
       generation++;
       const session = sessions.get(key('org', id));
-      sessions.delete(key('org', id));
+      forget(key('org', id));
       if (session) gateway.close(session.token);
     },
     clear() {
       generation++;
       sessions.clear();
+      persist();
       gateway.closeAll();
     }
   };

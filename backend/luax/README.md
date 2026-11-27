@@ -58,11 +58,43 @@ El servidor guarda como mucho 60.000 sesiones, también al arrancar. Cuando se l
 
 Envíos del servidor: `conf-event` (avisos, checklist, comités, perfiles), `luax-message` (notas, avisos de sala, `PEERS_CHANGED` cada 100 ms y `BATCH` con notas agrupadas hasta 50 ms), y `luax-state` (`{ from, revision, steps, ids }`: los cambios de las revisiones `from` a `revision`, en `steps` como `[revisión, operaciones]` con operaciones `[ruta, valor]` o `[ruta]` para borrar; quien ya tiene una revisión la salta. En ráfagas se agrupan con una pausa de 4 ms por persona en la sala, entre 50 ms y 1 s. Tras una importación llega `{ revision, state }`). Cada envío va solo a quien puede verlo.
 
+## Documentos de comité (esquema 7)
+
+Cada comité guarda una **guía de estudio**, un **documento de posición** por delegación (la Mesa sube una corrección; la delegación sube después una versión nueva que **sustituye** a la anterior) y **borradores de resolución**: hasta 10 borradores y una sola resolución aprobada. La migración 7 crea la tabla `documentos`; los archivos van al disco, en `DOCUMENTS_DIR/<conferencia>/<uuid>`. Subir, sustituir, revisar y borrar cuenta como actividad de la conferencia, así que los documentos duran lo que su conferencia (un año desde el último cambio).
+
+**Subir (HTTP).** `POST /api/comites/:id/documentos?tipo=guia|posicion|correccion|resolucion&nombre=<archivo>&pais=<delegación>&titulo=<título>` con `Authorization: Bearer <token>` y el archivo tal cual como cuerpo. Responde 201 `{ documento }`.
+
+| Tipo | Quién sube | Efecto |
+| --- | --- | --- |
+| `guia` | Organización o Mesa del comité | Sustituye la guía (`version` + 1). |
+| `posicion` | Delegación con país elegido; `pais` es siempre el de la sesión y debe seguir en `paises` del comité | Sustituye su documento (`version` + 1, `estado: "pendiente"`); conserva el comentario y la corrección. Sin país: 409. |
+| `correccion` | Organización o Mesa, con `pais` | Sustituye la corrección anterior y marca el documento como `revisado`. Sin documento de esa delegación: 404. |
+| `resolucion` | Delegación (con su país), Mesa, Secretaría u organización; `titulo` obligatorio (≤ 200) | Siempre un borrador nuevo. Con 10 borradores: 409. |
+
+El tipo se detecta por los primeros bytes (PDF, DOCX, DOC, ODT; DOCX y ODT por el contenido del ZIP) y se guarda ese tipo, no el que envía el navegador; cualquier otro responde 415. El nombre se limpia (sin carpetas ni caracteres de control, ≤ 120, con la extensión del tipo real). Límites: guía 25 MB, documento de posición 5 MB, corrección 10 MB, borrador 5 MB (413). Cada conferencia tiene 2 GB (507) y el servidor deja de aceptar archivos cuando quedan menos de 2 GB libres en disco (507). Cada sesión sube como mucho 30 documentos por minuto (429). El cuerpo va a un archivo temporal en `DOCUMENTS_DIR/.tmp` y se mueve a su sitio antes de guardar la fila; si la base falla, se borra; al sustituir, el archivo anterior se borra después de guardar.
+
+**Descargar (HTTP).** `GET /api/documentos/:id` con Bearer: el archivo desde disco, sin cargarlo en memoria, con `Content-Type` (el tipo detectado), `Content-Disposition: attachment; filename="…"; filename*=UTF-8''…`, `Content-Length`, `Cache-Control: private, no-store` y `X-Content-Type-Options: nosniff` (`Access-Control-Expose-Headers: Content-Disposition` para leer el nombre). 404 si no existe o no es visible.
+
+**Listar, revisar y borrar (Socket.IO).** `documents.list { comiteId }` devuelve `{ documentos, limites, cuota }`: cada documento es `{ id, tipo, pais, titulo, nombre, mime, tamano, version, estado, comentario, subidoPorRol, subidoEn, actualizadoEn }`; `limites` son los bytes máximos por tipo; `cuota` (`{ usado, total }` en bytes) solo llega a organización y Mesa. Cualquier sesión puede listar cualquier comité de su conferencia y recibe solo lo que puede ver. `documents.review { comiteId, id, estado?, comentario? }` (Mesa, Secretaría, organización): un documento de posición pasa a `pendiente`, `revisado` o `aprobado` y lleva un comentario de hasta 4.000 caracteres; una resolución pasa a `aprobada` (la que lo estaba vuelve a `borrador` en la misma sentencia) o a `borrador`. `documents.delete { comiteId, id }`: guía y corrección, organización o Mesa; documento de posición, también su delegación (se borra con su corrección); resolución, organización o Mesa, o la delegación que la subió mientras sea borrador. Tras cada cambio llega `conf-event` `{ type: 'documents.changed', data: { comiteId } }` a los miembros del comité, la organización, el staff global y los observadores.
+
+**Quién ve qué.** La guía, cualquier sesión de la conferencia (también observadores). Las resoluciones, quien pertenece al comité (cualquier rol), la organización y el staff global. Documentos de posición y correcciones, su delegación (sesión del comité con ese país), la Mesa y la Secretaría del comité y la organización.
+
+**Retención.** Un borrador de resolución se borra un mes natural después de su último cambio; la resolución aprobada se queda con el comité. Cada hora, tras la limpieza de PostgreSQL, se borran los archivos que ninguna fila nombra y que llevan más de una hora sin tocarse: subidas abandonadas, documentos sustituidos o borrados cuyo archivo no se pudo quitar, y los de comités y conferencias eliminados o caducados. Borrar un comité o una conferencia libera así su espacio.
+
+| Variable | Valor por defecto | Uso |
+| --- | --- | --- |
+| `DOCUMENTS_DIR` | (obligatoria) | Carpeta absoluta fuera de las releases. En LUAX, `/home/ubuntu/openMUN/documentos`. El proceso no arranca sin ella. |
+| `DOCUMENTS_QUOTA_MB` | 2048 | Espacio de cada conferencia. |
+| `DOCUMENTS_MIN_FREE_MB` | 2048 | Espacio libre de disco que se reserva (se mide con `statfs`). |
+| `DOCUMENTS_GUIA_MB`, `DOCUMENTS_POSICION_MB`, `DOCUMENTS_CORRECCION_MB`, `DOCUMENTS_RESOLUCION_MB` | 25, 5, 10, 5 | Tamaño máximo de cada tipo. |
+
+Para prepararlo en LUAX: `mkdir -p /home/ubuntu/openMUN/documentos && chmod 700 /home/ubuntu/openMUN/documentos` como el usuario que ejecuta PM2 (`ubuntu`), añadir `DOCUMENTS_DIR` al `.env` de la release y aplicar `app-grants.sql` tras migrar. Nginx limita los cuerpos a 1 MB por defecto: la ruta de subida necesita `client_max_body_size 30m` (bloque `location ~ ^/api/comites/[^/]+/documentos$` de [`deploy/pruebasapi.nginx.conf`](deploy/pruebasapi.nginx.conf); [`deploy/cutover.sh`](deploy/cutover.sh) crea la carpeta, escribe la variable, añade el bloque y comprueba que una subida de 2 MB llega al backend). Un respaldo completo incluye `pg_dump` y una copia de `DOCUMENTS_DIR` tomadas juntas: un archivo sin fila se borra en el siguiente barrido y una fila sin archivo responde 404 al descargarla.
+
 ## Verificación
 
-- `npm test`: pruebas unitarias, la [matriz de seguridad](test/security.test.js) (cada acción para cada rol y alcance, fugas en envíos, revocación, modo solo perfiles, reinicio) y el ensayo de PostgreSQL con el rol `openmun_app` sin DDL. Usan PostgreSQL real compilado a WASM (PGlite), sin Docker.
+- `npm test`: pruebas unitarias, la [matriz de seguridad](test/security.test.js) (cada acción para cada rol y alcance, fugas en envíos, revocación, modo solo perfiles, reinicio, quién sube, ve, revisa y borra cada documento), las [pruebas de documentos](test/documents.test.js) (sustitución, límites, tipos, cuotas, descargas, retención y barrido) y el ensayo de PostgreSQL con el rol `openmun_app` sin DDL. Usan PostgreSQL real compilado a WASM (PGlite), sin Docker.
 - `npm run test:load`: 5.192 personas (23 comités de 200 delegaciones, 20 staff y 4 Mesas, más 20 de organización y 20 de staff global) entran a la vez y, en 10 s, todas votan y envían una nota que staff modera. Exige que nadie se desconecte, que cada persona reciba exactamente lo que le corresponde y p95 ≤ 1,5 s en acciones en vivo y ≤ 3 s en las guardadas. `LOAD_DATABASE_URL` lo ejecuta contra PostgreSQL 16; `LOAD_ACTIVITY_WINDOW_MS=0` lo lanza todo en el mismo instante.
-- `node scripts/dev.js` arranca el backend en `127.0.0.1:3005` con una base en memoria para probar el frontend con `VITE_LUAX_API_URL=http://127.0.0.1:3005`.
+- `node scripts/dev.js` arranca el backend en `127.0.0.1:3005` con una base en memoria para probar el frontend con `VITE_LUAX_API_URL=http://127.0.0.1:3005`. Los documentos van a una carpeta temporal que se borra al salir.
 - Para el ensayo real en LUAX, `scripts/test-luax-postgres.ps1` desde la raíz ejecuta `test/postgres.test.js` contra un PostgreSQL 16 desechable con `RUN_POSTGRES_TESTS=1`.
 
 Un único proceso atiende todo: no habilitar clúster ni réplicas, porque el estado en vivo de cada comité está en memoria. Requiere Node.js 22.12 o posterior, que carga el módulo ESM de reglas compartidas con `require()`. Escalar más allá de un núcleo requiere repartir comités entre procesos.

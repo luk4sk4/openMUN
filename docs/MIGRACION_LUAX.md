@@ -6,7 +6,7 @@ El [backend versionable](../backend/luax/README.md) incorpora los controles de a
 
 La importación registró 8 conferencias, 10 comités, 1 tarea y 0 avisos. El [importador](../backend/luax/src/db/import-sqlite.js) preservó los 10 documentos de estado originales en `legacy_import.committee_state`, sin acceso para el rol de aplicación. No proyectó esos documentos al formato de snapshot público nuevo. Los respaldos verificados permanecen en el directorio privado `/home/ubuntu/openmun-backups/migration.Vpg9GCKB`. El importador acepta repetir el mismo respaldo como operación idempotente. Una copia posterior requiere reconciliación, porque el destino ya contiene datos.
 
-La retención usa UTC y plazos de calendario. Las conferencias caducan un año después del último cambio registrado. Los avisos y mensajes caducan un mes después de su creación. PostgreSQL comprueba ambos plazos al arrancar y cada hora. El legado comprueba conferencias diariamente y avisos cada hora. Un aviso desactivado deja de mostrarse de inmediato y conserva su plazo de borrado automático.
+La retención usa UTC y plazos de calendario. Las conferencias caducan un año después del último cambio registrado (subir, sustituir, revisar o borrar un documento de comité cuenta como cambio), y con ellas sus comités y documentos. Los avisos y mensajes caducan un mes después de su creación, igual que los borradores de resolución desde su último cambio; la resolución aprobada se queda con su comité. Los archivos de documentos que ya no tienen fila se borran en la limpieza horaria. PostgreSQL comprueba ambos plazos al arrancar y cada hora. El legado comprueba conferencias diariamente y avisos cada hora. Un aviso desactivado deja de mostrarse de inmediato y conserva su plazo de borrado automático.
 
 ## 1. Estado inicial y estrategia
 
@@ -168,9 +168,21 @@ Como el frontend actual y el backend nuevo no son compatibles entre sí, el cort
    - Detiene `comites-app` (puerto 3000).
    - Toma respaldos atómicos y verificados de SQLite y PostgreSQL en `/home/ubuntu/openmun-backups/cutover-production.<id>`.
    - Renombra la base PostgreSQL `openmun` a `openmun_pre_cutover_<ts>`.
-   - Crea la base `openmun` limpia, ejecuta `migrate.js` (esquema 4), aplica `app-grants.sql` e importa los datos dos veces comprobando la idempotencia.
+   - Crea la base `openmun` limpia, ejecuta `migrate.js` (esquema 7 con la versión actual), aplica `app-grants.sql` e importa los datos dos veces comprobando la idempotencia.
+   - Prepara la carpeta de documentos de comité `/home/ubuntu/openMUN/documentos` (modo 700, fuera de las releases) y escribe `DOCUMENTS_DIR` en el `.env` de la release. Si la carpeta ya tenía archivos, los mueve a `documentos-before` dentro del directorio de respaldo, junto a la base renombrada a la que pertenecen. Un ensayo usa su propia carpeta `documentos-ensayo-<ts>`.
    - Inicia `openmun-backend` en `127.0.0.1:3005` mediante PM2 (`openmun-backend`), con `TRUST_LOCAL_PROXY=true` en el `.env` de la release.
    - Actualiza Nginx (`/etc/nginx/sites-enabled/default`) configurando Real-IP de Cloudflare (`CF-Connecting-IP` verificado), fijando `X-Forwarded-For` a `$remote_addr` y cambiando el `proxy_pass` hacia `http://127.0.0.1:3005;`. Sin las dos cosas, toda la audiencia comparte la dirección `127.0.0.1` y unos pocos PIN erróneos bloquean el acceso de todos durante un minuto. Comprobar después del corte que dos redes distintas tienen cupos de fallos independientes.
+   - Añade, junto a ese `location`, el bloque `location ~ ^/api/comites/[^/]+/documentos$` con `client_max_body_size 30m` (las guías de estudio llegan a 25 MB; el resto de rutas conserva el límite de 1 MB) y comprueba que una subida de 2 MB sin sesión llega al backend (401) en vez de quedarse en Nginx (413). Si el script avisa de que no encontró dónde ponerlo, copiar el bloque de [pruebasapi.nginx.conf](../backend/luax/deploy/pruebasapi.nginx.conf) cambiando el puerto a 3005, validar con `sudo nginx -t` y recargar.
+
+#### Documentos de comité en LUAX
+
+Los archivos de guías, documentos de posición, correcciones y resoluciones viven en `DOCUMENTS_DIR` (`/home/ubuntu/openMUN/documentos`), y su descripción en la tabla `documentos` de PostgreSQL (migración 7). El backend no arranca sin `DOCUMENTS_DIR`.
+
+1. Crear la carpeta como `ubuntu`, el usuario de PM2: `mkdir -p /home/ubuntu/openMUN/documentos && chmod 700 /home/ubuntu/openMUN/documentos`. Nunca dentro de `releases/`, porque cada release nueva sustituye esa carpeta.
+2. Añadir al `.env` de la release `DOCUMENTS_DIR=/home/ubuntu/openMUN/documentos`. Opcionales, en MB: `DOCUMENTS_QUOTA_MB` (2048 por conferencia), `DOCUMENTS_MIN_FREE_MB` (2048 libres en disco; por debajo se rechazan subidas con 507), `DOCUMENTS_GUIA_MB` (25), `DOCUMENTS_POSICION_MB` (5), `DOCUMENTS_CORRECCION_MB` (10) y `DOCUMENTS_RESOLUCION_MB` (5). Si se sube el máximo de la guía por encima de 25 MB, subir también `client_max_body_size` en Nginx.
+3. Migrar (`npm run migrate`) y aplicar `app-grants.sql` con el rol operador antes de arrancar la versión nueva: `/readyz` exige el esquema 7.
+4. Respaldar la carpeta junto con `pg_dump` (por ejemplo `tar -C /home/ubuntu/openMUN -czf documentos.tgz documentos` justo después del dump). Al restaurar, devolver ambos a la vez: cada hora el backend borra los archivos que ninguna fila nombra, y una fila sin archivo responde 404 al descargarla.
+5. Vigilar el espacio con `df -h /home/ubuntu/openMUN` y el log: «reached its quota» o «free space … below DOCUMENTS_MIN_FREE_MB» indican subidas rechazadas.
 3. **Rollback temprano (si fuera necesario antes de que haya escrituras reales):**
    ```bash
    BACKUP=<directorio_impreso_en_paso_2> bash ~/openmun-rollback.sh

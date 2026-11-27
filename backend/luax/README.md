@@ -34,6 +34,8 @@ GRANT CONNECT ON DATABASE openmun TO openmun_app;
 
 ## Contrato de acceso
 
+Explicación para todo el equipo, sin detalles técnicos: [Cómo se comunica OpenMUN en vivo](../../docs/COMUNICACION_EN_VIVO.md).
+
 **Iniciar sesión (HTTP).** Cada ruta devuelve `{ token, expiresAt, conferenceId, committeeId, role, userId, profileId?, country?, name? }`:
 
 - `POST /api/acceso` con `{ codigo }`: código personal de un perfil. El rol, el comité y la delegación salen del perfil.

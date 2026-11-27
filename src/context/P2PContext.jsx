@@ -541,8 +541,16 @@ export const P2PProvider = ({ children }) => {
           setRoomSettings(message.payload);
           addNotification(t('ui.roomSettingsAndPermissionsUpdatedByTheChair'), 'info');
         } else if (message.type === MSG_TYPES.SPEAKING_PROCESSED) {
-          const { success, mode, message: msgText } = message.payload || {};
-          addNotification(msgText || (success ? t('ui.requestProcessed') : t('ui.couldNotProcess')), success ? 'success' : 'warning');
+          // El servidor responde con el resultado (modo); el texto se elige aquí, en el idioma de cada persona.
+          const { success, mode, speechType, message: msgText } = message.payload || {};
+          const textoPorModo = mode === 'disabled'
+            ? (speechType === 'CAUCUS' ? t('ui.theChairHasClosedModeratedCaucusRequests')
+              : speechType === 'GSL' ? t('ui.theChairHasClosedSpeakersListRequests') : t('ui.theChairHasDisabledMotionSubmissions'))
+            : mode === 'direct' ? (speechType === 'CAUCUS' ? t('ui.youHaveJoinedTheCaucusList') : t('ui.youHaveJoinedTheSpeakersList'))
+              : mode === 'amendment' ? t('ui.amendmentSentToTheChairForReview')
+                : mode === 'point' ? 'Punto parlamentario transmitido a la Mesa Directiva.'
+                  : mode === 'approval' ? 'Solicitud enviada a la Mesa para su aprobación.' : null;
+          addNotification(msgText || textoPorModo || (success ? t('ui.requestProcessed') : t('ui.couldNotProcess')), success ? 'success' : 'warning');
         } else if (message.type === MSG_TYPES.NOTE_RECEIVED) {
           setNotes(prev => {
             if (prev.some(n => n.id === message.payload.id)) {
@@ -943,12 +951,14 @@ export const P2PProvider = ({ children }) => {
     addNotification(t('ui.requestRejected'), 'info');
   }, [connectionStatus, addNotification, t]);
 
-  const castVote = useCallback((voteOption) => {
+  const castVote = useCallback(async (voteOption) => {
     if (connectionStatus === 'connected' && role === 'delegate') {
-      peerService.castVoteAsClient(clientCountry, voteOption);
-      addNotification(`Voto emitido: ${voteOption}`, 'success');
+      // Solo se confirma el voto que el servidor recibió; si falla, el aviso de error lo explica.
+      const enviado = await peerService.castVoteAsClient(clientCountry, voteOption);
+      if (enviado) addNotification(`Voto emitido: ${voteOption}`, 'success');
+      else if (!peerService.socket?.connected) addNotification(t('ui.couldNotProcess'), 'warning');
     }
-  }, [connectionStatus, role, clientCountry, addNotification]);
+  }, [connectionStatus, role, clientCountry, addNotification, t]);
 
   const kickPeer = useCallback((peerId) => {
     if (connectionStatus === 'host_active') {

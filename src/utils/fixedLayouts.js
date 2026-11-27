@@ -7,6 +7,11 @@ export const FIXED_LAYOUTS = {
     { i: 'matriz_paises', col: 0, row: 0, colSpan: 7, rowSpan: 7 },
     { i: 'establecer_agenda', col: 7, row: 0, colSpan: 5, rowSpan: 7 }
   ],
+  // Participation history needs the full width for its columns; attendance lives on Setup
+  // and the quorum stays visible in the context bar.
+  INFO: [
+    { i: 'historico_delegaciones', col: 0, row: 0, colSpan: 12, rowSpan: 6 }
+  ],
   CRISIS: [
     { i: 'gestor_crisis', col: 0, row: 0, colSpan: 7, rowSpan: 7 },
     { i: 'tele_noticias', col: 7, row: 0, colSpan: 5, rowSpan: 3 },

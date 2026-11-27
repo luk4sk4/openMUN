@@ -33,10 +33,10 @@ Para publicar la versión nueva en paralelo al legado:
 | Entorno | Frontend | API | Datos |
 | --- | --- | --- | --- |
 | Legado | `openmun.app` | `api.openmun.app` → LUAX :3000 | SQLite |
-| Pruebas | `pruebas.openmun.app` | `pruebasapi.openmun.app` → LUAX :3006 | PostgreSQL de pruebas con datos ficticios |
+| Pruebas | `pruebas.openmun.app` (Nginx en LUAX, `/var/www/openmun-pruebas` → `openmun-pruebas.release-<commit>`) | `pruebasapi.openmun.app` → LUAX :3007 (PM2 `openmun-pruebas-api`, release `pruebas.<commit>`) | PostgreSQL de pruebas con datos ficticios, una base por release (`openmun_pruebas_<commit>`); documentos en `/home/ubuntu/openMUN/documentos-pruebas` |
 
 1. En Cloudflare, crear el registro DNS proxied de `pruebasapi` con el mismo origen LUAX que `api`. Mantener TLS en modo Full (strict).
-2. Preparar la release de pruebas en el puerto 3006 y migrar solo su base PostgreSQL. Usar credenciales de pruebas y configurar `ALLOWED_ORIGINS=https://pruebas.openmun.app`.
+2. Preparar la release de pruebas en el puerto 3007 (el 3006 lo usa `openmun-candidate`) y migrar solo su base PostgreSQL. Usar credenciales de pruebas y configurar `ALLOWED_ORIGINS=https://pruebas.openmun.app`.
 3. Añadir un bloque Nginx independiente a partir de [pruebasapi.nginx.conf](../backend/luax/deploy/pruebasapi.nginx.conf). Validar con `sudo nginx -t` antes de recargar y comprobar `https://pruebasapi.openmun.app/readyz`.
 4. Compilar con `VITE_LUAX_API_URL=https://pruebasapi.openmun.app` y publicar los archivos en el sitio de pruebas existente. Antes de sustituir su build, conservar una copia para poder revertir. Comprobar REST, Socket.IO y una exportación e importación del historial con datos ficticios.
 

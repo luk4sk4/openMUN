@@ -1351,9 +1351,12 @@ class NetworkService {
       type: MSG_TYPES.CRISIS_ALERT,
       payload: alertData
     };
+    // Con el servidor: la Mesa y Backroom la envían a toda la sala; true si llegó.
+    if (LUAX_API_URL) return this.socket ? this.emitSocketMessage(msg) : false;
 
     this.emitSocketMessage(msg);
     this.broadcastLocal(msg);
+    return true;
   }
 
   broadcastAnnouncement(announcementData) {

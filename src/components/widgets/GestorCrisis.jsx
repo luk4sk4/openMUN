@@ -41,6 +41,7 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { useP2P } from '../../context/P2PContext';
 import { useToast } from '../../context/ToastContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useTranslation } from 'react-i18next';
@@ -142,6 +143,7 @@ const GestorCrisis = () => {
   const { isLight } = useAccessibility();
   const { addToast } = useToast();
   const { paises } = useSession();
+  const { broadcastCrisisAlert, connectionStatus } = useP2P() || {};
   const fileInputRef = useRef(null);
   const jsonFileInputRef = useRef(null);
 
@@ -561,7 +563,7 @@ const GestorCrisis = () => {
   };
 
   // Crear nuevo evento
-  const handleGuardarNuevoEvento = (e) => {
+  const handleGuardarNuevoEvento = async (e) => {
     if (e) e.preventDefault();
     if (!formTitulo.trim()) return;
 
@@ -592,13 +594,27 @@ const GestorCrisis = () => {
       }
     }
 
+    // La alerta llega a toda la sala (Mesa y delegaciones) a través del servidor; sin sala en vivo
+    // queda fijada solo en este navegador, y se dice así.
+    let enviada = false;
+    if (formEmitirAlerta && broadcastCrisisAlert) {
+      enviada = await broadcastCrisisAlert({
+        title: nuevoEvento.titulo,
+        text: nuevoEvento.descripcion,
+        categoria: nuevoEvento.categoria,
+        fuente: nuevoEvento.fuente,
+        horaSimulada: nuevoEvento.horaSimulada
+      });
+    }
+
     // Resetear formulario
     setFormTitulo('');
     setFormDescripcion('');
     setFormImagen('');
     setFormPaises([]);
     setModalNuevoEvento(false);
-    showToast(t('ui.crisisAlertIssuedAndPinnedLive'));
+    if (enviada || !formEmitirAlerta) showToast(t('ui.crisisAlertIssuedAndPinnedLive'));
+    else if (!['host_active', 'connected'].includes(connectionStatus)) showToast(t('crisis.alertLocalOnly'));
   };
 
   // Cargar plantilla predefinida

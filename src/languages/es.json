@@ -748,7 +748,8 @@
       "tabSettings": "Ajustes",
       "badge": "Backroom",
       "subtitle": "Comando de incidentes, directivas de emergencia e inteligencia",
-      "confirmExit": "¿Deseas desconectarte del Backroom?"
+      "confirmExit": "¿Deseas desconectarte del Backroom?",
+      "passwordByChair": "La contraseña de Backroom de la sala la fija la Mesa en «Sesión en Vivo → Ajustes y Permisos». Si cambia, quien entró con la anterior tendrá que volver a entrar."
     },
     "join": {
       "chairRole": "Mesa",
@@ -860,7 +861,8 @@
     "publishImmediateAlert": "Publicar Alerta Inmediata",
     "noImageSelected": "Sin imagen adjunta (se usará el canal estándar)",
     "playSoundDesc": "Emite un tono urgente en la sala y proyecta el pulso de crisis en directo.",
-    "crisisRoom": "Gabinete de Crisis"
+    "crisisRoom": "Gabinete de Crisis",
+    "alertLocalOnly": "Alerta fijada solo en este navegador: no estás en la sala en vivo, así que no ha llegado a la Mesa ni a las delegaciones."
   },
   "voting": {
     "withRights": "Con reservas",

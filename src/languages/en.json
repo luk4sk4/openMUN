@@ -748,7 +748,8 @@
       "tabSettings": "Settings",
       "badge": "Backroom",
       "subtitle": "Incident command, emergency directives and intelligence",
-      "confirmExit": "Disconnect from the backroom?"
+      "confirmExit": "Disconnect from the backroom?",
+      "passwordByChair": "The room's Backroom password is set by the Chair in “Live Session → Settings and Permissions”. If it changes, whoever entered with the old one has to enter again."
     },
     "join": {
       "chairRole": "Chair",
@@ -860,7 +861,8 @@
     "publishImmediateAlert": "Publish Alert Immediately",
     "noImageSelected": "No attached image (standard channel will be used)",
     "playSoundDesc": "Emits an urgent tone in the room and projects the live crisis pulse.",
-    "crisisRoom": "Crisis Cabinet"
+    "crisisRoom": "Crisis Cabinet",
+    "alertLocalOnly": "Alert pinned only in this browser: you are not in the live room, so it did not reach the Chair or the delegations."
   },
   "voting": {
     "withRights": "With reservations",

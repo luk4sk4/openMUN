@@ -952,6 +952,14 @@ export const P2PProvider = ({ children }) => {
     if (!peerService.socket?.connected) addNotification(t('connection.errors.notSent'), 'error');
   }, [addNotification, t]);
 
+  // Alerta de crisis para toda la sala (Mesa o Backroom). true si llegó; false sin sala en vivo.
+  const broadcastCrisisAlert = useCallback(async (alerta) => {
+    if (!['host_active', 'connected'].includes(connectionStatus) || !['chair', 'backroom'].includes(role)) return false;
+    const enviada = await peerService.broadcastCrisisAlert(alerta);
+    if (!enviada) avisarNoEnviado();
+    return Boolean(enviada);
+  }, [connectionStatus, role, avisarNoEnviado]);
+
   // true solo si el servidor recibió la solicitud.
   const requestSpeaking = useCallback(async (speechType, details = {}) => {
     const enviado = await peerService.requestSpeakingAsClient(speechType, details);
@@ -1200,7 +1208,8 @@ export const P2PProvider = ({ children }) => {
     passwordsAjenas,
     salaRapidaInfo,
     aplicarPasswordsRoles,
-    sesionTerminada
+    sesionTerminada,
+    broadcastCrisisAlert
   }), [
     viewMode,
     setViewMode,
@@ -1263,7 +1272,8 @@ export const P2PProvider = ({ children }) => {
     passwordsAjenas,
     salaRapidaInfo,
     aplicarPasswordsRoles,
-    sesionTerminada
+    sesionTerminada,
+    broadcastCrisisAlert
   ]);
 
   return (

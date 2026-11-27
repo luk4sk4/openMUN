@@ -6,7 +6,7 @@ Copia versionable del backend nuevo. El proceso de LUAX y el frontend legado se 
 
 Aplicar `src/db/app-grants.sql` con el rol operador después de migrar el esquema. El manifiesto incluye las columnas nuevas, edición de metadatos, eliminación de comités y reintentos de mensajería. No concede DDL ni acceso al esquema `legacy_import`.
 
-El cliente integrado usa `luax-join`, `luax-command` y `luax-snapshot`. Solo una conexión de Mesa puede escribir por comité. Las ediciones REST de estado se rechazan mientras Mesa emite; el autoguardado privado usa `backupOnly: true` y conserva el snapshot público. El evento anterior `enviar-datos-debate` exige actualizar el cliente.
+Organización, staff, Mesa y delegaciones usan un único canal: después de iniciar sesión, todo es una petición `rpc` por Socket.IO (véase [Contrato de acceso](#contrato-de-acceso)). La migración 6 añade perfiles individuales, sesiones guardadas en PostgreSQL y la conferencia solo con perfiles.
 
 El checklist admite organización y staff; staff lee tareas globales y propias, y modifica únicamente las de su comité. Los avisos internos y las notas se guardan en PostgreSQL con destinatarios comprobados en servidor. La interfaz espera el ack antes de confirmar el envío de una nota.
 
@@ -19,24 +19,13 @@ Para repetir el ensayo real desde Windows, ejecutar `scripts/test-luax-postgres.
 1. En ensayo, preparar un PostgreSQL 16 aislado. En LUAX, tomar los respaldos del runbook, congelar el backend durante la migración y usar su base dedicada en el puerto 5433.
 2. Mantener `MIGRATION_DB_USER` y `MIGRATION_DB_PASSWORD` en la sesión privada de operación. El rol existente `openmun_admin` puede ejecutar la migración inicial y administrar el esquema. La aplicación debe usar un rol de login dedicado sin propiedad de los objetos. Generar contraseñas distintas y dos secretos aleatorios independientes de al menos 32 bytes para `PIN_PEPPER` y `BOOTSTRAP_TOKEN`. Evitar pasarlos por argumentos de comandos.
 3. Ejecutar `npm ci` y `npm run migrate` desde este directorio. La migración adopta el esquema previo, amplía los campos de credenciales, convierte cualquier PIN en claro en un verificador y registra la versión de forma transaccional. Usar el mismo pepper en la migración y la aplicación.
-4. Como operador de PostgreSQL, conceder al rol de la aplicación únicamente los permisos que usa este backend. Ejemplo desde `psql` sobre `openmun`, para un rol nuevo. Si ya existe, revisar privilegios y propiedad antes de reutilizarlo.
+4. Como operador de PostgreSQL, crear un rol de login dedicado sin propiedad de los objetos y concederle exactamente los permisos de [`src/db/app-grants.sql`](src/db/app-grants.sql), la única lista de permisos de la aplicación. Si el rol ya existe, revisar privilegios y propiedad antes de reutilizarlo.
 
 ```sql
 CREATE ROLE openmun_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
 \password openmun_app
 GRANT CONNECT ON DATABASE openmun TO openmun_app;
-GRANT USAGE ON SCHEMA public TO openmun_app;
-GRANT SELECT ON openmun_schema_versions TO openmun_app;
-GRANT SELECT, INSERT ON conferencias, comites TO openmun_app;
-GRANT UPDATE (ultimo_cambio) ON conferencias TO openmun_app;
-GRANT UPDATE (estado_debate, debate_revision, actualizado_en) ON comites TO openmun_app;
-GRANT SELECT, INSERT ON notas_intervenciones, mensajes TO openmun_app;
-GRANT UPDATE (estado, motivo_moderacion) ON mensajes TO openmun_app;
-GRANT USAGE ON SEQUENCE notas_intervenciones_id_seq, mensajes_id_seq TO openmun_app;
-GRANT DELETE ON conferencias, mensajes TO openmun_app;
-GRANT SELECT, INSERT, DELETE ON checklist_staff TO openmun_app;
-GRANT UPDATE (completado) ON checklist_staff TO openmun_app;
-GRANT USAGE ON SEQUENCE checklist_staff_id_seq TO openmun_app;
+\i src/db/app-grants.sql
 ```
 
 5. Configurar el entorno de ejecución a partir de `.env.example` con las credenciales de `openmun_app` y sin las del operador. Configurar `ALLOWED_ORIGINS` con orígenes exactos, separados por comas. Activar `TRUST_LOCAL_PROXY` solo si Nginx es el único punto de acceso y añade la dirección real a la cadena de proxy. PM2 fija `HOST=127.0.0.1`. Verificar localmente `curl -fsS http://127.0.0.1:3005/readyz` y que `ss -ltnp` muestra loopback. Repetir la comprobación externa desde una red independiente.
@@ -45,20 +34,29 @@ GRANT USAGE ON SEQUENCE checklist_staff_id_seq TO openmun_app;
 
 ## Contrato de acceso
 
-- El alta de conferencia requiere `Authorization: Bearer <BOOTSTRAP_TOKEN>` y es una operación de administración de despliegue. Mantener el secreto fuera del frontend.
-- `POST /api/conferencias/:id/acceso` admite `role: "org"` con el PIN de organización, o `role: "observer"` con el PIN de acceso si existe. El observador solo accede al resumen y avisos generales.
-- `POST /api/comites/:id/acceso` requiere un PIN de mesa configurado. Organización puede emitir credenciales de mesa, staff, delegados y backroom mediante `POST /api/conferencias/:id/sesiones` con `comiteId`, `role` y `userId`. Entregar cada credencial por un canal privado al usuario asignado.
-- Enviar el token en el encabezado Bearer para HTTP y mediante `auth.token` en Socket.IO. La sesión dura hasta ocho horas y se invalida al reiniciar PM2. La implementación usa un único proceso PM2. No habilitar clúster ni múltiples réplicas con este almacenamiento de sesiones.
-- Unirse al comité con `{ comiteId }` y a la conferencia con `{ confId }`. El rol y la identidad vienen de la sesión. El cliente no debe confiar en PIN devueltos por la API.
-- Enviar un snapshot público completo con `enviar-datos-debate` y `{ comiteId, revision, snapshot }`. El snapshot admite `topic`, `timer: { remainingSeconds, running }`, `speakers` como lista de textos y `motion` opcional. Ampliar el contrato explícitamente al integrar otros campos del debate. Mantener una secuencia de revisiones creciente por comité, a partir de la revisión recibida al entrar. Deltas y mensajes de control quedan fuera de esta ruta. Ignorar eventos de revisión anterior a la última aplicada. `persisted` confirma la revisión guardada y `superseded` indica que se sustituyó antes de escribir.
-- Para mensajes, enviar `{ comiteId, content, target: { type, role, id } }`, con `id` obligatorio para destino directo. El servidor decide si requiere moderación. Staff resuelve por `{ comiteId, mensajeId, accion, motivo? }`. `mensajeId` es la cadena decimal devuelta por PostgreSQL. Un segundo intento de resolución recibe un conflicto y no reemite el mensaje.
-- El checklist usa `GET/POST /api/conferencias/:id/checklist`, `PATCH/DELETE /api/conferencias/:id/checklist/:taskId` y `DELETE /api/conferencias/:id/checklist/completados`. Requiere una sesión de organización de esa conferencia. El listado y la limpieza de completadas admiten `comite_id=GLOBAL` o un ID de comité. Si se omite el filtro, abarcan la conferencia. En una instalación existente, aplicar los tres permisos de checklist anteriores al rol de la aplicación.
-- Antes de pasar a producción, integrar los flujos del frontend actual, definir el acceso individual y ensayar la recuperación de mensajes y estados después de reiniciar. Las entregas en tiempo real son para conexiones activas; la base conserva los mensajes, pero esta versión no expone un endpoint de historial.
+**Iniciar sesión (HTTP).** Cada ruta devuelve `{ token, expiresAt, conferenceId, committeeId, role, userId, profileId?, country?, name? }`:
+
+- `POST /api/acceso` con `{ codigo }`: código personal de un perfil. El rol, el comité y la delegación salen del perfil.
+- `POST /api/conferencias/registro` crea una conferencia y abre la sesión de organización. `POST /api/conferencias` (alta de despliegue) exige `Authorization: Bearer <BOOTSTRAP_TOKEN>`; mantener ese secreto fuera del frontend.
+- PIN compartidos: `POST /api/conferencias/:id/acceso` (`role: "org"` u `"observer"`), `POST /api/comites/:id/acceso` (Mesa) y `POST /api/comites/:id/participantes` (staff, secretaría, backroom con su contraseña; delegación con el PIN de acceso). Con `solo_perfiles` activo responden 403, salvo el PIN de organización.
+
+Las sesiones duran ocho horas, se guardan en `sesiones` y sobreviven a un reinicio. Solo los intentos fallidos cuentan para el límite de acceso, así que una sede detrás de una sola dirección puede entrar a la vez.
+
+**Todo lo demás (Socket.IO).** Conectar con `auth: { token }` y enviar `rpc` con `{ action, payload }`; la respuesta es `{ ok: true, data }` o `{ ok: false, status, error }`. Las acciones y los roles que las permiten están en [`src/services/policy.js`](src/services/policy.js), la tabla única de permisos. Las acciones de comité llevan `comiteId`: una sesión de comité solo alcanza el suyo; organización y staff sin comité alcanzan todos los de su conferencia. Las acciones en vivo exigen `committee.join` antes.
+
+- Conferencia: `conference.summary`, `conference.update` (incluye `solo_perfiles`), `committee.create|get|update|delete|credentials|session`, `notices.*`, `checklist.*`, `speakerNotes.*`.
+- Perfiles (solo organización): `profiles.list|create|import|update|revoke|rotate`. El código se muestra solo al crear o rotar; la base guarda su HMAC. Cambiar rol, comité o país de un perfil cierra sus sesiones.
+- Comité en vivo: `committee.join` devuelve estado, historial visible, avisos y conectados. La primera Mesa que entra escribe (`writer: true`); otras Mesas siguen el estado y toman el relevo con `committee.claim` cuando la primera sale. `committee.snapshot` acepta `{ revision, state }` o `{ revision, patch, removed }` con revisiones crecientes; se difunde al momento y se guarda cada 3 s. `committee.command` recibe los mensajes tipados del cliente (`commands` en `policy.js`); votos, turnos y enmiendas llevan la delegación de la sesión, no la del mensaje.
+
+Envíos del servidor: `conf-event` (avisos, checklist, comités, perfiles), `luax-message` (notas, avisos de sala, `PEERS_CHANGED` cada 100 ms y `BATCH` con notas agrupadas hasta 50 ms), `luax-state` (estado o cambios de la Mesa) y `luax-command` (a la Mesa que escribe). Cada envío va solo a quien puede verlo.
 
 ## Verificación
 
-Ejecutar `npm test` con permiso de abrir y conectar a un puerto loopback efímero. Las pruebas incluyen el contrato HTTP/Socket.IO con una base simulada. El ensayo de migración, permisos y rollback debe ejecutarse también contra PostgreSQL 16 real antes de desplegar.
+- `npm test`: pruebas unitarias, la [matriz de seguridad](test/security.test.js) (cada acción para cada rol y alcance, fugas en envíos, revocación, modo solo perfiles, reinicio) y el ensayo de PostgreSQL con el rol `openmun_app` sin DDL. Usan PostgreSQL real compilado a WASM (PGlite), sin Docker.
+- `npm run test:load`: 5.192 personas (23 comités de 200 delegaciones, 20 staff y 4 Mesas, más 20 de organización y 20 de staff global) entran a la vez y, en 10 s, todas votan y envían una nota que staff modera. Exige que nadie se desconecte, que cada persona reciba exactamente lo que le corresponde y p95 ≤ 1,5 s en acciones en vivo y ≤ 3 s en las guardadas. `LOAD_DATABASE_URL` lo ejecuta contra PostgreSQL 16; `LOAD_ACTIVITY_WINDOW_MS=0` lo lanza todo en el mismo instante.
+- `node scripts/dev.js` arranca el backend en `127.0.0.1:3005` con una base en memoria para probar el frontend con `VITE_LUAX_API_URL=http://127.0.0.1:3005`.
+- Para el ensayo real en LUAX, `scripts/test-luax-postgres.ps1` desde la raíz ejecuta `test/postgres.test.js` contra un PostgreSQL 16 desechable con `RUN_POSTGRES_TESTS=1`.
 
-La prueba en un PostgreSQL 16 desechable comprobó la actualización desde el esquema previo, la repetición de la migración, la rotación y su rollback ante un objetivo inválido, el rechazo de DDL con el rol de aplicación y la persistencia de la última revisión. Para el corte todavía se necesita un ensayo con una copia privada del legado y el frontend integrado.
+Un único proceso atiende todo: no habilitar clúster ni réplicas, porque el estado en vivo de cada comité está en memoria. Escalar más allá de un núcleo requiere repartir comités entre procesos.
 
 [Scrypt en Node.js](https://nodejs.org/api/crypto.html#cryptoscryptpassword-salt-keylen-options-callback) · [Autenticación de Socket.IO](https://socket.io/docs/v4/middlewares/) · [CORS y WebSocket en Socket.IO](https://socket.io/docs/v4/handling-cors/)

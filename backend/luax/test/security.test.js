@@ -202,7 +202,7 @@ test('commands inside a committee follow the role table, for every chair alike',
       CAST_VOTE: [{ vote: 'favor' }, ['delFrance', 'delSpain', 'delPinA1']],
       REQUEST_SPEAKING: [{ speechType: 'GSL' }, ['delFrance', 'delSpain', 'delPinA1']],
       SUBMIT_AMENDMENT: [{ textoPropuesto: 'probe' }, ['delFrance', 'delSpain', 'delPinA1']],
-      CRISIS_ALERT: [{ title: 'probe' }, ['chairA1', 'chairPinA1']],
+      CRISIS_ALERT: [{ title: 'probe' }, ['chairA1', 'chairPinA1', 'backA1']],
       RELEASE_COUNTRY: [{}, ['delPinA1']]
     };
     for (const [type, [payload, allowed]] of Object.entries(commandTable)) {
@@ -554,3 +554,23 @@ test('a second chair starting the room keeps the role passwords already set', { 
   }
 });
 
+
+test('the Backroom reaches the whole room with a crisis alert from its own device', { timeout: 60_000 }, async () => {
+  const w = await world();
+  const c = w.clients;
+  try {
+    for (const name of ['backA1', 'delFrance', 'chairA1', 'staffA1']) await c[name].ok('committee.join', { comiteId: 'a1' });
+    await c.delPeru.ok('committee.join', { comiteId: 'a2' });
+    await c.backA1.ok('committee.command', { comiteId: 'a1', type: 'CRISIS_ALERT', payload: { title: 'Ataque en la frontera', senderRole: 'chair' } });
+    for (const name of ['delFrance', 'chairA1', 'staffA1', 'backA1']) {
+      const alert = await c[name].waitFor(e => e.event === 'luax-message' && e.data.type === 'CRISIS_ALERT');
+      assert.equal(alert.data.payload.title, 'Ataque en la frontera', name);
+      assert.equal(alert.data.payload.senderRole, 'backroom', 'the sender cannot pass for a chair');
+    }
+    await settle();
+    assert.equal(c.delPeru.pushes('luax-message', 'CRISIS_ALERT').length, 0, 'other committees hear nothing');
+    assert.equal((await c.delFrance.rpc('committee.command', { comiteId: 'a1', type: 'CRISIS_ALERT', payload: { title: 'x' } })).status, 403);
+  } finally {
+    await w.close();
+  }
+});

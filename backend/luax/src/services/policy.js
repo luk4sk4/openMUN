@@ -61,7 +61,8 @@ const commands = Object.freeze({
   CAST_VOTE: { roles: ['delegate'], country: true },
   REQUEST_SPEAKING: { roles: ['delegate'], country: true },
   SUBMIT_AMENDMENT: { roles: ['delegate'], country: true },
-  CRISIS_ALERT: { roles: ['chair'] }
+  // The Backroom runs the crisis on its own device and must reach the room without a chair relaying.
+  CRISIS_ALERT: { roles: ['chair', 'backroom'] }
 });
 
 // SESSION_ACTION names: the debate actions of the shared rules.

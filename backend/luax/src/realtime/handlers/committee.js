@@ -394,7 +394,8 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
       }
       if (type === 'BROADCAST_ANNOUNCEMENT' || type === 'DELETE_ANNOUNCEMENT') return announcement(ctx, entry, type, payload);
       if (type === 'CRISIS_ALERT') {
-        send(io.to(rooms.live(cid)), cid, type, payload);
+        // The room is told who issued it (a chair or the Backroom), whatever the payload claims.
+        send(io.to(rooms.live(cid)), cid, type, { ...payload, senderRole: actor.role, timestamp: Date.now() });
         return {};
       }
 

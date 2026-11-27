@@ -118,62 +118,173 @@
       ]
     }
     </script>
+
+    <!-- Página previa: lo que se ve mientras carga la app y lo que leen los buscadores sin JavaScript.
+         Usa los tokens de index.css; los valores de respaldo son los del tema oscuro por defecto,
+         para que se lea bien aunque la hoja de estilos aún no haya llegado. -->
+    <script>document.documentElement.classList.add('js');</script>
+    <style>
+      .om-pre {
+        --om-bg: var(--bg-color, #2c2c2c);
+        --om-panel: var(--panel-color, #363636);
+        --om-text: var(--text-color, #f7f2eb);
+        --om-muted: var(--muted-text, #b9b9b9);
+        --om-border: var(--border-color, #4b4b4b);
+        --om-subborder: var(--subborder-color, #414141);
+        --om-accent: var(--accent-color, #efa37f);
+        --om-radius: var(--border-radius, 6px);
+        min-height: 100vh;
+        background: var(--om-bg);
+        color: var(--om-text);
+        font-family: var(--font-family, Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
+        font-size: 1rem;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      .om-pre *, .om-pre *::before, .om-pre *::after { box-sizing: border-box; }
+      .om-pre a { color: var(--om-accent); font-weight: 600; text-underline-offset: 3px; }
+      .om-pre a:hover { text-decoration-thickness: 2px; }
+      .om-pre a:focus-visible { outline: 2px solid var(--om-accent); outline-offset: 3px; border-radius: 2px; }
+      .om-wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+      .om-top { border-bottom: 1px solid var(--om-subborder); }
+      .om-top .om-wrap { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-block: 12px; }
+      .om-pre .om-brand { font-weight: 900; font-size: 1.15rem; letter-spacing: 0.08em; color: var(--om-text); text-decoration: none; }
+      .om-brand span { color: var(--om-accent); }
+      .om-nav { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 0.9rem; }
+      .om-pre .om-nav a { color: var(--om-muted); font-weight: 500; text-decoration: none; }
+      .om-pre .om-nav a:hover { color: var(--om-text); text-decoration: underline; }
+
+      .om-hero { padding: 64px 0 48px; }
+      .om-kicker { margin: 0 0 16px; font-size: 0.75rem; font-weight: 750; letter-spacing: 0.07em; text-transform: uppercase; color: var(--om-accent); }
+      .om-hero h1 { margin: 0 0 16px; max-width: 20ch; font-size: clamp(1.9rem, 4.6vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.025em; text-wrap: balance; }
+      .om-lead { margin: 0; max-width: 62ch; font-size: 1.1rem; color: var(--om-muted); }
+      .om-loading { display: none; align-items: center; gap: 12px; margin: 32px 0 0; font-size: 0.9rem; color: var(--om-muted); }
+      .js .om-loading { display: flex; }
+      .om-spinner { width: 16px; height: 16px; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--om-border); border-top-color: var(--om-accent); animation: om-spin 0.8s linear infinite; }
+      @keyframes om-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .om-spinner { animation: none; } }
+
+      .om-section { padding: 48px 0; border-top: 1px solid var(--om-subborder); }
+      .om-section h2 { margin: 0 0 8px; font-size: 1.4rem; font-weight: 750; letter-spacing: -0.015em; line-height: 1.3; }
+      .om-section > .om-wrap > p { margin: 0 0 32px; max-width: 62ch; color: var(--om-muted); }
+      .om-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 24px; }
+      .om-grid li { padding-top: 16px; border-top: 1px solid var(--om-border); }
+      .om-grid h3 { margin: 0 0 4px; font-size: 1rem; font-weight: 650; line-height: 1.4; }
+      .om-grid p { margin: 0; font-size: 0.95rem; color: var(--om-muted); }
+
+      .om-panel { background: var(--om-panel); border: 1px solid var(--om-border); border-radius: var(--om-radius); padding: 24px; }
+      .om-panel .om-grid li { border-top: 0; padding-top: 0; }
+
+      .om-foot { border-top: 1px solid var(--om-subborder); padding: 32px 0 48px; font-size: 0.9rem; color: var(--om-muted); }
+      .om-foot .om-wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; }
+      .om-foot p { margin: 0; }
+      .om-foot nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+
+      @media (max-width: 860px) { .om-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 640px) {
+        .om-wrap { padding: 0 16px; }
+        .om-hero { padding: 40px 0 32px; }
+        .om-section { padding: 32px 0; }
+        .om-grid { grid-template-columns: 1fr; gap: 24px; }
+        .om-panel { padding: 16px; }
+      }
+    </style>
   </head>
   <body>
     <div id="root">
-      <!-- Pre-renderizado estático legible para buscadores y accesibilidad (SEO) -->
-      <header style="padding: 2rem 1.5rem; font-family: system-ui, -apple-system, sans-serif; text-align: center; max-width: 900px; margin: 0 auto;">
-        <h1 style="font-size: 2.2rem; color: #2563eb; margin-bottom: 0.5rem;">OpenMUN — Plataforma Educativa Libre para Modelos de Naciones Unidas</h1>
-        <p style="font-size: 1.05rem; line-height: 1.6; color: #334155; margin-bottom: 1.5rem;">
-          OpenMUN es una aplicación web educativa desarrollada para estudiantes, profesores y colegios que participan en simulaciones diplomáticas y Modelos de Naciones Unidas (MUN). Permite a las Mesas de Presidencia moderar debates, cronometrar caucuses, gestionar listas de oradores y realizar votaciones parlamentarias en tiempo real sin coste alguno.
-        </p>
-        <nav style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 1.5rem; font-size: 0.95rem;">
-          <a href="https://openmun.app/" style="color: #2563eb; font-weight: 600; text-decoration: underline;">Inicio / Home</a>
-          <a href="https://openmun.app/privacy" style="color: #2563eb; font-weight: 600; text-decoration: underline;">Política de Privacidad / Privacy Policy</a>
-          <a href="https://openmun.app/terms" style="color: #2563eb; font-weight: 600; text-decoration: underline;">Términos y Condiciones / Terms of Service</a>
-        </nav>
-      </header>
-      <main style="padding: 1rem 1.5rem 3rem 1.5rem; font-family: system-ui, -apple-system, sans-serif; max-width: 900px; margin: 0 auto; line-height: 1.6; color: #334155;">
-        <section style="margin-bottom: 2rem; padding: 1.5rem; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #f8fafc;">
-          <h2 style="color: #0f172a; margin-top: 0;">Propósito de la Aplicación y Caso de Uso</h2>
-          <p>
-            Los Modelos de Naciones Unidas (MUN) son simulaciones académicas donde los alumnos representan delegaciones diplomáticas de países de la ONU para debatir retos globales. OpenMUN proporciona las herramientas digitales necesarias para moderar estas simulaciones de forma ágil, eliminando la necesidad de servidores complejos o papel físico.
-          </p>
-        </section>
+      <div class="om-pre">
+        <header class="om-top">
+          <div class="om-wrap">
+            <a class="om-brand" href="https://openmun.app/" aria-label="OpenMUN, inicio">OPEN<span>MUN</span></a>
+            <nav class="om-nav" aria-label="Información legal y código">
+              <a href="https://openmun.app/privacy">Privacidad</a>
+              <a href="https://openmun.app/terms">Términos</a>
+              <a href="https://github.com/luk4sk4/OPENMUN" target="_blank" rel="noopener noreferrer">GitHub</a>
+            </nav>
+          </div>
+        </header>
 
-        <section style="margin-bottom: 2rem; padding: 1.5rem; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #f8fafc;">
-          <h2 style="color: #0f172a; margin-top: 0;">Privacidad, Soberanía de Datos y Ausencia de Servicios de Terceros</h2>
-          <p>
-            OpenMUN no depende ni utiliza servicios de Google (como Google Drive o Google Identity) ni servicios externos de almacenamiento en la nube para la gestión de comités. Los datos de las sesiones se conservan de forma 100% local en tu propio navegador web mediante LocalStorage o a través de archivos de respaldo JSON exportables directamente en tu dispositivo.
-          </p>
-          <ul>
-            <li><strong>Privacidad garantizada por diseño:</strong> La aplicación funciona íntegramente en el navegador web (client-side). No se envían datos personales ni archivos de debate a servidores de terceros ni a plataformas publicitarias.</li>
-            <li><strong>Sin rastreo publicitario ni cookies de terceros:</strong> No vendemos datos ni los compartimos con intermediarios. No usamos cookies de seguimiento ni entrenamos modelos de Inteligencia Artificial con tu información.</li>
-            <li><strong>Sincronización segura de conferencias:</strong> Para eventos multi-comité, la sincronización se realiza a través de la infraestructura segura y cifrada de OpenMUN sin intermediación de grandes corporaciones tecnológicas.</li>
-          </ul>
-        </section>
+        <main>
+          <section class="om-hero">
+            <div class="om-wrap">
+              <p class="om-kicker">Software libre y gratuito</p>
+              <h1>La plataforma abierta para Modelos de Naciones Unidas</h1>
+              <p class="om-lead">
+                OpenMUN ayuda a estudiantes, docentes y colegios a llevar simulaciones de Naciones Unidas (MUN). La Mesa modera el debate, gestiona oradores, cronometra caucuses y abre votaciones; las delegaciones lo siguen en directo desde su dispositivo. Sin cuenta y sin coste.
+              </p>
+              <p class="om-loading" role="status"><span class="om-spinner" aria-hidden="true"></span>Cargando OpenMUN…</p>
+            </div>
+          </section>
 
-        <section style="margin-bottom: 2rem;">
-          <h2>Características Principales para Comités MUN</h2>
-          <ul>
-            <li><strong>Lista General de Oradores (GSL):</strong> Gestión fluida de delegaciones con tiempos configurables por orador, cesiones de palabra y cola en tiempo real.</li>
-            <li><strong>Cronómetros Dinámicos:</strong> Control preciso de debates moderados e inmoderados con alertas visuales y sonoras.</li>
-            <li><strong>Gestión de Quórum y Asistencia:</strong> Matriz de países con cálculo automático de mayorías simples, 2/3 y cualificadas.</li>
-            <li><strong>Pizarra de Mociones y Votación Oficial:</strong> Registro jerárquico de mociones, votaciones procedimentales/sustantivas y mapa de votos.</li>
-            <li><strong>Sincronización en Tiempo Real:</strong> Comunicación WebSocket cifrada para conectar proyectores, secretarías y delegaciones.</li>
-            <li><strong>100% Software Libre y Gratuito:</strong> Licencia libre GNU AGPLv3 para su uso en cualquier escuela o universidad.</li>
-          </ul>
-        </section>
+          <section class="om-section" aria-labelledby="om-features">
+            <div class="om-wrap">
+              <h2 id="om-features">Todo lo que necesita un comité</h2>
+              <p>Herramientas pensadas para la Mesa de Presidencia, la Secretaría y las delegaciones.</p>
+              <ul class="om-grid">
+                <li>
+                  <h3>Lista general de oradores</h3>
+                  <p>Tiempo por orador configurable, cesiones de palabra y la cola visible para toda la sala.</p>
+                </li>
+                <li>
+                  <h3>Cronómetros de debate</h3>
+                  <p>Debates moderados e inmoderados con avisos visuales y sonoros opcionales.</p>
+                </li>
+                <li>
+                  <h3>Asistencia y quórum</h3>
+                  <p>Pase de lista por países con cálculo automático de mayoría simple, de dos tercios y derecho de veto.</p>
+                </li>
+                <li>
+                  <h3>Mociones y votaciones</h3>
+                  <p>Registro ordenado de mociones, votaciones de procedimiento y de fondo, y mapa de votos para proyectar.</p>
+                </li>
+                <li>
+                  <h3>Conferencias en directo</h3>
+                  <p>Mesa, Secretaría, proyectores y delegaciones conectados en tiempo real por una conexión cifrada.</p>
+                </li>
+                <li>
+                  <h3>Accesible y adaptable</h3>
+                  <p>Tema claro y oscuro, modo dislexia, escala de texto, filtros de daltonismo y plantillas por comité.</p>
+                </li>
+              </ul>
+            </div>
+          </section>
 
-        <footer style="margin-top: 2.5rem; text-align: center; border-top: 1px solid #e2e8f0; padding-top: 1.5rem; font-size: 0.9rem; color: #64748b;">
-          <p>
-            <a href="https://openmun.app/privacy" style="color: #2563eb; font-weight: 600;">Política de Privacidad</a> · 
-            <a href="https://openmun.app/terms" style="color: #2563eb; font-weight: 600;">Términos y Condiciones</a> · 
-            <a href="https://github.com/luk4sk4/OPENMUN" target="_blank" rel="noopener noreferrer" style="color: #2563eb; font-weight: 600;">Código Fuente en GitHub</a>
-          </p>
-          <p>OpenMUN — Software Libre para la Educación y la Diplomacia Académica</p>
+          <section class="om-section" aria-labelledby="om-privacy">
+            <div class="om-wrap">
+              <h2 id="om-privacy">Tus datos, solo para tu comité</h2>
+              <p>OpenMUN es independiente: no usa servicios de Google ni de otras grandes tecnológicas para guardar o procesar comités.</p>
+              <div class="om-panel">
+                <ul class="om-grid">
+                  <li>
+                    <h3>Comités individuales</h3>
+                    <p>Se guardan solo en tu navegador. Puedes exportarlos en un archivo JSON y borrarlos cuando quieras.</p>
+                  </li>
+                  <li>
+                    <h3>Conferencias sincronizadas</h3>
+                    <p>Pasan por el servidor propio de OpenMUN para mantener a todos al día, y se borran un año después del último cambio.</p>
+                  </li>
+                  <li>
+                    <h3>Sin rastreo ni publicidad</h3>
+                    <p>Ni cookies de seguimiento ni píxeles publicitarios. No vendemos ni cedemos datos a terceros.</p>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <footer class="om-foot">
+          <div class="om-wrap">
+            <p>OpenMUN · Software libre bajo licencia GNU AGPLv3</p>
+            <nav aria-label="Pie de página">
+              <a href="https://openmun.app/privacy">Política de privacidad</a>
+              <a href="https://openmun.app/terms">Términos y condiciones</a>
+              <a href="https://github.com/luk4sk4/OPENMUN" target="_blank" rel="noopener noreferrer">Código fuente</a>
+            </nav>
+          </div>
         </footer>
-      </main>
+      </div>
     </div>
 
     <noscript>

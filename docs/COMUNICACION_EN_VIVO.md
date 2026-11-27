@@ -19,7 +19,7 @@ flowchart LR
 
 ## El único canal
 
-1. **Entrar (una vez).** La persona se identifica por HTTP: con su código personal, o con un PIN o contraseña compartidos. El servidor le da una sesión que dura 8 horas.
+1. **Entrar (una vez).** La persona se identifica por HTTP: con su código personal, o con un PIN o contraseña compartidos. El servidor le da una sesión de 8 horas. Mientras el dispositivo está conectado, el servidor la **renueva solo**: una sede que entró a la vez no se queda fuera a la vez ocho horas después. Una sesión sin usar caduca 8 horas después de su último uso. La sesión se guarda en la pestaña, así que **recargar la página no saca a nadie**; cerrar la pestaña, sí.
 2. **Todo lo demás, por la misma conexión.** El navegador abre una conexión Socket.IO con esa sesión. Por ella pide cosas (`rpc`) y recibe avisos (`luax-state`, `luax-message`, `conf-event`).
 
 No hay otro camino con el backend nuevo:
@@ -49,7 +49,14 @@ El estado de un comité es todo lo que se ve en sala: delegaciones y asistencia,
 
 ### Varias Mesas a la vez
 
-Un comité puede tener varias Mesas conectadas (cuatro o las que haga falta). Todas trabajan a la vez: el servidor aplica las acciones en orden de llegada, una tras otra, y todas acaban viendo lo mismo. «Siguiente orador» lleva el orador que se está despidiendo. Si dos Mesas lo pulsan a la vez, la lista avanza una sola vez.
+Un comité puede tener varias Mesas conectadas (cuatro o las que haga falta). Todas trabajan a la vez: el servidor aplica las acciones en orden de llegada, una tras otra, y todas acaban viendo lo mismo. Lo que se pulsa dos veces, o dos personas a la vez, ocurre **una sola vez**:
+
+- «Siguiente orador», «Ceder tiempo» y «Siguiente orador del caucus» llevan el orador al que se refieren; «Siguiente tema», el tema en el que se pulsó.
+- Mover o reordenar en una lista lleva el elemento que se movió, no solo su posición: si otra Mesa cambió la lista mientras tanto, se mueve el correcto.
+- Aprobar la propuesta de enmienda de una delegación la pasa a las enmiendas una vez.
+- **Enmiendas:** el servidor aplica cada enmienda aceptada al texto que tiene en ese momento, así que dos Mesas que aceptan dos enmiendas a la vez las ven ambas en el texto. Si el texto que cambia una enmienda ya no está en la cláusula (otra enmienda lo cambió), sigue pendiente con un aviso. Deshacer una enmienda devuelve solo su cláusula; si otra enmienda o una edición posterior cambió esa cláusula, hay que deshacer primero esa.
+- Editar, borrar o añadir una cláusula cambia solo esa cláusula.
+- Cada votación tiene su ronda: un voto que llega después de que la Mesa reinicie la votación no cuenta en la nueva.
 
 ### Si una Mesa cierra la pestaña, o no hay ninguna
 
@@ -57,7 +64,16 @@ La sala sigue funcionando. Las delegaciones pueden votar, pedir la palabra y pro
 
 ### Sin conexión durante un momento
 
-Las acciones de una Mesa o de la Secretaría se guardan en cola y se envían, en orden, al volver la conexión. Un voto de una delegación sin conexión no se guarda: hay que volver a votar.
+- Todas las pantallas muestran arriba **«Sin conexión con el servidor. Reintentando…»** y qué pasa con lo que se envía; al volver, «Conexión recuperada».
+- Las acciones de una Mesa o de la Secretaría se guardan en cola y se envían, en orden, al volver la conexión.
+- Un voto, una solicitud de palabra o una propuesta de enmienda de una delegación **sin conexión no se envían**, y la pantalla lo dice: hay que repetirlo al volver. «Voto registrado» y «Enviada a la Mesa» solo aparecen cuando el servidor lo tiene.
+- Un reinicio del servidor no saca a nadie: las sesiones siguen y cada pantalla vuelve a entrar sola.
+
+### Cuando una sesión termina
+
+El servidor cierra una sesión cuando caduca, cuando la Mesa o la organización desconecta a alguien, o cuando cambia el código, PIN o contraseña con el que entró. Quien participa vuelve a la pantalla de entrada con la explicación. Una Mesa sigue en su panel con un aviso fijo («lo que hagas ya no llega a la sala») y el botón **Volver a entrar**.
+
+Una Mesa que recarga la página con la sala en vivo vuelve a entrar sola. «Salir de la sala» saca solo a esa Mesa: las delegaciones siguen conectadas y pueden votar y pedir la palabra. Para cerrarles el paso al final de la jornada, desactiva solicitudes y votación en «Ajustes y Permisos».
 
 ## El cronómetro
 
@@ -67,6 +83,9 @@ Hay **un solo cronómetro por comité**, compartido por todas las Mesas y la Sec
 - Cada aviso del servidor lleva su hora, para que un móvil con el reloj desajustado cuente igual que los demás.
 - Activar una moción de caucus prepara el cronómetro del caucus para todos (parado, con los tiempos de la moción).
 - El cronómetro de la lista general (GSL) y el del caucus son independientes: un cambio en uno no mueve el otro.
+- Cada pantalla muestra en todo momento el reloj compartido, no una cuenta propia: una pestaña en segundo plano o un portátil que se suspendió vuelven con el tiempo correcto, e iniciar o pausar no envía los segundos de esa pantalla.
+- Ceder el tiempo mueve el reloj de toda la sala: a la Mesa, se reinicia para el siguiente orador; a otra delegación, sigue corriendo con lo que quedaba.
+- Solo quien pulsa «iniciar» ve la pregunta de «¿nueva sesión de debate?»; las demás Mesas ven el reloj en marcha sin preguntas.
 
 ## Qué ve cada persona
 
@@ -75,12 +94,14 @@ Hay **un solo cronómetro por comité**, compartido por todas las Mesas y la Sec
 | Mesa | Todo | Registro de intervenciones e histórico de mociones |
 | Organización | Todo, en cualquier comité de su conferencia | Registro de intervenciones e histórico de mociones |
 | Secretaría | Todo lo público | — |
-| Staff | Todo lo público | Las notas de delegaciones pendientes, para aprobarlas o rechazarlas |
+| Staff | Todo lo público, sin cambiarlo: las listas, el caucus y el tipo de sesión los llevan la Mesa y la Secretaría | Las notas de delegaciones pendientes, para aprobarlas o rechazarlas |
 | Delegación | Todo lo público (listas, votación, cronómetro, enmiendas, solicitudes) | — |
 
 **Notas entre personas:** cada persona recibe las que escribe y las dirigidas a ella: a su rol, a su delegación o a toda la sala. Las notas de las delegaciones pasan antes por Staff, salvo que la Mesa lo desactive. Hasta que Staff las aprueba, solo las ven quien las escribió y Staff.
 
 Las contraseñas, los PIN y las notas privadas de la Mesa no salen nunca del servidor hacia las delegaciones.
+
+**Alertas de crisis:** la Mesa y Backroom las envían a toda la sala desde el gestor de crisis; fuera de la sala en vivo, la alerta queda solo en ese navegador y la pantalla lo dice.
 
 ## Qué avisos manda el servidor
 
@@ -97,7 +118,7 @@ Una Mesa puede abrir una sala en vivo sin haber creado una conferencia: prepara 
 
 | Clave | Para qué sirve |
 |---|---|
-| **PIN de Mesa** (6 cifras) | Para que entren otras Mesas: en «Unirse a una sala» eligen **Mesa** y escriben el código de sala y el PIN. También sirve para volver a entrar cuando la sesión caduca (8 horas). El navegador que creó la sala lo usa solo. |
+| **PIN de Mesa** (6 cifras) | Para que entren otras Mesas: en «Unirse a una sala» eligen **Mesa** y escriben el código de sala y el PIN. También sirve para volver a entrar cuando la sesión caduca. El navegador que creó la sala lo usa solo. |
 | **Código y PIN de organización** | Para abrir el panel de organización de esa conferencia: perfiles personales, avisos y checklist. El botón «Abrir panel de organización» lleva directamente. |
 
 Quién entra y cómo:
@@ -106,6 +127,12 @@ Quién entra y cómo:
 - **Otras Mesas:** con el código de sala y el PIN de Mesa. Todas trabajan a la vez, como en una conferencia.
 - **Secretaría, Staff y Backroom:** con el código de sala y su contraseña, que aparece en «Sesión en Vivo → Ajustes y Permisos».
 - **Todo el debate** funciona igual que en una conferencia: listas, votación, mociones, enmiendas, notas, avisos de sala y cronómetro.
+
+El código de sala son 6 caracteres al azar (`MUN-` y seis letras o cifras): no se puede adivinar probando. Conferencia y comité se crean juntos en el servidor; si el código ya existiera, la Mesa recibe uno nuevo. Las claves se olvidan en ese navegador 30 días después de su último uso, o al pulsar «Eliminar sesión».
+
+## Comités de una conferencia: el PIN de Mesa
+
+Al crear un comité en el panel de organización, si el PIN de Mesa se deja vacío se genera uno de 6 cifras y se muestra **una sola vez**, con el código de sala, para dárselo a la Mesa. Sin PIN, la Mesa solo podría entrar con la sesión de la organización, que se quedaría en su portátil con todos los permisos, y no podría volver a entrar al caducar su sesión. Los PIN nuevos tienen al menos 6 caracteres (Mesa) y 8 (organización). Cada comité del panel tiene «Copiar enlace» para compartir su sala.
 
 ## Contraseñas de Secretaría, Staff y Backroom
 

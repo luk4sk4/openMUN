@@ -24,8 +24,27 @@ function applyPeers(service, change) {
   service.emit('peer_list_updated', [...service.peerMetadata.values()]);
 }
 
+// The server's time, as an offset from this browser's clock (data.at comes with every push and reply).
+function noteServerTime(service, at) {
+  if (Number.isFinite(at)) service.luaxClockOffset = at - Date.now();
+}
+
+// The state as this browser shows it: the debate clock's starting point moves from the server's
+// time to this browser's, so a device whose clock is a few seconds off still counts down in step
+// with everyone. The same server clock always gives the same local copy.
+export function localView(service, state = service.latestSessionState) {
+  const clock = state?.relojDebateState;
+  if (!clock || !Number.isFinite(clock.timestamp) || !clock.timestamp) return state;
+  if (service.luaxClockCache?.server !== clock) {
+    const offset = Number.isFinite(service.luaxClockOffset) ? service.luaxClockOffset : 0;
+    service.luaxClockCache = { server: clock, local: { ...clock, timestamp: clock.timestamp - offset } };
+  }
+  return { ...state, relojDebateState: service.luaxClockCache.local };
+}
+
 // Apply a state push from the server. Returns false when a revision is missing.
 export function applyState(service, data) {
+  noteServerTime(service, data.at);
   if (data.revision <= service.luaxRevision) return true;
   if (data.state) service.latestSessionState = data.state;
   else if (data.steps) {
@@ -106,13 +125,15 @@ export async function connectLuax(service, { password, ...options } = {}) {
     service.emit('message', message);
   }
   // The full state, as the server's: applied lists which actions it confirms (none: a full copy).
-  const publish = applied => receive({ type: 'SYNC_STATE', payload: service.latestSessionState, servidor: true, applied });
+  const publish = applied => receive({ type: 'SYNC_STATE', payload: localView(service), servidor: true, applied });
   async function resync() {
     const result = await channel.rpc('committee.command', { type: 'REQUEST_FULL_SYNC', payload: {} });
+    noteServerTime(service, result.at);
     service.luaxRevision = result.revision;
     service.latestSessionState = result.state;
   }
-  channel.on('luax-message', receive);
+  // A full state the server sends on request carries its clock in server time too.
+  channel.on('luax-message', message => receive(message.type === 'SYNC_STATE' ? { ...message, payload: localView(service, message.payload) } : message));
   channel.on('luax-state', data => {
     if (early) return early.push(() => channel.emitState(data));
     channel.emitState(data);
@@ -130,6 +151,7 @@ export async function connectLuax(service, { password, ...options } = {}) {
     early = [];
     try {
       const result = await channel.rpc('committee.join');
+      noteServerTime(service, result.at);
       service.luaxRevision = result.revision;
       service.luaxJoined = true;
       service.latestSessionState = result.sessionState;
@@ -149,7 +171,7 @@ export async function connectLuax(service, { password, ...options } = {}) {
       if (service.isHost) {
         publish(null);
         service.emit('host_ready', { roomId: service.roomId, roomSettings: service.roomSettings });
-      } else service.emit('connected', result);
+      } else service.emit('connected', { ...result, sessionState: localView(service) });
       void flushOutbox(service);
       return result;
     } finally {

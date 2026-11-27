@@ -439,6 +439,19 @@ test('several chairs run the room at once and delegates vote with no chair conne
     assert.equal(shared.oradoresCola.length, 2);
     assert.equal(shared.registroIntervenciones.length, 1);
 
+    // One clock for the room: a chair starts it, the other chair pauses it, delegates see both.
+    assert.ok((await act(c.chairA1, 'controlarRelojDebate', { comando: 'start', payload: { segundosRestantes: 90, tiempoInicial: 90, modo: 'GSL' } })).ok);
+    let delegateView = await state(c.delSpain);
+    assert.deepEqual([delegateView.relojDebateState.corriendo, delegateView.relojDebateState.segundosRestantes], [true, 90]);
+    await settle(1100);
+    assert.ok((await act(c.chairPinA1, 'controlarRelojDebate', { comando: 'pause', payload: {} })).ok);
+    delegateView = await state(c.delSpain);
+    assert.equal(delegateView.relojDebateState.corriendo, false);
+    assert.ok(delegateView.relojDebateState.segundosRestantes <= 89, 'the paused clock keeps the time that ran');
+    await settle();
+    const clockPush = c.delSpain.pushes('luax-state').at(-1);
+    assert.ok(Number.isFinite(clockPush.at), 'every push carries the server time');
+
     // Every member's copy, rebuilt from the pushes alone, equals the server's.
     await settle();
     const { applyOps } = require('../src/shared/debate.mjs');

@@ -2,7 +2,7 @@ const { httpError } = require('./auth');
 
 const publicKeys = new Set(['comision', 'nombreComite', 'tipoSesion', 'paises', 'oradoresCola',
   'oradoresCaucus', 'mociones', 'caucusActivo', 'agendaSesion', 'votacionSesion', 'enmiendasSesion',
-  'roomSettings', 'speakingRequests', 'enmiendasPropuestas', 'relojGSLState', 'ajustesHistorico']);
+  'roomSettings', 'speakingRequests', 'enmiendasPropuestas', 'relojGSLState', 'relojDebateState', 'ajustesHistorico']);
 const secretKey = /(?:pin|password|passwd|secret|token|credential|^__proto__$|^constructor$|^prototype$)/i;
 const privateKey = /^(notes|openmun_notes|notas|speakerNotes|notasOradores|registroIntervenciones|historicoMociones|config|email|correo|telefono)$/i;
 

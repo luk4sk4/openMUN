@@ -17,7 +17,7 @@ const CronometroPrincipal = ({
   toggleMaximize
 }) => {
   const { t } = useTranslation();
-  const { paises, oradoresCola, removerOrador, registrarIntervencion, descargarSesionJSON, actualizarRelojGSL, yieldEvento, cederTiempo, controlarRelojDebate, relojDebateState } = useSession();
+  const { paises, oradoresCola, pasarSiguienteOrador, descargarSesionJSON, actualizarRelojGSL, yieldEvento, cederTiempo, controlarRelojDebate, relojDebateState } = useSession();
 
   const handleToggleFullscreen = () => {
     if (typeof toggleMaximize === 'function') {
@@ -177,8 +177,9 @@ const CronometroPrincipal = ({
     }
 
     if (oradoresCola.length > 0) {
-      registrarIntervencion(oradoresCola[0].nombre, tiempoInicial, tiempoHabladoExacto, overtime);
-      removerOrador(oradoresCola[0].id);
+      // Registra la intervención y saca al orador una sola vez, aunque otra Mesa pulse a la vez.
+      pasarSiguienteOrador({ modo: 'GSL', oradorId: oradoresCola[0].id, tiempoAsignado: tiempoInicial,
+        tiempoHablado: tiempoHabladoExacto, overtime });
     }
 
     setMensajeGuardado(true);
@@ -206,7 +207,8 @@ const CronometroPrincipal = ({
   useEffect(() => {
     const handleTimerSignal = (e) => {
       const detail = e.detail;
-      if (!detail || detail.source === 'main') return;
+      // El reloj de un caucus no mueve el de la lista general.
+      if (!detail || detail.source === 'main' || (detail.modo && detail.modo !== 'GSL')) return;
 
       const { signal, segundosRestantes: seg, tiempoInicial: init } = detail;
       if (signal === 'start') {
@@ -247,7 +249,7 @@ const CronometroPrincipal = ({
     };
     const handleSync = (e) => {
       const state = e.detail;
-      if (!state || state.source === 'main') return;
+      if (!state || state.source === 'main' || (state.modo && state.modo !== 'GSL')) return;
       if (typeof state.corriendo === 'boolean') {
         setCorriendo(state.corriendo);
       }
@@ -274,7 +276,7 @@ const CronometroPrincipal = ({
       window.removeEventListener('openmun_hotkey_adjust_time', handleAdjust);
       window.removeEventListener('openmun_timer_sync', handleSync);
     };
-  }, [tiempoInicial, segundosRestantes, oradoresCola, removerOrador, registrarIntervencion, handleStartPause, handleReset, handleSiguienteOrador]);
+  }, [tiempoInicial, segundosRestantes, oradoresCola, pasarSiguienteOrador, handleStartPause, handleReset, handleSiguienteOrador]);
 
   const formatTimeWithNegative = (seg) => {
     const isNegative = seg < 0;

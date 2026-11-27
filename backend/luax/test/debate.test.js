@@ -3,7 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { reduceDebate, SESSION_ACTIONS, CHAIR_ONLY_KEYS, speakingOutcome, normalizarVoto, diffOps, applyOps,
-  compararMocionesDisruptividad } = require('../src/shared/debate.mjs');
+  compararMocionesDisruptividad, relojEn, RELOJ_INICIAL } = require('../src/shared/debate.mjs');
 const { sessionActions } = require('../src/services/policy');
 
 const AT = Date.UTC(2026, 10, 27, 10, 0, 0);
@@ -267,4 +267,43 @@ test('changes travel as small operations and rebuild the same state', () => {
     const next = run(type, { id: 'o1', index: 0, direccion: 1, fromIndex: 0, toIndex: 1, nuevoEstado: 'Aprobada', modo: 'GSL', tipo: 'mesa' });
     assert.deepEqual(applyOps(before, diffOps(before, next)), next, type);
   }
+});
+
+test('the debate clock is one starting point every chair counts down from', () => {
+  const clock = (state, comando, payload = {}, at = AT) =>
+    reduceDebate(state, { type: 'controlarRelojDebate', payload: { comando, payload }, id: 'c', at }).relojDebateState;
+  const stopped = deepFreeze({ ...base(), caucusActivo: { activo: false } });
+  const started = clock(stopped, 'start', { segundosRestantes: 60, tiempoInicial: 60, modo: 'GSL' });
+  assert.deepEqual([started.corriendo, started.segundosRestantes, started.timestamp, started.modo], [true, 60, AT, 'GSL']);
+  assert.equal(relojEn(started, AT + 12_400).segundosRestantes, 48, 'anyone works out the time left from the starting point');
+  const running = deepFreeze({ ...stopped, relojDebateState: started });
+  const paused = clock(running, 'pause', {}, AT + 12_400);
+  assert.deepEqual([paused.corriendo, paused.segundosRestantes, paused.timestamp], [false, 48, AT + 12_400]);
+  const adjusted = clock(running, 'adjust', { delta: 15 }, AT + 2_500);
+  assert.equal(adjusted.timestamp, AT + 2_000, 'a running clock keeps its fraction of a second');
+  assert.equal(relojEn(adjusted, AT + 2_500).segundosRestantes, 73);
+  assert.equal(clock(running, 'toggle', {}, AT + 1_000).corriendo, false);
+  assert.equal(clock(stopped, 'toggle').corriendo, true);
+  const reset = clock(running, 'reset', { tiempoInicial: 90 }, AT + 5_000);
+  assert.deepEqual([reset.corriendo, reset.segundosRestantes], [false, 90]);
+  const preset = clock(stopped, 'set_preset', { segundos: 120 });
+  assert.deepEqual([preset.tiempoInicial, preset.segundosRestantes, preset.corriendo], [120, 120, false]);
+  assert.equal(clock(running, 'next_speaker', { modo: 'GSL' }, AT + 30_000).segundosRestantes, 60);
+  const synced = clock(stopped, 'sync', { modo: 'CAUCUS', tiempoOradorSeg: 30, limiteOradorSeg: 30, tiempoTotalSeg: 300,
+    tiempoTotalInicial: 300, corriendo: true, source: 'main', signal: 'start', timestamp: 1 });
+  assert.deepEqual([synced.modo, synced.tiempoOradorSeg, synced.tiempoTotalInicial, synced.corriendo, synced.timestamp], ['CAUCUS', 30, 300, true, AT]);
+  assert.equal('source' in synced || 'signal' in synced, false, 'only clock values are kept');
+  const caucus = relojEn(synced, AT + 10_000);
+  assert.deepEqual([caucus.tiempoOradorSeg, caucus.tiempoTotalSeg, caucus.segundosRestantes], [20, 290, 60],
+    'a caucus counts down its own times, not the general list');
+  assert.equal(clock(stopped, 'start', { segundosRestantes: 1e9 }).segundosRestantes, 60, 'absurd values are ignored');
+  const state = base();
+  assert.equal(reduceDebate(state, { type: 'controlarRelojDebate', payload: { comando: 'explode' }, at: AT }), state);
+  assert.deepEqual(relojEn(undefined, AT), RELOJ_INICIAL);
+});
+
+test('activating a motion sets the caucus clock for every chair', () => {
+  const active = run('activarMocion', { mocion: base().mociones[0] });
+  assert.deepEqual([active.relojDebateState.modo, active.relojDebateState.corriendo, active.relojDebateState.tiempoOradorSeg,
+    active.relojDebateState.tiempoTotalSeg], ['CAUCUS', false, 60, 600]);
 });

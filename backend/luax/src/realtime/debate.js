@@ -30,7 +30,8 @@ function createDebate({ io, live }) {
     clearTimeout(out.timer);
     entry.outbox = null;
     entry.lastFlush = Date.now();
-    const base = { comiteId: entry.id, from: out.from, revision: out.revision, ids: out.ids };
+    // at: the server's time, so each browser can count the debate clock down with the same reference.
+    const base = { comiteId: entry.id, from: out.from, revision: out.revision, ids: out.ids, at: Date.now() };
     if (!out.steps.some(([, ops]) => ops.some(op => chairOnly.has(op[0][0])))) {
       io.to(rooms.live(entry.id)).emit('luax-state', { ...base, steps: out.steps });
       return;
@@ -98,8 +99,9 @@ function createDebate({ io, live }) {
       if (privatePart) entry.private = { ...entry.private, ...privatePart };
       live.apply(entry, revision, state);
       entry.lastFlush = Date.now();
-      io.to(chairRooms(entry.id)).emit('luax-state', { comiteId: entry.id, revision, state: { ...state, ...entry.private } });
-      io.to(rooms.live(entry.id)).except(chairRooms(entry.id)).emit('luax-state', { comiteId: entry.id, revision, state });
+      const at = Date.now();
+      io.to(chairRooms(entry.id)).emit('luax-state', { comiteId: entry.id, revision, at, state: { ...state, ...entry.private } });
+      io.to(rooms.live(entry.id)).except(chairRooms(entry.id)).emit('luax-state', { comiteId: entry.id, revision, at, state });
       return revision;
     }
   };

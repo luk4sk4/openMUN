@@ -6,7 +6,7 @@ import { applyOps } from '../backend/luax/src/shared/debate.mjs';
 
 const source = readFileSync(new URL('../src/services/luaxRealtime.js', import.meta.url), 'utf8')
   .replace(/^import .*;\r?\n/gm, '').replace(/^export /gm, '');
-const { sendLuax, applyState } = vm.runInNewContext(source + '\n({ sendLuax, applyState })',
+const { sendLuax, applyState, localView } = vm.runInNewContext(source + '\n({ sendLuax, applyState, localView })',
   { setTimeout, clearTimeout, JSON, Map, Set, Object, applyOps });
 
 const channel = rpc => ({ connected: true, rpc });
@@ -66,4 +66,16 @@ test('a refused action is reported', async () => {
     emit: (...event) => events.push(event) };
   assert.equal(await sendLuax(service, { type: 'SESSION_ACTION', payload: { action: 'x', id: 'a1' } }), false);
   assert.deepEqual(plain(events), [['error', 'Acción no permitida']]);
+});
+
+test('the debate clock counts from the browser time even when its clock is off', () => {
+  const clock = { corriendo: true, segundosRestantes: 60, timestamp: 1_000_000 };
+  const service = { luaxRevision: 1, latestSessionState: { relojDebateState: clock } };
+  // The server's clock is 5 s ahead of this device's.
+  applyState(service, { from: 2, revision: 2, at: Date.now() + 5_000, steps: [[2, []]] });
+  const local = localView(service);
+  assert.ok(Math.abs(local.relojDebateState.timestamp - (1_000_000 - 5_000)) < 50, 'the starting point moves to local time');
+  assert.equal(service.latestSessionState.relojDebateState.timestamp, 1_000_000, 'the server copy keeps server time');
+  assert.equal(localView(service).relojDebateState, local.relojDebateState, 'the same server clock gives the same local copy');
+  assert.equal(localView(service, { a: 1 }).a, 1, 'a state without a clock is unchanged');
 });

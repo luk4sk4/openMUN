@@ -289,7 +289,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
       if (fresh) presence(entry, { joined: peerView(socket.id, member) });
       if (current.profileId && country) yieldCountry(entry, country);
       const state = entry.state;
-      return { comiteId: cid, revision: entry.revision, role: current.role, country,
+      return { comiteId: cid, revision: entry.revision, at: Date.now(), role: current.role, country,
         sessionState: privateRow ? { ...chairState(privateRow.private_state, state), ...entry.private } : state,
         roomSettings: state.roomSettings || {}, speakingRequests: state.speakingRequests || [],
         connectedPeers: live.peers(entry), notes, announcements: roomAnnouncements };
@@ -315,7 +315,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
       if (type === 'REQUEST_FULL_SYNC') {
         const state = debate.stateFor(entry, actor.role);
         send(socket, cid, 'SYNC_STATE', state);
-        return { revision: entry.revision, state };
+        return { revision: entry.revision, at: Date.now(), state };
       }
       if (type === 'SELECT_COUNTRY' || type === 'RELEASE_COUNTRY') {
         if (actor.profileId) throw httpError(403, 'La organización asigna la delegación de este perfil');

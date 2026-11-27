@@ -19,16 +19,46 @@ import {
 import { validateSessionJSON, normalizarDatosComite, SESSION_STORAGE_KEYS } from '../utils/sessionValidator';
 import { getFlagEmoji } from '../utils/flags';
 import { parsearResolucion, reconstruirTextoResolucion, aplicarEnmiendaAArticulos } from '../utils/resolutionUtils';
-import { reduceDebate } from '../../backend/luax/src/shared/debate.mjs';
+import { reduceDebate, relojEn } from '../../backend/luax/src/shared/debate.mjs';
+import { LUAX_API_URL } from '../services/luaxAccess';
 
 const SessionContext = createContext();
 
 const PAISES_INICIALES = [];
 const SESSION_SYNC_CHANNEL_NAME = 'openmun_session_sync';
 
+// Con el servidor LUAX, el servidor es el único canal: cada pestaña habla con él y nada se
+// sincroniza entre pestañas por su cuenta (BroadcastChannel, eventos de localStorage).
+const servidorLuax = Boolean(LUAX_API_URL);
+
 // Claves del estado de debate que aplican las reglas compartidas con el servidor (reduceDebate).
 const CLAVES_DEBATE = ['tipoSesion', 'paises', 'oradoresCola', 'oradoresCaucus', 'registroIntervenciones', 'mociones',
-  'historicoMociones', 'caucusActivo', 'votacionSesion', 'agendaSesion', 'nombreComite', 'enmiendasSesion', 'relojGSLState'];
+  'historicoMociones', 'caucusActivo', 'votacionSesion', 'agendaSesion', 'nombreComite', 'enmiendasSesion', 'relojGSLState',
+  'relojDebateState'];
+const CAMPOS_RELOJ = ['modo', 'corriendo', 'segundosRestantes', 'tiempoInicial', 'tiempoTotalSeg', 'tiempoTotalInicial',
+  'tiempoOradorSeg', 'limiteOradorSeg'];
+// El mismo reloj, con el punto de partida a menos de 1,5 s (la confirmación del servidor de un cambio propio).
+const mismoReloj = (a, b) => Boolean(a && b) && CAMPOS_RELOJ.every(campo => a[campo] === b[campo]) &&
+  (!b.corriendo || Math.abs((a.timestamp || 0) - (b.timestamp || 0)) < 1500);
+// Avisa a los cronómetros de la página de un reloj que cambió desde otro sitio, con el tiempo que le queda ahora.
+const avisarRelojRemoto = (reloj, caucusActivo) => {
+  if (typeof window === 'undefined') return;
+  const ahora = relojEn(reloj, Date.now());
+  const modo = reloj.modo || (caucusActivo?.activo ? 'CAUCUS' : 'GSL');
+  const detalle = {
+    signal: ahora.corriendo ? 'start' : 'stop',
+    source: 'remote_sync',
+    segundosRestantes: ahora.segundosRestantes,
+    tiempoInicial: ahora.tiempoInicial,
+    tiempoOradorSeg: ahora.tiempoOradorSeg,
+    limiteOradorSeg: ahora.limiteOradorSeg,
+    tiempoTotalSeg: ahora.tiempoTotalSeg,
+    modo,
+    timestamp: Date.now()
+  };
+  window.dispatchEvent(new CustomEvent('openmun_timer_signal', { detail: detalle }));
+  window.dispatchEvent(new CustomEvent('openmun_timer_sync', { detail: { ...ahora, modo, source: 'remote_sync', timestamp: Date.now() } }));
+};
 const debateDe = estado => Object.fromEntries(CLAVES_DEBATE.map(clave => [clave, estado[clave]]));
 const nuevoIdAccion = () => globalThis.crypto?.randomUUID?.() || `a-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 // Una delegación que entra en una lista viaja con su bandera conocida o sugerida.
@@ -382,7 +412,8 @@ export const SessionProvider = ({ children }) => {
       agendaSesion: setAgendaSesionState,
       nombreComite: setNombreComiteState,
       enmiendasSesion: setEnmiendasSesionState,
-      relojGSLState: setRelojGSLState
+      relojGSLState: setRelojGSLState,
+      relojDebateState: setRelojDebateState
     };
     for (const [clave, setter] of Object.entries(setters)) {
       if (siguiente[clave] !== undefined && siguiente[clave] !== actual[clave]) {
@@ -746,28 +777,14 @@ export const SessionProvider = ({ children }) => {
       setRelojGSLState(nuevoEstado.relojGSLState);
       stateRef.current.relojGSLState = nuevoEstado.relojGSLState;
     }
-    if (nuevoEstado.relojDebateState && typeof nuevoEstado.relojDebateState === 'object') {
-      setRelojDebateState(nuevoEstado.relojDebateState);
-      stateRef.current.relojDebateState = nuevoEstado.relojDebateState;
-
-      if (typeof window !== 'undefined') {
-        const r = nuevoEstado.relojDebateState;
-        const esCaucus = Boolean(nuevoEstado.caucusActivo?.activo);
-        const modo = r.modo || (esCaucus ? 'CAUCUS' : 'GSL');
-        const signalDetail = {
-          signal: r.corriendo ? 'start' : 'stop',
-          source: 'remote_sync',
-          segundosRestantes: r.segundosRestantes,
-          tiempoInicial: r.tiempoInicial,
-          tiempoOradorSeg: r.tiempoOradorSeg,
-          limiteOradorSeg: r.limiteOradorSeg,
-          tiempoTotalSeg: r.tiempoTotalSeg,
-          modo,
-          timestamp: r.timestamp || Date.now()
-        };
-        window.dispatchEvent(new CustomEvent('openmun_timer_signal', { detail: signalDetail }));
-        window.dispatchEvent(new CustomEvent('openmun_timer_sync', { detail: r }));
-      }
+    // El reloj del debate: solo cuando otra Mesa o la Secretaría lo cambió (la confirmación de un
+    // cambio propio trae el mismo reloj), los cronómetros de la página se ponen al día.
+    if (nuevoEstado.relojDebateState && typeof nuevoEstado.relojDebateState === 'object' &&
+        !mismoReloj(stateRef.current.relojDebateState, nuevoEstado.relojDebateState)) {
+      const r = nuevoEstado.relojDebateState;
+      setRelojDebateState(r);
+      stateRef.current.relojDebateState = r;
+      avisarRelojRemoto(r, nuevoEstado.caucusActivo || stateRef.current.caucusActivo);
     }
   }, []);
 
@@ -1001,21 +1018,15 @@ export const SessionProvider = ({ children }) => {
     despachar('setCaucusActivo', { caucus: nuevoCaucus }, emitir);
   }, [despachar]);
 
+  // Cronómetro del debate: un solo reloj por comité, guardado en el servidor como punto de partida
+  // (valores y hora) para que todas las Mesas y la Secretaría vean el mismo tiempo.
   const controlarRelojDebate = useCallback((comando, payload = {}, emitir = true) => {
-    // Lo que cambia listas o sesiones de debate se despacha antes y fuera de setState, que React
-    // puede repetir. Aplicado desde otra pestaña (emitir false), esos cambios llegan por su cuenta.
     const previo = stateRef.current.relojDebateState || {};
     if (emitir) {
-      const ahora = Date.now();
+      // Lo que cambia listas o sesiones de debate se despacha por su cuenta. Aplicado desde otra
+      // pestaña (emitir false), esos cambios llegan por separado.
       const modo = payload.modo || (stateRef.current.caucusActivo?.activo ? 'CAUCUS' : 'GSL');
-      const base = { ...previo };
-      if (previo.corriendo && previo.timestamp) {
-        const transcurrido = Math.floor((ahora - previo.timestamp) / 1000);
-        base.segundosRestantes = (previo.segundosRestantes ?? 60) - transcurrido;
-        if (base.tiempoOradorSeg !== undefined) {
-          base.tiempoOradorSeg = (previo.tiempoOradorSeg ?? previo.limiteOradorSeg ?? 45) - transcurrido;
-        }
-      }
+      const base = { ...relojEn({ ...previo, modo }, Date.now()) };
       for (const campo of ['segundosRestantes', 'tiempoInicial', 'tiempoOradorSeg', 'limiteOradorSeg']) {
         if (payload[campo] !== undefined) base[campo] = payload[campo];
       }
@@ -1046,172 +1057,61 @@ export const SessionProvider = ({ children }) => {
       else if (detiene) registrarActividadDebate();
     }
 
-    setRelojDebateState(prev => {
-      let next = { ...prev };
+    // La regla compartida mueve el reloj aquí y en el servidor, que lo reparte a toda la sala.
+    const next = despachar('controlarRelojDebate', { comando, payload }, emitir).relojDebateState || previo;
+    stateRef.current.relojGSLState = {
+      segundosRestantes: next.segundosRestantes,
+      tiempoInicial: next.tiempoInicial,
+      corriendo: next.corriendo
+    };
+
+    if (typeof window !== 'undefined') {
+      // Los demás cronómetros de esta página siguen el cambio.
+      if (comando === 'start') {
+        window.dispatchEvent(new CustomEvent('openmun_hotkey_toggle_timer', { detail: { action: 'start' } }));
+      } else if (comando === 'stop' || comando === 'pause') {
+        window.dispatchEvent(new CustomEvent('openmun_hotkey_toggle_timer', { detail: { action: 'pause' } }));
+      } else if (comando === 'toggle') {
+        window.dispatchEvent(new CustomEvent('openmun_hotkey_toggle_timer', { detail: { running: next.corriendo } }));
+      } else if (comando === 'reset') {
+        window.dispatchEvent(new CustomEvent('openmun_hotkey_reset_timer'));
+      } else if (comando === 'adjust') {
+        window.dispatchEvent(new CustomEvent('openmun_hotkey_adjust_time', { detail: { delta: payload.delta || 0 } }));
+      } else if (comando === 'next_speaker') {
+        window.dispatchEvent(new CustomEvent('openmun_hotkey_next_speaker'));
+      }
+
       const ahora = Date.now();
-      const esCaucus = Boolean(stateRef.current.caucusActivo?.activo);
-      if (!payload.modo) {
-        next.modo = esCaucus ? 'CAUCUS' : 'GSL';
-      } else {
-        next.modo = payload.modo;
-      }
-
-      if (prev.corriendo && prev.timestamp) {
-        const transcurrido = Math.floor((ahora - prev.timestamp) / 1000);
-        next.segundosRestantes = (prev.segundosRestantes ?? 60) - transcurrido;
-        if (next.tiempoOradorSeg !== undefined) {
-          next.tiempoOradorSeg = (prev.tiempoOradorSeg ?? prev.limiteOradorSeg ?? 45) - transcurrido;
-        }
-        if (next.tiempoTotalSeg !== undefined) {
-          next.tiempoTotalSeg = Math.max(0, (prev.tiempoTotalSeg ?? 600) - transcurrido);
-        }
-      }
-      next.timestamp = ahora;
-
-      if (payload.segundosRestantes !== undefined) {
-        next.segundosRestantes = payload.segundosRestantes;
-      }
-      if (payload.tiempoInicial !== undefined) {
-        next.tiempoInicial = payload.tiempoInicial;
-      }
-      if (payload.tiempoOradorSeg !== undefined) {
-        next.tiempoOradorSeg = payload.tiempoOradorSeg;
-      }
-      if (payload.limiteOradorSeg !== undefined) {
-        next.limiteOradorSeg = payload.limiteOradorSeg;
-      }
-      if (payload.tiempoTotalSeg !== undefined) {
-        next.tiempoTotalSeg = payload.tiempoTotalSeg;
-      }
-
-      switch (comando) {
-        case 'start':
-          next.corriendo = true;
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('openmun_hotkey_toggle_timer', { detail: { action: 'start' } }));
-          }
-          break;
-
-        case 'stop':
-        case 'pause':
-          next.corriendo = false;
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('openmun_hotkey_toggle_timer', { detail: { action: 'pause' } }));
-          }
-          break;
-
-        case 'toggle':
-          next.corriendo = !prev.corriendo;
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('openmun_hotkey_toggle_timer', { detail: { running: next.corriendo } }));
-          }
-          break;
-
-        case 'reset':
-          next.corriendo = false;
-          next.segundosRestantes = payload.tiempoInicial || next.tiempoInicial || 60;
-          if (next.limiteOradorSeg) {
-            next.tiempoOradorSeg = next.limiteOradorSeg;
-          }
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('openmun_hotkey_reset_timer'));
-          }
-          break;
-
-        case 'adjust': {
-          const delta = payload.delta || 0;
-          next.segundosRestantes = (next.segundosRestantes || 0) + delta;
-          if (next.tiempoOradorSeg !== undefined) {
-            next.tiempoOradorSeg = (next.tiempoOradorSeg || 0) + delta;
-          }
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('openmun_hotkey_adjust_time', { detail: { delta } }));
-          }
-          break;
-        }
-
-        case 'set_time':
-        case 'set_preset': {
-          const nuevosSegundos = payload.segundos ?? payload.tiempoInicial ?? 60;
-          next.corriendo = false;
-          next.tiempoInicial = nuevosSegundos;
-          next.segundosRestantes = nuevosSegundos;
-          if (payload.tiempoOradorSeg !== undefined) next.tiempoOradorSeg = payload.tiempoOradorSeg;
-          if (payload.limiteOradorSeg !== undefined) next.limiteOradorSeg = payload.limiteOradorSeg;
-          if (payload.tiempoTotalSeg !== undefined) next.tiempoTotalSeg = payload.tiempoTotalSeg;
-          break;
-        }
-
-        case 'set_modo': {
-          if (payload.modo === 'GSL' || payload.modo === 'CAUCUS') {
-            next.modo = payload.modo;
-          }
-          break;
-        }
-
-        case 'next_speaker': {
-          // El orador saliente y su intervención ya se despacharon arriba (pasarSiguienteOrador).
-          next.corriendo = false;
-          if (next.modo === 'CAUCUS') {
-            next.tiempoOradorSeg = next.limiteOradorSeg || stateRef.current.caucusActivo?.tiempoOrador || 45;
-          } else {
-            next.segundosRestantes = next.tiempoInicial || 60;
-          }
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('openmun_hotkey_next_speaker'));
-          }
-          break;
-        }
-
-        case 'sync':
-          if (payload && typeof payload === 'object') {
-            next = { ...next, ...payload, timestamp: ahora };
-          }
-          break;
-
-        default:
-          break;
-      }
-
-      stateRef.current.relojDebateState = next;
-      stateRef.current.relojGSLState = {
+      const signalName = payload.signal || (comando === 'next_speaker' ? 'next_speaker' : (next.corriendo ? 'start' : 'stop'));
+      const signalDetail = {
+        signal: signalName,
+        comando,
+        source: payload.source,
         segundosRestantes: next.segundosRestantes,
         tiempoInicial: next.tiempoInicial,
-        corriendo: next.corriendo
+        tiempoOradorSeg: next.tiempoOradorSeg,
+        limiteOradorSeg: next.limiteOradorSeg,
+        tiempoTotalSeg: next.tiempoTotalSeg,
+        modo: next.modo,
+        timestamp: ahora
       };
 
-      if (typeof window !== 'undefined') {
-        const signalName = payload.signal || (comando === 'next_speaker' ? 'next_speaker' : (next.corriendo ? 'start' : 'stop'));
-        const signalDetail = {
-          signal: signalName,
-          comando,
-          source: payload.source,
-          segundosRestantes: next.segundosRestantes,
-          tiempoInicial: next.tiempoInicial,
-          tiempoOradorSeg: next.tiempoOradorSeg,
-          limiteOradorSeg: next.limiteOradorSeg,
-          tiempoTotalSeg: next.tiempoTotalSeg,
-          modo: next.modo,
-          timestamp: ahora
-        };
+      try {
+        localStorage.setItem('openmun_reloj_debate', JSON.stringify(next));
+        localStorage.setItem('openmun_cronometros', JSON.stringify(next));
+        localStorage.setItem('openmun_timer_signal', JSON.stringify(signalDetail));
+      } catch { /* ignore */ }
 
-        try {
-          localStorage.setItem('openmun_reloj_debate', JSON.stringify(next));
-          localStorage.setItem('openmun_cronometros', JSON.stringify(next));
-          localStorage.setItem('openmun_timer_signal', JSON.stringify(signalDetail));
-        } catch { /* ignore */ }
-
-        window.dispatchEvent(new CustomEvent('openmun_timer_signal', { detail: signalDetail }));
-        window.dispatchEvent(new CustomEvent('openmun_timer_sync', { detail: next }));
-      }
-
-      return next;
-    });
-
-    if (emitir) {
-      emitirAccion('controlarRelojDebate', { comando, payload });
+      window.dispatchEvent(new CustomEvent('openmun_timer_signal', { detail: signalDetail }));
+      window.dispatchEvent(new CustomEvent('openmun_timer_sync', { detail: { ...next, source: payload.source } }));
     }
-  }, [iniciarActividadDebate, registrarActividadDebate, emitirAccion, despachar]);
+  }, [iniciarActividadDebate, registrarActividadDebate, despachar]);
+
+  // Siguiente orador desde un cronómetro: registra la intervención y saca al orador una sola vez,
+  // aunque dos Mesas pulsen a la vez (datos: { modo, oradorId, tiempoAsignado, tiempoHablado, overtime }).
+  const pasarSiguienteOrador = useCallback((datos, emitir = true) => {
+    despachar('pasarSiguienteOrador', datos, emitir);
+  }, [despachar]);
 
   // Agenda & Comité
   const establecerAgenda = useCallback((temaActual, temasPropuestos = [], emitir = true) => {
@@ -1284,25 +1184,6 @@ export const SessionProvider = ({ children }) => {
   const activarMocion = useCallback((mocion, emitir = true) => {
     despachar('activarMocion', { mocion }, emitir);
   }, [despachar]);
-
-  // Una moción recién activada (aquí, por otra Mesa o desde Secretaría) prepara el cronómetro del caucus.
-  const ultimaActivacionRef = useRef(caucusActivo?.timestampActivacion ?? null);
-  useEffect(() => {
-    const activacion = caucusActivo?.timestampActivacion ?? null;
-    if (!caucusActivo?.activo || activacion === ultimaActivacionRef.current) return;
-    ultimaActivacionRef.current = activacion;
-    if (!Number.isFinite(activacion) || Math.abs(Date.now() - activacion) > 60000) return;
-    const tOrador = Number(caucusActivo.tiempoOrador) || 60;
-    const tTotal = Number(caucusActivo.tiempoTotal) || 600;
-    controlarRelojDebate('sync', {
-      source: 'main',
-      modo: 'CAUCUS',
-      limiteOradorSeg: tOrador,
-      tiempoOradorSeg: tOrador,
-      tiempoTotalSeg: tTotal,
-      corriendo: false
-    }, false);
-  }, [caucusActivo, controlarRelojDebate]);
 
   const votarMocion = useCallback((id, nuevoEstado, emitir = true) => {
     despachar('votarMocion', { id, nuevoEstado }, emitir);
@@ -1570,7 +1451,7 @@ export const SessionProvider = ({ children }) => {
   // INICIALIZACIÓN DE BROADCASTCHANNEL Y LISTENERS MULTIVENTANA
   // ─────────────────────────────────────────────────────────────
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+    if (!servidorLuax && typeof window !== 'undefined' && 'BroadcastChannel' in window) {
       try {
         const bc = new BroadcastChannel(SESSION_SYNC_CHANNEL_NAME);
         broadcastChannelRef.current = bc;
@@ -1592,17 +1473,19 @@ export const SessionProvider = ({ children }) => {
       }
     }
 
-    // Escuchar eventos storage de otras pestañas
+    // Escuchar eventos storage de otras pestañas. Con el servidor LUAX, el estado del debate y el
+    // reloj solo llegan del servidor; aquí queda lo que es solo de este navegador (notas de oradores).
     const handleStorage = (e) => {
       if (!e.key || !e.newValue) return;
       try {
+        if (e.key === 'openmun_notas_oradores') setNotasOradoresState(JSON.parse(e.newValue));
+        if (servidorLuax) return;
         if (e.key === 'openmun_paises') setPaisesState(JSON.parse(e.newValue));
         if (e.key === 'openmun_oradores') setOradoresColaState(JSON.parse(e.newValue));
         if (e.key === 'openmun_oradores_caucus') setOradoresCaucusState(JSON.parse(e.newValue));
         if (e.key === 'openmun_intervenciones') setRegistroIntervencionesState(JSON.parse(e.newValue));
         if (e.key === 'openmun_mociones') setMocionesState(JSON.parse(e.newValue));
         if (e.key === 'openmun_historico_mociones') setHistoricoMocionesState(JSON.parse(e.newValue));
-        if (e.key === 'openmun_notas_oradores') setNotasOradoresState(JSON.parse(e.newValue));
         if (e.key === 'openmun_caucus') setCaucusActivoState(JSON.parse(e.newValue));
         if (e.key === 'openmun_votacion') setVotacionSesionState(JSON.parse(e.newValue));
         if (e.key === 'openmun_agenda') setAgendaSesionState(JSON.parse(e.newValue));
@@ -2326,6 +2209,7 @@ export const SessionProvider = ({ children }) => {
     actualizarRelojGSL,
     relojDebateState,
     controlarRelojDebate,
+    pasarSiguienteOrador,
     yieldEvento,
     votacionSesion,
     registrarVotoPais,
@@ -2414,6 +2298,7 @@ export const SessionProvider = ({ children }) => {
     actualizarRelojGSL,
     relojDebateState,
     controlarRelojDebate,
+    pasarSiguienteOrador,
     yieldEvento,
     votacionSesion,
     registrarVotoPais,

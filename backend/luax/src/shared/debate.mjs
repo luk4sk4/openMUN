@@ -33,7 +33,7 @@ export const SESSION_ACTIONS = Object.freeze(['cambiarTipoSesion', 'registrarVot
   'agregarMocion', 'activarMocion', 'votarMocion', 'eliminarMocion', 'reordenarMociones',
   'ordenarMocionesDisruptividad', 'registrarIntervencion', 'actualizarRelojGSL', 'setEnmiendasSesion',
   'guardarResolucionEnmiendas', 'agregarEnmiendaResolucion', 'resolverEnmiendaResolucion',
-  'eliminarEnmiendaResolucion', 'eliminar_propuesta_enmienda']);
+  'eliminarEnmiendaResolucion', 'eliminar_propuesta_enmienda', 'controlarRelojDebate']);
 
 export const VOTES = Object.freeze(['favor', 'contra', 'abstencion', 'pasar', 'favor_derechos', 'contra_derechos']);
 export const SPEECHES = Object.freeze(['GSL', 'CAUCUS', 'MOTION', 'POINT_MOTION', 'POINT']);
@@ -52,6 +52,7 @@ const number = (value, fallback = 0) => Number.isFinite(Number(value)) && value 
 const iso = at => new Date(Number.isFinite(at) ? at : 0).toISOString();
 const byName = (a, b) => text(a?.nombre).localeCompare(text(b?.nombre), 'es', { sensitivity: 'base' });
 const isIndex = (value, length) => Number.isInteger(value) && value >= 0 && value < length;
+const seconds = value => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 86400 ? Math.trunc(value) : undefined;
 
 function set(state, changes) {
   for (const key of Object.keys(changes)) {
@@ -228,6 +229,87 @@ function agregarMocion(state, mocionData, id, at) {
   });
 }
 
+// ── Debate clock ─────────────────────────────────────────────────────────────────────────────
+// One clock per committee, shared by every chair and the secretariat. It is stored as a starting
+// point: the values it had at `timestamp` and whether it is running. Everyone works out the time
+// left from that point with their own clock, so nobody needs a message every second.
+// GSL counts down segundosRestantes; a caucus counts down tiempoOradorSeg and tiempoTotalSeg.
+export const RELOJ_INICIAL = Object.freeze({ modo: 'GSL', corriendo: false, segundosRestantes: 60, tiempoInicial: 60,
+  tiempoTotalSeg: 600, tiempoTotalInicial: 600, tiempoOradorSeg: 45, limiteOradorSeg: 45, timestamp: 0 });
+const CAMPOS_RELOJ = ['segundosRestantes', 'tiempoInicial', 'tiempoOradorSeg', 'limiteOradorSeg', 'tiempoTotalSeg'];
+
+const transcurrido = (reloj, at) => reloj.corriendo && reloj.timestamp > 0 && Number.isFinite(at)
+  ? Math.max(0, Math.floor((at - reloj.timestamp) / 1000)) : 0;
+
+// The clock as it stands at time `at` (milliseconds).
+export function relojEn(reloj, at) {
+  const r = { ...RELOJ_INICIAL, ...object(reloj) };
+  const t = transcurrido(r, at);
+  if (!t) return r;
+  return r.modo === 'CAUCUS'
+    ? { ...r, tiempoOradorSeg: r.tiempoOradorSeg - t, tiempoTotalSeg: Math.max(0, r.tiempoTotalSeg - t) }
+    : { ...r, segundosRestantes: r.segundosRestantes - t };
+}
+
+function controlarReloj(state, comando, payload, at) {
+  const previo = { ...RELOJ_INICIAL, ...object(state.relojDebateState) };
+  const t = transcurrido(previo, at);
+  const next = relojEn(previo, at);
+  // While it keeps running, the starting point moves by whole seconds so no fraction is lost.
+  next.timestamp = previo.corriendo && previo.timestamp > 0 ? previo.timestamp + t * 1000 : at;
+  next.modo = payload.modo === 'GSL' || payload.modo === 'CAUCUS' ? payload.modo : (object(state.caucusActivo).activo ? 'CAUCUS' : 'GSL');
+  for (const campo of CAMPOS_RELOJ) if (seconds(payload[campo]) !== undefined) next[campo] = seconds(payload[campo]);
+
+  switch (comando) {
+    case 'start':
+      next.corriendo = true;
+      break;
+    case 'stop':
+    case 'pause':
+      next.corriendo = false;
+      break;
+    case 'toggle':
+      next.corriendo = !previo.corriendo;
+      break;
+    case 'reset':
+      next.corriendo = false;
+      next.segundosRestantes = seconds(payload.tiempoInicial) || next.tiempoInicial || 60;
+      if (next.limiteOradorSeg) next.tiempoOradorSeg = next.limiteOradorSeg;
+      break;
+    case 'adjust': {
+      const delta = seconds(payload.delta) || 0;
+      next.segundosRestantes += delta;
+      next.tiempoOradorSeg += delta;
+      break;
+    }
+    case 'set_time':
+    case 'set_preset': {
+      const nuevos = seconds(payload.segundos) ?? seconds(payload.tiempoInicial) ?? 60;
+      next.corriendo = false;
+      next.tiempoInicial = nuevos;
+      next.segundosRestantes = nuevos;
+      break;
+    }
+    case 'set_modo':
+      break;
+    case 'next_speaker':
+      // The speaker list moves with pasarSiguienteOrador; here only the clock is reset.
+      next.corriendo = false;
+      if (next.modo === 'CAUCUS') next.tiempoOradorSeg = next.limiteOradorSeg || number(object(state.caucusActivo).tiempoOrador) || 45;
+      else next.segundosRestantes = next.tiempoInicial || 60;
+      break;
+    case 'sync':
+      if (seconds(payload.tiempoTotalInicial) !== undefined) next.tiempoTotalInicial = seconds(payload.tiempoTotalInicial);
+      if (typeof payload.corriendo === 'boolean') next.corriendo = payload.corriendo;
+      break;
+    default:
+      return state;
+  }
+  // A clock that starts or stops counts from now.
+  if (next.corriendo !== previo.corriendo || !next.corriendo) next.timestamp = at;
+  return set(state, { relojDebateState: next });
+}
+
 function activarMocion(state, mocion, at) {
   if (!isObject(mocion)) return state;
   const tipo = mocion.tipo;
@@ -259,7 +341,11 @@ function activarMocion(state, mocion, at) {
       tiempoTotal: number(mocion.tiempoTotal),
       tiempoOrador: number(mocion.tiempoOrador),
       timestampActivacion: at
-    }
+    },
+    // Every chair's caucus clock is set for the new motion, stopped.
+    relojDebateState: { ...RELOJ_INICIAL, ...object(state.relojDebateState), modo: 'CAUCUS', corriendo: false, timestamp: at,
+      limiteOradorSeg: number(mocion.tiempoOrador) || 60, tiempoOradorSeg: number(mocion.tiempoOrador) || 60,
+      tiempoTotalSeg: number(mocion.tiempoTotal) || 600, tiempoTotalInicial: number(mocion.tiempoTotal) || 600 }
   };
 }
 
@@ -552,6 +638,8 @@ export function reduceDebate(state, action) {
 
     case 'registrarIntervencion':
       return intervencion(current, at, p.oradorNombre, p.tiempoAsignado, p.tiempoHablado, p.overtime);
+    case 'controlarRelojDebate':
+      return controlarReloj(current, text(p.comando), object(p.payload), at);
     case 'actualizarRelojGSL':
       return set(current, { relojGSLState: { segundosRestantes: number(p.segundosRestantes, 60),
         tiempoInicial: number(p.tiempoInicial, 60), corriendo: Boolean(p.corriendo) } });

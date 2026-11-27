@@ -268,8 +268,9 @@ class NetworkService {
       this.roomSettings = { ...DEFAULT_ROOM_SETTINGS, ...options.roomSettings };
     }
 
-    // REGLA DE ORO: Inicializar BroadcastChannel para la sesión secreta local (mismo navegador / segundo monitor)
-    if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+    // REGLA DE ORO: Inicializar BroadcastChannel para la sesión secreta local (mismo navegador / segundo monitor).
+    // Con el servidor LUAX la Secretaría Local entra por el servidor como cualquier otra persona.
+    if (!LUAX_API_URL && typeof window !== 'undefined' && 'BroadcastChannel' in window) {
       try {
         this.broadcastChannel = new BroadcastChannel(LOCAL_BROADCAST_CHANNEL_NAME + '-' + cleanRoomId);
         this.broadcastChannel.onmessage = async (event) => {

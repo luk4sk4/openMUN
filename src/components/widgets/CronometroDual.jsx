@@ -21,8 +21,7 @@ const CronometroDual = ({
   const {
     caucusActivo,
     oradoresCaucus,
-    avanzarOradorCaucus,
-    registrarIntervencion,
+    pasarSiguienteOrador,
     controlarRelojDebate,
     relojDebateState
   } = useSession();
@@ -76,27 +75,21 @@ const CronometroDual = ({
   // Hook de Picture-in-Picture interactivo
   const { isPipActive, isSupported: isPipSupported, pipContainer, togglePip, closePip } = usePictureInPictureTimer();
 
-  // Sincronizar al activar moción desde la Pizarra de Mociones
+  // Una moción recién activada (aquí, por otra Mesa o desde Secretaría) prepara este cronómetro.
+  // El reloj compartido ya lo prepara la propia activación; volver a entrar no lo reinicia.
+  const ultimaActivacionRef = useRef(caucusActivo?.timestampActivacion ?? null);
   useEffect(() => {
-    if (caucusActivo?.activo) {
-      setModoSeleccionado(caucusActivo.tipo);
-      setTiempoTotalSeg(caucusActivo.tiempoTotal);
-      setTiempoTotalInicial(caucusActivo.tiempoTotal);
-      setTiempoOradorSeg(caucusActivo.tiempoOrador);
-      setLimiteOradorSeg(caucusActivo.tiempoOrador);
-      setCorriendo(false);
-      if (controlarRelojDebate) {
-        controlarRelojDebate('sync', {
-          source: 'main',
-          tiempoOradorSeg: caucusActivo.tiempoOrador,
-          limiteOradorSeg: caucusActivo.tiempoOrador,
-          tiempoTotalSeg: caucusActivo.tiempoTotal,
-          corriendo: false,
-          modo: 'CAUCUS'
-        });
-      }
-    }
-  }, [caucusActivo, controlarRelojDebate]);
+    const activacion = caucusActivo?.timestampActivacion ?? null;
+    if (!caucusActivo?.activo || activacion === ultimaActivacionRef.current) return;
+    ultimaActivacionRef.current = activacion;
+    if (!Number.isFinite(activacion) || Math.abs(Date.now() - activacion) > 60000) return;
+    setModoSeleccionado(caucusActivo.tipo);
+    setTiempoTotalSeg(caucusActivo.tiempoTotal);
+    setTiempoTotalInicial(caucusActivo.tiempoTotal);
+    setTiempoOradorSeg(caucusActivo.tiempoOrador);
+    setLimiteOradorSeg(caucusActivo.tiempoOrador);
+    setCorriendo(false);
+  }, [caucusActivo]);
 
   // Conteo reactivo
   useEffect(() => {
@@ -133,17 +126,18 @@ const CronometroDual = ({
   const handleSiguienteOrador = () => {
     setCorriendo(false);
 
-    if (oradorActual && oradorActual.nombre && oradorActual.nombre !== 'Sin orador en cola') {
+    if (oradoresCaucus.length > 0) {
+      // Registra la intervención y saca al orador una sola vez, aunque otra Mesa pulse a la vez.
       const tiempoHabladoExacto = Math.max(1, limiteOradorSeg - tiempoOradorSeg);
       const overtime = tiempoOradorSeg < 0 ? Math.abs(tiempoOradorSeg) : 0;
-      registrarIntervencion(oradorActual.nombre, limiteOradorSeg, tiempoHabladoExacto, overtime);
+      pasarSiguienteOrador({ modo: 'CAUCUS', oradorId: oradoresCaucus[0].id, tiempoAsignado: limiteOradorSeg,
+        tiempoHablado: tiempoHabladoExacto, overtime });
     }
 
     setMensajeGuardado(true);
     setTimeout(() => setMensajeGuardado(false), 2200);
 
     setTiempoOradorSeg(limiteOradorSeg);
-    avanzarOradorCaucus();
     if (controlarRelojDebate) {
       controlarRelojDebate('sync', {
         source: 'main',
@@ -191,7 +185,8 @@ const CronometroDual = ({
   useEffect(() => {
     const handleTimerSignal = (e) => {
       const detail = e.detail;
-      if (!detail || detail.source === 'main') return;
+      // El reloj de la lista general no mueve el del caucus.
+      if (!detail || detail.source === 'main' || (detail.modo && detail.modo !== 'CAUCUS')) return;
 
       const { signal, tiempoOradorSeg: seg, limiteOradorSeg: limite, segundosRestantes: gslSeg } = detail;
       if (signal === 'start') {
@@ -234,7 +229,7 @@ const CronometroDual = ({
     };
     const handleSync = (e) => {
       const state = e.detail;
-      if (!state || state.source === 'main') return;
+      if (!state || state.source === 'main' || (state.modo && state.modo !== 'CAUCUS')) return;
       if (typeof state.corriendo === 'boolean') {
         setCorriendo(state.corriendo);
       }
@@ -264,7 +259,7 @@ const CronometroDual = ({
       window.removeEventListener('openmun_hotkey_adjust_time', handleAdjust);
       window.removeEventListener('openmun_timer_sync', handleSync);
     };
-  }, [limiteOradorSeg, tiempoOradorSeg, oradoresCaucus, avanzarOradorCaucus, registrarIntervencion, caucusActivo, handleStartPause, handleReset, handleSiguienteOrador]);
+  }, [limiteOradorSeg, tiempoOradorSeg, oradoresCaucus, pasarSiguienteOrador, caucusActivo, handleStartPause, handleReset, handleSiguienteOrador]);
 
   const formatTimeWithNegative = (seg) => {
     const isNegative = seg < 0;

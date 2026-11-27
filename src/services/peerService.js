@@ -3,6 +3,7 @@ import { io } from 'socket.io-client';
 import { compressData, decompressData } from '../utils/compression.js';
 import { LUAX_API_URL } from './luaxAccess.js';
 import { connectLuax, sendLuax } from './luaxRealtime.js';
+import { DEFAULT_ROOM_SETTINGS } from '../../backend/luax/src/shared/debate.mjs';
 
 const noteRoles = Object.assign(Object.create(null), {
   CHAIR: 'chair',
@@ -130,18 +131,9 @@ export function sanitizeStateForBroadcast(state) {
 }
 
 /**
- * Ajustes de Sala y Permisos por defecto
+ * Ajustes de Sala y Permisos por defecto (compartidos con el servidor, que los aplica)
  */
-export const DEFAULT_ROOM_SETTINGS = {
-  privacyMode: 'normal',          // 'normal' | 'hidden'
-  speakerRequestMode: 'approval', // 'direct' | 'approval' | 'disabled'
-  caucusRequestMode: 'approval',  // 'direct' | 'approval' | 'disabled'
-  allowDelegateNotes: true,
-  requireStaffNoteApproval: false,
-  allowChairNotes: true,
-  allowMotions: true,
-  allowLiveVoting: true
-};
+export { DEFAULT_ROOM_SETTINGS };
 
 /**
  * Tipos de mensajes normalizados
@@ -1281,7 +1273,8 @@ class NetworkService {
   // EMISIÓN Y SINCRONIZACIÓN DESDE EL CHAIR
   // ─────────────────────────────────────────────────────────────
   broadcastStateToClients(state) {
-    if (!state) return;
+    // Con el servidor LUAX el estado es suyo: cada cambio viaja como acción, nunca como copia.
+    if (!state || LUAX_API_URL) return;
 
     // Debounce / coalescing de ráfagas para optimizar rendimiento de red y CPU (160ms)
     this.pendingStateToBroadcast = state;
@@ -1596,10 +1589,11 @@ class NetworkService {
     return this.sendToServer(MSG_TYPES.SUBMIT_AMENDMENT, amendmentData);
   }
 
-  sendSessionActionAsClient(action, payload) {
+  sendSessionActionAsClient(action, payload, id) {
     return this.sendToServer(MSG_TYPES.SESSION_ACTION, {
       action,
       payload,
+      ...(id && { id }),
       timestamp: Date.now()
     });
   }
@@ -1633,7 +1627,7 @@ class NetworkService {
   // ─────────────────────────────────────────────────────────────
   destroy() {
     this.luaxJoined = false;
-    this.luaxPendingState = null;
+    this.luaxOutbox = [];
     if (this.broadcastDebounceTimer) {
       clearTimeout(this.broadcastDebounceTimer);
       this.broadcastDebounceTimer = null;

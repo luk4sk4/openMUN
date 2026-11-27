@@ -4,7 +4,6 @@ import { normalizarSesionesDebate, necesitaConfirmarSesion, fechaRegistro } from
 import NewDebateSessionModal from '../components/modals/NewDebateSessionModal';
 import GavelAnimation from '../components/common/GavelAnimation';
 import ConfettiAnimation from '../components/common/ConfettiAnimation';
-import { registrarVotoConDerechos } from '../utils/votingRights';
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { conferenceService } from '../services/conferenceService';
 import {
@@ -20,11 +19,27 @@ import {
 import { validateSessionJSON, normalizarDatosComite, SESSION_STORAGE_KEYS } from '../utils/sessionValidator';
 import { getFlagEmoji } from '../utils/flags';
 import { parsearResolucion, reconstruirTextoResolucion, aplicarEnmiendaAArticulos } from '../utils/resolutionUtils';
+import { reduceDebate } from '../../backend/luax/src/shared/debate.mjs';
 
 const SessionContext = createContext();
 
 const PAISES_INICIALES = [];
 const SESSION_SYNC_CHANNEL_NAME = 'openmun_session_sync';
+
+// Claves del estado de debate que aplican las reglas compartidas con el servidor (reduceDebate).
+const CLAVES_DEBATE = ['tipoSesion', 'paises', 'oradoresCola', 'oradoresCaucus', 'registroIntervenciones', 'mociones',
+  'historicoMociones', 'caucusActivo', 'votacionSesion', 'agendaSesion', 'nombreComite', 'enmiendasSesion', 'relojGSLState'];
+const debateDe = estado => Object.fromEntries(CLAVES_DEBATE.map(clave => [clave, estado[clave]]));
+const nuevoIdAccion = () => globalThis.crypto?.randomUUID?.() || `a-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+// Una delegación que entra en una lista viaja con su bandera conocida o sugerida.
+const datosOrador = paisObj => {
+  const nombre = typeof paisObj === 'string' ? paisObj : paisObj?.nombre;
+  if (!nombre) return null;
+  const datos = { nombre, banderaSugerida: getFlagEmoji(null, nombre) };
+  if (typeof paisObj === 'object' && paisObj.bandera) datos.bandera = paisObj.bandera;
+  if (paisObj?.esProponenteUltimo) datos.esProponenteUltimo = true;
+  return datos;
+};
 
 export const SessionProvider = ({ children }) => {
   const { t } = useTranslation();
@@ -309,7 +324,7 @@ export const SessionProvider = ({ children }) => {
   }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion]);
 
   // EMITIR ACCIONES A CANALES LOCALES Y EVENTOS DOM PARA P2P
-  const emitirAccion = useCallback((accion, payload) => {
+  const emitirAccion = useCallback((accion, payload, id) => {
     // 1. Canal local BroadcastChannel (sincroniza entre pestañas del mismo navegador)
     if (broadcastChannelRef.current) {
       try {
@@ -325,24 +340,64 @@ export const SessionProvider = ({ children }) => {
       }
     }
 
-    // 2. Disparar evento DOM para que P2PContext lo transmita al Host remoto si somos cliente
+    // 2. Evento DOM: P2PContext lo envía al servidor, que aplica la acción para toda la sala
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('openmun_session_action', {
-        detail: { action: accion, payload, timestamp: Date.now() }
+        detail: { action: accion, payload, id, timestamp: Date.now() }
       }));
     }
   }, [tabInstanceId]);
 
-  const actualizarSesionesDebate = useCallback((sesiones, ultimaActividad, emitir = true) => {
-    const agenda = {
-      ...stateRef.current.agendaSesion,
-      sesionesDebate: normalizarSesionesDebate(sesiones),
-      ultimaActividadDebate: Number.isSafeInteger(ultimaActividad) && ultimaActividad > 0 ? ultimaActividad : null
+  // ESTADO DEL DEBATE: el servidor aplica cada cambio con las mismas reglas (reduceDebate). Esta
+  // copia lo muestra al instante y se corrige con lo que el servidor confirma.
+  const servidorActivoRef = useRef(false);
+  const ultimoServidorRef = useRef(null);
+  const pendientesRef = useRef([]);
+
+  const aplicarDebate = useCallback((siguiente) => {
+    const actual = stateRef.current;
+    const setters = {
+      tipoSesion: setTipoSesionState,
+      paises: setPaisesState,
+      oradoresCola: setOradoresColaState,
+      oradoresCaucus: setOradoresCaucusState,
+      registroIntervenciones: setRegistroIntervencionesState,
+      mociones: setMocionesState,
+      historicoMociones: setHistoricoMocionesState,
+      caucusActivo: setCaucusActivoState,
+      votacionSesion: setVotacionSesionState,
+      agendaSesion: setAgendaSesionState,
+      nombreComite: setNombreComiteState,
+      enmiendasSesion: setEnmiendasSesionState,
+      relojGSLState: setRelojGSLState
     };
-    stateRef.current.agendaSesion = agenda;
-    setAgendaSesionState(agenda);
-    if (emitir) emitirAccion('actualizarSesionesDebate', { sesiones: agenda.sesionesDebate, ultimaActividad: agenda.ultimaActividadDebate });
-  }, [emitirAccion]);
+    for (const [clave, setter] of Object.entries(setters)) {
+      if (siguiente[clave] !== undefined && siguiente[clave] !== actual[clave]) {
+        actual[clave] = siguiente[clave];
+        setter(siguiente[clave]);
+      }
+    }
+  }, []);
+
+  // Aplica una acción aquí y, si emitir, la envía (al servidor, a otras pestañas o al Host).
+  const despachar = useCallback((type, payload = {}, emitir = true) => {
+    const accion = { type, payload, id: nuevoIdAccion(), at: Date.now() };
+    const previo = debateDe(stateRef.current);
+    const siguiente = reduceDebate(previo, accion);
+    if (siguiente !== previo) aplicarDebate(siguiente);
+    if (emitir) {
+      if (servidorActivoRef.current) pendientesRef.current = [...pendientesRef.current.slice(-99), accion];
+      emitirAccion(type, payload, accion.id);
+    }
+    return siguiente;
+  }, [aplicarDebate, emitirAccion]);
+
+  const actualizarSesionesDebate = useCallback((sesiones, ultimaActividad, emitir = true) => {
+    despachar('actualizarSesionesDebate', {
+      sesiones: normalizarSesionesDebate(sesiones),
+      ultimaActividad: Number.isSafeInteger(ultimaActividad) && ultimaActividad > 0 ? ultimaActividad : null
+    }, emitir);
+  }, [despachar]);
 
   const registrarActividadDebate = useCallback(() => {
     const agenda = stateRef.current.agendaSesion;
@@ -377,9 +432,20 @@ export const SessionProvider = ({ children }) => {
   }, [actualizarSesionesDebate]);
 
   // CARGAR / REEMPLAZAR ESTADO COMPLETO Y AISLADO DE UN COMITÉ ESPECÍFICO
-  const establecerEstadoComiteCompleto = useCallback((datosComite, defaultNombre = '') => {
+  // Una importación reemplaza el estado del comité en el servidor, para toda la sala.
+  const publicarEstadoComite = useCallback((datos) => {
+    if (!conferenceService.usesLuaxSessions || localStorage.getItem('openmun_mesa_activa') !== 'true') return;
+    const comiteId = localStorage.getItem('openmun_current_comite_id');
+    if (!comiteId || !datos) return;
+    conferenceService.actualizarComite(comiteId, { datos_json: datos }).catch(err => {
+      console.warn('[openMUN] No se pudo publicar la importación en el servidor:', err?.message || err);
+    });
+  }, []);
+
+  const establecerEstadoComiteCompleto = useCallback((datosComite, defaultNombre = '', opciones = {}) => {
     const normalizado = normalizarDatosComite(datosComite, defaultNombre);
     if (!normalizado) return;
+    if (opciones.publicar) publicarEstadoComite(normalizado);
 
     const {
       comision,
@@ -472,7 +538,7 @@ export const SessionProvider = ({ children }) => {
       }));
       window.dispatchEvent(new CustomEvent('openmun_session_imported', { detail: normalizado }));
     }
-  }, []);
+  }, [publicarEstadoComite]);
 
   // AUTO-GUARDADO / SINCRONIZACIÓN CADA 1 MINUTO A LA BASE DE DATOS PARA MESA DIRECTIVA
   useEffect(() => {
@@ -542,8 +608,24 @@ export const SessionProvider = ({ children }) => {
   }, []);
 
   // APLICAR ESTADO REMOTO COMPLETO
-  const aplicarEstadoExterno = useCallback((nuevoEstado) => {
-    if (!nuevoEstado || typeof nuevoEstado !== 'object') return;
+  // meta.servidor: estado del servidor; meta.applied: acciones que confirma (sin él, una copia completa).
+  const aplicarEstadoExterno = useCallback((estadoRecibido, meta) => {
+    if (!estadoRecibido || typeof estadoRecibido !== 'object') return;
+    let nuevoEstado = estadoRecibido;
+    if (meta?.servidor) {
+      servidorActivoRef.current = true;
+      ultimoServidorRef.current = estadoRecibido;
+      const confirmadas = new Set(meta.applied || []);
+      const ahora = Date.now();
+      pendientesRef.current = meta.applied
+        ? pendientesRef.current.filter(accion => !confirmadas.has(accion.id) && ahora - accion.at < 15000)
+        : [];
+    }
+    if (servidorActivoRef.current && pendientesRef.current.length) {
+      // Lo enviado desde aquí que el servidor aún no confirma sigue visible sobre su estado.
+      const rebasado = pendientesRef.current.reduce(reduceDebate, { ...debateDe(stateRef.current), ...estadoRecibido });
+      nuevoEstado = Object.fromEntries(Object.keys(estadoRecibido).map(clave => [clave, rebasado[clave]]));
+    }
 
     if (nuevoEstado.tipoSesion && typeof nuevoEstado.tipoSesion === 'string') {
       setTipoSesionState(nuevoEstado.tipoSesion);
@@ -633,63 +715,16 @@ export const SessionProvider = ({ children }) => {
   // Votación
   const registrarVotoPais = useCallback((countryIdentifier, voto, emitir = true) => {
     if (!countryIdentifier) return;
-    setVotacionSesionState(prev => {
-      const currentPaises = stateRef.current.paises || [];
-      const paisObj = currentPaises.find(
-        p => p.id === countryIdentifier ||
-             p.nombre?.toLowerCase() === String(countryIdentifier).toLowerCase()
-      );
-      const targetId = paisObj ? paisObj.id : countryIdentifier;
-
-      // Normalizar texto de voto a clave estándar ('favor' | 'contra' | 'abstencion' | 'pasar' | 'favor_derechos' | 'contra_derechos')
-      let normalizedVoto = voto;
-      if (voto !== null && voto !== undefined) {
-        const s = String(voto).trim().toLowerCase();
-        if (s === 'favor_derechos' || s === 'a favor con derechos' || s === 'a favor c/ der.' || s === 'favor con derechos' || s === 'in favor with rights') {
-          normalizedVoto = 'favor_derechos';
-        } else if (s === 'contra_derechos' || s === 'en contra con derechos' || s === 'en contra c/ der.' || s === 'contra con derechos' || s === 'against with rights') {
-          normalizedVoto = 'contra_derechos';
-        } else if (s === 'favor' || s === 'a favor' || s === 'in favor' || s === 'yes' || s === 'si' || s === 'sí') {
-          normalizedVoto = 'favor';
-        } else if (s === 'contra' || s === 'en contra' || s === 'against' || s === 'no') {
-          normalizedVoto = 'contra';
-        } else if (s === 'abstencion' || s === 'abstención' || s === 'abstain' || s === 'abstention') {
-          normalizedVoto = 'abstencion';
-        } else if (s === 'pasar' || s === 'pase' || s === 'pass') {
-          normalizedVoto = 'pasar';
-        }
-      }
-
-      if ((normalizedVoto === 'favor_derechos' || normalizedVoto === 'contra_derechos') && (!paisObj || paisObj.estatus === 'Ausente')) return prev;
-      return registrarVotoConDerechos(prev, targetId, normalizedVoto);
-    });
-
-    if (emitir) {
-      emitirAccion('registrarVotoPais', { countryIdentifier, voto });
-    }
-  }, [emitirAccion]);
+    despachar('registrarVotoPais', { countryIdentifier, voto }, emitir);
+  }, [despachar]);
 
   const configurarVotacion = useCallback((ajustes, emitir = true) => {
-    setVotacionSesionState(prev => ({
-      ...prev,
-      ...ajustes,
-      derechos: ajustes.tipoVotacion === 'procedural' || ajustes.votos ? {} : (ajustes.derechos ?? prev.derechos)
-    }));
-    if (emitir) {
-      emitirAccion('configurarVotacion', { ajustes });
-    }
-  }, [emitirAccion]);
+    despachar('configurarVotacion', { ajustes }, emitir);
+  }, [despachar]);
 
   const resetearVotacion = useCallback((emitir = true) => {
-    setVotacionSesionState(prev => ({
-      ...prev,
-      votos: {},
-      derechos: {}
-    }));
-    if (emitir) {
-      emitirAccion('resetearVotacion', {});
-    }
-  }, [emitirAccion]);
+    despachar('resetearVotacion', {}, emitir);
+  }, [despachar]);
 
   // Celebración al finalizar votación (mazo siempre + confeti si se aprueba)
   const [gavelRunId, setGavelRunId] = useState(0);
@@ -777,198 +812,88 @@ export const SessionProvider = ({ children }) => {
 
   // Países / Matriz
   const setPaises = useCallback((nuevosPaises, emitir = true) => {
-    setPaisesState(nuevosPaises);
-    if (emitir) {
-      emitirAccion('setPaises', { paises: nuevosPaises });
-    }
-  }, [emitirAccion]);
+    despachar('setPaises', { paises: nuevosPaises }, emitir);
+  }, [despachar]);
 
   const cambiarEstatusPais = useCallback((id, nuevoEstatus, emitir = true) => {
-    setPaisesState(prev => prev.map(p => p.id === id ? { ...p, estatus: nuevoEstatus } : p));
-    if (emitir) {
-      emitirAccion('cambiarEstatusPais', { id, nuevoEstatus });
-    }
-  }, [emitirAccion]);
+    despachar('cambiarEstatusPais', { id, nuevoEstatus }, emitir);
+  }, [despachar]);
 
   const actualizarPais = useCallback((id, nuevosCampos, emitir = true) => {
-    setPaisesState(prev => prev.map(p => p.id === id ? { ...p, ...nuevosCampos } : p));
-    if (emitir) {
-      emitirAccion('actualizarPais', { id, nuevosCampos });
-    }
-  }, [emitirAccion]);
+    despachar('actualizarPais', { id, nuevosCampos }, emitir);
+  }, [despachar]);
 
   const eliminarPais = useCallback((id, emitir = true) => {
-    setPaisesState(prev => prev.filter(p => p.id !== id));
-    if (emitir) {
-      emitirAccion('eliminarPais', { id });
-    }
-  }, [emitirAccion]);
+    despachar('eliminarPais', { id }, emitir);
+  }, [despachar]);
 
   const resetearAsistencia = useCallback((emitir = true) => {
-    setPaisesState(prev => prev.map(p => ({ ...p, estatus: 'Ausente' })));
-    if (emitir) {
-      emitirAccion('resetearAsistencia', {});
-    }
-  }, [emitirAccion]);
+    despachar('resetearAsistencia', {}, emitir);
+  }, [despachar]);
 
   const toggleVetoPais = useCallback((id, emitir = true) => {
-    setPaisesState(prev => prev.map(p => p.id === id ? { ...p, veto: !p.veto } : p));
-    if (emitir) {
-      emitirAccion('toggleVetoPais', { id });
-    }
-  }, [emitirAccion]);
+    despachar('toggleVetoPais', { id }, emitir);
+  }, [despachar]);
 
   const ordenarPaisesAlfabetico = useCallback((emitir = true) => {
-    setPaisesState(prev => [...prev].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' })));
-    if (emitir) {
-      emitirAccion('ordenarPaisesAlfabetico', {});
-    }
-  }, [emitirAccion]);
+    despachar('ordenarPaisesAlfabetico', {}, emitir);
+  }, [despachar]);
 
   const reordenarPaises = useCallback((fromIndex, toIndex, emitir = true) => {
     if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
-    setPaisesState(prev => {
-      if (fromIndex >= prev.length || toIndex >= prev.length) return prev;
-      const clone = [...prev];
-      const [moved] = clone.splice(fromIndex, 1);
-      clone.splice(toIndex, 0, moved);
-      return clone;
-    });
-    if (emitir) {
-      emitirAccion('reordenarPaises', { fromIndex, toIndex });
-    }
-  }, [emitirAccion]);
+    despachar('reordenarPaises', { fromIndex, toIndex }, emitir);
+  }, [despachar]);
 
   // Oradores GSL
   const agregarOrador = useCallback((paisObj, emitir = true) => {
-    const countryName = typeof paisObj === 'string' ? paisObj : paisObj?.nombre;
-    if (!countryName) return;
-    
-    setOradoresColaState(prev => {
-      if (prev.some(o => o.nombre.toLowerCase() === countryName.toLowerCase())) return prev;
-      const currentPaises = stateRef.current.paises || [];
-      const match = currentPaises.find(p => p.nombre?.toLowerCase() === countryName.toLowerCase());
-      const explicitFlag = typeof paisObj === 'object' && paisObj?.bandera && paisObj.bandera !== '🇺🇳' ? paisObj.bandera : null;
-      const banderaFinal = match?.bandera || explicitFlag || getFlagEmoji(null, countryName);
-
-      return [...prev, { id: Date.now().toString(), nombre: countryName, bandera: banderaFinal }];
-    });
-    if (emitir) {
-      emitirAccion('agregarOrador', { paisObj: typeof paisObj === 'object' ? paisObj : { nombre: countryName } });
-    }
-  }, [emitirAccion]);
+    const datos = datosOrador(paisObj);
+    if (datos) despachar('agregarOrador', { paisObj: datos }, emitir);
+  }, [despachar]);
 
   const removerOrador = useCallback((id, emitir = true) => {
-    setOradoresColaState(prev => {
-      const next = prev.filter(o => o.id !== id && o.nombre !== id);
-      stateRef.current.oradoresCola = next;
-      return next;
-    });
-    if (emitir) {
-      emitirAccion('removerOrador', { id });
-    }
-  }, [emitirAccion]);
+    despachar('removerOrador', { id }, emitir);
+  }, [despachar]);
 
   const moverOrador = useCallback((index, direccion, emitir = true) => {
-    const newIndex = index + direccion;
-    setOradoresColaState(prev => {
-      if (newIndex < 0 || newIndex >= prev.length) return prev;
-      const clone = [...prev];
-      const [moved] = clone.splice(index, 1);
-      clone.splice(newIndex, 0, moved);
-      return clone;
-    });
-    if (emitir) {
-      emitirAccion('moverOrador', { index, direccion });
-    }
-  }, [emitirAccion]);
+    despachar('moverOrador', { index, direccion }, emitir);
+  }, [despachar]);
 
   const vaciarOradoresGSL = useCallback((emitir = true) => {
-    setOradoresColaState([]);
-    if (emitir) {
-      emitirAccion('vaciarOradoresGSL', {});
-    }
-  }, [emitirAccion]);
+    despachar('vaciarOradoresGSL', {}, emitir);
+  }, [despachar]);
 
   const ordenarOradoresGSLAlfabetico = useCallback((emitir = true) => {
-    setOradoresColaState(prev => [...prev].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' })));
-    if (emitir) {
-      emitirAccion('ordenarOradoresGSLAlfabetico', {});
-    }
-  }, [emitirAccion]);
+    despachar('ordenarOradoresGSLAlfabetico', {}, emitir);
+  }, [despachar]);
 
   const reordenarOradoresGSL = useCallback((fromIndex, toIndex, emitir = true) => {
     if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
-    setOradoresColaState(prev => {
-      if (fromIndex >= prev.length || toIndex >= prev.length) return prev;
-      const clone = [...prev];
-      const [moved] = clone.splice(fromIndex, 1);
-      clone.splice(toIndex, 0, moved);
-      return clone;
-    });
-    if (emitir) {
-      emitirAccion('reordenarOradoresGSL', { fromIndex, toIndex });
-    }
-  }, [emitirAccion]);
+    despachar('reordenarOradoresGSL', { fromIndex, toIndex }, emitir);
+  }, [despachar]);
 
   // Registro de Intervención
   const registrarIntervencion = useCallback((oradorNombre, tiempoAsignado, tiempoHablado, overtime, emitir = true) => {
-    const nuevaEntrada = {
-      id: Date.now(),
-      pais: oradorNombre || 'Delegado',
-      tiempoAsignado,
-      tiempoHablado,
-      overtime,
-      fecha: new Date().toISOString()
-    };
-    setRegistroIntervencionesState(prev => [nuevaEntrada, ...prev]);
-    if (emitir) {
-      emitirAccion('registrarIntervencion', { oradorNombre, tiempoAsignado, tiempoHablado, overtime });
-    }
-  }, [emitirAccion]);
+    despachar('registrarIntervencion', { oradorNombre, tiempoAsignado, tiempoHablado, overtime }, emitir);
+  }, [despachar]);
 
   // Reloj y Yield
   const actualizarRelojGSL = useCallback((segundosRestantes, tiempoInicial, corriendo, emitir = false) => {
     stateRef.current.relojGSLState = { segundosRestantes, tiempoInicial, corriendo };
     if (emitir) {
-      setRelojGSLState({ segundosRestantes, tiempoInicial, corriendo });
-      emitirAccion('actualizarRelojGSL', { segundosRestantes, tiempoInicial, corriendo });
+      despachar('actualizarRelojGSL', { segundosRestantes, tiempoInicial, corriendo });
     }
-  }, [emitirAccion]);
+  }, [despachar]);
 
   const cederTiempo = useCallback((tipo, destinoPaisName = '', emitir = true) => {
     const cola = stateRef.current.oradoresCola || [];
     if (cola.length === 0) return;
-
-    const oradorActual = cola[0];
     const { segundosRestantes, tiempoInicial } = stateRef.current.relojGSLState;
 
-    if (tipo === 'mesa') {
-      const tiempoHablado = Math.max(1, tiempoInicial - segundosRestantes);
-      const overtime = segundosRestantes < 0 ? Math.abs(segundosRestantes) : 0;
-      registrarIntervencion(oradorActual.nombre, tiempoInicial, tiempoHablado, overtime, false);
-
-      setOradoresColaState(prev => prev.slice(1));
-      setYieldEvento({ tipo: 'mesa', timestamp: Date.now() });
-    } else if (tipo === 'preguntas') {
-      setYieldEvento({ tipo: 'preguntas', timestamp: Date.now() });
+    // El reloj de este navegador viaja con la acción: el servidor no lo sigue segundo a segundo.
+    despachar('cederTiempo', { tipo, destinoPaisName, segundosRestantes, tiempoInicial }, emitir);
+    if (tipo === 'mesa' || tipo === 'preguntas') {
+      setYieldEvento({ tipo, timestamp: Date.now() });
     } else if (tipo === 'delegado' && destinoPaisName) {
-      const tiempoHablado = Math.max(1, tiempoInicial - segundosRestantes);
-      registrarIntervencion(oradorActual.nombre, tiempoInicial, tiempoHablado, 0, false);
-
-      const allPaises = stateRef.current.paises || [];
-      const paisObj = allPaises.find(p => p.nombre === destinoPaisName) || { nombre: destinoPaisName, bandera: '🇺🇳' };
-      const nuevoOradorCedido = {
-        id: Date.now().toString(),
-        nombre: paisObj.nombre,
-        bandera: paisObj.bandera || '🇺🇳'
-      };
-
-      setOradoresColaState(prev => [
-        nuevoOradorCedido,
-        ...prev.slice(1).filter(o => o.nombre !== paisObj.nombre)
-      ]);
-
       setYieldEvento({
         tipo: 'delegado',
         destino: destinoPaisName,
@@ -976,113 +901,88 @@ export const SessionProvider = ({ children }) => {
         timestamp: Date.now()
       });
     }
-
-    if (emitir) {
-      emitirAccion('cederTiempo', { tipo, destinoPaisName });
-    }
-  }, [emitirAccion, registrarIntervencion]);
+  }, [despachar]);
 
   // Oradores Caucus / Debate
   const agregarOradorCaucus = useCallback((paisObj, emitir = true) => {
-    const countryName = typeof paisObj === 'string' ? paisObj : paisObj?.nombre;
-    if (!countryName) return;
-
-    setOradoresCaucusState(prev => {
-      if (prev.some(o => o.nombre.toLowerCase() === countryName.toLowerCase())) return prev;
-
-      const currentPaises = stateRef.current.paises || [];
-      const match = currentPaises.find(p => p.nombre?.toLowerCase() === countryName.toLowerCase());
-      const explicitFlag = typeof paisObj === 'object' && paisObj?.bandera && paisObj.bandera !== '🇺🇳' ? paisObj.bandera : null;
-      const banderaFinal = match?.bandera || explicitFlag || getFlagEmoji(null, countryName);
-
-      const nuevoOrador = {
-        id: Date.now().toString(),
-        nombre: countryName,
-        bandera: banderaFinal,
-        esProponenteUltimo: Boolean(paisObj?.esProponenteUltimo)
-      };
-
-      if (prev.length > 0 && prev[prev.length - 1].esProponenteUltimo) {
-        const clone = [...prev];
-        clone.splice(clone.length - 1, 0, nuevoOrador);
-        return clone;
-      }
-      return [...prev, nuevoOrador];
-    });
-
-    if (emitir) {
-      emitirAccion('agregarOradorCaucus', { paisObj: typeof paisObj === 'object' ? paisObj : { nombre: countryName } });
-    }
-  }, [emitirAccion]);
+    const datos = datosOrador(paisObj);
+    if (datos) despachar('agregarOradorCaucus', { paisObj: datos }, emitir);
+  }, [despachar]);
 
   const removerOradorCaucus = useCallback((id, emitir = true) => {
-    setOradoresCaucusState(prev => prev.filter(o => o.id !== id && o.nombre !== id));
-    if (emitir) {
-      emitirAccion('removerOradorCaucus', { id });
-    }
-  }, [emitirAccion]);
+    despachar('removerOradorCaucus', { id }, emitir);
+  }, [despachar]);
 
   const avanzarOradorCaucus = useCallback((emitir = true) => {
-    setOradoresCaucusState(prev => {
-      const next = prev.slice(1);
-      stateRef.current.oradoresCaucus = next;
-      return next;
-    });
-    if (emitir) {
-      emitirAccion('avanzarOradorCaucus', {});
-    }
-  }, [emitirAccion]);
+    despachar('avanzarOradorCaucus', {}, emitir);
+  }, [despachar]);
 
   const vaciarOradoresDebate = useCallback((emitir = true) => {
-    setOradoresCaucusState([]);
-    if (emitir) {
-      emitirAccion('vaciarOradoresDebate', {});
-    }
-  }, [emitirAccion]);
+    despachar('vaciarOradoresDebate', {}, emitir);
+  }, [despachar]);
 
   const ordenarOradoresDebateAlfabetico = useCallback((emitir = true) => {
-    setOradoresCaucusState(prev => [...prev].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' })));
-    if (emitir) {
-      emitirAccion('ordenarOradoresDebateAlfabetico', {});
-    }
-  }, [emitirAccion]);
+    despachar('ordenarOradoresDebateAlfabetico', {}, emitir);
+  }, [despachar]);
 
   const reordenarOradoresDebate = useCallback((fromIndex, toIndex, emitir = true) => {
     if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
-    setOradoresCaucusState(prev => {
-      if (fromIndex >= prev.length || toIndex >= prev.length) return prev;
-      const clone = [...prev];
-      const [moved] = clone.splice(fromIndex, 1);
-      clone.splice(toIndex, 0, moved);
-      return clone;
-    });
-    if (emitir) {
-      emitirAccion('reordenarOradoresDebate', { fromIndex, toIndex });
-    }
-  }, [emitirAccion]);
+    despachar('reordenarOradoresDebate', { fromIndex, toIndex }, emitir);
+  }, [despachar]);
 
   const moverOradorCaucus = useCallback((index, direccion, emitir = true) => {
-    const newIndex = index + direccion;
-    setOradoresCaucusState(prev => {
-      if (newIndex < 0 || newIndex >= prev.length) return prev;
-      const clone = [...prev];
-      const [moved] = clone.splice(index, 1);
-      clone.splice(newIndex, 0, moved);
-      return clone;
-    });
-    if (emitir) {
-      emitirAccion('moverOradorCaucus', { index, direccion });
-    }
-  }, [emitirAccion]);
+    despachar('moverOradorCaucus', { index, direccion }, emitir);
+  }, [despachar]);
 
   const setCaucusActivo = useCallback((nuevoCaucus, emitir = true) => {
-    setCaucusActivoState(nuevoCaucus);
-    if (emitir) {
-      emitirAccion('setCaucusActivo', { caucus: nuevoCaucus });
-    }
-  }, [emitirAccion]);
+    despachar('setCaucusActivo', { caucus: nuevoCaucus }, emitir);
+  }, [despachar]);
 
   const controlarRelojDebate = useCallback((comando, payload = {}, emitir = true) => {
+    // Lo que cambia listas o sesiones de debate se despacha antes y fuera de setState, que React
+    // puede repetir. Aplicado desde otra pestaña (emitir false), esos cambios llegan por su cuenta.
+    const previo = stateRef.current.relojDebateState || {};
+    if (emitir) {
+      const ahora = Date.now();
+      const modo = payload.modo || (stateRef.current.caucusActivo?.activo ? 'CAUCUS' : 'GSL');
+      const base = { ...previo };
+      if (previo.corriendo && previo.timestamp) {
+        const transcurrido = Math.floor((ahora - previo.timestamp) / 1000);
+        base.segundosRestantes = (previo.segundosRestantes ?? 60) - transcurrido;
+        if (base.tiempoOradorSeg !== undefined) {
+          base.tiempoOradorSeg = (previo.tiempoOradorSeg ?? previo.limiteOradorSeg ?? 45) - transcurrido;
+        }
+      }
+      for (const campo of ['segundosRestantes', 'tiempoInicial', 'tiempoOradorSeg', 'limiteOradorSeg']) {
+        if (payload[campo] !== undefined) base[campo] = payload[campo];
+      }
+      if (comando === 'next_speaker') {
+        if (modo === 'CAUCUS') {
+          const oradorActual = stateRef.current.oradoresCaucus?.[0];
+          const limite = base.limiteOradorSeg || stateRef.current.caucusActivo?.tiempoOrador || 45;
+          const restante = base.tiempoOradorSeg !== undefined ? base.tiempoOradorSeg : limite;
+          if (oradorActual) {
+            // Con el id del orador: si dos Mesas pulsan a la vez, la lista avanza una sola vez.
+            despachar('pasarSiguienteOrador', { modo: 'CAUCUS', oradorId: oradorActual.id, tiempoAsignado: limite,
+              tiempoHablado: Math.max(1, limite - restante), overtime: restante < 0 ? Math.abs(restante) : 0 });
+          }
+        } else {
+          const oradorActual = stateRef.current.oradoresCola?.[0];
+          if (oradorActual) {
+            const tInit = base.tiempoInicial || 60;
+            const restante = base.segundosRestantes;
+            const hablado = restante < 0 ? tInit + Math.abs(restante) : Math.max(1, tInit - restante);
+            despachar('pasarSiguienteOrador', { modo: 'GSL', oradorId: oradorActual.id, tiempoAsignado: tInit,
+              tiempoHablado: hablado, overtime: restante < 0 ? Math.abs(restante) : 0 });
+          }
+        }
+      }
+      const arranca = comando === 'start' || (comando === 'toggle' && !previo.corriendo);
+      const detiene = comando === 'stop' || comando === 'pause' || (comando === 'toggle' && previo.corriendo);
+      if (arranca) iniciarActividadDebate();
+      else if (detiene) registrarActividadDebate();
+    }
+
     setRelojDebateState(prev => {
       let next = { ...prev };
       const ahora = Date.now();
@@ -1124,7 +1024,6 @@ export const SessionProvider = ({ children }) => {
       switch (comando) {
         case 'start':
           next.corriendo = true;
-          iniciarActividadDebate();
           if (typeof window !== 'undefined') {
             window.dispatchEvent(new CustomEvent('openmun_hotkey_toggle_timer', { detail: { action: 'start' } }));
           }
@@ -1133,7 +1032,6 @@ export const SessionProvider = ({ children }) => {
         case 'stop':
         case 'pause':
           next.corriendo = false;
-          registrarActividadDebate();
           if (typeof window !== 'undefined') {
             window.dispatchEvent(new CustomEvent('openmun_hotkey_toggle_timer', { detail: { action: 'pause' } }));
           }
@@ -1141,11 +1039,6 @@ export const SessionProvider = ({ children }) => {
 
         case 'toggle':
           next.corriendo = !prev.corriendo;
-          if (next.corriendo) {
-            iniciarActividadDebate();
-          } else {
-            registrarActividadDebate();
-          }
           if (typeof window !== 'undefined') {
             window.dispatchEvent(new CustomEvent('openmun_hotkey_toggle_timer', { detail: { running: next.corriendo } }));
           }
@@ -1194,29 +1087,11 @@ export const SessionProvider = ({ children }) => {
         }
 
         case 'next_speaker': {
+          // El orador saliente y su intervención ya se despacharon arriba (pasarSiguienteOrador).
           next.corriendo = false;
           if (next.modo === 'CAUCUS') {
-            const oradorActual = stateRef.current.oradoresCaucus?.[0];
-            const limite = next.limiteOradorSeg || stateRef.current.caucusActivo?.tiempoOrador || 45;
-            const restante = next.tiempoOradorSeg !== undefined ? next.tiempoOradorSeg : limite;
-            if (oradorActual && (oradorActual.nombre || typeof oradorActual === 'string')) {
-              const nombre = oradorActual.nombre || oradorActual;
-              const hablado = Math.max(1, limite - restante);
-              const overtime = restante < 0 ? Math.abs(restante) : 0;
-              registrarIntervencion(nombre, limite, hablado, overtime, false);
-            }
-            avanzarOradorCaucus(false);
-            next.tiempoOradorSeg = limite;
+            next.tiempoOradorSeg = next.limiteOradorSeg || stateRef.current.caucusActivo?.tiempoOrador || 45;
           } else {
-            const cola = stateRef.current.oradoresCola || [];
-            if (cola.length > 0) {
-              const oradorActual = cola[0];
-              const tInit = next.tiempoInicial || 60;
-              const hablado = next.segundosRestantes < 0 ? tInit + Math.abs(next.segundosRestantes) : Math.max(1, tInit - next.segundosRestantes);
-              const overtime = next.segundosRestantes < 0 ? Math.abs(next.segundosRestantes) : 0;
-              registrarIntervencion(oradorActual.nombre, tInit, hablado, overtime, false);
-              removerOrador(oradorActual.id, false);
-            }
             next.segundosRestantes = next.tiempoInicial || 60;
           }
           if (typeof window !== 'undefined') {
@@ -1273,35 +1148,16 @@ export const SessionProvider = ({ children }) => {
     if (emitir) {
       emitirAccion('controlarRelojDebate', { comando, payload });
     }
-  }, [iniciarActividadDebate, registrarActividadDebate, emitirAccion, registrarIntervencion, removerOrador, avanzarOradorCaucus]);
+  }, [iniciarActividadDebate, registrarActividadDebate, emitirAccion, despachar]);
 
   // Agenda & Comité
   const establecerAgenda = useCallback((temaActual, temasPropuestos = [], emitir = true) => {
-    setAgendaSesionState(prev => ({
-      ...prev,
-      establecida: true,
-      temaActual,
-      temasPropuestos: temasPropuestos.length > 0 ? temasPropuestos : temaActual ? [
-        { id: 't1', titulo: temaActual, estado: 'En Discusión' }
-      ] : []
-    }));
-    if (emitir) {
-      emitirAccion('establecerAgenda', { temaActual, temasPropuestos });
-    }
-  }, [emitirAccion]);
+    despachar('establecerAgenda', { temaActual, temasPropuestos }, emitir);
+  }, [despachar]);
 
   const cambiarTemaActual = useCallback((nuevoTema, emitir = true) => {
-    setAgendaSesionState(prev => ({
-      ...prev,
-      temaActual: nuevoTema,
-      temasPropuestos: (prev.temasPropuestos || []).map(t =>
-        t.titulo === nuevoTema ? { ...t, estado: 'En Discusión' } : { ...t, estado: 'Pendiente' }
-      )
-    }));
-    if (emitir) {
-      emitirAccion('cambiarTemaActual', { nuevoTema });
-    }
-  }, [emitirAccion]);
+    despachar('cambiarTemaActual', { nuevoTema }, emitir);
+  }, [despachar]);
 
   const siguienteTemaAgenda = useMemo(() => {
     const temas = Array.isArray(agendaSesion?.temasPropuestos) ? agendaSesion.temasPropuestos : [];
@@ -1333,251 +1189,83 @@ export const SessionProvider = ({ children }) => {
       activeIdx = temas.findIndex(item => item.estado === 'En Discusión');
     }
 
-    let nextIdx = -1;
-    if (activeIdx === -1) {
-      nextIdx = temas.findIndex(item => item.estado !== 'Concluido');
-    } else {
-      for (let i = activeIdx + 1; i < temas.length; i++) {
-        if (temas[i].estado !== 'Concluido') {
-          nextIdx = i;
-          break;
-        }
-      }
-      if (nextIdx === -1) {
-        for (let i = 0; i < activeIdx; i++) {
-          if (temas[i].estado !== 'Concluido') {
-            nextIdx = i;
-            break;
-          }
-        }
-      }
-    }
-
-    const nextItem = nextIdx !== -1 ? temas[nextIdx] : null;
-    const nuevoTemaActual = nextItem ? nextItem.titulo : '';
-    const nuevosTemas = temas.map((item, idx) => {
-      if (idx === activeIdx) {
-        return { ...item, estado: 'Concluido' };
-      }
-      if (idx === nextIdx) {
-        return { ...item, estado: 'En Discusión' };
-      }
-      return item;
-    });
-
-    setAgendaSesionState(prev => ({
-      ...prev,
-      establecida: prev.establecida || nuevosTemas.length > 0,
-      temaActual: nuevoTemaActual,
-      temasPropuestos: nuevosTemas
-    }));
-
-    setVotacionSesionState(prev => ({
-      ...prev,
-      votos: {},
-      derechos: {}
-    }));
-
-    if (emitir) {
-      emitirAccion('irASiguienteTema', {});
-    }
+    // Concluye el tema actual, abre el siguiente pendiente y reinicia la votación.
+    const siguiente = despachar('irASiguienteTema', {}, emitir);
+    const siguienteTema = siguiente.agendaSesion?.temaActual || '';
 
     return {
       temaAnterior: activeIdx !== -1 ? temas[activeIdx]?.titulo : temaActualStr,
-      siguienteTema: nextItem ? nextItem.titulo : '',
-      concluida: !nextItem
+      siguienteTema,
+      concluida: !siguienteTema
     };
-  }, [emitirAccion]);
+  }, [despachar]);
 
   const setNombreComite = useCallback((nuevoNombre, emitir = true) => {
-    setNombreComiteState(nuevoNombre);
-    if (emitir) {
-      emitirAccion('setNombreComite', { nombreComite: nuevoNombre });
-    }
-  }, [emitirAccion]);
+    despachar('setNombreComite', { nombreComite: nuevoNombre }, emitir);
+  }, [despachar]);
 
   // Mociones
-  const compararMocionesDisruptividad = useCallback((a, b) => {
-    const getPrioridadTipo = (tipoStr = '') => {
-      if (tipoStr.includes('Caucus No Moderado')) return 1;
-      if (tipoStr.includes('Consulta General')) return 2;
-      if (tipoStr.includes('Tour de Table')) return 3;
-      if (tipoStr.includes('Caucus Moderado')) return 4;
-      return 5;
-    };
-
-    const prioA = getPrioridadTipo(a.tipo);
-    const prioB = getPrioridadTipo(b.tipo);
-
-    if (prioA !== prioB) return prioA - prioB;
-
-    const durA = a.tiempoTotal || 0;
-    const durB = b.tiempoTotal || 0;
-    if (durA !== durB) return durB - durA;
-
-    const tA = Number(a.id) || 0;
-    const tB = Number(b.id) || 0;
-    return tA - tB;
-  }, []);
-
   const ordenarMocionesDisruptividad = useCallback((emitir = true) => {
-    setMocionesState(prev => [...prev].sort(compararMocionesDisruptividad));
-    if (emitir) {
-      emitirAccion('ordenarMocionesDisruptividad', {});
-    }
-  }, [compararMocionesDisruptividad, emitirAccion]);
+    despachar('ordenarMocionesDisruptividad', {}, emitir);
+  }, [despachar]);
 
   const reordenarMociones = useCallback((fromIndex, toIndex, emitir = true) => {
     if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
-    setMocionesState(prev => {
-      if (fromIndex >= prev.length || toIndex >= prev.length) return prev;
-      const clone = [...prev];
-      const [moved] = clone.splice(fromIndex, 1);
-      clone.splice(toIndex, 0, moved);
-      return clone;
-    });
-    if (emitir) {
-      emitirAccion('reordenarMociones', { fromIndex, toIndex });
-    }
-  }, [emitirAccion]);
+    despachar('reordenarMociones', { fromIndex, toIndex }, emitir);
+  }, [despachar]);
 
   const agregarMocion = useCallback((mocionData, emitir = true) => {
-    const nueva = {
-      id: Date.now().toString(),
-      posicionProponente: mocionData.posicionProponente || 'Primero',
-      varianteConsulta: mocionData.varianteConsulta || '',
-      ...mocionData,
-      estado: 'Pendiente',
-      votosFavor: 0,
-      votosContra: 0,
-      fecha: mocionData.fecha || new Date().toISOString()
-    };
-    setMocionesState(prev => [...prev, nueva].sort(compararMocionesDisruptividad));
-    setHistoricoMocionesState(prev => [nueva, ...prev]);
-    if (emitir) {
-      emitirAccion('agregarMocion', { mocionData });
-    }
-  }, [compararMocionesDisruptividad, emitirAccion]);
+    despachar('agregarMocion', { mocionData }, emitir);
+  }, [despachar]);
 
   const activarMocion = useCallback((mocion, emitir = true) => {
-    const tipoMocion = mocion.tipo;
-    const posProponente = mocion.posicionProponente || 'Primero';
-    const allPaises = stateRef.current.paises || [];
+    despachar('activarMocion', { mocion }, emitir);
+  }, [despachar]);
 
-    if (tipoMocion === 'Tour de Table') {
-      const presentes = allPaises
-        .filter(p => p.estatus !== 'Ausente')
-        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }))
-        .map((p, idx) => ({ id: `tt-${idx}-${Date.now()}`, nombre: p.nombre, bandera: p.bandera }));
-
-      setOradoresCaucusState(presentes);
-    } else if (tipoMocion === 'Caucus Moderado') {
-      const proponenteObj = allPaises.find(p => p.nombre === mocion.proponente);
-      if (proponenteObj) {
-        const itemProponente = {
-          id: `cauc-prop-${Date.now()}`,
-          nombre: proponenteObj.nombre,
-          bandera: proponenteObj.bandera,
-          esProponenteUltimo: posProponente === 'Ultimo'
-        };
-        setOradoresCaucusState([itemProponente]);
-      } else {
-        setOradoresCaucusState([]);
-      }
-    } else {
-      setOradoresCaucusState([]);
-    }
-
-    setHistoricoMocionesState(prev => prev.map(m => (m.id === mocion.id || m.tema === mocion.tema) ? { ...m, estado: 'Aprobada' } : m));
-    setMocionesState(prev => prev.filter(m => m.id !== mocion.id));
-
-    const nuevoCaucus = {
-      activo: true,
-      proponente: mocion.proponente,
-      posicionProponente: posProponente,
-      tipo: tipoMocion,
-      varianteConsulta: mocion.varianteConsulta || '',
-      tema: mocion.tema,
-      tiempoTotal: Number(mocion.tiempoTotal) || 0,
-      tiempoOrador: Number(mocion.tiempoOrador) || 0,
-      timestampActivacion: Date.now()
-    };
-    setCaucusActivoState(nuevoCaucus);
-    stateRef.current.caucusActivo = nuevoCaucus;
-    try {
-      localStorage.setItem('openmun_caucus', JSON.stringify(nuevoCaucus));
-    } catch { /* ignore */ }
-
-    if (controlarRelojDebate) {
-      const tOrador = Number(mocion.tiempoOrador) || 60;
-      const tTotal = Number(mocion.tiempoTotal) || 600;
-      controlarRelojDebate('sync', {
-        source: 'main',
-        modo: 'CAUCUS',
-        limiteOradorSeg: tOrador,
-        tiempoOradorSeg: tOrador,
-        tiempoTotalSeg: tTotal,
-        corriendo: false
-      });
-    }
-
-    if (emitir) {
-      emitirAccion('activarMocion', { mocion });
-    }
-  }, [emitirAccion, controlarRelojDebate]);
+  // Una moción recién activada (aquí, por otra Mesa o desde Secretaría) prepara el cronómetro del caucus.
+  const ultimaActivacionRef = useRef(caucusActivo?.timestampActivacion ?? null);
+  useEffect(() => {
+    const activacion = caucusActivo?.timestampActivacion ?? null;
+    if (!caucusActivo?.activo || activacion === ultimaActivacionRef.current) return;
+    ultimaActivacionRef.current = activacion;
+    if (!Number.isFinite(activacion) || Math.abs(Date.now() - activacion) > 60000) return;
+    const tOrador = Number(caucusActivo.tiempoOrador) || 60;
+    const tTotal = Number(caucusActivo.tiempoTotal) || 600;
+    controlarRelojDebate('sync', {
+      source: 'main',
+      modo: 'CAUCUS',
+      limiteOradorSeg: tOrador,
+      tiempoOradorSeg: tOrador,
+      tiempoTotalSeg: tTotal,
+      corriendo: false
+    }, false);
+  }, [caucusActivo, controlarRelojDebate]);
 
   const votarMocion = useCallback((id, nuevoEstado, emitir = true) => {
-    if (nuevoEstado === 'Fallida') {
-      setMocionesState(prev => prev.filter(m => m.id !== id));
-      setHistoricoMocionesState(prev => prev.map(m => m.id === id ? { ...m, estado: 'Fallida' } : m));
-    } else if (nuevoEstado === 'Aprobada') {
-      const mocionTarget = (stateRef.current.mociones || []).find(m => m.id === id);
-      setHistoricoMocionesState(prev => prev.map(m => m.id === id ? { ...m, estado: 'Aprobada' } : m));
-      setMocionesState(prev => prev.filter(m => m.id !== id));
-      if (mocionTarget) {
-        activarMocion(mocionTarget, false);
-      }
-    }
-    if (emitir) {
-      emitirAccion('votarMocion', { id, nuevoEstado });
-    }
-  }, [activarMocion, emitirAccion]);
+    despachar('votarMocion', { id, nuevoEstado }, emitir);
+  }, [despachar]);
 
   const eliminarMocion = useCallback((id, emitir = true) => {
-    setMocionesState(prev => prev.filter(m => m.id !== id));
-    if (emitir) {
-      emitirAccion('eliminarMocion', { id });
-    }
-  }, [emitirAccion]);
+    despachar('eliminarMocion', { id }, emitir);
+  }, [despachar]);
 
   // ─────────────────────────────────────────────────────────────
   // CONTROLADOR DE ENMIENDAS Y RESOLUCIÓN
   // ─────────────────────────────────────────────────────────────
   const setEnmiendasSesion = useCallback((nuevaData, emitir = true) => {
-    setEnmiendasSesionState(nuevaData);
-    if (emitir) {
-      emitirAccion('setEnmiendasSesion', { enmiendasSesion: nuevaData });
-    }
-  }, [emitirAccion]);
+    despachar('setEnmiendasSesion', { enmiendasSesion: nuevaData }, emitir);
+  }, [despachar]);
 
   const guardarResolucionEnmiendas = useCallback(({ titulo, texto, articulos }, emitir = true) => {
-    setEnmiendasSesionState(prev => {
-      const finalTexto = texto !== undefined ? texto : prev.textoResolucion;
-      let finalArticulos = articulos !== undefined ? articulos : prev.articulos;
-      if ((!finalArticulos || finalArticulos.length === 0) && finalTexto) {
-        finalArticulos = parsearResolucion(finalTexto);
-      }
-      return {
-        ...prev,
-        tituloProyecto: titulo !== undefined ? titulo : prev.tituloProyecto,
-        textoResolucion: finalTexto,
-        articulos: finalArticulos
-      };
-    });
-    if (emitir) {
-      emitirAccion('guardarResolucionEnmiendas', { titulo, texto, articulos });
+    // El texto se divide en artículos aquí; la acción lleva el resultado.
+    const prev = stateRef.current.enmiendasSesion || {};
+    const finalTexto = texto !== undefined ? texto : prev.textoResolucion;
+    let finalArticulos = articulos !== undefined ? articulos : prev.articulos;
+    if ((!finalArticulos || finalArticulos.length === 0) && finalTexto) {
+      finalArticulos = parsearResolucion(finalTexto);
     }
-  }, [emitirAccion]);
+    despachar('guardarResolucionEnmiendas', { titulo, texto, articulos: finalArticulos }, emitir);
+  }, [despachar]);
 
   const agregarEnmiendaResolucion = useCallback((enmiendaData, emitir = true) => {
     const nueva = {
@@ -1593,78 +1281,38 @@ export const SessionProvider = ({ children }) => {
       estado: 'pendiente', // 'pendiente' | 'aceptada' | 'rechazada'
       fecha: new Date().toISOString()
     };
-    setEnmiendasSesionState(prev => ({
-      ...prev,
-      enmiendas: [nueva, ...(prev.enmiendas || [])]
-    }));
-    if (emitir) {
-      emitirAccion('agregarEnmiendaResolucion', { enmiendaData: nueva });
-    }
-  }, [emitirAccion]);
+    despachar('agregarEnmiendaResolucion', { enmiendaData: nueva }, emitir);
+  }, [despachar]);
 
+  // Devuelve false si la enmienda no existe o no se puede aplicar al texto.
   const resolverEnmiendaResolucion = useCallback((enmiendaId, nuevoEstado, emitir = true) => {
-    if (emitir && nuevoEstado === 'aceptada') {
-      const enmienda = enmiendasSesion.enmiendas?.find(e => e.id === enmiendaId);
-      if (enmienda?.rangoTexto != null) {
-        const articulos = enmiendasSesion.articulos?.length
-          ? enmiendasSesion.articulos
-          : parsearResolucion(enmiendasSesion.textoResolucion || '');
-        if (aplicarEnmiendaAArticulos(articulos, enmienda) === articulos) return false;
-      }
-    }
-    setEnmiendasSesionState(prev => {
-      const enmiendasActuales = prev.enmiendas || [];
-      const target = enmiendasActuales.find(e => e.id === enmiendaId);
-      if (!target) return prev;
+    const prev = stateRef.current.enmiendasSesion || {};
+    const target = (prev.enmiendas || []).find(e => e.id === enmiendaId);
+    if (!target) return false;
+    const payload = { enmiendaId, nuevoEstado };
 
-      // Asegurar que existan artículos estructurados
-      let nuevosArticulos = Array.isArray(prev.articulos) && prev.articulos.length > 0
-        ? prev.articulos.map(a => ({ ...a }))
+    if (nuevoEstado === 'aceptada') {
+      // El texto enmendado se calcula aquí (resolutionUtils) y viaja con la acción; al deshacerla,
+      // la regla compartida restaura el texto guardado en la enmienda.
+      const articulosBase = Array.isArray(prev.articulos) && prev.articulos.length > 0
+        ? prev.articulos
         : (prev.textoResolucion ? parsearResolucion(prev.textoResolucion) : []);
-
-      let nuevoTextoResolucion = prev.textoResolucion || '';
-      let targetActualizado = { ...target, estado: nuevoEstado };
-
-      if (nuevoEstado === 'aceptada') {
-        // Guardar respaldo previo en el registro de la enmienda para permitir reversión fiel
-        targetActualizado.articulosPrevios = (prev.articulos && prev.articulos.length > 0)
-          ? prev.articulos.map(a => ({ ...a }))
-          : nuevosArticulos.map(a => ({ ...a }));
-        targetActualizado.textoResolucionPrevio = prev.textoResolucion || '';
-
-        const resultado = aplicarEnmiendaAArticulos(nuevosArticulos, target);
-        if (resultado === nuevosArticulos) return prev;
-        nuevosArticulos = resultado;
-        nuevoTextoResolucion = reconstruirTextoResolucion(nuevosArticulos);
-      } else if (target.estado === 'aceptada' && (nuevoEstado === 'pendiente' || nuevoEstado === 'rechazada')) {
-        // Al deshacer o rechazar una enmienda previamente aceptada, restaurar el texto anterior
-        if (target.articulosPrevios && target.articulosPrevios.length > 0) {
-          nuevosArticulos = target.articulosPrevios.map(a => ({ ...a }));
-          nuevoTextoResolucion = target.textoResolucionPrevio || reconstruirTextoResolucion(nuevosArticulos);
-        }
-      }
-
-      const enmiendasActualizadas = enmiendasActuales.map(e =>
-        e.id === enmiendaId ? targetActualizado : e
-      );
-
-      return {
-        ...prev,
-        articulos: nuevosArticulos,
-        textoResolucion: nuevoTextoResolucion,
-        enmiendas: enmiendasActualizadas
-      };
-    });
-
-    if (emitir) {
-      emitirAccion('resolverEnmiendaResolucion', { enmiendaId, nuevoEstado });
+      const articulos = aplicarEnmiendaAArticulos(articulosBase, target);
+      if (articulos === articulosBase) return false;
+      payload.articulosBase = articulosBase;
+      payload.articulos = articulos;
+      payload.textoResolucion = reconstruirTextoResolucion(articulos);
+    } else if (target.estado === 'aceptada' && target.articulosPrevios?.length) {
+      payload.textoResolucion = reconstruirTextoResolucion(target.articulosPrevios);
     }
+
+    despachar('resolverEnmiendaResolucion', payload, emitir);
     return true;
-  }, [emitirAccion, enmiendasSesion]);
+  }, [despachar]);
 
   const cambiarTipoSesion = useCallback((nuevoTipo, emitir = true) => {
     const cleanTipo = String(nuevoTipo || 'formal').toLowerCase();
-    setTipoSesionState(cleanTipo);
+    despachar('cambiarTipoSesion', { tipo: cleanTipo }, emitir);
     localStorage.setItem('openmun_tipo_sesion', cleanTipo);
 
     const isMesaActiva = localStorage.getItem('openmun_mesa_activa') === 'true';
@@ -1674,21 +1322,11 @@ export const SessionProvider = ({ children }) => {
         console.warn('Error al sincronizar tipo_sesion con servidor:', err);
       });
     }
-
-    if (emitir) {
-      emitirAccion('cambiarTipoSesion', { tipo: cleanTipo });
-    }
-  }, [emitirAccion]);
+  }, [despachar]);
 
   const eliminarEnmiendaResolucion = useCallback((enmiendaId, emitir = true) => {
-    setEnmiendasSesionState(prev => ({
-      ...prev,
-      enmiendas: (prev.enmiendas || []).filter(e => e.id !== enmiendaId)
-    }));
-    if (emitir) {
-      emitirAccion('eliminarEnmiendaResolucion', { enmiendaId });
-    }
-  }, [emitirAccion]);
+    despachar('eliminarEnmiendaResolucion', { enmiendaId }, emitir);
+  }, [despachar]);
 
   // ─────────────────────────────────────────────────────────────
   // DESPACHADOR CENTRAL DE ACCIONES RECIBIDAS (DESDE OTRO NODO / CANAL)
@@ -1820,6 +1458,9 @@ export const SessionProvider = ({ children }) => {
       case 'controlarRelojDebate':
         controlarRelojDebate(payload.comando, payload.payload, false);
         break;
+      case 'pasarSiguienteOrador':
+        despachar('pasarSiguienteOrador', payload, false);
+        break;
       case 'setEnmiendasSesion':
         setEnmiendasSesion(payload.enmiendasSesion, false);
         break;
@@ -1847,8 +1488,20 @@ export const SessionProvider = ({ children }) => {
     setCaucusActivo, establecerAgenda, actualizarSesionesDebate, cambiarTemaActual, irASiguienteTema, setNombreComite, agregarMocion, activarMocion,
     votarMocion, eliminarMocion, reordenarMociones, ordenarMocionesDisruptividad, registrarIntervencion,
     actualizarRelojGSL, setEnmiendasSesion, guardarResolucionEnmiendas, agregarEnmiendaResolucion,
-    resolverEnmiendaResolucion, eliminarEnmiendaResolucion, controlarRelojDebate
+    resolverEnmiendaResolucion, eliminarEnmiendaResolucion, controlarRelojDebate, despachar
   ]);
+
+  // Una acción que el servidor rechaza deja de mostrarse: vuelve su último estado confirmado.
+  useEffect(() => {
+    const alRechazar = (e) => {
+      const id = e.detail?.id;
+      if (!id || !pendientesRef.current.some(accion => accion.id === id)) return;
+      pendientesRef.current = pendientesRef.current.filter(accion => accion.id !== id);
+      if (ultimoServidorRef.current) aplicarEstadoExterno(ultimoServidorRef.current, { servidor: true, applied: [] });
+    };
+    window.addEventListener('openmun_session_action_failed', alRechazar);
+    return () => window.removeEventListener('openmun_session_action_failed', alRechazar);
+  }, [aplicarEstadoExterno]);
 
   // ─────────────────────────────────────────────────────────────
   // INICIALIZACIÓN DE BROADCASTCHANNEL Y LISTENERS MULTIVENTANA
@@ -2311,6 +1964,7 @@ export const SessionProvider = ({ children }) => {
 
       // Proyecto de Resolución y Enmiendas
       const rawResData = sesionData.proyectoResolucion || sesionData.enmiendasSesion || sesionData.resolucion || snapshot.openmun_enmiendas;
+      let resolucionImportada;
       if (rawResData && typeof rawResData === 'object') {
         const normalizedResolucion = {
           tituloProyecto: rawResData.tituloProyecto || rawResData.titulo || i18n.t('ui.draftResolutionARes791'),
@@ -2320,6 +1974,7 @@ export const SessionProvider = ({ children }) => {
         };
         setEnmiendasSesionState(normalizedResolucion);
         localStorage.setItem('openmun_enmiendas', JSON.stringify(normalizedResolucion));
+        resolucionImportada = normalizedResolucion;
       }
 
       // Alertas y Eventos de Crisis
@@ -2375,6 +2030,22 @@ export const SessionProvider = ({ children }) => {
         detail: { eventos: crisisData, reloj: relojData } 
       }));
       window.dispatchEvent(new CustomEvent('openmun_session_imported', { detail: sesionData }));
+
+      const importado = {
+        nombreComite: typeof comiteData === 'string' && comiteData ? comiteData : undefined,
+        paises: paisesData,
+        oradoresCola: oradoresColaData,
+        oradoresCaucus: oradoresCaucusData,
+        registroIntervenciones: intervencionesData,
+        mociones: mocionesData,
+        historicoMociones: historicoMocionesData,
+        caucusActivo: caucusData,
+        votacionSesion: votacionData,
+        agendaSesion: agendaData,
+        enmiendasSesion: resolucionImportada,
+        roomSettings: roomSettingsData
+      };
+      publicarEstadoComite(Object.fromEntries(Object.entries(importado).filter(([, valor]) => valor !== undefined && valor !== null)));
 
       return true;
     } catch (err) {

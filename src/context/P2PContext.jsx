@@ -5,8 +5,15 @@ import { CheckCircle2, AlertCircle, Info, AlertTriangle } from 'lucide-react';
 import peerService, { MSG_TYPES, canReceiveNote, generateRoomCode, DEFAULT_ROOM_SETTINGS } from '../services/peerService';
 import { SESSION_STORAGE_KEYS, limpiarDatosSesionPrevia } from '../utils/sessionValidator';
 import { registrarAvisoPropio } from '../utils/announcementHelpers';
+import { LUAX_API_URL } from '../services/luaxAccess';
+import { SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
 
 const P2PContext = createContext();
+
+// Con el servidor LUAX, el estado del debate es del servidor: Mesas, Secretaría y organización
+// envían acciones y todos (también quien la envía) reciben el resultado. Sin él, la Mesa es el Host.
+const servidorLuax = Boolean(LUAX_API_URL);
+const accionesServidor = new Set(SESSION_ACTIONS);
 
 export const P2PProvider = ({ children }) => {
   const { t } = useTranslation();
@@ -175,6 +182,9 @@ export const P2PProvider = ({ children }) => {
     sessionActionHandlersRef.current = { ...sessionActionHandlersRef.current, ...handlers };
   }, []);
 
+  // Solicitudes y propuestas ya vistas, para avisar a la Mesa solo de las nuevas.
+  const vistosRef = useRef({ solicitudes: null, propuestas: null });
+
   const lastNotificationRef = useRef({ text: '', timestamp: 0 });
   const addNotification = useCallback((text, type = 'info') => {
     if (!text) return;
@@ -235,8 +245,9 @@ export const P2PProvider = ({ children }) => {
         }
         if (data.sessionState) {
           setRemoteSessionState(data.sessionState);
+          if (Array.isArray(data.sessionState.enmiendasPropuestas)) setEnmiendasPropuestas(data.sessionState.enmiendasPropuestas);
           if (sessionActionHandlersRef.current.onSyncState) {
-            sessionActionHandlersRef.current.onSyncState(data.sessionState);
+            sessionActionHandlersRef.current.onSyncState(data.sessionState, servidorLuax ? { servidor: true } : undefined);
           }
         }
         if (Array.isArray(data.connectedPeers)) {
@@ -488,13 +499,34 @@ export const P2PProvider = ({ children }) => {
         } else if (message.type === MSG_TYPES.SYNC_STATE || message.type === MSG_TYPES.DELTA_STATE) {
           setRemoteSessionState(message.payload);
           if (sessionActionHandlersRef.current.onSyncState) {
-            sessionActionHandlersRef.current.onSyncState(message.payload);
+            sessionActionHandlersRef.current.onSyncState(message.payload,
+              message.servidor ? { servidor: true, applied: message.applied } : undefined);
           }
           if (message.payload?.roomSettings) {
             setRoomSettings(message.payload.roomSettings);
           }
           if (message.payload?.speakingRequests) {
             setSpeakingRequests(message.payload.speakingRequests);
+          }
+          if (Array.isArray(message.payload?.enmiendasPropuestas)) {
+            setEnmiendasPropuestas(message.payload.enmiendasPropuestas);
+          }
+          if (message.servidor && ['chair', 'secretariat'].includes(peerService.role)) {
+            // Lo que antes recibía la Mesa como comando llega ahora en el estado: avisar de lo nuevo.
+            const vistos = vistosRef.current;
+            const solicitudes = message.payload?.speakingRequests || [];
+            const propuestas = message.payload?.enmiendasPropuestas || [];
+            if (vistos.solicitudes) {
+              for (const req of solicitudes.filter(r => !vistos.solicitudes.has(r.id))) {
+                const typeLabel = req.speechType === 'POINT' ? 'Punto Parlamentario (POI)' : (req.speechType === 'MOTION' ? 'Moción' : req.speechType);
+                addNotification(t('ui.requestedASpeakingTurn', { v0: req.country, v1: typeLabel }), 'info');
+              }
+              for (const prop of propuestas.filter(a => !vistos.propuestas.has(a.id))) {
+                addNotification(`Nueva propuesta de enmienda de ${prop.paisProponente}`, 'info');
+              }
+            }
+            vistos.solicitudes = new Set(solicitudes.map(r => r.id));
+            vistos.propuestas = new Set(propuestas.map(a => a.id));
           }
           if (Array.isArray(message.payload?.announcements)) {
             setAnnouncements(message.payload.announcements);
@@ -563,7 +595,9 @@ export const P2PProvider = ({ children }) => {
     setRoomSettings(merged);
     localStorage.setItem('openmun_room_settings', JSON.stringify(merged));
 
-    if (connectionStatus === 'host_active') {
+    if (servidorLuax && ['host_active', 'connected', 'reconnecting'].includes(connectionStatus) && (role === 'secretariat' || role === 'chair')) {
+      peerService.updateRoomSettingsAsClient(merged);
+    } else if (connectionStatus === 'host_active') {
       peerService.broadcastRoomSettings(merged);
     } else if (connectionStatus === 'connected' && (role === 'secretariat' || role === 'chair')) {
       peerService.updateRoomSettingsAsClient(merged);
@@ -841,7 +875,7 @@ export const P2PProvider = ({ children }) => {
   }, []);
 
   const approveSpeakingRequest = useCallback((req) => {
-    if (connectionStatus === 'host_active') {
+    if (connectionStatus === 'host_active' && !servidorLuax) {
       // Si somos el Chair/Host, ejecutamos inmediatamente con los handlers registrados
       if (req.speechType === 'GSL' && sessionActionHandlersRef.current.onAddSpeakerGSL) {
         sessionActionHandlersRef.current.onAddSpeakerGSL({ nombre: req.country });
@@ -865,7 +899,7 @@ export const P2PProvider = ({ children }) => {
       });
       addNotification(`Aceptada solicitud de ${req.country}`, 'success');
     } else {
-      // Si somos Secretaría (cliente remoto o local), enviamos el comando al host
+      // Secretaría, o cualquier Mesa con el servidor LUAX: el comando lo aplica quien guarda el estado
       peerService.processSpeakingRequestAsClient(req.id, 'accept', req);
       setSpeakingRequests(prev => prev.filter(r => r.id !== req.id));
       addNotification(t('ui.approvalSentFor', { v0: req.country }), 'info');
@@ -875,7 +909,7 @@ export const P2PProvider = ({ children }) => {
   const respondToPointWithNote = useCallback((pointReq, noteText) => {
     if (!pointReq || !noteText) return;
     sendNote(pointReq.country, noteText, 'urgente');
-    if (connectionStatus === 'host_active') {
+    if (connectionStatus === 'host_active' && !servidorLuax) {
       setSpeakingRequests(prev => {
         const next = prev.filter(r => r.id !== pointReq.id);
         peerService.broadcastSpeakingRequests(next);
@@ -896,7 +930,7 @@ export const P2PProvider = ({ children }) => {
   }, [connectionStatus, addNotification, t]);
 
   const rejectSpeakingRequest = useCallback((reqId) => {
-    if (connectionStatus === 'host_active') {
+    if (connectionStatus === 'host_active' && !servidorLuax) {
       setSpeakingRequests(prev => {
         const next = prev.filter(r => r.id !== reqId);
         peerService.broadcastSpeakingRequests(next);
@@ -937,7 +971,7 @@ export const P2PProvider = ({ children }) => {
 
   // Enviar acción de sesión desde Secretaría al Host o ejecutarla localmente si somos Host
   const sendSessionAction = useCallback((action, payload) => {
-    if (connectionStatus === 'host_active') {
+    if (connectionStatus === 'host_active' && !servidorLuax) {
       if (sessionActionHandlersRef.current.onSessionAction) {
         sessionActionHandlersRef.current.onSessionAction(action, payload);
       }
@@ -946,11 +980,16 @@ export const P2PProvider = ({ children }) => {
     }
   }, [connectionStatus]);
 
-  // Reenviar acciones de sesión emitidas localmente al Host P2P si somos cliente
+  // Enviar las acciones de sesión emitidas aquí: al servidor (cualquier rol, también la Mesa) o al Host P2P
   useEffect(() => {
     const handleAction = (e) => {
-      if (e.detail?.action && connectionStatus !== 'host_active') {
-        peerService.sendSessionActionAsClient(e.detail.action, e.detail.payload);
+      const action = e.detail?.action;
+      if (!action) return;
+      if (servidorLuax) {
+        // El cronómetro y lo que no es estado de la sala se quedan en este navegador.
+        if (accionesServidor.has(action) && peerService.socket) peerService.sendSessionActionAsClient(action, e.detail.payload, e.detail.id);
+      } else if (connectionStatus !== 'host_active') {
+        peerService.sendSessionActionAsClient(action, e.detail.payload);
       }
     };
     window.addEventListener('openmun_session_action', handleAction);
@@ -976,7 +1015,7 @@ export const P2PProvider = ({ children }) => {
   const eliminarEnmiendaPropuesta = useCallback((propId) => {
     setEnmiendasPropuestas(prev => {
       const next = prev.filter(p => p.id !== propId);
-      if (connectionStatus === 'host_active') {
+      if (connectionStatus === 'host_active' && !servidorLuax) {
         peerService.broadcastAmendments(next);
       } else {
         peerService.sendSessionActionAsClient('eliminar_propuesta_enmienda', { id: propId });

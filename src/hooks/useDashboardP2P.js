@@ -57,7 +57,7 @@ export function useDashboardP2P({ session, p2p }) {
       },
       onCastVote: (country, vote) => registrarVotoPais(country, vote),
       onSessionAction: (accion, payload) => ejecutarAccion(accion, payload),
-      onSyncState: (state) => aplicarEstadoExterno(state)
+      onSyncState: (state, meta) => aplicarEstadoExterno(state, meta)
     });
   }, [
     registerSessionHandlers,
@@ -70,7 +70,7 @@ export function useDashboardP2P({ session, p2p }) {
     paises
   ]);
 
-  // Sincronizar estado automáticamente a todos los peers conectados si el Chair está emitiendo
+  // Sin servidor LUAX, el Chair (Host) emite su estado a los peers; con él, el estado es del servidor
   useEffect(() => {
     if (!broadcastCurrentState) return;
 

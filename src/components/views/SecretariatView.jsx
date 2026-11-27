@@ -125,8 +125,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
     announcements = [],
     broadcastAnnouncement,
     deleteAnnouncement,
-    setViewMode,
-    sendSessionAction
+    setViewMode
   } = useP2P();
 
   // Estados y gestión de retorno / volver atrás
@@ -193,7 +192,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
   // Registrar sincronización bidireccional inmediata con el motor P2P / Host
   useEffect(() => {
     registerSessionHandlers({
-      onSyncState: (state) => aplicarEstadoExterno(state),
+      onSyncState: (state, meta) => aplicarEstadoExterno(state, meta),
       onSessionAction: (accion, payload) => ejecutarAccion(accion, payload)
     });
   }, [registerSessionHandlers, aplicarEstadoExterno, ejecutarAccion]);
@@ -367,9 +366,6 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
       aplicarEstadoExterno({ oradoresCola: state.oradoresCola });
     }
     reordenarOradoresGSL(fromIndex, toIndex);
-    if (sendSessionAction) {
-      sendSessionAction('reordenarOradoresGSL', { fromIndex, toIndex });
-    }
   };
 
   const handleReordenarCaucus = (fromIndex, toIndex) => {
@@ -378,9 +374,6 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
       aplicarEstadoExterno({ oradoresCaucus: state.oradoresCaucus });
     }
     reordenarOradoresDebate(fromIndex, toIndex);
-    if (sendSessionAction) {
-      sendSessionAction('reordenarOradoresDebate', { fromIndex, toIndex });
-    }
   };
 
   const handleExportarNotasCSV = () => {

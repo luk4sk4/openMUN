@@ -1044,7 +1044,7 @@ const ImportarPaises = () => {
     if (sesionCompletaDetectada) {
       if (modo === 'reemplazar') {
         if (typeof establecerEstadoComiteCompleto === 'function') {
-          establecerEstadoComiteCompleto(sesionCompletaDetectada);
+          establecerEstadoComiteCompleto(sesionCompletaDetectada, '', { publicar: true });
         } else {
           setPaises(preview);
         }

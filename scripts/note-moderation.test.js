@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { gzipSync } from 'node:zlib';
+import { DEFAULT_ROOM_SETTINGS } from '../backend/luax/src/shared/debate.mjs';
 
 const { createNoteRelay } = createRequire(import.meta.url)('../backend/noteRelay.cjs');
 const source = readFileSync(new URL('../src/services/peerService.js', import.meta.url), 'utf8')
@@ -16,7 +17,7 @@ function loadService(compressData = async data => data, io, luaxUrl = '', commit
   const storage = new Map();
   if (committeeId) storage.set('openmun_current_comite_id', committeeId);
   const NetworkService = vm.runInNewContext(`${source}\nNetworkService`, {
-    console, setTimeout, clearTimeout, compressData, io, LUAX_API_URL: luaxUrl,
+    console, setTimeout, clearTimeout, compressData, io, LUAX_API_URL: luaxUrl, DEFAULT_ROOM_SETTINGS,
     connectLuax: async service => service.roomId,
     localStorage: { setItem: (key, value) => storage.set(key, value), getItem: key => storage.get(key) || null }
   });

@@ -1,7 +1,7 @@
 const { Router } = require('express');
 const { randomUUID, timingSafeEqual } = require('node:crypto');
 const { registerCommitteeHistory } = require('./committeeHistory');
-const { createLoginLimiter, field, id, httpError, hashPin, matchesPin, pinInput, requireScope, codeDigest } = require('../services/auth');
+const { createLoginLimiter, field, id, httpError, hashPin, matchesPin, pinInput, newPin, requireScope, codeDigest } = require('../services/auth');
 
 // HTTP exists only to sign in (each route returns a session token for the realtime gateway) and
 // to move committee history backups as files. Everything else goes through the socket gateway.
@@ -27,7 +27,7 @@ function routes(db, sessions, { bootstrapToken, pepper, live }) {
     const conferenceId = id(body.id);
     const name = field(body.nombre, 255);
     const email = body.email_admin == null ? null : field(body.email_admin, 255);
-    const admin = await hashPin(body.pin_admin, pepper);
+    const admin = await hashPin(newPin(body.pin_admin, 'org'), pepper);
     const access = body.pin_acceso == null ? null : await hashPin(body.pin_acceso, pepper);
     await db.query('INSERT INTO conferencias(id,nombre,pin_admin,pin_acceso,email_admin) VALUES($1,$2,$3,$4,$5)',
       [conferenceId, name, admin, access, email]);
@@ -41,7 +41,7 @@ function routes(db, sessions, { bootstrapToken, pepper, live }) {
     const body = req.body || {};
     const cid = id(body.id);
     const name = field(body.nombre, 255);
-    const admin = await hashPin(body.pin_admin, pepper);
+    const admin = await hashPin(newPin(body.pin_admin, 'org'), pepper);
     const access = body.pin_acceso ? await hashPin(body.pin_acceso, pepper) : null;
     await db.query('INSERT INTO conferencias(id,nombre,pin_admin,pin_acceso,email_admin) VALUES($1,$2,$3,$4,$5)',
       [cid, name, admin, access, body.email_admin ? field(body.email_admin, 255) : null]);

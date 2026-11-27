@@ -1,5 +1,5 @@
 const { randomUUID } = require('node:crypto');
-const { field, id, httpError, hashPin, matchesPin, isGlobal } = require('../../services/auth');
+const { field, id, httpError, hashPin, matchesPin, newPin, isGlobal } = require('../../services/auth');
 const { privateState, publicState, chairState } = require('../../services/committeeState');
 const { CHAIR_ONLY_KEYS } = require('../../shared/debate.mjs');
 const { chairOnlyState } = require('../live');
@@ -34,7 +34,7 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
       const updates = { ultimo_cambio: new Date() };
       if (payload.nombre !== undefined) updates.nombre = field(payload.nombre, 255);
       if (payload.email_admin !== undefined) updates.email_admin = payload.email_admin ? field(payload.email_admin, 255) : null;
-      if (payload.nuevo_pin_admin !== undefined) updates.pin_admin = await hashPin(payload.nuevo_pin_admin, pepper);
+      if (payload.nuevo_pin_admin !== undefined) updates.pin_admin = await hashPin(newPin(payload.nuevo_pin_admin, 'org'), pepper);
       if (payload.pin_acceso !== undefined) updates.pin_acceso = payload.pin_acceso ? await hashPin(payload.pin_acceso, pepper) : null;
       if (payload.solo_perfiles !== undefined) {
         if (typeof payload.solo_perfiles !== 'boolean') throw httpError(400, 'Valor inválido');
@@ -58,7 +58,7 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
     async 'committee.create'({ actor, payload }) {
       const comiteId = id(payload.id);
       const name = field(payload.nombre, 255);
-      const verifier = payload.pin_mesa == null ? null : await hashPin(payload.pin_mesa, pepper);
+      const verifier = payload.pin_mesa == null ? null : await hashPin(newPin(payload.pin_mesa, 'chair'), pepper);
       const state = privateState(payload.datos_json || {});
       await db.query(`INSERT INTO comites(id,conferencia_id,nombre,pin_mesa,private_state,estado_debate,debate_revision)
         VALUES($1,$2,$3,$4,$5,$6,1)`, [comiteId, actor.conferenceId, name, verifier, state, { version: 2, state: publicState(state) }]);
@@ -87,7 +87,12 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
         }
         updates.topico_actual = payload.topico_actual;
       }
-      if (payload.pin_mesa !== undefined) updates.pin_mesa = payload.pin_mesa ? await hashPin(payload.pin_mesa, pepper) : null;
+      if (payload.pin_mesa !== undefined) {
+        // A chair PIN is the organization's to hand out: a chair changing it would lock out the
+        // other chairs of the committee.
+        if (actor.role !== 'org') throw httpError(403, 'Solo la organización puede cambiar el PIN de Mesa');
+        updates.pin_mesa = payload.pin_mesa ? await hashPin(newPin(payload.pin_mesa, 'chair'), pepper) : null;
+      }
       const updatePublic = payload.datos_json !== undefined && payload.backupOnly !== true;
       const entry = live.peek(committeeId);
       if (payload.datos_json !== undefined) {

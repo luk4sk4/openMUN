@@ -97,3 +97,39 @@ test('a flood of anonymous sign-ins never signs out the people in the room', asy
     await server.close();
   }
 });
+
+test('new PINs have a minimum length, old ones keep working, and only the organization changes a chair PIN', async () => {
+  const { hashPin } = require('../src/services/auth');
+  const server = await startServer();
+  try {
+    const short = await server.post('/conferencias/registro', { id: 'pins', nombre: 'Pins', pin_admin: '1234567' });
+    assert.deepEqual([short.status, short.data.error], [400, 'El PIN de organización debe tener al menos 8 caracteres']);
+    const org = await server.post('/conferencias/registro', { id: 'pins', nombre: 'Pins', pin_admin: '12345678' });
+    assert.equal(org.status, 201);
+    const client = await server.connect(org.data.token);
+    const refused = await client.rpc('committee.create', { id: 'one', nombre: 'One', pin_mesa: '12345' });
+    assert.deepEqual([refused.status, refused.error], [400, 'El PIN de Mesa debe tener al menos 6 caracteres']);
+    await client.ok('committee.create', { id: 'one', nombre: 'One', pin_mesa: '123456' });
+    assert.equal((await client.rpc('conference.update', { nuevo_pin_admin: 'short' })).error, 'El PIN de organización debe tener al menos 8 caracteres');
+    assert.equal((await client.rpc('committee.update', { comiteId: 'one', pin_mesa: '1234' })).status, 400);
+
+    // A chair can edit the committee but not hand out a new chair PIN.
+    const chair = await server.post('/comites/one/acceso', { pin: '123456' });
+    const chairSocket = await server.connect(chair.data.token);
+    await chairSocket.ok('committee.update', { comiteId: 'one', topico_actual: 'Water' });
+    const taken = await chairSocket.rpc('committee.update', { comiteId: 'one', pin_mesa: 'chair-made-pin' });
+    assert.deepEqual([taken.status, taken.error], [403, 'Solo la organización puede cambiar el PIN de Mesa']);
+    assert.equal((await server.post('/comites/one/acceso', { pin: '123456' })).status, 200, 'the PIN did not change');
+    const signedOut = new Promise(resolve => chairSocket.socket.once('disconnect', resolve));
+    await client.ok('committee.update', { comiteId: 'one', pin_mesa: 'new-chair-pin' });
+    await signedOut;
+    assert.equal((await server.post('/comites/one/acceso', { pin: 'new-chair-pin' })).status, 200);
+
+    // A PIN stored before the rule still opens its committee.
+    await server.db.query('UPDATE comites SET pin_mesa=$1 WHERE id=$2', [await hashPin('0042'), 'one']);
+    assert.equal((await server.post('/comites/one/acceso', { pin: '0042' })).status, 200);
+    client.close();
+  } finally {
+    await server.close();
+  }
+});

@@ -72,8 +72,10 @@ function createServer(db, env = process.env, options = {}) {
     if (res.headersSent) return next(error);
     const status = error.code === '23505' ? 409 : error.status || 500;
     if (status >= 500) console.error('HTTP operation failed:', error.code || error.name);
+    // Errors raised on purpose carry a message for people (e.g. «El PIN de Mesa debe tener al menos 6
+    // caracteres»); parser and database errors get a generic one.
     const messages = { 400: 'Solicitud inválida', 409: 'Conflicto', 413: 'Solicitud demasiado grande' };
-    res.status(status).json({ error: messages[status] || (status < 500 ? error.message : 'Error interno') });
+    res.status(status).json({ error: error.public ? error.message : messages[status] || (status < 500 ? error.message : 'Error interno') });
   });
 
   const io = new Server(server, {

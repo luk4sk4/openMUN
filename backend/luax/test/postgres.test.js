@@ -55,7 +55,7 @@ test('PostgreSQL rehearsal: migrate twice, app role without DDL, profiles, scope
   const orgSocket = await open(org.token);
   await orgSocket.ok('conference.update', { nombre: 'Renamed rehearsal' });
   assert.equal((await orgSocket.ok('conference.summary', {})).nombre, 'Renamed rehearsal');
-  await orgSocket.ok('committee.create', { id: 'one', nombre: 'One', pin_mesa: '0007', datos_json: {
+  await orgSocket.ok('committee.create', { id: 'one', nombre: 'One', pin_mesa: '000700', datos_json: {
     paises: [{ nombre: 'Spain', delegado: 'private person' }], notes: [{ text: 'private note' }] } });
   let chair = await orgSocket.ok('committee.session', { comiteId: 'one', role: 'chair' });
   let chairSocket = await open(chair.token);
@@ -69,7 +69,7 @@ test('PostgreSQL rehearsal: migrate twice, app role without DDL, profiles, scope
   assert.equal(reopened.tipo_sesion, 'caucus');
   assert.equal(reopened.datos_json.agendaSesion.topic, 'Agenda');
   assert.equal(reopened.requierePinMesa, true);
-  await login('/comites/one/acceso', { pin: '0007' });
+  await login('/comites/one/acceso', { pin: '000700' });
   await orgSocket.ok('committee.update', { comiteId: 'one', pin_mesa: null });
   assert.equal((await orgSocket.ok('committee.get', { comiteId: 'one' })).requierePinMesa, false);
   chair = await orgSocket.ok('committee.session', { comiteId: 'one', role: 'chair' });

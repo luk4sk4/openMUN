@@ -1,6 +1,6 @@
 try { process.loadEnvFile(); } catch {}
 const { Pool, databaseConfig } = require('../config/db');
-const { hashPin, id } = require('../services/auth');
+const { hashPin, id, newPin } = require('../services/auth');
 const { checkReadiness } = require('./init');
 
 const updates = {
@@ -34,7 +34,8 @@ async function rotatePins(db, entries) {
         throw new Error('Invalid or duplicate credential change');
       }
       changes.add(target + ':' + key);
-      const verifier = pin === null && target !== 'admin' ? null : await hashPin(pin);
+      const rule = { admin: 'org', chair: 'chair' }[target];
+      const verifier = pin === null && target !== 'admin' ? null : await hashPin(rule ? newPin(pin, rule) : pin);
       if (!(await client.query(updates[target], [key, verifier])).rowCount) throw new Error('Credential target not found');
       closed += (await client.query(revocations[target], [key])).rowCount;
     }
@@ -69,7 +70,8 @@ if (require.main === module) {
     }
   }
   main().catch(error => {
-    console.error('Credential rotation failed:', error.code || error.name);
+    // Validation messages (e.g. a PIN that is too short) never contain the PIN itself.
+    console.error('Credential rotation failed:', error.public ? error.message : error.code || error.name);
     process.exitCode = 1;
   });
 }

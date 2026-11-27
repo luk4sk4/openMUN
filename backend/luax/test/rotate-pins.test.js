@@ -22,7 +22,9 @@ test('rotating a shared PIN closes the sessions opened with it, also after a res
   tokens.delegatePin = (await first.post('/comites/r1/participantes', { role: 'delegate', password: 'rot-access-pin' })).data.token;
   await first.close({ keepDatabase: true });
 
-  // The operator rotates with the process stopped, as the README says.
+  // The operator rotates with the process stopped, as the README says. New PINs follow the rules.
+  await assert.rejects(rotatePins(first.db, [{ target: 'chair', id: 'r1', pin: '12345' }]), /PIN de Mesa debe tener al menos 6/);
+  await assert.rejects(rotatePins(first.db, [{ target: 'admin', id: 'rot', pin: 'short' }]), /PIN de organización debe tener al menos 8/);
   const closed = await rotatePins(first.db, [
     { target: 'chair', id: 'r1', pin: 'new-chair-one' },
     { target: 'access', id: 'rot', pin: 'new-access-pin' },

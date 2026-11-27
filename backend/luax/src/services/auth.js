@@ -9,8 +9,9 @@ const idPattern = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const codeAlphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
+// public: the message is written for the person using the app and may be shown as is.
 function httpError(status, message) {
-  return Object.assign(new Error(message), { status });
+  return Object.assign(new Error(message), { status, public: true });
 }
 
 function id(value) {
@@ -32,6 +33,22 @@ function field(value, max) {
 
 function pinInput(value) {
   return field(value, 64);
+}
+
+// Minimum length of a new shared PIN. A chair PIN opens one committee; the organization PIN opens
+// the whole conference. PINs stored before these rules keep working whatever their length.
+const pinRules = Object.freeze({
+  chair: { min: 6, name: 'El PIN de Mesa' },
+  org: { min: 8, name: 'El PIN de organización' }
+});
+
+// Validates a PIN someone is setting now and returns it ready for hashPin.
+function newPin(value, kind) {
+  const { min, name } = pinRules[kind];
+  const pin = typeof value === 'number' && Number.isSafeInteger(value) ? String(value) : value;
+  if (typeof pin !== 'string' || pin.trim().length < min) throw httpError(400, `${name} debe tener al menos ${min} caracteres`);
+  if (pin.length > 64) throw httpError(400, `${name} no puede tener más de 64 caracteres`);
+  return pinInput(pin);
 }
 
 function pinMaterial(pin, pepper) {
@@ -351,6 +368,6 @@ function requireScope(identity, conferenceId, committeeId, roles) {
 }
 
 module.exports = {
-  createSessionStore, createLoginLimiter, field, id, uuid, httpError, hashPin, matchesPin, pinInput, requireScope,
+  createSessionStore, createLoginLimiter, field, id, uuid, httpError, hashPin, matchesPin, pinInput, newPin, pinRules, requireScope,
   isGlobal, generateCode, normalizeCode, codeDigest, digestOf, tokenPattern
 };

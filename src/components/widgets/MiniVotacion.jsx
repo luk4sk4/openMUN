@@ -242,7 +242,10 @@ const MiniVotacion = ({ hideHeader = false }) => {
 
   const handleAplicarDecisionEnmienda = (decision) => {
     if (enmiendaAsociada && resolverEnmiendaResolucion) {
-      resolverEnmiendaResolucion(enmiendaAsociada.id, decision);
+      if (!resolverEnmiendaResolucion(enmiendaAsociada.id, decision)) {
+        addToast(t('ui.amendmentSelectionOutdated'), 'error');
+        return;
+      }
     }
     setShowResultModal(false);
   };

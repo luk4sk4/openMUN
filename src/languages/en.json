@@ -15,7 +15,10 @@
     "quorumTooltip": "Delegations present and required majorities",
     "quorumPresent": "present",
     "quorumSimple": "Simple",
-    "quorumRollCallHint": "Take roll call in Setup"
+    "quorumRollCallHint": "Take roll call in Setup",
+    "rolePassword": "{{role}} password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "common": {
     "saveChanges": "Save changes",

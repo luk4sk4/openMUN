@@ -15,7 +15,10 @@
     "quorumTooltip": "Delegaciones presentes y mayorías necesarias",
     "quorumPresent": "presentes",
     "quorumSimple": "Simple",
-    "quorumRollCallHint": "Pasa lista en Comienzo"
+    "quorumRollCallHint": "Pasa lista en Comienzo",
+    "rolePassword": "Contraseña de {{role}}",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña"
   },
   "common": {
     "backToApp": "Volver a la App",

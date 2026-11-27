@@ -4512,7 +4512,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           <div style={{ position: 'relative' }}>
                             <input
                               type={mostrarConfPinActual ? 'text' : 'password'}
-                              required
+                              required={!usesLuaxSessions}
                               value={confPinAdminActual}
                               onChange={(e) => setConfPinAdminActual(e.target.value)}
                               placeholder={t('ui.currentSecretariatPin')}

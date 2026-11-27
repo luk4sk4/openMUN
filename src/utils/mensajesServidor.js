@@ -11,6 +11,8 @@ export function mensajeErrorServidor(error, t, contexto = 'general') {
   if (/Delegación ocupada|ya está conectada en otro dispositivo/i.test(texto)) return t('connection.errors.delegationTaken');
   if (/Delegación asignada a un perfil|tiene código personal/i.test(texto)) return t('connection.errors.delegationHasProfile');
   if (status === 429 || /Demasiados intentos/i.test(texto)) return t('connection.errors.tooMany');
+  // El servidor escribe para quien usa la app sus 503 concretos (sesiones llenas, no se pudo guardar).
+  if (status === 503 && texto && !SIN_RED.test(texto)) return texto;
   if (status === 503 || SIN_RED.test(texto)) return t('connection.errors.network');
   if (/solo admite códigos de perfil/i.test(texto)) return t('connection.errors.profileOnly');
   if (status === 401 || /Sesión (no disponible|inválida)|Credencial inválida/i.test(texto)) {
@@ -18,7 +20,9 @@ export function mensajeErrorServidor(error, t, contexto = 'general') {
     if (contexto === 'chair') return t('connection.chairSessionMissing');
     return t('connection.errors.sessionExpired');
   }
-  if (status === 403 || /Acceso denegado/i.test(texto)) return t('connection.errors.forbidden');
+  // Un 403 con motivo propio (p. ej. «Solo la organización puede cambiar el PIN de Mesa») se muestra tal cual.
+  if (status === 403 && texto && !/Acceso denegado|Acción no permitida/i.test(texto)) return texto;
+  if (status === 403 || /Acceso denegado|Acción no permitida/i.test(texto)) return t('connection.errors.forbidden');
   if (status === 404) return contexto === 'join' ? t('connection.errors.roomNotFound') : t('connection.errors.notFound');
   if (/Identificador inválido/i.test(texto)) return contexto === 'join' ? t('connection.errors.roomCodeInvalid') : t('connection.errors.generic');
   if (!status && !texto) return t('connection.errors.generic');

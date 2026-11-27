@@ -75,3 +75,25 @@ test('behind the local proxy each address has its own budget of failed PINs', as
     }
   }
 });
+
+test('a flood of anonymous sign-ins never signs out the people in the room', async () => {
+  const server = await startServer({ sessionLimit: 6 });
+  try {
+    const org = await server.post('/conferencias/registro', { id: 'open', nombre: 'Open', pin_admin: 'org-pin-1' });
+    const orgSocket = await server.connect(org.data.token);
+    await orgSocket.ok('committee.create', { id: 'one', nombre: 'One', datos_json: { paises: [{ nombre: 'Chad' }] } });
+    const delegate = await server.post('/comites/one/participantes', { role: 'delegate' });
+    const delegateSocket = await server.connect(delegate.data.token);
+    // No access PIN: anyone can open delegate sessions, far more than the store holds.
+    for (let n = 0; n < 20; n++) assert.equal((await server.post('/comites/one/participantes', { role: 'delegate' })).status, 200);
+    assert.ok(server.server.sessions.size <= 6);
+    assert.equal(orgSocket.socket.connected, true);
+    assert.equal(delegateSocket.socket.connected, true, 'a connected delegate keeps its session');
+    await delegateSocket.ok('committee.join', { comiteId: 'one' });
+    await orgSocket.ok('conference.summary', {});
+    orgSocket.close();
+    delegateSocket.close();
+  } finally {
+    await server.close();
+  }
+});

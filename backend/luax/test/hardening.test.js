@@ -110,6 +110,57 @@ test('sessions are stored, expire, reload and revoke by filter', async () => {
   assert.equal(sessions.get(delegate.token), undefined);
 });
 
+// The sesiones table as the session store uses it.
+function sessionTable() {
+  const rows = new Map();
+  return { rows, async query(sql, params) {
+    if (sql.startsWith('INSERT INTO sesiones')) {
+      for (const row of JSON.parse(params[0])) rows.set(row.token_hash, { ...row, expira_en: new Date(row.expira_en) });
+    }
+    if (sql.startsWith('DELETE FROM sesiones WHERE token_hash')) for (const digest of params[0]) rows.delete(digest);
+    if (sql.startsWith('SELECT token_hash')) return { rows: [...rows.values()].sort((a, b) => a.expira_en - b.expira_en) };
+    return { rows: [], rowCount: 0 };
+  } };
+}
+
+test('a full session store closes old anonymous sessions, unconnected first, and never anyone identified', async () => {
+  let time = 1_000;
+  const db = sessionTable();
+  const live = new Set();
+  const sessions = createSessionStore(db, { now: () => time, limit: 4, connected: () => live });
+  const closed = [];
+  sessions.onRevoke(digests => closed.push(...digests));
+  const open = async identity => { time += 10; return sessions.issue({ conferenceId: 'c', ...identity }); };
+  const org = await open({ role: 'org', userId: 'org' });
+  const profile = await open({ role: 'delegate', committeeId: 'a', userId: 'p1', profileId: 'p1', country: 'Chad' });
+  const seated = await open({ role: 'delegate', committeeId: 'a', userId: 'u1' });
+  live.add(seated.digest);
+  const minted = await open({ role: 'observer', userId: 'observer' });
+
+  // Full: the anonymous session nobody is connected with goes, even though another is older.
+  const next = await open({ role: 'observer', userId: 'observer' });
+  assert.deepEqual(closed, [minted.digest]);
+  assert.equal(db.rows.has(minted.digest), false, 'its row is deleted too');
+  // Then the oldest unconnected one again, and the connected one only when nothing else is left.
+  await open({ role: 'chair', committeeId: 'a', userId: 'chair:a' });
+  assert.deepEqual(closed, [minted.digest, next.digest]);
+  await open({ role: 'staff', committeeId: 'a', userId: 'staff' });
+  assert.deepEqual(closed, [minted.digest, next.digest, seated.digest]);
+  await assert.rejects(open({ role: 'observer', userId: 'observer' }), { status: 503 },
+    'organization, chairs, staff and profiles are never closed to make room');
+  for (const kept of [org, profile]) assert.ok(sessions.get(kept.token));
+
+  // A restart applies the same ceiling to what the table holds.
+  for (let n = 0; n < 3; n++) {
+    const token = 'x'.repeat(63) + n;
+    db.rows.set(token, { token_hash: token, conferencia_id: 'c', rol: 'observer', usuario_id: 'observer', expira_en: new Date(time + 1e9) });
+  }
+  const reloaded = createSessionStore(db, { now: () => time, limit: 5 });
+  assert.equal(await reloaded.load(), 5);
+  assert.ok(reloaded.byDigest(org.digest) && reloaded.byDigest(profile.digest));
+  assert.equal(db.rows.size, 5);
+});
+
 test('a session in use is renewed once half its lifetime has passed, and a revoked one is not', async () => {
   let time = 1_000;
   const rows = new Map();

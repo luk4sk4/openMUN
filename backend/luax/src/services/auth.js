@@ -108,11 +108,19 @@ function matchesFilter(entry, filter) {
   return true;
 }
 
+// Sessions a full store may close: anonymous observers and PIN delegates (no profile), which open
+// again in seconds with the shared PIN and which anyone can mint when a conference has no access
+// PIN. Organization, chairs, staff, secretariat, backroom and profiles are never evicted.
+const evictable = entry => !entry.profileId && (entry.role === 'observer' || entry.role === 'delegate');
+
 // Sessions are written to PostgreSQL and served from memory. A restart reloads them, so people
 // stay signed in; revocation deletes both copies and tells the gateway to drop live sockets.
-function createSessionStore(db, { now = Date.now, lifetime = sessionLifetime, limit = 60_000 } = {}) {
+// connected(): the digests with a live socket (from the gateway), so eviction spares people in use.
+function createSessionStore(db, { now = Date.now, lifetime = sessionLifetime, limit = 60_000,
+  connected = () => new Set() } = {}) {
   const entries = new Map();
   const revokeListeners = new Set();
+  const batch = Math.max(1, Math.ceil(limit / 100));
   // A venue signing in at once shares INSERT statements instead of one commit per person.
   const store = createBatcher(async rows => {
     await db.query(`INSERT INTO sesiones(token_hash,conferencia_id,comite_id,perfil_id,rol,usuario_id,pais,nombre,expira_en)
@@ -143,6 +151,32 @@ function createSessionStore(db, { now = Date.now, lifetime = sessionLifetime, li
     for (const [digest, entry] of entries) if (entry.expiresAt <= time) entries.delete(digest);
   }
 
+  // Deletes sessions from memory at once, closes their sockets and removes their rows.
+  async function remove(digests) {
+    if (!digests.length) return 0;
+    for (const digest of digests) entries.delete(digest);
+    for (const listener of revokeListeners) listener(digests);
+    await db.query('DELETE FROM sesiones WHERE token_hash = ANY($1::text[])', [digests]);
+    return digests.length;
+  }
+
+  // A full store makes room by closing the evictable sessions renewed longest ago, those without a
+  // live socket first (sign-ins minted in a flood never connect). At least `needed` go; up to
+  // `batch` unconnected ones go at once, so a flood does not rescan the store on every sign-in.
+  async function makeRoom(needed) {
+    const live = connected();
+    const idle = [];
+    const busy = [];
+    for (const [digest, entry] of entries) {
+      if (evictable(entry)) (live.has(digest) ? busy : idle).push([digest, entry.expiresAt]);
+    }
+    const oldest = list => list.sort((a, b) => a[1] - b[1]).map(([digest]) => digest);
+    const chosen = oldest(idle).slice(0, Math.max(needed, batch));
+    if (chosen.length < needed) chosen.push(...oldest(busy).slice(0, needed - chosen.length));
+    if (chosen.length) console.warn('Session store full: closed ' + chosen.length + ' anonymous sessions');
+    return remove(chosen);
+  }
+
   return {
     digestOf,
     byDigest,
@@ -169,17 +203,23 @@ function createSessionStore(db, { now = Date.now, lifetime = sessionLifetime, li
     },
     async load() {
       const result = await db.query(`SELECT token_hash,conferencia_id,comite_id,perfil_id,rol,usuario_id,pais,nombre,expira_en
-        FROM sesiones WHERE expira_en > statement_timestamp()`);
+        FROM sesiones WHERE expira_en > statement_timestamp() ORDER BY expira_en`);
       for (const row of result.rows) {
         entries.set(row.token_hash, identityOf({ conferenceId: row.conferencia_id, committeeId: row.comite_id,
           role: row.rol, userId: row.usuario_id, profileId: row.perfil_id, country: row.pais, name: row.nombre },
         new Date(row.expira_en).getTime()));
       }
+      // The same ceiling as at runtime: a restart never brings back more than `limit` sessions
+      // when anonymous ones can make room.
+      if (entries.size > limit) await makeRoom(entries.size - limit);
       return entries.size;
     },
     async issue(identity) {
       if (entries.size >= limit) pruneMemory();
-      if (entries.size >= limit) throw httpError(503, 'Capacidad de sesiones agotada');
+      if (entries.size >= limit) await makeRoom(entries.size - limit + 1);
+      if (entries.size >= limit) {
+        throw httpError(503, 'El servidor ha alcanzado el máximo de sesiones abiertas. Inténtalo de nuevo en unos minutos.');
+      }
       const token = randomBytes(32).toString('base64url');
       const digest = digestOf(token);
       const entry = identityOf(identity, now() + lifetime);
@@ -202,11 +242,7 @@ function createSessionStore(db, { now = Date.now, lifetime = sessionLifetime, li
     async revoke(filter) {
       const matched = [];
       for (const [digest, entry] of entries) if (matchesFilter(entry, filter)) matched.push(digest);
-      if (!matched.length) return 0;
-      for (const digest of matched) entries.delete(digest);
-      for (const listener of revokeListeners) listener(matched);
-      await db.query('DELETE FROM sesiones WHERE token_hash = ANY($1::text[])', [matched]);
-      return matched.length;
+      return remove(matched);
     },
     onRevoke(listener) {
       revokeListeners.add(listener);

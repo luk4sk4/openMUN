@@ -3798,6 +3798,8 @@
     "conferenceSessionEnded": "Your session in this conference expired or was closed. Enter the conference PIN or your personal code again.",
     "voteNotSent": "No connection: your vote was NOT recorded. Vote again when the connection is back.",
     "voteRegistered": "Vote recorded: {{v0}}",
-    "settingsNotSaved": "The settings were not saved in the room: no connection to the server. Save them again when the connection is back."
+    "settingsNotSaved": "The settings were not saved in the room: no connection to the server. Save them again when the connection is back.",
+    "notInRoomTitle": "You are not connected to the room",
+    "rejoinFailed": "Could not enter the room again: your session expired or the room asks for a PIN. If you have a personal code, enter it again; otherwise enter the room code again."
   }
 }

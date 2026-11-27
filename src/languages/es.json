@@ -3798,6 +3798,8 @@
     "conferenceSessionEnded": "Tu sesión en esta conferencia ha caducado o se ha cerrado. Vuelve a entrar con el PIN de la conferencia o con tu código personal.",
     "voteNotSent": "Sin conexión: tu voto NO se ha registrado. Vota de nuevo cuando vuelva la conexión.",
     "voteRegistered": "Voto registrado: {{v0}}",
-    "settingsNotSaved": "Los ajustes no se han guardado en la sala: no hay conexión con el servidor. Vuelve a guardarlos cuando vuelva la conexión."
+    "settingsNotSaved": "Los ajustes no se han guardado en la sala: no hay conexión con el servidor. Vuelve a guardarlos cuando vuelva la conexión.",
+    "notInRoomTitle": "No estás conectado a la sala",
+    "rejoinFailed": "No se pudo volver a entrar en la sala: tu sesión caducó o la sala pide un PIN. Si tienes código personal, escríbelo de nuevo; si no, vuelve a escribir el código de sala."
   }
 }

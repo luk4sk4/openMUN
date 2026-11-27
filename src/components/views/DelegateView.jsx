@@ -24,6 +24,7 @@ import {
   X,
   Check,
   AlertCircle,
+  LogIn,
   Eye,
   EyeOff,
   Search,
@@ -67,6 +68,7 @@ import MensajeriaConferencia from '../messaging/MensajeriaConferencia';
 import { ignorarAviso, obtenerAvisosIgnorados, puedeBorrarAviso } from '../../utils/announcementHelpers';
 
 import { enmiendaLista, parsearResolucion } from '../../utils/resolutionUtils';
+import { LUAX_API_URL } from '../../services/luaxAccess';
 
 // Parser inteligente de resolución para la vista de delegado (utiliza el motor unificado de resolutionUtils)
 const parsearResolucionTexto = parsearResolucion;
@@ -96,8 +98,11 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     connectedPeers,
     requestFullSync,
     announcements = [],
-    deleteAnnouncement
+    deleteAnnouncement,
+    error: errorConexion
   } = useP2P();
+  // Sin sala: la vuelta automática falló (sesión caducada, PIN de la sala…) o se cortó la sesión.
+  const fueraDeLaSala = connectionStatus === 'error' || (connectionStatus === 'disconnected' && Boolean(errorConexion));
 
   // Estados para Selección de País / Delegación inicial
   const [busquedaPais, setBusquedaPais] = useState('');
@@ -638,8 +643,48 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
             </div>
           )}
 
-          {/* Si el Chair todavía no ha cargado los países de la sesión */}
-          {listaPaisesNormalizada.length === 0 ? (
+          {/* Fuera de la sala: se dice por qué y cómo volver, en vez de esperar una lista que no llegará */}
+          {fueraDeLaSala ? (
+            <div role="alert" style={{
+              backgroundColor: 'var(--panel-color)',
+              border: '1px solid var(--border-color)',
+              borderRadius: 'var(--border-radius, 6px)',
+              padding: '1.5rem 1.25rem',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              textAlign: 'center',
+              gap: '0.85rem'
+            }}>
+              <AlertCircle size={26} aria-hidden="true" style={{ color: 'var(--danger-color)' }} />
+              <div style={{ maxWidth: '520px' }}>
+                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: '800' }}>{t('connection.notInRoomTitle')}</h3>
+                <p style={{ margin: '0.4rem 0 0 0', fontSize: '0.84rem', color: 'var(--muted-text)', lineHeight: 1.5 }}>
+                  {errorConexion || t('connection.rejoinFailed')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={leaveRoom}
+                style={{
+                  backgroundColor: 'var(--btn-bg)',
+                  color: 'var(--btn-text)',
+                  border: 'none',
+                  borderRadius: 'var(--border-radius, 6px)',
+                  padding: '0.55rem 1.15rem',
+                  fontSize: '0.82rem',
+                  fontWeight: '800',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.45rem'
+                }}
+              >
+                <LogIn size={14} aria-hidden="true" /> {t('connection.reenter')}
+              </button>
+            </div>
+          ) : listaPaisesNormalizada.length === 0 ? (
+            /* Si el Chair todavía no ha cargado los países de la sesión */
             <div style={{
               backgroundColor: 'var(--panel-color)',
               border: '1.5px dashed var(--subborder-color)',
@@ -817,7 +862,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
             </>
           )}
 
-          {/* Opción de país personalizado SIEMPRE DISPONIBLE */}
+          {/* Delegación escrita a mano: solo sin servidor; con él, la delegación tiene que estar en la
+              lista del comité y el servidor rechaza cualquier otra. */}
+          {!LUAX_API_URL && (
           <div style={{
             backgroundColor: 'var(--panel-color)',
             border: '1px solid var(--border-color)',
@@ -857,6 +904,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               />
             </div>
           </div>
+          )}
 
           {/* Botón de Confirmación Flotante */}
           <div className="openmun-bottom-floating-bar" style={{

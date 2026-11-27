@@ -404,6 +404,21 @@
     "resetColors": "Restablecer"
   },
   "liveSession": {
+    "quickRoomTitle": "Claves de esta sala",
+    "quickRoomIntro": "Abriste esta sala sin conferencia. Guarda estas claves: solo este navegador las conoce.",
+    "chairPinLabel": "PIN de Mesa",
+    "chairPinHelp": "Dáselo a las otras Mesas: entran en «Unirse a una sala» → Mesa. También te sirve para volver a entrar cuando tu sesión caduque (8 horas).",
+    "orgLabel": "Panel de organización",
+    "orgHelp": "Código de conferencia y PIN de organización: perfiles personales, avisos y checklist.",
+    "orgCode": "Código",
+    "orgPin": "PIN",
+    "openOrgPanel": "Abrir panel de organización",
+    "copyValue": "Copiar",
+    "applyPasswords": "Aplicar contraseñas",
+    "applyPasswordsHelp": "Al cambiar una contraseña, quien entró con la anterior tiene que volver a entrar con la nueva.",
+    "passwordsKept": "En la sala siguen las contraseñas que fijó otra Mesa para: {{v0}}. Las de aquí no están en uso hasta que pulses «Aplicar contraseñas».",
+    "passwordsApplied": "Contraseñas aplicadas. Quien entró con una contraseña anterior tendrá que entrar con la nueva.",
+    "passwordsAlreadyInUse": "Estas contraseñas ya están en uso en la sala.",
     "live": "En Vivo",
     "title": "Sesión en Vivo",
     "subtitle": "Conecta Proyectores, Delegados y Crisis en Tiempo Real",
@@ -734,6 +749,11 @@
       "confirmExit": "¿Deseas desconectarte del Backroom?"
     },
     "join": {
+      "chairRole": "Mesa",
+      "chairPin": "PIN de Mesa",
+      "chairPinHelp": "El PIN de 6 cifras que te dio la Mesa que abrió la sala. Lo ve en «Sesión en Vivo».",
+      "chairPinWrong": "El código de sala o el PIN de Mesa no son correctos.",
+      "enterAsChair": "Entrar como Mesa",
       "title": "Unirse a Sesión OpenMUN",
       "subtitle": "Introduce el código de sala o escanea el QR proporcionado por la Mesa",
       "enterCode": "Código de Sala",

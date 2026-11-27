@@ -46,6 +46,7 @@ import CountryFlag from '../common/CountryFlag';
 import { useP2P } from '../../context/P2PContext';
 import { useSession } from '../../context/SessionContext';
 import MensajeriaComite from '../messaging/MensajeriaComite';
+import ClavesSalaRapida from './ClavesSalaRapida';
 
 const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
   const { t } = useTranslation();
@@ -72,8 +73,19 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
     enmiendasPropuestas = [],
     eliminarEnmiendaPropuesta,
     unreadNotesCount = 0,
-    liveModalTab
+    liveModalTab,
+    salaRapidaInfo,
+    passwordsAjenas = [],
+    aplicarPasswordsRoles
   } = useP2P();
+  const [aplicandoPasswords, setAplicandoPasswords] = useState(false);
+  const nombresRol = { secretariat: t('views.secretariat.badge'), staff: t('conferences.issuerStaff'), backroom: t('views.backroom.badge') };
+  const abrirPanelOrganizacion = () => {
+    onClose?.();
+    window.dispatchEvent(new CustomEvent('openmun_navigate_view', {
+      detail: { view: 'conference', confId: salaRapidaInfo?.conferenceId, mode: 'admin' }
+    }));
+  };
   const { agregarEnmiendaResolucion } = useSession();
   const totalSolicitudes = (speakingRequests?.length || 0) + (enmiendasPropuestas?.length || 0);
 
@@ -918,6 +930,11 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
                   </div>
                 )}
               </div>
+
+              {/* Sala rápida (comité sin conferencia): sus claves, para otras Mesas y la organización */}
+              {isHostActive && salaRapidaInfo?.conferenceId && (
+                <ClavesSalaRapida info={salaRapidaInfo} onAbrirOrganizacion={abrirPanelOrganizacion} />
+              )}
             </>
           )}
 
@@ -1511,6 +1528,59 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
                     </div>
                   </div>
                 </div>
+
+                {/* Las contraseñas se aplican en la sala al pulsar; al iniciar, solo se fijan si faltan */}
+                {isHostActive && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                    {passwordsAjenas.length > 0 && (
+                      <p role="status" style={{
+                        margin: 0,
+                        display: 'flex',
+                        gap: '0.45rem',
+                        alignItems: 'flex-start',
+                        fontSize: '0.78rem',
+                        lineHeight: 1.45,
+                        color: 'var(--text-color)',
+                        backgroundColor: 'var(--warning-soft)',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: 'var(--border-radius, 6px)',
+                        padding: '0.6rem 0.75rem'
+                      }}>
+                        <AlertCircle size={15} style={{ color: 'var(--warning-color)', flexShrink: 0, marginTop: '1px' }} />
+                        <span>{t('liveSession.passwordsKept', { v0: passwordsAjenas.map(rol => nombresRol[rol] || rol).join(', ') })}</span>
+                      </p>
+                    )}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        disabled={aplicandoPasswords}
+                        onClick={async () => {
+                          setAplicandoPasswords(true);
+                          await aplicarPasswordsRoles?.();
+                          setAplicandoPasswords(false);
+                        }}
+                        style={{
+                          backgroundColor: 'var(--btn-bg)',
+                          color: 'var(--btn-text)',
+                          border: 'none',
+                          borderRadius: 'var(--border-radius, 6px)',
+                          padding: '0.5rem 0.95rem',
+                          fontWeight: '700',
+                          fontSize: '0.8rem',
+                          cursor: aplicandoPasswords ? 'wait' : 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.4rem'
+                        }}
+                      >
+                        <Key size={14} /> {t('liveSession.applyPasswords')}
+                      </button>
+                      <span style={{ fontSize: '0.74rem', color: 'var(--muted-text)', lineHeight: 1.45, flex: '1 1 220px' }}>
+                        {t('liveSession.applyPasswordsHelp')}
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}

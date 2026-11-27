@@ -63,26 +63,79 @@ export function applyState(service, data) {
   return true;
 }
 
+// ── Sala rápida: un comité sin conferencia ───────────────────────────────────────────────────
+// Una Mesa que abre una sala en vivo sin conferencia crea, en el servidor, una conferencia con
+// ese único comité. Sus claves se guardan en este navegador y se muestran en «Sesión en Vivo»:
+//   PIN de Mesa: para que otras Mesas entren («Unirse a una sala» → Mesa) y para volver a
+//     entrar cuando la sesión caduca (8 h).
+//   Código y PIN de organización: para abrir el panel de la conferencia (perfiles, avisos…).
+const SALAS_RAPIDAS = 'openmun_salas_rapidas';
+const LEGIBLES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+function aleatorio(longitud, alfabeto = LEGIBLES) {
+  return Array.from(crypto.getRandomValues(new Uint32Array(longitud)), n => alfabeto[n % alfabeto.length]).join('');
+}
+
+export function salaRapida(cid) {
+  try {
+    return JSON.parse(localStorage.getItem(SALAS_RAPIDAS) || '{}')[cid] || null;
+  } catch {
+    return null;
+  }
+}
+
+function guardarSalaRapida(cid, datos) {
+  let salas = {};
+  try { salas = JSON.parse(localStorage.getItem(SALAS_RAPIDAS) || '{}'); } catch { /* empieza vacía */ }
+  localStorage.setItem(SALAS_RAPIDAS, JSON.stringify({ ...salas, [cid]: datos }));
+}
+
+async function crearSalaRapida(service, cid) {
+  const orgPin = aleatorio(4) + '-' + aleatorio(4);
+  const chairPin = aleatorio(6, '0123456789');
+  const estado = service.latestSessionState || {};
+  const nombre = estado.nombreComite || estado.comision || cid.toUpperCase();
+  let conferenceId = ('sala-' + cid).slice(0, 58);
+  try {
+    await luaxAccess.registerConference({ id: conferenceId, nombre, pin_admin: orgPin });
+  } catch (error) {
+    if (error.status !== 409) throw error;
+    conferenceId = conferenceId + '-' + aleatorio(5).toLowerCase();
+    await luaxAccess.registerConference({ id: conferenceId, nombre, pin_admin: orgPin });
+  }
+  await luaxAccess.createCommittee(conferenceId, { id: cid, nombre, pin_mesa: chairPin, datos_json: estado });
+  await luaxAccess.enterChairWithoutPin(conferenceId, cid);
+  const datos = { conferenceId, orgPin, chairPin, creadaEn: Date.now() };
+  guardarSalaRapida(cid, datos);
+  localStorage.setItem('openmun_current_conf_id', conferenceId);
+  localStorage.setItem('openmun_current_comite_id', cid);
+  service.emit('quick_room', { committeeId: cid, ...datos });
+  return conferenceId;
+}
+
 export async function connectLuax(service, { password, ...options } = {}) {
   const cid = service.roomId.toLowerCase();
   let conferenceId = localStorage.getItem('openmun_current_conf_id');
   if (service.isHost) {
     if (!luaxAccess.hasChair(cid)) {
+      const rapida = salaRapida(cid);
       if (conferenceId && luaxAccess.hasOrganization(conferenceId)) {
         await luaxAccess.enterChairWithoutPin(conferenceId, cid);
-      } else if (!conferenceId) {
-        const pin = crypto.randomUUID();
-        conferenceId = 'room-' + crypto.randomUUID();
-        await luaxAccess.registerConference({ id: conferenceId, nombre: cid, pin_admin: pin });
-        await luaxAccess.createCommittee(conferenceId, { id: cid, nombre: cid, datos_json: service.latestSessionState || {} });
-        await luaxAccess.enterChairWithoutPin(conferenceId, cid);
+      } else if (rapida) {
+        // La sesión de Mesa caducó: el PIN de Mesa de la sala rápida la abre de nuevo.
+        await luaxAccess.verifyChair(cid, rapida.chairPin);
+        conferenceId = rapida.conferenceId;
         localStorage.setItem('openmun_current_conf_id', conferenceId);
-        localStorage.setItem('openmun_current_comite_id', cid);
-      } else throw new Error('Vuelve a acceder con el PIN de Mesa antes de emitir');
+      } else if (!conferenceId) {
+        conferenceId = await crearSalaRapida(service, cid);
+      } else throw new Error('Vuelve a entrar como Mesa con el PIN de Mesa: «Unirse a una sala» → Mesa.');
     }
-    await luaxAccess.configureParticipants(cid, conferenceId, {
-      secretariat: options.secretPassword, staff: options.staffPassword, backroom: options.backroomPassword
+    // Solo se fijan las contraseñas que la sala aún no tiene: una segunda Mesa no cambia las de
+    // la primera ni expulsa a quien ya entró con ellas. kept: las que fijó otra persona.
+    const fijadas = await luaxAccess.configureParticipants(cid, conferenceId, {
+      secretariat: options.secretPassword, staff: options.staffPassword, backroom: options.backroomPassword, onlyMissing: true
     });
+    service.emit('role_passwords', { kept: Array.isArray(fijadas?.kept) ? fijadas.kept : [] });
   } else {
     await luaxAccess.accessParticipant(cid, service.role, password, conferenceId);
   }

@@ -93,20 +93,25 @@ Las contraseñas, los PIN y las notas privadas de la Mesa no salen nunca del ser
 
 ## Un comité sin conferencia (sala rápida)
 
-Una Mesa puede abrir una sala en vivo sin haber creado una conferencia: prepara el comité en su navegador y pulsa «Iniciar Sala en Vivo». Su navegador crea entonces, sin mostrarla, una conferencia privada con ese único comité y entra como Mesa.
+Una Mesa puede abrir una sala en vivo sin haber creado una conferencia: prepara el comité en su navegador y pulsa «Iniciar Sala en Vivo». Su navegador crea en el servidor una conferencia con ese único comité y entra como Mesa. En «Sesión en Vivo», bajo el código de sala, aparecen las **claves de esta sala**. Solo ese navegador las conoce, así que conviene apuntarlas:
 
-Qué se puede hacer:
+| Clave | Para qué sirve |
+|---|---|
+| **PIN de Mesa** (6 cifras) | Para que entren otras Mesas: en «Unirse a una sala» eligen **Mesa** y escriben el código de sala y el PIN. También sirve para volver a entrar cuando la sesión caduca (8 horas). El navegador que creó la sala lo usa solo. |
+| **Código y PIN de organización** | Para abrir el panel de organización de esa conferencia: perfiles personales, avisos y checklist. El botón «Abrir panel de organización» lleva directamente. |
 
-- **Delegaciones:** entran con el código de sala (o el QR), sin contraseña, y eligen su delegación.
-- **Secretaría, Staff y Backroom:** entran con el código de sala y su contraseña, que la Mesa fija en «Sesión en Vivo → Ajustes y Permisos».
-- **Todo el debate:** listas, votación, mociones, enmiendas, notas, avisos de sala y cronómetro funcionan igual que en una conferencia.
+Quién entra y cómo:
 
-Límites actuales:
+- **Delegaciones:** con el código de sala (o el QR), sin contraseña. Eligen su delegación.
+- **Otras Mesas:** con el código de sala y el PIN de Mesa. Todas trabajan a la vez, como en una conferencia.
+- **Secretaría, Staff y Backroom:** con el código de sala y su contraseña, que aparece en «Sesión en Vivo → Ajustes y Permisos».
+- **Todo el debate** funciona igual que en una conferencia: listas, votación, mociones, enmiendas, notas, avisos de sala y cronómetro.
 
-- **Una sola Mesa.** El comité no tiene PIN de Mesa, así que otra Mesa no puede entrar. Para trabajar con varias Mesas, crea una conferencia.
-- **Sin panel de organización.** No hay perfiles personales, checklist ni avisos de conferencia: la clave de organización se genera al azar y no se muestra.
-- **Unas 8 horas.** Es lo que dura la sesión de la Mesa. Pasado ese tiempo, esa Mesa no puede volver a entrar en ese comité. Para una conferencia de varios días, crea una conferencia.
-- **Cambia las contraseñas.** Si la Mesa no las cambia, Secretaría, Staff y Backroom usan las de serie (`secreto123`, `staff123`, `crisis123`). Cualquiera que tenga el código de sala podría entrar con ellas.
+## Contraseñas de Secretaría, Staff y Backroom
+
+- Cada navegador de Mesa genera sus propias contraseñas al azar. Ya no hay contraseñas de serie que cualquiera pudiera adivinar.
+- Al iniciar la sala, la Mesa solo fija las contraseñas que el comité **aún no tiene**. Una segunda Mesa no cambia las de la primera ni expulsa a quien ya entró. Si las suyas no son las que están en uso, su panel lo avisa.
+- Para cambiarlas a propósito: escribe las nuevas en «Ajustes y Permisos» y pulsa **Aplicar contraseñas**. Quien entró con una contraseña anterior tendrá que volver a entrar con la nueva.
 
 ## Lo que no es comunicación en vivo
 

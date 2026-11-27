@@ -4,19 +4,11 @@ import { AlertCircle, KeyRound, LogIn } from 'lucide-react';
 import { luaxAccess } from '../../services/luaxAccess.js';
 import conferenceService from '../../services/conferenceService';
 import { useP2P } from '../../context/P2PContext';
-import { useSession } from '../../context/SessionContext';
-import { useToast } from '../../context/ToastContext';
-import { SESSION_STORAGE_KEYS } from '../../utils/sessionValidator';
+import { useEntrarComoMesa, limpiarParametrosDeEntrada } from '../../hooks/useEntrarComoMesa';
 import { isCompleteProfileCode } from '../../utils/profileCodes';
 import './Perfiles.css';
 
-const clearJoinParams = () => {
-  try {
-    const url = new URL(window.location.href);
-    ['mode', 'room', 'role'].forEach(name => url.searchParams.delete(name));
-    window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
-  } catch { /* keep the address as it is */ }
-};
+const clearJoinParams = limpiarParametrosDeEntrada;
 
 // The conference this person belongs to becomes the active one, so notices and checklists load
 // for it and not for a conference used earlier on this device.
@@ -31,9 +23,7 @@ const rememberConference = conferenceId => {
 // this form sends the person to the screen for that role.
 const PersonalCodeSignIn = () => {
   const { t } = useTranslation();
-  const { joinRoom, setViewMode } = useP2P();
-  const { establecerEstadoComiteCompleto, cambiarTipoSesion } = useSession();
-  const { addToast } = useToast();
+  const { joinRoom } = useP2P();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -43,40 +33,7 @@ const PersonalCodeSignIn = () => {
     window.dispatchEvent(new CustomEvent('openmun_navigate_view', { detail: { view: 'conference', confId: conferenceId, mode } }));
   };
 
-  // Same steps as entering a committee as chair from the conference screen.
-  const enterChair = async ({ committeeId, conferenceId }) => {
-    const committee = await luaxAccess.getCommittee(committeeId, conferenceId);
-    const previous = localStorage.getItem('openmun_current_comite_id') || localStorage.getItem('openmun_last_room_id');
-    if (previous && previous.toLowerCase() !== committeeId) {
-      SESSION_STORAGE_KEYS.forEach(key => { try { localStorage.removeItem(key); } catch { /* storage unavailable */ } });
-      window.dispatchEvent(new Event('storage'));
-      window.dispatchEvent(new CustomEvent('openmun_session_cleared'));
-    }
-    localStorage.setItem('openmun_current_comite_id', committeeId);
-    localStorage.setItem('openmun_current_conf_id', conferenceId);
-    localStorage.setItem('openmun_mesa_activa', 'true');
-    localStorage.setItem('openmun_user_role', 'chair');
-    localStorage.setItem('openmun_last_room_id', committeeId);
-
-    let data = committee?.datos_json;
-    if (typeof data === 'string') {
-      try { data = JSON.parse(data); } catch { data = null; }
-    }
-    const name = committee?.nombre || committeeId;
-    establecerEstadoComiteCompleto(data && Object.keys(data).length ? data : {
-      comision: name,
-      nombreComite: name,
-      paises: [],
-      agendaSesion: {},
-      tipoSesion: committee?.tipo_sesion || 'formal'
-    }, name);
-    if (committee?.tipo_sesion) cambiarTipoSesion(committee.tipo_sesion, false);
-
-    localStorage.setItem('openmun_pending_nav_tab', 'COMIENZO');
-    clearJoinParams();
-    addToast({ type: 'success', title: t('ui.sessionLoadedSuccessfully'), message: t('ui.youHaveJoinedTheChairOf', { v0: name }), duration: 4000 });
-    setViewMode('chair');
-  };
+  const enterChair = useEntrarComoMesa();
 
   const messageFor = failure => {
     if (failure?.status === 401 || failure?.status === 400) return t('profiles.signIn.invalid');

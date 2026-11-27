@@ -132,20 +132,29 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
       return {};
     },
 
-    // Shared passwords for staff, secretariat and backroom of one committee.
+    // Shared passwords for staff, secretariat and backroom of one committee. A changed password
+    // signs out whoever entered with the old one. onlyMissing (a chair starting the live room)
+    // sets only the roles that have none yet, so a second chair never replaces the first's.
+    // kept: roles whose password stays as someone else set it.
     async 'committee.credentials'({ payload, committeeId }) {
       const row = await committeeRow(committeeId);
       const updates = {};
+      const kept = [];
       for (const role of ['secretariat', 'staff', 'backroom']) {
-        if (payload[role] !== undefined && payload[role] !== null &&
-            !await matchesPin(field(payload[role], 64), row.role_credentials?.[role] || '', pepper)) {
+        if (payload[role] === undefined || payload[role] === null) continue;
+        if (payload.onlyMissing === true && row.role_credentials?.[role]) {
+          if (!await matchesPin(field(payload[role], 64), row.role_credentials[role], pepper)) kept.push(role);
+          continue;
+        }
+        if (!await matchesPin(field(payload[role], 64), row.role_credentials?.[role] || '', pepper)) {
           updates[role] = await hashPin(payload[role], pepper);
         }
       }
-      if (!Object.keys(updates).length) return {};
-      await db.query('UPDATE comites SET role_credentials=role_credentials || $2::jsonb WHERE id=$1', [committeeId, updates]);
-      await sessions.revoke({ committeeId, role: Object.keys(updates), profileId: null });
-      return {};
+      if (Object.keys(updates).length) {
+        await db.query('UPDATE comites SET role_credentials=role_credentials || $2::jsonb WHERE id=$1', [committeeId, updates]);
+        await sessions.revoke({ committeeId, role: Object.keys(updates), profileId: null });
+      }
+      return { updated: Object.keys(updates), kept };
     },
 
     // The organization opens a committee role (normally the chair) without its PIN.

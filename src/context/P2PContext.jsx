@@ -5,7 +5,8 @@ import { CheckCircle2, AlertCircle, Info, AlertTriangle } from 'lucide-react';
 import peerService, { MSG_TYPES, canReceiveNote, generateRoomCode, DEFAULT_ROOM_SETTINGS } from '../services/peerService';
 import { SESSION_STORAGE_KEYS, limpiarDatosSesionPrevia } from '../utils/sessionValidator';
 import { registrarAvisoPropio } from '../utils/announcementHelpers';
-import { LUAX_API_URL } from '../services/luaxAccess';
+import { LUAX_API_URL, luaxAccess } from '../services/luaxAccess';
+import { salaRapida } from '../services/luaxRealtime';
 import { SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
 
 const P2PContext = createContext();
@@ -14,6 +15,16 @@ const P2PContext = createContext();
 // envían acciones y todos (también quien la envía) reciben el resultado. Sin él, la Mesa es el Host.
 const servidorLuax = Boolean(LUAX_API_URL);
 const accionesServidor = new Set(SESSION_ACTIONS);
+
+// Contraseñas de Secretaría, Staff y Backroom: cada navegador genera las suyas. Las de serie
+// ('secreto123'…) eran públicas: quien tuviera el código de sala podía entrar con ellas.
+const PASSWORDS_PUBLICAS = { openmun_secret_pass: 'secreto123', openmun_backroom_pass: 'crisis123', openmun_staff_pass: 'staff123' };
+const passwordInicial = clave => {
+  const guardada = typeof window !== 'undefined' ? localStorage.getItem(clave) : null;
+  if (guardada && guardada !== PASSWORDS_PUBLICAS[clave]) return guardada;
+  return Array.from(crypto.getRandomValues(new Uint32Array(8)), n => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
+};
+const comiteActual = () => (typeof window !== 'undefined' ? localStorage.getItem('openmun_current_comite_id') || '' : '').toLowerCase();
 
 export const P2PProvider = ({ children }) => {
   const { t } = useTranslation();
@@ -60,17 +71,13 @@ export const P2PProvider = ({ children }) => {
     return '';
   });
 
-  const [secretPassword, setSecretPassword] = useState(() => {
-    return localStorage.getItem('openmun_secret_pass') || 'secreto123';
-  });
-
-  const [backroomPassword, setBackroomPassword] = useState(() => {
-    return localStorage.getItem('openmun_backroom_pass') || 'crisis123';
-  });
-
-  const [staffPassword, setStaffPassword] = useState(() => {
-    return localStorage.getItem('openmun_staff_pass') || 'staff123';
-  });
+  const [secretPassword, setSecretPassword] = useState(() => passwordInicial('openmun_secret_pass'));
+  const [backroomPassword, setBackroomPassword] = useState(() => passwordInicial('openmun_backroom_pass'));
+  const [staffPassword, setStaffPassword] = useState(() => passwordInicial('openmun_staff_pass'));
+  // Roles cuya contraseña en la sala fijó otra Mesa: las de este navegador no están en uso.
+  const [passwordsAjenas, setPasswordsAjenas] = useState([]);
+  // Claves de la sala rápida que creó este navegador (comité sin conferencia), o null.
+  const [salaRapidaInfo, setSalaRapidaInfo] = useState(() => salaRapida(comiteActual()));
 
   // Ajustes de Sala y Permisos de Delegados
   const [roomSettings, setRoomSettings] = useState(() => {
@@ -210,10 +217,13 @@ export const P2PProvider = ({ children }) => {
     const unsubscribe = peerService.subscribe((event, data) => {
       if (event === 'notes_replaced') setNotes(data);
       if (event === 'announcements_replaced') setAnnouncements(data);
+      if (event === 'quick_room') setSalaRapidaInfo({ ...data });
+      if (event === 'role_passwords') setPasswordsAjenas(data.kept || []);
       if (event === 'host_ready') {
         setConnectionStatus('host_active');
         setRole('chair');
         setError(null);
+        setSalaRapidaInfo(salaRapida(String(data.roomId || '').toLowerCase()));
         setRoomId(data.roomId);
         if (data.roomSettings) setRoomSettings(data.roomSettings);
         localStorage.setItem('openmun_last_room_id', data.roomId);
@@ -612,6 +622,27 @@ export const P2PProvider = ({ children }) => {
     }
     addNotification(t('ui.roomSettingsSaved'), 'success');
   }, [roomSettings, connectionStatus, role, addNotification, t]);
+
+  // Aplica en la sala las contraseñas que se ven en «Ajustes y Permisos». Quien entró con una
+  // contraseña que cambia tiene que volver a entrar con la nueva.
+  const aplicarPasswordsRoles = useCallback(async () => {
+    const cid = comiteActual();
+    const conferenceId = localStorage.getItem('openmun_current_conf_id');
+    if (!servidorLuax || !cid) return false;
+    try {
+      const result = await luaxAccess.configureParticipants(cid, conferenceId, {
+        secretariat: secretPassword, staff: staffPassword, backroom: backroomPassword
+      });
+      setPasswordsAjenas([]);
+      addNotification(result?.updated?.length
+        ? t('liveSession.passwordsApplied', 'Contraseñas aplicadas. Quien entró con una contraseña anterior tendrá que entrar con la nueva.')
+        : t('liveSession.passwordsAlreadyInUse', 'Estas contraseñas ya están en uso en la sala.'), 'success');
+      return true;
+    } catch (err) {
+      addNotification(err.message, 'error');
+      return false;
+    }
+  }, [secretPassword, staffPassword, backroomPassword, addNotification, t]);
 
   const startHosting = useCallback(async (customRoomId, secPass, bckPass, customSettings = null, stfPass = null) => {
     const finalRoomId = customRoomId || roomId || generateRoomCode();
@@ -1100,7 +1131,10 @@ export const P2PProvider = ({ children }) => {
     broadcastCurrentState,
     sendSessionAction,
     registerSessionHandlers,
-    notifications
+    notifications,
+    passwordsAjenas,
+    salaRapidaInfo,
+    aplicarPasswordsRoles
   }), [
     viewMode,
     setViewMode,
@@ -1159,7 +1193,10 @@ export const P2PProvider = ({ children }) => {
     broadcastCurrentState,
     sendSessionAction,
     registerSessionHandlers,
-    notifications
+    notifications,
+    passwordsAjenas,
+    salaRapidaInfo,
+    aplicarPasswordsRoles
   ]);
 
   return (

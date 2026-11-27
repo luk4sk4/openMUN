@@ -404,6 +404,21 @@
     "resetColors": "Reset colors"
   },
   "liveSession": {
+    "quickRoomTitle": "This room's keys",
+    "quickRoomIntro": "You opened this room without a conference. Keep these keys: only this browser knows them.",
+    "chairPinLabel": "Chair PIN",
+    "chairPinHelp": "Give it to the other chairs: they enter through “Join a room” → Chair. It also lets you back in when your session expires (8 hours).",
+    "orgLabel": "Organization panel",
+    "orgHelp": "Conference code and organization PIN: personal profiles, notices and checklist.",
+    "orgCode": "Code",
+    "orgPin": "PIN",
+    "openOrgPanel": "Open organization panel",
+    "copyValue": "Copy",
+    "applyPasswords": "Apply passwords",
+    "applyPasswordsHelp": "When a password changes, whoever entered with the old one has to enter again with the new one.",
+    "passwordsKept": "The room still uses the passwords another chair set for: {{v0}}. The ones here are not in use until you press “Apply passwords”.",
+    "passwordsApplied": "Passwords applied. Anyone who entered with an old password will have to enter with the new one.",
+    "passwordsAlreadyInUse": "These passwords are already in use in the room.",
     "title": "Live Session",
     "subtitle": "Connect Projectors, Delegates and Crisis in Real-Time",
     "status": "Connection Status",
@@ -734,6 +749,11 @@
       "confirmExit": "Disconnect from the backroom?"
     },
     "join": {
+      "chairRole": "Chair",
+      "chairPin": "Chair PIN",
+      "chairPinHelp": "The 6-digit PIN from the chair who opened the room. They see it in “Live Session”.",
+      "chairPinWrong": "The room code or the chair PIN is not correct.",
+      "enterAsChair": "Enter as chair",
       "title": "Join OpenMUN Session",
       "subtitle": "Enter the room code or scan the QR provided by the Dais",
       "enterCode": "Room Code",

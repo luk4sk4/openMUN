@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { LUAX_API_URL } from '../../services/luaxAccess.js';
+import { LUAX_API_URL, luaxAccess } from '../../services/luaxAccess.js';
+import { useEntrarComoMesa } from '../../hooks/useEntrarComoMesa';
 import { 
   Radio, 
   Key, 
@@ -15,7 +16,8 @@ import {
   Building2, 
   ShieldAlert, 
   CheckCircle2,
-  Megaphone
+  Megaphone,
+  Gavel
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useP2P } from '../../context/P2PContext';
@@ -27,13 +29,16 @@ import PersonalCodeSignIn from '../conference/PersonalCodeSignIn';
 
 const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
   const { t } = useTranslation();
-  const { joinRoom, connectionStatus, error, roomId: defaultRoomId } = useP2P();
+  const { joinRoom, startHosting, connectionStatus, error, roomId: defaultRoomId } = useP2P();
+  const entrarComoMesa = useEntrarComoMesa();
+  const [errorMesa, setErrorMesa] = useState(null);
+  const errorVisible = errorMesa || error;
   const { isLight: contextIsLight, toggleThemeMode } = useAccessibility();
   const isLight = propIsLight !== undefined ? propIsLight : contextIsLight;
   const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
 
   const [roomIdInput, setRoomIdInput] = useState('');
-  const [selectedRole, setSelectedRole] = useState('delegate'); // 'delegate' | 'secretariat' | 'staff' | 'backroom'
+  const [selectedRole, setSelectedRole] = useState('delegate'); // 'delegate' | 'secretariat' | 'staff' | 'backroom' | 'chair'
   const [passwordInput, setPasswordInput] = useState('');
   const [mostrarPassword, setMostrarPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -47,7 +52,7 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
       if (urlRoom) setRoomIdInput(urlRoom.toUpperCase());
       else if (defaultRoomId) setRoomIdInput(defaultRoomId);
 
-      if (urlRole && ['delegate', 'secretariat', 'staff', 'backroom'].includes(urlRole)) {
+      if (urlRole && ['delegate', 'secretariat', 'staff', 'backroom', ...(LUAX_API_URL ? ['chair'] : [])].includes(urlRole)) {
         setSelectedRole(urlRole);
       }
     }
@@ -61,6 +66,21 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
     }
 
     setIsSubmitting(true);
+    setErrorMesa(null);
+    if (selectedRole === 'chair') {
+      // Otra Mesa del comité: con el código de sala y el PIN de Mesa entra al panel de Mesa y a la sala en vivo.
+      const committeeId = roomIdInput.trim().toLowerCase();
+      try {
+        await luaxAccess.verifyChair(committeeId, passwordInput.trim());
+        const sesion = luaxAccess.socketSession(committeeId, null, 'chair');
+        await entrarComoMesa({ committeeId, conferenceId: sesion.conferenceId });
+        await startHosting();
+      } catch (err) {
+        setErrorMesa([400, 401, 403, 404].includes(err?.status) ? t('views.join.chairPinWrong') : (err?.message || t('views.join.chairPinWrong')));
+      }
+      setIsSubmitting(false);
+      return;
+    }
     const success = await joinRoom({
       targetRoomId: roomIdInput.trim().toUpperCase(),
       targetRole: selectedRole,
@@ -140,7 +160,7 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
         </div>
 
         {/* Mensaje de Error si ocurrió alguno */}
-        {error && (
+        {errorVisible && (
           <div style={{
             backgroundColor: 'rgba(239, 68, 68, 0.12)',
             border: '1px solid rgba(239, 68, 68, 0.35)',
@@ -153,7 +173,7 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
             fontSize: '0.82rem'
           }}>
             <AlertCircle size={17} style={{ flexShrink: 0 }} />
-            <span>{error}</span>
+            <span>{errorVisible}</span>
           </div>
         )}
 
@@ -194,7 +214,7 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
             <label style={{ fontSize: '0.75rem', fontWeight: '800', color: 'var(--muted-text)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               {t('ui.accessTypeRole')}
             </label>
-            <div className="openmun-grid-4col" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem', marginTop: '0.4rem' }}>
+            <div className="openmun-grid-4col" style={{ display: 'grid', gridTemplateColumns: LUAX_API_URL ? 'repeat(5, 1fr)' : 'repeat(4, 1fr)', gap: '0.5rem', marginTop: '0.4rem' }}>
               {/* Delegado */}
               <div
                 onClick={() => setSelectedRole('delegate')}
@@ -286,6 +306,34 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
                   {t('views.backroom.badge')}
                 </span>
               </div>
+
+              {/* Mesa: otra presidencia del comité, con el PIN de Mesa */}
+              {LUAX_API_URL && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedRole('chair')}
+                  aria-pressed={selectedRole === 'chair'}
+                  style={{
+                    border: `1.5px solid ${selectedRole === 'chair' ? 'var(--accent-color)' : 'var(--subborder-color)'}`,
+                    backgroundColor: selectedRole === 'chair' ? 'var(--accent-soft)' : 'rgba(255,255,255,0.02)',
+                    borderRadius: '10px',
+                    padding: '0.75rem 0.3rem',
+                    cursor: 'pointer',
+                    textAlign: 'center',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                    font: 'inherit',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  <Gavel size={18} color={selectedRole === 'chair' ? 'var(--accent-color)' : 'var(--muted-text)'} />
+                  <span style={{ fontSize: '0.76rem', fontWeight: '800', color: selectedRole === 'chair' ? 'var(--accent-color)' : 'var(--text-color)' }}>
+                    {t('views.join.chairRole')}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -324,13 +372,16 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              <label style={{ fontSize: '0.75rem', fontWeight: '800', color: 'var(--muted-text)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                {selectedRole === 'delegate' ? t('ui.conferenceAccessPinOptional') : <>{t('ui.accessPassword')}{selectedRole === 'secretariat' ? t('views.secretariat.badge') : selectedRole === 'staff' ? t('conferences.issuerStaff') : t('views.backroom.badge')})</>}
+              <label htmlFor="openmun-join-password" style={{ fontSize: '0.75rem', fontWeight: '800', color: 'var(--muted-text)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                {selectedRole === 'chair' ? t('views.join.chairPin') : selectedRole === 'delegate' ? t('ui.conferenceAccessPinOptional') : <>{t('ui.accessPassword')}{selectedRole === 'secretariat' ? t('views.secretariat.badge') : selectedRole === 'staff' ? t('conferences.issuerStaff') : t('views.backroom.badge')})</>}
               </label>
               <div style={{ position: 'relative' }}>
                 <input
+                  id="openmun-join-password"
                   type={mostrarPassword ? 'text' : 'password'}
-                  placeholder={t('ui.enterThePasswordProvidedByTheChair')}
+                  inputMode={selectedRole === 'chair' ? 'numeric' : undefined}
+                  autoComplete="off"
+                  placeholder={selectedRole === 'chair' ? '••••••' : t('ui.enterThePasswordProvidedByTheChair')}
                   value={passwordInput}
                   onChange={e => setPasswordInput(e.target.value)}
                   style={{
@@ -360,6 +411,11 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
                   {mostrarPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
+              {selectedRole === 'chair' && (
+                <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--muted-text)', lineHeight: 1.45 }}>
+                  {t('views.join.chairPinHelp')}
+                </p>
+              )}
             </div>
           )}
 
@@ -385,7 +441,8 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
               transition: 'all 0.15s ease'
             }}
           >
-            <Radio size={17} /> {isSubmitting ? t('ui.connecting') : t('ui.enterSession')}
+            {selectedRole === 'chair' ? <Gavel size={17} /> : <Radio size={17} />}
+            {isSubmitting ? t('ui.connecting') : selectedRole === 'chair' ? t('views.join.enterAsChair') : t('ui.enterSession')}
           </button>
         </form>
       </div>

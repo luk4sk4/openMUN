@@ -498,3 +498,31 @@ test('several chairs run the room at once and delegates vote with no chair conne
     await w.close();
   }
 });
+
+test('a second chair starting the room keeps the role passwords already set', { timeout: 60_000 }, async () => {
+  const w = await world();
+  const c = w.clients;
+  try {
+    const first = await c.chairA1.ok('committee.credentials', { comiteId: 'a1', secretariat: 'first-secret', staff: 'first-staff',
+      backroom: 'first-back', onlyMissing: true });
+    assert.deepEqual(first, { updated: ['secretariat', 'staff', 'backroom'], kept: [] }, 'a committee without passwords takes them');
+    const login = await w.server.post('/comites/a1/participantes', { role: 'secretariat', password: 'first-secret' });
+    assert.equal(login.status, 200);
+    const secretariat = await w.server.connect(login.data.token);
+    const second = await c.chairPinA1.ok('committee.credentials', { comiteId: 'a1', secretariat: 'other-secret', staff: 'first-staff',
+      backroom: 'other-back', onlyMissing: true });
+    assert.deepEqual(second, { updated: [], kept: ['secretariat', 'backroom'] }, 'the second chair is told which passwords differ');
+    await settle();
+    assert.equal(secretariat.socket.connected, true, 'nobody is signed out');
+    assert.equal((await w.server.post('/comites/a1/participantes', { role: 'secretariat', password: 'other-secret' })).status, 401);
+    // Changing a password on purpose signs out whoever used the old one.
+    const gone = new Promise(resolve => secretariat.socket.once('disconnect', resolve));
+    assert.deepEqual(await c.chairPinA1.ok('committee.credentials', { comiteId: 'a1', secretariat: 'other-secret' }),
+      { updated: ['secretariat'], kept: [] });
+    await gone;
+    assert.equal((await w.server.post('/comites/a1/participantes', { role: 'secretariat', password: 'other-secret' })).status, 200);
+  } finally {
+    await w.close();
+  }
+});
+

@@ -5,7 +5,12 @@
     "roomLiveTooltip": "Room live · {{count}} connected",
     "connectedCount": "{{count}} connected",
     "pendingRequests": "{{count}} pending requests",
-    "pendingItems": "{{count}} pending"
+    "pendingItems": "{{count}} pending",
+    "setupTitle": "Start with the delegations",
+    "setupDesc": "Pick a ready-made UN committee or import your own list. Then take roll call and open the room.",
+    "setupTemplates": "Choose a template",
+    "setupImport": "Import a list or Excel",
+    "useTemplate": "Use this template"
   },
   "common": {
     "saveChanges": "Save changes",

@@ -595,7 +595,7 @@ async function parsearXLSX(archivo) {
 const parsearExcel = parsearXLSX;
 
 // ── Componente Principal ────────────────────────────────────────────────────
-const ImportarPaises = () => {
+const ImportarPaises = ({ initialTab } = {}) => {
   const { t } = useTranslation();
   const confirm = useConfirm();
   const {
@@ -608,7 +608,8 @@ const ImportarPaises = () => {
     establecerEstadoComiteCompleto
   } = useSession();
 
-  const [tab, setTab] = useState('archivo'); // 'archivo' | 'pegar' | 'individual' | 'presets'
+  // Templates are the fastest way to start an empty committee; single additions fit an existing list.
+  const [tab, setTab] = useState(() => initialTab || (paises.length === 0 ? 'presets' : 'individual')); // 'archivo' | 'pegar' | 'individual' | 'presets'
   const [textoPegar, setTextoPegar] = useState('');
   const [nuevoNombre, setNuevoNombre] = useState('');
   const [nuevaBandera, setNuevaBandera] = useState('');
@@ -1278,10 +1279,10 @@ const ImportarPaises = () => {
         borderBottom: '1px solid var(--subborder-color)'
       }}>
         {[
-          { key: 'archivo', label: t('countries.tabFile', 'Archivo'), icon: Upload, desc: 'Excel, CSV, JSON' },
-          { key: 'pegar', label: t('countries.tabPaste', 'Pegar'), icon: ClipboardPaste, desc: t('ui.directText') },
+          { key: 'presets', label: t('countries.tabPresets', 'Plantillas'), icon: Layers, desc: t('ui.readyCommittees') },
           { key: 'individual', label: t('countries.tabSingle', 'Añadir País'), icon: UserPlus, desc: t('ui.addSingle') },
-          { key: 'presets', label: t('countries.tabPresets', 'Plantillas'), icon: Layers, desc: t('ui.readyCommittees') }
+          { key: 'pegar', label: t('countries.tabPaste', 'Pegar'), icon: ClipboardPaste, desc: t('ui.directText') },
+          { key: 'archivo', label: t('countries.tabFile', 'Archivo'), icon: Upload, desc: 'Excel, CSV, JSON' }
         ].map(m => {
           const Icon = m.icon;
           const activo = tab === m.key && !preview;
@@ -1826,8 +1827,8 @@ const ImportarPaises = () => {
                   alignItems: 'center',
                   gap: '0.3rem',
                   padding: '0.48rem 0.8rem',
-                  backgroundColor: 'var(--success-solid)',
-                  color: '#ffffff',
+                  backgroundColor: 'var(--btn-bg)',
+                  color: 'var(--btn-text)',
                   fontWeight: '800',
                   border: 'none',
                   borderRadius: '6px',
@@ -2182,8 +2183,8 @@ const ImportarPaises = () => {
                       onClick={() => handleCargarPreset(p, true)}
                       style={{
                         padding: '0.3rem',
-                        backgroundColor: 'var(--success-solid)',
-                        color: '#ffffff',
+                        backgroundColor: 'var(--btn-bg)',
+                        color: 'var(--btn-text)',
                         border: 'none',
                         borderRadius: '5px',
                         fontWeight: '800',
@@ -2196,7 +2197,7 @@ const ImportarPaises = () => {
                       }}
                     >
                       <Check size={12} />
-                      <span>{t('ui.loadImmediately')}</span>
+                      <span>{t('flow.useTemplate', 'Usar esta plantilla')}</span>
                     </button>
                   </div>
                 </div>
@@ -2570,14 +2571,13 @@ const ImportarPaises = () => {
               onClick={() => handleAplicar('fusionar')}
               style={{
                 padding: '0.55rem',
-                backgroundColor: 'var(--success-solid)',
-                color: '#ffffff',
+                backgroundColor: 'var(--btn-bg)',
+                color: 'var(--btn-text)',
                 fontWeight: '800',
                 border: 'none',
                 borderRadius: '6px',
                 cursor: 'pointer',
-                fontSize: '0.76rem',
-                boxShadow: '0 2px 6px var(--success-soft)'
+                fontSize: '0.76rem'
               }}
             >
               {t('countries.importAppend', 'Añadir a la Actual (Fusionar)')}

@@ -5,7 +5,12 @@
     "roomLiveTooltip": "Sala en vivo · {{count}} conectados",
     "connectedCount": "{{count}} conectados",
     "pendingRequests": "{{count}} solicitudes pendientes",
-    "pendingItems": "{{count}} pendientes"
+    "pendingItems": "{{count}} pendientes",
+    "setupTitle": "Empieza por las delegaciones",
+    "setupDesc": "Elige un comité de la ONU ya preparado o importa tu propia lista. Después podrás pasar lista y abrir la sala.",
+    "setupTemplates": "Elegir una plantilla",
+    "setupImport": "Importar lista o Excel",
+    "useTemplate": "Usar esta plantilla"
   },
   "common": {
     "backToApp": "Volver a la App",

@@ -31,7 +31,7 @@ async function databases() {
   return { admin: db, app: db, end: () => db.end() };
 }
 
-test('PostgreSQL rehearsal: migrate twice, app role without DDL, profiles, scoped roles, durable snapshot', { timeout: 60_000 }, async t => {
+test('PostgreSQL rehearsal: migrate twice, app role without DDL, profiles, scoped roles, durable debate state', { timeout: 60_000 }, async t => {
   const { admin, app, end } = await databases();
   const clients = [];
   let server;
@@ -89,21 +89,25 @@ test('PostgreSQL rehearsal: migrate twice, app role without DDL, profiles, scope
   await orgSocket.ok('notices.archive', { id: notice.id });
 
   const joined = await chairSocket.ok('committee.join', { comiteId: 'one' });
-  assert.equal(joined.writer, true);
   assert.equal(joined.sessionState.paises[0].delegado, 'private person');
-  assert.equal((await orgSocket.rpc('committee.update', { comiteId: 'one', datos_json: { nombreComite: 'conflict' } })).status, 409);
+  // An import while the room is live is applied in order with the debate actions.
+  await orgSocket.ok('committee.update', { comiteId: 'one', datos_json: { nombreComite: 'Imported' } });
   await chairSocket.ok('committee.update', { comiteId: 'one', backupOnly: true, datos_json: { registroIntervenciones: [] } });
-  const revision = joined.revision + 1;
-  assert.deepEqual(await chairSocket.ok('committee.snapshot', { comiteId: 'one', revision,
-    state: { nombreComite: 'Persisted', paises: [{ nombre: 'Spain' }] } }), { accepted: revision });
+  const act = (action, payload) => chairSocket.ok('committee.command', { comiteId: 'one', type: 'SESSION_ACTION', payload: { action, payload } });
+  await act('setNombreComite', { nombreComite: 'Persisted' });
+  await act('setPaises', { paises: [{ nombre: 'Spain' }] });
+  const { revision } = await act('registrarIntervencion', { oradorNombre: 'Spain', tiempoAsignado: 60, tiempoHablado: 50, overtime: 0 });
+  assert.equal(revision, joined.revision + 3, 'the import, the new name and the speech; the same delegations change nothing');
   let row;
   for (let attempt = 0; attempt < 100; attempt++) {
-    row = (await admin.query('SELECT estado_debate,debate_revision FROM comites WHERE id=$1', ['one'])).rows[0];
+    row = (await admin.query('SELECT estado_debate,debate_revision,private_state FROM comites WHERE id=$1', ['one'])).rows[0];
     if (Number(row.debate_revision) === revision) break;
     await new Promise(resolve => setTimeout(resolve, 20));
   }
   assert.equal(Number(row.debate_revision), revision);
   assert.equal(row.estado_debate.state.nombreComite, 'Persisted');
+  assert.equal(row.private_state.registroIntervenciones[0].pais, 'Spain', 'the speech log is stored with the private state');
+  assert.equal(row.estado_debate.state.registroIntervenciones, undefined, 'and never with the public one');
 
   const joinAsMember = async client => {
     const result = await client.ok('committee.join', { comiteId: 'one' });

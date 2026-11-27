@@ -1,17 +1,18 @@
 const { randomUUID } = require('node:crypto');
 const { field, httpError, isGlobal } = require('../../services/auth');
-const { publicState, privateState, chairState } = require('../../services/committeeState');
+const { privateState, chairState } = require('../../services/committeeState');
 const { commands, sessionActions, has } = require('../../services/policy');
+const { VOTES, SPEECHES, speakingOutcome } = require('../../shared/debate.mjs');
 const { createBatcher } = require('../../services/batch');
 const { rooms, senderRooms } = require('../rooms');
 const { peerView, normalize } = require('../live');
 
 const symbolicRoles = { CHAIR: 'chair', MESA: 'chair', STAFF: 'staff', BACKROOM: 'backroom', SECRETARIA: 'secretariat' };
-const votes = ['favor', 'contra', 'abstencion', 'pasar', 'favor_derechos', 'contra_derechos'];
-const speeches = ['GSL', 'CAUCUS', 'MOTION', 'POINT_MOTION', 'POINT'];
 const statusView = { pending_approval: 'pending', delivered: 'approved', rejected: 'rejected' };
-const isPublicKey = key => typeof key === 'string' && Object.hasOwn(publicState({ [key]: null }), key);
 const messageIdPattern = /^[1-9][0-9]{0,18}$/;
+const actionIdPattern = /^[A-Za-z0-9_.:-]{1,64}$/;
+// A chair's browser names its actions, so its own copy and the server's give new items the same id.
+const actionId = value => typeof value === 'string' && actionIdPattern.test(value) ? value : randomUUID();
 const presenceWindow = 100;
 const pushWindow = 50;
 
@@ -44,7 +45,7 @@ function liveRooms(cid, member) {
 const messageColumns = 'conferencia_id,comite_id,emisor_rol,emisor_id,destino_tipo,destino_rol,destino_id,contenido,estado,client_id,tipo_aviso';
 const messageKey = row => [row.comite_id, row.emisor_rol, row.emisor_id, row.client_id].join('|');
 
-function createCommitteeHandlers({ io, db, sessions, live, socketsOf }) {
+function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) {
   const noteView = row => ({ ...JSON.parse(row.contenido), id: row.client_id, serverId: row.id, status: statusView[row.estado] });
   const send = (target, cid, type, payload) => target.emit('luax-message', { comiteId: cid, type, payload });
 
@@ -190,9 +191,8 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf }) {
     for (const room of socket.rooms) if (room === prefix || room.startsWith(prefix + '|')) socket.leave(room);
     const entry = live.peek(cid);
     if (!entry?.members.has(socket.id)) return;
-    const releasedWriter = live.removeMember(entry, socket.id);
+    live.removeMember(entry, socket.id);
     presence(entry, { left: socket.id });
-    if (releasedWriter) send(io.to(rooms.liveRole(cid, 'chair')), cid, 'WRITER_RELEASED', {});
   }
 
   async function sendNote(entry, member, actor, payload) {
@@ -273,20 +273,14 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf }) {
       const privileged = actor.role === 'chair' || actor.role === 'org';
       const privateRow = privileged
         ? (await db.query('SELECT private_state FROM comites WHERE id=$1', [cid])).rows[0] : null;
-      // Nothing below awaits: membership, writer and the returned state belong to one instant.
+      // Nothing below awaits: membership and the returned state belong to one instant.
       const current = sessions.byDigest(digest);
       if (!socket.connected || !current || live.peek(cid) !== entry) throw httpError(401, 'Sesión no disponible');
       const country = current.role === 'delegate' ? current.country : null;
       const notes = history(entry, current, country);
       const roomAnnouncements = announcements(entry, current);
-      let writer = false;
-      if (current.role === 'chair') {
-        const holder = entry.writer && io.sockets.sockets.get(entry.writer);
-        if (!holder?.connected || entry.writer === socket.id) {
-          entry.writer = socket.id;
-          writer = true;
-        }
-      }
+      // Changes not yet pushed are included in the state returned below.
+      debate.flush(entry);
       const fresh = !entry.members.has(socket.id);
       const member = { role: current.role, userId: current.userId, profileId: current.profileId, name: current.name,
         country, global: isGlobal(current), digest };
@@ -296,8 +290,8 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf }) {
       if (fresh) presence(entry, { joined: peerView(socket.id, member) });
       if (current.profileId && country) yieldCountry(entry, country);
       const state = entry.state;
-      return { comiteId: cid, revision: entry.revision, role: current.role, country, writer,
-        sessionState: privateRow ? chairState(privateRow.private_state, state) : state,
+      return { comiteId: cid, revision: entry.revision, role: current.role, country,
+        sessionState: privateRow ? { ...chairState(privateRow.private_state, state), ...entry.private } : state,
         roomSettings: state.roomSettings || {}, speakingRequests: state.speakingRequests || [],
         connectedPeers: live.peers(entry), notes, announcements: roomAnnouncements };
     },
@@ -307,42 +301,6 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf }) {
       return {};
     },
 
-    // A co-chair takes over writing once the previous writing chair has left.
-    'committee.claim'(ctx) {
-      const { entry } = membership(ctx);
-      const holder = entry.writer && io.sockets.sockets.get(entry.writer);
-      if (holder?.connected && entry.writer !== ctx.socket.id) throw httpError(409, 'Ya hay una Mesa emitiendo');
-      entry.writer = ctx.socket.id;
-      send(ctx.socket.to(rooms.liveRole(entry.id, 'chair')), entry.id, 'WRITER_CHANGED', { peerId: ctx.socket.id });
-      return { writer: true, revision: entry.revision, sessionState: entry.state };
-    },
-
-    // The writing chair sends either the full public state or only the keys that changed.
-    'committee.snapshot'(ctx) {
-      const { entry } = membership(ctx);
-      if (entry.writer !== ctx.socket.id) throw httpError(403, 'Mesa no autorizada');
-      const { revision, state, patch, removed } = ctx.payload;
-      if (!Number.isSafeInteger(revision) || revision < 1) throw httpError(400, 'Revisión inválida');
-      if (revision <= entry.revision) throw httpError(409, 'Revisión obsoleta');
-      let next;
-      let out;
-      if (state !== undefined) {
-        next = publicState(state);
-        out = { comiteId: entry.id, revision, state: next };
-      } else {
-        if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw httpError(400, 'Cambio inválido');
-        const changes = publicState(patch);
-        if (removed !== undefined && (!Array.isArray(removed) || removed.length > 64)) throw httpError(400, 'Cambio inválido');
-        const gone = (removed || []).filter(key => isPublicKey(key) && !Object.hasOwn(changes, key));
-        next = { ...entry.state, ...changes };
-        for (const key of gone) delete next[key];
-        out = { comiteId: entry.id, revision, patch: changes, removed: gone };
-      }
-      live.apply(entry, revision, next);
-      ctx.socket.to(rooms.live(entry.id)).emit('luax-state', out);
-      return { accepted: revision };
-    },
-
     async 'committee.command'(ctx) {
       const { entry, member } = membership(ctx);
       const { actor, socket } = ctx;
@@ -350,15 +308,16 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf }) {
       if (!has(commands, type)) throw httpError(400, 'Evento no permitido');
       const rule = commands[type];
       if (!rule.roles.includes(actor.role)) throw httpError(403, 'Acceso denegado');
-      if (rule.writer && entry.writer !== socket.id) throw httpError(403, 'Acceso denegado');
       if (rule.country && !member.country) throw httpError(403, 'Delegación no asignada');
       const payload = privateState({ value: ctx.payload.payload || {} }).value;
       if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw httpError(400, 'Datos inválidos');
       const cid = entry.id;
 
       if (type === 'REQUEST_FULL_SYNC') {
-        send(socket, cid, 'SYNC_STATE', entry.state);
-        return { revision: entry.revision, state: entry.state };
+        debate.flush(entry);
+        const state = debate.stateFor(entry, actor.role);
+        send(socket, cid, 'SYNC_STATE', state);
+        return { revision: entry.revision, state };
       }
       if (type === 'SELECT_COUNTRY' || type === 'RELEASE_COUNTRY') {
         if (actor.profileId) throw httpError(403, 'La organización asigna la delegación de este perfil');
@@ -388,31 +347,46 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf }) {
         return {};
       }
       if (type === 'BROADCAST_ANNOUNCEMENT' || type === 'DELETE_ANNOUNCEMENT') return announcement(ctx, entry, type, payload);
-      if (rule.writer) {
-        const targetId = ctx.payload.targetSocketId;
-        if (targetId !== undefined) {
-          if (typeof targetId !== 'string' || !entry.members.has(targetId)) throw httpError(403, 'Destinatario inválido');
-          send(io.to(targetId), cid, type, payload);
-        } else send(io.to(rooms.live(cid)), cid, type, payload);
+      if (type === 'CRISIS_ALERT') {
+        send(io.to(rooms.live(cid)), cid, type, payload);
         return {};
       }
-      if (type === 'SESSION_ACTION' && !sessionActions.has(payload.action)) throw httpError(403, 'Acción no permitida');
-      if (type === 'CAST_VOTE' && (entry.state.roomSettings?.allowLiveVoting === false || !votes.includes(payload.vote))) {
-        throw httpError(400, 'Voto inválido');
+
+      // Everything else changes the debate: the server applies it, whoever sends it.
+      const apply = (name, body, id = randomUUID()) => debate.apply(entry, { type: name, payload: body, id, at: Date.now() });
+      if (type === 'SESSION_ACTION') {
+        if (!sessionActions.has(payload.action)) throw httpError(403, 'Acción no permitida');
+        const inner = payload.payload ?? {};
+        if (!inner || typeof inner !== 'object' || Array.isArray(inner)) throw httpError(400, 'Datos inválidos');
+        return { revision: apply(payload.action, inner, actionId(payload.id)).revision };
       }
-      if (type === 'REQUEST_SPEAKING' && !speeches.includes(payload.speechType)) throw httpError(400, 'Solicitud inválida');
-      if (rule.country) {
-        payload.country = member.country;
-        if (payload.details && typeof payload.details === 'object') payload.details.country = member.country;
-        payload.paisProponente = member.country;
-        payload.timestamp = Date.now();
-        payload.id = randomUUID();
+      if (type === 'UPDATE_ROOM_SETTINGS') {
+        const result = apply('actualizarAjustesSala', { settings: payload });
+        if (result.changed) send(io.to(rooms.live(cid)), cid, 'ROOM_SETTINGS_UPDATED', entry.state.roomSettings);
+        return { revision: result.revision };
       }
-      const writer = entry.writer;
-      if (!writer) throw httpError(409, 'La Mesa no está conectada');
-      io.to(writer).emit('luax-command', { comiteId: cid, type, payload, senderSocketId: socket.id,
-        senderMeta: { role: actor.role, country: member.country, clientId: actor.userId, socketId: socket.id } });
-      return { delivered: true };
+      if (type === 'PROCESS_SPEAKING_REQUEST') {
+        if (!['accept', 'reject'].includes(payload.action) || typeof payload.requestId !== 'string') throw httpError(400, 'Solicitud inválida');
+        return { revision: apply('procesarSolicitud', { requestId: payload.requestId, decision: payload.action }, actionId(payload.id)).revision };
+      }
+      // Votes, requests and amendments carry the sender's delegation, whatever the payload claims.
+      const country = member.country;
+      if (type === 'CAST_VOTE') {
+        if (entry.state.roomSettings?.allowLiveVoting === false || !VOTES.includes(payload.vote)) throw httpError(400, 'Voto inválido');
+        return { revision: apply('votoDelegacion', { country, vote: payload.vote }).revision };
+      }
+      if (type === 'REQUEST_SPEAKING') {
+        if (!SPEECHES.includes(payload.speechType)) throw httpError(400, 'Solicitud inválida');
+        const processed = speakingOutcome(entry.state, payload.speechType);
+        const details = payload.details && typeof payload.details === 'object' && !Array.isArray(payload.details) ? payload.details : {};
+        const { revision } = apply('solicitarPalabra', { country, speechType: payload.speechType, details: { ...details, country } });
+        return { revision, processed };
+      }
+      if (type === 'SUBMIT_AMENDMENT') {
+        const { revision } = apply('proponerEnmienda', { ...payload, country });
+        return { revision, processed: { success: true, mode: 'amendment' } };
+      }
+      throw httpError(400, 'Evento no permitido');
     }
   };
 }

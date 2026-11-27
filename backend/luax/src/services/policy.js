@@ -5,6 +5,8 @@
 //   own committee; organization and conference-wide staff may use any committee of their conference.
 // joined: the socket must have entered that committee with committee.join first.
 
+const { SESSION_ACTIONS } = require('../shared/debate.mjs');
+
 const ALL = ['org', 'staff', 'chair', 'secretariat', 'backroom', 'delegate', 'observer'];
 const MEMBERS = ['org', 'staff', 'chair', 'secretariat', 'backroom', 'delegate'];
 const NOTICE_SENDERS = ['org', 'staff', 'chair', 'secretariat'];
@@ -21,8 +23,6 @@ const actions = Object.freeze({
   'committee.session': { roles: ['org'], committee: true },
   'committee.join': { roles: MEMBERS, committee: true },
   'committee.leave': { roles: MEMBERS, committee: true },
-  'committee.claim': { roles: ['chair'], committee: true, joined: true },
-  'committee.snapshot': { roles: ['chair'], committee: true, joined: true },
   'committee.command': { roles: MEMBERS, committee: true, joined: true },
   'speakerNotes.create': { roles: ['org', 'chair'], committee: true },
   'speakerNotes.list': { roles: ['org', 'chair'], committee: true },
@@ -43,8 +43,9 @@ const actions = Object.freeze({
   'profiles.rotate': { roles: ['org'] }
 });
 
-// Commands inside a joined committee (committee.command). forward: delivered to the writing chair.
-// country: the sender must hold a delegation. writer: only the chair connection that writes state.
+// Commands inside a joined committee (committee.command). The server applies every debate change
+// itself (src/realtime/debate.js) with the shared rules in src/shared/debate.mjs, so the room keeps
+// working with any number of chairs, or none. country: the sender must hold a delegation.
 const commands = Object.freeze({
   REQUEST_FULL_SYNC: { roles: MEMBERS },
   SELECT_COUNTRY: { roles: ['delegate'] },
@@ -54,29 +55,17 @@ const commands = Object.freeze({
   KICK_PEER: { roles: PRIVILEGED },
   BROADCAST_ANNOUNCEMENT: { roles: NOTICE_SENDERS },
   DELETE_ANNOUNCEMENT: { roles: NOTICE_SENDERS },
-  SESSION_ACTION: { roles: PRIVILEGED, forward: true },
-  UPDATE_ROOM_SETTINGS: { roles: PRIVILEGED, forward: true },
-  PROCESS_SPEAKING_REQUEST: { roles: PRIVILEGED, forward: true },
-  CAST_VOTE: { roles: ['delegate'], country: true, forward: true },
-  REQUEST_SPEAKING: { roles: ['delegate'], country: true, forward: true },
-  SUBMIT_AMENDMENT: { roles: ['delegate'], country: true, forward: true },
-  SPEAKING_PROCESSED: { roles: ['chair'], writer: true },
-  SPEAKING_REQUESTS_UPDATED: { roles: ['chair'], writer: true },
-  ROOM_SETTINGS_UPDATED: { roles: ['chair'], writer: true },
-  CRISIS_ALERT: { roles: ['chair'], writer: true },
-  AMENDMENTS_PROPOSALS_UPDATED: { roles: ['chair'], writer: true }
+  SESSION_ACTION: { roles: PRIVILEGED },
+  UPDATE_ROOM_SETTINGS: { roles: PRIVILEGED },
+  PROCESS_SPEAKING_REQUEST: { roles: PRIVILEGED },
+  CAST_VOTE: { roles: ['delegate'], country: true },
+  REQUEST_SPEAKING: { roles: ['delegate'], country: true },
+  SUBMIT_AMENDMENT: { roles: ['delegate'], country: true },
+  CRISIS_ALERT: { roles: ['chair'] }
 });
 
-const sessionActions = new Set(['cambiarTipoSesion', 'registrarVotoPais', 'configurarVotacion', 'resetearVotacion',
-  'setPaises', 'cambiarEstatusPais', 'actualizarPais', 'eliminarPais', 'resetearAsistencia', 'toggleVetoPais',
-  'ordenarPaisesAlfabetico', 'reordenarPaises', 'agregarOrador', 'removerOrador', 'moverOrador', 'vaciarOradoresGSL',
-  'ordenarOradoresGSLAlfabetico', 'reordenarOradoresGSL', 'cederTiempo', 'agregarOradorCaucus', 'removerOradorCaucus',
-  'avanzarOradorCaucus', 'vaciarOradoresDebate', 'ordenarOradoresDebateAlfabetico', 'reordenarOradoresDebate',
-  'moverOradorCaucus', 'setCaucusActivo', 'actualizarSesionesDebate', 'establecerAgenda', 'cambiarTemaActual',
-  'setNombreComite', 'agregarMocion', 'activarMocion', 'votarMocion', 'eliminarMocion', 'reordenarMociones',
-  'ordenarMocionesDisruptividad', 'registrarIntervencion', 'actualizarRelojGSL', 'setEnmiendasSesion',
-  'guardarResolucionEnmiendas', 'agregarEnmiendaResolucion', 'resolverEnmiendaResolucion',
-  'eliminarEnmiendaResolucion', 'eliminar_propuesta_enmienda']);
+// SESSION_ACTION names: the debate actions of the shared rules.
+const sessionActions = new Set(SESSION_ACTIONS);
 
 const has = (table, key) => typeof key === 'string' && Object.hasOwn(table, key);
 

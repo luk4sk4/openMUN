@@ -1,11 +1,13 @@
 const { randomUUID } = require('node:crypto');
 const { field, id, httpError, hashPin, matchesPin, isGlobal } = require('../../services/auth');
 const { privateState, publicState, chairState } = require('../../services/committeeState');
+const { CHAIR_ONLY_KEYS } = require('../../shared/debate.mjs');
+const { chairOnlyState } = require('../live');
 const { rooms } = require('../rooms');
 
 const sessionRoles = ['chair', 'staff', 'delegate', 'backroom', 'secretariat'];
 
-function createConferenceHandlers({ io, db, sessions, live, pepper }) {
+function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
   const emit = (names, type, data) => io.to(names).emit('conf-event', { type, data });
   const committeeAudience = (c, k) => [rooms.member(c, k), rooms.global(c), rooms.conferenceRole(c, 'observer')];
 
@@ -71,7 +73,8 @@ function createConferenceHandlers({ io, db, sessions, live, pepper }) {
       return { id: row.id, conferencia_id: row.conferencia_id, nombre: row.nombre, tipo_sesion: row.tipo_sesion,
         topico_actual: row.topico_actual, requierePinMesa: Boolean(row.pin_mesa),
         debate_revision: cached ? cached.revision : Number(row.debate_revision || 0),
-        datos_json: ['org', 'chair'].includes(actor.role) ? chairState(row.private_state, publicView) : publicView };
+        datos_json: ['org', 'chair'].includes(actor.role)
+          ? { ...chairState(row.private_state, publicView), ...cached?.private } : publicView };
     },
 
     async 'committee.update'({ actor, payload, committeeId }) {
@@ -85,27 +88,32 @@ function createConferenceHandlers({ io, db, sessions, live, pepper }) {
         updates.topico_actual = payload.topico_actual;
       }
       if (payload.pin_mesa !== undefined) updates.pin_mesa = payload.pin_mesa ? await hashPin(payload.pin_mesa, pepper) : null;
-      if (payload.datos_json !== undefined) updates.private_state = privateState(payload.datos_json);
+      const updatePublic = payload.datos_json !== undefined && payload.backupOnly !== true;
+      const entry = live.peek(committeeId);
+      if (payload.datos_json !== undefined) {
+        updates.private_state = privateState(payload.datos_json);
+        // While the room is live the server keeps the speech log and motion history itself; a
+        // browser's periodic backup could be a moment behind it.
+        if (entry && !updatePublic) for (const key of CHAIR_ONLY_KEYS) delete updates.private_state[key];
+      }
       const columns = Object.keys(updates);
       // Partial backups must preserve private fields omitted by the periodic autosave.
       const expressions = columns.map((key, i) => key + '=' + (key === 'private_state' ? 'private_state || ' : '') + '$' + (i + 2));
       const values = [committeeId, ...Object.values(updates)];
-      const updatePublic = payload.datos_json !== undefined && payload.backupOnly !== true;
-      const entry = live.peek(committeeId);
-      if (updatePublic) {
-        if (entry?.writer) throw httpError(409, 'Detenga la emisión de Mesa antes de importar o editar el estado');
+      const imported = updatePublic ? publicState(payload.datos_json) : null;
+      // A live committee takes an import in memory, in order with the actions around it; the
+      // debounced queue stores it. Otherwise the stored state is updated directly.
+      if (updatePublic && !entry) {
         await live.settle(committeeId);
-        values.push(JSON.stringify(publicState(payload.datos_json)), entry?.revision ?? 0);
-        expressions.push(`estado_debate=jsonb_build_object('version',2,'state',COALESCE(estado_debate->'state','{}'::jsonb) || $${values.length - 1}::jsonb)`,
-          `debate_revision=GREATEST(debate_revision,$${values.length}::bigint)+1`);
+        values.push(JSON.stringify(imported));
+        expressions.push(`estado_debate=jsonb_build_object('version',2,'state',COALESCE(estado_debate->'state','{}'::jsonb) || $${values.length}::jsonb)`,
+          'debate_revision=debate_revision+1');
       }
       const result = await db.query(`UPDATE comites SET ${expressions.join(',')} WHERE id=$1 AND conferencia_id=$${values.length + 1}
-        RETURNING estado_debate,debate_revision`, [...values, actor.conferenceId]);
+        RETURNING id`, [...values, actor.conferenceId]);
       if (!result.rows[0]) throw httpError(404, 'Comité no disponible');
-      if (updatePublic) {
-        const saved = result.rows[0];
-        const replaced = live.replace(committeeId, Number(saved.debate_revision), saved.estado_debate);
-        if (replaced) io.to(rooms.live(committeeId)).emit('luax-state', { comiteId: committeeId, revision: replaced.revision, state: replaced.state });
+      if (updatePublic && entry && live.peek(committeeId) === entry) {
+        debate.replace(entry, { ...entry.state, ...imported }, chairOnlyState(payload.datos_json));
       }
       if ('pin_mesa' in updates) await sessions.revoke({ committeeId, role: 'chair', profileId: null });
       if (columns.some(key => ['nombre', 'tipo_sesion', 'topico_actual', 'pin_mesa'].includes(key))) {

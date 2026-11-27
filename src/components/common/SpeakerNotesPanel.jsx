@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatSpeakerNote, normalizeSpeakerScore, extractSpeakerNoteCountry } from '../../utils/speakerNotes';
+import { formatSpeakerNote, normalizeSpeakerScore, extractSpeakerNoteCountry, createSpeakerNote } from '../../utils/speakerNotes';
 import CountryFlag from './CountryFlag';
 import './SpeakerNotesPanel.css';
 
@@ -58,6 +58,18 @@ export default function SpeakerNotesPanel({ orador, modalidad, tema, notes, send
     if (!await sendNote('CHAIR', text, 'speaker_annotation')) {
       setFeedback('error');
       return;
+    }
+    try {
+      const nuevaNota = createSpeakerNote(draft, 'Mesa');
+      if (nuevaNota) {
+        const guardadas = JSON.parse(localStorage.getItem('openmun_notas_oradores') || '[]');
+        localStorage.setItem('openmun_notas_oradores', JSON.stringify([nuevaNota, ...guardadas]));
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('storage'));
+        }
+      }
+    } catch (e) {
+      console.warn('Error guardando nota de orador en local:', e);
     }
     setDraft(null);
     setFeedback('sent');

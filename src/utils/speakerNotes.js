@@ -141,3 +141,61 @@ export function normalizeSpeakerNote(item) {
     timestamp
   };
 }
+
+export function calculateSpeakerScoreStats(notes, paisNombre) {
+  if (!Array.isArray(notes) || !paisNombre) {
+    return { average: null, count: 0, scores: [] };
+  }
+  const targetCountry = String(paisNombre).toLowerCase().trim();
+  const seenIds = new Set();
+  const matchingNotes = [];
+  for (const rawItem of notes) {
+    const note = normalizeSpeakerNote(rawItem);
+    if (!note || !note.pais || note.nota === null) continue;
+    if (note.id && seenIds.has(note.id)) continue;
+    if (note.id) seenIds.add(note.id);
+    if (note.pais.toLowerCase().trim() === targetCountry) {
+      matchingNotes.push(note.nota);
+    }
+  }
+  const count = matchingNotes.length;
+  if (count === 0) {
+    return { average: null, count: 0, scores: [] };
+  }
+  const sum = matchingNotes.reduce((acc, score) => acc + score, 0);
+  const average = Number((sum / count).toFixed(1));
+  return { average, count, scores: matchingNotes };
+}
+
+export function calculateAllSpeakersStats(notes) {
+  const statsMap = new Map();
+  if (!Array.isArray(notes)) return statsMap;
+
+  const seenIds = new Set();
+  for (const rawItem of notes) {
+    const note = normalizeSpeakerNote(rawItem);
+    if (!note || !note.pais || note.nota === null) continue;
+    if (note.id && seenIds.has(note.id)) continue;
+    if (note.id) seenIds.add(note.id);
+
+    const countryKey = note.pais.toLowerCase().trim();
+    if (!statsMap.has(countryKey)) {
+      statsMap.set(countryKey, { sum: 0, count: 0, scores: [] });
+    }
+    const entry = statsMap.get(countryKey);
+    entry.sum += note.nota;
+    entry.count += 1;
+    entry.scores.push(note.nota);
+  }
+
+  const result = new Map();
+  for (const [key, val] of statsMap.entries()) {
+    result.set(key, {
+      average: Number((val.sum / val.count).toFixed(1)),
+      count: val.count,
+      scores: val.scores
+    });
+  }
+  return result;
+}
+

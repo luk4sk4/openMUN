@@ -6,7 +6,9 @@ import {
   normalizeSpeakerScore,
   extractSpeakerNoteCountry,
   createSpeakerNote,
-  normalizeSpeakerNote
+  normalizeSpeakerNote,
+  calculateSpeakerScoreStats,
+  calculateAllSpeakersStats
 } from './speakerNotes.js';
 
 test('sigue el turno de GSL o caucus y respeta una cola vacía', () => {
@@ -79,3 +81,34 @@ test('crea y normaliza notas de oradores independientes sin pasar por mensajerí
   assert.equal(fromDb.texto, '');
   assert.equal(fromDb.modalidad, 'Caucus Moderado');
 });
+
+test('calcula la media y cantidad de notas por país correctamente deduplicando por id', () => {
+  const notes = [
+    { id: 'n1', pais: 'China', nota: 8 },
+    { id: 'n2', text: '[GSL · China · 9/10]\nExcelente intervención', type: 'speaker_annotation' },
+    { id: 'n1', pais: 'China', nota: 8 }, // duplicado
+    { id: 'n3', pais: 'China', nota: null, texto: 'Solo comentario' },
+    { id: 'n4', pais: 'España', nota: 7 },
+    { id: 'n5', contenido: '[Caucus · España · 10/10]\nBrillante' }
+  ];
+
+  const statsChina = calculateSpeakerScoreStats(notes, 'China');
+  assert.equal(statsChina.count, 2);
+  assert.equal(statsChina.average, 8.5);
+  assert.deepEqual(statsChina.scores, [8, 9]);
+
+  const statsEspana = calculateSpeakerScoreStats(notes, 'españa');
+  assert.equal(statsEspana.count, 2);
+  assert.equal(statsEspana.average, 8.5);
+
+  const statsRusia = calculateSpeakerScoreStats(notes, 'Rusia');
+  assert.equal(statsRusia.count, 0);
+  assert.equal(statsRusia.average, null);
+  assert.deepEqual(statsRusia.scores, []);
+
+  const allStats = calculateAllSpeakersStats(notes);
+  assert.equal(allStats.get('china').average, 8.5);
+  assert.equal(allStats.get('españa').average, 8.5);
+  assert.equal(allStats.has('rusia'), false);
+});
+

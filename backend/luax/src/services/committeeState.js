@@ -2,9 +2,9 @@ const { httpError } = require('./auth');
 
 const publicKeys = new Set(['comision', 'nombreComite', 'tipoSesion', 'paises', 'oradoresCola',
   'oradoresCaucus', 'mociones', 'caucusActivo', 'agendaSesion', 'votacionSesion', 'enmiendasSesion',
-  'roomSettings', 'speakingRequests', 'enmiendasPropuestas', 'relojGSLState']);
+  'roomSettings', 'speakingRequests', 'enmiendasPropuestas', 'relojGSLState', 'ajustesHistorico']);
 const secretKey = /(?:pin|password|passwd|secret|token|credential|^__proto__$|^constructor$|^prototype$)/i;
-const privateKey = /^(notes|openmun_notes|notas|speakerNotes|registroIntervenciones|historicoMociones|config|email|correo|telefono)$/i;
+const privateKey = /^(notes|openmun_notes|notas|speakerNotes|notasOradores|registroIntervenciones|historicoMociones|config|email|correo|telefono)$/i;
 
 function cleanJson(value, publicOnly = false, depth = 0) {
   if (depth > 24) throw httpError(400, 'Estado demasiado profundo');
@@ -32,7 +32,7 @@ function publicState(value) {
     state[name] = state[name].map(item => {
       if (typeof item === 'string') return { nombre: item };
       if (!item || typeof item !== 'object' || Array.isArray(item)) throw httpError(400, 'Delegación inválida');
-      return Object.fromEntries(Object.entries(item).filter(([key]) => ['id', 'nombre', 'bandera', 'flag', 'estatus', 'veto', 'tieneVeto'].includes(key)));
+      return Object.fromEntries(Object.entries(item).filter(([key]) => ['id', 'nombre', 'bandera', 'flag', 'estatus', 'veto', 'tieneVeto', 'discursos', 'discursosDados', 'mediaNotas'].includes(key)));
     });
   }
   return state;

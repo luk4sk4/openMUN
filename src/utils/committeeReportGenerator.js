@@ -366,13 +366,14 @@ export async function exportCommitteeReportPdf({
     i18n.t('ui.delegation2', 'Delegación'),
     i18n.t('ui.status', 'Estatus'),
     i18n.t('ui.speakingTime', 'Tiempo en Tribuna'),
-    i18n.t('ui.speeches3', 'Interv.'),
+    i18n.t('history.speechesColShort', 'Discursos'),
     i18n.t('ui.questions2', 'Preg.'),
-    i18n.t('ui.motPassed', 'Moc. (Apr.)')
+    i18n.t('ui.motPassed', 'Moc. (Apr.)'),
+    i18n.t('history.avgScoreColShort', 'Nota')
   ];
   // Columnas proporcionales sumando 536 pt
-  const colWidths = [24, 150, 94, 96, 54, 54, 64];
-  const colAligns = ['center', 'left', 'left', 'left', 'center', 'center', 'center'];
+  const colWidths = [20, 140, 78, 88, 50, 46, 60, 54];
+  const colAligns = ['center', 'left', 'left', 'left', 'center', 'center', 'center', 'center'];
 
   const drawDelegationsTableHeader = (y) => {
     doc.setFillColor(...THEME.headerDark);
@@ -475,6 +476,12 @@ export async function exportCommitteeReportPdf({
     // Mociones
     const mocStr = `${del.mocionesPropuestas || 0} (${del.mocionesAprobadas || 0})`;
     doc.text(mocStr, cellX + colWidths[6] / 2, cursorY + 12, { align: 'center' });
+    cellX += colWidths[6];
+
+    // Nota Media
+    const notaNum = del.mediaNotas !== null && del.mediaNotas !== undefined ? Number(del.mediaNotas) : null;
+    const notaStr = notaNum !== null && !isNaN(notaNum) ? notaNum.toFixed(1) : '-';
+    doc.text(notaStr, cellX + colWidths[7] / 2, cursorY + 12, { align: 'center' });
 
     cursorY += 18;
   });

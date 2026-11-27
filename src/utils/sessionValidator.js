@@ -31,6 +31,9 @@ export const SESSION_STORAGE_KEYS = [
   'openmun_mesa_activa',
   'openmun_notes',
   'openmun_notas_oradores',
+  'openmun_historico_discursos_extra',
+  'openmun_historico_preguntas_extra',
+  'openmun_historico_tiempo_extra',
   'openmun_announcements',
   'openmun_enmiendas_propuestas',
   'openmun_room_settings',
@@ -86,6 +89,9 @@ export const ALLOWED_STORAGE_KEYS = new Set([
   'openmun_crisis_reloj',
   'openmun_notes',
   'openmun_notas_oradores',
+  'openmun_historico_discursos_extra',
+  'openmun_historico_preguntas_extra',
+  'openmun_historico_tiempo_extra',
   'openmun_room_settings',
   'openmun_config',
   'openmun_tipo_sesion',
@@ -225,7 +231,9 @@ export function validateSessionJSON(rawInput) {
     'openmun_notes',
     'notasOradores',
     'speakerNotes',
-    'openmun_notas_oradores'
+    'openmun_notas_oradores',
+    'ajustesHistorico',
+    'openmun_historico_discursos_extra'
   ];
 
   const hasDirectSessionKey = directSessionKeys.some(k => k in parsed);
@@ -429,7 +437,9 @@ export function normalizarDatosComite(rawInput, fallbackNombre = '') {
     veto: Boolean(p.veto !== undefined ? p.veto : (p.tieneVeto !== undefined ? p.tieneVeto : false)),
     estatus: sanitizeString(typeof p.estatus === 'string' ? p.estatus : 'Ausente', 50),
     equipo: sanitizeString(typeof p.equipo === 'string' ? p.equipo.trim() : (p.team || p.colegio || p.escuela || p.institucion || ''), 150),
-    delegado: sanitizeString(typeof p.delegado === 'string' ? p.delegado.trim() : (p.delegate || ''), 150)
+    delegado: sanitizeString(typeof p.delegado === 'string' ? p.delegado.trim() : (p.delegate || ''), 150),
+    discursos: Number.isFinite(Number(p.discursos)) ? Math.max(0, Number(p.discursos)) : (Number.isFinite(Number(p.discursosDados)) ? Math.max(0, Number(p.discursosDados)) : undefined),
+    mediaNotas: Number.isFinite(Number(p.mediaNotas)) ? Number(p.mediaNotas) : undefined
   }));
 
   // 4. Extraer Agenda
@@ -564,6 +574,17 @@ export function normalizarDatosComite(rawInput, fallbackNombre = '') {
   }
   const config = (rawConfig && typeof rawConfig === 'object' && !Array.isArray(rawConfig)) ? rawConfig : null;
 
+  // 12.1 Ajustes de Histórico (discursosExtra, preguntasExtra, tiempoExtra)
+  let rawAjustes = inner.ajustesHistorico || snapshot.openmun_ajustes_historico;
+  if (typeof rawAjustes === 'string') {
+    try { rawAjustes = JSON.parse(rawAjustes); } catch { rawAjustes = null; }
+  }
+  const ajustesHistorico = (rawAjustes && typeof rawAjustes === 'object' && !Array.isArray(rawAjustes)) ? rawAjustes : {
+    discursosExtra: snapshot.openmun_historico_discursos_extra ? (typeof snapshot.openmun_historico_discursos_extra === 'string' ? JSON.parse(snapshot.openmun_historico_discursos_extra) : snapshot.openmun_historico_discursos_extra) : {},
+    preguntasExtra: snapshot.openmun_historico_preguntas_extra ? (typeof snapshot.openmun_historico_preguntas_extra === 'string' ? JSON.parse(snapshot.openmun_historico_preguntas_extra) : snapshot.openmun_historico_preguntas_extra) : {},
+    tiempoExtra: snapshot.openmun_historico_tiempo_extra ? (typeof snapshot.openmun_historico_tiempo_extra === 'string' ? JSON.parse(snapshot.openmun_historico_tiempo_extra) : snapshot.openmun_historico_tiempo_extra) : {}
+  };
+
   // 13. Tipo de Sesión
   const rawTipo = inner.tipoSesion || inner.tipo_sesion || snapshot.openmun_tipo_sesion || 'formal';
   const tipoSesion = typeof rawTipo === 'string' ? rawTipo : 'formal';
@@ -591,6 +612,7 @@ export function normalizarDatosComite(rawInput, fallbackNombre = '') {
     relojCrisis,
     notes,
     notasOradores,
+    ajustesHistorico,
     roomSettings,
     config
   };

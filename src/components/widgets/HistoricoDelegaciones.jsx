@@ -19,6 +19,8 @@ import {
   Users,
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { useP2P } from '../../context/P2PContext';
+import { normalizeSpeakerNote, calculateSpeakerScoreStats } from '../../utils/speakerNotes';
 import CountryFlag from '../common/CountryFlag';
 import GraficosParticipacion from '../dashboard/GraficosParticipacion';
 import { exportCommitteeReportPdf } from '../../utils/committeeReportGenerator';
@@ -83,11 +85,20 @@ const HistoricoDelegaciones = () => {
     enmiendasSesion,
     comiteConfig,
     agendaSesion,
-    votacionSesion
+    votacionSesion,
+    notasOradores = []
   } = useSession();
 
+  let p2pNotes = [];
+  try {
+    const p2p = useP2P();
+    if (p2p?.notes) p2pNotes = p2p.notes;
+  } catch (e) {
+    p2pNotes = [];
+  }
+
   const [busqueda, setBusqueda] = useState('');
-  const [columnaOrden, setColumnaOrden] = useState('tiempoHablado'); // 'nombre' | 'mociones' | 'aprobadas' | 'enmiendas' | 'enmiendasAprobadas' | 'tiempoHablado' | 'preguntas'
+  const [columnaOrden, setColumnaOrden] = useState('tiempoHablado'); // 'nombre' | 'discursos' | 'mociones' | 'aprobadas' | 'enmiendas' | 'enmiendasAprobadas' | 'tiempoHablado' | 'preguntas' | 'notaMedia'
   const [ordenAsc, setOrdenAsc] = useState(false);
   const [diaSeleccionado, setDiaSeleccionado] = useState('TODOS'); // 'TODOS' | 'YYYY-MM-DD'
   const [sesionSeleccionada, setSesionSeleccionada] = useState('TODAS');
@@ -96,6 +107,14 @@ const HistoricoDelegaciones = () => {
   const [exportandoPdf, setExportandoPdf] = useState(false);
 
   // Ajustes manuales persistentes por país y por día (o global)
+  const [discursosExtras, setDiscursosExtras] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('openmun_historico_discursos_extra')) || {};
+    } catch {
+      return {};
+    }
+  });
+
   const [preguntasExtras, setPreguntasExtras] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('openmun_historico_preguntas_extra')) || {};
@@ -113,6 +132,10 @@ const HistoricoDelegaciones = () => {
   });
 
   useEffect(() => {
+    localStorage.setItem('openmun_historico_discursos_extra', JSON.stringify(discursosExtras));
+  }, [discursosExtras]);
+
+  useEffect(() => {
     localStorage.setItem('openmun_historico_preguntas_extra', JSON.stringify(preguntasExtras));
   }, [preguntasExtras]);
 
@@ -120,19 +143,43 @@ const HistoricoDelegaciones = () => {
     localStorage.setItem('openmun_historico_tiempo_extra', JSON.stringify(tiempoExtra));
   }, [tiempoExtra]);
 
+  // Consolidar todas las notas de oradores provenientes de useP2P, SessionContext y localStorage
+  const todasLasNotas = useMemo(() => {
+    const rawList = [];
+    if (Array.isArray(p2pNotes) && p2pNotes.length > 0) rawList.push(...p2pNotes);
+    if (Array.isArray(notasOradores) && notasOradores.length > 0) rawList.push(...notasOradores);
+    try {
+      const savedOradores = JSON.parse(localStorage.getItem('openmun_notas_oradores') || '[]');
+      if (Array.isArray(savedOradores)) rawList.push(...savedOradores);
+    } catch {}
+    try {
+      const savedNotes = JSON.parse(localStorage.getItem('openmun_notes') || '[]');
+      if (Array.isArray(savedNotes)) rawList.push(...savedNotes);
+    } catch {}
+
+    const mapa = new Map();
+    rawList.forEach(item => {
+      const norm = normalizeSpeakerNote(item);
+      if (norm && norm.pais && !mapa.has(norm.id)) {
+        mapa.set(norm.id, norm);
+      }
+    });
+    return Array.from(mapa.values());
+  }, [p2pNotes, notasOradores]);
+
   const listaMocionesFuente = (historicoMociones && historicoMociones.length > 0) ? historicoMociones : mociones;
   const listaEnmiendasFuente = useMemo(() => enmiendasSesion?.enmiendas || [], [enmiendasSesion]);
 
   const sesionesDebate = useMemo(() => normalizarSesionesDebate(agendaSesion?.sesionesDebate), [agendaSesion?.sesionesDebate]);
   const sesionesDisponibles = useMemo(() => {
-    const registros = [...registroIntervenciones, ...listaMocionesFuente, ...listaEnmiendasFuente];
+    const registros = [...registroIntervenciones, ...listaMocionesFuente, ...listaEnmiendasFuente, ...todasLasNotas];
     const delDia = registros.filter(item => diaSeleccionado === 'TODOS' || extraerClaveFecha(item) === diaSeleccionado);
     const ids = new Set(delDia.map(item => sesionDelRegistro(item, sesionesDebate)));
     sesionesDebate.forEach(inicio => {
       if (diaSeleccionado === 'TODOS' || extraerClaveFecha({ fecha: inicio }) === diaSeleccionado) ids.add(inicio);
     });
     return [...ids].sort((a, b) => a === 'SIN_SESION' ? -1 : b === 'SIN_SESION' ? 1 : a - b);
-  }, [registroIntervenciones, listaMocionesFuente, listaEnmiendasFuente, sesionesDebate, diaSeleccionado]);
+  }, [registroIntervenciones, listaMocionesFuente, listaEnmiendasFuente, todasLasNotas, sesionesDebate, diaSeleccionado]);
   useEffect(() => {
     if (sesionSeleccionada !== 'TODAS' && !sesionesDisponibles.some(id => String(id) === sesionSeleccionada)) {
       setSesionSeleccionada('TODAS');
@@ -161,6 +208,11 @@ const HistoricoDelegaciones = () => {
       if (f) fechasSet.add(f);
     });
 
+    todasLasNotas.forEach(item => {
+      const f = extraerClaveFecha(item);
+      if (f) fechasSet.add(f);
+    });
+
     const fechasOrdenadas = Array.from(fechasSet).sort();
 
     return fechasOrdenadas.map((fStr, index) => ({
@@ -170,38 +222,81 @@ const HistoricoDelegaciones = () => {
       labelCorta: t('ui.day', { v0: index + 1, v1: formatearFechaCorta(fStr) }),
       labelCompleta: t('ui.day2', { v0: index + 1, v1: formatearFechaCorta(fStr) })
     }));
-  }, [registroIntervenciones, listaMocionesFuente, listaEnmiendasFuente, sesionesDebate, t]);
+  }, [registroIntervenciones, listaMocionesFuente, listaEnmiendasFuente, todasLasNotas, sesionesDebate, t]);
 
   // Helpers para ajustes manuales
   const getAdjustmentKey = (paisId) => sesionSeleccionada === 'TODAS'
     ? `${diaSeleccionado}_${paisId}`
     : `${diaSeleccionado}_sesion_${sesionSeleccionada}_${paisId}`;
 
+  const handleIncrementarDiscurso = (paisId) => {
+    const key = getAdjustmentKey(paisId);
+    setDiscursosExtras(prev => {
+      const next = {
+        ...prev,
+        [key]: (prev[key] || 0) + 1
+      };
+      localStorage.setItem('openmun_historico_discursos_extra', JSON.stringify(next));
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('storage'));
+      return next;
+    });
+  };
+
+  const handleDecrementarDiscurso = (paisId) => {
+    const key = getAdjustmentKey(paisId);
+    const del = datosPaises.find(d => d.id === paisId);
+    if (del && del.totalDiscursos <= 0) return;
+    setDiscursosExtras(prev => {
+      const next = {
+        ...prev,
+        [key]: (prev[key] || 0) - 1
+      };
+      localStorage.setItem('openmun_historico_discursos_extra', JSON.stringify(next));
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('storage'));
+      return next;
+    });
+  };
+
   const handleIncrementarPregunta = (paisId) => {
     const key = getAdjustmentKey(paisId);
-    setPreguntasExtras(prev => ({
-      ...prev,
-      [key]: (prev[key] || 0) + 1
-    }));
+    setPreguntasExtras(prev => {
+      const next = {
+        ...prev,
+        [key]: (prev[key] || 0) + 1
+      };
+      localStorage.setItem('openmun_historico_preguntas_extra', JSON.stringify(next));
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('storage'));
+      return next;
+    });
   };
 
   const handleDecrementarPregunta = (paisId) => {
     const key = getAdjustmentKey(paisId);
-    setPreguntasExtras(prev => ({
-      ...prev,
-      [key]: Math.max(0, (prev[key] || 0) - 1)
-    }));
+    setPreguntasExtras(prev => {
+      const next = {
+        ...prev,
+        [key]: Math.max(0, (prev[key] || 0) - 1)
+      };
+      localStorage.setItem('openmun_historico_preguntas_extra', JSON.stringify(next));
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('storage'));
+      return next;
+    });
   };
 
   const handleAjustarTiempo = (paisId, deltaSeg) => {
     const key = getAdjustmentKey(paisId);
-    setTiempoExtra(prev => ({
-      ...prev,
-      [key]: (prev[key] || 0) + deltaSeg
-    }));
+    setTiempoExtra(prev => {
+      const next = {
+        ...prev,
+        [key]: (prev[key] || 0) + deltaSeg
+      };
+      localStorage.setItem('openmun_historico_tiempo_extra', JSON.stringify(next));
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('storage'));
+      return next;
+    });
   };
 
-  // 2. Filtrar intervenciones, mociones y enmiendas según el día seleccionado
+  // 2. Filtrar intervenciones, mociones, enmiendas y notas según el día y sesión seleccionados
   const intervencionesFiltradas = useMemo(() => {
     return registroIntervenciones.filter(i =>
       (diaSeleccionado === 'TODOS' || extraerClaveFecha(i) === diaSeleccionado) &&
@@ -219,6 +314,12 @@ const HistoricoDelegaciones = () => {
       (diaSeleccionado === 'TODOS' || extraerClaveFecha(e) === diaSeleccionado) &&
       (sesionSeleccionada === 'TODAS' || String(sesionDelRegistro(e, sesionesDebate)) === sesionSeleccionada));
   }, [listaEnmiendasFuente, diaSeleccionado, sesionSeleccionada, sesionesDebate]);
+
+  const notasFiltradas = useMemo(() => {
+    return todasLasNotas.filter(n =>
+      (diaSeleccionado === 'TODOS' || extraerClaveFecha(n) === diaSeleccionado) &&
+      (sesionSeleccionada === 'TODAS' || String(sesionDelRegistro(n, sesionesDebate)) === sesionSeleccionada));
+  }, [todasLasNotas, diaSeleccionado, sesionSeleccionada, sesionesDebate]);
 
   // 3. Calcular métricas para cada país
   const datosPaises = useMemo(() => {
@@ -260,10 +361,25 @@ const HistoricoDelegaciones = () => {
       const segGlobalBase = todasIntervencionesPais.reduce((acc, curr) => acc + (curr.tiempoHabladoExacto || curr.tiempoHablado || 0), 0);
       const segGlobalHablados = Math.max(0, segGlobalBase + (tiempoExtra[`TODOS_${p.id}`] || 0));
 
-      // Preguntas / POIs
-      const preguntasBase = intervencionesPais.length;
-      const preguntasManuales = preguntasExtras[getAdjustmentKey(p.id)] || 0;
-      const totalPreguntas = preguntasBase + preguntasManuales;
+      // Discursos / Intervenciones
+      const discursosBase = intervencionesPais.length || (Number.isFinite(Number(p.discursos)) ? Number(p.discursos) : 0);
+      const discursosManuales = discursosExtras[getAdjustmentKey(p.id)] || 0;
+      const totalDiscursos = Math.max(0, discursosBase + discursosManuales);
+
+      const discursosGlobalBase = todasIntervencionesPais.length || (Number.isFinite(Number(p.discursos)) ? Number(p.discursos) : 0);
+      const totalDiscursosGlobal = Math.max(0, discursosGlobalBase + (discursosExtras[`TODOS_${p.id}`] || 0));
+
+      // Preguntas / POIs (ajustes directos con botones +/-)
+      const totalPreguntas = Math.max(0, preguntasExtras[getAdjustmentKey(p.id)] || 0);
+      const totalPreguntasGlobal = Math.max(0, preguntasExtras[`TODOS_${p.id}`] || 0);
+
+      // Media de notas otorgadas por los Chairs
+      const statsNotas = calculateSpeakerScoreStats(notasFiltradas, p.nombre);
+      const mediaNotas = statsNotas.average;
+      const cantidadNotas = statsNotas.count;
+
+      const statsNotasGlobal = diaSeleccionado !== 'TODOS' ? calculateSpeakerScoreStats(todasLasNotas, p.nombre) : null;
+      const mediaNotasGlobal = statsNotasGlobal?.average ?? null;
 
       const minutosExactos = (segHablados / 60).toFixed(1);
 
@@ -276,22 +392,30 @@ const HistoricoDelegaciones = () => {
         segHablados,
         segGlobalHablados,
         minutosExactos,
+        totalDiscursos,
+        totalDiscursosGlobal,
+        discursos: totalDiscursos,
         totalPreguntas,
-        intervencionesCount: intervencionesPais.length,
+        totalPreguntasGlobal,
+        intervencionesCount: totalDiscursos,
         tiempoHabladoTotal: segHablados,
-        cantidadIntervenciones: intervencionesPais.length,
+        cantidadIntervenciones: totalDiscursos,
         preguntasRealizadas: totalPreguntas,
         mocionesPropuestas: mocPresentadas,
-        mocionesAprobadas: mocAprobadas
+        mocionesAprobadas: mocAprobadas,
+        mediaNotas,
+        mediaNotasGlobal,
+        cantidadNotas
       };
     });
-  }, [paises, intervencionesFiltradas, mocionesFiltradas, enmiendasFiltradas, registroIntervenciones, tiempoExtra, preguntasExtras, diaSeleccionado, sesionSeleccionada]);
+  }, [paises, intervencionesFiltradas, mocionesFiltradas, enmiendasFiltradas, registroIntervenciones, tiempoExtra, preguntasExtras, discursosExtras, notasFiltradas, todasLasNotas, diaSeleccionado, sesionSeleccionada]);
 
   // Cómputo global de todo el comité para las métricas de cabecera
   const estadisticasGenerales = useMemo(() => {
     const totalSegundos = datosPaises.reduce((acc, p) => acc + p.segHablados, 0);
     const totalMinutos = (totalSegundos / 60).toFixed(1);
     const totalIntervenciones = datosPaises.reduce((acc, p) => acc + p.intervencionesCount, 0);
+    const totalDiscursos = totalIntervenciones;
     const totalMociones = mocionesFiltradas.length;
     const totalMocionesAprobadas = mocionesFiltradas.filter(m => m.estado === 'Aprobada' || m.estado === 'Aprobado').length;
 
@@ -301,12 +425,19 @@ const HistoricoDelegaciones = () => {
       return st === 'aceptada' || st === 'aceptado' || st === 'aprobada' || st === 'aprobado';
     }).length;
 
+    const paisesConNota = datosPaises.filter(p => p.mediaNotas !== null);
+    const mediaGeneralNotas = paisesConNota.length > 0
+      ? (paisesConNota.reduce((acc, p) => acc + p.mediaNotas, 0) / paisesConNota.length).toFixed(1)
+      : null;
+
     const paisLider = [...datosPaises].sort((a, b) => b.segHablados - a.segHablados)[0];
 
     return {
       totalSegundos,
       totalMinutos,
       totalIntervenciones,
+      totalDiscursos,
+      mediaGeneralNotas,
       totalMociones,
       totalMocionesAprobadas,
       tasaAprobacion: totalMociones > 0 ? Math.round((totalMocionesAprobadas / totalMociones) * 100) : 0,
@@ -347,7 +478,13 @@ const HistoricoDelegaciones = () => {
       let valA = a.nombre;
       let valB = b.nombre;
 
-      if (columnaOrden === 'mociones') {
+      if (columnaOrden === 'discursos') {
+        valA = a.totalDiscursos;
+        valB = b.totalDiscursos;
+      } else if (columnaOrden === 'notaMedia') {
+        valA = a.mediaNotas !== null ? a.mediaNotas : (ordenAsc ? 999 : -1);
+        valB = b.mediaNotas !== null ? b.mediaNotas : (ordenAsc ? 999 : -1);
+      } else if (columnaOrden === 'mociones') {
         valA = a.mocPresentadas;
         valB = b.mocPresentadas;
       } else if (columnaOrden === 'aprobadas') {
@@ -393,10 +530,12 @@ const HistoricoDelegaciones = () => {
         estatus: d.estatus,
         veto: d.veto,
         tiempoHabladoTotal: d.segHablados,
-        cantidadIntervenciones: d.intervencionesCount,
+        cantidadIntervenciones: d.totalDiscursos,
+        discursos: d.totalDiscursos,
         preguntasRealizadas: d.totalPreguntas,
         mocionesPropuestas: d.mocPresentadas,
-        mocionesAprobadas: d.mocAprobadas
+        mocionesAprobadas: d.mocAprobadas,
+        mediaNotas: d.mediaNotas
       }));
 
       await exportCommitteeReportPdf({
@@ -733,7 +872,7 @@ const HistoricoDelegaciones = () => {
               </div>
             </div>
 
-            {/* KPI 2: Intervenciones Totales */}
+            {/* KPI 2: Discursos e Intervenciones */}
             <div style={{
               backgroundColor: 'var(--card-header-bg)',
               border: '1px solid var(--border-color)',
@@ -744,14 +883,14 @@ const HistoricoDelegaciones = () => {
               justifyContent: 'center'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--muted-text)', fontSize: '0.66rem', fontWeight: '650', letterSpacing: '0.04em' }}>
-                <span>{t('history.interventions', 'INTERVENCIONES')}</span>
+                <span>{t('history.speechesColShort', 'DISCURSOS')}</span>
                 <Mic size={13} style={{ color: 'var(--info-color)' }} />
               </div>
               <div style={{ fontSize: '1.25rem', fontWeight: '650', color: 'var(--text-color)', marginTop: '2px', fontVariantNumeric: 'tabular-nums' }}>
-                {estadisticasGenerales.totalIntervenciones}
+                {estadisticasGenerales.totalDiscursos}
               </div>
-              <div style={{ fontSize: '0.64rem', color: 'var(--muted-text)' }}>
-                {t('history.speechesRecorded', 'Oratorias registradas')}
+              <div style={{ fontSize: '0.64rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums' }}>
+                {estadisticasGenerales.mediaGeneralNotas !== null ? `${t('history.avgScoreColShort', 'NOTA MEDIA')}: ${estadisticasGenerales.mediaGeneralNotas}/10` : t('history.speechesRecorded', 'Oratorias registradas')}
               </div>
             </div>
 
@@ -841,40 +980,46 @@ const HistoricoDelegaciones = () => {
             backgroundColor: 'transparent',
             scrollbarWidth: 'thin'
           }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.76rem', textAlign: 'left' }}>
+            <table style={{ width: '100%', minWidth: '780px', borderCollapse: 'collapse', fontSize: '0.76rem', textAlign: 'left' }}>
               <thead>
                 <tr style={{ backgroundColor: 'var(--card-header-bg)', borderBottom: '1px solid var(--border-color)', position: 'sticky', top: 0, zIndex: 2 }}>
-                  <th onClick={() => cambiarOrden('nombre')} style={{ width: '23%', padding: '0.45rem 0.5rem', cursor: 'pointer', userSelect: 'none', color: columnaOrden === 'nombre' ? 'var(--accent-color)' : 'var(--muted-text)', fontWeight: '650', letterSpacing: '0.02em', fontSize: '0.72rem' }}>
+                  <th onClick={() => cambiarOrden('nombre')} style={{ width: '16%', padding: '0.45rem 0.5rem', cursor: 'pointer', userSelect: 'none', color: columnaOrden === 'nombre' ? 'var(--accent-color)' : 'var(--muted-text)', fontWeight: '650', letterSpacing: '0.02em', fontSize: '0.72rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                       <span>{t('history.country', 'PAÍS')}</span>
                       <ArrowUpDown size={10} style={{ opacity: columnaOrden === 'nombre' ? 1 : 0.4, flexShrink: 0 }} />
                     </div>
                   </th>
-                  <th onClick={() => cambiarOrden('mociones')} title={t('history.motionsPresented', 'Mociones presentadas')} style={{ width: '9%', padding: '0.45rem 0.25rem', textAlign: 'center', cursor: 'pointer', userSelect: 'none', color: columnaOrden === 'mociones' ? 'var(--accent-color)' : 'var(--muted-text)', fontWeight: '650', letterSpacing: '0.02em', fontSize: '0.72rem' }}>
+                  <th onClick={() => cambiarOrden('discursos')} title={t('history.speechesTooltip', 'Discursos e intervenciones en tribuna')} style={{ width: '10%', padding: '0.45rem 0.25rem', textAlign: 'center', cursor: 'pointer', userSelect: 'none', color: columnaOrden === 'discursos' ? 'var(--accent-color)' : 'var(--muted-text)', fontWeight: '650', letterSpacing: '0.02em', fontSize: '0.72rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.2rem' }}>
+                      <span style={{ whiteSpace: 'nowrap' }}>{t('history.speechesColShort', 'DISCURSOS')}</span>
+                      <ArrowUpDown size={10} style={{ opacity: columnaOrden === 'discursos' ? 1 : 0.4, flexShrink: 0 }} />
+                    </div>
+                  </th>
+                  <th onClick={() => cambiarOrden('mociones')} title={t('history.motionsPresented', 'Mociones presentadas')} style={{ width: '7%', padding: '0.45rem 0.25rem', textAlign: 'center', cursor: 'pointer', userSelect: 'none', color: columnaOrden === 'mociones' ? 'var(--accent-color)' : 'var(--muted-text)', fontWeight: '650', letterSpacing: '0.02em', fontSize: '0.72rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.2rem' }}>
                       <span style={{ whiteSpace: 'nowrap' }}>{t('history.motionsPresentedShort', 'MOC. PRES.')}</span>
                       <ArrowUpDown size={10} style={{ opacity: columnaOrden === 'mociones' ? 1 : 0.4, flexShrink: 0 }} />
                     </div>
                   </th>
-                  <th onClick={() => cambiarOrden('aprobadas')} title={t('history.motionsPassedCol', 'Mociones aprobadas')} style={{ width: '9%', padding: '0.45rem 0.25rem', textAlign: 'center', cursor: 'pointer', userSelect: 'none', color: columnaOrden === 'aprobadas' ? 'var(--accent-color)' : 'var(--muted-text)', fontWeight: '650', letterSpacing: '0.02em', fontSize: '0.72rem' }}>
+                  <th onClick={() => cambiarOrden('aprobadas')} title={t('history.motionsPassedCol', 'Mociones aprobadas')} style={{ width: '7%', padding: '0.45rem 0.25rem', textAlign: 'center', cursor: 'pointer', userSelect: 'none', color: columnaOrden === 'aprobadas' ? 'var(--accent-color)' : 'var(--muted-text)', fontWeight: '650', letterSpacing: '0.02em', fontSize: '0.72rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.2rem' }}>
                       <span style={{ whiteSpace: 'nowrap' }}>{t('history.motionsPassedShort', 'MOC. APR.')}</span>
                       <ArrowUpDown size={10} style={{ opacity: columnaOrden === 'aprobadas' ? 1 : 0.4, flexShrink: 0 }} />
                     </div>
                   </th>
-                  <th onClick={() => cambiarOrden('enmiendas')} title={t('history.amendmentsPresented', 'Enmiendas propuestas')} style={{ width: '9%', padding: '0.45rem 0.25rem', textAlign: 'center', cursor: 'pointer', userSelect: 'none', color: columnaOrden === 'enmiendas' ? 'var(--accent-color)' : 'var(--muted-text)', fontWeight: '650', letterSpacing: '0.02em', fontSize: '0.72rem' }}>
+                  <th onClick={() => cambiarOrden('enmiendas')} title={t('history.amendmentsPresented', 'Enmiendas propuestas')} style={{ width: '7%', padding: '0.45rem 0.25rem', textAlign: 'center', cursor: 'pointer', userSelect: 'none', color: columnaOrden === 'enmiendas' ? 'var(--accent-color)' : 'var(--muted-text)', fontWeight: '650', letterSpacing: '0.02em', fontSize: '0.72rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.2rem' }}>
                       <span style={{ whiteSpace: 'nowrap' }}>{t('history.amendmentsPresentedShort', 'ENM. PROP.')}</span>
                       <ArrowUpDown size={10} style={{ opacity: columnaOrden === 'enmiendas' ? 1 : 0.4, flexShrink: 0 }} />
                     </div>
                   </th>
-                  <th onClick={() => cambiarOrden('enmiendasAprobadas')} title={t('history.amendmentsPassedCol', 'Enmiendas aprobadas')} style={{ width: '9%', padding: '0.45rem 0.25rem', textAlign: 'center', cursor: 'pointer', userSelect: 'none', color: columnaOrden === 'enmiendasAprobadas' ? 'var(--accent-color)' : 'var(--muted-text)', fontWeight: '650', letterSpacing: '0.02em', fontSize: '0.72rem' }}>
+                  <th onClick={() => cambiarOrden('enmiendasAprobadas')} title={t('history.amendmentsPassedCol', 'Enmiendas aprobadas')} style={{ width: '7%', padding: '0.45rem 0.25rem', textAlign: 'center', cursor: 'pointer', userSelect: 'none', color: columnaOrden === 'enmiendasAprobadas' ? 'var(--accent-color)' : 'var(--muted-text)', fontWeight: '650', letterSpacing: '0.02em', fontSize: '0.72rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.2rem' }}>
                       <span style={{ whiteSpace: 'nowrap' }}>{t('history.amendmentsPassedShort', 'ENM. APR.')}</span>
                       <ArrowUpDown size={10} style={{ opacity: columnaOrden === 'enmiendasAprobadas' ? 1 : 0.4, flexShrink: 0 }} />
                     </div>
                   </th>
-                  <th onClick={() => cambiarOrden('tiempoHablado')} title={t('history.speakingTimeCol', 'Tiempo hablado')} style={{ width: '20%', padding: '0.45rem 0.35rem', textAlign: 'center', cursor: 'pointer', userSelect: 'none', color: columnaOrden === 'tiempoHablado' ? 'var(--accent-color)' : 'var(--muted-text)', fontWeight: '650', letterSpacing: '0.02em', fontSize: '0.72rem' }}>
+                  <th onClick={() => cambiarOrden('tiempoHablado')} title={t('history.speakingTimeCol', 'Tiempo hablado')} style={{ width: '17%', padding: '0.45rem 0.35rem', textAlign: 'center', cursor: 'pointer', userSelect: 'none', color: columnaOrden === 'tiempoHablado' ? 'var(--accent-color)' : 'var(--muted-text)', fontWeight: '650', letterSpacing: '0.02em', fontSize: '0.72rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.2rem' }}>
                       <span style={{ whiteSpace: 'nowrap' }}>{t('history.speakingTimeCol', 'TIEMPO HABLADO')}</span>
                       <ArrowUpDown size={10} style={{ opacity: columnaOrden === 'tiempoHablado' ? 1 : 0.4, flexShrink: 0 }} />
@@ -886,7 +1031,13 @@ const HistoricoDelegaciones = () => {
                       <ArrowUpDown size={10} style={{ opacity: columnaOrden === 'preguntas' ? 1 : 0.4, flexShrink: 0 }} />
                     </div>
                   </th>
-                  <th title={t('history.quotaCol', '% Cuota de participación')} style={{ width: '11%', padding: '0.45rem 0.35rem', textAlign: 'center', userSelect: 'none', color: 'var(--muted-text)', fontWeight: '650', letterSpacing: '0.02em', fontSize: '0.72rem' }}>
+                  <th onClick={() => cambiarOrden('notaMedia')} title={t('history.avgScoreTooltip', 'Nota media otorgada por la Mesa de Presidencia')} style={{ width: '9%', padding: '0.45rem 0.25rem', textAlign: 'center', cursor: 'pointer', userSelect: 'none', color: columnaOrden === 'notaMedia' ? 'var(--accent-color)' : 'var(--muted-text)', fontWeight: '650', letterSpacing: '0.02em', fontSize: '0.72rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.2rem' }}>
+                      <span style={{ whiteSpace: 'nowrap' }}>{t('history.avgScoreColShort', 'NOTA MEDIA')}</span>
+                      <ArrowUpDown size={10} style={{ opacity: columnaOrden === 'notaMedia' ? 1 : 0.4, flexShrink: 0 }} />
+                    </div>
+                  </th>
+                  <th title={t('history.quotaCol', '% Cuota de participación')} style={{ width: '9%', padding: '0.45rem 0.35rem', textAlign: 'center', userSelect: 'none', color: 'var(--muted-text)', fontWeight: '650', letterSpacing: '0.02em', fontSize: '0.72rem' }}>
                     <span style={{ whiteSpace: 'nowrap' }}>{t('history.quotaCol', '% CUOTA')}</span>
                   </th>
                 </tr>
@@ -894,7 +1045,7 @@ const HistoricoDelegaciones = () => {
               <tbody>
                 {paisesOrdenados.length === 0 ? (
                   <tr>
-                    <td colSpan={8} style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--muted-text)' }}>
+                    <td colSpan={10} style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--muted-text)' }}>
                       {t('history.noMatchingDelegations', 'No hay delegaciones que coincidan con los filtros aplicados.')}
                     </td>
                   </tr>
@@ -935,6 +1086,67 @@ const HistoricoDelegaciones = () => {
                                 </span>
                               )}
                             </div>
+                          </div>
+                        </td>
+
+                        {/* Discursos Dados */}
+                        <td style={{ padding: '0.35rem 0.25rem', textAlign: 'center' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem' }}>
+                              <button
+                                onClick={() => handleDecrementarDiscurso(p.id)}
+                                style={{
+                                  background: 'var(--input-bg)',
+                                  border: '1px solid var(--border-color)',
+                                  color: 'var(--muted-text)',
+                                  width: '17px',
+                                  height: '17px',
+                                  borderRadius: '3px',
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  fontSize: '0.72rem',
+                                  lineHeight: 1,
+                                  transition: 'all 0.15s ease'
+                                }}
+                                title={t('history.subtractSpeech', 'Restar 1 discurso')}
+                                aria-label={t('history.subtractSpeech', 'Restar 1 discurso')}
+                              >
+                                -
+                              </button>
+                              <span style={{ fontWeight: '600', minWidth: '16px', textAlign: 'center', fontVariantNumeric: 'tabular-nums', fontSize: '0.78rem', color: p.totalDiscursos > 0 ? 'var(--text-color)' : 'var(--muted-text)' }}>
+                                {p.totalDiscursos}
+                              </span>
+                              <button
+                                onClick={() => handleIncrementarDiscurso(p.id)}
+                                style={{
+                                  background: 'var(--input-bg)',
+                                  border: '1px solid var(--border-color)',
+                                  color: 'var(--accent-color)',
+                                  width: '17px',
+                                  height: '17px',
+                                  borderRadius: '3px',
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  fontSize: '0.72rem',
+                                  lineHeight: 1,
+                                  fontWeight: '700',
+                                  transition: 'all 0.15s ease'
+                                }}
+                                title={t('history.addSpeech', 'Sumar 1 discurso')}
+                                aria-label={t('history.addSpeech', 'Sumar 1 discurso')}
+                              >
+                                +
+                              </button>
+                            </div>
+                            {diaSeleccionado !== 'TODOS' && (
+                              <span style={{ fontSize: '0.6rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums' }}>
+                                {t('history.totalMUN', 'Total MUN')}: {p.totalDiscursosGlobal}
+                              </span>
+                            )}
                           </div>
                         </td>
 
@@ -1027,55 +1239,101 @@ const HistoricoDelegaciones = () => {
 
                         {/* Preguntas Realizadas / POIs */}
                         <td style={{ padding: '0.35rem 0.25rem', textAlign: 'center' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem' }}>
-                            <button
-                              onClick={() => handleDecrementarPregunta(p.id)}
-                              style={{
-                                background: 'var(--input-bg)',
-                                border: '1px solid var(--border-color)',
+                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem' }}>
+                              <button
+                                onClick={() => handleDecrementarPregunta(p.id)}
+                                style={{
+                                  background: 'var(--input-bg)',
+                                  border: '1px solid var(--border-color)',
+                                  color: 'var(--muted-text)',
+                                  width: '17px',
+                                  height: '17px',
+                                  borderRadius: '3px',
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  fontSize: '0.72rem',
+                                  lineHeight: 1,
+                                  transition: 'all 0.15s ease'
+                                }}
+                                title={t('ui.subtract1Question')}
+                                aria-label={t('ui.subtract1Question')}
+                              >
+                                -
+                              </button>
+                              <span style={{ fontWeight: '600', minWidth: '16px', textAlign: 'center', fontVariantNumeric: 'tabular-nums', fontSize: '0.76rem', color: p.totalPreguntas > 0 ? 'var(--text-color)' : 'var(--muted-text)' }}>
+                                {p.totalPreguntas}
+                              </span>
+                              <button
+                                onClick={() => handleIncrementarPregunta(p.id)}
+                                style={{
+                                  background: 'var(--input-bg)',
+                                  border: '1px solid var(--border-color)',
+                                  color: 'var(--accent-color)',
+                                  width: '17px',
+                                  height: '17px',
+                                  borderRadius: '3px',
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  fontSize: '0.72rem',
+                                  lineHeight: 1,
+                                  fontWeight: '700',
+                                  transition: 'all 0.15s ease'
+                                }}
+                                title={t('ui.add1QuestionAsked')}
+                                aria-label={t('ui.add1QuestionAsked')}
+                              >
+                                +
+                              </button>
+                            </div>
+                            {diaSeleccionado !== 'TODOS' && (
+                              <span style={{ fontSize: '0.6rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums' }}>
+                                {t('history.totalMUN', 'Total MUN')}: {p.totalPreguntasGlobal}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Nota Media (Evaluación de Chairs) */}
+                        <td style={{ padding: '0.35rem 0.25rem', textAlign: 'center' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1px' }}>
+                            {p.mediaNotas !== null ? (
+                              <>
+                                <span style={{
+                                  fontWeight: '700',
+                                  fontSize: '0.82rem',
+                                  fontVariantNumeric: 'tabular-nums',
+                                  color: p.mediaNotas >= 8 
+                                    ? 'var(--success-color)' 
+                                    : p.mediaNotas >= 5 
+                                      ? 'var(--accent-color)' 
+                                      : 'var(--danger-color)'
+                                }}>
+                                  {p.mediaNotas.toFixed(1)}
+                                </span>
+                                <span style={{ fontSize: '0.6rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums' }}>
+                                  {p.cantidadNotas} {p.cantidadNotas === 1 ? t('history.noteSingular', 'nota') : t('history.notesPlural', 'notas')}
+                                </span>
+                                {diaSeleccionado !== 'TODOS' && p.mediaNotasGlobal !== null && (
+                                  <span style={{ fontSize: '0.58rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums', opacity: 0.85 }}>
+                                    {t('history.totalMUN', 'Total MUN')}: {p.mediaNotasGlobal.toFixed(1)}
+                                  </span>
+                                )}
+                              </>
+                            ) : (
+                              <span style={{
+                                fontSize: '0.74rem',
                                 color: 'var(--muted-text)',
-                                width: '17px',
-                                height: '17px',
-                                borderRadius: '3px',
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                fontSize: '0.72rem',
-                                lineHeight: 1,
-                                transition: 'all 0.15s ease'
-                              }}
-                              title={t('ui.subtract1Question')}
-                              aria-label={t('ui.subtract1Question')}
-                            >
-                              -
-                            </button>
-                            <span style={{ fontWeight: '600', minWidth: '16px', textAlign: 'center', fontVariantNumeric: 'tabular-nums', fontSize: '0.76rem', color: p.totalPreguntas > 0 ? 'var(--text-color)' : 'var(--muted-text)' }}>
-                              {p.totalPreguntas}
-                            </span>
-                            <button
-                              onClick={() => handleIncrementarPregunta(p.id)}
-                              style={{
-                                background: 'var(--input-bg)',
-                                border: '1px solid var(--border-color)',
-                                color: 'var(--accent-color)',
-                                width: '17px',
-                                height: '17px',
-                                borderRadius: '3px',
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                fontSize: '0.72rem',
-                                lineHeight: 1,
-                                fontWeight: '700',
-                                transition: 'all 0.15s ease'
-                              }}
-                              title={t('ui.add1QuestionAsked')}
-                              aria-label={t('ui.add1QuestionAsked')}
-                            >
-                              +
-                            </button>
+                                fontStyle: 'italic',
+                                opacity: 0.7
+                              }}>
+                                -
+                              </span>
+                            )}
                           </div>
                         </td>
 

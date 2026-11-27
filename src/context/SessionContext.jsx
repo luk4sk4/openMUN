@@ -103,6 +103,17 @@ export const SessionProvider = ({ children }) => {
     return [];
   });
 
+  const [notasOradores, setNotasOradoresState] = useState(() => {
+    const saved = localStorage.getItem('openmun_notas_oradores');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch { /* ignore */ }
+    }
+    return [];
+  });
+
   const [caucusActivo, setCaucusActivoState] = useState(() => {
     const defaultCaucus = {
       activo: false,
@@ -243,6 +254,7 @@ export const SessionProvider = ({ children }) => {
     agendaSesion,
     nombreComite,
     enmiendasSesion,
+    notasOradores,
     relojGSLState,
     relojDebateState
   });
@@ -261,10 +273,11 @@ export const SessionProvider = ({ children }) => {
       agendaSesion,
       nombreComite,
       enmiendasSesion,
+      notasOradores,
       relojGSLState,
       relojDebateState
     };
-  }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion, relojGSLState, relojDebateState]);
+  }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion, notasOradores, relojGSLState, relojDebateState]);
 
   // PERSISTENCIA EN LOCALSTORAGE
   useEffect(() => {
@@ -397,6 +410,8 @@ export const SessionProvider = ({ children }) => {
       eventosCrisis,
       relojCrisis,
       notes,
+      notasOradores: nuevasNotasOradores,
+      ajustesHistorico,
       roomSettings,
       config
     } = normalizado;
@@ -407,6 +422,7 @@ export const SessionProvider = ({ children }) => {
     setOradoresColaState(nuevosOradores);
     setOradoresCaucusState(nuevosCaucus);
     setRegistroIntervencionesState(nuevasIntervenciones);
+    setNotasOradoresState(nuevasNotasOradores || []);
     setMocionesState(nuevasMociones);
     setHistoricoMocionesState(nuevoHistorico);
     setCaucusActivoState(nuevoCaucus);
@@ -454,6 +470,20 @@ export const SessionProvider = ({ children }) => {
       if (notes && notes.length > 0) {
         localStorage.setItem('openmun_notes', JSON.stringify(notes));
       }
+      if (nuevasNotasOradores && nuevasNotasOradores.length > 0) {
+        localStorage.setItem('openmun_notas_oradores', JSON.stringify(nuevasNotasOradores));
+      }
+      if (ajustesHistorico) {
+        if (ajustesHistorico.discursosExtra) {
+          localStorage.setItem('openmun_historico_discursos_extra', JSON.stringify(ajustesHistorico.discursosExtra));
+        }
+        if (ajustesHistorico.preguntasExtra) {
+          localStorage.setItem('openmun_historico_preguntas_extra', JSON.stringify(ajustesHistorico.preguntasExtra));
+        }
+        if (ajustesHistorico.tiempoExtra) {
+          localStorage.setItem('openmun_historico_tiempo_extra', JSON.stringify(ajustesHistorico.tiempoExtra));
+        }
+      }
       if (roomSettings) {
         localStorage.setItem('openmun_room_settings', JSON.stringify(roomSettings));
       }
@@ -490,13 +520,40 @@ export const SessionProvider = ({ children }) => {
         const currentTipo = stateRef.current.tipoSesion || 'formal';
         const currentAgenda = stateRef.current.agendaSesion || {};
 
+        const discursosExtra = (() => {
+          try { return JSON.parse(localStorage.getItem('openmun_historico_discursos_extra') || '{}'); } catch { return {}; }
+        })();
+        const preguntasExtra = (() => {
+          try { return JSON.parse(localStorage.getItem('openmun_historico_preguntas_extra') || '{}'); } catch { return {}; }
+        })();
+        const tiempoExtra = (() => {
+          try { return JSON.parse(localStorage.getItem('openmun_historico_tiempo_extra') || '{}'); } catch { return {}; }
+        })();
+
+        // Computar discursos de cada país para reflejarlo en la BD
+        const intervencionesContadas = new Map();
+        (stateRef.current.registroIntervenciones || []).forEach(i => {
+          const pNorm = (i.pais || i.orador || '').toLowerCase().trim();
+          if (pNorm) intervencionesContadas.set(pNorm, (intervencionesContadas.get(pNorm) || 0) + 1);
+        });
+
+        const paisesConEstadisticas = currentPaises.map(p => {
+          const pNorm = (p.nombre || '').toLowerCase().trim();
+          const base = intervencionesContadas.get(pNorm) || 0;
+          const extra = discursosExtra[`TODOS_${p.id}`] || 0;
+          return {
+            ...p,
+            discursos: Math.max(0, base + extra)
+          };
+        });
+
         const sesionData = {
           version: '2.0',
           ultimaActualizacion: new Date().toISOString(),
           comision: currentNombre,
           nombreComite: currentNombre,
           tipoSesion: currentTipo,
-          paises: currentPaises,
+          paises: paisesConEstadisticas,
           oradoresCola: stateRef.current.oradoresCola || [],
           oradoresCaucus: stateRef.current.oradoresCaucus || [],
           registroIntervenciones: stateRef.current.registroIntervenciones || [],
@@ -505,7 +562,13 @@ export const SessionProvider = ({ children }) => {
           caucusActivo: stateRef.current.caucusActivo || null,
           votacionSesion: stateRef.current.votacionSesion || null,
           agendaSesion: currentAgenda,
-          enmiendasSesion: stateRef.current.enmiendasSesion || null
+          enmiendasSesion: stateRef.current.enmiendasSesion || null,
+          notasOradores: stateRef.current.notasOradores || [],
+          ajustesHistorico: {
+            discursosExtra,
+            preguntasExtra,
+            tiempoExtra
+          }
         };
 
         // Guardar snapshot local indexado por id de comité
@@ -1886,6 +1949,7 @@ export const SessionProvider = ({ children }) => {
         if (e.key === 'openmun_intervenciones') setRegistroIntervencionesState(JSON.parse(e.newValue));
         if (e.key === 'openmun_mociones') setMocionesState(JSON.parse(e.newValue));
         if (e.key === 'openmun_historico_mociones') setHistoricoMocionesState(JSON.parse(e.newValue));
+        if (e.key === 'openmun_notas_oradores') setNotasOradoresState(JSON.parse(e.newValue));
         if (e.key === 'openmun_caucus') setCaucusActivoState(JSON.parse(e.newValue));
         if (e.key === 'openmun_votacion') setVotacionSesionState(JSON.parse(e.newValue));
         if (e.key === 'openmun_agenda') setAgendaSesionState(JSON.parse(e.newValue));
@@ -1997,6 +2061,43 @@ export const SessionProvider = ({ children }) => {
       if (savedNotes) notesExport = JSON.parse(savedNotes);
     } catch (e) {}
 
+    // Recuperar notas de oradores estructuradas
+    let notasOradoresExport = [];
+    try {
+      const savedOradores = localStorage.getItem('openmun_notas_oradores');
+      if (savedOradores) notasOradoresExport = JSON.parse(savedOradores);
+    } catch (e) {}
+    if (!notasOradoresExport.length && Array.isArray(notasOradores) && notasOradores.length > 0) {
+      notasOradoresExport = notasOradores;
+    }
+
+    // Recuperar ajustes de histórico (discursos, preguntas, tiempo)
+    let ajustesHistoricoExport = {};
+    try {
+      ajustesHistoricoExport = {
+        discursosExtra: JSON.parse(localStorage.getItem('openmun_historico_discursos_extra') || '{}'),
+        preguntasExtra: JSON.parse(localStorage.getItem('openmun_historico_preguntas_extra') || '{}'),
+        tiempoExtra: JSON.parse(localStorage.getItem('openmun_historico_tiempo_extra') || '{}')
+      };
+    } catch (e) {}
+
+    // Computar discursos por país en el snapshot para que queden reflejados en el JSON
+    const intervencionesContadas = new Map();
+    (registroIntervenciones || []).forEach(i => {
+      const pNorm = (i.pais || i.orador || '').toLowerCase().trim();
+      if (pNorm) intervencionesContadas.set(pNorm, (intervencionesContadas.get(pNorm) || 0) + 1);
+    });
+    const discursosExtra = ajustesHistoricoExport.discursosExtra || {};
+    const paisesExport = (paises || []).map(p => {
+      const pNorm = (p.nombre || '').toLowerCase().trim();
+      const base = intervencionesContadas.get(pNorm) || 0;
+      const extra = discursosExtra[`TODOS_${p.id}`] || 0;
+      return {
+        ...p,
+        discursos: Math.max(0, base + extra)
+      };
+    });
+
     // Recuperar configuración de UI
     let configExport = undefined;
     try {
@@ -2024,7 +2125,7 @@ export const SessionProvider = ({ children }) => {
       fechaExportacion: new Date().toISOString(),
       comision: nombreComite || 'Asamblea General - openMUN',
       tipoSesion,
-      paises,
+      paises: paisesExport,
       oradoresCola,
       oradoresCaucus,
       registroIntervenciones,
@@ -2038,10 +2139,12 @@ export const SessionProvider = ({ children }) => {
       eventosCrisis: crisisEventosExport,
       relojCrisis: crisisRelojExport,
       notes: notesExport,
+      notasOradores: notasOradoresExport,
+      ajustesHistorico: ajustesHistoricoExport,
       roomSettings: roomSettingsExport,
       config: configExport
     };
-  }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion]);
+  }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion, notasOradores]);
 
   // 2. EXPORTAR sesion_activa.json A ARCHIVO LOCAL
   const descargarSesionJSON = (customFileName) => {
@@ -2340,6 +2443,27 @@ export const SessionProvider = ({ children }) => {
         localStorage.setItem('openmun_notes', JSON.stringify(notesData));
       }
 
+      // Notas de oradores estructuradas
+      const notasOradoresData = sesionData.notasOradores || sesionData.openmun_notas_oradores || snapshot.openmun_notas_oradores;
+      if (Array.isArray(notasOradoresData)) {
+        setNotasOradoresState(notasOradoresData);
+        localStorage.setItem('openmun_notas_oradores', JSON.stringify(notasOradoresData));
+      }
+
+      // Ajustes de Histórico (discursos, preguntas, tiempo)
+      const ajustesData = sesionData.ajustesHistorico || snapshot.openmun_ajustes_historico;
+      if (ajustesData && typeof ajustesData === 'object') {
+        if (ajustesData.discursosExtra) {
+          localStorage.setItem('openmun_historico_discursos_extra', JSON.stringify(ajustesData.discursosExtra));
+        }
+        if (ajustesData.preguntasExtra) {
+          localStorage.setItem('openmun_historico_preguntas_extra', JSON.stringify(ajustesData.preguntasExtra));
+        }
+        if (ajustesData.tiempoExtra) {
+          localStorage.setItem('openmun_historico_tiempo_extra', JSON.stringify(ajustesData.tiempoExtra));
+        }
+      }
+
       // Ajustes de Sala P2P / WebSocket
       const roomSettingsData = sesionData.roomSettings || sesionData.openmun_room_settings || snapshot.openmun_room_settings;
       if (roomSettingsData && typeof roomSettingsData === 'object') {
@@ -2389,6 +2513,7 @@ export const SessionProvider = ({ children }) => {
     setOradoresColaState([]);
     setOradoresCaucusState([]);
     setRegistroIntervencionesState([]);
+    setNotasOradoresState([]);
     setMocionesState([]);
     setHistoricoMocionesState([]);
     setCaucusActivoState({
@@ -2509,6 +2634,8 @@ export const SessionProvider = ({ children }) => {
     moverOradorCaucus,
     registroIntervenciones,
     registrarIntervencion,
+    notasOradores,
+    setNotasOradores: setNotasOradoresState,
     iniciarActividadDebate,
     registrarActividadDebate,
     descargarSesionJSON,
@@ -2595,6 +2722,8 @@ export const SessionProvider = ({ children }) => {
     moverOradorCaucus,
     registroIntervenciones,
     registrarIntervencion,
+    notasOradores,
+    setNotasOradoresState,
     iniciarActividadDebate,
     registrarActividadDebate,
     descargarSesionJSON,

@@ -1147,8 +1147,10 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     e.preventDefault();
     if (!conferencia?.id) return;
 
+    // Con el servidor, la sesión de organización ya autoriza el cambio: no se pide el PIN actual (quien
+    // entró con su código personal no lo conoce).
     const pinActual = confPinAdminActual.trim() || adminPinInput.trim();
-    if (!pinActual) {
+    if (!pinActual && !usesLuaxSessions) {
       setConfSettingsFeedback({
         type: 'error',
         text: t('ui.enterTheCurrentSecretariatPinToAuthorizeChanges')
@@ -4311,6 +4313,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                               {mostrarConfNuevoPin ? <EyeOff size={16} /> : <Eye size={16} />}
                             </button>
                           </div>
+                          <p style={{ margin: '0.4rem 0 0', fontSize: '0.75rem', color: 'var(--muted-text)', lineHeight: 1.45 }}>
+                            {t('ui.orgPinRecoveryHint')}
+                          </p>
                           <span style={{ fontSize: '0.74rem', color: textMuted, marginTop: '0.25rem', display: 'block' }}>
                             {t('ui.onlyEnterAValueToAssignANewSecretariatAccess')}
                           </span>
@@ -4384,7 +4389,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         gap: '1rem',
                         marginTop: '0.5rem'
                       }}>
-                        <div style={{ flex: 1, minWidth: 'min(100%, 240px)' }}>
+                        <div style={{ flex: 1, minWidth: 'min(100%, 240px)', display: usesLuaxSessions ? 'none' : undefined }}>
                           <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '700', marginBottom: '0.35rem', color: 'var(--text-color)' }}>
                             {t('ui.currentSecretariatPinRequiredAuthorization')}
                           </label>

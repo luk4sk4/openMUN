@@ -16,6 +16,13 @@ const actionIdPattern = /^[A-Za-z0-9_.:-]{1,64}$/;
 const clientActionId = value => typeof value === 'string' && actionIdPattern.test(value) ? value : null;
 const presenceWindow = 100;
 const pushWindow = 50;
+// How long a delegation stays with a device that disconnected (see holdCountry).
+const holdTime = 5 * 60 * 1000;
+const takenCountryMessage = 'Esa delegación ya está conectada en otro dispositivo. Si es el tuyo, pide a la Mesa que lo desconecte.';
+// The other device is not in the room (it just disconnected), so the chair has nothing to disconnect.
+const heldCountryMessage = 'Esa delegación se desconectó hace un momento y se guarda 5 minutos para su dispositivo. ' +
+  'Si era el tuyo, vuelve a entrar desde él o espera unos minutos.';
+const profileCountryMessage = 'Esta delegación tiene código personal: entra con él.';
 
 // Who may read a committee note: its sender, staff while it awaits moderation, and after delivery
 // the whole room, one role, or one delegation. noteRooms must deliver to exactly these members.
@@ -176,14 +183,40 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
   // A profile owns its delegation: a PIN delegate holding the same country gives it up.
   function yieldCountry(entry, country) {
     const wanted = normalize(country);
+    entry.holds.delete(wanted);
     for (const [socketId, member] of entry.members) {
       if (member.role !== 'delegate' || member.profileId || normalize(member.country) !== wanted) continue;
       assignCountry(entry, member.digest, null).then(() => {
         const socket = io.sockets.sockets.get(socketId);
-        if (socket) send(socket, entry.id, 'SELECT_COUNTRY_RESULT', { success: false, country: null,
-          message: 'La delegación está asignada a un perfil' });
+        if (socket) send(socket, entry.id, 'SELECT_COUNTRY_RESULT', { success: false, country: null, message: profileCountryMessage });
       }, () => {});
     }
+  }
+
+  // Why someone other than `userId` has a delegation, as the message to show: a member in the room
+  // holds it, or a session left it less than holdTime ago and still exists. null when it is free.
+  function heldByOther(entry, country, userId) {
+    const wanted = normalize(country);
+    for (const other of entry.members.values()) {
+      if (other.userId !== userId && normalize(other.country) === wanted) return takenCountryMessage;
+    }
+    const hold = entry.holds.get(wanted);
+    if (!hold) return null;
+    if (hold.until <= Date.now() || !sessions.byDigest(hold.digest)) {
+      entry.holds.delete(wanted);
+      return null;
+    }
+    return hold.userId !== userId ? heldCountryMessage : null;
+  }
+
+  // A PIN delegate leaving the room keeps its delegation for holdTime (a phone locking, a change of
+  // Wi-Fi): the same session gets it back on return and no other device can take it meanwhile. A
+  // revoked session (disconnected by the chair, PIN changed) keeps nothing.
+  function holdCountry(entry, member) {
+    if (member.role !== 'delegate' || member.profileId || !member.country || !sessions.byDigest(member.digest)) return;
+    const wanted = normalize(member.country);
+    for (const other of entry.members.values()) if (other.userId === member.userId && normalize(other.country) === wanted) return;
+    entry.holds.set(wanted, { userId: member.userId, digest: member.digest, until: Date.now() + holdTime });
   }
 
   function leave(socket, cid) {
@@ -191,8 +224,10 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
     const prefix = rooms.live(cid);
     for (const room of socket.rooms) if (room === prefix || room.startsWith(prefix + '|')) socket.leave(room);
     const entry = live.peek(cid);
-    if (!entry?.members.has(socket.id)) return;
+    const member = entry?.members.get(socket.id);
+    if (!member) return;
     live.removeMember(entry, socket.id);
+    holdCountry(entry, member);
     presence(entry, { left: socket.id });
   }
 
@@ -277,7 +312,16 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
       // Nothing below awaits: membership and the returned state belong to one instant.
       const current = sessions.byDigest(digest);
       if (!socket.connected || !current || live.peek(cid) !== entry) throw httpError(401, 'Sesión no disponible');
-      const country = current.role === 'delegate' ? current.country : null;
+      let country = current.role === 'delegate' ? current.country : null;
+      // A PIN delegate coming back to a delegation that someone else took meanwhile (its own hold
+      // expired) or that now has a personal code loses it and is told why; its own hold is returned.
+      let countryMessage = null;
+      if (country && !current.profileId) {
+        if (entry.profileCountries.has(normalize(country))) countryMessage = profileCountryMessage;
+        else countryMessage = heldByOther(entry, country, current.userId);
+        if (countryMessage) country = null;
+        else entry.holds.delete(normalize(country));
+      }
       const notes = history(entry, current, country);
       const roomAnnouncements = announcements(entry, current);
       const fresh = !entry.members.has(socket.id);
@@ -288,8 +332,14 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
       live.addMember(entry, socket.id, member);
       if (fresh) presence(entry, { joined: peerView(socket.id, member) });
       if (current.profileId && country) yieldCountry(entry, country);
+      if (countryMessage) {
+        sessions.setCountry(digest, null).catch(() => {});
+        // After the join answer, so the browser already shows the room when it reads it.
+        setImmediate(() => send(socket, cid, 'SELECT_COUNTRY_RESULT', { success: false, country: null, message: countryMessage }));
+      }
       const state = entry.state;
       return { comiteId: cid, revision: entry.revision, at: Date.now(), role: current.role, country,
+        ...(countryMessage && { countryMessage }),
         sessionState: privateRow ? { ...chairState(privateRow.private_state, state), ...entry.private } : state,
         roomSettings: state.roomSettings || {}, speakingRequests: state.speakingRequests || [],
         connectedPeers: live.peers(entry), notes, announcements: roomAnnouncements };
@@ -323,11 +373,9 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
         if (type === 'SELECT_COUNTRY') {
           selected = entry.state.paises?.find(p => normalize(p?.nombre) === normalize(payload.country))?.nombre;
           if (typeof selected !== 'string') throw httpError(400, 'Delegación inválida');
-          const wanted = normalize(selected);
-          if (entry.profileCountries.has(wanted)) throw httpError(409, 'Delegación asignada a un perfil');
-          if ([...entry.members.values()].some(other => other.userId !== actor.userId && normalize(other.country) === wanted)) {
-            throw httpError(409, 'Delegación ocupada');
-          }
+          if (entry.profileCountries.has(normalize(selected))) throw httpError(409, profileCountryMessage);
+          const taken = heldByOther(entry, selected, actor.userId);
+          if (taken) throw httpError(409, taken);
         }
         await assignCountry(entry, ctx.digest, selected);
         const notes = history(entry, actor, selected);

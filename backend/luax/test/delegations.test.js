@@ -80,3 +80,52 @@ test('a delegation renamed, removed or absent cannot vote, and a stale vote roun
     await r.close();
   }
 });
+
+test('a delegation stays with its device for a while and is never held by two devices', { timeout: 60_000 }, async () => {
+  const r = await room();
+  const taken = 'Esa delegación ya está conectada en otro dispositivo. Si es el tuyo, pide a la Mesa que lo desconecte.';
+  const select = (client, country) => r.command(client, 'SELECT_COUNTRY', { country });
+  try {
+    const first = await r.delegate();
+    const second = await r.delegate();
+    for (const client of [first, second]) await client.ok('committee.join', { comiteId: 'd1' });
+    assert.ok((await select(first, 'France')).ok);
+    assert.deepEqual([(await select(second, 'France')).status, (await select(second, 'France')).error], [409, taken]);
+
+    // The first device drops (a phone locking): nobody else can take France meanwhile...
+    first.close();
+    await settle(200);
+    const held = await select(second, 'France');
+    assert.equal(held.status, 409);
+    assert.match(held.error, /se desconectó hace un momento/);
+    // ...and the same session gets it back when it returns.
+    const back = await r.reconnect(first.token);
+    assert.equal((await back.ok('committee.join', { comiteId: 'd1' })).country, 'France');
+    assert.deepEqual((await select(second, 'France')).error, taken);
+
+    // Both sessions say France (the first one's hold had expired while the second took it): the one
+    // joining loses it and is told why.
+    const third = await r.delegate();
+    await r.server.server.sessions.setCountry(r.server.server.sessions.digestOf(third.token), 'France');
+    const joined = await third.ok('committee.join', { comiteId: 'd1' });
+    assert.deepEqual([joined.country, joined.countryMessage], [null, taken]);
+    const told = await third.waitFor(e => e.event === 'luax-message' && e.data.type === 'SELECT_COUNTRY_RESULT');
+    assert.deepEqual(told.data.payload, { success: false, country: null, message: taken });
+    await settle(50);
+    assert.equal(r.server.server.sessions.get(third.token).country, null, 'its session no longer claims France');
+
+    // The chair disconnects the device holding France: it keeps nothing and France is free at once.
+    const backPeer = [...r.server.server.io.sockets.sockets.values()]
+      .find(socket => socket.data.digest === r.server.server.sessions.digestOf(first.token));
+    const kicked = new Promise(resolve => back.socket.once('disconnect', resolve));
+    await r.chair.ok('committee.command', { comiteId: 'd1', type: 'KICK_PEER', payload: { peerId: backPeer.id } });
+    await kicked;
+    assert.ok((await select(second, 'France')).ok);
+
+    // A delegation with a personal code is taken with that code only.
+    await r.org.ok('profiles.import', { perfiles: [{ rol: 'delegate', nombre: 'Italy delegate', comiteId: 'd1', pais: 'Italy' }] });
+    assert.deepEqual((await select(third, 'Italy')).error, 'Esta delegación tiene código personal: entra con él.');
+  } finally {
+    await r.close();
+  }
+});

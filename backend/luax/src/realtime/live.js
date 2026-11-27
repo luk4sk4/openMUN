@@ -103,7 +103,8 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math
     if (!row) throw httpError(404, 'Comité no disponible');
     const entry = { id: cid, conferenceId: row.conferencia_id, revision: Number(row.debate_revision),
       ...storedState(cid, row), members: new Map(),
-      profileCountries: new Set(), idleTimer: null, outbox: null, lastFlush: 0,
+      // holds: delegations kept for PIN delegates who just disconnected (handlers/committee.js).
+      profileCountries: new Set(), holds: new Map(), idleTimer: null, outbox: null, lastFlush: 0,
       notes: [], announcements: [], presence: { joined: new Map(), left: new Set(), timer: null } };
     await Promise.all([loadProfiles(entry), loadMessages(entry)]);
     conferences.set(cid, row.conferencia_id);

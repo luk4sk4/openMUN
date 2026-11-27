@@ -1235,6 +1235,17 @@ body.density-projector .selector-tipo-enmienda-del button {
 .attendance-row:hover { background: var(--card-hover) !important; }
 .attendance-status button[aria-pressed="true"] { font-weight: 750 !important; }
 .attendance-status button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.attendance-label-short { display: none; }
+/* Phones: P / PV / A segmented buttons so every status stays reachable on one row. */
+@media (max-width: 560px) {
+  .attendance-row { gap: 8px; }
+  .attendance-name { display: block !important; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .attendance-status { flex-shrink: 0; }
+  .attendance-grip, .attendance-edit, .attendance-veto:not(.is-veto) { display: none !important; }
+  .attendance-status button { min-width: 40px; min-height: 40px !important; }
+  .attendance-label-long { display: none; }
+  .attendance-label-short { display: inline; }
+}
 
 
 /* Widgets share the flat continuous workspace surface without enclosed timer boxes */

@@ -25,7 +25,10 @@
     "caucusCardTitle": "Moderated caucus",
     "requestCaucusTurn": "Ask to speak in the caucus",
     "continueChair": "Continue chairing",
-    "continueChairDesc": "{{committee}} · {{count}} delegations"
+    "continueChairDesc": "{{committee}} · {{count}} delegations",
+    "statusShortPresent": "P",
+    "statusShortPresentVoting": "PV",
+    "statusShortAbsent": "A"
   },
   "common": {
     "saveChanges": "Save changes",

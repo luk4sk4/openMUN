@@ -25,7 +25,10 @@
     "caucusCardTitle": "Caucus moderado",
     "requestCaucusTurn": "Pedir turno en el caucus",
     "continueChair": "Continuar como Mesa",
-    "continueChairDesc": "{{committee}} · {{count}} delegaciones"
+    "continueChairDesc": "{{committee}} · {{count}} delegaciones",
+    "statusShortPresent": "P",
+    "statusShortPresentVoting": "PV",
+    "statusShortAbsent": "A"
   },
   "common": {
     "backToApp": "Volver a la App",

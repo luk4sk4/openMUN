@@ -1,6 +1,6 @@
 const { randomUUID } = require('node:crypto');
 const { field, id, httpError, hashPin, matchesPin, newPin, isGlobal } = require('../../services/auth');
-const { privateState, publicState, chairState } = require('../../services/committeeState');
+const { privateState, publicState, chairState, backupState, stateLimit, tooLarge } = require('../../services/committeeState');
 const { CHAIR_ONLY_KEYS } = require('../../shared/debate.mjs');
 const { chairOnlyState } = require('../live');
 const { rooms } = require('../rooms');
@@ -69,7 +69,7 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
     async 'committee.get'({ actor, committeeId }) {
       const row = await committeeRow(committeeId);
       const cached = live.peek(committeeId);
-      const publicView = cached ? cached.state : publicState(row.estado_debate?.state || row.estado_debate || {});
+      const publicView = cached ? cached.state : publicState(row.estado_debate?.state || row.estado_debate || {}, { limit: false });
       return { id: row.id, conferencia_id: row.conferencia_id, nombre: row.nombre, tipo_sesion: row.tipo_sesion,
         topico_actual: row.topico_actual, requierePinMesa: Boolean(row.pin_mesa),
         debate_revision: cached ? cached.revision : Number(row.debate_revision || 0),
@@ -96,20 +96,32 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
       const updatePublic = payload.datos_json !== undefined && payload.backupOnly !== true;
       const entry = live.peek(committeeId);
       if (payload.datos_json !== undefined) {
-        updates.private_state = privateState(payload.datos_json);
-        // While the room is live the server keeps the speech log and motion history itself; a
-        // browser's periodic backup could be a moment behind it.
-        if (entry && !updatePublic) for (const key of CHAIR_ONLY_KEYS) delete updates.private_state[key];
+        // A browser's periodic backup (backupOnly) keeps only its private notes and settings: the
+        // debate state, the speech log and the motion history are the server's, and a tab saving
+        // late, or while nobody has the room open, must never write an older copy over them.
+        updates.private_state = updatePublic ? privateState(payload.datos_json) : backupState(payload.datos_json, CHAIR_ONLY_KEYS);
       }
       const columns = Object.keys(updates);
       // Partial backups must preserve private fields omitted by the periodic autosave.
       const expressions = columns.map((key, i) => key + '=' + (key === 'private_state' ? 'private_state || ' : '') + '$' + (i + 2));
       const values = [committeeId, ...Object.values(updates)];
       const imported = updatePublic ? publicState(payload.datos_json) : null;
+      const importedLogs = updatePublic ? chairOnlyState(payload.datos_json) : null;
+      // An import never takes a state over the limit either (see realtime/debate.js).
+      const growsTooLarge = (before, after) => {
+        const size = Buffer.byteLength(JSON.stringify(after));
+        if (size > stateLimit && size > Buffer.byteLength(JSON.stringify(before))) throw tooLarge();
+      };
+      if (updatePublic && entry) {
+        growsTooLarge(entry.state, { ...entry.state, ...imported });
+        growsTooLarge(entry.private, { ...entry.private, ...importedLogs });
+      }
       // A live committee takes an import in memory, in order with the actions around it; the
       // debounced queue stores it. Otherwise the stored state is updated directly.
       if (updatePublic && !entry) {
         await live.settle(committeeId);
+        const stored = (await db.query(`SELECT estado_debate->'state' AS state FROM comites WHERE id=$1`, [committeeId])).rows[0]?.state || {};
+        growsTooLarge(stored, { ...stored, ...imported });
         values.push(JSON.stringify(imported));
         expressions.push(`estado_debate=jsonb_build_object('version',2,'state',COALESCE(estado_debate->'state','{}'::jsonb) || $${values.length}::jsonb)`,
           'debate_revision=debate_revision+1');
@@ -118,7 +130,7 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
         RETURNING id`, [...values, actor.conferenceId]);
       if (!result.rows[0]) throw httpError(404, 'Comité no disponible');
       if (updatePublic && entry && live.peek(committeeId) === entry) {
-        debate.replace(entry, { ...entry.state, ...imported }, chairOnlyState(payload.datos_json));
+        debate.replace(entry, { ...entry.state, ...imported }, importedLogs);
       }
       if ('pin_mesa' in updates) await sessions.revoke({ committeeId, role: 'chair', profileId: null });
       if (columns.some(key => ['nombre', 'tipo_sesion', 'topico_actual', 'pin_mesa'].includes(key))) {

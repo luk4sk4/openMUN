@@ -4,7 +4,7 @@
 // as small operations. Any chair can run the room, several at once, and nothing stops when one
 // closes the tab.
 const { httpError } = require('../services/auth');
-const { publicState, privateState } = require('../services/committeeState');
+const { publicState, privateState, stateLimit, tooLarge } = require('../services/committeeState');
 const { reduceDebate, diffOps, CHAIR_ONLY_KEYS } = require('../shared/debate.mjs');
 const { rooms } = require('./rooms');
 
@@ -18,6 +18,45 @@ const isPublicKey = key => typeof key === 'string' && !chairOnly.has(key) && Obj
 // 1 s). Each push costs one socket write per member, so a full room of 264 where every delegate
 // votes in the same seconds receives one push a second with all the votes, not one per vote.
 const stateWindow = entry => Math.min(1000, Math.max(50, entry.members.size * 4));
+
+// Bytes one top-level key takes in the stored JSON ("key":value). Each committee keeps them per key, so an
+// action measures only what it changed, not the whole state.
+const keyBytes = (key, value) => value === undefined ? 0
+  : Buffer.byteLength(JSON.stringify(key)) + 1 + Buffer.byteLength(JSON.stringify(value));
+const measure = state => new Map(Object.entries(state).map(([key, value]) => [key, keyBytes(key, value)]));
+// Length of JSON.stringify({ ...state, ...changes }) from the sizes of state's keys and of the changes.
+function bytesWith(sizes, changes) {
+  let bytes = 2;
+  let keys = 0;
+  for (const [key, size] of sizes) if (size && !changes.has(key)) { bytes += size; keys++; }
+  for (const size of changes.values()) if (size) { bytes += size; keys++; }
+  return bytes + Math.max(0, keys - 1);
+}
+const totalBytes = sizes => bytesWith(sizes, new Map());
+const sizesOf = changes => new Map(Object.entries(changes).map(([key, value]) => [key, keyBytes(key, value)]));
+
+// The speech log and the motion history only grow and no action empties them, so refusing a change
+// once they are full would stop the debate (every speaker passed is logged). They keep instead their
+// newest entries that fit in the limit, as they already keep only the newest MAX_LOG entries.
+// Both lists are newest first. Returns the changes, with trimmed lists added when needed.
+function fitLogs(entry, sizes, changes) {
+  const changed = sizesOf(changes);
+  if (bytesWith(sizes, changed) <= stateLimit) return changes;
+  const merged = { ...entry.private, ...changes };
+  const fitted = { ...changes };
+  let trimmed = 0;
+  while (bytesWith(sizes, changed) > stateLimit) {
+    const key = CHAIR_ONLY_KEYS.filter(name => Array.isArray(merged[name]) && merged[name].length > 1)
+      .sort((a, b) => (changed.get(b) ?? sizes.get(b) ?? 0) - (changed.get(a) ?? sizes.get(a) ?? 0))[0];
+    if (!key) throw tooLarge();
+    const keep = Math.floor(merged[key].length * 0.9);
+    trimmed += merged[key].length - keep;
+    merged[key] = fitted[key] = merged[key].slice(0, keep);
+    changed.set(key, keyBytes(key, merged[key]));
+  }
+  console.warn('Committee ' + entry.id + ': dropped the ' + trimmed + ' oldest log entries to stay under 1 MB');
+  return fitted;
+}
 
 function createDebate({ io, live }) {
   const chairRooms = cid => privileged.map(role => rooms.liveRole(cid, role));
@@ -80,11 +119,22 @@ function createDebate({ io, live }) {
         else if (isPublicKey(key)) changedPublic[key] = next[key];
       }
       // Only what reaches the room is sanitized and compared, so a vote costs one small operation.
-      const cleanPublic = publicState(changedPublic);
-      const cleanPrivate = Object.keys(changedPrivate).length ? privateState(changedPrivate) : {};
+      // Sizes are checked on the whole state, from the stored size of each key.
+      const sizes = entry.sizes ??= { state: measure(entry.state), private: measure(entry.private) };
+      const cleanPublic = publicState(changedPublic, { limit: false });
+      // The public state never grows past the limit: the action is refused before anything changes,
+      // and the chairs can shorten lists to go on. A state already over it (an old import) still
+      // takes every action that does not make it bigger.
+      const publicSizes = sizesOf(cleanPublic);
+      const after = bytesWith(sizes.state, publicSizes);
+      if (after > stateLimit && after > totalBytes(sizes.state)) throw tooLarge();
+      const cleanPrivate = Object.keys(changedPrivate).length
+        ? fitLogs(entry, sizes.private, privateState(changedPrivate, { limit: false })) : {};
       const ops = [...diffOps(entry.state, cleanPublic, Object.keys(cleanPublic)),
         ...diffOps(entry.private, cleanPrivate, Object.keys(cleanPrivate))];
       if (!ops.length) return { changed: false, revision: entry.revision };
+      for (const [key, size] of publicSizes) sizes.state.set(key, size);
+      for (const [key, size] of sizesOf(cleanPrivate)) sizes.private.set(key, size);
       const revision = entry.revision + 1;
       entry.private = { ...entry.private, ...cleanPrivate };
       live.apply(entry, revision, { ...entry.state, ...cleanPublic });
@@ -93,8 +143,10 @@ function createDebate({ io, live }) {
     },
 
     // An import or an organization edit replaces part of the state at once.
+    // The caller checks the size of what it imports (see handlers/conference.js).
     replace(entry, state, privatePart) {
       flush(entry);
+      entry.sizes = null;
       const revision = entry.revision + 1;
       if (privatePart) entry.private = { ...entry.private, ...privatePart };
       live.apply(entry, revision, state);
@@ -107,4 +159,4 @@ function createDebate({ io, live }) {
   };
 }
 
-module.exports = { createDebate, isPublicKey, stateWindow };
+module.exports = { createDebate, isPublicKey, stateWindow, keyBytes, measure, totalBytes };

@@ -82,8 +82,11 @@ function createServer(db, env = process.env, options = {}) {
     cors: corsOptions,
     allowRequest: (req, callback) => callback(null, accepting && originAllowed(req.headers.origin)),
     perMessageDeflate: false,
-    // Same ceiling as the JSON body limit: a committee import or private autosave may be large.
-    maxHttpBufferSize: 1024 * 1024
+    // Above the 1 MB state limit on purpose: a message over this size makes Socket.IO cut the
+    // connection without a word, while a state import of up to 1 MB plus its envelope, or an older
+    // browser's autosave that still sends the whole state, must reach the server to be stored or
+    // refused with a clear 413.
+    maxHttpBufferSize: 2 * 1024 * 1024
   });
   const gateway = createGateway({ io, db, sessions, live, pepper: env.PIN_PEPPER, accepting: () => accepting,
     limits: options.limits });

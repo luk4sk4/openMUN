@@ -18,14 +18,22 @@ function cleanJson(value, publicOnly = false, depth = 0) {
     .map(([key, item]) => [key, cleanJson(item, publicOnly, depth + 1)]));
 }
 
-function privateState(value) {
-  if (!value || typeof value !== 'object' || Array.isArray(value) ||
-      Buffer.byteLength(JSON.stringify(value)) > 1024 * 1024) throw httpError(400, 'Estado inválido');
+// A committee's public state and its chair-only part are each kept under this size, so pushes,
+// joins and the chairs' autosave stay small.
+const stateLimit = 1024 * 1024;
+const tooLarge = () => httpError(413, 'Los datos del comité superarían el máximo de 1 MB y este cambio no se ha guardado. ' +
+  'Exporta un respaldo y vacía listas antiguas (mociones, enmiendas o solicitudes) para seguir.');
+
+// limit: false reads state the server stored itself, which was validated when it was written. A
+// stored state is never refused for its size, so it can always be loaded back.
+function privateState(value, { limit = stateLimit } = {}) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw httpError(400, 'Estado inválido');
+  if (limit && Buffer.byteLength(JSON.stringify(value)) > limit) throw tooLarge();
   return cleanJson(value);
 }
 
-function publicState(value) {
-  const state = cleanJson(Object.fromEntries(Object.entries(privateState(value)).filter(([key]) => publicKeys.has(key))), true);
+function publicState(value, options) {
+  const state = cleanJson(Object.fromEntries(Object.entries(privateState(value, options)).filter(([key]) => publicKeys.has(key))), true);
   for (const name of ['paises', 'oradoresCola', 'oradoresCaucus']) {
     if (state[name] == null) continue;
     if (!Array.isArray(state[name]) || state[name].length > 1000) throw httpError(400, 'Lista inválida');
@@ -38,9 +46,25 @@ function publicState(value) {
   return state;
 }
 
+// What a browser keeps only as a backup: its private notes and settings. Public keys are the
+// server's (the debate state) and so are the speech log and the motion history, which the server
+// writes itself; a tab saving a few seconds late must never replace them.
+function backupState(value, serverKeys) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return privateState(value);
+  const owned = new Set(serverKeys);
+  return privateState(Object.fromEntries(Object.entries(value).filter(([key]) => !publicKeys.has(key) && !owned.has(key))));
+}
+
+// The chairs' view: stored backup plus the current public state. Reading never fails on size, and
+// an unreadable backup only hides the backup, so chairs can always enter their committee.
 function chairState(backup, snapshot) {
-  const stored = privateState(backup || {});
-  const current = publicState(snapshot || {});
+  let stored = {};
+  try {
+    stored = privateState(backup || {}, { limit: false });
+  } catch (error) {
+    console.error('Unreadable committee backup state:', error.message);
+  }
+  const current = publicState(snapshot || {}, { limit: false });
   const merged = { ...stored, ...current };
   for (const name of ['paises', 'oradoresCola', 'oradoresCaucus']) {
     if (!Array.isArray(current[name])) continue;
@@ -53,4 +77,4 @@ function chairState(backup, snapshot) {
   return merged;
 }
 
-module.exports = { privateState, publicState, chairState };
+module.exports = { privateState, publicState, chairState, backupState, publicKeys, stateLimit, tooLarge };

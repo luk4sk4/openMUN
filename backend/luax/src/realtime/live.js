@@ -5,21 +5,22 @@ const { CHAIR_ONLY_KEYS } = require('../shared/debate.mjs');
 
 const normalize = value => typeof value === 'string' ? value.trim().toLocaleLowerCase('es') : null;
 
-function safePublic(value) {
-  try {
-    return publicState(value?.state || value || {});
-  } catch {
-    return {};
-  }
+// The speech log and the motion history: kept with the private state, sent to chairs only.
+// options: { limit: false } for what the server stored itself (see committeeState.js).
+function chairOnlyState(value, options) {
+  const picked = Object.fromEntries(CHAIR_ONLY_KEYS.filter(key => Array.isArray(value?.[key])).map(key => [key, value[key]]));
+  return privateState(picked, options);
 }
 
-// The speech log and the motion history: kept with the private state, sent to chairs only.
-function chairOnlyState(value) {
-  const picked = Object.fromEntries(CHAIR_ONLY_KEYS.filter(key => Array.isArray(value?.[key])).map(key => [key, value[key]]));
+// A stored state is loaded as it is, whatever its size. If it cannot be read at all, the committee
+// does not open: falling back to an empty state would let the next action store it over the real one.
+function storedState(cid, row) {
   try {
-    return privateState(picked);
-  } catch {
-    return {};
+    return { state: publicState(row.estado_debate?.state || row.estado_debate || {}, { limit: false }),
+      private: chairOnlyState(row.chair_only, { limit: false }) };
+  } catch (error) {
+    console.error('Stored debate state of committee ' + cid + ' cannot be read:', error.message);
+    throw httpError(500, 'No se pudo abrir el estado guardado de este comité y no se ha modificado nada. Avisa a la organización.');
   }
 }
 
@@ -78,7 +79,7 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000 } = {}) {
       FROM comites WHERE id=$1`, [cid])).rows[0];
     if (!row) throw httpError(404, 'Comité no disponible');
     const entry = { id: cid, conferenceId: row.conferencia_id, revision: Number(row.debate_revision),
-      state: safePublic(row.estado_debate), private: chairOnlyState(row.chair_only), members: new Map(),
+      ...storedState(cid, row), members: new Map(),
       profileCountries: new Set(), idleTimer: null, outbox: null, lastFlush: 0,
       notes: [], announcements: [], presence: { joined: new Map(), left: new Set(), timer: null } };
     await Promise.all([loadProfiles(entry), loadMessages(entry)]);

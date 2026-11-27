@@ -4291,6 +4291,9 @@
     "quorumTooltip": "Delegaciones presentes y mayorías necesarias",
     "quorumPresent": "presentes",
     "quorumSimple": "Simple",
-    "quorumRollCallHint": "Pasa lista en Comienzo"
+    "quorumRollCallHint": "Pasa lista en Comienzo",
+    "joinConfIdHelp": "El código que te ha dado la organización, por ejemplo hmun2026.",
+    "joinConfPinHelp": "Solo si la organización protegió la lista de comités con un PIN.",
+    "countriesImportedFromFile": "Se importaron {{count}} delegaciones de «{{file}}»."
   }
 }

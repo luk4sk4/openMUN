@@ -4291,6 +4291,9 @@
     "quorumTooltip": "Delegations present and required majorities",
     "quorumPresent": "present",
     "quorumSimple": "Simple",
-    "quorumRollCallHint": "Take roll call in Setup"
+    "quorumRollCallHint": "Take roll call in Setup",
+    "joinConfIdHelp": "The code the organisers gave you, for example hmun2026.",
+    "joinConfPinHelp": "Only if the organisers protected the committee list with a PIN.",
+    "countriesImportedFromFile": "Imported {{count}} delegations from “{{file}}”."
   }
 }

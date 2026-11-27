@@ -1700,7 +1700,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               </div>
 
               <span style={{ fontSize: '0.74rem', color: 'var(--muted-text)', lineHeight: 1.35 }}>
-                {t('conferences.confIdHelp', 'Identificador único y corto para que los delegados encuentren tu evento.')}
+                {t('flow.joinConfIdHelp', 'El código que te ha dado la organización, por ejemplo hmun2026.')}
               </span>
             </div>
 
@@ -1782,7 +1782,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               </div>
 
               <span style={{ fontSize: '0.74rem', color: 'var(--muted-text)', lineHeight: 1.35 }}>
-                {t('conferences.accessPinHelp', 'Si se deja vacío, la lista de comités será pública para cualquier participante.')}
+                {t('flow.joinConfPinHelp', 'Solo si la organización protegió la lista de comités con un PIN.')}
               </span>
             </div>
 
@@ -3747,10 +3747,11 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 }
                 if (newCountries && newCountries.length > 0) {
                   setPaises(newCountries);
-                  setGuardadoFeedback({
-                    type: 'success',
-                    text: `¡Se importaron ${newCountries.length} delegaciones de "${file.name}"!`
-                  });
+                  setGuardadoFeedback(t('flow.countriesImportedFromFile', {
+                    count: newCountries.length,
+                    file: file.name,
+                    defaultValue: 'Se importaron {{count}} delegaciones de «{{file}}».'
+                  }));
                 }
               } catch (errDrop) {
                 console.warn('Error al procesar archivo en modal:', errDrop);

@@ -1,4 +1,12 @@
 {
+  "flow": {
+    "openRoom": "Open room",
+    "openRoomTooltip": "Open the room so delegations, secretariat and staff can connect",
+    "roomLiveTooltip": "Room live · {{count}} connected",
+    "connectedCount": "{{count}} connected",
+    "pendingRequests": "{{count}} pending requests",
+    "pendingItems": "{{count}} pending"
+  },
   "common": {
     "saveChanges": "Save changes",
     "save": "Save",

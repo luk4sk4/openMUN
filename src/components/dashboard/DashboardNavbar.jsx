@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useId } from 'react';
-import { Radio, Moon, Sun, Maximize2, Eye, Search, Megaphone, LayoutGrid, ToggleLeft, ToggleRight, Menu, Building2, MessageSquare, Layers } from 'lucide-react';
+import { Radio, Moon, Sun, Maximize2, Eye, Search, Megaphone, LayoutGrid, ToggleLeft, ToggleRight, Menu, Building2, MessageSquare, Layers, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import OpenMunLogo from '../common/OpenMunLogo';
 import LanguageSelector from '../common/LanguageSelector';
@@ -59,6 +59,12 @@ const DashboardNavbar = ({
 
   const isLiveActive = connectionStatus === 'host_active';
   const totalSolicitudes = (speakingRequests?.length || 0) + (enmiendasPropuestas?.length || 0);
+  const isHome = activeTab === 'HOME';
+  const peersCount = connectedPeers?.length || 0;
+  const pendingCount = totalSolicitudes + (unreadNotesCount || 0);
+  const liveLabel = isLiveActive
+    ? (roomSettings?.privacyMode === 'hidden' ? t('liveSession.live', 'En vivo') : (roomId || t('liveSession.live', 'En vivo')))
+    : t('flow.openRoom', 'Abrir sala');
 
   // Cerrar el panel al cambiar de pestaña
   useEffect(() => {
@@ -99,7 +105,7 @@ const DashboardNavbar = ({
 
   return (
     <>
-    <header className="dashboard-navigation">
+    <header className={`dashboard-navigation${isHome ? ' is-compact' : ''}`}>
       <div className="dashboard-toolbar">
         <button className="dashboard-brand" onClick={() => setActiveTab('HOME')} title={t('header.homeTooltip', 'OpenMUN - Ir a Inicio')}>
           <OpenMunLogo height={28} isLight={isLight} />
@@ -109,6 +115,7 @@ const DashboardNavbar = ({
             ref={tabsNavRef}
             className="dashboard-tabs-scroll"
             aria-label={t('header.navigation', 'Navegación del comité')}
+            hidden={isHome}
           >
             {tabs.map(tab => {
               const TabIcon = TAB_CONFIG[tab]?.Icon;
@@ -143,21 +150,48 @@ const DashboardNavbar = ({
               <LayoutGrid size={18} />
             </button>
           )}
-          <button className="dashboard-modulation" role="switch" aria-checked={isModular} onClick={toggleModulation}
+          {!isHome && (
+            <button
+              type="button"
+              className={`dashboard-live-btn${isLiveActive ? ' is-live' : ''}`}
+              onClick={() => { setIsToolsOpen(false); openLiveModal(); }}
+              title={isLiveActive
+                ? t('flow.roomLiveTooltip', { count: peersCount, defaultValue: 'Sala en vivo · {{count}} conectados' })
+                : t('flow.openRoomTooltip', 'Abre la sala para que delegaciones, secretaría y staff se conecten')}
+            >
+              {isLiveActive ? <span className="dashboard-live-dot" aria-hidden="true" /> : <Radio size={16} />}
+              <span className="dashboard-live-label">{liveLabel}</span>
+              {isLiveActive && (
+                <span className="dashboard-live-count" aria-label={t('flow.connectedCount', { count: peersCount, defaultValue: '{{count}} conectados' })}>
+                  <Users size={13} aria-hidden="true" />{peersCount}
+                </span>
+              )}
+              {speakingRequests?.length > 0 && (
+                <b className="dashboard-unread" aria-label={t('flow.pendingRequests', { count: speakingRequests.length, defaultValue: '{{count}} solicitudes pendientes' })}>{speakingRequests.length}</b>
+              )}
+            </button>
+          )}
+          {!isHome && (
+            <button className="dashboard-modulation" role="switch" aria-checked={isModular} onClick={toggleModulation}
+              aria-label={t('header.modulation')}
               title={isModular ? t('header.fixedMode', 'Volver a la vista fija') : t('header.modularMode', 'Personalizar los módulos')}>
               {isModular ? <ToggleRight size={23} /> : <ToggleLeft size={23} />}<span>{t('header.modulation')}</span>
             </button>
+          )}
             <button
               ref={toggleBtnRef}
               type="button"
               className={`dashboard-sidebar-toggle${isToolsOpen ? ' is-active' : ''}`}
               onClick={() => setIsToolsOpen(prev => !prev)}
-              aria-label={t('header.toggleTools', 'Abrir o cerrar herramientas del comité')}
+              aria-label={pendingCount > 0
+                ? `${t('header.toggleTools', 'Abrir o cerrar herramientas del comité')} (${t('flow.pendingItems', { count: pendingCount, defaultValue: '{{count}} pendientes' })})`
+                : t('header.toggleTools', 'Abrir o cerrar herramientas del comité')}
               aria-expanded={isToolsOpen}
               aria-controls={sidebarId}
               title={t('header.tools', 'Herramientas del comité')}
             >
               <Menu size={20} />
+              {pendingCount > 0 && <span className="dashboard-menu-badge" aria-hidden="true">{pendingCount > 99 ? '99+' : pendingCount}</span>}
             </button>
           </div>
         </div>
@@ -185,11 +219,13 @@ const DashboardNavbar = ({
           </button>}
         </div>
         <div className="dashboard-toolbar-actions dashboard-session-actions">
-          <button onClick={() => { setIsToolsOpen(false); openLiveModal(); }} className={isLiveActive ? 'is-live' : ''}
-            title={isLiveActive ? `${roomSettings?.privacyMode === 'hidden' ? t('liveSession.live', 'En vivo') : roomId || ''} · ${connectedPeers?.length || 0} conectados` : t('liveSession.title', 'Sesión en vivo')}>
-            <Radio size={16} /><span>{t('liveSession.live', 'En vivo')}{isLiveActive ? ` (${connectedPeers?.length || 0})` : ''}</span>
-            {speakingRequests?.length > 0 && <span className="dashboard-notification-dot" />}
-          </button>
+          {isHome && (
+            <button onClick={() => { setIsToolsOpen(false); openLiveModal(); }} className={isLiveActive ? 'is-live' : ''}
+              title={isLiveActive ? `${roomSettings?.privacyMode === 'hidden' ? t('liveSession.live', 'En vivo') : roomId || ''} · ${peersCount} conectados` : t('liveSession.title', 'Sesión en vivo')}>
+              <Radio size={16} /><span>{t('liveSession.live', 'En vivo')}{isLiveActive ? ` (${peersCount})` : ''}</span>
+              {speakingRequests?.length > 0 && <b className="dashboard-unread">{speakingRequests.length}</b>}
+            </button>
+          )}
           <button onClick={() => { setIsToolsOpen(false); openAvisosModal(); }} title={t('avisos.navTitle', 'Mensajería y avisos')}>
             <Megaphone size={16} /><span>{t('header.announcements', 'Mensajería')}</span>
             {unreadNotesCount > 0 && <b className="dashboard-unread">{unreadNotesCount}</b>}

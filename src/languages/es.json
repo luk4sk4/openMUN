@@ -1,4 +1,12 @@
 {
+  "flow": {
+    "openRoom": "Abrir sala",
+    "openRoomTooltip": "Abre la sala para que delegaciones, secretaría y staff se conecten",
+    "roomLiveTooltip": "Sala en vivo · {{count}} conectados",
+    "connectedCount": "{{count}} conectados",
+    "pendingRequests": "{{count}} solicitudes pendientes",
+    "pendingItems": "{{count}} pendientes"
+  },
   "common": {
     "backToApp": "Volver a la App",
     "backToMainPanel": "← Volver al panel principal de OpenMUN",

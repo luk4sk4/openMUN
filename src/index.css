@@ -1093,6 +1093,20 @@ body.density-projector .selector-tipo-enmienda-del button {
 .dashboard-sidebar-toggle:hover { background: var(--card-hover); color: var(--text-color); border-color: var(--border-color); }
 .dashboard-sidebar-toggle.is-active, .dashboard-sidebar-toggle[aria-expanded="true"] { color: var(--accent-color); background: var(--accent-soft); border-color: var(--accent-color); }
 .dashboard-navigation button:focus-visible, .dashboard-sidebar button:focus-visible, .dashboard-shell select:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 3px; }
+/* Live room status: always visible while chairing, so sharing the room never hides in a menu. */
+.dashboard-live-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px solid var(--border-color); border-radius: 6px; background: transparent; color: var(--text-color); font: inherit; font-size: .78rem; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.dashboard-live-btn:hover { background: var(--card-hover); }
+.dashboard-live-btn.is-live { border-color: var(--success-color); background: var(--success-soft, transparent); }
+.dashboard-live-btn .dashboard-unread { margin-left: 2px; }
+.dashboard-live-label { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.dashboard-live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success-color); flex-shrink: 0; }
+.dashboard-live-count { display: inline-flex; align-items: center; gap: 3px; padding-left: 6px; border-left: 1px solid var(--subborder-color); color: var(--muted-text); font-variant-numeric: tabular-nums; }
+.dashboard-sidebar-toggle { position: relative; }
+.dashboard-menu-badge { position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--btn-bg); color: var(--btn-text); font-size: .6rem; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-live-btn.is-live .dashboard-live-dot { animation: dashboardLivePulse 2s ease-in-out infinite; }
+}
+@keyframes dashboardLivePulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .chair-workspace.is-fixed { height: 100dvh; min-height: 0 !important; overflow: hidden; }
 .dashboard-fixed-view { flex: 1; min-height: 0; padding: clamp(12px, 2vh, 28px); width: 100%; max-width: 1920px; margin: 0 auto; box-sizing: border-box; overflow: hidden; }
 .dashboard-fixed-grid { display: grid; height: 100%; min-height: 0; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(var(--fixed-rows), minmax(0, 1fr)); gap: clamp(8px, 1.5vh, 16px); }
@@ -1120,6 +1134,8 @@ body.density-projector .selector-tipo-enmienda-del button {
   .dashboard-tabs-scroll > button { min-width: 44px; padding-inline: 8px; }
   .dashboard-tabs-scroll > button:focus-visible { outline-offset: -3px; }
   .dashboard-toolbar-right { grid-column: 2; grid-row: 1; gap: 8px; padding-left: 8px; }
+  .dashboard-modulation > span { display: none; }
+  .dashboard-live-btn { min-height: 44px; }
   .dashboard-navigation :is(.dashboard-sidebar-toggle, .dashboard-back-btn, .dashboard-modulation, button.dashboard-brand),
   .dashboard-sidebar :is(button, select, summary) { min-height: 44px; min-width: 44px; }
   .dashboard-committee-context { height: auto; flex-wrap: wrap; gap: 8px; padding: 8px 12px; overflow: visible; }

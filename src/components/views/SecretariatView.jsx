@@ -1724,6 +1724,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                                     articuloId: prop.articuloId || null,
                                     articuloNumero: prop.articuloNumero || i18n.t('ui.article4'),
                                     paisProponente: prop.paisProponente || 'Delegación',
+                                    rangoTexto: prop.rangoTexto,
                                     textoOriginal: prop.textoOriginal || '',
                                     textoPropuesto: prop.textoPropuesto || '',
                                     justificacion: prop.justificacion || ''

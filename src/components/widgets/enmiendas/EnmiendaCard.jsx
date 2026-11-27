@@ -16,6 +16,7 @@ import {
   Quote,
   ArrowRight
 } from 'lucide-react';
+import { aplicarRangoEnmienda } from '../../../utils/resolutionUtils';
 import CountryFlag from '../../common/CountryFlag';
 
 /**
@@ -44,32 +45,38 @@ const EnmiendaCard = memo(({
 
   const estadoBadge = {
     aceptada: {
-      bg: 'rgba(34, 197, 94, 0.15)',
-      border: 'rgba(34, 197, 94, 0.35)',
-      color: '#22c55e',
+      bg: 'var(--success-soft)',
+      border: 'var(--success-color)',
+      color: 'var(--success-color)',
       label: t('ui.accepted3')
     },
     rechazada: {
-      bg: 'rgba(239, 68, 68, 0.15)',
-      border: 'rgba(239, 68, 68, 0.35)',
-      color: '#ef4444',
+      bg: 'var(--danger-soft)',
+      border: 'var(--danger-color)',
+      color: 'var(--danger-color)',
       label: t('ui.rejected3')
     },
     pendiente: {
-      bg: 'rgba(234, 179, 8, 0.15)',
-      border: 'rgba(234, 179, 8, 0.35)',
-      color: '#eab308',
+      bg: 'var(--warning-soft)',
+      border: 'var(--warning-color)',
+      color: 'var(--warning-color)',
       label: t('agenda.pending')
     }
   }[enm.estado || 'pendiente'] || {
-    bg: 'rgba(148, 163, 184, 0.15)',
-    border: 'rgba(148, 163, 184, 0.35)',
-    color: '#94a3b8',
+    bg: 'var(--input-bg)',
+    border: 'var(--border-color)',
+    color: 'var(--muted-text)',
     label: enm.estado
   };
 
   // Simular previsualización de cómo quedaría el texto si se aprueba
   const calcularTextoSimulado = () => {
+    if (enm.rangoTexto != null) {
+      if (enm.estado === 'aceptada') return articuloTexto;
+      const resultado = aplicarRangoEnmienda(articuloTexto, enm);
+      if (resultado === null) return t('ui.amendmentSelectionOutdated');
+      return resultado.trim() ? resultado : t('ui.clauseDeletedEntirely');
+    }
     if (!articuloTexto) return enm.textoPropuesto || '';
     if (esAdicion) {
       return `${articuloTexto.trim()} ${enm.textoPropuesto.trim()}`;
@@ -93,24 +100,23 @@ const EnmiendaCard = memo(({
     <div
       style={{
         backgroundColor: enm.estado === 'aceptada'
-          ? 'rgba(34, 197, 94, 0.05)'
+          ? 'var(--success-soft)'
           : enm.estado === 'rechazada'
-            ? 'rgba(239, 68, 68, 0.05)'
-            : 'var(--card-hover, rgba(255, 255, 255, 0.03))',
+            ? 'var(--danger-soft)'
+            : 'var(--card-hover)',
         border: `1px solid ${
           enm.estado === 'aceptada'
-            ? 'rgba(34, 197, 94, 0.35)'
+            ? 'var(--success-color)'
             : enm.estado === 'rechazada'
-              ? 'rgba(239, 68, 68, 0.35)'
+              ? 'var(--danger-color)'
               : 'var(--subborder-color)'
         }`,
-        borderRadius: '8px',
+        borderRadius: 'var(--border-radius, 6px)',
         padding: '0.65rem 0.75rem',
         display: 'flex',
         flexDirection: 'column',
         gap: '0.5rem',
-        transition: 'all 0.2s ease',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.06)'
+        transition: 'border-color 0.15s ease'
       }}
     >
       {/* ── CABECERA DE LA ENMIENDA ── */}
@@ -119,15 +125,22 @@ const EnmiendaCard = memo(({
           {/* Badge de Tipo */}
           <span style={{
             fontSize: '0.66rem',
-            fontWeight: '800',
+            fontWeight: '700',
             padding: '0.15rem 0.45rem',
-            borderRadius: '4px',
+            borderRadius: 'var(--border-radius, 4px)',
             backgroundColor: esAdicion
-              ? 'rgba(34, 197, 94, 0.2)'
+              ? 'var(--success-soft)'
               : esSupresion
-                ? 'rgba(239, 68, 68, 0.2)'
-                : 'rgba(59, 130, 246, 0.2)',
-            color: esAdicion ? '#22c55e' : esSupresion ? '#ef4444' : '#3b82f6',
+                ? 'var(--danger-soft)'
+                : 'var(--accent-soft)',
+            border: `1px solid ${
+              esAdicion
+                ? 'var(--success-color)'
+                : esSupresion
+                  ? 'var(--danger-color)'
+                  : 'var(--accent-color)'
+            }`,
+            color: esAdicion ? 'var(--success-color)' : esSupresion ? 'var(--danger-color)' : 'var(--accent-color)',
             display: 'flex',
             alignItems: 'center',
             gap: '0.25rem',
@@ -145,13 +158,13 @@ const EnmiendaCard = memo(({
             display: 'flex',
             alignItems: 'center',
             gap: '0.3rem',
-            backgroundColor: 'rgba(255,255,255,0.05)',
+            backgroundColor: 'var(--input-bg)',
             padding: '0.15rem 0.45rem',
-            borderRadius: '4px',
+            borderRadius: 'var(--border-radius, 4px)',
             border: '1px solid var(--subborder-color)'
           }}>
             <CountryFlag country={paisObj} bandera={paisObj?.bandera} nombre={enm.paisProponente} size="xs" />
-            <span style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--text-color)' }}>
+            <span style={{ fontSize: '0.74rem', fontWeight: '700', color: 'var(--text-color)' }}>
               {enm.paisProponente || t('history.delegation')}
             </span>
           </div>
@@ -166,9 +179,9 @@ const EnmiendaCard = memo(({
         {/* Estado actual */}
         <span style={{
           fontSize: '0.64rem',
-          fontWeight: '800',
-          padding: '0.12rem 0.5rem',
-          borderRadius: '12px',
+          fontWeight: '700',
+          padding: '0.15rem 0.5rem',
+          borderRadius: 'var(--border-radius, 4px)',
           textTransform: 'uppercase',
           letterSpacing: '0.04em',
           backgroundColor: estadoBadge.bg,
@@ -183,11 +196,11 @@ const EnmiendaCard = memo(({
       <div style={{ fontSize: '0.76rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
         {esAdicion && (
           <div style={{
-            backgroundColor: 'rgba(34, 197, 94, 0.1)',
-            borderLeft: '3px solid #22c55e',
+            backgroundColor: 'var(--success-soft)',
+            borderLeft: '3px solid var(--success-color)',
             padding: '0.4rem 0.55rem',
-            borderRadius: '0 6px 6px 0',
-            color: '#22c55e',
+            borderRadius: '0 var(--border-radius, 4px) var(--border-radius, 4px) 0',
+            color: 'var(--success-color)',
             fontWeight: '600',
             lineHeight: 1.4,
             wordBreak: 'break-word'
@@ -199,11 +212,11 @@ const EnmiendaCard = memo(({
 
         {esSupresion && (
           <div style={{
-            backgroundColor: 'rgba(239, 68, 68, 0.1)',
-            borderLeft: '3px solid #ef4444',
+            backgroundColor: 'var(--danger-soft)',
+            borderLeft: '3px solid var(--danger-color)',
             padding: '0.4rem 0.55rem',
-            borderRadius: '0 6px 6px 0',
-            color: '#ef4444',
+            borderRadius: '0 var(--border-radius, 4px) var(--border-radius, 4px) 0',
+            color: 'var(--danger-color)',
             textDecoration: 'line-through',
             fontWeight: '500',
             lineHeight: 1.4,
@@ -218,11 +231,11 @@ const EnmiendaCard = memo(({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
             {enm.textoOriginal && (
               <div style={{
-                backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                borderLeft: '3px solid #ef4444',
+                backgroundColor: 'var(--danger-soft)',
+                borderLeft: '3px solid var(--danger-color)',
                 padding: '0.3rem 0.5rem',
-                borderRadius: '0 4px 4px 0',
-                color: '#ef4444',
+                borderRadius: '0 var(--border-radius, 4px) var(--border-radius, 4px) 0',
+                color: 'var(--danger-color)',
                 textDecoration: 'line-through',
                 fontSize: '0.73rem',
                 lineHeight: 1.35,
@@ -233,11 +246,11 @@ const EnmiendaCard = memo(({
               </div>
             )}
             <div style={{
-              backgroundColor: 'rgba(34, 197, 94, 0.1)',
-              borderLeft: '3px solid #22c55e',
+              backgroundColor: 'var(--success-soft)',
+              borderLeft: '3px solid var(--success-color)',
               padding: '0.35rem 0.5rem',
-              borderRadius: '0 4px 4px 0',
-              color: '#22c55e',
+              borderRadius: '0 var(--border-radius, 4px) var(--border-radius, 4px) 0',
+              color: 'var(--success-color)',
               fontWeight: '600',
               fontSize: '0.75rem',
               lineHeight: 1.4,
@@ -271,24 +284,25 @@ const EnmiendaCard = memo(({
       {mostrarPreviewContexto && (
         <div style={{
           backgroundColor: 'var(--panel-bg)',
-          border: '1px dashed #3b82f6',
-          borderRadius: '6px',
+          border: '1px dashed var(--accent-color)',
+          borderRadius: 'var(--border-radius, 6px)',
           padding: '0.5rem 0.65rem',
           fontSize: '0.72rem',
           display: 'flex',
           flexDirection: 'column',
           gap: '0.3rem'
         }}>
-          <div style={{ fontWeight: '800', color: '#60a5fa', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+          <div style={{ fontWeight: '700', color: 'var(--accent-color)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
             <Eye size={12} /> {t('ui.articlePreviewIfApproved')}
           </div>
           <div style={{
-            backgroundColor: 'rgba(59, 130, 246, 0.08)',
+            backgroundColor: 'var(--accent-soft)',
             padding: '0.4rem 0.55rem',
-            borderRadius: '4px',
+            borderRadius: 'var(--border-radius, 4px)',
             color: 'var(--text-color)',
             lineHeight: 1.45,
-            whiteSpace: 'pre-wrap'
+            whiteSpace: 'pre-wrap',
+            overflowWrap: 'anywhere'
           }}>
             {calcularTextoSimulado()}
           </div>
@@ -311,11 +325,11 @@ const EnmiendaCard = memo(({
             onClick={() => onVotar && onVotar(enm)}
             title={t('ui.sendThisAmendmentToTheSessionVotingWidget')}
             style={{
-              backgroundColor: 'rgba(59, 130, 246, 0.15)',
-              border: '1px solid rgba(59, 130, 246, 0.3)',
-              color: '#3b82f6',
+              backgroundColor: 'var(--accent-soft)',
+              border: '1px solid var(--accent-color)',
+              color: 'var(--accent-color)',
               padding: '0.25rem 0.55rem',
-              borderRadius: '4px',
+              borderRadius: 'var(--border-radius, 4px)',
               fontSize: '0.68rem',
               fontWeight: '700',
               cursor: 'pointer',
@@ -335,11 +349,11 @@ const EnmiendaCard = memo(({
               onClick={() => setMostrarPreviewContexto(p => !p)}
               title={mostrarPreviewContexto ? t('ui.hidePreview') : t('ui.previewInArticle')}
               style={{
-                backgroundColor: mostrarPreviewContexto ? 'rgba(59, 130, 246, 0.2)' : 'transparent',
-                border: '1px solid var(--subborder-color)',
-                color: mostrarPreviewContexto ? '#60a5fa' : 'var(--muted-text)',
+                backgroundColor: mostrarPreviewContexto ? 'var(--accent-soft)' : 'transparent',
+                border: `1px solid ${mostrarPreviewContexto ? 'var(--accent-color)' : 'var(--border-color)'}`,
+                color: mostrarPreviewContexto ? 'var(--accent-color)' : 'var(--muted-text)',
                 padding: '0.25rem 0.45rem',
-                borderRadius: '4px',
+                borderRadius: 'var(--border-radius, 4px)',
                 fontSize: '0.68rem',
                 cursor: 'pointer',
                 display: 'flex',
@@ -361,11 +375,11 @@ const EnmiendaCard = memo(({
                 onClick={() => onResolver && onResolver(enm.id, 'aceptada')}
                 title={t('ui.acceptAmendmentAndAutomaticallyUpdateTheResolutionText')}
                 style={{
-                  backgroundColor: '#16a34a',
+                  backgroundColor: 'var(--btn-bg)',
                   border: 'none',
-                  color: '#ffffff',
+                  color: 'var(--btn-text)',
                   padding: '0.25rem 0.55rem',
-                  borderRadius: '4px',
+                  borderRadius: 'var(--border-radius, 4px)',
                   fontSize: '0.68rem',
                   fontWeight: '700',
                   cursor: 'pointer',
@@ -383,11 +397,11 @@ const EnmiendaCard = memo(({
                 onClick={() => onResolver && onResolver(enm.id, 'rechazada')}
                 title={t('ui.rejectAmendment')}
                 style={{
-                  backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                  border: '1px solid rgba(239, 68, 68, 0.4)',
-                  color: '#ef4444',
+                  backgroundColor: 'var(--danger-soft)',
+                  border: '1px solid var(--danger-color)',
+                  color: 'var(--danger-color)',
                   padding: '0.25rem 0.55rem',
-                  borderRadius: '4px',
+                  borderRadius: 'var(--border-radius, 4px)',
                   fontSize: '0.68rem',
                   fontWeight: '700',
                   cursor: 'pointer',
@@ -406,10 +420,10 @@ const EnmiendaCard = memo(({
               title={t('ui.revertDecisionAndMarkAsPendingAgain')}
               style={{
                 backgroundColor: 'transparent',
-                border: '1px solid var(--subborder-color)',
+                border: '1px solid var(--border-color)',
                 color: 'var(--muted-text)',
                 padding: '0.25rem 0.45rem',
-                borderRadius: '4px',
+                borderRadius: 'var(--border-radius, 4px)',
                 fontSize: '0.68rem',
                 cursor: 'pointer',
                 display: 'flex',
@@ -439,7 +453,7 @@ const EnmiendaCard = memo(({
             style={{
               backgroundColor: 'transparent',
               border: 'none',
-              color: 'var(--muted-text)',
+              color: 'var(--danger-color)',
               padding: '0.25rem',
               cursor: 'pointer',
               display: 'flex',

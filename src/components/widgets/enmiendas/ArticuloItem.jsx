@@ -9,8 +9,6 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  FilePlus,
-
   Scissors
 } from 'lucide-react';
 import EnmiendaCard from './EnmiendaCard';
@@ -29,8 +27,7 @@ const ArticuloItem = memo(({
   onEliminarArticulo,
   onVotarEnmienda,
   onResolverEnmienda,
-  onEliminarEnmienda,
-  isLight = false
+  onEliminarEnmienda
 }) => {
   const { t } = useTranslation();
   const confirm = useConfirm();
@@ -38,22 +35,25 @@ const ArticuloItem = memo(({
   const [editPrefijo, setEditPrefijo] = useState(art.prefijo || '');
   const [editTexto, setEditTexto] = useState(art.texto || '');
   const [expandidoEnmiendas, setExpandidoEnmiendas] = useState(true);
-  const [textoSeleccionadoLocal, setTextoSeleccionadoLocal] = useState('');
+  const [rangoSeleccionado, setRangoSeleccionado] = useState(null);
   const textContainerRef = useRef(null);
+  const texto = art.texto?.replace(/\r\n?/g, '\n') || '';
+  const rango = rangoSeleccionado?.texto === texto ? rangoSeleccionado : null;
+  const textoSeleccionadoLocal = rango ? texto.slice(rango.inicio, rango.fin).trim() : '';
 
-  // Capturar selección del ratón dentro del artículo
   const handleMouseUp = () => {
-    if (typeof window === 'undefined') return;
-    const selection = window.getSelection();
-    if (selection && selection.toString().trim()) {
-      const selStr = selection.toString().trim();
-      // Asegurarnos que la selección pertenece a este artículo
-      if (textContainerRef.current && textContainerRef.current.contains(selection.anchorNode)) {
-        setTextoSeleccionadoLocal(selStr);
+    const seleccion = window.getSelection();
+    const nodo = textContainerRef.current?.firstChild;
+    if (seleccion?.rangeCount && seleccion.toString().trim()) {
+      const seleccionado = seleccion.getRangeAt(0);
+      if (seleccionado.startContainer === nodo && seleccionado.endContainer === nodo) {
+        const inicio = nodo.textContent.slice(0, seleccionado.startOffset).replace(/\r\n?/g, '\n').length;
+        const fin = nodo.textContent.slice(0, seleccionado.endOffset).replace(/\r\n?/g, '\n').length;
+        setRangoSeleccionado({ texto, inicio, fin });
         return;
       }
     }
-    setTextoSeleccionadoLocal('');
+    setRangoSeleccionado(null);
   };
 
   const handleStartEdit = () => {
@@ -74,56 +74,53 @@ const ArticuloItem = memo(({
     setEditTexto(art.texto || '');
   };
 
-  const inputBgColor = isLight ? '#ffffff' : '#1e293b';
-  const inputBorderColor = isLight ? 'var(--subborder-color)' : '#334155';
-
   const enmiendasPendientes = enmiendas.filter(e => e.estado === 'pendiente').length;
 
   return (
     <div
       style={{
-        backgroundColor: 'var(--card-header-bg)',
+        backgroundColor: 'var(--panel-color)',
         border: `1px solid ${
           art.modificado
-            ? 'rgba(34, 197, 94, 0.4)'
+            ? 'var(--success-color)'
             : art.suprimido
-              ? 'rgba(239, 68, 68, 0.4)'
+              ? 'var(--danger-color)'
               : 'var(--subborder-color)'
         }`,
-        borderRadius: '8px',
-        padding: '0.75rem',
+        borderRadius: 'var(--border-radius, 6px)',
+        padding: '0.75rem 0.85rem',
         display: 'flex',
         flexDirection: 'column',
         gap: '0.6rem',
-        transition: 'all 0.2s ease',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
+        transition: 'border-color 0.15s ease'
       }}
     >
       {/* ── BARRA SUPERIOR DEL ARTÍCULO ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
           {/* Badge del tipo de cláusula */}
           <span style={{
             fontSize: '0.74rem',
-            fontWeight: '800',
-            backgroundColor: art.esPreambulo ? 'rgba(168, 85, 247, 0.2)' : 'rgba(59, 130, 246, 0.2)',
-            color: art.esPreambulo ? '#c084fc' : '#60a5fa',
-            padding: '0.15rem 0.5rem',
-            borderRadius: '4px',
-            border: `1px solid ${art.esPreambulo ? 'rgba(168, 85, 247, 0.35)' : 'rgba(59, 130, 246, 0.35)'}`
+            fontWeight: '700',
+            backgroundColor: art.esPreambulo ? 'var(--accent-soft)' : 'var(--input-bg)',
+            color: art.esPreambulo ? 'var(--accent-color)' : 'var(--text-color)',
+            padding: '0.2rem 0.55rem',
+            borderRadius: 'var(--border-radius, 4px)',
+            border: `1px solid ${art.esPreambulo ? 'var(--accent-color)' : 'var(--border-color)'}`,
+            letterSpacing: '0.02em'
           }}>
             {art.prefijo || (art.esPreambulo ? t('ui.preamble2') : t('ui.article3', { v0: art.numero }))}
           </span>
 
           {art.modificado && (
             <span style={{
-              fontSize: '0.62rem',
-              fontWeight: '800',
-              backgroundColor: 'rgba(34, 197, 94, 0.15)',
-              color: '#22c55e',
-              border: '1px solid rgba(34, 197, 94, 0.3)',
-              padding: '0.1rem 0.4rem',
-              borderRadius: '3px'
+              fontSize: '0.64rem',
+              fontWeight: '700',
+              backgroundColor: 'var(--success-soft)',
+              color: 'var(--success-color)',
+              border: '1px solid var(--success-color)',
+              padding: '0.15rem 0.45rem',
+              borderRadius: 'var(--border-radius, 4px)'
             }}>
               {t('ui.modified2')}
             </span>
@@ -131,13 +128,13 @@ const ArticuloItem = memo(({
 
           {art.suprimido && (
             <span style={{
-              fontSize: '0.62rem',
-              fontWeight: '800',
-              backgroundColor: 'rgba(239, 68, 68, 0.15)',
-              color: '#ef4444',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
-              padding: '0.1rem 0.4rem',
-              borderRadius: '3px'
+              fontSize: '0.64rem',
+              fontWeight: '700',
+              backgroundColor: 'var(--danger-soft)',
+              color: 'var(--danger-color)',
+              border: '1px solid var(--danger-color)',
+              padding: '0.15rem 0.45rem',
+              borderRadius: 'var(--border-radius, 4px)'
             }}>
               {t('ui.deleted')}
             </span>
@@ -145,13 +142,13 @@ const ArticuloItem = memo(({
 
           {enmiendasPendientes > 0 && (
             <span style={{
-              fontSize: '0.62rem',
-              fontWeight: '800',
-              backgroundColor: 'rgba(234, 179, 8, 0.15)',
-              color: '#eab308',
-              border: '1px solid rgba(234, 179, 8, 0.3)',
-              padding: '0.1rem 0.4rem',
-              borderRadius: '3px'
+              fontSize: '0.64rem',
+              fontWeight: '700',
+              backgroundColor: 'var(--warning-soft)',
+              color: 'var(--warning-color)',
+              border: '1px solid var(--warning-color)',
+              padding: '0.15rem 0.45rem',
+              borderRadius: 'var(--border-radius, 4px)'
             }}>
               {enmiendasPendientes} {t('ui.pending3')}{enmiendasPendientes > 1 ? 's' : ''}
             </span>
@@ -168,19 +165,19 @@ const ArticuloItem = memo(({
                 title={t('ui.editThisSectionSWordingDirectly')}
                 style={{
                   background: 'transparent',
-                  border: '1px solid var(--subborder-color)',
+                  border: '1px solid var(--border-color)',
                   color: 'var(--text-color)',
-                  padding: '0.25rem 0.45rem',
-                  borderRadius: '4px',
-                  fontSize: '0.68rem',
+                  padding: '0.25rem 0.5rem',
+                  borderRadius: 'var(--border-radius, 5px)',
+                  fontSize: '0.72rem',
                   fontWeight: '600',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '0.2rem'
+                  gap: '0.25rem'
                 }}
               >
-                <Edit3 size={11} />
+                <Edit3 size={12} />
                 <span>{t('ui.edit')}</span>
               </button>
 
@@ -194,37 +191,38 @@ const ArticuloItem = memo(({
                     cancelText: t('common.cancel', 'Cancelar'),
                     type: 'danger'
                   });
-                  if (ok) {
-                    onEliminarArticulo && onEliminarArticulo(art.id);
+                  if (ok && onEliminarArticulo) {
+                    onEliminarArticulo(art.id);
                   }
                 }}
                 title={t('ui.deleteThisSection')}
                 style={{
                   background: 'transparent',
-                  border: '1px solid var(--subborder-color)',
-                  color: '#ef4444',
-                  padding: '0.25rem 0.45rem',
-                  borderRadius: '4px',
-                  fontSize: '0.68rem',
+                  border: '1px solid var(--border-color)',
+                  color: 'var(--danger-color)',
+                  padding: '0.25rem 0.5rem',
+                  borderRadius: 'var(--border-radius, 5px)',
+                  fontSize: '0.72rem',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center'
                 }}
               >
-                <Trash2 size={11} />
+                <Trash2 size={12} />
               </button>
             </>
           )}
 
           <button
-            onClick={() => onProponerEnmienda && onProponerEnmienda(art.id, textoSeleccionadoLocal)}
+            type="button"
+            onClick={() => onProponerEnmienda && onProponerEnmienda(art.id, rango)}
             style={{
-              backgroundColor: textoSeleccionadoLocal ? 'rgba(16, 185, 129, 0.2)' : 'rgba(59, 130, 246, 0.15)',
-              border: `1px solid ${textoSeleccionadoLocal ? '#10b981' : 'rgba(59, 130, 246, 0.35)'}`,
-              color: textoSeleccionadoLocal ? '#10b981' : '#3b82f6',
-              padding: '0.25rem 0.55rem',
-              borderRadius: '4px',
-              fontSize: '0.7rem',
+              backgroundColor: textoSeleccionadoLocal ? 'var(--btn-bg)' : 'var(--accent-soft)',
+              border: `1px solid ${textoSeleccionadoLocal ? 'var(--btn-bg)' : 'var(--accent-color)'}`,
+              color: textoSeleccionadoLocal ? 'var(--btn-text)' : 'var(--accent-color)',
+              padding: '0.25rem 0.6rem',
+              borderRadius: 'var(--border-radius, 5px)',
+              fontSize: '0.72rem',
               fontWeight: '700',
               cursor: 'pointer',
               display: 'flex',
@@ -233,7 +231,7 @@ const ArticuloItem = memo(({
               transition: 'all 0.15s ease'
             }}
           >
-            <Plus size={12} />
+            <Plus size={13} />
             <span>{textoSeleccionadoLocal ? t('ui.amendSelection') : t('ui.proposeAmendment')}</span>
           </button>
         </div>
@@ -242,16 +240,16 @@ const ArticuloItem = memo(({
       {/* ── CUERPO DE TEXTO O EDITOR INLINE ── */}
       {isEditing ? (
         <div style={{
-          backgroundColor: 'var(--panel-bg)',
+          backgroundColor: 'var(--input-bg)',
           padding: '0.65rem 0.75rem',
-          borderRadius: '6px',
-          border: '1px solid #3b82f6',
+          borderRadius: 'var(--border-radius, 6px)',
+          border: '1px solid var(--accent-color)',
           display: 'flex',
           flexDirection: 'column',
           gap: '0.5rem'
         }}>
           <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
-            <label style={{ fontSize: '0.7rem', fontWeight: '700', color: 'var(--muted-text)', minWidth: '85px' }}>
+            <label style={{ fontSize: '0.72rem', fontWeight: '700', color: 'var(--muted-text)', minWidth: '85px' }}>
               {t('ui.prefixTitle')}
             </label>
             <input
@@ -260,12 +258,12 @@ const ArticuloItem = memo(({
               onChange={e => setEditPrefijo(e.target.value)}
               style={{
                 flex: 1,
-                padding: '0.25rem 0.5rem',
-                backgroundColor: inputBgColor,
-                border: `1px solid ${inputBorderColor}`,
-                borderRadius: '4px',
+                padding: '0.3rem 0.5rem',
+                backgroundColor: 'var(--panel-bg)',
+                border: '1px solid var(--border-color)',
+                borderRadius: 'var(--border-radius, 4px)',
                 color: 'var(--text-color)',
-                fontSize: '0.74rem'
+                fontSize: '0.76rem'
               }}
               placeholder={t('ui.eGArticle1OrPreamble')}
             />
@@ -277,12 +275,12 @@ const ArticuloItem = memo(({
             style={{
               width: '100%',
               padding: '0.5rem',
-              backgroundColor: inputBgColor,
-              border: `1px solid ${inputBorderColor}`,
-              borderRadius: '4px',
+              backgroundColor: 'var(--panel-bg)',
+              border: '1px solid var(--border-color)',
+              borderRadius: 'var(--border-radius, 4px)',
               color: 'var(--text-color)',
-              fontSize: '0.78rem',
-              lineHeight: 1.45,
+              fontSize: '0.8rem',
+              lineHeight: 1.5,
               resize: 'vertical',
               fontFamily: 'inherit'
             }}
@@ -293,11 +291,11 @@ const ArticuloItem = memo(({
               onClick={handleCancelEdit}
               style={{
                 backgroundColor: 'transparent',
-                border: '1px solid var(--subborder-color)',
+                border: '1px solid var(--border-color)',
                 color: 'var(--muted-text)',
                 padding: '0.25rem 0.55rem',
-                borderRadius: '4px',
-                fontSize: '0.7rem',
+                borderRadius: 'var(--border-radius, 4px)',
+                fontSize: '0.72rem',
                 cursor: 'pointer'
               }}
             >
@@ -307,17 +305,17 @@ const ArticuloItem = memo(({
               type="button"
               onClick={handleSaveEdit}
               style={{
-                backgroundColor: '#16a34a',
+                backgroundColor: 'var(--btn-bg)',
                 border: 'none',
-                color: '#ffffff',
+                color: 'var(--btn-text)',
                 padding: '0.25rem 0.65rem',
-                borderRadius: '4px',
-                fontSize: '0.7rem',
+                borderRadius: 'var(--border-radius, 4px)',
+                fontSize: '0.72rem',
                 fontWeight: '700',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.2rem'
+                gap: '0.25rem'
               }}
             >
               <Check size={12} /> {t('ui.saveChanges')}
@@ -330,13 +328,11 @@ const ArticuloItem = memo(({
             ref={textContainerRef}
             onMouseUp={handleMouseUp}
             style={{
-              fontSize: '0.8rem',
-              lineHeight: 1.55,
+              fontSize: '0.84rem',
+              lineHeight: 1.6,
               color: 'var(--text-color)',
-              backgroundColor: 'var(--panel-bg)',
-              padding: '0.65rem 0.8rem',
-              borderRadius: '6px',
-              border: '1px solid var(--subborder-color)',
+              fontStyle: art.esPreambulo ? 'italic' : 'normal',
+              padding: '0.25rem 0.1rem',
               whiteSpace: 'pre-wrap',
               userSelect: 'text',
               cursor: 'text'
@@ -349,24 +345,24 @@ const ArticuloItem = memo(({
           {textoSeleccionadoLocal && (
             <div style={{
               position: 'absolute',
-              bottom: '8px',
-              right: '8px',
-              backgroundColor: '#10b981',
-              color: '#ffffff',
-              padding: '0.25rem 0.55rem',
-              borderRadius: '4px',
-              fontSize: '0.68rem',
-              fontWeight: '800',
+              bottom: '4px',
+              right: '4px',
+              backgroundColor: 'var(--btn-bg)',
+              color: 'var(--btn-text)',
+              padding: '0.3rem 0.6rem',
+              borderRadius: 'var(--border-radius, 5px)',
+              fontSize: '0.72rem',
+              fontWeight: '700',
               display: 'flex',
               alignItems: 'center',
-              gap: '0.3rem',
+              gap: '0.35rem',
               cursor: 'pointer',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
               animation: 'fadeIn 0.2s ease'
             }}
-            onClick={() => onProponerEnmienda && onProponerEnmienda(art.id, textoSeleccionadoLocal)}
+            onClick={() => onProponerEnmienda && onProponerEnmienda(art.id, rango)}
             >
-              <Scissors size={11} />
+              <Scissors size={12} />
               <span>{t('ui.amend2')}{textoSeleccionadoLocal.length > 25 ? textoSeleccionadoLocal.substring(0, 22) + '...' : textoSeleccionadoLocal}"</span>
             </div>
           )}

@@ -1701,8 +1701,9 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
                                 if (agregarEnmiendaResolucion) {
                                   agregarEnmiendaResolucion({
                                     articuloId: prop.articuloId,
-                                    tipo: prop.tipoEnmienda,
-                                    proponente: prop.paisProponente,
+                                    tipo: prop.tipo || prop.tipoEnmienda,
+                                    paisProponente: prop.paisProponente,
+                                    rangoTexto: prop.rangoTexto,
                                     textoOriginal: prop.textoOriginal || '',
                                     textoPropuesto: prop.textoPropuesto || '',
                                     justificacion: prop.justificacion || ''

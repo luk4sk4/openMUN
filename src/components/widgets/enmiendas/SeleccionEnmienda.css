@@ -1,0 +1,69 @@
+.seleccion-enmienda {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  font-size: .82rem;
+}
+
+.seleccion-enmienda label {
+  font-weight: 700;
+}
+
+.seleccion-enmienda small {
+  color: var(--muted-text);
+  font-size: .78rem;
+}
+
+.seleccion-enmienda textarea,
+.seleccion-enmienda button {
+  background: var(--input-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  color: var(--text-color);
+  font: inherit;
+  padding: 8px 12px;
+}
+
+.seleccion-enmienda textarea {
+  box-sizing: border-box;
+  width: 100%;
+  line-height: 1.45;
+  resize: vertical;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.seleccion-enmienda-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.seleccion-enmienda button {
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.seleccion-enmienda button:hover,
+.seleccion-enmienda button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent-color);
+}
+
+.seleccion-enmienda :is(button, textarea):focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.seleccion-enmienda-fragmento {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--accent-soft);
+  border-inline-start: 2px solid var(--accent-color);
+  padding: 8px 12px;
+}
+
+.seleccion-enmienda-fragmento mark {
+  background: transparent;
+  color: var(--accent-color);
+}

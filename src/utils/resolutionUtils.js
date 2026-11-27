@@ -107,7 +107,7 @@ const REGEX_ENFASIS = [
   /(?<![\p{L}\p{N}_])_(?=[^\s_])(.+?)(?<=[^\s_])_(?![\p{L}\p{N}_])/gu
 ];
 const quitarEnfasis = linea => REGEX_ENFASIS.reduce((texto, regex) => texto.replace(regex, '$1'), linea);
-const REGEX_METADATOS = /^(?:Comit[eé]|Tema|T[oó]pico|Patrocinadores|Firmantes|Sponsors|Signatories|Topic|Committee|Draft Resolution|Proyecto de Resoluci[oó]n|Asunto):\s*/i;
+const REGEX_METADATOS = /^(?:#+\s*|\*{1,2}|_{1,2})?\s*(?:Comit[eé]|Tema|T[oó]pico|Patrocinadores|Firmantes|Pa[íi]ses\s+Firmantes|Sponsors|Signatories|Topic|Committee|Draft Resolution|Proyecto de Resoluci[oó]n|Asunto)(?:\*{1,2}|_{1,2})?:\s*|^(?:#+\s*)?(?:PROYECTO DE RESOLUCI[OÓ]N|DRAFT RESOLUTION)\b|^---+\s*$/i;
 
 /**
  * Parsea un texto de resolución completo en cláusulas preambulatorias y operativas
@@ -161,8 +161,13 @@ export function parsearResolucion(textoCompleto = '') {
       continue;
     }
 
-    // Omitir líneas de metadatos al inicio si aún estamos en preámbulo vacío
+    // Omitir líneas de metadatos o separadores al inicio si aún estamos en preámbulo vacío
     if (enPreambulo && textoPreambulo.length === 0 && REGEX_METADATOS.test(lineaTrim)) {
+      continue;
+    }
+
+    // Omitir líneas separadoras de markdown (--- o ***)
+    if (/^(?:---+|\*\*\*+|___+)\s*$/.test(lineaTrim)) {
       continue;
     }
 
@@ -324,7 +329,43 @@ export function reconstruirTextoResolucion(articulos = []) {
 /**
  * Aplica una enmienda aprobada a la lista de artículos estructurados.
  */
+export function aplicarRangoEnmienda(textoActual, enmienda) {
+  const { tipo, rangoTexto, textoPropuesto = '' } = enmienda;
+  const { texto, inicio, fin } = rangoTexto || {};
+  if (typeof texto !== 'string' || typeof textoActual !== 'string' || textoActual.replace(/\r\n?/g, '\n') !== texto ||
+      typeof textoPropuesto !== 'string' ||
+      !Number.isInteger(inicio) || !Number.isInteger(fin) ||
+      inicio < 0 || inicio > fin || fin > texto.length) return null;
+
+  if (tipo === 'adicion' && textoPropuesto.trim()) {
+    return texto.slice(0, fin) + textoPropuesto + texto.slice(fin);
+  }
+  const fragmento = texto.slice(inicio, fin);
+  if (!fragmento.trim()) return null;
+  if (tipo === 'supresion') return texto.slice(0, inicio) + texto.slice(fin);
+  if (tipo === 'modificacion' && textoPropuesto.trim() && textoPropuesto !== fragmento) {
+    return texto.slice(0, inicio) + textoPropuesto + texto.slice(fin);
+  }
+  return null;
+}
+
+export function enmiendaLista(articulo, borrador) {
+  if (!borrador) return false;
+  if (articulo) return articulo.id === borrador.articuloId && aplicarRangoEnmienda(articulo.texto, borrador) !== null;
+  return !borrador.rangoTexto && borrador.tipo === 'adicion' && !!borrador.textoPropuesto.trim();
+}
+
 export function aplicarEnmiendaAArticulos(articulos = [], enmienda = {}) {
+  if (enmienda.rangoTexto != null) {
+    const articulo = articulos.find(a => a.id === enmienda.articuloId);
+    const texto = aplicarRangoEnmienda(articulo?.texto, enmienda);
+    if (texto === null) return articulos;
+    const suprimido = enmienda.tipo === 'supresion' && !texto.trim();
+    return articulos.map(a => a === articulo
+      ? { ...a, texto: suprimido ? i18n.t('ui.clauseDeleted') : texto, modificado: true, suprimido }
+      : a);
+  }
+
   let nuevos = articulos.map(a => ({ ...a }));
   const { tipo, articuloId, textoOriginal = '', textoPropuesto = '' } = enmienda;
 

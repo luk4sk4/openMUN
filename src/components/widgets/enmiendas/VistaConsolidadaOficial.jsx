@@ -134,11 +134,11 @@ const VistaConsolidadaOficial = ({
           <button
             onClick={() => setModoRaw(m => !m)}
             style={{
-              backgroundColor: modoRaw ? 'rgba(59, 130, 246, 0.2)' : 'transparent',
-              border: `1px solid ${modoRaw ? '#3b82f6' : 'var(--subborder-color)'}`,
-              color: modoRaw ? '#60a5fa' : 'var(--muted-text)',
+              backgroundColor: modoRaw ? 'var(--accent-soft)' : 'transparent',
+              border: `1px solid ${modoRaw ? 'var(--accent-color)' : 'var(--subborder-color)'}`,
+              color: modoRaw ? 'var(--accent-color)' : 'var(--muted-text)',
               padding: '0.3rem 0.55rem',
-              borderRadius: '5px',
+              borderRadius: 'var(--border-radius, 5px)',
               fontSize: '0.72rem',
               fontWeight: '700',
               cursor: 'pointer',
@@ -157,11 +157,11 @@ const VistaConsolidadaOficial = ({
           <button
             onClick={handleCopiar}
             style={{
-              backgroundColor: copiado ? '#16a34a' : 'var(--card-hover, rgba(255,255,255,0.06))',
-              border: `1px solid ${copiado ? '#16a34a' : 'var(--subborder-color)'}`,
-              color: copiado ? '#ffffff' : 'var(--text-color)',
+              backgroundColor: copiado ? 'var(--success-soft)' : 'var(--card-hover)',
+              border: `1px solid ${copiado ? 'var(--success-color)' : 'var(--subborder-color)'}`,
+              color: copiado ? 'var(--success-color)' : 'var(--text-color)',
               padding: '0.3rem 0.55rem',
-              borderRadius: '5px',
+              borderRadius: 'var(--border-radius, 5px)',
               fontSize: '0.72rem',
               fontWeight: '700',
               cursor: 'pointer',
@@ -182,13 +182,13 @@ const VistaConsolidadaOficial = ({
             disabled={descargando === 'docx'}
             title={t('ui.downloadAFormallyFormattedWordDocumentDocx')}
             style={{
-              backgroundColor: 'rgba(37, 99, 235, 0.15)',
-              border: '1px solid #3b82f6',
-              color: '#60a5fa',
+              backgroundColor: 'var(--accent-soft)',
+              border: '1px solid var(--accent-color)',
+              color: 'var(--accent-color)',
               padding: '0.3rem 0.55rem',
-              borderRadius: '5px',
+              borderRadius: 'var(--border-radius, 5px)',
               fontSize: '0.72rem',
-              fontWeight: '800',
+              fontWeight: '700',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -209,13 +209,13 @@ const VistaConsolidadaOficial = ({
             disabled={descargando === 'pdf'}
             title={t('ui.downloadFormalDocumentAsPdfPdf')}
             style={{
-              backgroundColor: 'rgba(220, 38, 38, 0.15)',
-              border: '1px solid #ef4444',
-              color: '#f87171',
+              backgroundColor: 'var(--danger-soft)',
+              border: '1px solid var(--danger-color)',
+              color: 'var(--danger-color)',
               padding: '0.3rem 0.55rem',
-              borderRadius: '5px',
+              borderRadius: 'var(--border-radius, 5px)',
               fontSize: '0.72rem',
-              fontWeight: '800',
+              fontWeight: '700',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -236,13 +236,13 @@ const VistaConsolidadaOficial = ({
             disabled={descargando === 'txt'}
             title={t('ui.downloadPlainTextFileTxt')}
             style={{
-              backgroundColor: 'rgba(16, 185, 129, 0.15)',
-              border: '1px solid #10b981',
-              color: '#34d399',
+              backgroundColor: 'var(--success-soft)',
+              border: '1px solid var(--success-color)',
+              color: 'var(--success-color)',
               padding: '0.3rem 0.55rem',
-              borderRadius: '5px',
+              borderRadius: 'var(--border-radius, 5px)',
               fontSize: '0.72rem',
-              fontWeight: '800',
+              fontWeight: '700',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -280,11 +280,10 @@ const VistaConsolidadaOficial = ({
       ) : (
         /* Vista Formal de Documento de Naciones Unidas */
         <div style={{
-          backgroundColor: isLight ? '#ffffff' : '#0f172a',
+          backgroundColor: 'var(--panel-color)',
           border: '1px solid var(--subborder-color)',
-          borderRadius: '8px',
+          borderRadius: 'var(--border-radius, 6px)',
           padding: '1.5rem',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
           display: 'flex',
           flexDirection: 'column',
           gap: '1.25rem',
@@ -296,7 +295,7 @@ const VistaConsolidadaOficial = ({
             <div style={{
               fontSize: '0.72rem',
               letterSpacing: '0.12em',
-              fontWeight: '900',
+              fontWeight: '700',
               color: 'var(--muted-text)',
               textTransform: 'uppercase',
               marginBottom: '0.35rem'
@@ -305,7 +304,7 @@ const VistaConsolidadaOficial = ({
             </div>
             <h2 style={{
               fontSize: '1.2rem',
-              fontWeight: '900',
+              fontWeight: '700',
               color: 'var(--text-color)',
               margin: '0.25rem 0',
               letterSpacing: '-0.01em'
@@ -330,8 +329,8 @@ const VistaConsolidadaOficial = ({
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
               <div style={{
                 fontSize: '0.75rem',
-                fontWeight: '900',
-                color: '#a855f7',
+                fontWeight: '700',
+                color: 'var(--accent-color)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.08em',
                 display: 'flex',
@@ -341,12 +340,12 @@ const VistaConsolidadaOficial = ({
                 <span>{t('ui.preambulatoryClauses3')}</span>
               </div>
               <div style={{
-                fontSize: '0.82rem',
+                fontSize: '0.84rem',
                 lineHeight: 1.7,
                 color: 'var(--text-color)',
                 fontStyle: 'italic',
                 paddingLeft: '0.75rem',
-                borderLeft: '3px solid rgba(168, 85, 247, 0.4)',
+                borderLeft: '3px solid var(--accent-color)',
                 whiteSpace: 'pre-wrap'
               }}>
                 {preambulo.texto}
@@ -367,8 +366,8 @@ const VistaConsolidadaOficial = ({
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div style={{
                 fontSize: '0.75rem',
-                fontWeight: '900',
-                color: '#3b82f6',
+                fontWeight: '700',
+                color: 'var(--text-color)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.08em'
               }}>
@@ -379,9 +378,9 @@ const VistaConsolidadaOficial = ({
                 <div
                   key={art.id}
                   style={{
-                    backgroundColor: art.modificado ? 'rgba(34, 197, 94, 0.04)' : 'transparent',
-                    border: art.modificado ? '1px solid rgba(34, 197, 94, 0.25)' : '1px solid transparent',
-                    borderRadius: '6px',
+                    backgroundColor: art.modificado ? 'var(--success-soft)' : 'transparent',
+                    border: art.modificado ? '1px solid var(--success-color)' : '1px solid transparent',
+                    borderRadius: 'var(--border-radius, 6px)',
                     padding: art.modificado ? '0.5rem 0.65rem' : '0.2rem 0',
                     display: 'flex',
                     flexDirection: 'column',
@@ -391,7 +390,7 @@ const VistaConsolidadaOficial = ({
                 >
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.45rem' }}>
                     <span style={{
-                      fontWeight: '800',
+                      fontWeight: '700',
                       color: 'var(--text-color)',
                       fontSize: '0.84rem',
                       flexShrink: 0
@@ -399,7 +398,7 @@ const VistaConsolidadaOficial = ({
                       {art.prefijo || t('ui.article2', { v0: art.numero })}
                     </span>
                     <span style={{
-                      fontSize: '0.82rem',
+                      fontSize: '0.84rem',
                       lineHeight: 1.6,
                       color: 'var(--text-color)',
                       whiteSpace: 'pre-wrap'
@@ -408,12 +407,13 @@ const VistaConsolidadaOficial = ({
                     </span>
                     {art.modificado && (
                       <span style={{
-                        fontSize: '0.62rem',
-                        fontWeight: '800',
-                        color: '#22c55e',
-                        backgroundColor: 'rgba(34, 197, 94, 0.12)',
+                        fontSize: '0.64rem',
+                        fontWeight: '700',
+                        color: 'var(--success-color)',
+                        backgroundColor: 'var(--success-soft)',
+                        border: '1px solid var(--success-color)',
                         padding: '0.1rem 0.35rem',
-                        borderRadius: '3px',
+                        borderRadius: 'var(--border-radius, 3px)',
                         alignSelf: 'flex-start',
                         flexShrink: 0
                       }}>

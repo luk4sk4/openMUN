@@ -1586,6 +1586,7 @@ export const SessionProvider = ({ children }) => {
       articuloId: enmiendaData.articuloId || null,
       articuloNumero: enmiendaData.articuloNumero || '',
       paisProponente: enmiendaData.paisProponente || '',
+      rangoTexto: enmiendaData.rangoTexto,
       textoOriginal: enmiendaData.textoOriginal || '',
       textoPropuesto: enmiendaData.textoPropuesto || '',
       justificacion: enmiendaData.justificacion || '',
@@ -1602,6 +1603,15 @@ export const SessionProvider = ({ children }) => {
   }, [emitirAccion]);
 
   const resolverEnmiendaResolucion = useCallback((enmiendaId, nuevoEstado, emitir = true) => {
+    if (emitir && nuevoEstado === 'aceptada') {
+      const enmienda = enmiendasSesion.enmiendas?.find(e => e.id === enmiendaId);
+      if (enmienda?.rangoTexto != null) {
+        const articulos = enmiendasSesion.articulos?.length
+          ? enmiendasSesion.articulos
+          : parsearResolucion(enmiendasSesion.textoResolucion || '');
+        if (aplicarEnmiendaAArticulos(articulos, enmienda) === articulos) return false;
+      }
+    }
     setEnmiendasSesionState(prev => {
       const enmiendasActuales = prev.enmiendas || [];
       const target = enmiendasActuales.find(e => e.id === enmiendaId);
@@ -1622,7 +1632,9 @@ export const SessionProvider = ({ children }) => {
           : nuevosArticulos.map(a => ({ ...a }));
         targetActualizado.textoResolucionPrevio = prev.textoResolucion || '';
 
-        nuevosArticulos = aplicarEnmiendaAArticulos(nuevosArticulos, target);
+        const resultado = aplicarEnmiendaAArticulos(nuevosArticulos, target);
+        if (resultado === nuevosArticulos) return prev;
+        nuevosArticulos = resultado;
         nuevoTextoResolucion = reconstruirTextoResolucion(nuevosArticulos);
       } else if (target.estado === 'aceptada' && (nuevoEstado === 'pendiente' || nuevoEstado === 'rechazada')) {
         // Al deshacer o rechazar una enmienda previamente aceptada, restaurar el texto anterior
@@ -1647,7 +1659,8 @@ export const SessionProvider = ({ children }) => {
     if (emitir) {
       emitirAccion('resolverEnmiendaResolucion', { enmiendaId, nuevoEstado });
     }
-  }, [emitirAccion]);
+    return true;
+  }, [emitirAccion, enmiendasSesion]);
 
   const cambiarTipoSesion = useCallback((nuevoTipo, emitir = true) => {
     const cleanTipo = String(nuevoTipo || 'formal').toLowerCase();

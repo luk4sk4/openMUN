@@ -1014,6 +1014,7 @@ class NetworkService {
         tipo: message.payload?.tipo || 'modificacion',
         articuloId: message.payload?.articuloId || null,
         articuloNumero: message.payload?.articuloNumero || '',
+        rangoTexto: message.payload?.rangoTexto,
         textoOriginal: message.payload?.textoOriginal || '',
         textoPropuesto: message.payload?.textoPropuesto || '',
         justificacion: message.payload?.justificacion || '',

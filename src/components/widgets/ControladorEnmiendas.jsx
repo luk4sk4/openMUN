@@ -90,7 +90,7 @@ const ControladorEnmiendas = () => {
   // Modales
   const [modalProponerOpen, setModalProponerOpen] = useState(false);
   const [modalProponerArticuloId, setModalProponerArticuloId] = useState(null);
-  const [modalProponerTextoOriginal, setModalProponerTextoOriginal] = useState('');
+  const [modalProponerRango, setModalProponerRango] = useState(null);
   const [modalConfigApartadosOpen, setModalConfigApartadosOpen] = useState(false);
   const [modalBuzonOpen, setModalBuzonOpen] = useState(false);
   const [modalNuevoArticuloOpen, setModalNuevoArticuloOpen] = useState(false);
@@ -213,9 +213,9 @@ const ControladorEnmiendas = () => {
 
   // ── MANEJADORES DE ACCIÓN ──
 
-  const handleOpenProponer = (artId = null, textoSeleccionado = '') => {
+  const handleOpenProponer = (artId = null, rango = null) => {
     setModalProponerArticuloId(artId);
-    setModalProponerTextoOriginal(textoSeleccionado || '');
+    setModalProponerRango(rango);
     setModalProponerOpen(true);
   };
 
@@ -225,7 +225,10 @@ const ControladorEnmiendas = () => {
   };
 
   const handleResolverEnmienda = (id, nuevoEstado) => {
-    resolverEnmiendaResolucion(id, nuevoEstado);
+    if (!resolverEnmiendaResolucion(id, nuevoEstado)) {
+      showToast(t('ui.amendmentSelectionOutdated'), 'error');
+      return;
+    }
     showToast(
       nuevoEstado === 'aceptada'
         ? t('ui.amendmentAcceptedAndIncorporatedIntoTheText')
@@ -265,6 +268,7 @@ const ControladorEnmiendas = () => {
       articuloId: prop.articuloId || null,
       articuloNumero: prop.articuloNumero || i18n.t('ui.article4'),
       paisProponente: prop.paisProponente || 'Delegación',
+      rangoTexto: prop.rangoTexto,
       textoOriginal: prop.textoOriginal || '',
       textoPropuesto: prop.textoPropuesto || '',
       justificacion: prop.justificacion || ''
@@ -971,14 +975,14 @@ const ControladorEnmiendas = () => {
             {enmiendasGeneralesOFinales.length > 0 && (
               <div style={{
                 backgroundColor: 'var(--accent-soft)',
-                border: '1px dashed var(--accent-soft)',
-                borderRadius: '8px',
+                border: '1px dashed var(--accent-color)',
+                borderRadius: 'var(--border-radius, 6px)',
                 padding: '0.75rem',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '0.6rem'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', fontWeight: '800', color: 'var(--accent-color)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', fontWeight: '700', color: 'var(--accent-color)' }}>
                   <FilePlus size={14} />
                   <span>{t('ui.newArticlesAndGeneralAmendmentsAtTheEnd')}{enmiendasGeneralesOFinales.length})</span>
                 </div>
@@ -1069,9 +1073,9 @@ const ControladorEnmiendas = () => {
                   style={{
                     width: '100%',
                     padding: '0.5rem 0.65rem',
-                    backgroundColor: isLight ? '#ffffff' : '#1e293b',
-                    border: `1px solid ${isLight ? 'var(--subborder-color)' : '#334155'}`,
-                    borderRadius: '6px',
+                    backgroundColor: 'var(--input-bg)',
+                    border: '1px solid var(--border-color)',
+                    borderRadius: 'var(--border-radius, 6px)',
                     color: 'var(--text-color)',
                     fontSize: '0.8rem',
                     outline: 'none'
@@ -1091,9 +1095,9 @@ const ControladorEnmiendas = () => {
                   style={{
                     width: '100%',
                     padding: '0.6rem',
-                    backgroundColor: isLight ? '#ffffff' : '#1e293b',
-                    border: `1px solid ${isLight ? 'var(--subborder-color)' : '#334155'}`,
-                    borderRadius: '6px',
+                    backgroundColor: 'var(--input-bg)',
+                    border: '1px solid var(--border-color)',
+                    borderRadius: 'var(--border-radius, 6px)',
                     color: 'var(--text-color)',
                     fontSize: '0.78rem',
                     fontFamily: 'inherit',
@@ -1149,17 +1153,17 @@ const ControladorEnmiendas = () => {
       </div>
 
       {/* ── MODAL: PROPONER ENMIENDA ── */}
-      <ProponerEnmiendaModal
-        isOpen={modalProponerOpen}
-        onClose={() => setModalProponerOpen(false)}
-        onSubmit={handleCrearEnmienda}
-        articulos={articulosActuales}
-        paisesAsistentes={paisesAsistentes}
-        paises={paises}
-        initialArticuloId={modalProponerArticuloId}
-        initialTextoOriginal={modalProponerTextoOriginal}
-        isLight={isLight}
-      />
+      {modalProponerOpen && (
+        <ProponerEnmiendaModal
+          onClose={() => setModalProponerOpen(false)}
+          onSubmit={handleCrearEnmienda}
+          articulos={articulosActuales}
+          paisesAsistentes={paisesAsistentes}
+          paises={paises}
+          initialArticuloId={modalProponerArticuloId}
+          initialRango={modalProponerRango}
+        />
+      )}
 
       {/* ── MODAL: CONFIGURAR APARTADOS MANUALMENTE ── */}
       <ConfiguradorApartadosModal
@@ -1234,9 +1238,9 @@ const ControladorEnmiendas = () => {
                   style={{
                     width: '100%',
                     padding: '0.5rem 0.65rem',
-                    backgroundColor: isLight ? '#ffffff' : '#1e293b',
-                    border: `1px solid ${isLight ? 'var(--subborder-color)' : '#334155'}`,
-                    borderRadius: '6px',
+                    backgroundColor: 'var(--input-bg)',
+                    border: '1px solid var(--border-color)',
+                    borderRadius: 'var(--border-radius, 6px)',
                     color: 'var(--text-color)',
                     fontSize: '0.78rem',
                     outline: 'none'
@@ -1257,9 +1261,9 @@ const ControladorEnmiendas = () => {
                   style={{
                     width: '100%',
                     padding: '0.5rem 0.65rem',
-                    backgroundColor: isLight ? '#ffffff' : '#1e293b',
-                    border: `1px solid ${isLight ? 'var(--subborder-color)' : '#334155'}`,
-                    borderRadius: '6px',
+                    backgroundColor: 'var(--input-bg)',
+                    border: '1px solid var(--border-color)',
+                    borderRadius: 'var(--border-radius, 6px)',
                     color: 'var(--text-color)',
                     fontSize: '0.78rem',
                     fontFamily: 'inherit',
@@ -1280,7 +1284,7 @@ const ControladorEnmiendas = () => {
                     padding: '0.5rem',
                     backgroundColor: 'transparent',
                     border: '1px solid var(--subborder-color)',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--border-radius, 6px)',
                     color: 'var(--text-color)',
                     fontSize: '0.78rem',
                     cursor: 'pointer'
@@ -1293,12 +1297,12 @@ const ControladorEnmiendas = () => {
                   style={{
                     flex: 1,
                     padding: '0.5rem',
-                    backgroundColor: '#10b981',
+                    backgroundColor: 'var(--btn-bg)',
                     border: 'none',
-                    borderRadius: '6px',
-                    color: '#ffffff',
+                    borderRadius: 'var(--border-radius, 6px)',
+                    color: 'var(--btn-text)',
                     fontSize: '0.78rem',
-                    fontWeight: '800',
+                    fontWeight: '700',
                     cursor: 'pointer'
                   }}
                 >

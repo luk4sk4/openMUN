@@ -103,11 +103,12 @@ const BuzonPropuestasModal = ({
                       <span style={{ fontSize: '0.8rem', fontWeight: '800' }}>{prop.paisProponente || t('history.delegation')}</span>
                       <span style={{
                         fontSize: '0.64rem',
-                        fontWeight: '800',
-                        padding: '0.1rem 0.4rem',
-                        borderRadius: '4px',
-                        backgroundColor: esAdicion ? 'rgba(34, 197, 94, 0.2)' : esSupresion ? 'rgba(239, 68, 68, 0.2)' : 'rgba(59, 130, 246, 0.2)',
-                        color: esAdicion ? '#22c55e' : esSupresion ? '#ef4444' : '#3b82f6',
+                        fontWeight: '700',
+                        padding: '0.15rem 0.45rem',
+                        borderRadius: 'var(--border-radius, 4px)',
+                        backgroundColor: esAdicion ? 'var(--success-soft)' : esSupresion ? 'var(--danger-soft)' : 'var(--accent-soft)',
+                        border: `1px solid ${esAdicion ? 'var(--success-color)' : esSupresion ? 'var(--danger-color)' : 'var(--accent-color)'}`,
+                        color: esAdicion ? 'var(--success-color)' : esSupresion ? 'var(--danger-color)' : 'var(--accent-color)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '0.2rem'
@@ -129,10 +130,11 @@ const BuzonPropuestasModal = ({
                   {prop.textoOriginal && (
                     <div style={{
                       fontSize: '0.72rem',
-                      color: '#ef4444',
-                      backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                      color: 'var(--danger-color)',
+                      backgroundColor: 'var(--danger-soft)',
+                      borderLeft: '3px solid var(--danger-color)',
                       padding: '0.3rem 0.5rem',
-                      borderRadius: '4px',
+                      borderRadius: '0 var(--border-radius, 4px) var(--border-radius, 4px) 0',
                       textDecoration: 'line-through'
                     }}>
                       {prop.textoOriginal}
@@ -142,10 +144,11 @@ const BuzonPropuestasModal = ({
                   {prop.textoPropuesto && (
                     <div style={{
                       fontSize: '0.74rem',
-                      color: '#22c55e',
-                      backgroundColor: 'rgba(34, 197, 94, 0.08)',
+                      color: 'var(--success-color)',
+                      backgroundColor: 'var(--success-soft)',
+                      borderLeft: '3px solid var(--success-color)',
                       padding: '0.3rem 0.5rem',
-                      borderRadius: '4px',
+                      borderRadius: '0 var(--border-radius, 4px) var(--border-radius, 4px) 0',
                       fontWeight: '600'
                     }}>
                       + {prop.textoPropuesto}
@@ -170,10 +173,10 @@ const BuzonPropuestasModal = ({
                     <button
                       onClick={() => onRechazarPropuesta && onRechazarPropuesta(prop.id)}
                       style={{
-                        backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                        border: '1px solid rgba(239, 68, 68, 0.3)',
-                        color: '#ef4444',
-                        borderRadius: '4px',
+                        backgroundColor: 'var(--danger-soft)',
+                        border: '1px solid var(--danger-color)',
+                        color: 'var(--danger-color)',
+                        borderRadius: 'var(--border-radius, 4px)',
                         padding: '0.25rem 0.6rem',
                         fontSize: '0.7rem',
                         fontWeight: '700',
@@ -186,13 +189,13 @@ const BuzonPropuestasModal = ({
                     <button
                       onClick={() => onAprobarPropuesta && onAprobarPropuesta(prop)}
                       style={{
-                        backgroundColor: '#16a34a',
+                        backgroundColor: 'var(--btn-bg)',
                         border: 'none',
-                        color: '#ffffff',
-                        borderRadius: '4px',
+                        color: 'var(--btn-text)',
+                        borderRadius: 'var(--border-radius, 4px)',
                         padding: '0.25rem 0.7rem',
                         fontSize: '0.7rem',
-                        fontWeight: '800',
+                        fontWeight: '700',
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',

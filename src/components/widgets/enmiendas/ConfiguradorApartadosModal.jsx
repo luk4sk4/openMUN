@@ -42,9 +42,6 @@ const ConfiguradorApartadosModal = ({
 
   if (!isOpen) return null;
 
-  const inputBgColor = isLight ? '#ffffff' : '#1e293b';
-  const inputBorderColor = isLight ? 'var(--subborder-color)' : '#334155';
-
   const handleToggleTipo = (id) => {
     setApartados(prev => prev.map(ap => {
       if (ap.id !== id) return ap;
@@ -237,9 +234,9 @@ const ConfiguradorApartadosModal = ({
                 key={ap.id}
                 style={{
                   backgroundColor: 'var(--card-header-bg)',
-                  border: `1px solid ${esPreambulo ? 'rgba(168, 85, 247, 0.35)' : 'rgba(59, 130, 246, 0.35)'}`,
-                  borderLeft: `4px solid ${esPreambulo ? '#a855f7' : '#3b82f6'}`,
-                  borderRadius: '8px',
+                  border: '1px solid var(--subborder-color)',
+                  borderLeft: `4px solid ${esPreambulo ? 'var(--accent-color)' : 'var(--border-color)'}`,
+                  borderRadius: 'var(--border-radius, 6px)',
                   padding: '0.65rem 0.75rem',
                   display: 'flex',
                   flexDirection: 'column',
@@ -253,13 +250,13 @@ const ConfiguradorApartadosModal = ({
                       onClick={() => handleToggleTipo(ap.id)}
                       title={t('ui.switchBetweenPreambleAndOperativeArticle')}
                       style={{
-                        backgroundColor: esPreambulo ? 'rgba(168, 85, 247, 0.2)' : 'rgba(59, 130, 246, 0.2)',
-                        border: `1px solid ${esPreambulo ? '#a855f7' : '#3b82f6'}`,
-                        color: esPreambulo ? '#c084fc' : '#60a5fa',
+                        backgroundColor: esPreambulo ? 'var(--accent-soft)' : 'var(--input-bg)',
+                        border: `1px solid ${esPreambulo ? 'var(--accent-color)' : 'var(--border-color)'}`,
+                        color: esPreambulo ? 'var(--accent-color)' : 'var(--text-color)',
                         padding: '0.2rem 0.5rem',
-                        borderRadius: '4px',
+                        borderRadius: 'var(--border-radius, 4px)',
                         fontSize: '0.7rem',
-                        fontWeight: '800',
+                        fontWeight: '700',
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
@@ -276,9 +273,9 @@ const ConfiguradorApartadosModal = ({
                       placeholder={esPreambulo ? t('ui.preamble2') : t('ui.article2', { v0: idx + 1 })}
                       style={{
                         padding: '0.2rem 0.45rem',
-                        backgroundColor: inputBgColor,
-                        border: `1px solid ${inputBorderColor}`,
-                        borderRadius: '4px',
+                        backgroundColor: 'var(--input-bg)',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: 'var(--border-radius, 4px)',
                         color: 'var(--text-color)',
                         fontSize: '0.72rem',
                         fontWeight: '700',
@@ -299,7 +296,7 @@ const ConfiguradorApartadosModal = ({
                         border: '1px solid var(--subborder-color)',
                         color: idx === 0 ? 'var(--muted-text)' : 'var(--text-color)',
                         padding: '0.2rem 0.35rem',
-                        borderRadius: '3px',
+                        borderRadius: 'var(--border-radius, 4px)',
                         cursor: idx === 0 ? 'default' : 'pointer'
                       }}
                     >
@@ -316,7 +313,7 @@ const ConfiguradorApartadosModal = ({
                         border: '1px solid var(--subborder-color)',
                         color: idx === apartados.length - 1 ? 'var(--muted-text)' : 'var(--text-color)',
                         padding: '0.2rem 0.35rem',
-                        borderRadius: '3px',
+                        borderRadius: 'var(--border-radius, 4px)',
                         cursor: idx === apartados.length - 1 ? 'default' : 'pointer'
                       }}
                     >
@@ -328,11 +325,11 @@ const ConfiguradorApartadosModal = ({
                       onClick={() => handleDividir(ap.id)}
                       title={t('ui.splitThisParagraphInTwo')}
                       style={{
-                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                        border: '1px solid rgba(59, 130, 246, 0.25)',
-                        color: '#3b82f6',
+                        backgroundColor: 'var(--accent-soft)',
+                        border: '1px solid var(--accent-color)',
+                        color: 'var(--accent-color)',
                         padding: '0.2rem 0.4rem',
-                        borderRadius: '3px',
+                        borderRadius: 'var(--border-radius, 4px)',
                         fontSize: '0.66rem',
                         fontWeight: '600',
                         cursor: 'pointer',
@@ -354,7 +351,7 @@ const ConfiguradorApartadosModal = ({
                         border: '1px solid var(--subborder-color)',
                         color: idx === apartados.length - 1 ? 'var(--muted-text)' : 'var(--text-color)',
                         padding: '0.2rem 0.4rem',
-                        borderRadius: '3px',
+                        borderRadius: 'var(--border-radius, 4px)',
                         fontSize: '0.66rem',
                         fontWeight: '600',
                         cursor: idx === apartados.length - 1 ? 'default' : 'pointer',
@@ -373,7 +370,7 @@ const ConfiguradorApartadosModal = ({
                       style={{
                         backgroundColor: 'transparent',
                         border: 'none',
-                        color: '#ef4444',
+                        color: 'var(--danger-color)',
                         padding: '0.2rem',
                         cursor: 'pointer'
                       }}
@@ -390,9 +387,9 @@ const ConfiguradorApartadosModal = ({
                   style={{
                     width: '100%',
                     padding: '0.45rem',
-                    backgroundColor: inputBgColor,
-                    border: `1px solid ${inputBorderColor}`,
-                    borderRadius: '5px',
+                    backgroundColor: 'var(--input-bg)',
+                    border: '1px solid var(--border-color)',
+                    borderRadius: 'var(--border-radius, 4px)',
                     color: 'var(--text-color)',
                     fontSize: '0.76rem',
                     lineHeight: 1.4,
@@ -429,17 +426,16 @@ const ConfiguradorApartadosModal = ({
             onClick={handleGuardarDefinitivo}
             style={{
               padding: '0.45rem 1rem',
-              backgroundColor: '#16a34a',
+              backgroundColor: 'var(--btn-bg)',
               border: 'none',
-              borderRadius: '6px',
-              color: '#ffffff',
+              borderRadius: 'var(--border-radius, 6px)',
+              color: 'var(--btn-text)',
               fontSize: '0.74rem',
-              fontWeight: '800',
+              fontWeight: '700',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
-              gap: '0.3rem',
-              boxShadow: '0 2px 6px rgba(22, 163, 74, 0.3)'
+              gap: '0.3rem'
             }}
           >
             <Check size={14} /> {t('ui.saveAndApplyResolution')}

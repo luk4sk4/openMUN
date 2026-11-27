@@ -1,3 +1,4 @@
+import SeleccionEnmienda from '../widgets/enmiendas/SeleccionEnmienda';
 import { canReceiveNote } from '../../services/peerService.js';
 import i18n from '../../languages/index.js';
 import React, { useState, useMemo, useEffect } from 'react';
@@ -41,7 +42,6 @@ import {
   Filter,
   Edit3,
   Plus,
-  FilePlus,
   FileMinus,
   FileSignature,
   ArrowRight,
@@ -66,7 +66,7 @@ import MensajeriaComite from '../messaging/MensajeriaComite';
 import MensajeriaConferencia from '../messaging/MensajeriaConferencia';
 import { ignorarAviso, obtenerAvisosIgnorados, puedeBorrarAviso } from '../../utils/announcementHelpers';
 
-import { parsearResolucion } from '../../utils/resolutionUtils';
+import { enmiendaLista, parsearResolucion } from '../../utils/resolutionUtils';
 
 // Parser inteligente de resolución para la vista de delegado (utiliza el motor unificado de resolutionUtils)
 const parsearResolucionTexto = parsearResolucion;
@@ -193,10 +193,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const [copiadoFeedback, setCopiadoFeedback] = useState(null);
   const [articuloExpandidoMap, setArticuloExpandidoMap] = useState({});
 
-  const [tipoEnmiendaDel, setTipoEnmiendaDel] = useState('modificacion');
-  const [artIdDel, setArtIdDel] = useState('');
-  const [textoOriginalDel, setTextoOriginalDel] = useState('');
-  const [textoPropuestoDel, setTextoPropuestoDel] = useState('');
+  const [artIdDel, setArtIdDel] = useState(null);
+  const [borradorDel, setBorradorDel] = useState(null);
   const [justificacionDel, setJustificacionDel] = useState('');
   const [enmiendaEnviadaFeedback, setEnmiendaEnviadaFeedback] = useState(false);
   const [misEnmiendasEnviadas, setMisEnmiendasEnviadas] = useState([]);
@@ -442,22 +440,17 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     setMiVotoEmitido(opcion);
   };
 
+  const articuloEnmienda = artIdDel === null
+    ? articulosDoc[0]
+    : articulosDoc.find(a => a.id === artIdDel);
+  const enmiendaDelLista = enmiendaLista(articuloEnmienda, borradorDel);
+
   const handlePrepararEnmiendaDeArticulo = (art, tipo = 'modificacion') => {
-    setTipoEnmiendaDel(tipo);
-    if (art) {
-      setArtIdDel(art.id);
-      if (tipo === 'modificacion' || tipo === 'supresion') {
-        setTextoOriginalDel(art.texto || '');
-        setTextoPropuestoDel(tipo === 'modificacion' ? (art.texto || '') : '');
-      } else {
-        setTextoOriginalDel('');
-        setTextoPropuestoDel('');
-      }
-    } else {
-      setArtIdDel('');
-      setTextoOriginalDel('');
-      setTextoPropuestoDel('');
-    }
+    setArtIdDel(art?.id ?? '');
+    const texto = art?.texto?.replace(/\r\n?/g, '\n');
+    setBorradorDel(tipo === 'supresion' && texto
+      ? { articuloId: art.id, tipo, rangoTexto: { texto, inicio: 0, fin: texto.length }, textoOriginal: texto }
+      : null);
     setSubTabEnmiendas('PROPONER');
   };
 
@@ -478,19 +471,17 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
   const handleEnviarEnmiendaDelegado = (e) => {
     e.preventDefault();
-    if (!textoPropuestoDel.trim() && tipoEnmiendaDel !== 'supresion') return;
+    if (!enmiendaDelLista) return;
 
-    const artObj = articulosDoc.find(a => a.id === artIdDel);
+    const artObj = articuloEnmienda;
     const artNum = artObj ? (artObj.prefijo || t('ui.article3', { v0: artObj.numero })) : i18n.t('ui.newArticle2');
 
     const nuevaPropuesta = {
       id: `prop_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
-      tipo: tipoEnmiendaDel,
-      articuloId: artIdDel || null,
+      ...borradorDel,
+      articuloId: artObj?.id ?? null,
       articuloNumero: artNum,
       paisProponente: clientCountry || 'Delegación',
-      textoOriginal: textoOriginalDel.trim(),
-      textoPropuesto: textoPropuestoDel.trim(),
       justificacion: justificacionDel.trim(),
       timestamp: Date.now()
     };
@@ -501,8 +492,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
     setMisEnmiendasEnviadas(prev => [nuevaPropuesta, ...prev]);
     setEnmiendaEnviadaFeedback(true);
-    setTextoPropuestoDel('');
-    setTextoOriginalDel('');
+    setBorradorDel(null);
     setJustificacionDel('');
     setTimeout(() => setEnmiendaEnviadaFeedback(false), 5000);
   };
@@ -2343,150 +2333,16 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   {t('ui.writeYourFormalAmendmentProposalItWillBeSentInstantly')}
                 </div>
 
-                {/* 1. Selector de Naturaleza de la Enmienda */}
                 <div>
-                  <label style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--muted-text)', textTransform: 'uppercase' }}>
-                    {t('ui.amendmentType')}
+                  <label htmlFor="delegado-clausula-enmienda" style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--muted-text)' }}>
+                    {t('ui.clauseToAmend')}
                   </label>
-                  <div 
-                    className="selector-tipo-enmienda-del"
-                    style={{ 
-                      display: 'grid', 
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', 
-                      gap: '0.45rem', 
-                      marginTop: '0.35rem',
-                      width: '100%',
-                      boxSizing: 'border-box'
-                    }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setTipoEnmiendaDel('modificacion')}
-                      style={{
-                        padding: '0.5rem 0.3rem',
-                        borderRadius: '8px',
-                        border: `1.5px solid ${tipoEnmiendaDel === 'modificacion' ? '#3b82f6' : 'var(--subborder-color)'}`,
-                        backgroundColor: tipoEnmiendaDel === 'modificacion' ? 'rgba(59, 130, 246, 0.2)' : 'var(--card-header-bg)',
-                        color: tipoEnmiendaDel === 'modificacion' ? '#60a5fa' : 'var(--text-color)',
-                        fontWeight: '800',
-                        fontSize: '0.76rem',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '2px',
-                        minWidth: 0,
-                        boxSizing: 'border-box',
-                        overflow: 'hidden',
-                        transition: 'all 0.15s ease'
-                      }}
-                    >
-                      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%', textAlign: 'center' }}>{t('ui.modification')}</span>
-                      <span style={{ fontSize: '0.62rem', opacity: 0.8, fontWeight: '500', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%', textAlign: 'center' }}>{t('ui.replaceText')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setTipoEnmiendaDel('adicion')}
-                      style={{
-                        padding: '0.5rem 0.3rem',
-                        borderRadius: '8px',
-                        border: `1.5px solid ${tipoEnmiendaDel === 'adicion' ? '#22c55e' : 'var(--subborder-color)'}`,
-                        backgroundColor: tipoEnmiendaDel === 'adicion' ? 'rgba(34, 197, 94, 0.2)' : 'var(--card-header-bg)',
-                        color: tipoEnmiendaDel === 'adicion' ? '#22c55e' : 'var(--text-color)',
-                        fontWeight: '800',
-                        fontSize: '0.76rem',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '2px',
-                        minWidth: 0,
-                        boxSizing: 'border-box',
-                        overflow: 'hidden',
-                        transition: 'all 0.15s ease'
-                      }}
-                    >
-                      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%', textAlign: 'center' }}>{t('ui.addition')}</span>
-                      <span style={{ fontSize: '0.62rem', opacity: 0.8, fontWeight: '500', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%', textAlign: 'center' }}>{t('ui.addNewText')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setTipoEnmiendaDel('supresion')}
-                      style={{
-                        padding: '0.5rem 0.3rem',
-                        borderRadius: '8px',
-                        border: `1.5px solid ${tipoEnmiendaDel === 'supresion' ? '#ef4444' : 'var(--subborder-color)'}`,
-                        backgroundColor: tipoEnmiendaDel === 'supresion' ? 'rgba(239, 68, 68, 0.2)' : 'var(--card-header-bg)',
-                        color: tipoEnmiendaDel === 'supresion' ? '#ef4444' : 'var(--text-color)',
-                        fontWeight: '800',
-                        fontSize: '0.76rem',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '2px',
-                        minWidth: 0,
-                        boxSizing: 'border-box',
-                        overflow: 'hidden',
-                        transition: 'all 0.15s ease'
-                      }}
-                    >
-                      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%', textAlign: 'center' }}>{t('ui.deletion')}</span>
-                      <span style={{ fontSize: '0.62rem', opacity: 0.8, fontWeight: '500', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%', textAlign: 'center' }}>{t('ui.strikeOutDelete')}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* 2. Selector de Artículo / Cláusula */}
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <label style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--muted-text)', textTransform: 'uppercase' }}>
-                      {t('ui.clauseToAmend')}
-                    </label>
-                    {artIdDel && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const art = articulosDoc.find(a => a.id === artIdDel);
-                          if (art) {
-                            setTextoOriginalDel(art.texto);
-                            if (tipoEnmiendaDel === 'modificacion') setTextoPropuestoDel(art.texto);
-                          }
-                        }}
-                        style={{
-                          background: 'transparent',
-                          border: 'none',
-                          color: '#60a5fa',
-                          fontSize: '0.7rem',
-                          fontWeight: '700',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        {t('ui.restoreOriginalText')}
-                      </button>
-                    )}
-                  </div>
-
                   <select
-                    value={artIdDel}
+                    id="delegado-clausula-enmienda"
+                    value={articuloEnmienda?.id ?? ''}
                     onChange={e => {
-                      const newId = e.target.value;
-                      setArtIdDel(newId);
-                      const art = articulosDoc.find(a => a.id === newId);
-                      if (art) {
-                        setTextoOriginalDel(art.texto);
-                        if (tipoEnmiendaDel === 'modificacion') {
-                          setTextoPropuestoDel(art.texto);
-                        }
-                      } else {
-                        setTextoOriginalDel('');
-                        setTextoPropuestoDel('');
-                      }
+                      setArtIdDel(e.target.value);
+                      setBorradorDel(null);
                     }}
                     style={{
                       width: '100%',
@@ -2509,116 +2365,12 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   </select>
                 </div>
 
-                {/* 3. Texto Original (para modificación o supresión) */}
-                {(tipoEnmiendaDel === 'supresion' || tipoEnmiendaDel === 'modificacion') && (
-                  <div>
-                    <label style={{ fontSize: '0.74rem', fontWeight: '800', color: '#ef4444', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                      <FileMinus size={13} />
-                      <span>{tipoEnmiendaDel === 'supresion' ? t('ui.textToDelete') : t('ui.originalTextToModify')}</span>
-                    </label>
-                    <textarea
-                      rows={2}
-                      placeholder={t('ui.originalTextOrExcerptProposedForReplacementOrDeletion')}
-                      value={textoOriginalDel}
-                      onChange={e => setTextoOriginalDel(e.target.value)}
-                      style={{
-                        width: '100%',
-                        marginTop: '0.35rem',
-                        backgroundColor: 'rgba(239, 68, 68, 0.05)',
-                        border: '1px solid rgba(239, 68, 68, 0.35)',
-                        borderRadius: '8px',
-                        padding: '0.65rem',
-                        color: 'var(--text-color)',
-                        fontSize: '0.82rem',
-                        lineHeight: 1.4
-                      }}
-                    />
-                  </div>
-                )}
-
-                {/* 4. Texto Propuesto (para modificación o adición) */}
-                {(tipoEnmiendaDel === 'adicion' || tipoEnmiendaDel === 'modificacion') && (
-                  <div>
-                    <label style={{ fontSize: '0.74rem', fontWeight: '800', color: '#22c55e', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                      <FilePlus size={13} />
-                      <span>{t('ui.proposedTextNewWording')}</span>
-                    </label>
-                    <textarea
-                      rows={3}
-                      placeholder={t('ui.writeTheProposedWording')}
-                      required
-                      value={textoPropuestoDel}
-                      onChange={e => setTextoPropuestoDel(e.target.value)}
-                      style={{
-                        width: '100%',
-                        marginTop: '0.35rem',
-                        backgroundColor: 'rgba(34, 197, 94, 0.05)',
-                        border: '1px solid rgba(34, 197, 94, 0.35)',
-                        borderRadius: '8px',
-                        padding: '0.65rem',
-                        color: 'var(--text-color)',
-                        fontSize: '0.82rem',
-                        lineHeight: 1.4
-                      }}
-                    />
-                  </div>
-                )}
-
-                {/* 5. Previsualización Visual de Cambios (Diff Live Preview) */}
-                {(textoOriginalDel.trim() || textoPropuestoDel.trim()) && (
-                  <div style={{
-                    backgroundColor: 'var(--card-header-bg)',
-                    border: '1px solid var(--subborder-color)',
-                    borderRadius: '8px',
-                    padding: '0.85rem',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.4rem'
-                  }}>
-                    <div style={{
-                      fontSize: '0.7rem',
-                      fontWeight: '800',
-                      color: 'var(--muted-text)',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.04em',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.3rem'
-                    }}>
-                      <Eye size={12} />
-                      <span>{t('ui.previewDocumentChange')}</span>
-                    </div>
-
-                    <div style={{ fontSize: '0.82rem', lineHeight: 1.5 }}>
-                      {tipoEnmiendaDel === 'modificacion' && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-                          {textoOriginalDel && (
-                            <div style={{ textDecoration: 'line-through', color: '#ef4444', opacity: 0.85 }}>
-                              {textoOriginalDel}
-                            </div>
-                          )}
-                          {textoPropuestoDel && (
-                            <div style={{ color: '#22c55e', fontWeight: '700' }}>
-                              {textoPropuestoDel}
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {tipoEnmiendaDel === 'supresion' && (
-                        <div style={{ textDecoration: 'line-through', color: '#ef4444' }}>
-                          {textoOriginalDel || t('ui.textToDelete2')}
-                        </div>
-                      )}
-
-                      {tipoEnmiendaDel === 'adicion' && (
-                        <div style={{ color: '#22c55e', fontWeight: '700' }}>
-                          + {textoPropuestoDel || t('ui.proposedNewClause')}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
+                <SeleccionEnmienda
+                  key={articuloEnmienda?.id ?? ''}
+                  articulo={articuloEnmienda}
+                  borrador={borradorDel}
+                  onChange={setBorradorDel}
+                />
 
                 {/* 6. Motivación / Justificación */}
                 <div>
@@ -2645,7 +2397,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
                 <button
                   type="submit"
-                  disabled={!textoPropuestoDel.trim() && tipoEnmiendaDel !== 'supresion'}
+                  disabled={!enmiendaDelLista}
                   style={{
                     backgroundColor: 'var(--btn-bg)',
                     color: 'var(--btn-text)',
@@ -2654,8 +2406,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     padding: '0.75rem',
                     fontWeight: '800',
                     fontSize: '0.85rem',
-                    cursor: (!textoPropuestoDel.trim() && tipoEnmiendaDel !== 'supresion') ? 'not-allowed' : 'pointer',
-                    opacity: (!textoPropuestoDel.trim() && tipoEnmiendaDel !== 'supresion') ? 0.5 : 1,
+                    cursor: (!enmiendaDelLista) ? 'not-allowed' : 'pointer',
+                    opacity: (!enmiendaDelLista) ? 0.5 : 1,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',

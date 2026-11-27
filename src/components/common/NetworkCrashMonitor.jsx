@@ -48,12 +48,17 @@ export const NetworkCrashMonitor = () => {
 
   // El usuario requiere red si utiliza alguna de estas características
   const needsNetwork = inConference || hasLive;
+  // Delegaciones, Secretaría, Staff y Backroom: no llevan la sala ni descargan su copia; su aviso
+  // dice qué pasa con lo que envían.
+  const participante = ['delegate', 'secretariat', 'staff', 'backroom'].includes(role) ||
+    ['delegate', 'secretariat', 'staff', 'backroom'].includes(viewMode);
 
   // Mantener referencia actualizada a todos los estados para los event listeners del DOM
   const stateRef = useRef({
     inConference,
     hasLive,
     needsNetwork,
+    participante,
     viewMode,
     descargarSesionJSON
   });
@@ -63,10 +68,11 @@ export const NetworkCrashMonitor = () => {
       inConference,
       hasLive,
       needsNetwork,
+      participante,
       viewMode,
       descargarSesionJSON
     };
-  }, [inConference, hasLive, needsNetwork, viewMode, descargarSesionJSON]);
+  }, [inConference, hasLive, needsNetwork, participante, viewMode, descargarSesionJSON]);
 
   const wasOfflineRef = useRef(false);
   const lastRestoredToastRef = useRef(0);
@@ -82,6 +88,17 @@ export const NetworkCrashMonitor = () => {
       lastOfflineToastRef.current = now;
       wasOfflineRef.current = true;
       const current = stateRef.current;
+
+      if (current.participante) {
+        addToast({
+          id: TOAST_OFFLINE_ID,
+          type: 'warning',
+          title: t('toast.networkCrashParticipantTitle', 'Sin conexión a internet'),
+          message: t('connection.reconnectingParticipant'),
+          duration: 16000
+        });
+        return;
+      }
 
       // Construcción del mensaje según el contexto activo
       const messageParts = [];

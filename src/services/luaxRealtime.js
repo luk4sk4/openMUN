@@ -128,7 +128,7 @@ export async function connectLuax(service, { password, ...options } = {}) {
         localStorage.setItem('openmun_current_conf_id', conferenceId);
       } else if (!conferenceId) {
         conferenceId = await crearSalaRapida(service, cid);
-      } else throw new Error('Vuelve a entrar como Mesa con el PIN de Mesa: «Unirse a una sala» → Mesa.');
+      } else throw Object.assign(new Error('Vuelve a entrar como Mesa con el PIN de Mesa: «Unirse a una sala» → Mesa.'), { status: 401 });
     }
     // Solo se fijan las contraseñas que la sala aún no tiene: una segunda Mesa no cambia las de
     // la primera ni expulsa a quien ya entró con ellas. kept: las que fijó otra persona.
@@ -195,9 +195,16 @@ export async function connectLuax(service, { password, ...options } = {}) {
     if (applyState(service, data)) return publish(data.state ? null : (data.ids || []));
     resync().then(() => publish(null), () => {});
   };
+  // The server closes the connection itself only when the session ended (expired, signed out by
+  // the Mesa or the organization, a PIN or password changed). Anything else is a dropped
+  // connection that Socket.IO retries.
+  let joinedOnce = false;
   channel.on('disconnect', reason => {
     service.luaxJoined = false;
-    service.emit(reason === 'io server disconnect' ? 'disconnected' : 'connection_lost', { reason });
+    service.emit(reason === 'io server disconnect' ? 'session_ended' : 'connection_lost', {});
+  });
+  channel.on('connect_error', error => {
+    if (joinedOnce && /Sesión inválida/.test(error?.message || '')) service.emit('session_ended', {});
   });
 
   async function join() {
@@ -235,14 +242,15 @@ export async function connectLuax(service, { password, ...options } = {}) {
   // Rejoin after the connection comes back (network change, server restart).
   let joining = null;
   const ensureJoined = () => joining ??= join().finally(() => { joining = null; });
-  let joinedOnce = false;
   channel.on('connect', () => {
-    if (joinedOnce && service.socket === channel && !service.luaxJoined) ensureJoined().catch(error => service.emit('error', error.message));
+    if (joinedOnce && service.socket === channel && !service.luaxJoined) {
+      ensureJoined().catch(error => service.emit('error', { error: error.message, status: error.status }));
+    }
   });
 
   const result = await Promise.race([ensureJoined(), new Promise((_, reject) => setTimeout(() => reject(new Error('Tiempo de conexión agotado')), 20000))])
     .catch(error => {
-      service.emit('error', error.message);
+      service.emit('error', { error: error.message, status: error.status });
       throw error;
     });
   joinedOnce = true;
@@ -268,7 +276,7 @@ function failed(message, error, service) {
   if (message.type === 'SESSION_ACTION' && message.payload?.id && typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('openmun_session_action_failed', { detail: { id: message.payload.id, error: error.message } }));
   }
-  service.emit('error', error.message);
+  service.emit('error', { error: error.message, status: error.status });
   return false;
 }
 

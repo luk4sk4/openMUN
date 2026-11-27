@@ -193,12 +193,13 @@
     "sessionClearedDesc": "Se ha restablecido la sesión local y la información de la conferencia por completo.",
     "networkCrashTitle": "Conexión perdida, la aplicación seguirá funcionando",
     "networkCrashDrive": "Para guardar la sesión sin conexión y moverla a otro ordenador, descarga el archivo",
-    "networkCrashLive": "Conexión con los delegados caída",
+    "networkCrashLive": "La sala en vivo no recibe tus cambios hasta que vuelva la conexión",
     "networkCrashConference": "Conexión con la conferencia perdida. Se guardará la sesión cuando se recupere la conexión. Si no, se recomienda descargar el archivo",
     "networkCrashGeneral": "Se ha perdido la conexión a internet. OpenMUN continuará funcionando con normalidad en modo local.",
     "networkCrashDownloadBtn": "Descargar archivo",
     "networkRestoredTitle": "Conexión restablecida",
-    "networkRestoredDesc": "Se ha restablecido la conexión a internet."
+    "networkRestoredDesc": "Se ha restablecido la conexión a internet.",
+    "networkCrashParticipantTitle": "Sin conexión a internet"
   },
   "home": {
     "libreWidgetBanner": "¡Usa la pestaña de widgets arriba a la izquierda para añadir o eliminar los widgets que desees!",
@@ -3748,5 +3749,43 @@
       "network": "No hay conexión con el servidor. Comprueba la red e inténtalo de nuevo.",
       "or": "o entra con el código de sala"
     }
+  },
+  "connection": {
+    "reconnectingTitle": "Sin conexión con el servidor. Reintentando…",
+    "reconnectingChair": "Lo que hagas se guarda en este navegador y se enviará a la sala en cuanto vuelva la conexión.",
+    "reconnectingParticipant": "Lo que envíes ahora (votos, solicitudes, notas) no llegará hasta que vuelva la conexión.",
+    "restored": "Conexión recuperada",
+    "sessionEndedTitle": "Has salido de la sala",
+    "sessionEndedParticipant": "Tu sesión ha terminado: la Mesa o la organización te ha desconectado, ha cambiado tu código o tu contraseña, o la sesión ha caducado. Vuelve a entrar con tu código personal o con el código de sala.",
+    "sessionEndedChair": "Tu sesión de Mesa ha terminado y lo que hagas ya no llega a la sala. Pulsa «Volver a entrar»; si no funciona, entra de nuevo como Mesa desde la conferencia o en «Unirse a una sala» → Mesa.",
+    "reenter": "Volver a entrar",
+    "startFailed": "No se pudo iniciar la sala",
+    "chairSessionMissing": "Tu sesión de Mesa caducó o se cerró. Vuelve a entrar desde el panel de la conferencia, con tu código personal, o en «Unirse a una sala» → Mesa con el código de sala y el PIN de Mesa.",
+    "connectedAs": "Conectado a la sala como {{v0}}",
+    "roles": {
+      "delegate": "delegación",
+      "secretariat": "Secretaría",
+      "staff": "Staff",
+      "backroom": "Backroom",
+      "chair": "Mesa"
+    },
+    "errors": {
+      "network": "No hay conexión con el servidor. Comprueba la red e inténtalo de nuevo.",
+      "tooMany": "Demasiados intentos fallidos desde esta red. Espera un minuto y vuelve a probar.",
+      "joinCredentials": "El código de sala o la contraseña no son correctos. Revísalos o pídelos a la Mesa.",
+      "roomNotFound": "Ese código de sala no existe. Cópialo tal como lo muestra la Mesa o usa el enlace o el QR.",
+      "roomCodeInvalid": "Ese código de sala no es válido. Cópialo tal como lo muestra la Mesa, sin espacios, o usa el enlace o el QR.",
+      "profileOnly": "Esta conferencia solo admite códigos personales. Escribe tu código personal.",
+      "sessionExpired": "Tu sesión ha caducado o se ha cerrado. Vuelve a entrar.",
+      "forbidden": "Tu rol no tiene permiso para hacer esto.",
+      "notFound": "Ese elemento ya no existe. Actualiza la página.",
+      "delegationTaken": "Esa delegación ya está conectada en otro dispositivo. Si es el tuyo, pide a la Mesa que lo desconecte.",
+      "delegationHasProfile": "Esta delegación tiene código personal: entra con él.",
+      "notSent": "No se pudo enviar: no hay conexión con el servidor. Inténtalo de nuevo cuando vuelva la conexión.",
+      "generic": "No se pudo completar la operación. Inténtalo de nuevo."
+    },
+    "sessionEndedTitleConference": "Sesión caducada",
+    "orgSessionEnded": "Tu sesión de organización ha caducado o se ha cerrado. Vuelve a entrar con el PIN de organización o con tu código personal para seguir gestionando la conferencia.",
+    "conferenceSessionEnded": "Tu sesión en esta conferencia ha caducado o se ha cerrado. Vuelve a entrar con el PIN de la conferencia o con tu código personal."
   }
 }

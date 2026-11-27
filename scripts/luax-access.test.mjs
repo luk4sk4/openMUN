@@ -108,7 +108,7 @@ test('organization profiles manage people and a conference-wide staff profile re
   assert.deepEqual(gateway.calls.at(-1), { token: 'org-token', action: 'conference.update', payload: { solo_perfiles: true } });
 });
 
-test('a personal-code session survives a reload of the same tab; shared-PIN sessions do not', async () => {
+test('sessions survive a reload of the same tab, take renewals and drop revocations', async () => {
   const saved = new Map();
   const storage = { getItem: name => saved.get(name) ?? null, setItem: (name, value) => saved.set(name, value), removeItem: name => saved.delete(name) };
   const fetch = async (url, options) => {
@@ -128,8 +128,21 @@ test('a personal-code session survives a reload of the same tab; shared-PIN sess
 
   const reloaded = createLuaxAccess('https://luax.test', fetch, () => 10, gateway, storage);
   assert.equal(reloaded.socketSession('alpha-one', 'alpha', 'delegate').country, 'Chad');
-  assert.equal(reloaded.hasOrganization('alpha'), false, 'shared PINs are asked again after a reload');
-  assert.equal(JSON.stringify(JSON.parse(saved.get('openmun_luax_perfiles'))).includes('org-token'), false);
+  assert.equal(reloaded.hasOrganization('alpha'), true, 'a PIN session is kept too: F5 does not sign the organization out');
+
+  // The server renews a connected session; the new expiry is stored. A revoked session is forgotten.
+  const listeners = [];
+  const live = { ...fakeGateway(), onSession: listener => listeners.push(listener) };
+  const watched = createLuaxAccess('https://luax.test', fetch, () => 10, live, storage);
+  const stored = () => JSON.parse(saved.get('openmun_luax_perfiles'));
+  const orgSession = watched.socketSession('alpha', 'alpha', 'org');
+  orgSession.expiresAt = 500;
+  for (const listener of listeners) listener('renewed', orgSession);
+  assert.equal(stored()['org:alpha'].expiresAt, 500);
+  for (const listener of listeners) listener('revoked', { token: 'org-token' });
+  assert.equal(watched.hasOrganization('alpha'), false);
+  assert.equal(stored()['org:alpha'], undefined);
+  assert.equal(stored()['delegate:alpha-one'].country, 'Chad');
 
   assert.equal(createLuaxAccess('https://luax.test', fetch, () => 100, gateway, storage).socketSession('alpha-one', 'alpha', 'delegate'), null,
     'an expired session is not restored');
@@ -141,7 +154,7 @@ test('a personal-code session survives a reload of the same tab; shared-PIN sess
   await reloaded.accessProfile('ABCD-EFGH-JKMN');
   deny = true;
   await assert.rejects(reloaded.getNotices('alpha', 'alpha-one'), { status: 401 });
-  assert.equal(saved.has('openmun_luax_perfiles'), false, 'a session the server refuses is forgotten');
+  assert.equal(JSON.parse(saved.get('openmun_luax_perfiles') || '{}')['org:alpha'], undefined, 'a session the server refuses is forgotten');
   deny = false;
   await reloaded.accessProfile('ABCD-EFGH-JKMN');
   reloaded.clear();

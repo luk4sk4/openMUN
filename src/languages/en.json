@@ -193,12 +193,13 @@
     "sessionClearedDesc": "The local session and conference data have been completely reset.",
     "networkCrashTitle": "Connection lost, the application will continue working",
     "networkCrashDrive": "To save the session offline and move it to another computer, download the file",
-    "networkCrashLive": "Connection with delegates lost",
+    "networkCrashLive": "The live room does not receive your changes until the connection is back",
     "networkCrashConference": "Connection to conference lost. The session will be saved once connection is restored. Otherwise, downloading the file is recommended",
     "networkCrashGeneral": "Internet connection lost. OpenMUN will continue working normally in local mode.",
     "networkCrashDownloadBtn": "Download file",
     "networkRestoredTitle": "Connection restored",
-    "networkRestoredDesc": "Internet connection has been restored."
+    "networkRestoredDesc": "Internet connection has been restored.",
+    "networkCrashParticipantTitle": "No internet connection"
   },
   "home": {
     "libreWidgetBanner": "Use the widgets tab on the top left to add or remove any widgets you want!",
@@ -3748,5 +3749,43 @@
       "network": "No connection to the server. Check the network and try again.",
       "or": "or join with the room code"
     }
+  },
+  "connection": {
+    "reconnectingTitle": "No connection to the server. Retrying…",
+    "reconnectingChair": "What you do is kept in this browser and will be sent to the room as soon as the connection is back.",
+    "reconnectingParticipant": "What you send now (votes, requests, notes) will not arrive until the connection is back.",
+    "restored": "Connection restored",
+    "sessionEndedTitle": "You have left the room",
+    "sessionEndedParticipant": "Your session has ended: the Chair or the organization disconnected you, changed your code or password, or the session expired. Join again with your personal code or with the room code.",
+    "sessionEndedChair": "Your Chair session has ended and what you do no longer reaches the room. Press “Join again”; if that does not work, enter as Chair again from the conference or via “Join a room” → Chair.",
+    "reenter": "Join again",
+    "startFailed": "The room could not be started",
+    "chairSessionMissing": "Your Chair session expired or was closed. Enter again from the conference panel, with your personal code, or via “Join a room” → Chair with the room code and the Chair PIN.",
+    "connectedAs": "Connected to the room as {{v0}}",
+    "roles": {
+      "delegate": "delegation",
+      "secretariat": "Secretariat",
+      "staff": "Staff",
+      "backroom": "Backroom",
+      "chair": "Chair"
+    },
+    "errors": {
+      "network": "No connection to the server. Check the network and try again.",
+      "tooMany": "Too many failed attempts from this network. Wait a minute and try again.",
+      "joinCredentials": "The room code or the password is not correct. Check them or ask the Chair.",
+      "roomNotFound": "That room code does not exist. Copy it exactly as the Chair shows it, or use the link or QR code.",
+      "roomCodeInvalid": "That room code is not valid. Copy it exactly as the Chair shows it, without spaces, or use the link or QR code.",
+      "profileOnly": "This conference only accepts personal codes. Enter your personal code.",
+      "sessionExpired": "Your session expired or was closed. Sign in again.",
+      "forbidden": "Your role is not allowed to do this.",
+      "notFound": "That item no longer exists. Reload the page.",
+      "delegationTaken": "That delegation is already connected on another device. If it is yours, ask the Chair to disconnect it.",
+      "delegationHasProfile": "This delegation has a personal code: sign in with it.",
+      "notSent": "Could not send: no connection to the server. Try again when the connection is back.",
+      "generic": "The operation could not be completed. Try again."
+    },
+    "sessionEndedTitleConference": "Session expired",
+    "orgSessionEnded": "Your organization session expired or was closed. Enter the organization PIN or your personal code again to keep managing the conference.",
+    "conferenceSessionEnded": "Your session in this conference expired or was closed. Enter the conference PIN or your personal code again."
   }
 }

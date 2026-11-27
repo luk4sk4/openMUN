@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { LUAX_API_URL, luaxAccess } from '../../services/luaxAccess.js';
 import { useEntrarComoMesa } from '../../hooks/useEntrarComoMesa';
+import { mensajeErrorServidor } from '../../utils/mensajesServidor';
 import { 
   Radio, 
   Key, 
@@ -76,7 +77,7 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
         await entrarComoMesa({ committeeId, conferenceId: sesion.conferenceId });
         await startHosting();
       } catch (err) {
-        setErrorMesa([400, 401, 403, 404].includes(err?.status) ? t('views.join.chairPinWrong') : (err?.message || t('views.join.chairPinWrong')));
+        setErrorMesa([400, 401, 403, 404].includes(err?.status) ? t('views.join.chairPinWrong') : mensajeErrorServidor(err, t, 'join'));
       }
       setIsSubmitting(false);
       return;

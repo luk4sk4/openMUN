@@ -16,9 +16,10 @@ function tabStorage() {
 // codes) and committee history backups use HTTP; every other read and write goes through the
 // realtime gateway on the session's single connection.
 //
-// A session opened with a personal code is kept in the tab's sessionStorage, so reloading the page
-// keeps the person signed in as themselves; it is never shared with other tabs and disappears when
-// the tab closes. Shared-PIN sessions live only in memory.
+// Sessions are kept in the tab's sessionStorage, so reloading the page keeps the person signed in
+// (a chair pressing F5 can still start the room, a delegate stays in their delegation); they are
+// never shared with other tabs and disappear when the tab closes. While connected the server
+// renews them, and the new expiry is stored too.
 export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gateway = createGateway(baseUrl), storage = tabStorage()) {
   const origin = new URL(baseUrl);
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname);
@@ -32,7 +33,7 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
 
   function persist() {
     if (!storage) return;
-    const kept = [...sessions].filter(([, session]) => session.profileId && session.expiresAt > now());
+    const kept = [...sessions].filter(([, session]) => session.expiresAt > now());
     try {
       if (kept.length) storage.setItem(storageKey, JSON.stringify(Object.fromEntries(kept)));
       else storage.removeItem(storageKey);
@@ -109,11 +110,18 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
   try {
     const saved = JSON.parse(storage?.getItem(storageKey) || '{}');
     for (const [scope, data] of Object.entries(saved)) {
-      if (validSession(data) && typeof data.profileId === 'string' && typeof data.role === 'string' &&
+      if (validSession(data) && typeof data.role === 'string' &&
           scope === key(data.role, data.committeeId ?? data.conferenceId)) sessions.set(scope, data);
     }
   } catch { /* unreadable storage: start signed out */ }
   persist();
+  // A session the server renewed is stored with its new expiry; one it ended is forgotten.
+  gateway.onSession?.((type, session) => {
+    if (type === 'revoked') {
+      for (const [scope, kept] of sessions) if (kept.token === session.token) sessions.delete(scope);
+    }
+    persist();
+  });
 
   const conferencePath = id => '/conferencias/' + encodeURIComponent(id);
   const committeePath = id => '/comites/' + encodeURIComponent(id);

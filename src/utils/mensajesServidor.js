@@ -1,0 +1,27 @@
+// Mensajes claros para los errores del servidor de OpenMUN. El servidor responde con un estado
+// (401, 403, 429…) y un texto técnico en español; aquí se convierten en algo que cualquier
+// persona entiende y que dice qué hacer, en el idioma de la interfaz.
+//   contexto 'join': entrar en una sala con código y contraseña.
+//   contexto 'chair': iniciar la sala como Mesa.
+const SIN_RED = /Failed to fetch|NetworkError|Load failed|Sin conexión con el servidor|timed out|Tiempo de conexión agotado|Servicio no disponible/i;
+
+export function mensajeErrorServidor(error, t, contexto = 'general') {
+  const status = typeof error === 'object' ? error?.status : undefined;
+  const texto = typeof error === 'string' ? error : (error?.message || error?.error || '');
+  if (/Delegación ocupada|ya está conectada en otro dispositivo/i.test(texto)) return t('connection.errors.delegationTaken');
+  if (/Delegación asignada a un perfil|tiene código personal/i.test(texto)) return t('connection.errors.delegationHasProfile');
+  if (status === 429 || /Demasiados intentos/i.test(texto)) return t('connection.errors.tooMany');
+  if (status === 503 || SIN_RED.test(texto)) return t('connection.errors.network');
+  if (/solo admite códigos de perfil/i.test(texto)) return t('connection.errors.profileOnly');
+  if (status === 401 || /Sesión (no disponible|inválida)|Credencial inválida/i.test(texto)) {
+    if (contexto === 'join') return t('connection.errors.joinCredentials');
+    if (contexto === 'chair') return t('connection.chairSessionMissing');
+    return t('connection.errors.sessionExpired');
+  }
+  if (status === 403 || /Acceso denegado/i.test(texto)) return t('connection.errors.forbidden');
+  if (status === 404) return contexto === 'join' ? t('connection.errors.roomNotFound') : t('connection.errors.notFound');
+  if (/Identificador inválido/i.test(texto)) return contexto === 'join' ? t('connection.errors.roomCodeInvalid') : t('connection.errors.generic');
+  if (!status && !texto) return t('connection.errors.generic');
+  // 400 y 409 traen ya un motivo concreto y legible del servidor (p. ej. «El PIN de Mesa debe…»).
+  return texto && !/No se pudo completar la operación/.test(texto) ? texto : t('connection.errors.generic');
+}

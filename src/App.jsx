@@ -6,6 +6,7 @@ import { AccessibilityProvider, useAccessibility } from './context/Accessibility
 import { ConfirmProvider } from './context/ConfirmContext';
 import { ToastProvider } from './context/ToastContext';
 import NetworkCrashMonitor from './components/common/NetworkCrashMonitor';
+import AvisoConexion from './components/common/AvisoConexion';
 import LegalBanner from './components/common/LegalBanner';
 import RootErrorBoundary from './components/common/RootErrorBoundary';
 import { lazyWithRetry } from './utils/lazyWithRetry';
@@ -235,6 +236,7 @@ function AppContent() {
   return (
     <>
       <NetworkCrashMonitor />
+      <AvisoConexion />
       <Suspense fallback={viewFallback}>
         {currentView}
         <LegalBanner isLight={isLight} />

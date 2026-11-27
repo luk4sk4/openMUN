@@ -14,6 +14,16 @@ const conferenceEvents = {
 
 export function createGateway(baseUrl, { connect = io, timeout = 15000, dispatch = defaultDispatch } = {}) {
   const connections = new Map();
+  // 'renewed' (the server extended the session) and 'revoked' (it ended it: expired, signed out
+  // by the Mesa or the organization, or a PIN or password changed).
+  const sessionListeners = new Set();
+  const notify = (type, session) => { for (const listener of sessionListeners) listener(type, session); };
+  const ended = session => {
+    if (connections.get(session.token)?.ended) return;
+    connections.delete(session.token);
+    notify('revoked', session);
+    dispatch('openmun_sesion_revocada', { conferenceId: session.conferenceId, committeeId: session.committeeId ?? null, role: session.role });
+  };
 
   function open(session) {
     const existing = connections.get(session.token);
@@ -27,16 +37,17 @@ export function createGateway(baseUrl, { connect = io, timeout = 15000, dispatch
       if (event.type.startsWith('notice.')) dispatch('openmun_avisos_actualizados', { conferencia_id: session.conferenceId });
     });
     socket.on('connect_error', error => {
-      if (/Sesión inválida/.test(error?.message || '')) {
-        connections.delete(session.token);
-        dispatch('openmun_sesion_revocada', { conferenceId: session.conferenceId, role: session.role });
-      }
+      if (/Sesión inválida/.test(error?.message || '')) ended(session);
     });
     socket.on('disconnect', reason => {
       // The server only closes a connection itself when the session was revoked or expired.
-      if (reason === 'io server disconnect') {
-        connections.delete(session.token);
-        dispatch('openmun_sesion_revocada', { conferenceId: session.conferenceId, role: session.role });
+      if (reason === 'io server disconnect') ended(session);
+    });
+    // While connected the server renews the session before it expires.
+    socket.on('session-renewed', data => {
+      if (Number.isFinite(data?.expiresAt) && data.expiresAt > (session.expiresAt || 0)) {
+        session.expiresAt = data.expiresAt;
+        notify('renewed', session);
       }
     });
     connections.set(session.token, entry);
@@ -95,6 +106,10 @@ export function createGateway(baseUrl, { connect = io, timeout = 15000, dispatch
   return {
     rpc,
     channel,
+    onSession(listener) {
+      sessionListeners.add(listener);
+      return () => sessionListeners.delete(listener);
+    },
     close(token) {
       const entry = connections.get(token);
       connections.delete(token);

@@ -8,6 +8,7 @@ import { registrarAvisoPropio } from '../utils/announcementHelpers';
 import { LUAX_API_URL, luaxAccess } from '../services/luaxAccess';
 import { salaRapida } from '../services/luaxRealtime';
 import { SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
+import { mensajeErrorServidor } from '../utils/mensajesServidor';
 
 const P2PContext = createContext();
 
@@ -48,8 +49,13 @@ export const P2PProvider = ({ children }) => {
   });
 
   const [role, setRole] = useState('none'); // 'chair' | 'delegate' | 'secretariat' | 'backroom' | 'staff' | 'none'
-  const [connectionStatus, setConnectionStatus] = useState('disconnected'); // 'disconnected' | 'connecting' | 'connected' | 'host_active' | 'error'
+  const [connectionStatus, setConnectionStatus] = useState('disconnected'); // 'disconnected' | 'connecting' | 'connected' | 'host_active' | 'reconnecting' | 'error'
   const [error, setError] = useState(null);
+  // La sesión de la sala terminó (caducó, la Mesa u organización la cerró, cambió un PIN o
+  // contraseña): { mesa: true } mientras la Mesa sigue en su panel sin llegar a la sala.
+  const [sesionTerminada, setSesionTerminada] = useState(null);
+  const connectionStatusRef = useRef(connectionStatus);
+  useEffect(() => { connectionStatusRef.current = connectionStatus; }, [connectionStatus]);
   const [roomId, setRoomId] = useState(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -220,20 +226,24 @@ export const P2PProvider = ({ children }) => {
       if (event === 'quick_room') setSalaRapidaInfo({ ...data });
       if (event === 'role_passwords') setPasswordsAjenas(data.kept || []);
       if (event === 'host_ready') {
+        const volvio = connectionStatusRef.current === 'reconnecting';
         setConnectionStatus('host_active');
         setRole('chair');
         setError(null);
+        setSesionTerminada(null);
         setSalaRapidaInfo(salaRapida(String(data.roomId || '').toLowerCase()));
         setRoomId(data.roomId);
         if (data.roomSettings) setRoomSettings(data.roomSettings);
         localStorage.setItem('openmun_last_room_id', data.roomId);
-        addNotification(t('ui.liveRoomStartedSuccessfully', { v0: data.roomId }), 'success');
+        addNotification(volvio ? t('connection.restored') : t('ui.liveRoomStartedSuccessfully', { v0: data.roomId }), 'success');
       }
 
       if (event === 'connected') {
+        const volvio = connectionStatusRef.current === 'reconnecting';
         setConnectionStatus('connected');
         setRole(data.role);
         setError(null);
+        setSesionTerminada(null);
         const validCountry = (typeof data.country === 'string' && data.country.trim() && data.country !== 'null' && data.country !== 'undefined') ? data.country.trim() : null;
         if (validCountry) {
           setClientCountry(validCountry);
@@ -274,7 +284,9 @@ export const P2PProvider = ({ children }) => {
         if (data.message) {
           addNotification(data.message, 'warning');
         }
-        addNotification(data.country ? t('ui.connectedToTheRoomAs', { v0: data.country }) : t('ui.connectedToTheRoom', { v0: data.role }), 'success');
+        addNotification(volvio ? t('connection.restored')
+          : data.country ? t('ui.connectedToTheRoomAs', { v0: data.country })
+            : t('connection.connectedAs', { v0: t(`connection.roles.${data.role}`, { defaultValue: data.role }) }), 'success');
       }
 
       if (event === 'session_action') {
@@ -297,11 +309,28 @@ export const P2PProvider = ({ children }) => {
 
       if (event === 'disconnected') {
         setConnectionStatus('disconnected');
-        addNotification(data.reason || t('ui.disconnectedFromTheRoom'), 'warning');
+        addNotification(t('ui.disconnectedFromTheRoom'), 'warning');
+      }
+
+      // El servidor cerró la sesión de esta sala. Quien participa vuelve a la pantalla de entrada con
+      // la explicación; la Mesa sigue en su panel con un aviso fijo y el botón «Volver a entrar».
+      if (event === 'session_ended') {
+        const eraMesa = Boolean(peerService.isHost);
+        peerService.destroy();
+        setConnectionStatus('disconnected');
+        setConnectedPeers([]);
+        setSesionTerminada({ mesa: eraMesa });
+        if (!eraMesa) {
+          setRole('none');
+          setViewMode('join');
+          setError(t('connection.sessionEndedParticipant'));
+        }
+        addNotification(eraMesa ? t('connection.sessionEndedChair') : t('connection.sessionEndedParticipant'), 'warning');
+        return;
       }
 
       if (event === 'error') {
-        const errorMsg = typeof data === 'string' ? data : (data?.error || '');
+        const errorMsg = typeof data === 'string' ? data : mensajeErrorServidor(data, t);
         // Suprimir bucle de errores de transporte mientras el socket reintenta reconectar
         if (
           errorMsg.toLowerCase().includes('websocket') ||
@@ -660,13 +689,17 @@ export const P2PProvider = ({ children }) => {
         staffPassword: finalStaffPass,
         roomSettings: finalSettings
       });
+      setSesionTerminada(null);
       return true;
     } catch (err) {
-      setError(err.message);
+      // Sin esto la Mesa solo veía el botón volver a «Iniciar Sala» sin saber por qué.
+      const mensaje = mensajeErrorServidor(err, t, 'chair');
+      setError(mensaje);
       setConnectionStatus('error');
+      addNotification(`${t('connection.startFailed')}: ${mensaje}`, 'error');
       return false;
     }
-  }, [roomId, secretPassword, backroomPassword, staffPassword, roomSettings]);
+  }, [roomId, secretPassword, backroomPassword, staffPassword, roomSettings, addNotification, t]);
 
   const stopHosting = useCallback(() => {
     peerService.destroy();
@@ -756,13 +789,14 @@ export const P2PProvider = ({ children }) => {
       } else {
         setClientCountry('');
       }
+      setSesionTerminada(null);
       return true;
     } catch (err) {
-      setError(err.message);
+      setError(mensajeErrorServidor(err, t, 'join'));
       setConnectionStatus('error');
       return false;
     }
-  }, [roomId]);
+  }, [roomId, t]);
 
   const selectCountry = useCallback((countryName) => {
     if (!countryName || !countryName.trim()) {
@@ -1134,7 +1168,8 @@ export const P2PProvider = ({ children }) => {
     notifications,
     passwordsAjenas,
     salaRapidaInfo,
-    aplicarPasswordsRoles
+    aplicarPasswordsRoles,
+    sesionTerminada
   }), [
     viewMode,
     setViewMode,
@@ -1196,7 +1231,8 @@ export const P2PProvider = ({ children }) => {
     notifications,
     passwordsAjenas,
     salaRapidaInfo,
-    aplicarPasswordsRoles
+    aplicarPasswordsRoles,
+    sesionTerminada
   ]);
 
   return (

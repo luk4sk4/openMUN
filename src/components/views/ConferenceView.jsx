@@ -46,6 +46,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
+import { useToast } from '../../context/ToastContext';
 import OpenMunLogo from '../common/OpenMunLogo';
 import ConsoleNavbar from '../dashboard/ConsoleNavbar';
 import AccessibilityModal from '../modals/AccessibilityModal';
@@ -393,6 +394,24 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     }
   }, [activeMainTab, conferencia?.id, isAdminAuthenticated]);
 
+  // Una sesión que el servidor ya no acepta (caducó o se cerró) se explica una vez; no es una
+  // caída de internet, así que no dispara el aviso de red.
+  const { addToast } = useToast();
+  const avisoSesionRef = useRef({ org: false, observador: false });
+  const adminRef = useRef(isAdminAuthenticated);
+  useEffect(() => { adminRef.current = isAdminAuthenticated; }, [isAdminAuthenticated]);
+  const avisarSesionCaducada = useCallback((tipo) => {
+    if (avisoSesionRef.current[tipo]) return;
+    avisoSesionRef.current[tipo] = true;
+    addToast({
+      id: 'openmun_conference_session_' + tipo,
+      type: 'warning',
+      title: t('connection.sessionEndedTitleConference'),
+      message: tipo === 'org' ? t('connection.orgSessionEnded') : t('connection.conferenceSessionEnded'),
+      duration: 12000
+    });
+  }, [addToast, t]);
+
   // Polling optimizado de Resumen y Avisos desde Base de Datos (en paralelo, con deduplicación y detección de pestaña activa)
   const isFetchingRef = useRef(false);
   const fetchResumen = useCallback(async () => {
@@ -409,6 +428,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
 
       if (usesLuaxSessions && version === checklistVersion.current &&
           !conferenceService.hasLuaxOrganization(conferencia.id)) {
+        if (adminRef.current) avisarSesionCaducada('org');
         setIsAdminAuthenticated(false);
         if (!hasLuaxChecklist(conferencia.id)) setChecklistStaff(prev => prev.length ? [] : prev);
       }
@@ -471,9 +491,12 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       }
 
       if (resResult.status === 'rejected' && avisosResult.status === 'rejected') {
-        if (typeof window !== 'undefined') {
+        if (resResult.reason?.status === 401) avisarSesionCaducada('observador');
+        else if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('openmun_network_failure'));
         }
+      } else if (resResult.status === 'fulfilled') {
+        avisoSesionRef.current = { org: avisoSesionRef.current.org && !conferenceService.hasLuaxOrganization(conferencia.id), observador: false };
       }
     } catch (err) {
       if (typeof window !== 'undefined') {

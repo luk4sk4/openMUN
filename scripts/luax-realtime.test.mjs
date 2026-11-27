@@ -65,7 +65,7 @@ test('a refused action is reported', async () => {
   const service = { socket: channel(async () => { throw new Error('Acción no permitida'); }), luaxJoined: true, latestNotes: [],
     emit: (...event) => events.push(event) };
   assert.equal(await sendLuax(service, { type: 'SESSION_ACTION', payload: { action: 'x', id: 'a1' } }), false);
-  assert.deepEqual(plain(events), [['error', 'Acción no permitida']]);
+  assert.deepEqual(plain(events), [['error', { error: 'Acción no permitida' }]], 'the status (none here) travels with the message');
 });
 
 test('the debate clock counts from the browser time even when its clock is off', () => {

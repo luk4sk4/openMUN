@@ -702,7 +702,14 @@ export const P2PProvider = ({ children }) => {
       return true;
     } catch (err) {
       // Sin esto la Mesa solo veía el botón volver a «Iniciar Sala» sin saber por qué.
-      const mensaje = mensajeErrorServidor(err, t, 'chair');
+      // Un código de sala que ya existe (otra sala rápida): se propone uno nuevo para el siguiente intento.
+      const codigoOcupado = servidorLuax && err?.status === 409 && /código de sala ya está en uso/i.test(err?.message || '');
+      if (codigoOcupado) {
+        const nuevo = generateRoomCode();
+        setRoomId(nuevo);
+        localStorage.setItem('openmun_last_room_id', nuevo);
+      }
+      const mensaje = codigoOcupado ? t('connection.roomCodeTaken') : mensajeErrorServidor(err, t, 'chair');
       setError(mensaje);
       setConnectionStatus('error');
       addNotification(`${t('connection.startFailed')}: ${mensaje}`, 'error');

@@ -111,14 +111,17 @@ async function crearSalaRapida(service, cid) {
   const estado = service.latestSessionState || {};
   const nombre = estado.nombreComite || estado.comision || cid.toUpperCase();
   let conferenceId = ('sala-' + cid).slice(0, 58);
+  // Conferencia y comité en una sola petición: si algo falla, no queda una conferencia vacía.
+  const comite = { id: cid, nombre, pin_mesa: chairPin, datos_json: estado };
   try {
-    await luaxAccess.registerConference({ id: conferenceId, nombre, pin_admin: orgPin });
+    await luaxAccess.registerConference({ id: conferenceId, nombre, pin_admin: orgPin, comite });
   } catch (error) {
     if (error.status !== 409) throw error;
+    // Otra conferencia ya usa ese nombre: se prueba con uno distinto. Si vuelve el 409, el código de
+    // sala (el comité) ya existe y P2PContext propone uno nuevo.
     conferenceId = conferenceId + '-' + aleatorio(5).toLowerCase();
-    await luaxAccess.registerConference({ id: conferenceId, nombre, pin_admin: orgPin });
+    await luaxAccess.registerConference({ id: conferenceId, nombre, pin_admin: orgPin, comite });
   }
-  await luaxAccess.createCommittee(conferenceId, { id: cid, nombre, pin_mesa: chairPin, datos_json: estado });
   await luaxAccess.enterChairWithoutPin(conferenceId, cid);
   const datos = { conferenceId, orgPin, chairPin, creadaEn: Date.now() };
   guardarSalaRapida(cid, datos);

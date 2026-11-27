@@ -3811,6 +3811,7 @@
     "settingsNotSaved": "The settings were not saved in the room: no connection to the server. Save them again when the connection is back.",
     "notInRoomTitle": "You are not connected to the room",
     "rejoinFailed": "Could not enter the room again: your session expired or the room asks for a PIN. If you have a personal code, enter it again; otherwise enter the room code again.",
-    "notConnectedBadge": "Not connected"
+    "notConnectedBadge": "Not connected",
+    "roomCodeTaken": "That room code was already used by another room. A new code is ready: press “Start Live Room” again."
   }
 }

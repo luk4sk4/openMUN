@@ -3811,6 +3811,7 @@
     "settingsNotSaved": "Los ajustes no se han guardado en la sala: no hay conexión con el servidor. Vuelve a guardarlos cuando vuelva la conexión.",
     "notInRoomTitle": "No estás conectado a la sala",
     "rejoinFailed": "No se pudo volver a entrar en la sala: tu sesión caducó o la sala pide un PIN. Si tienes código personal, escríbelo de nuevo; si no, vuelve a escribir el código de sala.",
-    "notConnectedBadge": "Sin conexión"
+    "notConnectedBadge": "Sin conexión",
+    "roomCodeTaken": "Ese código de sala ya estaba en uso por otra sala. Se ha preparado un código nuevo: pulsa «Iniciar Sala en Vivo» otra vez."
   }
 }

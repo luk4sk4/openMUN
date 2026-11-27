@@ -10,7 +10,8 @@
     "setupDesc": "Elige un comité de la ONU ya preparado o importa tu propia lista. Después podrás pasar lista y abrir la sala.",
     "setupTemplates": "Elegir una plantilla",
     "setupImport": "Importar lista o Excel",
-    "useTemplate": "Usar esta plantilla"
+    "useTemplate": "Usar esta plantilla",
+    "noSpeaker": "Sin orador en turno"
   },
   "common": {
     "backToApp": "Volver a la App",

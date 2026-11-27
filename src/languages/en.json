@@ -10,7 +10,8 @@
     "setupDesc": "Pick a ready-made UN committee or import your own list. Then take roll call and open the room.",
     "setupTemplates": "Choose a template",
     "setupImport": "Import a list or Excel",
-    "useTemplate": "Use this template"
+    "useTemplate": "Use this template",
+    "noSpeaker": "No speaker on the floor"
   },
   "common": {
     "saveChanges": "Save changes",

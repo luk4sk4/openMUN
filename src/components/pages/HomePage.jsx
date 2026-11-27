@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import HowToUseModal from '../modals/HowToUseModal';
 import KineticGrid from '../../assets/Kinetic';
 import { navigateTo } from '../../utils/router';
+import { useSession } from '../../context/SessionContext';
 
 const FAQ_ITEMS = [
   {
@@ -87,6 +88,9 @@ const FAQ_ITEMS = [
 
 const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
   const { t } = useTranslation();
+  const { paises, nombreComite } = useSession();
+  // A chair with delegations already loaded continues where they left off.
+  const hasSession = (paises?.length || 0) > 0;
   const [isHowToUseModalOpen, setIsHowToUseModalOpen] = useState(false);
 
   // Copiar email
@@ -250,10 +254,12 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
               >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', minWidth: 0 }}>
                   <span style={{ fontSize: '0.92rem', fontWeight: '700', lineHeight: 1.25 }}>
-                    {t('home.chairCardTitle', 'Iniciar Mesa de Presidencia')}
+                    {hasSession ? t('flow.continueChair', 'Continuar como Mesa') : t('home.chairCardTitle', 'Iniciar Mesa de Presidencia')}
                   </span>
-                  <span style={{ fontSize: '0.76rem', opacity: 0.92, fontWeight: '400', lineHeight: 1.3 }}>
-                    {t('home.chairCardDescShort', 'Panel de moderación, oradores, caucuses y votaciones')}
+                  <span style={{ fontSize: '0.76rem', opacity: 0.92, fontWeight: '400', lineHeight: 1.3, overflowWrap: 'anywhere' }}>
+                    {hasSession
+                      ? t('flow.continueChairDesc', { committee: nombreComite || t('header.noCommittee', 'Sin comité'), count: paises.length, defaultValue: '{{committee}} · {{count}} delegaciones' })
+                      : t('home.chairCardDescShort', 'Panel de moderación, oradores, caucuses y votaciones')}
                   </span>
                 </div>
                 <Play size={18} fill="currentColor" style={{ flexShrink: 0, marginLeft: '0.75rem' }} />

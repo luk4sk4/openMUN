@@ -23,7 +23,9 @@
     "joinConfPinHelp": "Solo si la organización protegió la lista de comités con un PIN.",
     "countriesImportedFromFile": "Se importaron {{count}} delegaciones de «{{file}}».",
     "caucusCardTitle": "Caucus moderado",
-    "requestCaucusTurn": "Pedir turno en el caucus"
+    "requestCaucusTurn": "Pedir turno en el caucus",
+    "continueChair": "Continuar como Mesa",
+    "continueChairDesc": "{{committee}} · {{count}} delegaciones"
   },
   "common": {
     "backToApp": "Volver a la App",

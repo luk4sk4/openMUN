@@ -23,7 +23,9 @@
     "joinConfPinHelp": "Only if the organisers protected the committee list with a PIN.",
     "countriesImportedFromFile": "Imported {{count}} delegations from “{{file}}”.",
     "caucusCardTitle": "Moderated caucus",
-    "requestCaucusTurn": "Ask to speak in the caucus"
+    "requestCaucusTurn": "Ask to speak in the caucus",
+    "continueChair": "Continue chairing",
+    "continueChairDesc": "{{committee}} · {{count}} delegations"
   },
   "common": {
     "saveChanges": "Save changes",

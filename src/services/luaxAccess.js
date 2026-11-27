@@ -1,6 +1,11 @@
+import { createGateway } from './luaxGateway.js';
+
 export const LUAX_API_URL = import.meta.env?.VITE_LUAX_API_URL?.trim().replace(/\/$/, '') || '';
 
-export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now) {
+// Sessions and requests for the OpenMUN server. Signing in (PINs, passwords, personal profile
+// codes) and committee history backups use HTTP; every other read and write goes through the
+// realtime gateway on the session's single connection.
+export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gateway = createGateway(baseUrl)) {
   const origin = new URL(baseUrl);
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname);
   if ((origin.protocol !== 'https:' && !(loopback && origin.protocol === 'http:')) || origin.origin !== baseUrl) {
@@ -41,58 +46,93 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now) {
     return data;
   }
 
-  async function authenticate(path, body, role, { conferenceId, committeeId = null, scope }) {
-    const start = generation;
-    const data = await request(path, { body, scope });
-    if (generation !== start || typeof data.token !== 'string' || !data.token ||
-        !Number.isFinite(data.expiresAt) || data.expiresAt <= now() ||
-        data.role !== role || data.committeeId !== committeeId ||
-        typeof data.conferenceId !== 'string' || !data.conferenceId ||
-        (conferenceId && data.conferenceId !== conferenceId)) throw unauthorized();
-    sessions.set(key(role, committeeId ?? conferenceId ?? data.conferenceId), data);
+  async function call(scope, action, payload) {
+    const session = current(scope);
+    if (!session) throw unauthorized();
+    try {
+      return await gateway.rpc(session, action, payload);
+    } catch (error) {
+      if (error.status === 401 && sessions.get(scope) === session) {
+        sessions.delete(scope);
+        gateway.close(session.token);
+      }
+      throw error;
+    }
+  }
+  const done = data => ({ ok: true, ...data });
+
+  function remember(data, scopeId) {
+    sessions.set(key(data.role, scopeId), data);
     return data;
   }
 
+  async function authenticate(path, body, role, { conferenceId, committeeId = null, scope }) {
+    const start = generation;
+    const data = await request(path, { body, scope });
+    if (generation !== start || !validSession(data) || data.role !== role || data.committeeId !== committeeId ||
+        (conferenceId && data.conferenceId !== conferenceId)) throw unauthorized();
+    return remember(data, committeeId ?? conferenceId ?? data.conferenceId);
+  }
+  const validSession = data => typeof data?.token === 'string' && data.token && Number.isFinite(data.expiresAt) &&
+    data.expiresAt > now() && typeof data.conferenceId === 'string' && data.conferenceId;
+
   const conferencePath = id => '/conferencias/' + encodeURIComponent(id);
   const committeePath = id => '/comites/' + encodeURIComponent(id);
-  const checklistPath = id => conferencePath(id) + '/checklist';
-  const checklistFilter = id => id ? '?comite_id=' + encodeURIComponent(id) : '';
-  const checklistRequest = (id, suffix, options) =>
-    request(checklistPath(id) + suffix, { ...options, scope: current(key('org', id)) ? key('org', id)
-      : [...sessions.keys()].find(scope => scope.startsWith('staff:') && current(scope)?.conferenceId === id) || key('org', id) });
-  const conferenceScope = id => current(key('org', id)) ? key('org', id) : key('observer', id);
+  const conferenceScope = id => current(key('org', id)) ? key('org', id)
+    : current(key('staff', id)) ? key('staff', id) : key('observer', id);
   const committeeScope = (id, conferenceId) => {
     const member = [...sessions.keys()].find(scope => !scope.startsWith('org:') && !scope.startsWith('observer:') && scope.endsWith(':' + id) && current(scope));
     if (member) return member;
-    const org = [...sessions.entries()].find(([scope, session]) => scope.startsWith('org:') && session.conferenceId === conferenceId && current(scope));
-    if (org) return org[0];
+    const global = [...sessions.entries()].find(([scope, session]) => (scope.startsWith('org:') || scope.startsWith('staff:')) &&
+      session.committeeId == null && session.conferenceId === conferenceId && current(scope));
+    if (global) return global[0];
     return key('chair', id);
   };
-  const getSummary = id => request(conferencePath(id) + '/resumen', { scope: conferenceScope(id) });
+  const staffScope = id => current(key('org', id)) ? key('org', id)
+    : [...sessions.entries()].find(([scope, session]) => scope.startsWith('staff:') && session.conferenceId === id && current(scope))?.[0] || key('org', id);
   const noticeScope = (id, committee) => current(key('org', id)) ? key('org', id)
     : committee && current(committeeScope(committee, id)) ? committeeScope(committee, id) : conferenceScope(id);
+  const getSummary = id => call(conferenceScope(id), 'conference.summary');
+  const checklistFilter = committee => committee ? { comite_id: committee } : {};
 
   return {
-    configureParticipants: (id, conferenceId, body) => request(committeePath(id) + '/credenciales', { scope: committeeScope(id, conferenceId), method: 'PUT', body }),
+    gateway,
+    configureParticipants: (id, conferenceId, body) => call(committeeScope(id, conferenceId), 'committee.credentials', { comiteId: id, ...body }).then(done),
     async accessParticipant(id, role, password, conferenceId) {
+      const existing = current(key(role, id));
+      if (existing) return existing;
       const scope = conferenceId && current(conferenceScope(conferenceId)) ? conferenceScope(conferenceId) : undefined;
       return authenticate(committeePath(id) + '/participantes', { role, password }, role, { committeeId: id, scope });
     },
-    getNotices: (id, committee, all) => request(conferencePath(id) + '/avisos' + (all ? '?todos=true' : ''), { scope: noticeScope(id, committee) }),
-    createNotice: (id, committee, body) => request(conferencePath(id) + '/avisos', { scope: noticeScope(id, committee), body }),
-    deactivateNotice: (id, committee, notice) => request(conferencePath(id) + '/avisos/' + encodeURIComponent(notice) + '/desactivar', { scope: noticeScope(id, committee), method: 'PATCH' }),
+    // Personal profile code: the server decides role, committee and delegation.
+    async accessProfile(code) {
+      const start = generation;
+      const data = await request('/acceso', { body: { codigo: code } });
+      if (generation !== start || !validSession(data) || typeof data.role !== 'string') throw unauthorized();
+      return remember(data, data.committeeId ?? data.conferenceId);
+    },
+    getNotices: (id, committee, all) => call(noticeScope(id, committee), 'notices.list', { todos: Boolean(all) }),
+    createNotice: (id, committee, body) => call(noticeScope(id, committee), 'notices.create', body).then(done),
+    deactivateNotice: (id, committee, notice) => call(noticeScope(id, committee), 'notices.archive', { id: String(notice) }).then(done),
     async registerConference(body) {
       await authenticate('/conferencias/registro', body, 'org', { conferenceId: body.id });
       return getSummary(body.id);
     },
-    updateConference: (id, body) => request(conferencePath(id), { scope: key('org', id), method: 'PATCH', body }),
-    createCommittee: (id, body) => request(conferencePath(id) + '/comites', { scope: key('org', id), body }),
-    updateCommittee: (id, conferenceId, body) => request(committeePath(id), { scope: committeeScope(id, conferenceId), method: 'PATCH', body }),
-    deleteCommittee: (id, conferenceId) => request(committeePath(id), { scope: key('org', conferenceId), method: 'DELETE' }),
+    updateConference: (id, body) => call(key('org', id), 'conference.update', body).then(done),
+    setProfileOnly: (id, enabled) => call(key('org', id), 'conference.update', { solo_perfiles: enabled }).then(done),
+    createCommittee: (id, body) => call(key('org', id), 'committee.create', body).then(done),
+    updateCommittee: (id, conferenceId, body) => call(current(key('org', conferenceId)) ? key('org', conferenceId) : key('chair', id),
+      'committee.update', { comiteId: id, ...body }).then(done),
+    deleteCommittee: (id, conferenceId) => call(key('org', conferenceId), 'committee.delete', { comiteId: id }).then(done),
     getCommitteeHistory: (id, conferenceId) =>
       request(committeePath(id) + '/historial-respaldo', { scope: key('org', conferenceId) }),
     restoreCommitteeHistory: (id, conferenceId, mensajes) =>
       request(committeePath(id) + '/historial-respaldo', { scope: key('org', conferenceId), body: { mensajes } }),
+    listProfiles: (id, committee) => call(key('org', id), 'profiles.list', committee ? { comiteId: committee } : {}),
+    importProfiles: (id, perfiles) => call(key('org', id), 'profiles.import', { perfiles }),
+    updateProfile: (id, profile) => call(key('org', id), 'profiles.update', profile),
+    revokeProfile: (id, profileId) => call(key('org', id), 'profiles.revoke', { id: profileId }),
+    rotateProfile: (id, profileId) => call(key('org', id), 'profiles.rotate', { id: profileId }),
     socketSession: (id, conferenceId, role) => current(role ? key(role, id) : committeeScope(id, conferenceId)),
     async accessConference(id, pin) {
       if (pin || !current(conferenceScope(id))) {
@@ -110,32 +150,33 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now) {
       return { ok: true, comiteId: id };
     },
     async enterChairWithoutPin(conferenceId, committeeId) {
-      await authenticate(conferencePath(conferenceId) + '/sesiones', { role: 'chair', comiteId: committeeId },
-        'chair', { conferenceId, committeeId, scope: key('org', conferenceId) });
+      const start = generation;
+      const data = await call(key('org', conferenceId), 'committee.session', { comiteId: committeeId, role: 'chair' });
+      if (generation !== start || !validSession(data) || data.role !== 'chair' || data.committeeId !== committeeId ||
+          data.conferenceId !== conferenceId) throw unauthorized();
+      remember(data, committeeId);
     },
     getSummary,
-    getChecklist: (id, committee) => checklistRequest(id, checklistFilter(committee)),
-    createChecklistTask: (id, body) => checklistRequest(id, '', { body }),
-    setChecklistTaskDone: (id, task, completado) => checklistRequest(id, '/' + encodeURIComponent(task), {
-      method: 'PATCH', body: { completado }
-    }),
-    removeChecklistTask: (id, task) => checklistRequest(id, '/' + encodeURIComponent(task), { method: 'DELETE' }),
-    removeCompletedChecklistTasks: (id, committee) =>
-      checklistRequest(id, '/completados' + checklistFilter(committee), { method: 'DELETE' }),
-    getCommittee(id, conferenceId) {
-      return request(committeePath(id), {
-        scope: committeeScope(id, conferenceId)
-      });
+    getChecklist: (id, committee) => call(staffScope(id), 'checklist.list', checklistFilter(committee)),
+    createChecklistTask: (id, body) => call(staffScope(id), 'checklist.create', body).then(done),
+    setChecklistTaskDone: (id, task, completado) => call(staffScope(id), 'checklist.toggle', { id: String(task), completado }).then(done),
+    removeChecklistTask: (id, task) => call(staffScope(id), 'checklist.delete', { id: String(task) }).then(done),
+    removeCompletedChecklistTasks: (id, committee) => call(staffScope(id), 'checklist.clearDone', checklistFilter(committee)).then(done),
+    getCommittee(id, conferenceId, { organization = false } = {}) {
+      return call(organization ? key('org', conferenceId) : committeeScope(id, conferenceId), 'committee.get', { comiteId: id });
     },
     hasOrganization: id => Boolean(current(key('org', id))),
     hasChair: id => Boolean(current(key('chair', id))),
     lockOrganization(id) {
       generation++;
+      const session = sessions.get(key('org', id));
       sessions.delete(key('org', id));
+      if (session) gateway.close(session.token);
     },
     clear() {
       generation++;
       sessions.clear();
+      gateway.closeAll();
     }
   };
 }

@@ -2,32 +2,46 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createLuaxAccess } from '../src/services/luaxAccess.js';
 
+// Sign-in goes over HTTP; everything else is an rpc on the session's own gateway connection.
+function fakeGateway(reply = () => ({})) {
+  const calls = [];
+  const closed = [];
+  return {
+    calls, closed,
+    rpc: async (session, action, payload) => { calls.push({ token: session.token, action, payload }); return reply(action, payload, session); },
+    close: token => closed.push(token),
+    closeAll: () => closed.push('*'),
+    channel: () => ({})
+  };
+}
+
 test('LUAX keeps observer, organization and chair tokens separate and in scope', async () => {
   const requests = [];
   const fetch = async (url, options) => {
     requests.push({ url, options });
-    if (url.endsWith('/acceso')) {
-      const role = JSON.parse(options.body).role || 'chair';
-      return Response.json({
-        token: role + '-token', expiresAt: 100,
-        conferenceId: 'alpha', committeeId: role === 'chair' ? 'alpha-one' : null, role
-      });
-    }
-    return Response.json({ id: 'alpha' });
+    const role = JSON.parse(options.body).role || 'chair';
+    return Response.json({ token: role + '-token', expiresAt: 100, conferenceId: 'alpha',
+      committeeId: role === 'chair' ? 'alpha-one' : null, role });
   };
-  const client = createLuaxAccess('https://luax.test', fetch, () => 10);
+  const gateway = fakeGateway();
+  const client = createLuaxAccess('https://luax.test', fetch, () => 10, gateway);
   await client.accessConference('alpha', '0012');
   assert.equal(requests[0].options.headers.Authorization, undefined);
-  assert.equal(requests[1].options.headers.Authorization, 'Bearer observer-token');
+  assert.deepEqual(gateway.calls.at(-1), { token: 'observer-token', action: 'conference.summary', payload: undefined });
   await client.verifyOrganization('alpha', '0034');
   await client.verifyChair('alpha-one', '0056');
   await client.getCommittee('alpha-one', 'alpha');
-  assert.equal(requests.at(-1).options.headers.Authorization, 'Bearer chair-token');
+  assert.equal(gateway.calls.at(-1).token, 'chair-token');
+  await client.getCommittee('alpha-one', 'alpha', { organization: true });
+  assert.equal(gateway.calls.at(-1).token, 'org-token');
+  await client.updateCommittee('alpha-one', 'alpha', { nombre: 'Edited' });
+  assert.deepEqual(gateway.calls.at(-1), { token: 'org-token', action: 'committee.update', payload: { comiteId: 'alpha-one', nombre: 'Edited' } });
   await assert.rejects(client.getSummary('beta'), { status: 401 });
   client.lockOrganization('alpha');
   assert.equal(client.hasOrganization('alpha'), false);
+  assert.deepEqual(gateway.closed, ['org-token']);
   await client.getSummary('alpha');
-  assert.equal(requests.at(-1).options.headers.Authorization, 'Bearer observer-token');
+  assert.equal(gateway.calls.at(-1).token, 'observer-token');
   client.clear();
   await assert.rejects(client.getCommittee('alpha-one', 'alpha'), { status: 401 });
 });
@@ -38,12 +52,13 @@ test('LUAX rejects unscoped responses and drops invalid or expired sessions', as
   let deny = false;
   const fetch = async (url, options) => {
     assert.equal(options.redirect, 'error');
-    if (url.endsWith('/acceso')) {
-      return Response.json({ token: 'org-token', expiresAt: 100, conferenceId, committeeId: null, role: 'org' });
-    }
-    return deny ? Response.json({ error: 'Sesión inválida' }, { status: 401 }) : Response.json({ id: 'alpha' });
+    return Response.json({ token: 'org-token', expiresAt: 100, conferenceId, committeeId: null, role: 'org' });
   };
-  const client = createLuaxAccess('https://luax.test', fetch, () => now);
+  const gateway = fakeGateway(() => {
+    if (deny) throw Object.assign(new Error('Sesión no disponible'), { status: 401 });
+    return { id: 'alpha' };
+  });
+  const client = createLuaxAccess('https://luax.test', fetch, () => now, gateway);
   await assert.rejects(client.verifyOrganization('alpha', '0034'));
   conferenceId = 'alpha';
   await client.verifyOrganization('alpha', '0034');
@@ -51,7 +66,44 @@ test('LUAX rejects unscoped responses and drops invalid or expired sessions', as
   deny = true;
   await assert.rejects(client.getSummary('alpha'), { status: 401 });
   assert.equal(client.hasOrganization('alpha'), false);
+  deny = false;
   await client.verifyOrganization('alpha', '0034');
   now = 100;
   assert.equal(client.hasOrganization('alpha'), false);
+});
+
+test('a personal code signs in with the role, committee and delegation the server assigns', async () => {
+  const fetch = async (url, options) => {
+    assert.equal(url, 'https://luax.test/api/acceso');
+    assert.deepEqual(JSON.parse(options.body), { codigo: 'ABCD-EFGH-JKMN' });
+    return Response.json({ token: 'delegate-token', expiresAt: 100, conferenceId: 'alpha', committeeId: 'alpha-one',
+      role: 'delegate', country: 'Chad', profileId: 'p1', userId: 'p1' });
+  };
+  const gateway = fakeGateway(() => ({ avisos: [] }));
+  const client = createLuaxAccess('https://luax.test', fetch, () => 10, gateway);
+  const session = await client.accessProfile('ABCD-EFGH-JKMN');
+  assert.equal(session.country, 'Chad');
+  assert.equal(client.socketSession('alpha-one', 'alpha', 'delegate').token, 'delegate-token');
+  assert.equal(await client.accessParticipant('alpha-one', 'delegate', '', 'alpha'), session, 'no second sign-in with a profile');
+  await client.getNotices('alpha', 'alpha-one');
+  assert.equal(gateway.calls.at(-1).token, 'delegate-token');
+});
+
+test('organization profiles manage people and a conference-wide staff profile reaches the checklist', async () => {
+  const fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    if (body.codigo) return Response.json({ token: 'staff-token', expiresAt: 100, conferenceId: 'alpha', committeeId: null, role: 'staff' });
+    return Response.json({ token: 'org-token', expiresAt: 100, conferenceId: 'alpha', committeeId: null, role: 'org' });
+  };
+  const gateway = fakeGateway(action => action === 'profiles.import' ? { perfiles: [{ id: 'p1', codigo: 'AAAA-BBBB-CCCC' }] } : {});
+  const client = createLuaxAccess('https://luax.test', fetch, () => 10, gateway);
+  await client.accessProfile('STAF-FSTA-FFST');
+  await client.getChecklist('alpha');
+  assert.deepEqual(gateway.calls.at(-1), { token: 'staff-token', action: 'checklist.list', payload: {} });
+  await assert.rejects(client.listProfiles('alpha'), { status: 401 }, 'only the organization manages profiles');
+  await client.verifyOrganization('alpha', '0034');
+  const imported = await client.importProfiles('alpha', [{ rol: 'delegate', nombre: 'A', comiteId: 'one', pais: 'Chad' }]);
+  assert.equal(imported.perfiles[0].codigo, 'AAAA-BBBB-CCCC');
+  await client.setProfileOnly('alpha', true);
+  assert.deepEqual(gateway.calls.at(-1), { token: 'org-token', action: 'conference.update', payload: { solo_perfiles: true } });
 });

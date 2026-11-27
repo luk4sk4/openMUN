@@ -1,0 +1,22 @@
+// Local development server: the real backend on 127.0.0.1:3005 with an in-memory PostgreSQL
+// (PGlite), so the frontend can be tried without a database server. Data is lost on exit.
+//   node scripts/dev.js            then, from the repository root:
+//   VITE_LUAX_API_URL=http://127.0.0.1:3005 npm run dev
+const { env: testEnv } = require('../test/support/harness');
+const { createTestDatabase } = require('../test/support/database');
+const { createServer } = require('../server');
+
+(async () => {
+  const db = await createTestDatabase();
+  const origins = process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173';
+  const server = createServer(db, { ...testEnv, ALLOWED_ORIGINS: origins });
+  const { port } = await server.start(Number(process.env.PORT || 3005));
+  console.log('OpenMUN development backend on http://127.0.0.1:' + port + ' (in-memory database)');
+  console.log('Allowed origins: ' + origins);
+  const stop = async () => { await server.close(); await db.end(); process.exit(0); };
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+})().catch(error => {
+  console.error(error);
+  process.exit(1);
+});

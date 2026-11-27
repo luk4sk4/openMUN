@@ -1,10 +1,46 @@
-import { io } from 'socket.io-client';
-import { luaxAccess, LUAX_API_URL } from './luaxAccess.js';
+import { luaxAccess } from './luaxAccess.js';
 
-async function acknowledged(socket, event, body) {
-  const result = await socket.timeout(15000).emitWithAck(event, body);
-  if (!result?.ok) throw new Error(result?.error || 'No se pudo confirmar la operación');
-  return result;
+// Live committee connection over the session's gateway socket. The writing chair sends only the
+// state keys that changed; everyone else merges them into the full state the views expect.
+
+const stateKeys = state => Object.keys(state || {});
+
+// Keys whose value changed since the last state the server accepted, and keys that disappeared.
+export function diffState(sent, state) {
+  const patch = {};
+  const encoded = new Map();
+  for (const name of stateKeys(state)) {
+    const value = JSON.stringify(state[name]);
+    encoded.set(name, value);
+    if (sent.get(name) !== value) patch[name] = state[name];
+  }
+  const removed = [...sent.keys()].filter(name => !encoded.has(name));
+  return { patch, removed, encoded };
+}
+
+function setPeers(service, peers) {
+  service.peerMetadata = new Map(peers.map(peer => [peer.peerId, peer]));
+  service.emit('peer_list_updated', [...service.peerMetadata.values()]);
+}
+
+function applyPeers(service, change) {
+  for (const peer of change.joined || []) service.peerMetadata.set(peer.peerId, peer);
+  for (const peerId of change.left || []) service.peerMetadata.delete(peerId);
+  service.emit('peer_list_updated', [...service.peerMetadata.values()]);
+}
+
+// Apply a state push from the writing chair. Returns false when a revision is missing.
+export function applyState(service, data) {
+  if (data.revision <= service.luaxRevision) return true;
+  if (data.state) service.latestSessionState = data.state;
+  else {
+    if (data.revision !== service.luaxRevision + 1) return false;
+    const next = { ...(service.latestSessionState || {}), ...data.patch };
+    for (const name of data.removed || []) delete next[name];
+    service.latestSessionState = next;
+  }
+  service.luaxRevision = data.revision;
+  return true;
 }
 
 export async function connectLuax(service, { password, ...options } = {}) {
@@ -37,100 +73,148 @@ export async function connectLuax(service, { password, ...options } = {}) {
   localStorage.setItem('openmun_current_comite_id', cid);
   service.luaxRevision = 0;
   service.luaxJoined = false;
-  const socket = io(LUAX_API_URL, { auth: { token: session.token }, transports: ['websocket', 'polling'], autoConnect: false });
-  service.socket = socket;
+  service.luaxSent = new Map();
+  service.luaxSentFull = false;
+  const channel = luaxAccess.gateway.channel(session, cid);
+  service.socket = channel;
+
+  // Pushes that arrive between the join reply and its processing are applied afterwards.
+  let early = null;
   function receive(message) {
-    if (message.type === 'PEER_LIST_UPDATED') {
-      service.peerMetadata = new Map(message.payload.map(peer => [peer.peerId, peer]));
-      service.emit('peer_list_updated', message.payload);
+    if (message.type === 'BATCH') {
+      for (const item of message.payload) receive(item);
+      return;
+    }
+    if (message.type === 'PEERS_CHANGED') {
+      if (early) return early.push(() => applyPeers(service, message.payload));
+      return applyPeers(service, message.payload);
+    }
+    if (message.type === 'PEER_UPDATED') {
+      service.peerMetadata.set(message.payload.peerId, message.payload);
+      return service.emit('peer_list_updated', [...service.peerMetadata.values()]);
     }
     if (message.type === 'NOTE_RECEIVED') {
       service.latestNotes = [message.payload, ...service.latestNotes.filter(note => note.id !== message.payload.id)];
     }
-    if (message.type === 'SELECT_COUNTRY_RESULT' && message.payload.success) {
-      service.clientCountry = message.payload.country;
-      service.latestNotes = message.payload.notes || [];
-      service.emit('notes_replaced', service.latestNotes);
+    if (message.type === 'SELECT_COUNTRY_RESULT') {
+      if (message.payload.success) {
+        service.clientCountry = message.payload.country;
+        service.latestNotes = message.payload.notes || [];
+        service.emit('notes_replaced', service.latestNotes);
+      } else if (message.payload.country === null) service.clientCountry = null;
     }
     service.emit('message', message);
   }
-  socket.on('luax-message', receive);
-  socket.on('luax-command', message => {
+  async function resync() {
+    const result = await channel.rpc('committee.command', { type: 'REQUEST_FULL_SYNC', payload: {} });
+    service.luaxRevision = result.revision;
+    service.latestSessionState = result.state;
+  }
+  channel.on('luax-message', receive);
+  channel.on('luax-command', message => {
     if (!service.isHost) return;
     service.peerMetadata.set(message.senderSocketId, message.senderMeta);
     service.handleIncomingMessage(message.senderSocketId, message, false);
   });
-  socket.on('luax-state', data => {
-    if (data.revision <= service.luaxRevision) return;
-    service.luaxRevision = data.revision;
-    service.latestSessionState = data.state;
-    receive({ type: 'SYNC_STATE', payload: data.state });
+  channel.on('luax-state', data => {
+    if (service.isHost) return;
+    if (early) return early.push(() => channel.emitState(data));
+    channel.emitState(data);
   });
-  for (const [event, name] of [['nuevo-aviso', 'openmun_nuevo_aviso'], ['aviso-desactivado', 'openmun_aviso_desactivado']]) {
-    socket.on(event, detail => window.dispatchEvent(new CustomEvent(name, { detail })));
-  }
-  socket.on('disconnect', reason => {
+  channel.emitState = data => {
+    if (applyState(service, data)) return receive({ type: 'SYNC_STATE', payload: service.latestSessionState });
+    resync().then(() => receive({ type: 'SYNC_STATE', payload: service.latestSessionState }), () => {});
+  };
+  channel.on('disconnect', reason => {
     service.luaxJoined = false;
     service.emit(reason === 'io server disconnect' ? 'disconnected' : 'connection_lost', { reason });
   });
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { socket.disconnect(); reject(new Error('Tiempo de conexión agotado')); }, 15000);
-    socket.on('connect_error', error => { clearTimeout(timer); service.emit('error', error.message); reject(error); });
-    socket.on('connect', async () => {
-      try {
-        service.socketId = socket.id;
-        const result = await acknowledged(socket, 'luax-join', { comiteId: cid });
-        const pendingState = service.isHost ? service.luaxPendingState : null;
-        service.luaxRevision = result.revision;
-        service.luaxJoined = true;
-        service.latestSessionState = pendingState || result.sessionState;
-        service.latestNotes = result.notes;
-        service.latestAnnouncements = result.announcements || [];
-        service.latestSpeakingRequests = result.speakingRequests;
-        service.roomSettings = { ...service.roomSettings, ...result.roomSettings };
-        service.emit('notes_replaced', result.notes);
-        service.emit('announcements_replaced', service.latestAnnouncements);
-        if (service.isHost) {
-          receive({ type: 'SYNC_STATE', payload: service.latestSessionState });
-          service.emit('host_ready', { roomId: service.roomId, roomSettings: service.roomSettings });
-          if (pendingState) void sendLuax(service, { type: 'SYNC_STATE' });
-        } else service.emit('connected', result);
-        clearTimeout(timer);
-        resolve(service.isHost ? service.roomId : result);
-      } catch (error) {
-        clearTimeout(timer);
-        socket.disconnect();
-        service.emit('error', error.message);
-        reject(error);
+
+  async function join() {
+    early = [];
+    try {
+      const result = await channel.rpc('committee.join');
+      if (service.isHost && !result.writer) {
+        const claimed = await channel.rpc('committee.claim').catch(() => null);
+        if (!claimed) throw new Error('Ya hay una Mesa emitiendo en este comité');
       }
-    });
-    socket.connect();
+      // Edits made while offline win; otherwise the chair continues from the server's state.
+      const pendingState = service.isHost ? service.luaxPendingState : null;
+      service.luaxRevision = result.revision;
+      service.luaxJoined = true;
+      service.luaxSent = new Map();
+      service.luaxSentFull = false;
+      service.latestSessionState = pendingState || result.sessionState;
+      service.latestNotes = result.notes;
+      service.latestAnnouncements = result.announcements || [];
+      service.latestSpeakingRequests = result.speakingRequests;
+      service.roomSettings = { ...service.roomSettings, ...result.roomSettings };
+      setPeers(service, result.connectedPeers || []);
+      for (const apply of early) apply();
+      early = null;
+      service.emit('notes_replaced', result.notes);
+      service.emit('announcements_replaced', service.latestAnnouncements);
+      if (service.role === 'delegate' && result.country) {
+        // A personal profile arrives with its delegation already assigned.
+        receive({ type: 'SELECT_COUNTRY_RESULT', payload: { success: true, country: result.country, notes: result.notes } });
+      }
+      if (service.isHost) {
+        receive({ type: 'SYNC_STATE', payload: service.latestSessionState });
+        service.emit('host_ready', { roomId: service.roomId, roomSettings: service.roomSettings });
+        if (pendingState) void sendLuax(service, { type: 'SYNC_STATE' });
+      } else service.emit('connected', result);
+      return result;
+    } finally {
+      early = null;
+    }
+  }
+
+  // Rejoin after the connection comes back (network change, server restart).
+  let joining = null;
+  const ensureJoined = () => joining ??= join().finally(() => { joining = null; });
+  let joinedOnce = false;
+  channel.on('connect', () => {
+    if (joinedOnce && service.socket === channel && !service.luaxJoined) ensureJoined().catch(error => service.emit('error', error.message));
   });
+
+  const result = await Promise.race([ensureJoined(), new Promise((_, reject) => setTimeout(() => reject(new Error('Tiempo de conexión agotado')), 20000))])
+    .catch(error => {
+      service.emit('error', error.message);
+      throw error;
+    });
+  joinedOnce = true;
+  service.socketId = channel.id;
+  return service.isHost ? service.roomId : result;
 }
 
 export async function sendLuax(service, message) {
-  const socket = service.socket;
+  const channel = service.socket;
   const isSnapshot = message.type === 'SYNC_STATE' || message.type === 'DELTA_STATE';
   if (isSnapshot) service.luaxPendingState = service.latestSessionState;
-  if (!socket?.connected || !service.luaxJoined) return false;
+  if (!channel?.connected || !service.luaxJoined) return false;
   try {
     if (message.type === 'PEER_LIST_UPDATED' || message.type === 'AUTH_RESULT' || message.type === 'NOTE_RECEIVED') return false;
     if (isSnapshot) {
       if (service.luaxSaving) return true;
       service.luaxSaving = true;
       try {
-        while (service.luaxPendingState && socket === service.socket && service.luaxJoined) {
+        while (service.luaxPendingState && channel === service.socket && service.luaxJoined) {
           const state = service.luaxPendingState;
           service.luaxPendingState = null;
+          const { patch, removed, encoded } = diffState(service.luaxSent, state);
+          if (service.luaxSentFull && !Object.keys(patch).length && !removed.length) continue;
           const revision = service.luaxRevision + 1;
+          const body = service.luaxSentFull ? { revision, patch, removed } : { revision, state };
           try {
-            const saved = await acknowledged(socket, 'luax-snapshot', { revision, state });
-            if (saved.persisted !== revision) throw new Error('El servidor no confirmó la revisión del estado');
+            const saved = await channel.rpc('committee.snapshot', body);
+            if (saved.accepted !== revision) throw new Error('El servidor no aceptó la revisión del estado');
           } catch (error) {
             if (!service.luaxPendingState) service.luaxPendingState = state;
             throw error;
           }
           service.luaxRevision = revision;
+          service.luaxSent = encoded;
+          service.luaxSentFull = true;
           service.emit('state_persisted', { revision });
         }
       } finally { service.luaxSaving = false; }
@@ -141,7 +225,12 @@ export async function sendLuax(service, message) {
       const note = service.latestNotes.find(note => note.id === message.payload.id);
       message = { ...message, payload: { mensajeId: note?.serverId, status: message.payload.status } };
     }
-    await acknowledged(socket, 'luax-command', message);
+    const data = await channel.rpc('committee.command', { type: message.type, payload: message.payload,
+      ...(message.targetSocketId && message.type !== 'KICK_PEER' && { targetSocketId: message.targetSocketId }) });
+    if (message.type === 'SEND_NOTE' && data?.note) {
+      service.latestNotes = [data.note, ...service.latestNotes.filter(note => note.id !== data.note.id)];
+      service.emit('message', { type: 'NOTE_RECEIVED', payload: data.note });
+    }
     return true;
   } catch (error) {
     if (message.type === 'SELECT_COUNTRY') service.emit('message', { type: 'SELECT_COUNTRY_RESULT', payload: { success: false, message: error.message } });

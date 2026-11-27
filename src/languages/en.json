@@ -1509,7 +1509,7 @@
   "legalBanner": {
     "noCookiesBadge": "ZERO COOKIES!",
     "title": "Privacy & Transparency Notice",
-    "description": "At OpenMUN we prioritize your privacy: this website DOES NOT use tracking or third-party cookies. We only store your Model UN session locally on your own browser (LocalStorage).",
+    "description": "At OpenMUN we prioritize your privacy: this website DOES NOT use tracking or third-party cookies. Your session is kept in your browser; live rooms and conferences are also kept on our server (notices and messages for a month; conferences for a year without activity).",
     "privacyLink": "Privacy Policy",
     "termsLink": "Terms & Conditions",
     "accept": "Got it"
@@ -2287,7 +2287,7 @@
     "explainYourQuestionPoiOrReasonForRaisingAPoint": "Explain your question (POI) or reason for raising a point to the chair...",
     "sendPointPoiToTheChair": "Send point / POI to the chair",
     "roomCodeRoomId": "Room code (Room ID)",
-    "eGMun4921": "E.g. MUN-4921",
+    "eGMun4921": "E.g. MUN-K7Q2PX",
     "accessTypeRole": "Access type / role",
     "officialDelegationAccess": "Official delegation access",
     "whenYouConnectYouWillReceiveTheOfficialCountryList": "When you connect, you will receive the official country list for the session to select your assigned delegation.",

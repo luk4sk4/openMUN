@@ -1509,7 +1509,7 @@
   "legalBanner": {
     "noCookiesBadge": "¡SIN COOKIES!",
     "title": "Aviso de Privacidad y Transparencia",
-    "description": "En OpenMUN priorizamos tu privacidad: esta web NO utiliza cookies de seguimiento ni de terceros. Solamente almacenamos la sesión de tu Modelo de Naciones Unidas de forma local en tu propio navegador (LocalStorage).",
+    "description": "En OpenMUN priorizamos tu privacidad: esta web NO utiliza cookies de seguimiento ni de terceros. Tu sesión se guarda en tu navegador; las salas en vivo y las conferencias se guardan además en nuestro servidor (avisos y mensajes, un mes; conferencias, un año sin actividad).",
     "privacyLink": "Política de Privacidad",
     "termsLink": "Términos y Condiciones",
     "accept": "Entendido"
@@ -2287,7 +2287,7 @@
     "explainYourQuestionPoiOrReasonForRaisingAPoint": "Detalla tu pregunta (POI) o el motivo de tu punto a la Mesa Directiva...",
     "sendPointPoiToTheChair": "Transmitir Punto / POI a la Presidencia",
     "roomCodeRoomId": "Código de Sala (Room ID)",
-    "eGMun4921": "Ej: MUN-4921",
+    "eGMun4921": "Ej: MUN-K7Q2PX",
     "accessTypeRole": "Tipo de Acceso / Rol",
     "officialDelegationAccess": "Acceso de Delegaciones Oficiales",
     "whenYouConnectYouWillReceiveTheOfficialCountryList": "Al conectar, recibirás la lista oficial de países configurada en la sesión para que elijas tu delegación asignada.",

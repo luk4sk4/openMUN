@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { WifiOff, AlertCircle, LogIn } from 'lucide-react';
 import { useP2P } from '../../context/P2PContext';
 
+// Debajo de la barra superior, para no tapar la navegación mientras se muestra.
 const barra = {
   position: 'fixed',
-  top: '12px',
+  top: '72px',
   left: '50%',
   transform: 'translateX(-50%)',
   width: 'min(640px, calc(100% - 32px))',

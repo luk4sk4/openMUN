@@ -1481,6 +1481,74 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     }, comite.nombre);
   };
 
+  // Datos del comité tal como los tiene el editor (lo que se guardaría).
+  const datosDelEditor = (prevDatos, nombreActualizado, tipoSesionActualizado, pinMesaActualizado) => {
+    return {
+      ...prevDatos,
+      comision: nombreActualizado,
+      nombreComite: nombreActualizado,
+      paises: Array.isArray(paises) ? paises : (prevDatos.paises || []),
+      agendaSesion: agendaSesion || prevDatos.agendaSesion || {},
+      oradoresCola: Array.isArray(oradoresCola) ? oradoresCola : (prevDatos.oradoresCola || []),
+      oradoresCaucus: Array.isArray(oradoresCaucus) ? oradoresCaucus : (prevDatos.oradoresCaucus || []),
+      registroIntervenciones: Array.isArray(registroIntervenciones) && registroIntervenciones.length > 0 ? registroIntervenciones : (prevDatos.registroIntervenciones || []),
+      mociones: Array.isArray(mociones) ? mociones : (prevDatos.mociones || []),
+      historicoMociones: Array.isArray(historicoMociones) && historicoMociones.length > 0 ? historicoMociones : (prevDatos.historicoMociones || []),
+      caucusActivo: caucusActivo !== undefined && caucusActivo !== null ? caucusActivo : (prevDatos.caucusActivo || null),
+      votacionSesion: votacionSesion !== undefined && votacionSesion !== null ? votacionSesion : (prevDatos.votacionSesion || null),
+      enmiendasSesion: enmiendasSesion !== undefined && enmiendasSesion !== null ? enmiendasSesion : (prevDatos.enmiendasSesion || null),
+      proyectoResolucion: enmiendasSesion !== undefined && enmiendasSesion !== null ? enmiendasSesion : (prevDatos.proyectoResolucion || null),
+      eventosCrisis: prevDatos.eventosCrisis || [],
+      relojCrisis: prevDatos.relojCrisis || null,
+      notes: prevDatos.notes || [],
+      notasOradores: (prevDatos.notasOradores && prevDatos.notasOradores.length > 0)
+        ? prevDatos.notasOradores
+        : (() => {
+            try {
+              const local = JSON.parse(localStorage.getItem('openmun_notas_oradores') || '[]');
+              return Array.isArray(local) ? local : [];
+            } catch { return []; }
+          })(),
+      ajustesHistorico: (prevDatos.ajustesHistorico && Object.keys(prevDatos.ajustesHistorico).length > 0)
+        ? prevDatos.ajustesHistorico
+        : {
+            discursosExtra: (() => { try { return JSON.parse(localStorage.getItem('openmun_historico_discursos_extra') || '{}'); } catch { return {}; } })(),
+            preguntasExtra: (() => { try { return JSON.parse(localStorage.getItem('openmun_historico_preguntas_extra') || '{}'); } catch { return {}; } })(),
+            tiempoExtra: (() => { try { return JSON.parse(localStorage.getItem('openmun_historico_tiempo_extra') || '{}'); } catch { return {}; } })()
+          },
+      roomSettings: prevDatos.roomSettings || null,
+      config: prevDatos.config || null,
+      tipoSesion: tipoSesionActualizado,
+      pin_mesa: usesLuaxSessions ? undefined : pinMesaActualizado
+    };
+  };
+
+  const datosAbiertos = (comite) => {
+    let datos = comite?.datos_json;
+    if (typeof datos === 'string') {
+      try { datos = JSON.parse(datos); } catch { datos = {}; }
+    }
+    return datos && typeof datos === 'object' ? datos : {};
+  };
+
+  // Lo que había en el editor al abrirlo. Con la sala en vivo, guardar envía solo lo que el
+  // editor cambió: una copia entera devolvería la sala al momento de abrir el editor y borraría
+  // lo que las Mesas hicieron desde entonces (lista de oradores, votos, mociones).
+  const baseEditorRef = useRef(null);
+  useEffect(() => {
+    if (!comiteEnEdicion) {
+      baseEditorRef.current = null;
+      return;
+    }
+    if (!usesLuaxSessions || baseEditorRef.current?.id === comiteEnEdicion.id) return;
+    const prevDatos = datosAbiertos(comiteEnEdicion);
+    baseEditorRef.current = {
+      id: comiteEnEdicion.id,
+      datos: datosDelEditor(prevDatos, (nombreComite || comiteEnEdicion.nombre || '').trim(), comiteEditorTipoSesion || tipoSesion || 'formal', undefined)
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [comiteEnEdicion?.id, usesLuaxSessions]);
+
   // Guardar cambios del comité en Base de Datos
   const handleGuardarCambiosComite = async () => {
     if (!comiteEnEdicion || !conferencia?.id) return;
@@ -1491,55 +1559,18 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       const pinMesaActualizado = comiteEditorPinMesa?.trim() || (usesLuaxSessions && comiteEditorPinMesa !== null ? undefined : null);
       const tipoSesionActualizado = comiteEditorTipoSesion || tipoSesion || 'formal';
 
-      let prevDatos = comiteEnEdicion.datos_json;
-      if (typeof prevDatos === 'string') {
-        try { prevDatos = JSON.parse(prevDatos); } catch { prevDatos = {}; }
-      }
-      if (!prevDatos || typeof prevDatos !== 'object') prevDatos = {};
-
-      const estadoActual = {
-        ...prevDatos,
-        comision: nombreActualizado,
-        nombreComite: nombreActualizado,
-        paises: Array.isArray(paises) ? paises : (prevDatos.paises || []),
-        agendaSesion: agendaSesion || prevDatos.agendaSesion || {},
-        oradoresCola: Array.isArray(oradoresCola) ? oradoresCola : (prevDatos.oradoresCola || []),
-        oradoresCaucus: Array.isArray(oradoresCaucus) ? oradoresCaucus : (prevDatos.oradoresCaucus || []),
-        registroIntervenciones: Array.isArray(registroIntervenciones) && registroIntervenciones.length > 0 ? registroIntervenciones : (prevDatos.registroIntervenciones || []),
-        mociones: Array.isArray(mociones) ? mociones : (prevDatos.mociones || []),
-        historicoMociones: Array.isArray(historicoMociones) && historicoMociones.length > 0 ? historicoMociones : (prevDatos.historicoMociones || []),
-        caucusActivo: caucusActivo !== undefined && caucusActivo !== null ? caucusActivo : (prevDatos.caucusActivo || null),
-        votacionSesion: votacionSesion !== undefined && votacionSesion !== null ? votacionSesion : (prevDatos.votacionSesion || null),
-        enmiendasSesion: enmiendasSesion !== undefined && enmiendasSesion !== null ? enmiendasSesion : (prevDatos.enmiendasSesion || null),
-        proyectoResolucion: enmiendasSesion !== undefined && enmiendasSesion !== null ? enmiendasSesion : (prevDatos.proyectoResolucion || null),
-        eventosCrisis: prevDatos.eventosCrisis || [],
-        relojCrisis: prevDatos.relojCrisis || null,
-        notes: prevDatos.notes || [],
-        notasOradores: (prevDatos.notasOradores && prevDatos.notasOradores.length > 0)
-          ? prevDatos.notasOradores
-          : (() => {
-              try {
-                const local = JSON.parse(localStorage.getItem('openmun_notas_oradores') || '[]');
-                return Array.isArray(local) ? local : [];
-              } catch { return []; }
-            })(),
-        ajustesHistorico: (prevDatos.ajustesHistorico && Object.keys(prevDatos.ajustesHistorico).length > 0)
-          ? prevDatos.ajustesHistorico
-          : {
-              discursosExtra: (() => { try { return JSON.parse(localStorage.getItem('openmun_historico_discursos_extra') || '{}'); } catch { return {}; } })(),
-              preguntasExtra: (() => { try { return JSON.parse(localStorage.getItem('openmun_historico_preguntas_extra') || '{}'); } catch { return {}; } })(),
-              tiempoExtra: (() => { try { return JSON.parse(localStorage.getItem('openmun_historico_tiempo_extra') || '{}'); } catch { return {}; } })()
-            },
-        roomSettings: prevDatos.roomSettings || null,
-        config: prevDatos.config || null,
-        tipoSesion: tipoSesionActualizado,
-        pin_mesa: usesLuaxSessions ? undefined : pinMesaActualizado
-      };
+      const prevDatos = datosAbiertos(comiteEnEdicion);
+      const estadoActual = datosDelEditor(prevDatos, nombreActualizado, tipoSesionActualizado, pinMesaActualizado);
+      const base = baseEditorRef.current?.id === comiteEnEdicion.id ? baseEditorRef.current.datos : null;
+      const datosCambiados = usesLuaxSessions && base
+        ? Object.fromEntries(Object.entries(estadoActual).filter(([clave, valor]) =>
+            clave !== 'pin_mesa' && JSON.stringify(valor ?? null) !== JSON.stringify(base[clave] ?? null)))
+        : estadoActual;
 
       const cambios = {
         nombre: nombreActualizado,
         pin_mesa: pinMesaActualizado,
-        datos_json: estadoActual
+        ...(Object.keys(datosCambiados).length ? { datos_json: datosCambiados } : {})
       };
       if (usesLuaxSessions) {
         await conferenceService.actualizarComite(comiteEnEdicion.id, {
@@ -1547,6 +1578,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
           tipo_sesion: tipoSesionActualizado
         }, conferencia.id);
         setComiteEditorPinMesa(current => current === comiteEditorPinMesa ? '' : current);
+        baseEditorRef.current = { id: comiteEnEdicion.id, datos: estadoActual };
       } else {
         await conferenceService.crearOActualizarComite(conferencia.id, { id: comiteEnEdicion.id, ...cambios });
       }

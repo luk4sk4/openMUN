@@ -186,7 +186,7 @@
     "invalidSessionFormatDesc": "The file does not match a recognized OpenMUN session structure.",
     "importErrorTitle": "Error Importing Session",
     "confirmClearSessionTitle": "Delete session and local data?",
-    "confirmClearSessionDesc": "This action will reset the current committee, connected conference, speakers list, voting records, and browser saved data. This cannot be undone unless you have a backup file.",
+    "confirmClearSessionDesc": "This resets the current committee, the connected conference, the speakers list, votes and data saved in the browser. It also signs out the sessions open here and forgets the keys of quick rooms created in this browser (note them first if you need them). It cannot be undone without a backup.",
     "confirmClearSessionBtn": "Delete session",
     "cancelBtn": "Cancel",
     "sessionClearedTitle": "Session deleted!",

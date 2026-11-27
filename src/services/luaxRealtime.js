@@ -76,18 +76,33 @@ function aleatorio(longitud, alfabeto = LEGIBLES) {
   return Array.from(crypto.getRandomValues(new Uint32Array(longitud)), n => alfabeto[n % alfabeto.length]).join('');
 }
 
-export function salaRapida(cid) {
-  try {
-    return JSON.parse(localStorage.getItem(SALAS_RAPIDAS) || '{}')[cid] || null;
-  } catch {
-    return null;
+// Las claves de una sala rápida se olvidan 30 días después de su último uso (y al «Eliminar sesión»):
+// no quedan para siempre en un ordenador compartido, y una conferencia de varios días no las pierde.
+const VIDA_SALA_RAPIDA = 30 * 24 * 60 * 60 * 1000;
+
+function salasGuardadas() {
+  let salas = {};
+  try { salas = JSON.parse(localStorage.getItem(SALAS_RAPIDAS) || '{}') || {}; } catch { return {}; }
+  const vigentes = Object.fromEntries(Object.entries(salas).filter(([, datos]) =>
+    Date.now() - (datos?.usadaEn || datos?.creadaEn || 0) < VIDA_SALA_RAPIDA));
+  if (Object.keys(vigentes).length !== Object.keys(salas).length) {
+    try { localStorage.setItem(SALAS_RAPIDAS, JSON.stringify(vigentes)); } catch { /* sin almacenamiento */ }
   }
+  return vigentes;
+}
+
+export function salaRapida(cid) {
+  return salasGuardadas()[cid] || null;
 }
 
 function guardarSalaRapida(cid, datos) {
-  let salas = {};
-  try { salas = JSON.parse(localStorage.getItem(SALAS_RAPIDAS) || '{}'); } catch { /* empieza vacía */ }
-  localStorage.setItem(SALAS_RAPIDAS, JSON.stringify({ ...salas, [cid]: datos }));
+  try {
+    localStorage.setItem(SALAS_RAPIDAS, JSON.stringify({ ...salasGuardadas(), [cid]: { ...datos, usadaEn: Date.now() } }));
+  } catch { /* sin almacenamiento: las claves siguen a la vista en «Sesión en Vivo» */ }
+}
+
+export function olvidarSalasRapidas() {
+  try { localStorage.removeItem(SALAS_RAPIDAS); } catch { /* nada que borrar */ }
 }
 
 async function crearSalaRapida(service, cid) {
@@ -124,6 +139,7 @@ export async function connectLuax(service, { password, ...options } = {}) {
       } else if (rapida) {
         // La sesión de Mesa caducó: el PIN de Mesa de la sala rápida la abre de nuevo.
         await luaxAccess.verifyChair(cid, rapida.chairPin);
+        guardarSalaRapida(cid, rapida);
         conferenceId = rapida.conferenceId;
         localStorage.setItem('openmun_current_conf_id', conferenceId);
       } else if (!conferenceId) {

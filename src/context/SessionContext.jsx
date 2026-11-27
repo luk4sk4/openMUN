@@ -20,7 +20,8 @@ import { validateSessionJSON, normalizarDatosComite, SESSION_STORAGE_KEYS } from
 import { getFlagEmoji } from '../utils/flags';
 import { parsearResolucion, etiquetasResolucion } from '../utils/resolutionUtils';
 import { reduceDebate, relojEn, SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
-import { LUAX_API_URL } from '../services/luaxAccess';
+import { LUAX_API_URL, luaxAccess } from '../services/luaxAccess';
+import { olvidarSalasRapidas } from '../services/luaxRealtime';
 
 const SessionContext = createContext();
 
@@ -2180,7 +2181,14 @@ export const SessionProvider = ({ children }) => {
       }
     });
 
-    // 4. Limpiar cualquier clave dinámica de conferencias, comités o tokens
+    // 4. Con el servidor: cerrar las sesiones de este navegador y olvidar las claves de salas rápidas.
+    if (luaxAccess) {
+      try { luaxAccess.clear(); } catch { /* ya sin sesiones */ }
+      olvidarSalasRapidas();
+      try { localStorage.removeItem('openmun_sala_en_vivo'); } catch { /* nada que borrar */ }
+    }
+
+    // 5. Limpiar cualquier clave dinámica de conferencias, comités o tokens
     if (typeof window !== 'undefined' && window.localStorage) {
       try {
         Object.keys(localStorage).forEach(k => {

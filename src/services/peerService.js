@@ -191,9 +191,14 @@ export function getOrCreateClientId() {
 /**
  * Generador de ID de sala amigable (ej: MUN-4921)
  */
+// Código de sala: 6 caracteres legibles al azar (31^6, unos 900 millones). Con 4 cifras había 9.000
+// códigos: dos salas rápidas chocaban pronto y cualquiera podía probarlos hasta dar con una sala.
+const LEGIBLES_SALA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export function generateRoomCode() {
-  const randomNum = Math.floor(1000 + Math.random() * 9000);
-  return `MUN-${randomNum}`;
+  const valores = globalThis.crypto?.getRandomValues
+    ? globalThis.crypto.getRandomValues(new Uint32Array(6))
+    : Array.from({ length: 6 }, () => Math.floor(Math.random() * 2 ** 32));
+  return 'MUN-' + Array.from(valores, n => LEGIBLES_SALA[n % LEGIBLES_SALA.length]).join('');
 }
 
 class NetworkService {

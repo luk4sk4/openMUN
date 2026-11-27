@@ -186,7 +186,7 @@
     "invalidSessionFormatDesc": "El archivo no contiene una estructura reconocida de sesión de OpenMUN.",
     "importErrorTitle": "Error al Importar Sesión",
     "confirmClearSessionTitle": "¿Eliminar sesión y datos locales?",
-    "confirmClearSessionDesc": "Esta acción restablecerá el comité actual, la conferencia conectada, lista de oradores, votaciones y datos guardados en el navegador. No se puede deshacer si no tienes una copia de seguridad.",
+    "confirmClearSessionDesc": "Esta acción restablecerá el comité actual, la conferencia conectada, lista de oradores, votaciones y datos guardados en el navegador. También cierra las sesiones abiertas aquí y olvida las claves de las salas rápidas creadas en este navegador (apúntalas antes si las necesitas). No se puede deshacer si no tienes una copia de seguridad.",
     "confirmClearSessionBtn": "Eliminar sesión",
     "cancelBtn": "Cancelar",
     "sessionClearedTitle": "¡Sesión eliminada!",

@@ -140,6 +140,39 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
   const noticeScope = (id, committee) => current(key('org', id)) ? key('org', id)
     : committee && current(committeeScope(committee, id)) ? committeeScope(committee, id) : conferenceScope(id);
   const getSummary = id => call(conferenceScope(id), 'conference.summary');
+
+  // Committee documents travel as files over HTTP (like history backups); listing, reviewing and
+  // deleting go through the gateway like everything else.
+  async function fileRequest(path, scope, { method = 'GET', body, type } = {}) {
+    const session = current(scope);
+    if (!session) throw unauthorized();
+    let response;
+    try {
+      response = await fetcher(baseUrl + '/api' + path, {
+        method,
+        credentials: 'omit',
+        cache: 'no-store',
+        redirect: 'error',
+        headers: { Authorization: 'Bearer ' + session.token, ...(type && { 'Content-Type': type }) },
+        ...(body && { body })
+      });
+    } catch (error) {
+      throw Object.assign(new Error(error?.message || 'Failed to fetch'), { status: 503 });
+    }
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      if (response.status === 401 && sessions.get(scope) === session) forget(scope);
+      throw Object.assign(new Error(data?.error || response.statusText), { status: response.status, data });
+    }
+    return response;
+  }
+  const fileName = header => {
+    const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header || '')?.[1];
+    if (encoded) {
+      try { return decodeURIComponent(encoded); } catch { /* fall through */ }
+    }
+    return /filename="?([^";]+)"?/i.exec(header || '')?.[1] || 'documento';
+  };
   // Staff of the whole conference (no committee) may enter any of its committees.
   const globalStaff = conferenceId => conferenceId ? [...sessions.entries()].find(([scope, session]) => scope.startsWith('staff:') &&
     session.committeeId == null && session.conferenceId === conferenceId && current(scope))?.[1] || null : null;
@@ -212,6 +245,23 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
       remember(data, committeeId);
     },
     getSummary,
+    listDocuments: (id, conferenceId) => call(committeeScope(id, conferenceId), 'documents.list', { comiteId: id }),
+    reviewDocument: (id, conferenceId, body) => call(committeeScope(id, conferenceId), 'documents.review', { comiteId: id, ...body }).then(done),
+    deleteDocument: (id, conferenceId, documentId) => call(committeeScope(id, conferenceId), 'documents.delete', { comiteId: id, id: documentId }).then(done),
+    async uploadDocument(id, conferenceId, { tipo, file, nombre, pais, titulo }) {
+      const params = new URLSearchParams({ tipo, nombre: nombre || file?.name || 'documento' });
+      if (pais) params.set('pais', pais);
+      if (titulo) params.set('titulo', titulo);
+      const response = await fileRequest(committeePath(id) + '/documentos?' + params, committeeScope(id, conferenceId),
+        { method: 'POST', body: file, type: file?.type || 'application/octet-stream' });
+      const data = await response.json().catch(() => null);
+      if (!data?.documento) throw new Error('Respuesta inválida de LUAX');
+      return data.documento;
+    },
+    async downloadDocument(id, conferenceId, documentId) {
+      const response = await fileRequest('/documentos/' + encodeURIComponent(documentId), committeeScope(id, conferenceId));
+      return { blob: await response.blob(), nombre: fileName(response.headers.get('Content-Disposition')) };
+    },
     getChecklist: (id, committee) => call(staffScope(id), 'checklist.list', checklistFilter(committee)),
     createChecklistTask: (id, body) => call(staffScope(id), 'checklist.create', body).then(done),
     setChecklistTaskDone: (id, task, completado) => call(staffScope(id), 'checklist.toggle', { id: String(task), completado }).then(done),

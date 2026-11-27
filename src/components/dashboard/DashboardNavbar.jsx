@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useId } from 'react';
-import { Radio, Moon, Sun, Maximize2, Eye, Search, Megaphone, LayoutGrid, ToggleLeft, ToggleRight, Menu, Building2, MessageSquare, Layers } from 'lucide-react';
+import { Radio, Moon, Sun, Maximize2, Eye, Search, Megaphone, LayoutGrid, ToggleLeft, ToggleRight, Menu, Building2, MessageSquare, Layers, FolderOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import OpenMunLogo from '../common/OpenMunLogo';
 import LanguageSelector from '../common/LanguageSelector';
@@ -29,6 +29,7 @@ const DashboardNavbar = ({
   setIsAccessOpen,
   openCommandPalette,
   openAvisosModal,
+  openDocumentosModal,
   // Props P2P
   openLiveModal,
   connectionStatus,
@@ -190,6 +191,11 @@ const DashboardNavbar = ({
             <Radio size={16} /><span>{t('liveSession.live', 'En vivo')}{isLiveActive ? ` (${connectedPeers?.length || 0})` : ''}</span>
             {speakingRequests?.length > 0 && <span className="dashboard-notification-dot" />}
           </button>
+          {openDocumentosModal && (
+            <button onClick={() => { setIsToolsOpen(false); openDocumentosModal(); }} title={t('documents.modalSubtitle')}>
+              <FolderOpen size={16} /><span>{t('documents.tab')}</span>
+            </button>
+          )}
           <button onClick={() => { setIsToolsOpen(false); openAvisosModal(); }} title={t('avisos.navTitle', 'Mensajería y avisos')}>
             <Megaphone size={16} /><span>{t('header.announcements', 'Mensajería')}</span>
             {unreadNotesCount > 0 && <b className="dashboard-unread">{unreadNotesCount}</b>}

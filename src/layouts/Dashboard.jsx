@@ -28,6 +28,8 @@ import { useSession } from '../context/SessionContext';
 import { useP2P } from '../context/P2PContext';
 import { useAccessibility } from '../context/AccessibilityContext';
 import conferenceService from '../services/conferenceService';
+import DocumentosModal from '../components/documentos/DocumentosModal';
+import { LUAX_API_URL } from '../services/luaxAccess';
 
 // Utilidades y Hooks personalizados
 import { validateSessionJSON } from '../utils/sessionValidator';
@@ -58,6 +60,7 @@ const Dashboard = () => {
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isQuickCountryOpen, setIsQuickCountryOpen] = useState(false);
+  const [isDocumentosOpen, setIsDocumentosOpen] = useState(false);
   const [isAvisosModalOpen, setIsAvisosModalOpen] = useState(false);
   const { addToast } = useToast();
 
@@ -268,6 +271,14 @@ const Dashboard = () => {
           currentComiteNombre={session.nombreComite}
           conferenciaId={(typeof window !== 'undefined' ? localStorage.getItem('openmun_current_conf_id') : null) || conferenceService.obtenerSesionActiva()?.id || null}
         />
+        <DocumentosModal
+          isOpen={isDocumentosOpen}
+          onClose={() => setIsDocumentosOpen(false)}
+          comiteId={((typeof window !== 'undefined' ? localStorage.getItem('openmun_current_comite_id') : null) || p2p.roomId || '').toLowerCase()}
+          conferenciaId={(typeof window !== 'undefined' ? localStorage.getItem('openmun_current_conf_id') : null) || null}
+          rol="chair"
+          paises={session.paises || []}
+        />
         <QuickAddCountryModal
           isOpen={isQuickCountryOpen}
           onClose={() => setIsQuickCountryOpen(false)}
@@ -324,6 +335,7 @@ const Dashboard = () => {
             openCommandPalette={() => setIsCommandPaletteOpen(true)}
             openQuickAddCountry={() => setIsQuickCountryOpen(true)}
             openAvisosModal={() => setIsAvisosModalOpen(true)}
+            openDocumentosModal={LUAX_API_URL ? () => setIsDocumentosOpen(true) : undefined}
             openLiveModal={p2p.openLiveModal}
             connectionStatus={p2p.connectionStatus}
             connectedPeers={p2p.connectedPeers}

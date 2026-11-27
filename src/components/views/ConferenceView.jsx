@@ -41,6 +41,7 @@ import {
   Mail,
   Key,
   Copy,
+  FolderOpen,
   Unlock,
   GraduationCap,
   IdCard,
@@ -48,6 +49,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useToast } from '../../context/ToastContext';
+import DocumentosComite from '../documentos/DocumentosComite';
 import OpenMunLogo from '../common/OpenMunLogo';
 import ConsoleNavbar from '../dashboard/ConsoleNavbar';
 import AccessibilityModal from '../modals/AccessibilityModal';
@@ -5100,6 +5102,28 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               >
                 <Sliders size={16} /> {t('ui.chairPinSettings')}
               </button>
+
+              {usesLuaxSessions && (
+                <button
+                  onClick={() => setSecretariaWidgetTab('DOCUMENTOS')}
+                  style={{
+                    padding: '0.6rem 1.15rem',
+                    borderRadius: 'var(--border-radius, 6px)',
+                    backgroundColor: secretariaWidgetTab === 'DOCUMENTOS' ? 'var(--accent-soft)' : 'transparent',
+                    color: secretariaWidgetTab === 'DOCUMENTOS' ? 'var(--accent-color)' : textMuted,
+                    border: secretariaWidgetTab === 'DOCUMENTOS' ? '1px solid var(--accent-color)' : '1px solid transparent',
+                    fontWeight: '800',
+                    fontSize: '0.88rem',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  <FolderOpen size={16} /> {t('documents.tab')}
+                </button>
+              )}
             </div>
 
             {/* Contenedor Ampliado del Widget Activo */}
@@ -5113,6 +5137,11 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 {secretariaWidgetTab === 'AGENDA' && <EstablecerAgenda />}
                 {secretariaWidgetTab === 'IMPORTAR' && <ImportarPaises />}
                 {secretariaWidgetTab === 'MATRIZ' && <MatrizPaises />}
+                {secretariaWidgetTab === 'DOCUMENTOS' && comiteEnEdicion && (
+                  <div style={{ maxWidth: '900px', margin: '0 auto' }}>
+                    <DocumentosComite comiteId={comiteEnEdicion.id} conferenciaId={conferencia?.id} rol="org" paises={paises} />
+                  </div>
+                )}
                 {secretariaWidgetTab === 'AJUSTES' && (
                   <div style={{ maxWidth: '820px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                     

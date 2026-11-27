@@ -38,7 +38,8 @@ import {
   HelpCircle,
   ChevronDown,
   LayoutDashboard,
-  GripVertical
+  GripVertical,
+  FolderOpen
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -72,6 +73,8 @@ import MensajeriaComite from '../messaging/MensajeriaComite';
 import MensajeriaConferencia from '../messaging/MensajeriaConferencia';
 import ConsoleNavbar from '../dashboard/ConsoleNavbar';
 import './SecretariatView.css';
+import { LUAX_API_URL } from '../../services/luaxAccess';
+import DocumentosComite from '../documentos/DocumentosComite';
 
 const SecretariatView = ({ isLight: propIsLight, onExit }) => {
   const { t } = useTranslation();
@@ -435,7 +438,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
     { id: 'SOLICITUDES', label: t('views.secretariat.requestsAndConnections', 'Solicitudes & Conexiones'), icon: Zap, badge: totalSolicitudes > 0 ? totalSolicitudes : undefined },
     { id: 'VOTACION', label: t('views.secretariat.votingMap', 'Votaciones & Mapa'), icon: Vote },
     { id: 'INFO', label: t('views.secretariat.committeeManagement', 'Gestión de Comité & Widgets'), icon: BarChart3 },
-    { id: 'CRISIS', label: t('views.secretariat.crisisCabinet', 'Gabinete de Crisis & Noticiero'), icon: Flame }
+    { id: 'CRISIS', label: t('views.secretariat.crisisCabinet', 'Gabinete de Crisis & Noticiero'), icon: Flame },
+    ...(LUAX_API_URL ? [{ id: 'DOCUMENTOS', label: t('documents.tab'), icon: FolderOpen }] : [])
   ];
 
   const secretariatSidebarActions = (
@@ -2132,6 +2136,17 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
         {/* ═══════════════════════════════════════════════════════ */}
         {/* PESTAÑA: INFO Y GESTIÓN DE COMITÉ & WIDGETS             */}
         {/* ═══════════════════════════════════════════════════════ */}
+        {activeTab === 'DOCUMENTOS' && (
+          <div style={{ maxWidth: '960px', margin: '0 auto' }}>
+            <DocumentosComite
+              comiteId={(currentComiteId || '').toLowerCase()}
+              conferenciaId={localStorage.getItem('openmun_current_conf_id')}
+              rol="secretariat"
+              paises={paises || []}
+            />
+          </div>
+        )}
+
         {activeTab === 'INFO' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             {/* Sub-selector de Widgets de Información y Gestión */}

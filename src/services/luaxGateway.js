@@ -9,7 +9,8 @@ const conferenceEvents = {
   'checklist.changed': 'openmun_checklist_actualizado',
   'committees.changed': 'openmun_comites_actualizados',
   'conference.changed': 'openmun_conferencia_actualizada',
-  'profiles.changed': 'openmun_perfiles_actualizados'
+  'profiles.changed': 'openmun_perfiles_actualizados',
+  'documents.changed': 'openmun_documentos_actualizados'
 };
 
 export function createGateway(baseUrl, { connect = io, timeout = 15000, dispatch = defaultDispatch } = {}) {

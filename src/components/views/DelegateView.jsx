@@ -25,6 +25,7 @@ import {
   Check,
   AlertCircle,
   LogIn,
+  FolderOpen,
   Eye,
   EyeOff,
   Search,
@@ -69,6 +70,7 @@ import { ignorarAviso, obtenerAvisosIgnorados, puedeBorrarAviso } from '../../ut
 
 import { enmiendaLista, parsearResolucion } from '../../utils/resolutionUtils';
 import { LUAX_API_URL } from '../../services/luaxAccess';
+import DocumentosComite from '../documentos/DocumentosComite';
 
 // Parser inteligente de resolución para la vista de delegado (utiliza el motor unificado de resolutionUtils)
 const parsearResolucionTexto = parsearResolucion;
@@ -519,7 +521,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     { id: 'DEBATE', label: t('views.delegate.debateTab', 'Debate en Vivo'), icon: Mic },
     { id: 'ENMIENDAS', label: t('views.delegate.amendments', 'Enmiendas'), icon: FileText },
     { id: 'NOTAS', label: t('views.delegate.notesTab', 'Mensajes'), icon: MessageSquare, badge: misNotas.length },
-    { id: 'AVISOS', label: t('views.staff.announcementsTab', 'Avisos'), icon: Megaphone, badge: visibleAnnouncements.length }
+    { id: 'AVISOS', label: t('views.staff.announcementsTab', 'Avisos'), icon: Megaphone, badge: visibleAnnouncements.length },
+    ...(LUAX_API_URL ? [{ id: 'DOCUMENTOS', label: t('documents.tab'), icon: FolderOpen }] : [])
   ];
 
   const delegateNavbar = (
@@ -2673,6 +2676,16 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
         {/* ══════════════════════════════════════════════════════════════
             PESTAÑA DEDICADA: AVISOS IMPORTANTES (SALA & CONFERENCIA)
            ══════════════════════════════════════════════════════════════ */}
+        {/* Guía de estudio, documento de posición propio y resoluciones del comité */}
+        {activeTab === 'DOCUMENTOS' && (
+          <DocumentosComite
+            comiteId={(localStorage.getItem('openmun_current_comite_id') || roomId || '').toLowerCase()}
+            conferenciaId={localStorage.getItem('openmun_current_conf_id')}
+            rol="delegate"
+            pais={clientCountry || null}
+          />
+        )}
+
         {activeTab === 'AVISOS' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             {/* Si existen avisos de sala local P2P prioritarios emitidos por Chair/Staff, se muestran al frente */}

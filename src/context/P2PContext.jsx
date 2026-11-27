@@ -643,7 +643,11 @@ export const P2PProvider = ({ children }) => {
     localStorage.setItem('openmun_room_settings', JSON.stringify(merged));
 
     if (servidorLuax && ['host_active', 'connected', 'reconnecting'].includes(connectionStatus) && (role === 'secretariat' || role === 'chair')) {
-      peerService.updateRoomSettingsAsClient(merged);
+      // Solo «guardados» cuando la sala los tiene; si no, al volver la conexión mandan los de la sala.
+      Promise.resolve(peerService.updateRoomSettingsAsClient(merged)).then(enviado => {
+        addNotification(enviado ? t('ui.roomSettingsSaved') : t('connection.settingsNotSaved'), enviado ? 'success' : 'error');
+      });
+      return;
     } else if (connectionStatus === 'host_active') {
       peerService.broadcastRoomSettings(merged);
     } else if (connectionStatus === 'connected' && (role === 'secretariat' || role === 'chair')) {
@@ -943,9 +947,17 @@ export const P2PProvider = ({ children }) => {
     addNotification(t('ui.announcementWithdrawn'), 'info');
   }, [connectionStatus, addNotification, t]);
 
-  const requestSpeaking = useCallback((speechType, details = {}) => {
-    return peerService.requestSpeakingAsClient(speechType, details);
-  }, []);
+  // Lo enviado sin conexión no llega: se dice claramente y se devuelve false.
+  const avisarNoEnviado = useCallback(() => {
+    if (!peerService.socket?.connected) addNotification(t('connection.errors.notSent'), 'error');
+  }, [addNotification, t]);
+
+  // true solo si el servidor recibió la solicitud.
+  const requestSpeaking = useCallback(async (speechType, details = {}) => {
+    const enviado = await peerService.requestSpeakingAsClient(speechType, details);
+    if (!enviado) avisarNoEnviado();
+    return Boolean(enviado);
+  }, [avisarNoEnviado]);
 
   const approveSpeakingRequest = useCallback((req) => {
     if (connectionStatus === 'host_active' && !servidorLuax) {
@@ -972,16 +984,21 @@ export const P2PProvider = ({ children }) => {
       });
       addNotification(`Aceptada solicitud de ${req.country}`, 'success');
     } else {
-      // Secretaría, o cualquier Mesa con el servidor LUAX: el comando lo aplica quien guarda el estado
-      peerService.processSpeakingRequestAsClient(req.id, 'accept', req);
-      setSpeakingRequests(prev => prev.filter(r => r.id !== req.id));
-      addNotification(t('ui.approvalSentFor', { v0: req.country }), 'info');
+      // Secretaría, o cualquier Mesa con el servidor LUAX: el comando lo aplica quien guarda el estado.
+      // Solo se quita de la bandeja cuando el servidor lo confirmó.
+      Promise.resolve(peerService.processSpeakingRequestAsClient(req.id, 'accept', req)).then(enviado => {
+        if (!enviado) return avisarNoEnviado();
+        setSpeakingRequests(prev => prev.filter(r => r.id !== req.id));
+        addNotification(t('ui.approvalSentFor', { v0: req.country }), 'info');
+      });
     }
-  }, [connectionStatus, addNotification, t]);
+  }, [connectionStatus, addNotification, avisarNoEnviado, t]);
 
-  const respondToPointWithNote = useCallback((pointReq, noteText) => {
-    if (!pointReq || !noteText) return;
-    sendNote(pointReq.country, noteText, 'urgente');
+  // El punto sale de la bandeja solo cuando la nota de respuesta llegó al servidor.
+  const respondToPointWithNote = useCallback(async (pointReq, noteText) => {
+    if (!pointReq || !noteText) return false;
+    const enviada = await sendNote(pointReq.country, noteText, 'urgente');
+    if (enviada === false) return false;
     if (connectionStatus === 'host_active' && !servidorLuax) {
       setSpeakingRequests(prev => {
         const next = prev.filter(r => r.id !== pointReq.id);
@@ -989,10 +1006,11 @@ export const P2PProvider = ({ children }) => {
         return next;
       });
     } else {
-      peerService.processSpeakingRequestAsClient(pointReq.id, 'reject');
+      await peerService.processSpeakingRequestAsClient(pointReq.id, 'reject');
       setSpeakingRequests(prev => prev.filter(r => r.id !== pointReq.id));
     }
     addNotification(t('ui.replySentToByNote', { v0: pointReq.country }), 'success');
+    return true;
   }, [sendNote, connectionStatus, addNotification, t]);
 
   const requestFullSync = useCallback(() => {
@@ -1010,11 +1028,15 @@ export const P2PProvider = ({ children }) => {
         return next;
       });
     } else {
-      peerService.processSpeakingRequestAsClient(reqId, 'reject');
-      setSpeakingRequests(prev => prev.filter(r => r.id !== reqId));
+      Promise.resolve(peerService.processSpeakingRequestAsClient(reqId, 'reject')).then(enviado => {
+        if (!enviado) return avisarNoEnviado();
+        setSpeakingRequests(prev => prev.filter(r => r.id !== reqId));
+        addNotification(t('ui.requestRejected'), 'info');
+      });
+      return;
     }
     addNotification(t('ui.requestRejected'), 'info');
-  }, [connectionStatus, addNotification, t]);
+  }, [connectionStatus, addNotification, avisarNoEnviado, t]);
 
   // Devuelve true solo si el servidor registró el voto. Sin conexión lo dice claramente: el voto
   // NO cuenta y hay que votar de nuevo.
@@ -1077,20 +1099,23 @@ export const P2PProvider = ({ children }) => {
     return () => window.removeEventListener('openmun_session_action', handleAction);
   }, [connectionStatus]);
 
-  const submitAmendment = useCallback((amendmentData) => {
+  // Una delegación solo ve «enviada» cuando el servidor la recibió.
+  const submitAmendment = useCallback(async (amendmentData) => {
     const formatted = {
       ...amendmentData,
       paisProponente: amendmentData.paisProponente || clientCountry || 'Delegación',
       timestamp: Date.now()
     };
-    if (connectionStatus === 'connected' && role === 'delegate') {
-      peerService.submitAmendmentAsClient(formatted);
-      addNotification(t('ui.amendmentProposalSentToTheChair'), 'success');
-    } else {
-      // Si somos Host / modo local
-      setEnmiendasPropuestas(prev => [formatted, ...prev]);
-      addNotification(t('ui.amendmentRegisteredInTheProposalInbox'), 'info');
+    if (role === 'delegate') {
+      const enviado = connectionStatus === 'connected' && await peerService.submitAmendmentAsClient(formatted);
+      if (enviado) addNotification(t('ui.amendmentProposalSentToTheChair'), 'success');
+      else addNotification(t('connection.errors.notSent'), 'error');
+      return Boolean(enviado);
     }
+    // Mesa sin servidor (modo local)
+    setEnmiendasPropuestas(prev => [formatted, ...prev]);
+    addNotification(t('ui.amendmentRegisteredInTheProposalInbox'), 'info');
+    return true;
   }, [connectionStatus, role, clientCountry, addNotification, t]);
 
   const eliminarEnmiendaPropuesta = useCallback((propId) => {

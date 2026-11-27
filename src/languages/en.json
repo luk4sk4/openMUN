@@ -3790,6 +3790,7 @@
     "orgSessionEnded": "Your organization session expired or was closed. Enter the organization PIN or your personal code again to keep managing the conference.",
     "conferenceSessionEnded": "Your session in this conference expired or was closed. Enter the conference PIN or your personal code again.",
     "voteNotSent": "No connection: your vote was NOT recorded. Vote again when the connection is back.",
-    "voteRegistered": "Vote recorded: {{v0}}"
+    "voteRegistered": "Vote recorded: {{v0}}",
+    "settingsNotSaved": "The settings were not saved in the room: no connection to the server. Save them again when the connection is back."
   }
 }

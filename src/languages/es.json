@@ -3790,6 +3790,7 @@
     "orgSessionEnded": "Tu sesión de organización ha caducado o se ha cerrado. Vuelve a entrar con el PIN de organización o con tu código personal para seguir gestionando la conferencia.",
     "conferenceSessionEnded": "Tu sesión en esta conferencia ha caducado o se ha cerrado. Vuelve a entrar con el PIN de la conferencia o con tu código personal.",
     "voteNotSent": "Sin conexión: tu voto NO se ha registrado. Vota de nuevo cuando vuelva la conexión.",
-    "voteRegistered": "Voto registrado: {{v0}}"
+    "voteRegistered": "Voto registrado: {{v0}}",
+    "settingsNotSaved": "Los ajustes no se han guardado en la sala: no hay conexión con el servidor. Vuelve a guardarlos cuando vuelva la conexión."
   }
 }

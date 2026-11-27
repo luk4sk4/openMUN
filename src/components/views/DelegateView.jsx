@@ -330,17 +330,17 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   };
 
   // Manejador de Solicitud de Turno GSL
-  const handlePedirGSL = () => {
+  const handlePedirGSL = async () => {
     if (settings.speakerRequestMode === 'disabled') return;
-    requestSpeaking('GSL', { country: clientCountry });
+    if (!await requestSpeaking('GSL', { country: clientCountry })) return;
     setSolicitudGSLHecha(true);
     setTimeout(() => setSolicitudGSLHecha(false), 4000);
   };
 
   // Manejador de Solicitud de Turno Caucus
-  const handlePedirCaucus = () => {
+  const handlePedirCaucus = async () => {
     if (settings.caucusRequestMode === 'disabled') return;
-    requestSpeaking('CAUCUS', { country: clientCountry });
+    if (!await requestSpeaking('CAUCUS', { country: clientCountry })) return;
     setSolicitudCaucusHecha(true);
     setTimeout(() => setSolicitudCaucusHecha(false), 4000);
   };
@@ -401,7 +401,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     }
   ];
 
-  const handleEnviarMocion = (e) => {
+  const handleEnviarMocion = async (e) => {
     e.preventDefault();
     if (!settings.allowMotions) return;
     if (!clientCountry || !temaMocion.trim()) return;
@@ -414,7 +414,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
       totalSeg = 0;
     }
 
-    requestSpeaking('MOTION', {
+    const enviada = await requestSpeaking('MOTION', {
       country: clientCountry,
       tipo: tipoMocion === 'Consulta General' ? `Consulta General (${varianteConsultaMocion})` : tipoMocion,
       varianteConsulta: tipoMocion === 'Consulta General' ? varianteConsultaMocion : '',
@@ -423,20 +423,22 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
       tiempoTotal: totalSeg,
       tiempoOrador: oradorSeg
     });
+    if (!enviada) return;
     setPedirMocionOpen(false);
     setTemaMocion('');
     setSolicitudMocionHecha(true);
     setTimeout(() => setSolicitudMocionHecha(false), 5000);
   };
 
-  const handleEnviarPunto = (e) => {
+  const handleEnviarPunto = async (e) => {
     e.preventDefault();
-    requestSpeaking('POINT', {
+    const enviado = await requestSpeaking('POINT', {
       country: clientCountry,
       tipo: tipoPunto,
       tema: motivoPunto.trim() || tipoPunto,
       urgente: true
     });
+    if (!enviado) return;
     setPedirPuntoOpen(false);
     setMotivoPunto('');
     setSolicitudPuntoHecha(true);
@@ -479,7 +481,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     setMisEnmiendasEnviadas(prev => prev.filter(p => p.id !== propId));
   };
 
-  const handleEnviarEnmiendaDelegado = (e) => {
+  const handleEnviarEnmiendaDelegado = async (e) => {
     e.preventDefault();
     if (!enmiendaDelLista) return;
 
@@ -496,9 +498,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
       timestamp: Date.now()
     };
 
-    if (submitAmendment) {
-      submitAmendment(nuevaPropuesta);
-    }
+    // Solo se marca «Enviada a la Mesa» cuando el servidor la recibió; si no, el borrador sigue aquí.
+    if (!submitAmendment || !await submitAmendment(nuevaPropuesta)) return;
 
     setMisEnmiendasEnviadas(prev => [nuevaPropuesta, ...prev]);
     setEnmiendaEnviadaFeedback(true);

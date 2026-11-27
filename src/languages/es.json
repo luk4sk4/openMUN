@@ -3529,7 +3529,9 @@
     "chairPinGeneratedDone": "Ya lo he apuntado",
     "copyCommitteeJoinLink": "Copiar el enlace para entrar en la sala de este comité",
     "copyLinkShort": "Copiar enlace",
-    "committeeJoinLinkCopied": "Enlace de la sala de {{v0}} copiado"
+    "committeeJoinLinkCopied": "Enlace de la sala de {{v0}} copiado",
+    "orgPinTooShort": "El PIN de organización debe tener al menos 8 caracteres.",
+    "orgPinMinHelp": "Al menos 8 caracteres. Abre toda la conferencia: no lo compartas con las Mesas."
   },
   "sessionValues": {
     "Presente": "Presente",

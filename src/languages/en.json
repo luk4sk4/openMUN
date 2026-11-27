@@ -3529,7 +3529,9 @@
     "chairPinGeneratedDone": "I have noted it",
     "copyCommitteeJoinLink": "Copy the link to join this committee's room",
     "copyLinkShort": "Copy link",
-    "committeeJoinLinkCopied": "Link to the {{v0}} room copied"
+    "committeeJoinLinkCopied": "Link to the {{v0}} room copied",
+    "orgPinTooShort": "The organization PIN must be at least 8 characters long.",
+    "orgPinMinHelp": "At least 8 characters. It opens the whole conference: do not share it with the Chairs."
   },
   "sessionValues": {
     "Presente": "Present",

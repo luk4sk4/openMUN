@@ -1159,6 +1159,11 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       return;
     }
 
+    if (usesLuaxSessions && confNuevoPinAdmin.trim() && confNuevoPinAdmin.trim().length < 8) {
+      setConfSettingsFeedback({ type: 'error', text: t('ui.orgPinTooShort') });
+      return;
+    }
+
     setGuardandoConfSettings(true);
     setConfSettingsFeedback(null);
 
@@ -1594,6 +1599,10 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   // Guardar cambios del comité en Base de Datos
   const handleGuardarCambiosComite = async () => {
     if (!comiteEnEdicion || !conferencia?.id) return;
+    if (usesLuaxSessions && comiteEditorPinMesa?.trim() && comiteEditorPinMesa.trim().length < 6) {
+      alert(t('ui.chairPinTooShort'));
+      return false;
+    }
     setGuardandoComite(true);
     setGuardadoFeedback(null);
     try {

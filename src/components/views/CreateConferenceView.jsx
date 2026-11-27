@@ -81,6 +81,11 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
       setErrorMsg(t('ui.theSecretariatAdminPinIsRequiredToProtectTheEvent', 'El PIN de Administración es obligatorio'));
       return;
     }
+    // El PIN de organización abre toda la conferencia: el servidor pide al menos 8 caracteres.
+    if (LUAX_API_URL && pinAdmin.trim().length < 8) {
+      setErrorMsg(t('ui.orgPinTooShort'));
+      return;
+    }
     if (requierePinAcceso && !pinAcceso.trim()) {
       setErrorMsg(t('ui.pleaseEnterTheGeneralAccessPinOrUncheckTheOption', 'Introduce el PIN de acceso o desmarca la opción'));
       return;
@@ -622,6 +627,8 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                         required
                         value={pinAdmin}
                         onChange={(e) => setPinAdmin(e.target.value)}
+                        minLength={LUAX_API_URL ? 8 : undefined}
+                        aria-describedby={LUAX_API_URL ? 'conf-admin-pin-help' : undefined}
                         placeholder={t('ui.eGSecret2026', 'ej. secret2026')}
                         className="openmun-input"
                         style={{
@@ -657,6 +664,11 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                       {mostrarPinAdmin ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   </div>
+                  {LUAX_API_URL && (
+                    <span id="conf-admin-pin-help" style={{ fontSize: '0.72rem', color: 'var(--muted-text)' }}>
+                      {t('ui.orgPinMinHelp')}
+                    </span>
+                  )}
                   <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '0.25rem', display: 'block' }}>
                     {t('conferences.adminPinHelp', 'Clave para acceder a secretaría y crear comités.')}
                   </span>

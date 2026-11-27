@@ -982,6 +982,10 @@ export const SessionProvider = ({ children }) => {
     // El reloj de este navegador viaja con la acción: el servidor no lo sigue segundo a segundo.
     // oradorId: si dos Mesas ceden a la vez, se cede una sola vez.
     despachar('cederTiempo', { tipo, destinoPaisName, segundosRestantes, tiempoInicial, oradorId: cola[0]?.id }, emitir);
+    // El reloj compartido sigue la cesión en toda la sala: a la Mesa, se reinicia para el siguiente
+    // orador; a otra delegación, sigue corriendo con el tiempo que quedaba.
+    if (emitir && tipo === 'mesa') controlarRelojRef.current?.('reset', { modo: 'GSL', tiempoInicial });
+    else if (emitir && tipo === 'delegado' && destinoPaisName) controlarRelojRef.current?.('start', { modo: 'GSL' });
     if (tipo === 'mesa' || tipo === 'preguntas') {
       setYieldEvento({ tipo, timestamp: Date.now() });
     } else if (tipo === 'delegado' && destinoPaisName) {
@@ -1031,6 +1035,7 @@ export const SessionProvider = ({ children }) => {
 
   // Cronómetro del debate: un solo reloj por comité, guardado en el servidor como punto de partida
   // (valores y hora) para que todas las Mesas y la Secretaría vean el mismo tiempo.
+  const controlarRelojRef = useRef(null);
   const controlarRelojDebate = useCallback((comando, payload = {}, emitir = true) => {
     const previo = stateRef.current.relojDebateState || {};
     if (emitir) {
@@ -1117,6 +1122,7 @@ export const SessionProvider = ({ children }) => {
       window.dispatchEvent(new CustomEvent('openmun_timer_sync', { detail: { ...next, source: payload.source } }));
     }
   }, [iniciarActividadDebate, registrarActividadDebate, despachar]);
+  controlarRelojRef.current = controlarRelojDebate;
 
   // Siguiente orador desde un cronómetro: registra la intervención y saca al orador una sola vez,
   // aunque dos Mesas pulsen a la vez (datos: { modo, oradorId, tiempoAsignado, tiempoHablado, overtime }).

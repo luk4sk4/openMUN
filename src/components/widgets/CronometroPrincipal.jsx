@@ -8,6 +8,7 @@ import FloatingPipTimer from '../common/FloatingPipTimer';
 import FullscreenButtonDropdown from '../common/FullscreenButtonDropdown';
 import { usePictureInPictureTimer } from '../../hooks/usePictureInPictureTimer';
 import { useTranslation } from 'react-i18next';
+import { relojEn } from '../../../backend/luax/src/shared/debate.mjs';
 
 const CronometroPrincipal = ({
   isLight,
@@ -43,9 +44,14 @@ const CronometroPrincipal = ({
 
   useEffect(() => {
     if (relojDebateState?.corriendo) {
-      setCorriendo(true);
+      setCorriendo(true, true);
     }
   }, []);
+
+  // El reloj compartido de la sala: cada segundo se muestra lo que marca, así una pestaña en segundo
+  // plano o un portátil que se suspendió no cuentan un tiempo propio.
+  const relojRef = useRef(relojDebateState);
+  useEffect(() => { relojRef.current = relojDebateState; }, [relojDebateState]);
   const [mensajeGuardado, setMensajeGuardado] = useState(false);
   const [modalYieldOpen, setModalYieldOpen] = useState(false);
   const [delegacionDropdownOpen, setDelegacionDropdownOpen] = useState(false);
@@ -88,7 +94,10 @@ const CronometroPrincipal = ({
   useEffect(() => {
     if (corriendo) {
       timerRef.current = setInterval(() => {
-        setSegundosRestantes(prev => prev - 1);
+        const reloj = relojRef.current;
+        if (reloj?.corriendo && reloj.timestamp && (reloj.modo || 'GSL') === 'GSL') {
+          setSegundosRestantes(relojEn(reloj, Date.now()).segundosRestantes);
+        } else setSegundosRestantes(prev => prev - 1);
       }, 1000);
     } else {
       clearInterval(timerRef.current);
@@ -100,10 +109,9 @@ const CronometroPrincipal = ({
     const next = !corriendo;
     setCorriendo(next);
     if (controlarRelojDebate) {
+      // Sin segundos: el servidor sigue su propio reloj; un cronómetro local desfasado no lo pisa.
       controlarRelojDebate(next ? 'start' : 'stop', {
         source: 'main',
-        segundosRestantes,
-        tiempoInicial,
         modo: 'GSL'
       });
     }
@@ -211,15 +219,16 @@ const CronometroPrincipal = ({
       if (!detail || detail.source === 'main' || (detail.modo && detail.modo !== 'GSL')) return;
 
       const { signal, segundosRestantes: seg, tiempoInicial: init } = detail;
+      const remoto = detail.source === 'remote_sync';
       if (signal === 'start') {
         if (typeof seg === 'number') setSegundosRestantes(seg);
         if (typeof init === 'number') setTiempoInicial(init);
-        setCorriendo(true);
+        setCorriendo(true, remoto);
       } else if (signal === 'stop' || signal === 'pause') {
         if (typeof seg === 'number') setSegundosRestantes(seg);
-        setCorriendo(false);
+        setCorriendo(false, remoto);
       } else if (signal === 'reset' || signal === 'next_speaker') {
-        setCorriendo(false);
+        setCorriendo(false, remoto);
         const resetSeg = typeof init === 'number' ? init : (typeof seg === 'number' ? seg : tiempoInicial);
         setSegundosRestantes(resetSeg);
       } else if (signal === 'adjust') {
@@ -251,7 +260,7 @@ const CronometroPrincipal = ({
       const state = e.detail;
       if (!state || state.source === 'main' || (state.modo && state.modo !== 'GSL')) return;
       if (typeof state.corriendo === 'boolean') {
-        setCorriendo(state.corriendo);
+        setCorriendo(state.corriendo, state.source === 'remote_sync');
       }
       if (typeof state.segundosRestantes === 'number') {
         setSegundosRestantes(state.segundosRestantes);

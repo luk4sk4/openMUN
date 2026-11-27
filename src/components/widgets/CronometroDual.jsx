@@ -8,6 +8,7 @@ import FloatingPipTimer from '../common/FloatingPipTimer';
 import FullscreenButtonDropdown from '../common/FullscreenButtonDropdown';
 import { usePictureInPictureTimer } from '../../hooks/usePictureInPictureTimer';
 import { useTranslation } from 'react-i18next';
+import { relojEn } from '../../../backend/luax/src/shared/debate.mjs';
 
 const CronometroDual = ({
   modoInicial = null,
@@ -66,11 +67,14 @@ const CronometroDual = ({
 
   useEffect(() => {
     if (relojDebateState?.corriendo) {
-      setCorriendo(true);
+      setCorriendo(true, true);
     }
   }, []);
 
   const timerRef = useRef(null);
+  // El reloj compartido de la sala: cada segundo se muestra lo que marca (ver CronometroPrincipal).
+  const relojRef = useRef(relojDebateState);
+  useEffect(() => { relojRef.current = relojDebateState; }, [relojDebateState]);
 
   // Hook de Picture-in-Picture interactivo
   const { isPipActive, isSupported: isPipSupported, pipContainer, togglePip, closePip } = usePictureInPictureTimer();
@@ -95,11 +99,15 @@ const CronometroDual = ({
   useEffect(() => {
     if (corriendo) {
       timerRef.current = setInterval(() => {
+        const reloj = relojRef.current;
+        const compartido = reloj?.corriendo && reloj.timestamp && reloj.modo === 'CAUCUS' ? relojEn(reloj, Date.now()) : null;
         if (tipoMocion !== 'Tour de Table') {
-          setTiempoTotalSeg(prev => prev - 1);
+          if (compartido) setTiempoTotalSeg(compartido.tiempoTotalSeg);
+          else setTiempoTotalSeg(prev => prev - 1);
         }
         if (!esTiempoSoloGeneral) {
-          setTiempoOradorSeg(prev => prev - 1);
+          if (compartido) setTiempoOradorSeg(compartido.tiempoOradorSeg);
+          else setTiempoOradorSeg(prev => prev - 1);
         }
       }, 1000);
     } else {
@@ -112,12 +120,10 @@ const CronometroDual = ({
     const next = !corriendo;
     setCorriendo(next);
     if (controlarRelojDebate) {
+      // Sin los segundos que quedan: el servidor sigue su propio reloj (ver CronometroPrincipal).
       controlarRelojDebate(next ? 'start' : 'stop', {
         source: 'main',
-        tiempoOradorSeg,
         limiteOradorSeg,
-        tiempoTotalSeg,
-        tiempoTotalInicial,
         modo: 'CAUCUS'
       });
     }
@@ -189,17 +195,18 @@ const CronometroDual = ({
       if (!detail || detail.source === 'main' || (detail.modo && detail.modo !== 'CAUCUS')) return;
 
       const { signal, tiempoOradorSeg: seg, limiteOradorSeg: limite, segundosRestantes: gslSeg } = detail;
+      const remoto = detail.source === 'remote_sync';
       if (signal === 'start') {
         const s = typeof seg === 'number' ? seg : (typeof gslSeg === 'number' ? gslSeg : null);
         if (s !== null) setTiempoOradorSeg(s);
         if (typeof limite === 'number') setLimiteOradorSeg(limite);
-        setCorriendo(true);
+        setCorriendo(true, remoto);
       } else if (signal === 'stop' || signal === 'pause') {
         const s = typeof seg === 'number' ? seg : (typeof gslSeg === 'number' ? gslSeg : null);
         if (s !== null) setTiempoOradorSeg(s);
-        setCorriendo(false);
+        setCorriendo(false, remoto);
       } else if (signal === 'reset' || signal === 'next_speaker') {
-        setCorriendo(false);
+        setCorriendo(false, remoto);
         const s = typeof seg === 'number' ? seg : (typeof limite === 'number' ? limite : limiteOradorSeg);
         setTiempoOradorSeg(s);
       } else if (signal === 'adjust') {
@@ -231,7 +238,7 @@ const CronometroDual = ({
       const state = e.detail;
       if (!state || state.source === 'main' || (state.modo && state.modo !== 'CAUCUS')) return;
       if (typeof state.corriendo === 'boolean') {
-        setCorriendo(state.corriendo);
+        setCorriendo(state.corriendo, state.source === 'remote_sync');
       }
       if (typeof state.tiempoOradorSeg === 'number') {
         setTiempoOradorSeg(state.tiempoOradorSeg);

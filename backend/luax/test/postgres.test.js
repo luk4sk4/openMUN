@@ -1,119 +1,159 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
 const { Pool, databaseConfig } = require('../src/config/db');
 const { migrate } = require('../src/db/migrate');
 const { createServer } = require('../server');
-const { io } = require('socket.io-client');
-const { once } = require('node:events');
-const { readFileSync } = require('node:fs');
-const path = require('node:path');
+const { env, post, connect } = require('./support/harness');
+const { createTestDatabase } = require('./support/database');
 
-test('PostgreSQL rehearsal: migrate twice, CRUD, scoped roles, durable socket snapshot', {
-  skip: process.env.RUN_POSTGRES_TESTS !== '1', timeout: 30000
-}, async t => {
-  assert.match(process.env.DB_NAME, /^openmun_test_/);
-  const db = new Pool(databaseConfig());
-  const sockets = [];
-  let server;
-  let appDb;
-  t.after(async () => { sockets.forEach(socket => socket.disconnect()); if (server) await server.close(); await appDb?.end(); await db.end(); });
-  await migrate(db);
+const grants = readFileSync(path.join(__dirname, '../src/db/app-grants.sql'), 'utf8');
+
+// With RUN_POSTGRES_TESTS=1 this runs against a disposable PostgreSQL 16 (scripts/test-luax-postgres.ps1).
+// Otherwise it runs on PGlite: same SQL, and every server query runs as the restricted app role.
+async function databases() {
+  if (process.env.RUN_POSTGRES_TESTS === '1') {
+    assert.match(process.env.DB_NAME, /^openmun_test_/);
+    const admin = new Pool(databaseConfig());
+    await migrate(admin);
+    await migrate(admin);
+    await admin.query('CREATE ROLE openmun_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE');
+    await admin.query(grants);
+    const app = new Pool({ ...databaseConfig(), options: '-c role=openmun_app' });
+    return { admin, app, async end() { await app.end(); await admin.end(); } };
+  }
+  const db = await createTestDatabase();
   await migrate(db);
   await db.query('CREATE ROLE openmun_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE');
-  await db.query(readFileSync(path.join(__dirname, '../src/db/app-grants.sql'), 'utf8'));
-  appDb = new Pool({ ...databaseConfig(), options: '-c role=openmun_app' });
-  await assert.rejects(appDb.query('CREATE TABLE forbidden(id int)'), { code: '42501' });
-  server = createServer(appDb, { ...process.env, ALLOWED_ORIGINS: 'https://openmun.test' });
+  await db.query(grants);
+  await db.query('SET ROLE openmun_app');
+  return { admin: db, app: db, end: () => db.end() };
+}
+
+test('PostgreSQL rehearsal: migrate twice, app role without DDL, profiles, scoped roles, durable snapshot', { timeout: 60_000 }, async t => {
+  const { admin, app, end } = await databases();
+  const clients = [];
+  let server;
+  t.after(async () => { clients.forEach(client => client.close()); if (server) await server.close(); await end(); });
+  await assert.rejects(app.query('CREATE TABLE forbidden(id int)'), { code: '42501' });
+  server = createServer(app, { ...process.env, ...env, ...(process.env.RUN_POSTGRES_TESTS === '1' && {
+    PIN_PEPPER: process.env.PIN_PEPPER, BOOTSTRAP_TOKEN: process.env.BOOTSTRAP_TOKEN }) }, { persistDelay: 50 });
   const { port } = await server.start(0);
-  const call = async (path, method = 'GET', body, token) => {
-    const response = await fetch('http://127.0.0.1:' + port + '/api' + path, { method,
-      headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) },
-      body: body && JSON.stringify(body) });
-    const data = await response.json();
-    assert.ok(response.ok, method + ' ' + path + ': ' + response.status + ' ' + JSON.stringify(data));
-    return data;
+  const base = 'http://127.0.0.1:' + port;
+  const login = async (route, body, token) => {
+    const response = await post(base, route, body, token);
+    assert.ok(response.status < 300, route + ': ' + response.status + ' ' + JSON.stringify(response.data));
+    return response.data;
   };
-  const org = await call('/conferencias/registro', 'POST', { id: 'rehearsal', nombre: 'Rehearsal', pin_admin: 'org-rehearsal' });
-  await call('/conferencias/rehearsal/comites', 'POST', { id: 'one', nombre: 'One', datos_json: {
-    paises: [{ nombre: 'Spain', delegado: 'private person' }], notes: [{ text: 'private note' }]
-  } }, org.token);
-  const chair = await call('/conferencias/rehearsal/sesiones', 'POST', { role: 'chair', comiteId: 'one' }, org.token);
-  await call('/comites/one/credenciales', 'PUT', { staff: 'staff-rehearsal', secretariat: 'secret-rehearsal', backroom: 'back-rehearsal' }, chair.token);
-  const staff = await call('/comites/one/participantes', 'POST', { role: 'staff', password: 'staff-rehearsal' });
-  const delegate = await call('/comites/one/participantes', 'POST', { role: 'delegate' });
-  await call('/comites/one', 'PATCH', { datos_json: { nombreComite: 'Edited' } }, org.token);
-  assert.equal((await call('/comites/one', 'GET', undefined, chair.token)).datos_json.nombreComite, 'Edited');
-  assert.equal((await call('/comites/one', 'GET', undefined, chair.token)).datos_json.paises[0].delegado, 'private person');
-  const view = await call('/comites/one', 'GET', undefined, delegate.token);
+  const open = async token => {
+    const client = await connect(base, token);
+    clients.push(client);
+    return client;
+  };
+  const org = await login('/conferencias/registro', { id: 'rehearsal', nombre: 'Rehearsal', pin_admin: 'org-rehearsal' });
+  const orgSocket = await open(org.token);
+  await orgSocket.ok('conference.update', { nombre: 'Renamed rehearsal' });
+  assert.equal((await orgSocket.ok('conference.summary', {})).nombre, 'Renamed rehearsal');
+  await orgSocket.ok('committee.create', { id: 'one', nombre: 'One', pin_mesa: '0007', datos_json: {
+    paises: [{ nombre: 'Spain', delegado: 'private person' }], notes: [{ text: 'private note' }] } });
+  let chair = await orgSocket.ok('committee.session', { comiteId: 'one', role: 'chair' });
+  let chairSocket = await open(chair.token);
+  await chairSocket.ok('committee.credentials', { comiteId: 'one', staff: 'staff-rehearsal', secretariat: 'secret-rehearsal', backroom: 'back-rehearsal' });
+  const staff = await login('/comites/one/participantes', { role: 'staff', password: 'staff-rehearsal' });
+  const delegate = await login('/comites/one/participantes', { role: 'delegate' });
+  await orgSocket.ok('committee.update', { comiteId: 'one', nombre: 'Edited', tipo_sesion: 'caucus',
+    datos_json: { nombreComite: 'Edited', agendaSesion: { topic: 'Agenda' } } });
+  const reopened = await orgSocket.ok('committee.get', { comiteId: 'one' });
+  assert.equal(reopened.nombre, 'Edited');
+  assert.equal(reopened.tipo_sesion, 'caucus');
+  assert.equal(reopened.datos_json.agendaSesion.topic, 'Agenda');
+  assert.equal(reopened.requierePinMesa, true);
+  await login('/comites/one/acceso', { pin: '0007' });
+  await orgSocket.ok('committee.update', { comiteId: 'one', pin_mesa: null });
+  assert.equal((await orgSocket.ok('committee.get', { comiteId: 'one' })).requierePinMesa, false);
+  chair = await orgSocket.ok('committee.session', { comiteId: 'one', role: 'chair' });
+  chairSocket = await open(chair.token);
+  assert.equal((await chairSocket.ok('committee.get', { comiteId: 'one' })).datos_json.nombreComite, 'Edited');
+  assert.equal((await chairSocket.ok('committee.get', { comiteId: 'one' })).datos_json.paises[0].delegado, 'private person');
+  const delegateSocket = await open(delegate.token);
+  const view = await delegateSocket.ok('committee.get', { comiteId: 'one' });
   assert.equal(view.datos_json.notes, undefined);
   assert.equal(view.datos_json.paises[0].delegado, undefined);
-  const task = await call('/conferencias/rehearsal/checklist', 'POST', { titulo: 'Prepare' }, org.token);
-  await call('/conferencias/rehearsal/checklist/' + task.id, 'PATCH', { completado: true }, org.token);
-  const notice = await call('/conferencias/rehearsal/avisos', 'POST', { comite_id: 'STAFF_COMITE_one', mensaje: 'Prepare', tipo: 'info' }, org.token);
-  assert.equal((await call('/conferencias/rehearsal/avisos', 'GET', undefined, delegate.token)).avisos.length, 0);
-  assert.equal((await call('/conferencias/rehearsal/avisos', 'GET', undefined, staff.token)).avisos.length, 1);
-  await call('/conferencias/rehearsal/avisos/' + notice.id + '/desactivar', 'PATCH', undefined, org.token);
-  const socket = io('http://127.0.0.1:' + port, { auth: { token: chair.token }, transports: ['websocket'], reconnection: false });
-  sockets.push(socket);
-  await once(socket, 'connect');
-  const joined = await socket.timeout(5000).emitWithAck('luax-join', { comiteId: 'one' });
-  assert.equal(joined.ok, true);
+  const task = await orgSocket.ok('checklist.create', { titulo: 'Prepare' });
+  await orgSocket.ok('checklist.toggle', { id: task.id, completado: true });
+  const notice = await orgSocket.ok('notices.create', { comite_id: 'STAFF_COMITE_one', mensaje: 'Prepare', tipo: 'info' });
+  const staffSocket = await open(staff.token);
+  assert.equal((await delegateSocket.ok('notices.list', {})).avisos.length, 0);
+  assert.equal((await staffSocket.ok('notices.list', {})).avisos.length, 1);
+  await orgSocket.ok('notices.archive', { id: notice.id });
+
+  const joined = await chairSocket.ok('committee.join', { comiteId: 'one' });
+  assert.equal(joined.writer, true);
   assert.equal(joined.sessionState.paises[0].delegado, 'private person');
-  const conflict = await fetch('http://127.0.0.1:' + port + '/api/comites/one', { method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + org.token },
-    body: JSON.stringify({ datos_json: { nombreComite: 'conflict' } }) });
-  assert.equal(conflict.status, 409);
-  await call('/comites/one', 'PATCH', { backupOnly: true, datos_json: { registroIntervenciones: [] } }, chair.token);
+  assert.equal((await orgSocket.rpc('committee.update', { comiteId: 'one', datos_json: { nombreComite: 'conflict' } })).status, 409);
+  await chairSocket.ok('committee.update', { comiteId: 'one', backupOnly: true, datos_json: { registroIntervenciones: [] } });
   const revision = joined.revision + 1;
-  const saved = await socket.timeout(10000).emitWithAck('luax-snapshot', { revision, state: { nombreComite: 'Persisted', paises: [{ nombre: 'Spain' }] } });
-  assert.equal(saved.persisted, revision);
-  const row = (await db.query('SELECT estado_debate,debate_revision FROM comites WHERE id=$1', ['one'])).rows[0];
+  assert.deepEqual(await chairSocket.ok('committee.snapshot', { comiteId: 'one', revision,
+    state: { nombreComite: 'Persisted', paises: [{ nombre: 'Spain' }] } }), { accepted: revision });
+  let row;
+  for (let attempt = 0; attempt < 100; attempt++) {
+    row = (await admin.query('SELECT estado_debate,debate_revision FROM comites WHERE id=$1', ['one'])).rows[0];
+    if (Number(row.debate_revision) === revision) break;
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
   assert.equal(Number(row.debate_revision), revision);
   assert.equal(row.estado_debate.state.nombreComite, 'Persisted');
-  async function join(identity) {
-    const client = io('http://127.0.0.1:' + port, { auth: { token: identity.token }, transports: ['websocket'], reconnection: false });
-    sockets.push(client);
-    await once(client, 'connect');
-    const result = await client.timeout(5000).emitWithAck('luax-join', { comiteId: 'one' });
-    assert.equal(result.ok, true);
+
+  const joinAsMember = async client => {
+    const result = await client.ok('committee.join', { comiteId: 'one' });
     assert.equal(result.sessionState.paises[0].delegado, undefined);
-    return client;
-  }
-  const sender = await join(delegate);
-  const moderator = await join(staff);
-  const command = (client, type, payload) => client.timeout(5000).emitWithAck('luax-command', { type, payload });
-  assert.equal((await command(sender, 'SELECT_COUNTRY', { country: 'Spain' })).ok, true);
-  const pending = await command(sender, 'SEND_NOTE', { id: 'note-retry', to: 'CHAIR', text: 'Private rehearsal note' });
-  assert.equal(pending.ok, true);
+    return result;
+  };
+  await joinAsMember(delegateSocket);
+  await joinAsMember(staffSocket);
+  const command = (client, type, payload) => client.rpc('committee.command', { comiteId: 'one', type, payload });
+  assert.equal((await command(delegateSocket, 'SELECT_COUNTRY', { country: 'Spain' })).ok, true);
+  const pending = (await command(delegateSocket, 'SEND_NOTE', { id: 'note-retry', to: 'CHAIR', text: 'Private rehearsal note' })).data;
   assert.equal(pending.note.status, 'pending');
-  assert.equal((await command(sender, 'SEND_NOTE', { id: 'note-retry', to: 'CHAIR', text: 'Retry' })).note.serverId, pending.note.serverId);
-  assert.equal((await command(sender, 'REVIEW_NOTE', { mensajeId: pending.note.serverId, status: 'approved' })).ok, false);
-  const delivered = once(socket, 'luax-message');
-  assert.equal((await command(moderator, 'REVIEW_NOTE', { mensajeId: pending.note.serverId, status: 'approved' })).ok, true);
-  assert.equal((await delivered)[0].payload.text, 'Private rehearsal note');
-  assert.equal((await command(moderator, 'REVIEW_NOTE', { mensajeId: pending.note.serverId, status: 'rejected' })).ok, false);
-  assert.equal((await command(socket, 'BROADCAST_ANNOUNCEMENT', { id: 'staff-only', target: 'STAFF', text: 'Staff rehearsal' })).ok, true);
-  const staffHistory = await moderator.timeout(5000).emitWithAck('luax-join', { comiteId: 'one' });
-  const delegateHistory = await sender.timeout(5000).emitWithAck('luax-join', { comiteId: 'one' });
-  assert.equal(staffHistory.announcements.length, 1);
-  assert.equal(delegateHistory.announcements.length, 0);
-  assert.equal((await command(socket, 'SEND_NOTE', { id: 'speaker-score', to: 'CHAIR',
+  assert.equal((await command(delegateSocket, 'SEND_NOTE', { id: 'note-retry', to: 'CHAIR', text: 'Retry' })).data.note.serverId, pending.note.serverId);
+  assert.equal((await command(delegateSocket, 'REVIEW_NOTE', { mensajeId: pending.note.serverId, status: 'approved' })).status, 403);
+  assert.equal((await command(staffSocket, 'REVIEW_NOTE', { mensajeId: pending.note.serverId, status: 'approved' })).ok, true);
+  const delivered = await chairSocket.waitFor(e => e.event === 'luax-message' && e.data.type === 'NOTE_RECEIVED');
+  assert.equal(delivered.data.payload.text, 'Private rehearsal note');
+  assert.equal((await command(staffSocket, 'REVIEW_NOTE', { mensajeId: pending.note.serverId, status: 'rejected' })).status, 409);
+  assert.equal((await command(chairSocket, 'BROADCAST_ANNOUNCEMENT', { id: 'staff-only', target: 'STAFF', text: 'Staff rehearsal' })).ok, true);
+  assert.equal((await staffSocket.ok('committee.join', { comiteId: 'one' })).announcements.length, 1);
+  assert.equal((await delegateSocket.ok('committee.join', { comiteId: 'one' })).announcements.length, 0);
+  assert.equal((await command(chairSocket, 'SEND_NOTE', { id: 'speaker-score', to: 'CHAIR',
     text: '[Formal · Spain · 8/10]\nGood argument', type: 'speaker_annotation' })).ok, true);
-  const historyPath = '/comites/one/historial-respaldo';
-  const history = await call(historyPath, 'GET', undefined, org.token);
+
+  const historyPath = base + '/api/comites/one/historial-respaldo';
+  const read = token => fetch(historyPath, { headers: { Authorization: 'Bearer ' + token } });
+  const history = await (await read(org.token)).json();
   assert.equal(history.mensajes.length, 3);
   assert.ok(history.mensajes.every(message => message.backup_id));
-  assert.equal((await fetch('http://127.0.0.1:' + port + '/api' + historyPath, {
-    headers: { Authorization: 'Bearer ' + delegate.token }
-  })).status, 403);
-  await call('/conferencias/rehearsal/comites', 'POST', { id: 'two', nombre: 'Two' }, org.token);
-  const restorePath = '/comites/two/historial-respaldo';
-  assert.equal((await call(restorePath, 'POST', history, org.token)).importados, 3);
-  assert.equal((await call(restorePath, 'POST', history, org.token)).importados, 0);
-  const restored = await call(restorePath, 'GET', undefined, org.token);
+  assert.equal((await read(delegate.token)).status, 403);
+  await orgSocket.ok('committee.create', { id: 'two', nombre: 'Two' });
+  const restore = route => login(route, history, org.token);
+  assert.equal((await restore('/comites/two/historial-respaldo')).importados, 3);
+  assert.equal((await restore('/comites/two/historial-respaldo')).importados, 0);
+  const restored = await (await fetch(base + '/api/comites/two/historial-respaldo', { headers: { Authorization: 'Bearer ' + org.token } })).json();
   const annotation = restored.mensajes.find(message => message.client_id === 'speaker-score');
   assert.equal(JSON.parse(annotation.contenido).text, '[Formal · Spain · 8/10]\nGood argument');
   assert.equal(JSON.parse(annotation.contenido).type, 'speaker_annotation');
   assert.equal(annotation.destino_rol, 'chair');
+
+  // Profiles and durable sessions work with the application role's grants.
+  const { perfiles } = await orgSocket.ok('profiles.import', { perfiles: [{ rol: 'delegate', nombre: 'Profile', comiteId: 'one', pais: 'Spain' }] });
+  const profile = await login('/acceso', { codigo: perfiles[0].codigo });
+  assert.equal(profile.country, 'Spain');
+  assert.equal((await admin.query('SELECT count(*)::int AS n FROM sesiones WHERE perfil_id=$1', [perfiles[0].id])).rows[0].n, 1);
+  await orgSocket.ok('profiles.update', { id: perfiles[0].id, nombre: 'Renamed profile' });
+  await orgSocket.ok('profiles.revoke', { id: perfiles[0].id });
+  assert.equal((await admin.query('SELECT count(*)::int AS n FROM sesiones WHERE perfil_id=$1', [perfiles[0].id])).rows[0].n, 0);
+  await orgSocket.ok('conference.update', { solo_perfiles: true });
+  assert.equal((await post(base, '/comites/one/participantes', { role: 'delegate' })).status, 403);
+  assert.ok(await server.sessions.prune() >= 0);
   console.log('PostgreSQL rehearsal verified');
 });

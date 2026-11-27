@@ -6,11 +6,12 @@ const { Server } = require('socket.io');
 const { databaseConfig, Pool } = require('./src/config/db');
 const { checkReadiness } = require('./src/db/init');
 const { cleanup } = require('./src/db/cleanup');
-const { createSessions } = require('./src/services/auth');
+const { createSessionStore } = require('./src/services/auth');
 const { routes } = require('./src/routes');
-const { initSockets } = require('./src/sockets');
+const { createGateway } = require('./src/realtime/gateway');
+const { createLive, createPersistence } = require('./src/realtime/live');
 
-function createServer(db, env = process.env) {
+function createServer(db, env = process.env, options = {}) {
   const host = env.HOST || '127.0.0.1';
   if (host !== '127.0.0.1') throw new Error('The backend must listen on 127.0.0.1');
   const origins = new Set((env.ALLOWED_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean));
@@ -23,8 +24,9 @@ function createServer(db, env = process.env) {
   }
   const originAllowed = origin => origin === undefined || origins.has(origin);
   const corsOptions = { origin: (origin, callback) => callback(null, originAllowed(origin)) };
-  const sessions = createSessions();
-  const writers = new Map();
+  const sessions = createSessionStore(db);
+  const persistence = createPersistence(db, options.persistDelay ?? 3000);
+  const live = createLive(db, persistence);
   const app = express();
   const server = http.createServer(app);
   let accepting = false;
@@ -53,14 +55,7 @@ function createServer(db, env = process.env) {
       res.status(503).json({ ready: false });
     }
   });
-  app.use('/api', routes(db, sessions, { bootstrapToken: env.BOOTSTRAP_TOKEN, pepper: env.PIN_PEPPER, writers,
-    publish(event, row, data, visible) {
-      for (const socket of io.sockets.sockets.values()) {
-        const actor = sessions.get(socket.handshake.auth.token);
-        if (visible(actor, row)) socket.emit(event, data);
-      }
-    }
-  }));
+  app.use('/api', routes(db, sessions, { bootstrapToken: env.BOOTSTRAP_TOKEN, pepper: env.PIN_PEPPER }));
   app.use((_req, res) => res.status(404).json({ error: 'Ruta no encontrada' }));
   app.use((error, _req, res, next) => {
     if (res.headersSent) return next(error);
@@ -74,13 +69,19 @@ function createServer(db, env = process.env) {
     cors: corsOptions,
     allowRequest: (req, callback) => callback(null, accepting && originAllowed(req.headers.origin)),
     perMessageDeflate: false,
-    maxHttpBufferSize: 256 * 1024
+    // Same ceiling as the JSON body limit: a committee import or private autosave may be large.
+    maxHttpBufferSize: 1024 * 1024
   });
-  const drain = initSockets(io, db, sessions, () => accepting, writers);
+  const gateway = createGateway({ io, db, sessions, live, pepper: env.PIN_PEPPER, accepting: () => accepting,
+    limits: options.limits });
 
   return {
+    io,
+    sessions,
+    live,
     async start(port = Number(env.PORT || 3005)) {
       await checkReadiness(db);
+      await sessions.load();
       if (closing) throw new Error('OpenMUN is shutting down');
       await new Promise((resolve, reject) => {
         server.once('error', reject);
@@ -95,7 +96,8 @@ function createServer(db, env = process.env) {
     async close() {
       closing = true;
       accepting = false;
-      await drain();
+      await gateway.drain();
+      await persistence.drain();
       await io.close();
     }
   };
@@ -109,8 +111,8 @@ if (require.main === module) {
   let cleaning;
   function runCleanup() {
     if (cleaning) return;
-    cleaning = cleanup(db).then(result => {
-      if (result.messages || result.conferences) console.log('Retention cleanup:', result);
+    cleaning = Promise.all([cleanup(db), server.sessions.prune()]).then(([result, sessions]) => {
+      if (result.messages || result.conferences || sessions) console.log('Retention cleanup:', { ...result, sessions });
     }).catch(error => {
       console.error('Retention cleanup failed:', error.code || error.name);
     }).finally(() => { cleaning = null; });

@@ -7,3 +7,8 @@ GRANT UPDATE (nombre,pin_mesa,tipo_sesion,topico_actual,private_state,role_crede
 GRANT UPDATE (estado,motivo_moderacion,client_id) ON mensajes TO openmun_app;
 GRANT UPDATE (completado) ON checklist_staff TO openmun_app;
 GRANT USAGE ON SEQUENCE mensajes_id_seq,checklist_staff_id_seq,notas_intervenciones_id_seq TO openmun_app;
+GRANT UPDATE (solo_perfiles) ON conferencias TO openmun_app;
+GRANT SELECT, INSERT ON perfiles TO openmun_app;
+GRANT UPDATE (rol,nombre,comite_id,pais,codigo_hmac,revocado_en) ON perfiles TO openmun_app;
+GRANT SELECT, INSERT, DELETE ON sesiones TO openmun_app;
+GRANT UPDATE (pais) ON sesiones TO openmun_app;

@@ -5,6 +5,8 @@ const derive = promisify(scrypt);
 const sessionLifetime = 8 * 60 * 60 * 1000;
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 const idPattern = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const codeAlphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
 function httpError(status, message) {
   return Object.assign(new Error(message), { status });
@@ -12,6 +14,11 @@ function httpError(status, message) {
 
 function id(value) {
   if (typeof value !== 'string' || !idPattern.test(value)) throw httpError(400, 'Identificador inválido');
+  return value;
+}
+
+function uuid(value) {
+  if (typeof value !== 'string' || !uuidPattern.test(value)) throw httpError(400, 'Identificador inválido');
   return value;
 }
 
@@ -36,80 +43,208 @@ async function hashPin(pin, pepper = process.env.PIN_PEPPER) {
   return 'scrypt:' + salt.toString('hex') + ':' + hash.toString('hex');
 }
 
+// A venue of hundreds of people shares a handful of PINs. Remembering a verified PIN avoids
+// running scrypt once per person; only successes are kept, so the cache never helps a guesser.
+const verified = new Map();
+const verifiedLimit = 2000;
+const verifiedLifetime = 10 * 60 * 1000;
+
 async function matchesPin(pin, verifier, pepper = process.env.PIN_PEPPER) {
   const match = /^scrypt:([0-9a-f]{32}):([0-9a-f]{64})$/.exec(verifier);
   if (!match) return false;
+  const key = createHmac('sha256', pepper).update(verifier + '\n' + pin).digest('hex');
+  const cached = verified.get(key);
+  if (cached && cached > Date.now()) return true;
   const hash = await derive(pinMaterial(pin, pepper), Buffer.from(match[1], 'hex'), 32);
-  return timingSafeEqual(hash, Buffer.from(match[2], 'hex'));
+  const valid = timingSafeEqual(hash, Buffer.from(match[2], 'hex'));
+  if (valid) {
+    if (verified.size >= verifiedLimit) verified.delete(verified.keys().next().value);
+    verified.set(key, Date.now() + verifiedLifetime);
+  }
+  return valid;
 }
 
-function createSessions(now = Date.now) {
+// Profile codes: 12 Crockford base32 characters (60 bits), shown once as XXXX-XXXX-XXXX.
+function generateCode() {
+  const bytes = randomBytes(12);
+  let code = '';
+  for (const byte of bytes) code += codeAlphabet[byte & 31];
+  return code.slice(0, 4) + '-' + code.slice(4, 8) + '-' + code.slice(8);
+}
+
+function normalizeCode(value) {
+  if (typeof value !== 'string' || value.length > 64) throw httpError(400, 'Código inválido');
+  const code = value.toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+  if (code.length !== 12 || [...code].some(char => !codeAlphabet.includes(char))) throw httpError(400, 'Código inválido');
+  return code;
+}
+
+function codeDigest(value, pepper = process.env.PIN_PEPPER) {
+  return createHmac('sha256', pepper).update('profile:' + normalizeCode(value)).digest('hex');
+}
+
+const digestOf = token => createHash('sha256').update(token).digest('hex');
+
+function identityOf(value, expiresAt) {
+  return Object.freeze({
+    conferenceId: value.conferenceId,
+    committeeId: value.committeeId ?? null,
+    role: value.role,
+    userId: value.userId,
+    profileId: value.profileId ?? null,
+    country: value.country ?? null,
+    name: value.name ?? null,
+    expiresAt
+  });
+}
+
+function matchesFilter(entry, filter) {
+  for (const [key, expected] of Object.entries(filter)) {
+    if (expected === undefined) continue;
+    const actual = entry[key];
+    if (Array.isArray(expected) ? !expected.includes(actual) : actual !== expected) return false;
+  }
+  return true;
+}
+
+// Sessions are written to PostgreSQL and served from memory. A restart reloads them, so people
+// stay signed in; revocation deletes both copies and tells the gateway to drop live sockets.
+function createSessionStore(db, { now = Date.now, lifetime = sessionLifetime, limit = 60_000 } = {}) {
   const entries = new Map();
-  const key = token => createHash('sha256').update(token).digest('hex');
+  const revokeListeners = new Set();
+
+  function byDigest(digest) {
+    const entry = entries.get(digest);
+    if (!entry) return undefined;
+    if (entry.expiresAt <= now()) {
+      entries.delete(digest);
+      return undefined;
+    }
+    return entry;
+  }
+
+  function pruneMemory() {
+    const time = now();
+    for (const [digest, entry] of entries) if (entry.expiresAt <= time) entries.delete(digest);
+  }
 
   return {
-    issue(identity) {
-      const time = now();
-      if (entries.size >= 10_000) {
-        for (const [digest, entry] of entries) {
-          if (entry.expiresAt <= time) entries.delete(digest);
-        }
-        if (entries.size >= 10_000) throw httpError(503, 'Capacidad de sesiones agotada');
-      }
-      const token = randomBytes(32).toString('base64url');
-      const expiresAt = time + sessionLifetime;
-      entries.set(key(token), Object.freeze({ ...identity, expiresAt }));
-      return { token, expiresAt };
-    },
+    digestOf,
+    byDigest,
     get(token) {
       if (typeof token !== 'string' || !tokenPattern.test(token)) return undefined;
-      const digest = key(token);
-      const entry = entries.get(digest);
-      if (entry && entry.expiresAt <= now()) {
-        entries.delete(digest);
-        return undefined;
-      }
-      return entry;
+      return byDigest(digestOf(token));
     },
-    revoke(predicate) {
-      for (const [digest, entry] of entries) if (predicate(entry)) entries.delete(digest);
+    async load() {
+      const result = await db.query(`SELECT token_hash,conferencia_id,comite_id,perfil_id,rol,usuario_id,pais,nombre,expira_en
+        FROM sesiones WHERE expira_en > statement_timestamp()`);
+      for (const row of result.rows) {
+        entries.set(row.token_hash, identityOf({ conferenceId: row.conferencia_id, committeeId: row.comite_id,
+          role: row.rol, userId: row.usuario_id, profileId: row.perfil_id, country: row.pais, name: row.nombre },
+        new Date(row.expira_en).getTime()));
+      }
+      return entries.size;
+    },
+    async issue(identity) {
+      if (entries.size >= limit) pruneMemory();
+      if (entries.size >= limit) throw httpError(503, 'Capacidad de sesiones agotada');
+      const token = randomBytes(32).toString('base64url');
+      const digest = digestOf(token);
+      const entry = identityOf(identity, now() + lifetime);
+      await db.query(`INSERT INTO sesiones(token_hash,conferencia_id,comite_id,perfil_id,rol,usuario_id,pais,nombre,expira_en)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [digest, entry.conferenceId, entry.committeeId, entry.profileId,
+        entry.role, entry.userId, entry.country, entry.name, new Date(entry.expiresAt)]);
+      entries.set(digest, entry);
+      return { token, expiresAt: entry.expiresAt, digest };
+    },
+    async setCountry(digest, country) {
+      const entry = byDigest(digest);
+      if (!entry) throw httpError(401, 'Sesión no disponible');
+      await db.query('UPDATE sesiones SET pais=$2 WHERE token_hash=$1', [digest, country]);
+      const next = identityOf({ ...entry, country }, entry.expiresAt);
+      if (entries.has(digest)) entries.set(digest, next);
+      return next;
+    },
+    // filter keys: conferenceId, committeeId, role, userId, profileId. undefined matches anything,
+    // null matches only null, and an array matches any of its values.
+    async revoke(filter) {
+      const matched = [];
+      for (const [digest, entry] of entries) if (matchesFilter(entry, filter)) matched.push(digest);
+      if (!matched.length) return 0;
+      for (const digest of matched) entries.delete(digest);
+      for (const listener of revokeListeners) listener(matched);
+      await db.query('DELETE FROM sesiones WHERE token_hash = ANY($1::text[])', [matched]);
+      return matched.length;
+    },
+    onRevoke(listener) {
+      revokeListeners.add(listener);
+      return () => revokeListeners.delete(listener);
+    },
+    async prune() {
+      pruneMemory();
+      const result = await db.query('DELETE FROM sesiones WHERE expira_en <= statement_timestamp()');
+      return result.rowCount;
+    },
+    get size() {
+      return entries.size;
     }
   };
 }
 
-function createLoginLimiter(now = Date.now) {
+// Only failures count. Hundreds of people behind one venue NAT can sign in at the same moment;
+// a guesser still hits the per-address and per-target ceilings within a minute.
+function createLoginLimiter({ now = Date.now, perAddress = 30, perScope = 60, keys = 20_000 } = {}) {
   let deadline = 0;
   const counts = new Map();
-  return (ip, scope) => {
+  const roll = () => {
     const time = now();
     if (time >= deadline) {
       counts.clear();
       deadline = time + 60_000;
     }
-    const ipKey = 'ip:' + ip;
-    const scopeKey = 'scope:' + scope;
-    if (counts.size >= 20_000 || (counts.get(ipKey) ?? 0) >= 12 || (counts.get(scopeKey) ?? 0) >= 30) {
-      throw httpError(429, 'Demasiados intentos');
-    }
-    for (const key of [ipKey, scopeKey]) counts.set(key, (counts.get(key) ?? 0) + 1);
-    const attemptDeadline = deadline;
-    let settled = false;
-    return () => {
-      if (settled || deadline !== attemptDeadline) return;
-      settled = true;
-      for (const key of [ipKey, scopeKey]) counts.set(key, Math.max(0, (counts.get(key) || 0) - 1));
-    };
   };
+  return {
+    check(ip, scope) {
+      roll();
+      if ((counts.get('ip:' + ip) ?? 0) >= perAddress || (counts.get('scope:' + scope) ?? 0) >= perScope) {
+        throw httpError(429, 'Demasiados intentos');
+      }
+    },
+    fail(ip, scope) {
+      roll();
+      for (const key of ['ip:' + ip, 'scope:' + scope]) {
+        if (!counts.has(key) && counts.size >= keys) continue;
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+    },
+    async attempt(ip, scope, operation) {
+      this.check(ip, scope);
+      try {
+        return await operation();
+      } catch (error) {
+        if (error.status === 401) this.fail(ip, scope);
+        throw error;
+      }
+    }
+  };
+}
+
+// Organization and conference-wide staff have no committee and may enter every committee.
+function isGlobal(identity) {
+  return identity?.committeeId == null && (identity?.role === 'org' || identity?.role === 'staff');
 }
 
 function requireScope(identity, conferenceId, committeeId, roles) {
   if (!identity) throw httpError(401, 'Sesión inválida');
   if (identity.conferenceId !== conferenceId ||
-      (committeeId && identity.committeeId !== committeeId && identity.role !== 'org') ||
+      (committeeId && identity.committeeId !== committeeId && !isGlobal(identity)) ||
       (roles && !roles.includes(identity.role))) {
     throw httpError(403, 'Acceso denegado');
   }
   return identity;
 }
 
-module.exports = { createSessions, createLoginLimiter, field, id, httpError, hashPin, matchesPin, pinInput, requireScope };
+module.exports = {
+  createSessionStore, createLoginLimiter, field, id, uuid, httpError, hashPin, matchesPin, pinInput, requireScope,
+  isGlobal, generateCode, normalizeCode, codeDigest, digestOf, tokenPattern
+};

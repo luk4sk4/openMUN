@@ -12,7 +12,7 @@ async function migrate(pool) {
     await client.query('CREATE TABLE IF NOT EXISTS openmun_schema_versions (version integer PRIMARY KEY)');
     const result = await client.query('SELECT version FROM openmun_schema_versions');
     const applied = new Set(result.rows.map(row => row.version));
-    if ([...applied].some(version => ![1, 2, 3, 4, 5].includes(version))) throw new Error('Unknown schema version');
+    if ([...applied].some(version => ![1, 2, 3, 4, 5, 6].includes(version))) throw new Error('Unknown schema version');
     if (!applied.has(1)) {
       const sql = await fs.readFile(path.join(__dirname, 'schema.sql'), 'utf8');
       await client.query(sql);
@@ -61,6 +61,10 @@ async function migrate(pool) {
           WHERE comite_id IS NOT NULL AND (tipo_aviso IS NULL OR tipo_aviso='room_announcement');
         INSERT INTO openmun_schema_versions VALUES (5);
       `);
+    }
+    if (!applied.has(6)) {
+      await client.query(await fs.readFile(path.join(__dirname, 'profiles.sql'), 'utf8'));
+      await client.query('INSERT INTO openmun_schema_versions VALUES (6)');
     }
     await client.query('COMMIT');
   } catch (error) {

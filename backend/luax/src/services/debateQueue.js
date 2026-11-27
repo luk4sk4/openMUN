@@ -43,6 +43,15 @@ function createDebateQueue(write, delay = 3000, supersedes = () => true) {
         schedule(key, entry);
       });
     },
+    // Write any pending snapshot for one committee now and wait until it is stored.
+    async settle(key) {
+      for (;;) {
+        const entry = entries.get(key);
+        if (!entry || (!entry.running && !entry.pending)) return;
+        if (!entry.running) flush(key, entry);
+        await entry.running;
+      }
+    },
     async drain() {
       draining = true;
       while (entries.size) {

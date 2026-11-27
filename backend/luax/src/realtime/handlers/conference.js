@@ -1,0 +1,170 @@
+const { randomUUID } = require('node:crypto');
+const { field, id, httpError, hashPin, matchesPin, isGlobal } = require('../../services/auth');
+const { privateState, publicState, chairState } = require('../../services/committeeState');
+const { rooms } = require('../rooms');
+
+const sessionRoles = ['chair', 'staff', 'delegate', 'backroom', 'secretariat'];
+
+function createConferenceHandlers({ io, db, sessions, live, pepper }) {
+  const emit = (names, type, data) => io.to(names).emit('conf-event', { type, data });
+  const committeeAudience = (c, k) => [rooms.member(c, k), rooms.global(c), rooms.conferenceRole(c, 'observer')];
+
+  async function committeeRow(cid) {
+    const row = (await db.query(`SELECT id,conferencia_id,nombre,pin_mesa,tipo_sesion,topico_actual,private_state,
+      estado_debate,debate_revision,role_credentials FROM comites WHERE id=$1`, [cid])).rows[0];
+    if (!row) throw httpError(404, 'Comité no disponible');
+    return row;
+  }
+
+  return {
+    async 'conference.summary'({ actor }) {
+      const conference = (await db.query(`SELECT id,nombre,pin_acceso IS NOT NULL AS "requierePin",
+        solo_perfiles AS "soloPerfiles" FROM conferencias WHERE id=$1`, [actor.conferenceId])).rows[0];
+      if (!conference) throw httpError(404, 'Conferencia no encontrada');
+      const committees = await db.query(`SELECT id,conferencia_id,nombre,tipo_sesion,topico_actual,actualizado_en,
+        pin_mesa IS NOT NULL AS "requierePinMesa" FROM comites WHERE conferencia_id=$1 AND ($2::text IS NULL OR id=$2)
+        ORDER BY id`, [actor.conferenceId, actor.committeeId]);
+      return { ...conference, comites: committees.rows,
+        sesion: { role: actor.role, committeeId: actor.committeeId, country: actor.country, name: actor.name, global: isGlobal(actor) } };
+    },
+
+    async 'conference.update'({ actor, payload }) {
+      const updates = { ultimo_cambio: new Date() };
+      if (payload.nombre !== undefined) updates.nombre = field(payload.nombre, 255);
+      if (payload.email_admin !== undefined) updates.email_admin = payload.email_admin ? field(payload.email_admin, 255) : null;
+      if (payload.nuevo_pin_admin !== undefined) updates.pin_admin = await hashPin(payload.nuevo_pin_admin, pepper);
+      if (payload.pin_acceso !== undefined) updates.pin_acceso = payload.pin_acceso ? await hashPin(payload.pin_acceso, pepper) : null;
+      if (payload.solo_perfiles !== undefined) {
+        if (typeof payload.solo_perfiles !== 'boolean') throw httpError(400, 'Valor inválido');
+        updates.solo_perfiles = payload.solo_perfiles;
+      }
+      const columns = Object.keys(updates);
+      const result = await db.query(`UPDATE conferencias SET ${columns.map((key, i) => key + '=$' + (i + 2)).join(',')}
+        WHERE id=$1 RETURNING id,nombre,email_admin,solo_perfiles AS "soloPerfiles"`, [actor.conferenceId, ...Object.values(updates)]);
+      if (!result.rows[0]) throw httpError(404, 'Conferencia no disponible');
+      // Changing a shared PIN signs out the people who used it; profile sessions are unaffected.
+      const c = actor.conferenceId;
+      if ('pin_admin' in updates) await sessions.revoke({ conferenceId: c, role: 'org', profileId: null });
+      if ('pin_acceso' in updates) await sessions.revoke({ conferenceId: c, role: ['observer', 'delegate'], profileId: null });
+      if (updates.solo_perfiles === true) {
+        await sessions.revoke({ conferenceId: c, role: ['observer', 'delegate', 'chair', 'staff', 'secretariat', 'backroom'], profileId: null });
+      }
+      emit(rooms.conference(c), 'conference.changed', { id: c });
+      return { ...result.rows[0], reauthenticate: 'pin_admin' in updates && !actor.profileId };
+    },
+
+    async 'committee.create'({ actor, payload }) {
+      const comiteId = id(payload.id);
+      const name = field(payload.nombre, 255);
+      const verifier = payload.pin_mesa == null ? null : await hashPin(payload.pin_mesa, pepper);
+      const state = privateState(payload.datos_json || {});
+      await db.query(`INSERT INTO comites(id,conferencia_id,nombre,pin_mesa,private_state,estado_debate,debate_revision)
+        VALUES($1,$2,$3,$4,$5,$6,1)`, [comiteId, actor.conferenceId, name, verifier, state, { version: 2, state: publicState(state) }]);
+      emit(committeeAudience(actor.conferenceId, comiteId), 'committees.changed', { comiteId });
+      return { comiteId };
+    },
+
+    async 'committee.get'({ actor, committeeId }) {
+      const row = await committeeRow(committeeId);
+      const cached = live.peek(committeeId);
+      const publicView = cached ? cached.state : publicState(row.estado_debate?.state || row.estado_debate || {});
+      return { id: row.id, conferencia_id: row.conferencia_id, nombre: row.nombre, tipo_sesion: row.tipo_sesion,
+        topico_actual: row.topico_actual, requierePinMesa: Boolean(row.pin_mesa),
+        debate_revision: cached ? cached.revision : Number(row.debate_revision || 0),
+        datos_json: ['org', 'chair'].includes(actor.role) ? chairState(row.private_state, publicView) : publicView };
+    },
+
+    async 'committee.update'({ actor, payload, committeeId }) {
+      const updates = { actualizado_en: new Date() };
+      if (payload.nombre !== undefined) updates.nombre = field(payload.nombre, 255);
+      if (payload.tipo_sesion !== undefined) updates.tipo_sesion = field(payload.tipo_sesion, 32);
+      if (payload.topico_actual !== undefined) {
+        if (typeof payload.topico_actual !== 'string' || payload.topico_actual.length > 2000 || payload.topico_actual.includes('\0')) {
+          throw httpError(400, 'Tópico inválido');
+        }
+        updates.topico_actual = payload.topico_actual;
+      }
+      if (payload.pin_mesa !== undefined) updates.pin_mesa = payload.pin_mesa ? await hashPin(payload.pin_mesa, pepper) : null;
+      if (payload.datos_json !== undefined) updates.private_state = privateState(payload.datos_json);
+      const columns = Object.keys(updates);
+      // Partial backups must preserve private fields omitted by the periodic autosave.
+      const expressions = columns.map((key, i) => key + '=' + (key === 'private_state' ? 'private_state || ' : '') + '$' + (i + 2));
+      const values = [committeeId, ...Object.values(updates)];
+      const updatePublic = payload.datos_json !== undefined && payload.backupOnly !== true;
+      const entry = live.peek(committeeId);
+      if (updatePublic) {
+        if (entry?.writer) throw httpError(409, 'Detenga la emisión de Mesa antes de importar o editar el estado');
+        await live.settle(committeeId);
+        values.push(JSON.stringify(publicState(payload.datos_json)), entry?.revision ?? 0);
+        expressions.push(`estado_debate=jsonb_build_object('version',2,'state',COALESCE(estado_debate->'state','{}'::jsonb) || $${values.length - 1}::jsonb)`,
+          `debate_revision=GREATEST(debate_revision,$${values.length}::bigint)+1`);
+      }
+      const result = await db.query(`UPDATE comites SET ${expressions.join(',')} WHERE id=$1 AND conferencia_id=$${values.length + 1}
+        RETURNING estado_debate,debate_revision`, [...values, actor.conferenceId]);
+      if (!result.rows[0]) throw httpError(404, 'Comité no disponible');
+      if (updatePublic) {
+        const saved = result.rows[0];
+        const replaced = live.replace(committeeId, Number(saved.debate_revision), saved.estado_debate);
+        if (replaced) io.to(rooms.live(committeeId)).emit('luax-state', { comiteId: committeeId, revision: replaced.revision, state: replaced.state });
+      }
+      if ('pin_mesa' in updates) await sessions.revoke({ committeeId, role: 'chair', profileId: null });
+      if (columns.some(key => ['nombre', 'tipo_sesion', 'topico_actual', 'pin_mesa'].includes(key))) {
+        emit(committeeAudience(actor.conferenceId, committeeId), 'committees.changed', { comiteId: committeeId });
+      }
+      return { id: committeeId };
+    },
+
+    async 'committee.delete'({ actor, committeeId }) {
+      await live.settle(committeeId);
+      await db.query(`WITH removed AS (DELETE FROM comites WHERE id=$1 AND conferencia_id=$2 RETURNING conferencia_id)
+        UPDATE conferencias SET ultimo_cambio=now() WHERE id IN (SELECT conferencia_id FROM removed)`, [committeeId, actor.conferenceId]);
+      emit(committeeAudience(actor.conferenceId, committeeId), 'committees.changed', { comiteId: committeeId, removed: true });
+      live.drop(committeeId);
+      await sessions.revoke({ committeeId });
+      return {};
+    },
+
+    // Shared passwords for staff, secretariat and backroom of one committee.
+    async 'committee.credentials'({ payload, committeeId }) {
+      const row = await committeeRow(committeeId);
+      const updates = {};
+      for (const role of ['secretariat', 'staff', 'backroom']) {
+        if (payload[role] !== undefined && payload[role] !== null &&
+            !await matchesPin(field(payload[role], 64), row.role_credentials?.[role] || '', pepper)) {
+          updates[role] = await hashPin(payload[role], pepper);
+        }
+      }
+      if (!Object.keys(updates).length) return {};
+      await db.query('UPDATE comites SET role_credentials=role_credentials || $2::jsonb WHERE id=$1', [committeeId, updates]);
+      await sessions.revoke({ committeeId, role: Object.keys(updates), profileId: null });
+      return {};
+    },
+
+    // The organization opens a committee role (normally the chair) without its PIN.
+    async 'committee.session'({ actor, payload, committeeId }) {
+      const role = payload.role ?? 'chair';
+      if (!sessionRoles.includes(role)) throw httpError(400, 'Rol inválido');
+      const identity = { conferenceId: actor.conferenceId, committeeId, role,
+        userId: role === 'chair' ? 'chair:' + committeeId : randomUUID() };
+      const { token, expiresAt } = await sessions.issue(identity);
+      return { token, expiresAt, ...identity };
+    },
+
+    async 'speakerNotes.create'({ actor, payload, committeeId }) {
+      const country = payload.pais == null ? null : field(payload.pais, 128);
+      const content = field(payload.contenido, 8000);
+      const result = await db.query(`INSERT INTO notas_intervenciones(comite_id,pais,autor,contenido)
+        VALUES($1,$2,$3,$4) RETURNING id,creado_en`, [committeeId, country, actor.userId, content]);
+      return { nota: result.rows[0] };
+    },
+
+    async 'speakerNotes.list'({ payload, committeeId }) {
+      const country = payload.pais == null ? null : field(payload.pais, 128);
+      const result = await db.query(`SELECT id,pais,autor,contenido,creado_en FROM notas_intervenciones
+        WHERE comite_id=$1 AND ($2::text IS NULL OR lower(pais)=lower($2)) ORDER BY creado_en DESC LIMIT 1000`, [committeeId, country]);
+      return { notas: result.rows };
+    }
+  };
+}
+
+module.exports = { createConferenceHandlers };

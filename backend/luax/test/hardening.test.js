@@ -1,16 +1,23 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { hashPin, matchesPin, createSessions, createLoginLimiter } = require('../src/services/auth');
+const { hashPin, matchesPin, createSessionStore, createLoginLimiter, generateCode, normalizeCode, codeDigest } = require('../src/services/auth');
 const { createDebateQueue } = require('../src/services/debateQueue');
+const { createBucket } = require('../src/realtime/gateway');
 
-test('successful participants sharing Wi-Fi do not exhaust failed login attempts', () => {
+test('a venue behind one address signs in together while failed guesses are capped', async () => {
   let time = 0;
-  const attempt = createLoginLimiter(() => time);
-  for (let n = 0; n < 100; n++) attempt('school', 'committee')();
-  for (let n = 0; n < 12; n++) attempt('school', 'committee');
-  assert.throws(() => attempt('school', 'committee'), { status: 429 });
-  time = 60001;
-  assert.doesNotThrow(() => attempt('school', 'committee'));
+  const limiter = createLoginLimiter({ now: () => time });
+  // 500 people on the same Wi-Fi succeed at once: successes never count.
+  await Promise.all(Array.from({ length: 500 }, () => limiter.attempt('school', 'committee', async () => 'ok')));
+  const wrong = () => limiter.attempt('school', 'committee', async () => { throw Object.assign(new Error('no'), { status: 401 }); });
+  for (let n = 0; n < 30; n++) await assert.rejects(wrong(), { status: 401 });
+  await assert.rejects(wrong(), { status: 429 });
+  await assert.rejects(limiter.attempt('other-address', 'committee', async () => 'ok').then(() => {
+    for (let n = 0; n < 60; n++) limiter.fail('address-' + n, 'committee');
+    return limiter.attempt('fresh-address', 'committee', async () => 'ok');
+  }), { status: 429 }, 'guesses spread over many addresses still hit the per-target ceiling');
+  time = 60_001;
+  assert.equal(await limiter.attempt('school', 'committee', async () => 'ok'), 'ok');
 });
 
 test('PIN verifiers are salted and preserve leading zeroes', async () => {
@@ -18,18 +25,66 @@ test('PIN verifiers are salted and preserve leading zeroes', async () => {
   const pin = await hashPin('000123', pepper);
   assert.notEqual(pin, await hashPin('000123', pepper));
   assert.equal(await matchesPin('000123', pin, pepper), true);
+  assert.equal(await matchesPin('000123', pin, pepper), true, 'a remembered success still matches');
   assert.equal(await matchesPin('123', pin, pepper), false);
   assert.equal(await matchesPin('000123', '000123', pepper), false);
+  assert.equal(await matchesPin('000123', pin, 'another pepper'), false, 'the cache is bound to the pepper');
 });
 
-test('sessions expire and ignore unissued bearer tokens', () => {
-  let time = 0;
-  const sessions = createSessions(() => time);
-  const issued = sessions.issue({ role: 'delegate', conferenceId: 'c', committeeId: 'a', userId: 'france' });
-  assert.equal(sessions.get(issued.token).role, 'delegate');
+test('profile codes carry 60 random bits and tolerate how people type them', () => {
+  const codes = new Set(Array.from({ length: 2000 }, generateCode));
+  assert.equal(codes.size, 2000);
+  const code = [...codes][0];
+  assert.match(code, /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/);
+  assert.equal(normalizeCode(code.toLowerCase().replace(/-/g, ' ')), code.replace(/-/g, ''));
+  assert.equal(normalizeCode('oooo-iiii-llll'), '000011111111');
+  assert.equal(codeDigest(code, 'p'), codeDigest(code.toLowerCase(), 'p'));
+  assert.notEqual(codeDigest(code, 'p'), codeDigest(code, 'q'));
+  assert.throws(() => normalizeCode('SHORT'), { status: 400 });
+  assert.throws(() => normalizeCode('UUUU-UUUU-UUUU'), { status: 400 });
+});
+
+test('sessions are stored, expire, reload and revoke by filter', async () => {
+  let time = 1_000;
+  const rows = new Map();
+  const db = { async query(sql, params) {
+    if (sql.startsWith('INSERT INTO sesiones')) rows.set(params[0], params);
+    if (sql.startsWith('DELETE FROM sesiones WHERE token_hash')) for (const digest of params[0]) rows.delete(digest);
+    if (sql.startsWith('SELECT token_hash')) {
+      return { rows: [...rows.values()].map(([token_hash, conferencia_id, comite_id, perfil_id, rol, usuario_id, pais, nombre, expira_en]) =>
+        ({ token_hash, conferencia_id, comite_id, perfil_id, rol, usuario_id, pais, nombre, expira_en })) };
+    }
+    return { rows: [], rowCount: 0 };
+  } };
+  const sessions = createSessionStore(db, { now: () => time });
+  const revoked = [];
+  sessions.onRevoke(digests => revoked.push(...digests));
+  const delegate = await sessions.issue({ role: 'delegate', conferenceId: 'c', committeeId: 'a', userId: 'p1', profileId: 'p1', country: 'Chad' });
+  const chair = await sessions.issue({ role: 'chair', conferenceId: 'c', committeeId: 'a', userId: 'chair:a' });
+  assert.equal(sessions.get(delegate.token).country, 'Chad');
   assert.equal(sessions.get('invented'), undefined);
-  time = issued.expiresAt;
-  assert.equal(sessions.get(issued.token), undefined);
+  assert.equal(sessions.get('A'.repeat(43)), undefined);
+
+  const reloaded = createSessionStore(db, { now: () => time });
+  assert.equal(await reloaded.load(), 2);
+  assert.equal(reloaded.get(delegate.token).profileId, 'p1');
+
+  assert.equal(await sessions.revoke({ conferenceId: 'c', profileId: null }), 1, 'null matches only sessions without a profile');
+  assert.deepEqual(revoked, [chair.digest]);
+  assert.equal(sessions.get(chair.token), undefined);
+  assert.equal(rows.has(chair.digest), false);
+  time = delegate.expiresAt;
+  assert.equal(sessions.get(delegate.token), undefined);
+});
+
+test('each connection gets a request budget with a short burst', () => {
+  let time = 0;
+  const take = createBucket(10, 20, () => time);
+  for (let n = 0; n < 20; n++) assert.equal(take(), true);
+  assert.equal(take(), false);
+  time = 500;
+  for (let n = 0; n < 5; n++) assert.equal(take(), true);
+  assert.equal(take(), false);
 });
 
 test('a snapshot arriving during a write is persisted after it and drained', async () => {
@@ -52,4 +107,16 @@ test('a snapshot arriving during a write is persisted after it and drained', asy
     { superseded: true }, { persisted: 2 }, { persisted: 3 }
   ]);
   assert.deepEqual(writes, [2, 3]);
+});
+
+test('settling one committee writes its pending snapshot without waiting for the delay', async () => {
+  const writes = [];
+  const queue = createDebateQueue(async (committee, snapshot) => { writes.push([committee, snapshot]); return snapshot; }, 60_000);
+  const pending = queue.enqueue('a', 7);
+  queue.enqueue('b', 1);
+  await queue.settle('a');
+  assert.deepEqual(writes, [['a', 7]]);
+  assert.deepEqual(await pending, { persisted: 7 });
+  await queue.settle('missing');
+  await queue.drain();
 });

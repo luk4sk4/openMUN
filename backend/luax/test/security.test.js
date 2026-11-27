@@ -1,0 +1,388 @@
+// Server-side access control. Every check talks to the real server over HTTP and Socket.IO with
+// real PostgreSQL; nothing here relies on the frontend hiding anything. The expected permissions
+// are written out by hand below on purpose: they are the specification the policy must satisfy.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const { startServer, settle } = require('./support/harness');
+
+const PEOPLE = ['orgPin', 'orgProfile', 'globalStaff', 'staffA1', 'staffA2', 'chairA1', 'chairPinA1', 'chairA2',
+  'secA1', 'backA1', 'delFrance', 'delSpain', 'delPeru', 'delPinA1', 'observer', 'betaOrg'];
+
+// Committee each identity may use, and one it must never reach.
+const HOME = { orgPin: 'a1', orgProfile: 'a1', globalStaff: 'a2', staffA1: 'a1', staffA2: 'a2', chairA1: 'a1',
+  chairPinA1: 'a1', chairA2: 'a2', secA1: 'a1', backA1: 'a1', delFrance: 'a1', delSpain: 'a1', delPeru: 'a2',
+  delPinA1: 'a1', observer: 'a1', betaOrg: 'b1' };
+const AWAY = { orgPin: 'b1', orgProfile: 'b1', globalStaff: 'b1', staffA1: 'a2', staffA2: 'a1', chairA1: 'a2',
+  chairPinA1: 'a2', chairA2: 'a1', secA1: 'a2', backA1: 'a2', delFrance: 'a2', delSpain: 'a2', delPeru: 'a1',
+  delPinA1: 'a2', observer: 'a2', betaOrg: 'a1' };
+
+const ORG = ['orgPin', 'orgProfile', 'betaOrg'];
+const STAFF = ['globalStaff', 'staffA1', 'staffA2'];
+const CHAIRS = ['chairA1', 'chairPinA1', 'chairA2'];
+const DELEGATES = ['delFrance', 'delSpain', 'delPeru', 'delPinA1'];
+const MEMBERS = PEOPLE.filter(name => name !== 'observer');
+
+// Who may perform each action on their own conference / home committee.
+const EXPECTED = {
+  'conference.summary': PEOPLE,
+  'conference.update': ORG,
+  'committee.create': ORG,
+  'committee.get': MEMBERS,
+  'committee.update': [...ORG, ...CHAIRS],
+  'committee.delete': ORG,
+  'committee.credentials': [...ORG, ...CHAIRS],
+  'committee.session': ORG,
+  'committee.join': MEMBERS,
+  'committee.leave': MEMBERS,
+  'speakerNotes.create': [...ORG, ...CHAIRS],
+  'speakerNotes.list': [...ORG, ...CHAIRS],
+  'notices.list': PEOPLE,
+  'notices.create': [...ORG, ...STAFF, ...CHAIRS, 'secA1'],
+  'notices.archive': [...ORG, ...STAFF, ...CHAIRS, 'secA1'],
+  'notices.delete': [...ORG, ...STAFF, ...CHAIRS, 'secA1'],
+  'checklist.list': [...ORG, ...STAFF],
+  'checklist.create': [...ORG, ...STAFF],
+  'checklist.toggle': [...ORG, ...STAFF],
+  'checklist.delete': [...ORG, ...STAFF],
+  'checklist.clearDone': [...ORG, ...STAFF],
+  'profiles.list': ORG,
+  'profiles.create': ORG,
+  'profiles.import': ORG,
+  'profiles.update': ORG,
+  'profiles.revoke': ORG,
+  'profiles.rotate': ORG
+};
+
+// A request that succeeds (or fails only on data, never on permission) when it is allowed.
+const PROBES = {
+  'conference.summary': () => ({}),
+  'conference.update': () => ({ nombre: 'Renamed' }),
+  'committee.create': name => ({ id: 'probe-' + name.toLowerCase(), nombre: 'Probe' }),
+  'committee.get': name => ({ comiteId: HOME[name] }),
+  'committee.update': name => ({ comiteId: HOME[name], topico_actual: 'Probe topic' }),
+  'committee.delete': name => ({ comiteId: ORG.includes(name) ? (name === 'betaOrg' ? 'b3' : 'a3') : HOME[name] }),
+  'committee.credentials': name => ({ comiteId: HOME[name] }),
+  'committee.session': name => ({ comiteId: HOME[name], role: 'chair' }),
+  'committee.join': name => ({ comiteId: HOME[name] }),
+  'committee.leave': name => ({ comiteId: HOME[name] }),
+  'speakerNotes.create': name => ({ comiteId: HOME[name], contenido: 'Probe note' }),
+  'speakerNotes.list': name => ({ comiteId: HOME[name] }),
+  'notices.list': () => ({}),
+  'notices.create': () => ({ mensaje: 'Probe notice' }),
+  'notices.archive': () => ({ id: '999999' }),
+  'notices.delete': () => ({ id: '999999' }),
+  'checklist.list': () => ({}),
+  'checklist.create': name => ({ titulo: 'Probe task', comite_id: ['staffA1', 'staffA2'].includes(name) ? HOME[name] : null }),
+  'checklist.toggle': () => ({ id: '999999', completado: true }),
+  'checklist.delete': () => ({ id: '999999' }),
+  'checklist.clearDone': () => ({}),
+  'profiles.list': () => ({}),
+  'profiles.create': () => ({ rol: 'staff', nombre: 'Probe' }),
+  'profiles.import': () => ({ perfiles: [{ rol: 'staff', nombre: 'Probe import' }] }),
+  'profiles.update': () => ({ id: randomUUID(), nombre: 'Nobody' }),
+  'profiles.revoke': () => ({ id: randomUUID() }),
+  'profiles.rotate': () => ({ id: randomUUID() })
+};
+
+const COMMITTEE_ACTIONS = ['committee.get', 'committee.update', 'committee.delete', 'committee.credentials',
+  'committee.session', 'committee.join', 'committee.leave', 'committee.claim', 'committee.snapshot', 'committee.command',
+  'speakerNotes.create', 'speakerNotes.list'];
+
+const permitted = result => result.ok || ![401, 403].includes(result.status);
+
+async function world() {
+  const server = await startServer();
+  const { post } = server;
+  const tokens = {};
+  const alpha = await post('/conferencias/registro', { id: 'alpha', nombre: 'Alpha', pin_admin: 'alpha-org-pin', pin_acceso: 'alpha-access' });
+  tokens.orgPin = alpha.data.token;
+  const org = await server.connect(tokens.orgPin);
+  await org.ok('committee.create', { id: 'a1', nombre: 'A1', pin_mesa: 'chair-a1-pin', datos_json: {
+    paises: [{ nombre: 'France' }, { nombre: 'Spain' }, { nombre: 'Italy' }],
+    roomSettings: { allowLiveVoting: true }, notes: ['chair-only note'], speakerNotes: { France: 'private' } } });
+  await org.ok('committee.create', { id: 'a2', nombre: 'A2', pin_mesa: 'chair-a2-pin',
+    datos_json: { paises: [{ nombre: 'Peru' }, { nombre: 'Chile' }] } });
+  await org.ok('committee.create', { id: 'a3', nombre: 'A3' });
+  const { perfiles } = await org.ok('profiles.import', { perfiles: [
+    { rol: 'org', nombre: 'Org Profile' },
+    { rol: 'staff', nombre: 'Global Staff' },
+    { rol: 'staff', nombre: 'Staff A1', comiteId: 'a1' },
+    { rol: 'staff', nombre: 'Staff A2', comiteId: 'a2' },
+    { rol: 'chair', nombre: 'Chair A1', comiteId: 'a1' },
+    { rol: 'chair', nombre: 'Chair A2', comiteId: 'a2' },
+    { rol: 'secretariat', nombre: 'Secretariat A1', comiteId: 'a1' },
+    { rol: 'backroom', nombre: 'Backroom A1', comiteId: 'a1' },
+    { rol: 'delegate', nombre: 'Delegate France', comiteId: 'a1', pais: 'France' },
+    { rol: 'delegate', nombre: 'Delegate Spain', comiteId: 'a1', pais: 'Spain' },
+    { rol: 'delegate', nombre: 'Delegate Peru', comiteId: 'a2', pais: 'Peru' }
+  ] });
+  const names = ['orgProfile', 'globalStaff', 'staffA1', 'staffA2', 'chairA1', 'chairA2', 'secA1', 'backA1',
+    'delFrance', 'delSpain', 'delPeru'];
+  const codes = Object.fromEntries(names.map((name, index) => [name, perfiles[index].codigo]));
+  const profileIds = Object.fromEntries(names.map((name, index) => [name, perfiles[index].id]));
+  for (const name of names) {
+    const login = await post('/acceso', { codigo: codes[name] });
+    assert.equal(login.status, 200, name);
+    tokens[name] = login.data.token;
+  }
+  tokens.chairPinA1 = (await post('/comites/a1/acceso', { pin: 'chair-a1-pin' })).data.token;
+  tokens.delPinA1 = (await post('/comites/a1/participantes', { role: 'delegate', password: 'alpha-access' })).data.token;
+  tokens.observer = (await post('/conferencias/alpha/acceso', { role: 'observer', pin: 'alpha-access' })).data.token;
+  const beta = await post('/conferencias/registro', { id: 'beta', nombre: 'Beta', pin_admin: 'beta-org-pin' });
+  tokens.betaOrg = beta.data.token;
+  const betaOrg = await server.connect(tokens.betaOrg);
+  await betaOrg.ok('committee.create', { id: 'b1', nombre: 'B1', datos_json: { paises: [{ nombre: 'Kenya' }] } });
+  await betaOrg.ok('committee.create', { id: 'b3', nombre: 'B3' });
+  org.close();
+  betaOrg.close();
+  const clients = {};
+  for (const name of PEOPLE) clients[name] = await server.connect(tokens[name]);
+  return {
+    server, tokens, codes, profileIds, clients,
+    async close() {
+      for (const client of Object.values(clients)) client.close();
+      await server.close();
+    }
+  };
+}
+
+test('every action is allowed exactly for the roles and scopes in the specification', { timeout: 120_000 }, async () => {
+  const w = await world();
+  try {
+    for (const [action, allowed] of Object.entries(EXPECTED)) {
+      // Denied identities first, so destructive probes run after every refusal was checked.
+      const order = [...PEOPLE.filter(name => !allowed.includes(name)), ...PEOPLE.filter(name => allowed.includes(name))];
+      for (const name of order) {
+        const result = await w.clients[name].rpc(action, PROBES[action](name));
+        if (allowed.includes(name)) assert.ok(permitted(result), `${name} should be allowed ${action}: ${JSON.stringify(result)}`);
+        else assert.equal(result.status, 403, `${name} must be refused ${action}: ${JSON.stringify(result)}`);
+      }
+    }
+    // Nobody reaches a committee outside their scope, whatever the action.
+    for (const name of PEOPLE) {
+      for (const action of COMMITTEE_ACTIONS) {
+        const result = await w.clients[name].rpc(action, { comiteId: AWAY[name], type: 'REQUEST_FULL_SYNC', revision: 99, patch: {} });
+        assert.equal(result.status, 403, `${name} must not reach ${AWAY[name]} with ${action}: ${JSON.stringify(result)}`);
+      }
+    }
+    // Live actions need the committee to be joined first.
+    for (const action of ['committee.claim', 'committee.snapshot', 'committee.command']) {
+      const result = await w.clients.chairA2.rpc(action, { comiteId: 'a2', type: 'REQUEST_FULL_SYNC', revision: 99, patch: {} });
+      assert.equal(result.status, 403, action);
+    }
+  } finally {
+    await w.close();
+  }
+});
+
+test('commands inside a committee follow the role table and the writing chair', { timeout: 60_000 }, async () => {
+  const w = await world();
+  const c = w.clients;
+  try {
+    const inside = ['orgPin', 'orgProfile', 'globalStaff', 'staffA1', 'chairA1', 'chairPinA1', 'secA1', 'backA1',
+      'delFrance', 'delSpain', 'delPinA1'];
+    const first = await c.chairA1.ok('committee.join', { comiteId: 'a1' });
+    assert.equal(first.writer, true);
+    for (const name of inside.filter(name => name !== 'chairA1')) {
+      const joined = await c[name].ok('committee.join', { comiteId: 'a1' });
+      assert.equal(joined.writer, false, name);
+    }
+    const commandTable = {
+      REQUEST_FULL_SYNC: [{ }, inside],
+      SELECT_COUNTRY: [{ country: 'Italy' }, ['delPinA1']],
+      SEND_NOTE: [{ to: 'CHAIR', text: 'probe' }, inside],
+      REVIEW_NOTE: [{ mensajeId: '999999', status: 'approved' }, ['globalStaff', 'staffA1']],
+      BROADCAST_ANNOUNCEMENT: [{ text: 'probe', target: 'ALL' }, ['orgPin', 'orgProfile', 'globalStaff', 'staffA1', 'chairA1', 'chairPinA1', 'secA1']],
+      DELETE_ANNOUNCEMENT: [{ id: 'missing' }, ['orgPin', 'orgProfile', 'globalStaff', 'staffA1', 'chairA1', 'chairPinA1', 'secA1']],
+      SESSION_ACTION: [{ action: 'setNombreComite', payload: 'x' }, ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1', 'secA1']],
+      UPDATE_ROOM_SETTINGS: [{ allowDelegateNotes: true }, ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1', 'secA1']],
+      PROCESS_SPEAKING_REQUEST: [{ requestId: 'x', action: 'accept' }, ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1', 'secA1']],
+      CAST_VOTE: [{ vote: 'favor' }, ['delFrance', 'delSpain', 'delPinA1']],
+      REQUEST_SPEAKING: [{ speechType: 'GSL' }, ['delFrance', 'delSpain', 'delPinA1']],
+      SUBMIT_AMENDMENT: [{ textoPropuesto: 'probe' }, ['delFrance', 'delSpain', 'delPinA1']],
+      SPEAKING_PROCESSED: [{ success: true }, ['chairA1']],
+      CRISIS_ALERT: [{ title: 'probe' }, ['chairA1']],
+      RELEASE_COUNTRY: [{}, ['delPinA1']]
+    };
+    for (const [type, [payload, allowed]] of Object.entries(commandTable)) {
+      for (const name of inside) {
+        const result = await c[name].rpc('committee.command', { comiteId: 'a1', type, payload });
+        if (allowed.includes(name)) assert.ok(permitted(result) || result.error !== 'Acceso denegado', `${name} ${type}: ${JSON.stringify(result)}`);
+        else assert.equal(result.status, 403, `${name} must be refused ${type}: ${JSON.stringify(result)}`);
+      }
+    }
+    for (const name of inside) {
+      const result = await c[name].rpc('committee.snapshot', { comiteId: 'a1', revision: 1000 + inside.indexOf(name), patch: { nombreComite: name } });
+      if (name === 'chairA1') assert.equal(result.ok, true, JSON.stringify(result));
+      else assert.equal(result.status, 403, name);
+    }
+    assert.equal((await c.chairPinA1.rpc('committee.claim', { comiteId: 'a1' })).status, 409, 'a co-chair cannot take over while the writer is present');
+    assert.equal((await c.delFrance.rpc('committee.command', { comiteId: 'a1', type: 'SELECT_COUNTRY', payload: { country: 'Italy' } })).status, 403,
+      'a profile delegation is assigned by the organization');
+    assert.equal((await c.delFrance.rpc('committee.command', { comiteId: 'a1', type: 'NOT_A_COMMAND', payload: {} })).status, 400);
+    for (const action of ['__proto__', 'constructor', 'toString', 'committee.unknown']) {
+      assert.equal((await c.orgPin.rpc(action, {})).status, 400, action);
+    }
+    c.chairA1.close();
+    await settle();
+    assert.equal((await c.chairPinA1.ok('committee.claim', { comiteId: 'a1' })).writer, true, 'a co-chair takes over once the writer leaves');
+  } finally {
+    await w.close();
+  }
+});
+
+test('pushes reach only the people allowed to see them', { timeout: 60_000 }, async () => {
+  const w = await world();
+  const c = w.clients;
+  try {
+    for (const name of ['chairA1', 'chairPinA1', 'staffA1', 'secA1', 'backA1', 'delFrance', 'delSpain', 'delPinA1', 'globalStaff', 'orgProfile']) {
+      await c[name].ok('committee.join', { comiteId: 'a1' });
+    }
+    for (const name of ['chairA2', 'staffA2', 'delPeru']) await c[name].ok('committee.join', { comiteId: 'a2' });
+    const chairView = (await c.chairA1.ok('committee.get', { comiteId: 'a1' })).datos_json;
+    const delegateView = (await c.delFrance.ok('committee.get', { comiteId: 'a1' })).datos_json;
+    assert.deepEqual(chairView.notes, ['chair-only note'], 'the chair reads private committee state');
+    for (const key of ['notes', 'speakerNotes']) assert.equal(key in delegateView, false, 'delegates never receive ' + key);
+
+    // Committee state reaches committee a1 only, without private keys.
+    const before = Object.fromEntries(Object.entries(c).map(([name, client]) => [name, client.events.length]));
+    const joined = await c.chairA1.ok('committee.claim', { comiteId: 'a1' });
+    await c.chairA1.ok('committee.snapshot', { comiteId: 'a1', revision: joined.revision + 1,
+      patch: { nombreComite: 'Live A1', notes: ['leak'], pin_mesa: '1234' } });
+    await settle();
+    const stateReceivers = Object.keys(c).filter(name => c[name].events.slice(before[name]).some(e => e.event === 'luax-state'));
+    assert.deepEqual(stateReceivers.sort(), ['backA1', 'chairPinA1', 'delFrance', 'delPinA1', 'delSpain', 'globalStaff', 'orgProfile', 'secA1', 'staffA1'].sort());
+    for (const name of stateReceivers) {
+      assert.deepEqual(c[name].pushes('luax-state').at(-1).patch, { nombreComite: 'Live A1' }, name);
+    }
+
+    // A delegate note waits for staff, then reaches only its recipient.
+    await c.delFrance.ok('committee.command', { comiteId: 'a1', type: 'SEND_NOTE', payload: { id: 'n-1', to: 'Spain', text: 'secret to Spain' } });
+    await settle();
+    const holders = text => Object.keys(c).filter(name => c[name].pushes('luax-message', 'NOTE_RECEIVED').some(n => n.payload.text === text));
+    assert.deepEqual(holders('secret to Spain').sort(), ['delFrance', 'globalStaff', 'staffA1'], 'pending notes go to the sender and moderators');
+    const pending = c.staffA1.pushes('luax-message', 'NOTE_RECEIVED').find(n => n.payload.id === 'n-1').payload;
+    await c.staffA1.ok('committee.command', { comiteId: 'a1', type: 'REVIEW_NOTE', payload: { mensajeId: pending.serverId, status: 'approved' } });
+    await settle();
+    assert.deepEqual(holders('secret to Spain').sort(), ['delFrance', 'delSpain', 'globalStaff', 'staffA1'], 'approved notes reach the recipient only');
+    assert.deepEqual((await c.delPinA1.ok('committee.command', { comiteId: 'a1', type: 'SELECT_COUNTRY', payload: { country: 'Italy' } })).notes, [],
+      'history for another delegation stays private');
+    assert.equal((await c.delPinA1.rpc('committee.command', { comiteId: 'a1', type: 'SELECT_COUNTRY', payload: { country: 'Spain' } })).status, 409,
+      'a delegation held by a profile cannot be claimed');
+
+    // A vote carries the sender's delegation, whatever the payload claims.
+    await c.delFrance.ok('committee.command', { comiteId: 'a1', type: 'CAST_VOTE',
+      payload: { vote: 'favor', country: 'Spain' }, senderMeta: { role: 'chair', country: 'Spain' } });
+    await settle();
+    const vote = c.chairA1.pushes('luax-command').find(command => command.type === 'CAST_VOTE');
+    assert.equal(vote.payload.country, 'France');
+    assert.equal(vote.senderMeta.role, 'delegate');
+    assert.equal(vote.senderMeta.country, 'France');
+    for (const name of Object.keys(c).filter(name => name !== 'chairA1')) {
+      assert.equal(c[name].pushes('luax-command').length, 0, name + ' must not receive commands for the chair');
+    }
+
+    // Notices: every person's pushes equal what notices.list lets them read.
+    const targets = ['GLOBAL', 'CHAIRS_ALL', 'STAFF_ALL', 'SECRETARIA', 'STAFF_COMITE_A1', 'CHAIR_A2', 'A1'];
+    const created = [];
+    for (const target of targets) created.push((await c.orgPin.ok('notices.create', { comite_id: target, mensaje: 'to ' + target })).id);
+    created.push((await c.chairA2.ok('notices.create', { comite_id: 'STAFF_COMITE_A2', mensaje: 'from chair a2' })).id);
+    await settle();
+    for (const name of PEOPLE) {
+      const pushed = c[name].pushes('conf-event', 'notice.created').map(event => event.data.id).sort();
+      const listed = (await c[name].ok('notices.list', {})).avisos.map(notice => notice.id).filter(id => created.includes(id)).sort();
+      assert.deepEqual(pushed, listed, name + ' push/list mismatch');
+    }
+    const seen = name => c[name].pushes('conf-event', 'notice.created').map(event => event.data.mensaje).sort();
+    assert.deepEqual(seen('observer'), ['to GLOBAL']);
+    assert.deepEqual(seen('delFrance'), ['to A1', 'to GLOBAL']);
+    assert.deepEqual(seen('staffA2'), ['from chair a2', 'to GLOBAL', 'to STAFF_ALL']);
+    assert.deepEqual(seen('globalStaff'), ['from chair a2', 'to A1', 'to GLOBAL', 'to STAFF_ALL', 'to STAFF_COMITE_A1']);
+    assert.deepEqual(seen('betaOrg'), []);
+    assert.equal(seen('orgProfile').length, targets.length + 1, 'the organization reads every notice');
+
+    // A chair cannot remove a notice written by another committee's chair.
+    const chairPinA2 = await w.server.post('/comites/a2/acceso', { pin: 'chair-a2-pin' });
+    const otherChair = await w.server.connect(chairPinA2.data.token);
+    const fromA1 = await c.chairPinA1.ok('notices.create', { comite_id: 'GLOBAL', mensaje: 'chair a1 notice' });
+    assert.equal((await otherChair.rpc('notices.archive', { id: fromA1.id })).status, 404);
+    otherChair.close();
+
+    // Checklist: committee staff stay inside their committee.
+    const taskA2 = await c.staffA2.ok('checklist.create', { titulo: 'A2 only', comite_id: 'a2' });
+    assert.equal((await c.staffA1.rpc('checklist.create', { titulo: 'x', comite_id: 'a2' })).status, 403);
+    assert.equal((await c.staffA1.rpc('checklist.toggle', { id: taskA2.id, completado: true })).status, 404);
+    assert.equal((await c.staffA1.ok('checklist.list', {})).checklist.some(task => task.id === taskA2.id), false);
+    assert.equal((await c.globalStaff.ok('checklist.list', {})).checklist.some(task => task.id === taskA2.id), true);
+
+    // Profile codes are never readable after creation.
+    const listed = await c.orgPin.ok('profiles.list', {});
+    assert.ok(listed.perfiles.length >= 11);
+    assert.ok(listed.perfiles.every(profile => !('codigo' in profile) && !('codigo_hmac' in profile)));
+  } finally {
+    await w.close();
+  }
+});
+
+test('revoked, forged and cross-conference credentials are refused', { timeout: 60_000 }, async () => {
+  const w = await world();
+  const c = w.clients;
+  const { post } = w.server;
+  try {
+    await assert.rejects(w.server.connect('A'.repeat(43)), /Sesión inválida/);
+    await assert.rejects(w.server.connect('not-a-token'), /Sesión inválida/);
+    assert.equal((await post('/acceso', { codigo: 'AAAA-BBBB-CCCC' })).status, 401);
+    assert.equal((await c.orgPin.rpc('profiles.list', { confId: 'beta' })).status, 403);
+    assert.equal((await c.betaOrg.rpc('committee.get', { comiteId: 'a1' })).status, 403);
+
+    // Revoking a profile closes its live connections and its code stops working.
+    const disconnected = new Promise(resolve => c.delSpain.socket.once('disconnect', resolve));
+    await c.orgPin.ok('profiles.revoke', { id: w.profileIds.delSpain });
+    await disconnected;
+    assert.equal((await post('/acceso', { codigo: w.codes.delSpain })).status, 401);
+    await assert.rejects(w.server.connect(w.tokens.delSpain), /Sesión inválida/);
+
+    // Rotating issues a new code and retires the old one.
+    const rotated = await c.orgPin.ok('profiles.rotate', { id: w.profileIds.delFrance });
+    assert.equal((await post('/acceso', { codigo: w.codes.delFrance })).status, 401);
+    const renewed = await post('/acceso', { codigo: rotated.perfil.codigo });
+    assert.equal(renewed.status, 200);
+    assert.equal(renewed.data.country, 'France');
+
+    // Profile-only mode: shared PINs stop working, profile codes and the organization PIN keep working.
+    const sharedGone = Promise.all(['chairPinA1', 'delPinA1', 'observer'].map(name =>
+      new Promise(resolve => c[name].socket.once('disconnect', resolve))));
+    await c.orgProfile.ok('conference.update', { solo_perfiles: true });
+    await sharedGone;
+    assert.equal((await post('/comites/a1/acceso', { pin: 'chair-a1-pin' })).status, 403);
+    assert.equal((await post('/comites/a1/participantes', { role: 'delegate', password: 'alpha-access' })).status, 403);
+    assert.equal((await post('/conferencias/alpha/acceso', { role: 'observer', pin: 'alpha-access' })).status, 403);
+    assert.equal((await post('/acceso', { codigo: w.codes.chairA1 })).status, 200);
+    assert.equal((await post('/conferencias/alpha/acceso', { role: 'org', pin: 'alpha-org-pin' })).status, 200);
+    assert.equal(c.orgProfile.socket.connected, true);
+  } finally {
+    await w.close();
+  }
+});
+
+test('sessions survive a server restart and expire on revocation only', { timeout: 60_000 }, async () => {
+  const first = await startServer();
+  const registered = await first.post('/conferencias/registro', { id: 'gamma', nombre: 'Gamma', pin_admin: 'gamma-org-pin' });
+  const org = await first.connect(registered.data.token);
+  await org.ok('committee.create', { id: 'g1', nombre: 'G1' });
+  const { perfiles } = await org.ok('profiles.import', { perfiles: [{ rol: 'delegate', nombre: 'Delegate', comiteId: 'g1', pais: 'Chad' }] });
+  const login = await first.post('/acceso', { codigo: perfiles[0].codigo });
+  org.close();
+  await first.close({ keepDatabase: true });
+
+  const second = await startServer({ db: first.db });
+  try {
+    const delegate = await second.connect(login.data.token);
+    const summary = await delegate.ok('conference.summary', {});
+    assert.deepEqual(summary.sesion, { role: 'delegate', committeeId: 'g1', country: 'Chad', name: 'Delegate', global: false });
+    delegate.close();
+  } finally {
+    await second.close();
+  }
+});

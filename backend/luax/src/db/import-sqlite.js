@@ -5,7 +5,7 @@ const { databaseConfig, Pool } = require('../config/db');
 const { hashPin, id } = require('../services/auth');
 const { checkReadiness } = require('./init');
 const { privateState, publicState } = require('../services/committeeState');
-const { noticeTarget } = require('../routes/notices');
+const { noticeTarget } = require('../realtime/handlers/notices');
 
 function readSnapshot(path) {
   const exportRows = spawnSync('python3', ['-c', `

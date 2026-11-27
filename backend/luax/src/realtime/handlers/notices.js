@@ -1,0 +1,99 @@
+const { field, id, httpError, isGlobal } = require('../../services/auth');
+const { rooms, senderRooms } = require('../rooms');
+
+function noticeTarget(value) {
+  if (value == null || ['GLOBAL', 'ALL', 'TODOS'].includes(value)) return { committee: null, role: null, code: null };
+  const roles = { SECRETARIA: 'org', ORGANIZACION: 'org', STAFF_ALL: 'staff', CHAIRS_ALL: 'chair' };
+  if (roles[value]) return { committee: null, role: roles[value], code: value };
+  if (typeof value !== 'string') throw httpError(400, 'Destinatario inválido');
+  const match = /^(STAFF_COMITE_|CHAIR_)(.+)$/.exec(value);
+  const committee = id((match?.[2] || value).toLowerCase());
+  return { committee, role: match ? (match[1] === 'CHAIR_' ? 'chair' : 'staff') : null, code: value };
+}
+
+// Who may read a conference notice. noticeRooms below must deliver to exactly these people.
+function canReadNotice(actor, row) {
+  if (actor?.conferenceId !== row.conferencia_id) return false;
+  if (actor.role === 'org') return true;
+  if (row.emisor_rol === actor.role && row.emisor_id === actor.userId) return true;
+  const committee = !row.comite_id || row.comite_id === actor.committeeId || (isGlobal(actor) && actor.role === 'staff');
+  return committee && (!row.destino_rol || row.destino_rol === actor.role);
+}
+
+function noticeRooms(row) {
+  const c = row.conferencia_id;
+  const names = [...senderRooms(c, row.emisor_rol, row.emisor_id), rooms.conferenceRole(c, 'org')];
+  if (!row.comite_id) names.push(row.destino_rol ? rooms.conferenceRole(c, row.destino_rol) : rooms.conference(c));
+  else if (!row.destino_rol) names.push(rooms.member(c, row.comite_id), rooms.global(c));
+  else {
+    names.push(rooms.memberRole(c, row.comite_id, row.destino_rol));
+    if (row.destino_rol === 'staff') names.push(rooms.globalRole(c, 'staff'));
+  }
+  return names;
+}
+
+function noticeView(row) {
+  return { id: row.id, conferencia_id: row.conferencia_id, comite_id: row.notice_target,
+    emisor: row.emisor_rol === 'org' ? 'organizacion' : row.emisor_rol,
+    tipo: row.tipo_aviso, mensaje: row.contenido, activo: row.estado === 'delivered', creado_en: row.creado_en };
+}
+
+const noticeId = value => {
+  const text = typeof value === 'number' && Number.isSafeInteger(value) ? String(value) : value;
+  if (typeof text !== 'string' || !/^[1-9][0-9]{0,18}$/.test(text) || BigInt(text) > 9223372036854775807n) {
+    throw httpError(400, 'Aviso inválido');
+  }
+  return text;
+};
+
+function createNoticeHandlers({ io, db }) {
+  const emit = (row, type, data) => io.to(noticeRooms(row)).emit('conf-event', { type, data });
+
+  async function modify({ actor, payload }, remove) {
+    const result = await db.query(`${remove ? 'DELETE FROM mensajes' : "UPDATE mensajes SET estado='archived'"}
+      WHERE id=$1 AND conferencia_id=$2 AND tipo_aviso IS NOT NULL AND tipo_aviso <> 'room_announcement'
+      AND ($3='org' OR (emisor_rol=$3 AND emisor_id=$4)) RETURNING *`,
+    [noticeId(payload.id), actor.conferenceId, actor.role, actor.userId]);
+    const row = result.rows[0];
+    if (!row) throw httpError(404, 'Aviso no disponible');
+    emit(row, 'notice.archived', { id: row.id, conferencia_id: row.conferencia_id });
+    return {};
+  }
+
+  return {
+    async 'notices.list'({ actor, payload }) {
+      const result = await db.query(`SELECT * FROM mensajes WHERE conferencia_id=$1 AND tipo_aviso IS NOT NULL
+        AND tipo_aviso <> 'room_announcement'
+        AND (creado_en AT TIME ZONE 'UTC') + INTERVAL '1 month' > statement_timestamp() AT TIME ZONE 'UTC'
+        ORDER BY creado_en DESC,id DESC LIMIT 1000`, [actor.conferenceId]);
+      const all = payload.todos === true;
+      return { avisos: result.rows.filter(row => canReadNotice(actor, row) && (all || row.estado === 'delivered')).map(noticeView) };
+    },
+
+    async 'notices.create'({ actor, payload }) {
+      const target = noticeTarget(payload.comite_id);
+      if (target.committee && actor.committeeId && actor.committeeId !== target.committee && !isGlobal(actor)) {
+        throw httpError(403, 'Acceso denegado');
+      }
+      const type = field(payload.tipo || 'info', 32);
+      if (type === 'room_announcement') throw httpError(400, 'Tipo de aviso reservado');
+      const content = field(payload.mensaje, 8000);
+      if (target.committee) {
+        const exists = await db.query('SELECT 1 FROM comites WHERE id=$1 AND conferencia_id=$2', [target.committee, actor.conferenceId]);
+        if (!exists.rowCount) throw httpError(404, 'Comité no disponible');
+      }
+      const result = await db.query(`INSERT INTO mensajes(conferencia_id,comite_id,emisor_rol,emisor_id,
+        destino_tipo,destino_rol,contenido,tipo_aviso,notice_target)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+      [actor.conferenceId, target.committee, actor.role, actor.userId, target.role ? 'role' : 'all', target.role, content, type, target.code]);
+      const row = result.rows[0];
+      emit(row, 'notice.created', noticeView(row));
+      return { id: row.id, aviso: noticeView(row) };
+    },
+
+    'notices.archive': ctx => modify(ctx, false),
+    'notices.delete': ctx => modify(ctx, true)
+  };
+}
+
+module.exports = { createNoticeHandlers, noticeTarget, canReadNotice, noticeRooms, noticeView };

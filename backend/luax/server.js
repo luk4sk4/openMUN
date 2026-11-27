@@ -114,7 +114,9 @@ function createServer(db, env = process.env, options = {}) {
       closing = true;
       accepting = false;
       await gateway.drain();
-      await persistence.drain();
+      // Failed writes are retried for a few seconds, within PM2's kill_timeout (20 s).
+      const lost = await persistence.drain();
+      if (lost.length) console.error('Debate state not stored before shutdown for committees:', lost.join(', '));
       await io.close();
     }
   };

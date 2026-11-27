@@ -25,8 +25,9 @@ function storedState(cid, row) {
 }
 
 // Debounced, ordered snapshot persistence: the latest revision of each committee is written at
-// most every `delay` ms. Broadcasting does not wait for it.
-function createPersistence(db, delay = 3000) {
+// most every `delay` ms. Broadcasting does not wait for it. A failed write is retried (see
+// services/debateQueue.js); a 409 means a newer revision is stored or the committee is gone.
+function createPersistence(db, delay = 3000, options = {}) {
   return createDebateQueue(async (committee, { conference, revision, snapshot, chairOnly = {} }) => {
     const result = await db.query(`
       WITH saved AS (
@@ -39,7 +40,11 @@ function createPersistence(db, delay = 3000) {
     `, [committee, conference, snapshot, revision, JSON.stringify(chairOnly)]);
     if (!result.rowCount) throw httpError(409, 'Revisión obsoleta o comité no disponible');
     return revision;
-  }, delay, (incoming, pending) => incoming.revision > pending.revision);
+  }, delay, (incoming, pending) => incoming.revision > pending.revision, {
+    onRetry: (committee, error, failures) => console.error('Snapshot of committee ' + committee + ' not stored (attempt ' + failures +
+      '), retrying:', error.code || error.name),
+    ...options
+  });
 }
 
 // In-memory registry of committees with live members. The debate state lives here while a
@@ -48,10 +53,28 @@ function createPersistence(db, delay = 3000) {
 const noteCache = 1000;
 const monthAgo = () => { const date = new Date(); date.setUTCMonth(date.getUTCMonth() - 1); return date.getTime(); };
 
-function createLive(db, persistence, { idle = 10 * 60 * 1000 } = {}) {
+function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math.min(idle, 30_000) } = {}) {
   const committees = new Map();
   const loading = new Map();
   const conferences = new Map();
+
+  // An idle committee leaves memory only once everything it changed is stored: unloading while a
+  // write still fails would drop the newest state and load an older one from the database next time.
+  function unloadLater(entry, wait) {
+    entry.idleTimer = setTimeout(async () => {
+      entry.idleTimer = null;
+      if (entry.members.size || committees.get(entry.id) !== entry) return;
+      try {
+        await persistence.settle(entry.id);
+      } catch {
+        // Still failing: the queue keeps retrying and the committee stays loaded meanwhile.
+      }
+      if (entry.members.size || committees.get(entry.id) !== entry || entry.idleTimer) return;
+      if (persistence.pending(entry.id)) unloadLater(entry, retryUnload);
+      else committees.delete(entry.id);
+    }, wait);
+    entry.idleTimer.unref?.();
+  }
 
   async function loadProfiles(entry) {
     const result = await db.query(`SELECT pais FROM perfiles WHERE comite_id=$1 AND rol='delegate'
@@ -112,12 +135,7 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000 } = {}) {
     },
     removeMember(entry, socketId) {
       entry.members.delete(socketId);
-      if (!entry.members.size && !entry.idleTimer) {
-        entry.idleTimer = setTimeout(() => {
-          if (!entry.members.size && committees.get(entry.id) === entry) committees.delete(entry.id);
-        }, idle);
-        entry.idleTimer.unref?.();
-      }
+      if (!entry.members.size && !entry.idleTimer) unloadLater(entry, idle);
     },
     // Keep a newer state (see realtime/debate.js) and queue it for persistence.
     apply(entry, revision, state) {
@@ -125,7 +143,13 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000 } = {}) {
       entry.state = state;
       persistence.enqueue(entry.id, { conference: entry.conferenceId, revision,
         snapshot: { version: 2, state }, chairOnly: entry.private }).catch(error => {
-        if (error.status !== 409) console.error('Snapshot persistence failed:', error.code || error.name);
+        if (error.status === 409) {
+          console.warn('Snapshot of committee ' + entry.id + ' revision ' + revision +
+            ' not stored: a newer revision is stored or the committee was removed');
+        } else {
+          console.error('Snapshot of committee ' + entry.id + ' revision ' + revision + ' was not stored:',
+            error.cause?.code || error.code || error.name);
+        }
       });
     },
     settle: cid => persistence.settle(cid),

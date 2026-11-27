@@ -236,3 +236,72 @@ test('settling one committee writes its pending snapshot without waiting for the
   await queue.settle('missing');
   await queue.drain();
 });
+
+test('a failed snapshot write is retried until stored, and a 409 is not', async () => {
+  let failures = 2;
+  const writes = [];
+  const retries = [];
+  const queue = createDebateQueue(async (key, snapshot) => {
+    writes.push(snapshot);
+    if (snapshot === 'stale') throw Object.assign(new Error('stale'), { status: 409 });
+    if (failures-- > 0) throw Object.assign(new Error('down'), { code: 'ECONNRESET' });
+    return snapshot;
+  }, 5, undefined, { backoff: () => 10, onRetry: (key, error, attempt) => retries.push([key, error.code, attempt]) });
+  assert.deepEqual(await queue.enqueue('a', 1), { persisted: 1 });
+  assert.deepEqual(writes, [1, 1, 1]);
+  assert.deepEqual(retries, [['a', 'ECONNRESET', 1], ['a', 'ECONNRESET', 2]]);
+  await assert.rejects(queue.enqueue('a', 'stale'), { status: 409 });
+  assert.equal(writes.filter(w => w === 'stale').length, 1, 'a 409 is final');
+  assert.equal(queue.pending('a'), false);
+});
+
+test('a newer snapshot replaces a failing one, settle reports the failure and drain gives up in time', async () => {
+  let down = true;
+  const writes = [];
+  const queue = createDebateQueue(async (key, snapshot) => {
+    writes.push(snapshot);
+    if (down) throw new Error('down');
+    return snapshot;
+  }, 60_000, (incoming, pending) => incoming > pending, { backoff: () => 60_000 });
+  const first = queue.enqueue('a', 1);
+  await assert.rejects(queue.settle('a'), { status: 503 });
+  assert.equal(queue.pending('a'), true, 'the failed snapshot is kept');
+  const second = queue.enqueue('a', 2);
+  assert.deepEqual(await first, { superseded: true });
+  down = false;
+  await queue.settle('a');
+  assert.deepEqual(await second, { persisted: 2 });
+  assert.deepEqual(writes, [1, 2]);
+
+  down = true;
+  const lostWrite = queue.enqueue('b', 3);
+  assert.deepEqual(await queue.drain({ timeout: 50 }), ['b']);
+  await assert.rejects(lostWrite, /not stored before shutdown/);
+});
+
+test('an idle committee stays in memory until its last change is stored', async () => {
+  const { createLive } = require('../src/realtime/live');
+  let down = false;
+  const stored = [];
+  const persistence = createDebateQueue(async (key, { revision }) => {
+    if (down) throw new Error('down');
+    stored.push(revision);
+    return revision;
+  }, 5, (incoming, pending) => incoming.revision > pending.revision, { backoff: () => 20, onRetry: () => {} });
+  const db = { async query(sql) {
+    if (sql.includes('FROM comites WHERE id=$1')) return { rows: [{ conferencia_id: 'c', estado_debate: { version: 2, state: {} }, debate_revision: 1, chair_only: {} }] };
+    return { rows: [] };
+  } };
+  const live = createLive(db, persistence, { idle: 30, retryUnload: 30 });
+  const entry = await live.get('a1');
+  live.addMember(entry, 'socket', {});
+  down = true;
+  live.apply(entry, 2, { nombreComite: 'Unsaved' });
+  live.removeMember(entry, 'socket');
+  await new Promise(resolve => setTimeout(resolve, 200));
+  assert.equal(live.peek('a1'), entry, 'kept while its write fails');
+  down = false;
+  await new Promise(resolve => setTimeout(resolve, 200));
+  assert.deepEqual(stored, [2]);
+  assert.equal(live.peek('a1'), undefined, 'unloaded once stored');
+});

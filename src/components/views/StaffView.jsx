@@ -620,9 +620,9 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                         type="button"
                         onClick={() => setPrioridadAviso(cat.id)}
                         style={{
-                          backgroundColor: prioridadAviso === cat.id ? 'rgba(16, 185, 129, 0.15)' : 'var(--card-header-bg)',
-                          border: `1.5px solid ${prioridadAviso === cat.id ? '#10b981' : 'var(--subborder-color)'}`,
-                          borderRadius: '8px',
+                          backgroundColor: prioridadAviso === cat.id ? 'var(--accent-soft)' : 'var(--card-header-bg)',
+                          border: `1px solid ${prioridadAviso === cat.id ? 'var(--accent-color)' : 'var(--subborder-color)'}`,
+                          borderRadius: 'var(--border-radius, 6px)',
                           padding: '0.5rem 0.4rem',
                           fontSize: '0.76rem',
                           fontWeight: '700',
@@ -665,10 +665,10 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                   type="submit"
                   disabled={!tituloAviso.trim() && !textoAviso.trim()}
                   style={{
-                    backgroundColor: '#10b981',
-                    color: '#ffffff',
+                    backgroundColor: 'var(--btn-bg)',
+                    color: 'var(--btn-text)',
                     border: 'none',
-                    borderRadius: '10px',
+                    borderRadius: 'var(--border-radius, 6px)',
                     padding: '0.75rem',
                     fontWeight: '800',
                     fontSize: '0.9rem',
@@ -678,7 +678,6 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '0.5rem',
-                    boxShadow: '0 4px 16px rgba(16, 185, 129, 0.3)',
                     transition: 'all 0.15s ease'
                   }}
                 >
@@ -1718,16 +1717,17 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                     <button
                       key={opt.id}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => setMonitorSubTab(opt.id)}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
                         gap: '0.5rem',
                         padding: '0.6rem 1.15rem',
-                        borderRadius: '8px',
-                        border: 'none',
-                        backgroundColor: isSelected ? 'var(--btn-bg)' : 'transparent',
-                        color: isSelected ? 'var(--btn-text)' : 'var(--muted-text)',
+                        borderRadius: 'var(--border-radius, 6px)',
+                        border: `1px solid ${isSelected ? 'var(--accent-color)' : 'transparent'}`,
+                        backgroundColor: isSelected ? 'var(--accent-soft)' : 'transparent',
+                        color: isSelected ? 'var(--accent-color)' : 'var(--muted-text)',
                         fontWeight: isSelected ? '800' : '600',
                         fontSize: '0.86rem',
                         cursor: 'pointer',

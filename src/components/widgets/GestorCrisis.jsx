@@ -41,7 +41,7 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
-import { useP2P } from '../../context/P2PContext';
+import { useP2POpcional } from '../../context/P2PContext';
 import { useToast } from '../../context/ToastContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useTranslation } from 'react-i18next';
@@ -143,7 +143,7 @@ const GestorCrisis = () => {
   const { isLight } = useAccessibility();
   const { addToast } = useToast();
   const { paises } = useSession();
-  const { broadcastCrisisAlert, connectionStatus } = useP2P() || {};
+  const { broadcastCrisisAlert, connectionStatus } = useP2POpcional() || {};
   const fileInputRef = useRef(null);
   const jsonFileInputRef = useRef(null);
 

@@ -1312,6 +1312,9 @@ export const P2PProvider = ({ children }) => {
   );
 };
 
+// Para piezas que también se muestran fuera de la sala (sin P2PProvider): undefined en vez de error.
+export const useP2POpcional = () => useContext(P2PContext);
+
 export const useP2P = () => {
   const context = useContext(P2PContext);
   if (!context) {

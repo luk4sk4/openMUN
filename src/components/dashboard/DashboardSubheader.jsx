@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import FullscreenButtonDropdown from '../common/FullscreenButtonDropdown';
-import { useP2P } from '../../context/P2PContext';
+import { useP2POpcional } from '../../context/P2PContext';
 
 const DashboardSubheader = ({
   nombreComite,
@@ -18,8 +18,9 @@ const DashboardSubheader = ({
 }) => {
   const { t } = useTranslation();
   // El punto verde dice «en la sala»: sin conexión se muestra con su palabra, no solo con un color.
-  const { connectionStatus } = useP2P() || {};
-  const enSala = ['connected', 'host_active'].includes(connectionStatus);
+  const p2p = useP2POpcional();
+  // Fuera de un P2PProvider (vista previa, pruebas) no hay estado de conexión que mostrar.
+  const enSala = !p2p || ['connected', 'host_active'].includes(p2p.connectionStatus);
   const committee = nombreComite || t('header.noCommittee', 'Sin comité');
   const agenda = agendaSesion?.temaActual || (typeof agendaSesion === 'string' ? agendaSesion : null) || t('header.noAgenda', 'Agenda no establecida');
 

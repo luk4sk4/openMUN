@@ -14,13 +14,16 @@ const privileged = ['chair', 'org'];
 const isPublicKey = key => typeof key === 'string' && !chairOnly.has(key) && Object.hasOwn(publicState({ [key]: null }), key);
 
 // Pushes for one committee are grouped: the first change after a quiet moment goes out at once,
-// later ones within stateWindow ms travel together. A room where every delegate votes in the same
-// second receives a few pushes instead of one per vote.
-const stateWindow = 100;
+// later ones travel together after a pause that grows with the room (2 ms per member, 50 ms to
+// 1 s). Each push costs one write per member, so a full room of 264 where every delegate votes in
+// the same seconds receives about two pushes a second, not one per vote.
+const stateWindow = entry => Math.min(1000, Math.max(50, entry.members.size * 2));
 
 function createDebate({ io, live }) {
   const chairRooms = cid => privileged.map(role => rooms.liveRole(cid, role));
 
+  // A push carries its changes per revision ({ from, revision, steps: [[revision, ops], ...] }), so a
+  // member who just joined or re-synced skips the revisions its state already includes.
   function flush(entry) {
     const out = entry.outbox;
     if (!out) return;
@@ -28,22 +31,23 @@ function createDebate({ io, live }) {
     entry.outbox = null;
     entry.lastFlush = Date.now();
     const base = { comiteId: entry.id, from: out.from, revision: out.revision, ids: out.ids };
-    const shared = out.ops.filter(op => !chairOnly.has(op[0][0]));
-    if (shared.length === out.ops.length) {
-      io.to(rooms.live(entry.id)).emit('luax-state', { ...base, ops: out.ops });
+    if (!out.steps.some(([, ops]) => ops.some(op => chairOnly.has(op[0][0])))) {
+      io.to(rooms.live(entry.id)).emit('luax-state', { ...base, steps: out.steps });
       return;
     }
-    io.to(chairRooms(entry.id)).emit('luax-state', { ...base, ops: out.ops });
-    io.to(rooms.live(entry.id)).except(chairRooms(entry.id)).emit('luax-state', { ...base, ops: shared });
+    const shared = out.steps.map(([revision, ops]) => [revision, ops.filter(op => !chairOnly.has(op[0][0]))])
+      .filter(([, ops]) => ops.length);
+    io.to(chairRooms(entry.id)).emit('luax-state', { ...base, steps: out.steps });
+    io.to(rooms.live(entry.id)).except(chairRooms(entry.id)).emit('luax-state', { ...base, steps: shared });
   }
 
   function queue(entry, revision, ops, id) {
-    const out = entry.outbox ??= { from: revision, revision, ops: [], ids: [], timer: null };
+    const out = entry.outbox ??= { from: revision, revision, steps: [], ids: [], timer: null };
     out.revision = revision;
-    out.ops.push(...ops);
+    out.steps.push([revision, ops]);
     if (id) out.ids.push(id);
     if (out.timer) return;
-    const wait = (entry.lastFlush || 0) + stateWindow - Date.now();
+    const wait = (entry.lastFlush || 0) + stateWindow(entry) - Date.now();
     if (wait <= 0) flush(entry);
     else out.timer = setTimeout(() => flush(entry), wait);
   }

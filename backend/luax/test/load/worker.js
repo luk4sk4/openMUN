@@ -1,8 +1,11 @@
 // One load worker: signs in, connects and drives a slice of the simulated conference, records
-// everything its people receive, and checks it against what each person should receive.
+// everything its people receive, and checks it against what each person should receive. Every
+// person rebuilds each committee's debate state from the server's pushes alone; at the end it must
+// hold every vote and request, at the exact revision the server reached, with no gap.
 const { parentPort, workerData } = require('node:worker_threads');
 const { performance } = require('node:perf_hooks');
 const { io } = require('socket.io-client');
+const { applyOps } = require('../../src/shared/debate.mjs');
 
 const { base, users: people, config } = workerData;
 const latencies = {};
@@ -21,9 +24,8 @@ async function pool(items, limit, run) {
 }
 
 const users = people.map(person => ({
-  ...person, token: null, socket: null, writer: false, revision: 0,
-  notes: new Map(), notices: [], patches: new Map(), votes: new Map(), speaking: new Map(),
-  presence: new Map(), approvals: []
+  ...person, token: null, socket: null,
+  notes: new Map(), notices: [], states: new Map(), presence: new Map(), approvals: [], voteSentAt: 0, voteSeen: false
 }));
 const watchers = new Set(['org', 'global']);
 const scopes = user => watchers.has(user.kind) ? config.committees : [user.committee];
@@ -44,7 +46,7 @@ async function rpc(user, action, payload) {
 
 function counter(map, key) {
   let entry = map.get(key);
-  if (!entry) map.set(key, entry = { pending: 0, approved: 0, count: 0, last: 0, disorder: 0 });
+  if (!entry) map.set(key, entry = { pending: 0, approved: 0 });
   return entry;
 }
 
@@ -80,27 +82,47 @@ function listen(user) {
   socket.on('luax-state', data => {
     const cid = data.comiteId;
     if (!scopes(user).includes(cid)) return fail(`${user.label} received state for foreign committee ${cid}`);
-    const entry = counter(user.patches, cid);
-    entry.count++;
-    if (data.revision <= entry.last) entry.disorder++;
-    entry.last = data.revision;
-    const sentAt = data.patch?.relojGSLState?.sentAt;
-    if (sentAt) record('delivery:state', Date.now() - sentAt);
-  });
-  socket.on('luax-command', command => {
-    if (!user.writer || command.comiteId !== user.committee) return fail(`${user.label} received a command it must not see`);
-    if (command.type === 'CAST_VOTE') {
-      const votes = user.votes.get(command.comiteId) ?? new Set();
-      votes.add(command.payload.country);
-      user.votes.set(command.comiteId, votes);
-      if (command.payload.sentAt) record('delivery:vote', Date.now() - command.payload.sentAt);
+    const copy = user.states.get(cid);
+    if (!copy) return fail(`${user.label} received state for ${cid} before entering it`);
+    // Pushes that overtake the join reply wait for it.
+    if (!copy.state) return copy.early.push(data);
+    applyPush(user, copy, data);
+    // Delivery time of chair actions, sampled so the clients' own work stays small.
+    if (user.kind !== 'delegate' || user.index % 8 === 0) {
+      for (const id of data.ids || []) {
+        if (id.startsWith('load-')) record('delivery:state', Date.now() - Number(id.split('-')[1]));
+      }
     }
-    if (command.type === 'REQUEST_SPEAKING') user.speaking.set(command.comiteId, (user.speaking.get(command.comiteId) ?? 0) + 1);
   });
+  socket.on('luax-command', () => fail(`${user.label} received a forwarded command: the server applies them now`));
   socket.on('conf-event', event => {
     if (event.type === 'notice.created') user.notices.push(event.data.mensaje);
   });
   socket.on('disconnect', reason => { if (!stopping) fail(`${user.label} disconnected: ${reason}`); });
+}
+
+// Merge one push into a person's copy of a committee's state, in revision order.
+function applyPush(user, copy, data) {
+  if (data.revision <= copy.revision) return;
+  if (data.state) copy.state = data.state;
+  else if (data.from > copy.revision + 1) {
+    copy.disorder++;
+    return;
+  } else {
+    for (const [revision, ops] of data.steps) if (revision > copy.revision) copy.state = applyOps(copy.state, ops);
+  }
+  copy.revision = data.revision;
+  if (user.kind === 'delegate' && user.voteSentAt && !user.voteSeen && copy.state.votacionSesion?.votos?.[user.country]) {
+    user.voteSeen = true;
+    record('delivery:vote', Date.now() - user.voteSentAt);
+  }
+}
+
+function enter(user, cid, result) {
+  const copy = user.states.get(cid);
+  copy.state = result.sessionState;
+  copy.revision = copy.joined = result.revision;
+  for (const data of copy.early.splice(0)) applyPush(user, copy, data);
 }
 
 function expectedNotices(user) {
@@ -124,31 +146,35 @@ function gaps(user) {
     if (notes.pending !== wantNotes[0] || notes.approved !== wantNotes[1]) {
       missing.push(`${cid} notes pending ${notes.pending}/${wantNotes[0]} approved ${notes.approved}/${wantNotes[1]}`);
     }
-    const patches = user.patches.get(cid) ?? { count: 0, disorder: 0 };
-    const wantPatches = user.writer ? 0 : config.patches;
-    if (patches.count !== wantPatches || patches.disorder) missing.push(`${cid} state ${patches.count}/${wantPatches} disorder ${patches.disorder}`);
+    // Every vote, request and chair action is one revision; the copy must reach the last one.
+    const copy = user.states.get(cid);
+    const wantRevision = (copy?.joined ?? 0) + config.delegates + config.speakers + config.chairs * config.patches;
+    if (!copy?.state || copy.revision !== wantRevision || copy.disorder) {
+      missing.push(`${cid} revision ${copy?.revision}/${wantRevision} disorder ${copy?.disorder}`);
+    } else {
+      const votes = Object.keys(copy.state.votacionSesion?.votos ?? {}).length;
+      const requests = copy.state.speakingRequests?.length ?? 0;
+      if (votes !== config.delegates) missing.push(`${cid} votes ${votes}/${config.delegates}`);
+      if (requests !== config.speakers) missing.push(`${cid} requests to speak ${requests}/${config.speakers}`);
+      if (!copy.state.relojGSLState) missing.push(`${cid} chair actions missing`);
+    }
     const presence = user.presence.get(cid)?.size ?? 0;
     if (presence !== config.roomSize) missing.push(`${cid} presence ${presence}/${config.roomSize}`);
-  }
-  if (user.writer) {
-    const votes = user.votes.get(user.committee)?.size ?? 0;
-    const speaking = user.speaking.get(user.committee) ?? 0;
-    if (votes !== config.delegates) missing.push(`votes ${votes}/${config.delegates}`);
-    if (speaking !== config.speakers) missing.push(`speaking ${speaking}/${config.speakers}`);
   }
   return missing;
 }
 
 // People whose sign-in or connection failed are already reported; the rest keep going.
 const by = kind => users.filter(user => user.kind === kind && user.socket?.connected);
-const writers = () => users.filter(user => user.writer);
 
-async function sendPatches(count) {
-  await Promise.all(writers().map(async writer => {
-    for (let seq = 0; seq < count; seq++) {
-      writer.revision++;
-      await rpc(writer, 'committee.snapshot', { comiteId: writer.committee, revision: writer.revision,
-        patch: { relojGSLState: { sentAt: Date.now(), seq } } });
+// Every chair of every committee sends debate actions at the same time. Each one changes the
+// state (its own value), so each is one revision; its id carries the time it was sent.
+async function sendActions(from, count) {
+  await Promise.all(by('chair').map(async chair => {
+    for (let seq = from; seq < from + count; seq++) {
+      await rpc(chair, 'committee.command', { comiteId: chair.committee, type: 'SESSION_ACTION', payload: {
+        action: 'actualizarRelojGSL', id: `load-${Date.now()}-${chair.index}-${seq}`,
+        payload: { segundosRestantes: chair.index * 1000 + seq, tiempoInicial: 60, corriendo: true } } });
       await new Promise(resolve => setTimeout(resolve, config.patchInterval));
     }
   }));
@@ -191,13 +217,12 @@ const phases = {
       // Peers announced between the server's reply and this continuation arrive first: keep them.
       const presence = new Set();
       user.presence.set(user.committee, presence);
+      user.states.set(user.committee, { state: null, revision: 0, joined: 0, disorder: 0, early: [] });
       const result = await rpc(user, 'committee.join', { comiteId: user.committee });
       if (!result.ok) return;
-      user.writer = result.data.writer;
-      user.revision = result.data.revision;
+      enter(user, user.committee, result.data);
       for (const peer of result.data.connectedPeers) presence.add(peer.peerId);
       if (user.kind === 'delegate' && result.data.country !== user.country) fail(`${user.label} joined as ${result.data.country}`);
-      if (user.kind !== 'chair' && result.data.writer) fail(`${user.label} became the writer`);
       if (user.kind === 'delegate' && 'notes' in result.data.sessionState) fail(`${user.label} received private state`);
     });
   },
@@ -206,32 +231,33 @@ const phases = {
       for (const cid of config.committees) {
         const presence = new Set();
         user.presence.set(cid, presence);
+        user.states.set(cid, { state: null, revision: 0, joined: 0, disorder: 0, early: [] });
         const result = await rpc(user, 'committee.join', { comiteId: cid });
-        if (result.ok) for (const peer of result.data.connectedPeers) presence.add(peer.peerId);
+        if (!result.ok) continue;
+        enter(user, cid, result.data);
+        for (const peer of result.data.connectedPeers) presence.add(peer.peerId);
       }
     });
   },
   async state() {
-    const owned = new Set(by('chair').map(user => user.committee));
-    for (const cid of owned) {
-      const count = by('chair').filter(user => user.committee === cid && user.writer).length;
-      if (count !== 1) fail(`${cid} has ${count} writing chairs`);
-    }
-    await sendPatches(config.patchesBefore);
+    await sendActions(0, config.patchesBefore);
   },
   async activity() {
     // Each person acts at a random moment of the activity window (all at once when it is 0).
     const later = run => new Promise(resolve => setTimeout(resolve, Math.random() * config.activityWindow)).then(run);
-    const work = [sendPatches(config.patches - config.patchesBefore)];
+    const work = [sendActions(config.patchesBefore, config.patches - config.patchesBefore)];
     for (const user of by('delegate')) {
-      work.push(later(() => rpc(user, 'committee.command', { comiteId: user.committee, type: 'CAST_VOTE', payload: { vote: 'favor', sentAt: Date.now() } })));
+      work.push(later(() => {
+        user.voteSentAt = Date.now();
+        return rpc(user, 'committee.command', { comiteId: user.committee, type: 'CAST_VOTE', payload: { vote: 'favor' } });
+      }));
       work.push(later(() => rpc(user, 'committee.command', { comiteId: user.committee, type: 'SEND_NOTE',
         payload: { id: user.code + '-note', to: 'CHAIR', text: 'Point of order from ' + user.country } })));
       if (user.index % 10 === 0) work.push(later(() => rpc(user, 'committee.command', { comiteId: user.committee, type: 'REQUEST_SPEAKING', payload: { speechType: 'GSL' } })));
       if (user.index % 10 === 5) work.push(later(() => rpc(user, 'committee.command', { comiteId: user.committee, type: 'REQUEST_FULL_SYNC', payload: {} })));
     }
     for (const user of by('staff')) work.push(later(() => rpc(user, 'notices.list', {})), later(() => rpc(user, 'checklist.list', {})));
-    for (const user of by('chair').filter(user => !user.writer)) work.push(later(() => rpc(user, 'committee.get', { comiteId: user.committee })));
+    for (const user of by('chair')) work.push(later(() => rpc(user, 'committee.get', { comiteId: user.committee })));
     for (const user of by('global')) {
       work.push(later(() => rpc(user, 'checklist.create', { titulo: 'Check room ' + user.index, comite_id: config.committees[user.index % config.committees.length] })));
       work.push(later(() => rpc(user, 'checklist.list', {})), later(() => rpc(user, 'notices.list', {})));

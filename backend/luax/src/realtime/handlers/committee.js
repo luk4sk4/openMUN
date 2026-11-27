@@ -279,8 +279,6 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
       const country = current.role === 'delegate' ? current.country : null;
       const notes = history(entry, current, country);
       const roomAnnouncements = announcements(entry, current);
-      // Changes not yet pushed are included in the state returned below.
-      debate.flush(entry);
       const fresh = !entry.members.has(socket.id);
       const member = { role: current.role, userId: current.userId, profileId: current.profileId, name: current.name,
         country, global: isGlobal(current), digest };
@@ -314,7 +312,6 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
       const cid = entry.id;
 
       if (type === 'REQUEST_FULL_SYNC') {
-        debate.flush(entry);
         const state = debate.stateFor(entry, actor.role);
         send(socket, cid, 'SYNC_STATE', state);
         return { revision: entry.revision, state };

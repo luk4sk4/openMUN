@@ -16,12 +16,15 @@ const plain = value => JSON.parse(JSON.stringify(value));
 test('everyone merges the server operations in order and asks for a full state after a gap', () => {
   const service = { luaxRevision: 5, latestSessionState: { votacionSesion: { votos: { fr: 'favor' } }, paises: [{ nombre: 'Chad' }] } };
   const paises = service.latestSessionState.paises;
-  assert.equal(applyState(service, { from: 6, revision: 7, ops: [[['votacionSesion', 'votos', 'es'], 'contra'], [['votacionSesion', 'votos', 'fr']]] }), true);
+  assert.equal(applyState(service, { from: 6, revision: 7, steps: [[6, [[['votacionSesion', 'votos', 'es'], 'contra']]], [7, [[['votacionSesion', 'votos', 'fr']]]]] }), true);
   assert.deepEqual(plain(service.latestSessionState.votacionSesion), { votos: { es: 'contra' } });
   assert.equal(service.latestSessionState.paises, paises, 'untouched keys keep their identity, so views do not redraw');
-  assert.equal(applyState(service, { from: 7, revision: 7, ops: [[['x'], 1]] }), true, 'an old revision is ignored');
+  assert.equal(applyState(service, { from: 7, revision: 7, steps: [[7, [[['x'], 1]]]] }), true, 'an old revision is ignored');
   assert.equal(service.latestSessionState.x, undefined);
-  assert.equal(applyState(service, { from: 9, revision: 9, ops: [[['x'], 1]] }), false, 'a missing revision needs a full sync');
+  assert.equal(applyState(service, { from: 6, revision: 8, steps: [[6, [[['x'], 1]]], [8, [[['y'], 2]]]] }), true,
+    'after a full sync, the revisions it already holds are skipped');
+  assert.deepEqual([service.latestSessionState.x, service.latestSessionState.y, service.luaxRevision], [undefined, 2, 8]);
+  assert.equal(applyState(service, { from: 10, revision: 10, steps: [[10, [[['x'], 1]]]] }), false, 'a missing revision needs a full sync');
   assert.equal(applyState(service, { revision: 10, state: { full: true } }), true, 'an import replaces the whole state');
   assert.deepEqual(service.latestSessionState, { full: true });
   assert.equal(applyState(service, { revision: 11, patch: { b: 3 }, removed: ['full'] }), true);

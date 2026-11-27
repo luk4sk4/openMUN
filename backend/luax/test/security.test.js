@@ -262,7 +262,8 @@ test('pushes reach only the people allowed to see them', { timeout: 60_000 }, as
     await settle();
     assert.deepEqual(Object.keys(c).filter(name => sinceBefore(name).length).sort(), inA1.sort());
     for (const name of inA1) {
-      assert.deepEqual(sinceBefore(name).at(-1).ops, [[['paises'], [{ id: 'fr', nombre: 'France' }, { id: 'es', nombre: 'Spain' }, { id: 'it', nombre: 'Italy' }]]], name);
+      assert.deepEqual(sinceBefore(name).at(-1).steps.flatMap(([, ops]) => ops),
+        [[['paises'], [{ id: 'fr', nombre: 'France' }, { id: 'es', nombre: 'Spain' }, { id: 'it', nombre: 'Italy' }]]], name);
     }
     // The speech log reaches chairs and the organization only; everyone else keeps the revision count.
     before = Object.fromEntries(Object.entries(c).map(([name, client]) => [name, client.events.length]));
@@ -271,7 +272,7 @@ test('pushes reach only the people allowed to see them', { timeout: 60_000 }, as
     for (const name of inA1) {
       const push = sinceBefore(name).at(-1);
       assert.equal(push.revision, logged.revision, name);
-      assert.equal(push.ops.length, ['chairA1', 'chairPinA1', 'orgProfile'].includes(name) ? 1 : 0, name);
+      assert.equal(push.steps.flatMap(([, ops]) => ops).length, ['chairA1', 'chairPinA1', 'orgProfile'].includes(name) ? 1 : 0, name);
     }
     assert.equal((await c.delFrance.ok('committee.command', { comiteId: 'a1', type: 'REQUEST_FULL_SYNC', payload: {} })).state.registroIntervenciones,
       undefined, 'a full state for delegates leaves the speech log out');
@@ -295,8 +296,9 @@ test('pushes reach only the people allowed to see them', { timeout: 60_000 }, as
     await c.delFrance.ok('committee.command', { comiteId: 'a1', type: 'CAST_VOTE',
       payload: { vote: 'favor', country: 'Spain' }, senderMeta: { role: 'chair', country: 'Spain' } });
     await settle();
-    assert.deepEqual(c.delSpain.pushes('luax-state').at(-1).ops, [[['votacionSesion'], { asunto: 'Votación', tipoVotacion: 'procedural',
-      tipoMayoria: 'simple', aplicarVeto: true, votos: { fr: 'favor' }, derechos: {} }]]);
+    assert.deepEqual(c.delSpain.pushes('luax-state').at(-1).steps, [[c.delSpain.pushes('luax-state').at(-1).revision,
+      [[['votacionSesion'], { asunto: 'Votación', tipoVotacion: 'procedural', tipoMayoria: 'simple', aplicarVeto: true,
+        votos: { fr: 'favor' }, derechos: {} }]]]]);
     for (const name of Object.keys(c)) assert.equal(c[name].pushes('luax-command').length, 0, name + ' must not receive forwarded commands');
 
     // Notices: every person's pushes equal what notices.list lets them read.
@@ -442,10 +444,10 @@ test('several chairs run the room at once and delegates vote with no chair conne
     const { applyOps } = require('../src/shared/debate.mjs');
     for (const name of ['chairA1', 'delSpain']) {
       const pushes = c[name].pushes('luax-state');
-      assert.ok(pushes.length >= 3, name + ' received the changes');
+      assert.ok(pushes.length >= 1, name + ' received the changes');
       for (let i = 1; i < pushes.length; i++) assert.equal(pushes[i].from, pushes[i - 1].revision + 1, name + ' receives every revision in order');
       let rebuilt = {};
-      for (const push of pushes) rebuilt = push.state ? push.state : applyOps(rebuilt, push.ops);
+      for (const push of pushes) rebuilt = push.state ? push.state : push.steps.reduce((state, [, ops]) => applyOps(state, ops), rebuilt);
       assert.deepEqual(rebuilt.oradoresCola, shared.oradoresCola, name + ' rebuilds the list from operations');
     }
 

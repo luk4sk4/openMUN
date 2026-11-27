@@ -4,7 +4,8 @@ import { applyOps } from '../../backend/luax/src/shared/debate.mjs';
 // Live committee connection over the session's gateway socket. The server holds the committee's
 // debate state and applies every change: chairs, secretariat and organization send actions,
 // delegates send votes and requests, and everyone (the sender included) receives the result as
-// small operations ({ from, revision, ops, ids }) merged into the full state the views expect.
+// small operations per revision ({ from, revision, steps: [[revision, ops]], ids }) merged into
+// the full state the views expect.
 
 // Messages the server now produces itself from its state; nothing to send.
 const serverOwned = new Set(['SYNC_STATE', 'DELTA_STATE', 'PEER_LIST_UPDATED', 'AUTH_RESULT', 'NOTE_RECEIVED',
@@ -27,9 +28,12 @@ function applyPeers(service, change) {
 export function applyState(service, data) {
   if (data.revision <= service.luaxRevision) return true;
   if (data.state) service.latestSessionState = data.state;
-  else if (data.ops) {
-    if (data.from !== service.luaxRevision + 1) return false;
-    service.latestSessionState = applyOps(service.latestSessionState || {}, data.ops);
+  else if (data.steps) {
+    // Revisions already in this state (from a join or a full sync) are skipped.
+    if (data.from > service.luaxRevision + 1) return false;
+    let state = service.latestSessionState || {};
+    for (const [revision, ops] of data.steps) if (revision > service.luaxRevision) state = applyOps(state, ops);
+    service.latestSessionState = state;
   } else {
     if (data.revision !== service.luaxRevision + 1) return false;
     const next = { ...(service.latestSessionState || {}), ...data.patch };

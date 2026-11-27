@@ -199,7 +199,7 @@ const DashboardNavbar = ({
       </div>
       {activeTab !== 'HOME' && <DashboardSubheader
         nombreComite={nombreComite} agendaSesion={agendaSesion}
-        quorum={activeTab === 'COMIENZO' || activeTab === 'INFO' ? null : quorum}
+        quorum={activeTab === 'COMIENZO' ? null : quorum}
         tipoSesion={tipoSesion} cambiarTipoSesion={cambiarTipoSesion}
         activeTab={activeTab}
         fullscreenMode={fullscreenMode}

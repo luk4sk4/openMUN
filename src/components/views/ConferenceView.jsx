@@ -269,6 +269,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   const [comiteEnEdicion, setComiteEnEdicion] = useState(null);
   const [secretariaWidgetTab, setSecretariaWidgetTab] = useState('AGENDA'); // 'AGENDA' | 'IMPORTAR' | 'MATRIZ' | 'AJUSTES'
   const [comiteEditorPinMesa, setComiteEditorPinMesa] = useState('');
+  const comiteEditorTienePin = Boolean(comiteEditorPinMesa?.trim() || (usesLuaxSessions && comiteEditorPinMesa !== null && comiteEnEdicion?.requierePinMesa));
   const [mostrarComiteEditorPinMesa, setMostrarComiteEditorPinMesa] = useState(false);
   const [comiteEditorTipoSesion, setComiteEditorTipoSesion] = useState('formal');
   const [guardandoComite, setGuardandoComite] = useState(false);
@@ -1420,13 +1421,22 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
 
   // Abrir editor integral de Secretaría para un comité (aislado e independiente)
   const handleAbrirEditorComite = async (comite) => {
+    if (usesLuaxSessions) {
+      try {
+        comite = await conferenceService.obtenerComite(comite.id, conferencia.id);
+      } catch (err) {
+        alert(t('ui.errorLoadingCommittee') + ': ' + err.message);
+        return;
+      }
+    }
+
     // Asegurar que ninguna mesa activa sincronice datos en segundo plano mientras estamos en Secretaría
     localStorage.removeItem('openmun_mesa_activa');
 
     setComiteEnEdicion(comite);
     setSecretariaWidgetTab('AGENDA');
     setGuardadoFeedback(null);
-    setComiteEditorPinMesa(comite.pin_mesa || '');
+    setComiteEditorPinMesa(usesLuaxSessions ? '' : (comite.pin_mesa || ''));
     setComiteEditorTipoSesion(comite.tipo_sesion || 'formal');
 
     // Cargar datos aislados estrictos de este comité
@@ -1436,7 +1446,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     }
     
     // Si no tiene datos completos o están vacíos, pedir directamente al servidor remoto
-    if (!datos || Object.keys(datos).length === 0 || (!datos.paises && !datos.agendaSesion)) {
+    if (!usesLuaxSessions && (!datos || Object.keys(datos).length === 0 || (!datos.paises && !datos.agendaSesion))) {
       try {
         const remoto = await conferenceService.obtenerComite(comite.id);
         if (remoto?.datos_json) {
@@ -1453,7 +1463,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       }
     }
 
-    if (!datos || Object.keys(datos).length === 0) {
+    if (!usesLuaxSessions && (!datos || Object.keys(datos).length === 0)) {
       try {
         const localSaved = localStorage.getItem(`openmun_comite_data_${comite.id}`);
         if (localSaved) datos = JSON.parse(localSaved);
@@ -1478,7 +1488,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     setGuardadoFeedback(null);
     try {
       const nombreActualizado = (nombreComite || comiteEnEdicion.nombre || '').trim();
-      const pinMesaActualizado = comiteEditorPinMesa.trim() || null;
+      const pinMesaActualizado = comiteEditorPinMesa?.trim() || (usesLuaxSessions && comiteEditorPinMesa !== null ? undefined : null);
       const tipoSesionActualizado = comiteEditorTipoSesion || tipoSesion || 'formal';
 
       let prevDatos = comiteEnEdicion.datos_json;
@@ -1505,36 +1515,59 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         eventosCrisis: prevDatos.eventosCrisis || [],
         relojCrisis: prevDatos.relojCrisis || null,
         notes: prevDatos.notes || [],
+        notasOradores: (prevDatos.notasOradores && prevDatos.notasOradores.length > 0)
+          ? prevDatos.notasOradores
+          : (() => {
+              try {
+                const local = JSON.parse(localStorage.getItem('openmun_notas_oradores') || '[]');
+                return Array.isArray(local) ? local : [];
+              } catch { return []; }
+            })(),
+        ajustesHistorico: (prevDatos.ajustesHistorico && Object.keys(prevDatos.ajustesHistorico).length > 0)
+          ? prevDatos.ajustesHistorico
+          : {
+              discursosExtra: (() => { try { return JSON.parse(localStorage.getItem('openmun_historico_discursos_extra') || '{}'); } catch { return {}; } })(),
+              preguntasExtra: (() => { try { return JSON.parse(localStorage.getItem('openmun_historico_preguntas_extra') || '{}'); } catch { return {}; } })(),
+              tiempoExtra: (() => { try { return JSON.parse(localStorage.getItem('openmun_historico_tiempo_extra') || '{}'); } catch { return {}; } })()
+            },
         roomSettings: prevDatos.roomSettings || null,
         config: prevDatos.config || null,
         tipoSesion: tipoSesionActualizado,
-        pin_mesa: pinMesaActualizado
+        pin_mesa: usesLuaxSessions ? undefined : pinMesaActualizado
       };
+
+      const cambios = {
+        nombre: nombreActualizado,
+        pin_mesa: pinMesaActualizado,
+        datos_json: estadoActual
+      };
+      if (usesLuaxSessions) {
+        await conferenceService.actualizarComite(comiteEnEdicion.id, {
+          ...cambios,
+          tipo_sesion: tipoSesionActualizado
+        }, conferencia.id);
+        setComiteEditorPinMesa(current => current === comiteEditorPinMesa ? '' : current);
+      } else {
+        await conferenceService.crearOActualizarComite(conferencia.id, { id: comiteEnEdicion.id, ...cambios });
+      }
 
       // Guardar también localmente para este comité
       try {
         localStorage.setItem(`openmun_comite_data_${comiteEnEdicion.id}`, JSON.stringify(estadoActual));
-        if (pinMesaActualizado) {
+        if (!usesLuaxSessions && pinMesaActualizado) {
           localStorage.setItem(`openmun_comite_pin_${comiteEnEdicion.id}`, pinMesaActualizado);
         } else {
           localStorage.removeItem(`openmun_comite_pin_${comiteEnEdicion.id}`);
         }
       } catch (e) { }
 
-      await conferenceService.crearOActualizarComite(conferencia.id, {
-        id: comiteEnEdicion.id,
-        nombre: nombreActualizado,
-        pin_mesa: pinMesaActualizado,
-        datos_json: estadoActual
-      });
-
       // Actualizar en el estado local de comites y persistir
       setComites(prev => {
         const updated = prev.map(c => c.id === comiteEnEdicion.id ? {
           ...c,
           nombre: nombreActualizado,
-          pin_mesa: pinMesaActualizado,
-          requierePinMesa: Boolean(pinMesaActualizado),
+          pin_mesa: estadoActual.pin_mesa,
+          requierePinMesa: comiteEditorTienePin,
           tipo_sesion: tipoSesionActualizado,
           datos_json: estadoActual
         } : c);
@@ -1547,8 +1580,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       setResumenData(prev => prev.map(r => r.id === comiteEnEdicion.id ? {
         ...r,
         nombre: nombreActualizado,
-        pin_mesa: pinMesaActualizado,
-        requierePinMesa: Boolean(pinMesaActualizado),
+        pin_mesa: estadoActual.pin_mesa,
+        requierePinMesa: comiteEditorTienePin,
         tipo_sesion: tipoSesionActualizado,
         datos_json: estadoActual
       } : r));
@@ -1556,8 +1589,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       setComiteEnEdicion(prev => prev ? {
         ...prev,
         nombre: nombreActualizado,
-        pin_mesa: pinMesaActualizado,
-        requierePinMesa: Boolean(pinMesaActualizado),
+        pin_mesa: estadoActual.pin_mesa,
+        requierePinMesa: comiteEditorTienePin,
         tipo_sesion: tipoSesionActualizado,
         datos_json: estadoActual
       } : null);
@@ -1567,8 +1600,10 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       setGuardadoFeedback(t('ui.committeeDataSavedSuccessfullyToTheCentralServer'));
       setTimeout(() => setGuardadoFeedback(null), 3000);
       fetchResumen();
+      return true;
     } catch (err) {
       alert(t('ui.errorSavingCommitteeData') + err.message);
+      return false;
     } finally {
       setGuardandoComite(false);
     }
@@ -1576,13 +1611,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
 
   // Cerrar modal de comité guardando también los cambios / archivo
   const handleCerrarEditorComite = async () => {
-    if (comiteEnEdicion && conferencia?.id) {
-      try {
-        await handleGuardarCambiosComite();
-      } catch (err) {
-        console.warn('Error al autoguardar al cerrar editor:', err);
-      }
-    }
+    if (guardandoComite || (comiteEnEdicion && conferencia?.id && !(await handleGuardarCambiosComite()))) return;
     setComiteEnEdicion(null);
   };
 
@@ -4646,14 +4675,14 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       fontWeight: '700',
                       padding: '0.2rem 0.6rem',
                       borderRadius: '6px',
-                      backgroundColor: comiteEditorPinMesa ? 'var(--warning-soft)' : 'var(--input-bg)',
-                      color: comiteEditorPinMesa ? 'var(--warning-color)' : textMuted,
+                      backgroundColor: comiteEditorTienePin ? 'var(--warning-soft)' : 'var(--input-bg)',
+                      color: comiteEditorTienePin ? 'var(--warning-color)' : textMuted,
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.3rem'
                     }}>
-                      {comiteEditorPinMesa ? <Lock size={12} /> : <Unlock size={12} />}
-                      {comiteEditorPinMesa ? t('ui.chairPinEnabled') : t('ui.noChairPin')}
+                      {comiteEditorTienePin ? <Lock size={12} /> : <Unlock size={12} />}
+                      {comiteEditorTienePin ? t('ui.chairPinEnabled') : t('ui.noChairPin')}
                     </span>
                   </div>
                 </div>
@@ -4663,7 +4692,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
                 <button
                   type="button"
-                  onClick={() => ejecutarEntradaMesa(comiteEnEdicion, comiteEditorPinMesa)}
+                  onClick={() => comiteEditorPinMesa
+                    ? ejecutarEntradaMesa(comiteEnEdicion, comiteEditorPinMesa)
+                    : handleEntrarComoMesa(comiteEnEdicion)}
                   style={{
                     padding: '0.55rem 1rem',
                     borderRadius: 'var(--border-radius, 6px)',
@@ -4910,9 +4941,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         <div style={{ position: 'relative', maxWidth: '420px' }}>
                           <input
                             type={mostrarComiteEditorPinMesa ? 'text' : 'password'}
-                            value={comiteEditorPinMesa}
+                            value={comiteEditorPinMesa ?? ''}
                             onChange={(e) => setComiteEditorPinMesa(e.target.value)}
-                            placeholder={t('ui.leaveBlankForAccessWithoutAPin')}
+                            placeholder={usesLuaxSessions && comiteEditorTienePin ? t('ui.chairPin') : t('ui.leaveBlankForAccessWithoutAPin')}
                             style={{
                               width: '100%',
                               padding: '0.75rem 2.5rem 0.75rem 2.4rem',
@@ -4951,14 +4982,14 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           </button>
                         </div>
 
-                        {comiteEditorPinMesa ? (
+                        {comiteEditorTienePin ? (
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                             <span style={{ fontSize: '0.8rem', color: '#10b981', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                               <CheckCircle2 size={14} /> {t('ui.pinConfiguredForThisCommittee')}
                             </span>
                             <button
                               type="button"
-                              onClick={() => setComiteEditorPinMesa('')}
+                              onClick={() => setComiteEditorPinMesa(null)}
                               style={{
                                 background: 'transparent',
                                 border: 'none',

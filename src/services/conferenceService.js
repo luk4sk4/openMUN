@@ -279,7 +279,7 @@ export const conferenceService = {
     return data;
   },
 
-  async actualizarComite(comiteId, { nombre, pin_mesa, tipo_sesion, topico_actual, datos_json, backupOnly } = {}) {
+  async actualizarComite(comiteId, { nombre, pin_mesa, tipo_sesion, topico_actual, datos_json, backupOnly } = {}, conferenciaId = this.obtenerSesionActiva()?.id) {
     if (!comiteId) throw new Error(i18n.t('ui.committeeIdRequired'));
     const cleanComiteId = sanitizeId(comiteId);
     const payload = {};
@@ -289,7 +289,7 @@ export const conferenceService = {
     if (topico_actual !== undefined) payload.topico_actual = topico_actual !== null ? sanitizeTopic(topico_actual, 2000) : '';
     if (datos_json !== undefined) payload.datos_json = sanitizeJsonObject(datos_json);
     if (luax && backupOnly === true) payload.backupOnly = true;
-    if (luax) return luax.updateCommittee(cleanComiteId, this.obtenerSesionActiva()?.id, payload);
+    if (luax) return luax.updateCommittee(cleanComiteId, conferenciaId ? sanitizeId(conferenciaId) : undefined, payload);
 
     try {
       const res = await fetch(`${API_BASE_URL}/api/comites/${encodeURIComponent(cleanComiteId)}`, {
@@ -580,10 +580,13 @@ export const conferenceService = {
     }
   },
 
-  async obtenerComite(comiteId) {
+  async obtenerComite(comiteId, conferenciaOrganizacionId) {
     if (!comiteId) throw new Error(i18n.t('ui.committeeIdRequired'));
     const cleanId = sanitizeId(comiteId);
-    if (luax) return luax.getCommittee(cleanId, this.obtenerSesionActiva()?.id);
+    if (luax) {
+      if (conferenciaOrganizacionId) return luax.getCommittee(cleanId, sanitizeId(conferenciaOrganizacionId), { organization: true });
+      return luax.getCommittee(cleanId, this.obtenerSesionActiva()?.id);
+    }
     const res = await fetch(`${API_BASE_URL}/api/comites/${encodeURIComponent(cleanId)}`);
     if (res.ok) {
       return await handleResponse(res);

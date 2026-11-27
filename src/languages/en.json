@@ -18,7 +18,10 @@
     "quorumRollCallHint": "Take roll call in Setup",
     "rolePassword": "{{role}} password",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "joinConfIdHelp": "The code the organisers gave you, for example hmun2026.",
+    "joinConfPinHelp": "Only if the organisers protected the committee list with a PIN.",
+    "countriesImportedFromFile": "Imported {{count}} delegations from “{{file}}”."
   },
   "common": {
     "saveChanges": "Save changes",

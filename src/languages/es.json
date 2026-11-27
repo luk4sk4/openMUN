@@ -18,7 +18,10 @@
     "quorumRollCallHint": "Pasa lista en Comienzo",
     "rolePassword": "Contraseña de {{role}}",
     "showPassword": "Mostrar contraseña",
-    "hidePassword": "Ocultar contraseña"
+    "hidePassword": "Ocultar contraseña",
+    "joinConfIdHelp": "El código que te ha dado la organización, por ejemplo hmun2026.",
+    "joinConfPinHelp": "Solo si la organización protegió la lista de comités con un PIN.",
+    "countriesImportedFromFile": "Se importaron {{count}} delegaciones de «{{file}}»."
   },
   "common": {
     "backToApp": "Volver a la App",

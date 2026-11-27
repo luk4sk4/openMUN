@@ -453,7 +453,7 @@
     "starting": "Iniciando...",
     "startRoom": "Iniciar Sala en Vivo",
     "wipTag": "En desarrollo / Work in Progress",
-    "serverResourceNotice": "Mantener comités conectados en tiempo real consume recursos de nuestros servidores. Recuerda destruir la sala al terminar el Modelo para liberar espacio. Si puedes donar, aporta a la comunidad para mantener las funcionalidades gratuitas para todos.",
+    "serverResourceNotice": "Mantener comités conectados en tiempo real consume recursos del servidor. Al terminar cada jornada, desactiva solicitudes y votación en «Ajustes y Permisos» y sal de la sala. Si puedes donar, aporta a la comunidad para mantener las funcionalidades gratuitas para todos.",
     "howMuchDonate": "¿Cuánto debería donar?",
     "donationP1": "No estás obligado a donar nada. Creemos firmemente en el acceso gratuito a herramientas de calidad para la comunidad MUN.",
     "donationP2": "Si utilizas OpenMUN sin sala online, nos genera muy poco coste de mantenimiento. En ese caso, si te gusta la herramienta, con una donación voluntaria de 5€ o 10€ por todo el evento estaríamos más que agradecidos.",
@@ -528,7 +528,10 @@
     "donateOnlineTitle": "Sin embargo, el modo «Sala online»...",
     "donateParagraph3": "La sincronización en tiempo real entre mesas, delegados y backroom nos genera costes mensuales de infraestructura. Queremos mantenerla abierta para todos y contamos con quienes puedan ayudar a cubrir el alojamiento.",
     "donateParagraph4": "Si utilizas estas funciones en vivo, una donación aproximada de 5 € por cada 50 delegados (o por comité) cubre los costes y nos hace muy felices.",
-    "donateParagraph5": "Si puedes aportar más, ¡fantástico! Y si no puedes donar, no te preocupes. Disfruta de la herramienta y ayúdanos dando a conocer OpenMUN."
+    "donateParagraph5": "Si puedes aportar más, ¡fantástico! Y si no puedes donar, no te preocupes. Disfruta de la herramienta y ayúdanos dando a conocer OpenMUN.",
+    "leaveRoomTitle": "Salir de la sala",
+    "leaveRoomConfirm": "Esta Mesa sale de la sala en vivo. Las delegaciones y las demás Mesas siguen conectadas y pueden votar y pedir la palabra. Para cerrarles el paso, desactiva solicitudes y votación en «Ajustes y Permisos» antes de salir. Lo que hagas fuera de la sala no llegará a nadie hasta que vuelvas a entrar.",
+    "leftRoom": "Has salido de la sala. Las delegaciones siguen conectadas; lo que hagas ahora no les llega hasta que vuelvas a pulsar «Iniciar Sala en Vivo»."
   },
   "editCountry": {
     "title": "Editar Delegación",
@@ -3515,7 +3518,8 @@
     "editAssignedTeam": "Editar equipo asignado:",
     "deleteClause": "Eliminar cláusula",
     "amendmentConflictText": "No se pudo aplicar: el texto que cambia esta enmienda ya no está en la cláusula (otra enmienda o una edición lo cambió). Sigue pendiente: edítala o recházala.",
-    "amendmentConflictLater": "No se puede deshacer todavía: otra enmienda aceptada o una edición posterior cambió esta cláusula. Deshaz primero ese cambio."
+    "amendmentConflictLater": "No se puede deshacer todavía: otra enmienda aceptada o una edición posterior cambió esta cláusula. Deshaz primero ese cambio.",
+    "importNotPublished": "No se pudo enviar la sesión importada al servidor: la sala sigue con el estado anterior. Comprueba la conexión y vuelve a importarla."
   },
   "sessionValues": {
     "Presente": "Presente",

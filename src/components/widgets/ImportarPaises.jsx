@@ -1039,13 +1039,19 @@ const ImportarPaises = () => {
   };
 
   // Aplicar preview a la sesión
-  const handleAplicar = (modo) => {
+  const handleAplicar = async (modo) => {
     if (!preview || preview.length === 0) return;
 
     if (sesionCompletaDetectada) {
       if (modo === 'reemplazar') {
         if (typeof establecerEstadoComiteCompleto === 'function') {
-          establecerEstadoComiteCompleto(sesionCompletaDetectada, '', { publicar: true });
+          // Con la sala en vivo, la importación vale cuando el servidor la tiene: si no, las
+          // delegaciones siguen con el estado anterior y este panel volvería a él.
+          const publicada = await establecerEstadoComiteCompleto(sesionCompletaDetectada, '', { publicar: true });
+          if (publicada && publicada !== true) {
+            setError(t('ui.importNotPublished'));
+            return;
+          }
         } else {
           setPaises(preview);
         }

@@ -42,6 +42,7 @@ import {
 import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
+import { LUAX_API_URL } from '../../services/luaxAccess';
 import CountryFlag from '../common/CountryFlag';
 import { useP2P } from '../../context/P2PContext';
 import { useSession } from '../../context/SessionContext';
@@ -496,7 +497,17 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
                 <div style={{ display: 'flex', gap: '0.6rem' }}>
                   {isHostActive ? (
                     <button
-                      onClick={stopHosting}
+                      onClick={async () => {
+                        // Con el servidor solo sale esta Mesa: la sala sigue abierta para las delegaciones.
+                        if (LUAX_API_URL && !await confirm({
+                          title: t('liveSession.leaveRoomTitle'),
+                          message: t('liveSession.leaveRoomConfirm'),
+                          confirmText: t('liveSession.leaveRoomTitle'),
+                          cancelText: t('common.cancel', 'Cancelar'),
+                          type: 'warning'
+                        })) return;
+                        stopHosting();
+                      }}
                       style={{
                         backgroundColor: 'var(--danger-color)',
                         color: 'var(--btn-text)',
@@ -512,7 +523,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
                         transition: 'all 0.15s ease'
                       }}
                     >
-                      <Radio size={16} /> {t('liveSession.stopRoom', 'Detener Sala')}
+                      <Radio size={16} /> {LUAX_API_URL ? t('liveSession.leaveRoomTitle') : t('liveSession.stopRoom', 'Detener Sala')}
                     </button>
                   ) : (
                     <button

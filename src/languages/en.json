@@ -436,7 +436,7 @@
     "p2pServerActive": "Live Room Active & Emitting",
     "p2pServerOff": "Room Disconnected",
     "wipTag": "In development / Work in Progress",
-    "serverResourceNotice": "Keeping committees connected in real time consumes server resources. Remember to end the room when the Model ends to free up space. If you are able to donate, please contribute to help keep all features free for everyone.",
+    "serverResourceNotice": "Keeping committees connected in real time uses server resources. At the end of each day, turn off requests and voting in “Settings and Permissions” and leave the room. If you are able to donate, please contribute to help keep all features free for everyone.",
     "howMuchToDonate": "How much should I donate?",
     "donateParagraph1": "You are not obligated to donate anything. We strongly believe in free access to high-quality tools for the MUN community.",
     "donateParagraph2": "If you use OpenMUN without an online room, maintenance costs for us are minimal. In that case, if you enjoy the tool, a voluntary donation of €5 or €10 for the entire event would be greatly appreciated.",
@@ -528,7 +528,10 @@
     "kickPeer": "Kick",
     "noOnlineUse": "Usage without online room:",
     "connectedCount": "connected",
-    "moderateNotes": "Have the chair review notes before delivery"
+    "moderateNotes": "Have the chair review notes before delivery",
+    "leaveRoomTitle": "Leave the room",
+    "leaveRoomConfirm": "This Chair leaves the live room. The delegations and the other Chairs stay connected and can still vote and ask for the floor. To stop that, turn off requests and voting in “Settings and Permissions” before leaving. What you do outside the room reaches nobody until you enter again.",
+    "leftRoom": "You left the room. The delegations are still connected; what you do now does not reach them until you press “Start Live Room” again."
   },
   "editCountry": {
     "title": "Edit Delegation",
@@ -3515,7 +3518,8 @@
     "editAssignedTeam": "Edit assigned team:",
     "deleteClause": "Delete clause",
     "amendmentConflictText": "Could not apply it: the text this amendment changes is no longer in the clause (another amendment or an edit changed it). It stays pending: edit or reject it.",
-    "amendmentConflictLater": "It cannot be undone yet: another accepted amendment or a later edit changed this clause. Undo that change first."
+    "amendmentConflictLater": "It cannot be undone yet: another accepted amendment or a later edit changed this clause. Undo that change first.",
+    "importNotPublished": "The imported session could not be sent to the server: the room keeps its previous state. Check the connection and import it again."
   },
   "sessionValues": {
     "Presente": "Present",

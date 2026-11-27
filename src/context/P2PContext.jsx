@@ -26,6 +26,8 @@ const passwordInicial = clave => {
   return Array.from(crypto.getRandomValues(new Uint32Array(8)), n => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
 };
 const comiteActual = () => (typeof window !== 'undefined' ? localStorage.getItem('openmun_current_comite_id') || '' : '').toLowerCase();
+// El comité cuya sala en vivo lleva este navegador como Mesa (para volver a entrar al recargar).
+const SALA_EN_VIVO = 'openmun_sala_en_vivo';
 
 export const P2PProvider = ({ children }) => {
   const { t } = useTranslation();
@@ -235,6 +237,8 @@ export const P2PProvider = ({ children }) => {
         setRoomId(data.roomId);
         if (data.roomSettings) setRoomSettings(data.roomSettings);
         localStorage.setItem('openmun_last_room_id', data.roomId);
+        // Si se recarga la página, este navegador vuelve a entrar en la sala solo (ver más abajo).
+        if (servidorLuax) localStorage.setItem(SALA_EN_VIVO, String(data.roomId || '').toLowerCase());
         addNotification(volvio ? t('connection.restored') : t('ui.liveRoomStartedSuccessfully', { v0: data.roomId }), 'success');
       }
 
@@ -316,6 +320,7 @@ export const P2PProvider = ({ children }) => {
       // la explicación; la Mesa sigue en su panel con un aviso fijo y el botón «Volver a entrar».
       if (event === 'session_ended') {
         const eraMesa = Boolean(peerService.isHost);
+        localStorage.removeItem(SALA_EN_VIVO);
         peerService.destroy();
         setConnectionStatus('disconnected');
         setConnectedPeers([]);
@@ -707,11 +712,27 @@ export const P2PProvider = ({ children }) => {
 
   const stopHosting = useCallback(() => {
     peerService.destroy();
+    localStorage.removeItem(SALA_EN_VIVO);
     setConnectionStatus('disconnected');
     setConnectedPeers([]);
     setRole('none');
-    addNotification(t('ui.liveRoomEnded'), 'info');
+    // Con el servidor la sala sigue abierta para las delegaciones: solo sale esta Mesa.
+    addNotification(servidorLuax ? t('liveSession.leftRoom') : t('ui.liveRoomEnded'), 'info');
   }, [addNotification, t]);
+
+  // Una Mesa que recarga la página con la sala en vivo vuelve a entrar sola: así lo que haga después
+  // llega a la sala y no se pierde al pulsar de nuevo «Iniciar Sala en Vivo».
+  const reentradaRef = useRef(false);
+  useEffect(() => {
+    if (!servidorLuax || reentradaRef.current) return;
+    reentradaRef.current = true;
+    const sala = localStorage.getItem(SALA_EN_VIVO);
+    const cid = comiteActual();
+    if (!sala || sala !== cid || localStorage.getItem('openmun_mesa_activa') !== 'true') return;
+    if (!luaxAccess.hasChair(cid) && !salaRapida(cid)) return;
+    startHosting(localStorage.getItem('openmun_last_room_id') || cid);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const joinRoom = useCallback(async ({ targetRoomId, targetRole, password, country, isLocalBroadcast = false }) => {
     setConnectionStatus('connecting');

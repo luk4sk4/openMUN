@@ -477,19 +477,25 @@ export const SessionProvider = ({ children }) => {
 
   // CARGAR / REEMPLAZAR ESTADO COMPLETO Y AISLADO DE UN COMITÉ ESPECÍFICO
   // Una importación reemplaza el estado del comité en el servidor, para toda la sala.
-  const publicarEstadoComite = useCallback((datos) => {
-    if (!conferenceService.usesLuaxSessions || localStorage.getItem('openmun_mesa_activa') !== 'true') return;
+  // Envía al servidor una sesión importada. Devuelve null si no hace falta (sin servidor o fuera de
+  // una Mesa), true si la sala la tiene y el error si la rechazó.
+  const publicarEstadoComite = useCallback(async (datos) => {
+    if (!conferenceService.usesLuaxSessions || localStorage.getItem('openmun_mesa_activa') !== 'true') return null;
     const comiteId = localStorage.getItem('openmun_current_comite_id');
-    if (!comiteId || !datos) return;
-    conferenceService.actualizarComite(comiteId, { datos_json: datos }).catch(err => {
+    if (!comiteId || !datos) return null;
+    try {
+      await conferenceService.actualizarComite(comiteId, { datos_json: datos });
+      return true;
+    } catch (err) {
       console.warn('[openMUN] No se pudo publicar la importación en el servidor:', err?.message || err);
-    });
+      return err || new Error('Sin conexión');
+    }
   }, []);
 
   const establecerEstadoComiteCompleto = useCallback((datosComite, defaultNombre = '', opciones = {}) => {
     const normalizado = normalizarDatosComite(datosComite, defaultNombre);
-    if (!normalizado) return;
-    if (opciones.publicar) publicarEstadoComite(normalizado);
+    if (!normalizado) return null;
+    const publicada = opciones.publicar ? publicarEstadoComite(normalizado) : null;
 
     const {
       comision,
@@ -599,6 +605,7 @@ export const SessionProvider = ({ children }) => {
       }));
       window.dispatchEvent(new CustomEvent('openmun_session_imported', { detail: normalizado }));
     }
+    return publicada;
   }, [publicarEstadoComite]);
 
   // AUTO-GUARDADO / SINCRONIZACIÓN CADA 1 MINUTO A LA BASE DE DATOS PARA MESA DIRECTIVA
@@ -674,10 +681,16 @@ export const SessionProvider = ({ children }) => {
         // Actualizar datos y estado del comité en la Base de Datos (PATCH /api/comites/:id)
         // NOTA: No enviamos 'nombre' en el autoguardado periódico para evitar sobreescritura accidental de nombres de comités
         try {
+          // Con el servidor, el debate (listas, votos, mociones, registro de intervenciones) ya lo
+          // guarda él al aplicar cada cambio: la copia periódica lleva solo lo que el servidor no
+          // conoce. Una pestaña desfasada no puede así pisar la sala.
+          const copia = conferenceService.usesLuaxSessions
+            ? { notasOradores: sesionData.notasOradores, ajustesHistorico: sesionData.ajustesHistorico }
+            : sesionData;
           await conferenceService.actualizarComite(comiteId, {
             tipo_sesion: currentTipo,
             topico_actual: currentAgenda?.topico || currentAgenda?.tema || undefined,
-            datos_json: sesionData,
+            datos_json: copia,
             backupOnly: true
           });
         } catch (errPatch) {

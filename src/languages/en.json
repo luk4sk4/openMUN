@@ -4300,6 +4300,9 @@
     "statusShortPresent": "P",
     "statusShortPresentVoting": "PV",
     "statusShortAbsent": "A",
-    "noSpeaker": "No speaker on the floor"
+    "noSpeaker": "No speaker on the floor",
+    "rolePassword": "{{role}} password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   }
 }

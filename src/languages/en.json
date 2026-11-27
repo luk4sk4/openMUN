@@ -4294,6 +4294,8 @@
     "quorumRollCallHint": "Take roll call in Setup",
     "joinConfIdHelp": "The code the organisers gave you, for example hmun2026.",
     "joinConfPinHelp": "Only if the organisers protected the committee list with a PIN.",
-    "countriesImportedFromFile": "Imported {{count}} delegations from “{{file}}”."
+    "countriesImportedFromFile": "Imported {{count}} delegations from “{{file}}”.",
+    "continueChair": "Continue chairing",
+    "continueChairDesc": "{{committee}} · {{count}} delegations"
   }
 }

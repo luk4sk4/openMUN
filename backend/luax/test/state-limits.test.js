@@ -15,8 +15,15 @@ test('stored state is read whatever its size; a browser backup keeps only privat
   assert.equal(chairState(huge, {}).notes.length, 1, 'chairs read a backup over 1 MB');
   assert.deepEqual(chairState('not an object', { nombreComite: 'A' }), { nombreComite: 'A' }, 'an unreadable backup hides only itself');
   const backup = backupState({ paises: [{ nombre: 'Chad', delegado: 'x' }], mociones: [], registroIntervenciones: [{ pais: 'old' }],
-    historicoMociones: [], notasOradores: [{ text: 'mine' }], version: '2.0' }, ['registroIntervenciones', 'historicoMociones']);
-  assert.deepEqual(backup, { notasOradores: [{ text: 'mine' }], version: '2.0' });
+    historicoMociones: [], notasOradores: [{ text: 'mine' }], ajustesHistorico: { tiempoExtra: { fr: 5 } }, version: '2.0' },
+  ['registroIntervenciones', 'historicoMociones']);
+  assert.deepEqual(backup, { notasOradores: [{ text: 'mine' }], ajustesHistorico: { tiempoExtra: { fr: 5 } }, version: '2.0' },
+    'only the backup saves the chairs\' history adjustments, so they stay');
+  // A public key an older autosave left in the backup never shows instead of the live state.
+  const view = chairState({ enmiendasSesion: { stale: true }, nombreComite: 'Old', ajustesHistorico: { a: 1 }, notasOradores: [] },
+    { nombreComite: 'Live' });
+  assert.deepEqual(view, { nombreComite: 'Live', ajustesHistorico: { a: 1 }, notasOradores: [] });
+  assert.deepEqual(chairState({ ajustesHistorico: { a: 1 } }, { ajustesHistorico: { a: 2 } }).ajustesHistorico, { a: 2 });
   // An older browser sending the whole state over 1 MB still saves its private part.
   assert.deepEqual(backupState({ mociones: [{ tema: big(1100 * 1024) }], notes: ['n'] }, []), { notes: ['n'] });
 });

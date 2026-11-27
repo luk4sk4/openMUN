@@ -3,6 +3,8 @@ const { httpError } = require('./auth');
 const publicKeys = new Set(['comision', 'nombreComite', 'tipoSesion', 'paises', 'oradoresCola',
   'oradoresCaucus', 'mociones', 'caucusActivo', 'agendaSesion', 'votacionSesion', 'enmiendasSesion',
   'roomSettings', 'speakingRequests', 'enmiendasPropuestas', 'relojGSLState', 'relojDebateState', 'ajustesHistorico']);
+// Public keys that no debate action sets, so only the browser's backup saves them (see backupState).
+const backupKeys = new Set(['ajustesHistorico']);
 const secretKey = /(?:pin|password|passwd|secret|token|credential|^__proto__$|^constructor$|^prototype$)/i;
 const privateKey = /^(notes|openmun_notes|notas|speakerNotes|notasOradores|registroIntervenciones|historicoMociones|config|email|correo|telefono)$/i;
 
@@ -49,14 +51,19 @@ function publicState(value, options) {
 // What a browser keeps only as a backup: its private notes and settings. Public keys are the
 // server's (the debate state) and so are the speech log and the motion history, which the server
 // writes itself; a tab saving a few seconds late must never replace them.
+// ajustesHistorico is public but no debate action sets it: the browser's backup is the only way it is
+// saved (the chairs' speech and score adjustments), so the backup keeps it.
 function backupState(value, serverKeys) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return privateState(value);
   const owned = new Set(serverKeys);
-  return privateState(Object.fromEntries(Object.entries(value).filter(([key]) => !publicKeys.has(key) && !owned.has(key))));
+  return privateState(Object.fromEntries(Object.entries(value)
+    .filter(([key]) => (!publicKeys.has(key) || backupKeys.has(key)) && !owned.has(key))));
 }
 
-// The chairs' view: stored backup plus the current public state. Reading never fails on size, and
-// an unreadable backup only hides the backup, so chairs can always enter their committee.
+// The chairs' view: stored backup plus the current public state. A public key left in the backup
+// by an older autosave never shows instead of the live state; only ajustesHistorico comes from the
+// backup, when the live state has none. Reading never fails on size, and an unreadable backup only
+// hides the backup, so chairs can always enter their committee.
 function chairState(backup, snapshot) {
   let stored = {};
   try {
@@ -65,7 +72,8 @@ function chairState(backup, snapshot) {
     console.error('Unreadable committee backup state:', error.message);
   }
   const current = publicState(snapshot || {}, { limit: false });
-  const merged = { ...stored, ...current };
+  const merged = { ...Object.fromEntries(Object.entries(stored).filter(([key]) => !publicKeys.has(key))), ...current };
+  for (const key of backupKeys) if (current[key] === undefined && stored[key] !== undefined) merged[key] = stored[key];
   for (const name of ['paises', 'oradoresCola', 'oradoresCaucus']) {
     if (!Array.isArray(current[name])) continue;
     const previous = Array.isArray(stored[name]) ? stored[name] : [];

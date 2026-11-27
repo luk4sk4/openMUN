@@ -122,6 +122,18 @@ const Dashboard = () => {
     removeWidget
   } = useGridLayout({ activeTab, config, setConfig });
 
+  // Quorum summary shown in the context bar on every working tab.
+  const quorum = React.useMemo(() => {
+    const paises = session.paises || [];
+    const present = paises.filter(p => p.estatus === 'Presente' || p.estatus === 'Presente y Votando').length;
+    return {
+      present,
+      total: paises.length,
+      simple: Math.floor(present / 2) + 1,
+      twoThirds: Math.ceil((present * 2) / 3)
+    };
+  }, [session.paises]);
+
   // Actualización dinámica del título del documento
   useEffect(() => {
     updateDocumentTitleForTab(activeTab);
@@ -318,6 +330,7 @@ const Dashboard = () => {
           <DashboardNavbar
             nombreComite={session.nombreComite}
             agendaSesion={session.agendaSesion}
+            quorum={quorum}
             tipoSesion={session.tipoSesion}
             cambiarTipoSesion={session.cambiarTipoSesion}
             isModular={isModular}

@@ -11,7 +11,11 @@
     "setupTemplates": "Elegir una plantilla",
     "setupImport": "Importar lista o Excel",
     "useTemplate": "Usar esta plantilla",
-    "noSpeaker": "Sin orador en turno"
+    "noSpeaker": "Sin orador en turno",
+    "quorumTooltip": "Delegaciones presentes y mayorías necesarias",
+    "quorumPresent": "presentes",
+    "quorumSimple": "Simple",
+    "quorumRollCallHint": "Pasa lista en Comienzo"
   },
   "common": {
     "backToApp": "Volver a la App",

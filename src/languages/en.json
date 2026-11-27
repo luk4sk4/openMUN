@@ -11,7 +11,11 @@
     "setupTemplates": "Choose a template",
     "setupImport": "Import a list or Excel",
     "useTemplate": "Use this template",
-    "noSpeaker": "No speaker on the floor"
+    "noSpeaker": "No speaker on the floor",
+    "quorumTooltip": "Delegations present and required majorities",
+    "quorumPresent": "present",
+    "quorumSimple": "Simple",
+    "quorumRollCallHint": "Take roll call in Setup"
   },
   "common": {
     "saveChanges": "Save changes",

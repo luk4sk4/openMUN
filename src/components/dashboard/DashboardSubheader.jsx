@@ -5,6 +5,7 @@ import FullscreenButtonDropdown from '../common/FullscreenButtonDropdown';
 const DashboardSubheader = ({
   nombreComite,
   agendaSesion,
+  quorum,
   tipoSesion = 'formal',
   cambiarTipoSesion,
   roleBadge,
@@ -30,6 +31,19 @@ const DashboardSubheader = ({
         </span>
       )}
       <span className="dashboard-agenda" title={agenda}><span>{agenda}</span></span>
+      {quorum && quorum.total > 0 && (
+        <span className="dashboard-quorum" title={t('flow.quorumTooltip', 'Delegaciones presentes y mayorías necesarias')}>
+          <span><b>{quorum.present}</b>/{quorum.total} {t('flow.quorumPresent', 'presentes')}</span>
+          {quorum.present > 0 ? (
+            <>
+              <span>{t('flow.quorumSimple', 'Simple')} <b>{quorum.simple}</b></span>
+              <span>2/3 <b>{quorum.twoThirds}</b></span>
+            </>
+          ) : (
+            <span className="dashboard-quorum-hint">{t('flow.quorumRollCallHint', 'Pasa lista en Comienzo')}</span>
+          )}
+        </span>
+      )}
       {cambiarTipoSesion && <div className="dashboard-session-states" role="group" aria-label={t('header.sessionState', 'Estado de sesión')}>
         {[
           ['formal', t('header.stateFormal', 'Formal')],

@@ -12,6 +12,7 @@ import useTabIndicator from '../../hooks/useTabIndicator';
 const DashboardNavbar = ({
   nombreComite,
   agendaSesion,
+  quorum,
   tipoSesion,
   cambiarTipoSesion,
   isModular,
@@ -198,6 +199,7 @@ const DashboardNavbar = ({
       </div>
       {activeTab !== 'HOME' && <DashboardSubheader
         nombreComite={nombreComite} agendaSesion={agendaSesion}
+        quorum={activeTab === 'COMIENZO' || activeTab === 'INFO' ? null : quorum}
         tipoSesion={tipoSesion} cambiarTipoSesion={cambiarTipoSesion}
         activeTab={activeTab}
         fullscreenMode={fullscreenMode}

@@ -3526,7 +3526,10 @@
     "chairPinTooShort": "El PIN de Mesa debe tener al menos 6 caracteres.",
     "chairPinGeneratedTitle": "PIN de Mesa de {{v0}}:",
     "chairPinGeneratedHelp": "Dáselo a la Mesa: entra en «Unirse a una sala» → Mesa con el código de sala {{v0}} y este PIN, y con él vuelve a entrar cuando caduque su sesión. Apúntalo: no se vuelve a mostrar (puedes cambiarlo en el editor del comité).",
-    "chairPinGeneratedDone": "Ya lo he apuntado"
+    "chairPinGeneratedDone": "Ya lo he apuntado",
+    "copyCommitteeJoinLink": "Copiar el enlace para entrar en la sala de este comité",
+    "copyLinkShort": "Copiar enlace",
+    "committeeJoinLinkCopied": "Enlace de la sala de {{v0}} copiado"
   },
   "sessionValues": {
     "Presente": "Presente",

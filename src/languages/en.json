@@ -3526,7 +3526,10 @@
     "chairPinTooShort": "The Chair PIN must be at least 6 characters long.",
     "chairPinGeneratedTitle": "Chair PIN for {{v0}}:",
     "chairPinGeneratedHelp": "Give it to the Chair: they enter via “Join a room” → Chair with room code {{v0}} and this PIN, and use it to enter again when their session expires. Note it down: it is not shown again (you can change it in the committee editor).",
-    "chairPinGeneratedDone": "I have noted it"
+    "chairPinGeneratedDone": "I have noted it",
+    "copyCommitteeJoinLink": "Copy the link to join this committee's room",
+    "copyLinkShort": "Copy link",
+    "committeeJoinLinkCopied": "Link to the {{v0}} room copied"
   },
   "sessionValues": {
     "Presente": "Present",

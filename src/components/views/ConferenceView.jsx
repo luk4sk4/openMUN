@@ -3807,7 +3807,36 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                                 }}>
                                   {badge.label}
                                 </span>
-                                <code style={{ fontSize: '0.75rem', color: textMuted }}>ID: {comite.id}</code>
+                                <code style={{ fontSize: '0.75rem', color: textMuted, overflowWrap: 'anywhere' }}>
+                                  {t('liveSession.roomCode', 'Código de Sala')}: {comite.id}
+                                </code>
+                                {/* Enlace para entrar en la sala de este comité: más fácil que dictar el código */}
+                                <button
+                                  type="button"
+                                  title={t('ui.copyCommitteeJoinLink')}
+                                  aria-label={`${t('ui.copyCommitteeJoinLink')}: ${comite.nombre}`}
+                                  onClick={() => {
+                                    const base = (import.meta.env?.VITE_PUBLIC_APP_URL || `${window.location.origin}${window.location.pathname}`).replace(/\/$/, '');
+                                    navigator.clipboard?.writeText(`${base}/?room=${encodeURIComponent(comite.id)}`)
+                                      .then(() => addToast({ type: 'success', message: t('ui.committeeJoinLinkCopied', { v0: comite.nombre }), duration: 2500 }))
+                                      .catch(() => {});
+                                  }}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.3rem',
+                                    background: 'transparent',
+                                    border: '1px solid var(--border-color)',
+                                    borderRadius: 'var(--border-radius, 6px)',
+                                    color: 'var(--text-color)',
+                                    padding: '0.15rem 0.45rem',
+                                    fontSize: '0.7rem',
+                                    fontWeight: '700',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  <Copy size={12} aria-hidden="true" /> {t('ui.copyLinkShort')}
+                                </button>
                               </div>
                               {comite.topico_actual && (
                                 <span style={{ fontSize: '0.8rem', color: textMuted }}>

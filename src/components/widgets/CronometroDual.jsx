@@ -332,15 +332,16 @@ const CronometroDual = ({
         borderBottom: '1px solid var(--border-color)',
         paddingBottom: '0.65rem',
         gap: '0.75rem',
+        flexWrap: 'wrap',
         flexShrink: 0
       }}>
         {/* Lado Izquierdo: Orador Actual & Siguiente */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: '1 1 auto', flexWrap: 'wrap', overflowWrap: 'anywhere' }}>
           {!esTiempoSoloGeneral ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
               <CountryFlag bandera={oradorActual.bandera} nombre={oradorActual.nombre} size="xl" />
               <div style={{ minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '0.68rem', opacity: 0.6, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: '700' }}>
                     {t('timers.currentSpeaker', 'Orador Actual')}
                   </span>
@@ -358,7 +359,7 @@ const CronometroDual = ({
                     </span>
                   )}
                 </div>
-                <div style={{ fontWeight: '800', fontSize: '1.25rem', color: 'var(--text-color)', lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <div style={{ fontWeight: '800', fontSize: '1.25rem', color: 'var(--text-color)', lineHeight: 1.2 }}>
                   {oradorActual.nombre}
                 </div>
               </div>
@@ -387,7 +388,7 @@ const CronometroDual = ({
               backgroundColor: 'var(--panel-color)',
               border: '1px solid var(--subborder-color)',
               borderRadius: 'var(--border-radius, 6px)',
-              flexShrink: 0
+              minWidth: 0
             }}>
               <CountryFlag bandera={oradoresCaucus[1].bandera} nombre={oradoresCaucus[1].nombre} size="md" />
               <div>
@@ -416,7 +417,7 @@ const CronometroDual = ({
         </div>
 
         {/* Lado Derecho: Modo de Caucus / Tema & PiP */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap', minWidth: 0, marginInlineStart: 'auto', overflowWrap: 'anywhere' }}>
           {!esTiempoSoloGeneral && (
             <div style={{ textAlign: 'right', minWidth: 0 }}>
               <div style={{
@@ -424,9 +425,6 @@ const CronometroDual = ({
                 fontWeight: '800',
                 color: 'var(--text-color)',
                 lineHeight: 1.2,
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
                 maxWidth: '280px'
               }}>
                 {tipoMocion}
@@ -436,9 +434,6 @@ const CronometroDual = ({
                 color: 'var(--accent-color)',
                 fontWeight: '600',
                 marginTop: '1px',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
                 maxWidth: '280px'
               }} title={caucusActivo?.tema || t('ui.noTopicAssigned')}>
                 {caucusActivo?.tema || t('ui.noTopicAssigned')}
@@ -484,7 +479,8 @@ const CronometroDual = ({
 
       {/* ── Banner de Tiempo Total Caucus (Pegado arriba, justo debajo de las banderas) ── */}
       {tipoMocion === 'Caucus Moderado' && (
-        <div className="mobile-wrap" style={{
+        <div style={{
+          flexWrap: 'wrap',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',

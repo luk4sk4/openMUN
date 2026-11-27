@@ -200,12 +200,12 @@ const CronometroEnmiendas = memo(({
           {/* Reloj tabular compacto */}
           <div
             style={{
-              fontSize: '1.25rem',
+              fontSize: '2rem',
               fontWeight: '700',
               fontFamily: 'var(--font-family)',
               fontVariantNumeric: 'tabular-nums',
               color: colorReloj,
-              minWidth: '52px',
+              minWidth: '4ch',
               textAlign: 'center',
               lineHeight: 1
             }}
@@ -214,7 +214,7 @@ const CronometroEnmiendas = memo(({
           </div>
 
           {/* Presets compactos */}
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
             {PRESETS.map(s => {
               const activo = tiempoInicial === s;
               return (

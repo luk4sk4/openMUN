@@ -180,6 +180,21 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
     if (member) send(io.to(rooms.live(entry.id)), entry.id, 'PEER_UPDATED', peerView(socketId, member));
   }
 
+  // The committee's delegation with this name (any case), from an index rebuilt only when the list
+  // changes: every vote, note and request of a full room looks one up.
+  function delegationNamed(entry, name) {
+    const paises = entry.state.paises;
+    if (entry.delegations?.list !== paises) {
+      const byName = new Map();
+      for (const pais of Array.isArray(paises) ? paises : []) {
+        const key = normalize(pais?.nombre);
+        if (key !== null && !byName.has(key)) byName.set(key, pais);
+      }
+      entry.delegations = { list: paises, byName };
+    }
+    return entry.delegations.byName.get(normalize(name));
+  }
+
   // A profile owns its delegation: a PIN delegate holding the same country gives it up.
   function yieldCountry(entry, country) {
     const wanted = normalize(country);
@@ -241,7 +256,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
     if (actor.role === 'delegate' && (!member.country || all)) throw httpError(403, 'Seleccione una delegación y un destinatario');
     if (actor.role === 'delegate' && (targetRole === 'chair' ? settings.allowChairNotes === false
       : targetRole !== 'backroom' && settings.allowDelegateNotes === false)) throw httpError(403, 'Notas desactivadas');
-    if (!all && targetRole === 'delegate' && !entry.state.paises?.some(p => normalize(p?.nombre) === normalize(target))) {
+    if (!all && targetRole === 'delegate' && !delegationNamed(entry, target)) {
       throw httpError(400, 'Destinatario inválido');
     }
     const clientId = field(payload.id || randomUUID(), 128);
@@ -371,7 +386,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
         if (actor.profileId) throw httpError(403, 'La organización asigna la delegación de este perfil');
         let selected = null;
         if (type === 'SELECT_COUNTRY') {
-          selected = entry.state.paises?.find(p => normalize(p?.nombre) === normalize(payload.country))?.nombre;
+          selected = delegationNamed(entry, payload.country)?.nombre;
           if (typeof selected !== 'string') throw httpError(400, 'Delegación inválida');
           if (entry.profileCountries.has(normalize(selected))) throw httpError(409, profileCountryMessage);
           const taken = heldByOther(entry, selected, actor.userId);
@@ -420,7 +435,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
       // Votes, requests and amendments carry the sender's delegation, whatever the payload claims,
       // and only while it is still on the committee's list: a vote stored under a renamed or removed
       // delegation would never be counted while the delegate saw it accepted.
-      const delegation = entry.state.paises?.find(p => typeof p?.nombre === 'string' && normalize(p.nombre) === normalize(member.country));
+      const delegation = delegationNamed(entry, member.country);
       if (!delegation) {
         throw httpError(409, actor.profileId
           ? 'Tu delegación ya no está en la lista del comité. Pide a la organización que actualice tu perfil.'

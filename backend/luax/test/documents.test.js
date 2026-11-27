@@ -124,6 +124,9 @@ test('a guide and a position paper are replaced in place, with a new version, an
     assert.equal(filesIn(path.join(r.dir, '.tmp')).length, 0, 'no temporary file is left behind');
 
     // A correction needs a paper; a delegation can only send while it is on the committee's list.
+    const unnamed = await r.send('spain', { tipo: 'posicion' }, samples.doc());
+    assert.equal(unnamed.data.documento.nombre, 'Posición Spain.doc');
+    await r.clients.spain.ok('documents.delete', { comiteId: 'k1', id: unnamed.data.documento.id });
     const missing = await r.send('chair', { tipo: 'correccion', pais: 'Spain' });
     assert.deepEqual([missing.status, missing.data.error], [404, 'Esta delegación aún no ha enviado su documento de posición.']);
     assert.equal((await r.send('chair', { tipo: 'correccion' })).status, 400);
@@ -155,6 +158,7 @@ test('one resolution is approved at a time, drafts are capped at ten and need a 
       drafts.push(result.data.documento);
     }
     assert.equal(drafts[0].pais, 'France');
+    assert.equal(drafts[0].nombre, 'Proyecto 1.pdf', 'a file sent without a name is named after its title');
     assert.equal(drafts[1].pais, null, 'a draft the Mesa uploads has no delegation');
     const full = await r.send('spain', { tipo: 'resolucion', titulo: 'Once' });
     assert.deepEqual(full, { status: 409, data: { error: 'Este comité ya tiene 10 borradores de resolución. Borra alguno antes de subir otro.' } });

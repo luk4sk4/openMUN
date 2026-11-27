@@ -133,7 +133,10 @@ function documentRoutes(db, sessions, documents, live) {
     try {
       const format = await documents.detect(received.file, req.query.nombre);
       if (!format) throw httpError(415, 'Solo se admiten PDF, Word (.docx, .doc) u OpenDocument (.odt).');
-      const file = { nombre: documents.cleanName(req.query.nombre, format), mime: documents.format(format).mime };
+      // Without a usable name the file is named after what it is.
+      const named = typeof req.query.nombre === 'string' && req.query.nombre.trim() ? req.query.nombre
+        : { guia: 'Guía de estudio', posicion: 'Posición ' + pais, correccion: 'Corrección ' + pais, resolucion: titulo }[tipo];
+      const file = { nombre: documents.cleanName(named, format), mime: documents.format(format).mime };
       ({ row, old } = await documents.locked(conference, async () => {
         const replacing = await check(received.size);
         const key = await documents.store(conference, received);

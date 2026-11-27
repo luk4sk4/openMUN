@@ -39,7 +39,7 @@ const FAQ_ITEMS = [
     id: 'p2p-sync',
     categoria: 'Tecnología',
     pregunta: '¿Cómo funciona la sincronización en vivo (Mesa, Delegados y Secretaría)?',
-    respuesta: 'OpenMUN utiliza comunicación WebSocket cifrada de alta velocidad y canales locales (BroadcastChannel). La Mesa de Presidencia actúa como sala principal y comparte un código o código QR. Las actualizaciones de cronómetro, oradores y mociones se transmiten en tiempo real entre dispositivos sin almacenar datos en servidores de terceros.'
+    respuesta: 'OpenMUN usa una conexión WebSocket cifrada con nuestro servidor. La Mesa comparte un código de sala o un código QR. El servidor guarda el estado de cada comité (cronómetro, oradores, mociones y votos) y lo reparte en tiempo real a todos los dispositivos, así que la sala sigue funcionando aunque se cierre la pestaña de una Mesa. Los avisos y mensajes se borran al mes y las conferencias tras un año sin actividad.'
   },
   {
     id: 'instalacion-cuenta',
@@ -69,7 +69,7 @@ const FAQ_ITEMS = [
     id: 'como-funcionan-conferencias',
     categoria: 'Tecnología',
     pregunta: '¿Cómo funcionan las conferencias?',
-    respuesta: 'Cuando creas una conferencia, guardamos un archivo en nuestra base de datos. Cuando te unes a ella, modificas o lees ese archivo. La base de datos es privada y nadie más que vosotros y nosotros tenemos acceso. Como ese espacio es limitado, los avisos y mensajes se eliminan un mes después de su envío y las conferencias completas, tras un año sin actividad en la conferencia. Si pones un correo electrónico, te mandaremos un archivo con toda la información de la conferencia para que no pierdas nada.'
+    respuesta: 'Cuando creas una conferencia, sus datos (comités, debates, perfiles y documentos subidos) se guardan en nuestra base de datos privada; solo tu organización y nosotros tenemos acceso. Los avisos y mensajes se borran un mes después de enviarse. La conferencia completa, con sus comités y documentos, se conserva un año desde su última actividad: cualquier cambio vuelve a contar el año. No enviamos copias por correo; puedes descargar la copia de la conferencia cuando quieras desde su panel.'
   },
   {
     id: 'donar',

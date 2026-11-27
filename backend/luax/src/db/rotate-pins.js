@@ -1,11 +1,27 @@
-require('dotenv').config();
+try { process.loadEnvFile(); } catch {}
 const { Pool, databaseConfig } = require('../config/db');
 const { hashPin, id } = require('../services/auth');
 const { checkReadiness } = require('./init');
 
+const updates = {
+  admin: 'UPDATE conferencias SET pin_admin=$2 WHERE id=$1',
+  access: 'UPDATE conferencias SET pin_acceso=$2 WHERE id=$1',
+  chair: 'UPDATE comites SET pin_mesa=$2 WHERE id=$1'
+};
+
+// Sessions opened with the old shared PIN stop working with it: sessions live in PostgreSQL and
+// survive a restart, so they are deleted in the same transaction. Profile sessions are kept.
+const revocations = {
+  admin: "DELETE FROM sesiones WHERE conferencia_id=$1 AND rol='org' AND perfil_id IS NULL",
+  access: "DELETE FROM sesiones WHERE conferencia_id=$1 AND rol IN ('observer','delegate') AND perfil_id IS NULL",
+  chair: "DELETE FROM sesiones WHERE comite_id=$1 AND rol='chair' AND perfil_id IS NULL"
+};
+
+// Returns how many sessions were closed.
 async function rotatePins(db, entries) {
   if (!Array.isArray(entries) || !entries.length) throw new Error('Expected an array of credential changes');
   const changes = new Set();
+  let closed = 0;
   const client = await db.connect();
   try {
     await client.query('BEGIN');
@@ -14,19 +30,16 @@ async function rotatePins(db, entries) {
     for (const entry of entries) {
       const { target, pin } = entry;
       const key = id(entry.id);
-      const query = {
-        admin: 'UPDATE conferencias SET pin_admin=$2 WHERE id=$1',
-        access: 'UPDATE conferencias SET pin_acceso=$2 WHERE id=$1',
-        chair: 'UPDATE comites SET pin_mesa=$2 WHERE id=$1'
-      }[target];
-      if (!['admin', 'access', 'chair'].includes(target) || changes.has(target + ':' + key)) {
+      if (!Object.hasOwn(updates, target) || changes.has(target + ':' + key)) {
         throw new Error('Invalid or duplicate credential change');
       }
       changes.add(target + ':' + key);
       const verifier = pin === null && target !== 'admin' ? null : await hashPin(pin);
-      if (!(await client.query(query, [key, verifier])).rowCount) throw new Error('Credential target not found');
+      if (!(await client.query(updates[target], [key, verifier])).rowCount) throw new Error('Credential target not found');
+      closed += (await client.query(revocations[target], [key])).rowCount;
     }
     await client.query('COMMIT');
+    return closed;
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
@@ -49,8 +62,8 @@ if (require.main === module) {
       DB_PASSWORD: process.env.MIGRATION_DB_PASSWORD
     }));
     try {
-      await rotatePins(db, JSON.parse(input));
-      console.log('Credential rotation committed');
+      const closed = await rotatePins(db, JSON.parse(input));
+      console.log('Credential rotation committed; sessions closed:', closed);
     } finally {
       await db.end();
     }

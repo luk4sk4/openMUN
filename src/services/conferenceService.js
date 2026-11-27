@@ -112,6 +112,8 @@ export const conferenceService = {
   hasLuaxChair: id => Boolean(luax?.hasChair(id)),
   lockLuaxOrganization: id => luax?.lockOrganization(id),
   enterLuaxChairWithoutPin: (confId, comiteId) => luax.enterChairWithoutPin(confId, comiteId),
+  enterLuaxRoleWithoutPin: (confId, comiteId, role) => luax.enterRoleWithoutPin(confId, comiteId, role),
+  hasLuaxConferenceStaff: id => Boolean(luax?.hasConferenceStaff(id)),
   // ── 1. GESTIÓN DE CONFERENCIAS ──
   async crearConferencia({ id, nombre, pin_admin, pin_acceso, email_admin }) {
     const cleanId = sanitizeId(id);

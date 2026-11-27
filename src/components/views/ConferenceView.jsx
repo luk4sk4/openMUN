@@ -81,7 +81,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   const confirm = useConfirm();
   const { isLight: contextIsLight, toggleThemeMode, isAccessOpen, setIsAccessOpen } = useAccessibility();
   const isLight = propIsLight !== undefined ? propIsLight : contextIsLight;
-  const { setViewMode } = useP2P();
+  const { setViewMode, joinRoom } = useP2P();
   const {
     setNombreComite,
     aplicarEstadoExterno,
@@ -1791,7 +1791,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   };
 
   // Entrar directamente como Staff a un comité específico
-  const handleEntrarComoStaff = (comite) => {
+  const handleEntrarComoStaff = async (comite) => {
     const prevComiteId = localStorage.getItem('openmun_current_comite_id') || localStorage.getItem('openmun_last_room_id');
     if (prevComiteId && prevComiteId !== comite.id) {
       SESSION_STORAGE_KEYS.forEach(k => {
@@ -1805,7 +1805,28 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     localStorage.setItem('openmun_current_conf_id', conferencia.id);
     localStorage.setItem('openmun_user_role', 'staff');
     localStorage.setItem('openmun_last_room_id', comite.id);
-    setViewMode('staff');
+    if (!usesLuaxSessions) {
+      setViewMode('staff');
+      return;
+    }
+    // Con el servidor la consola de Staff tiene que estar en la sala para ver el comité en vivo y
+    // enviar notas y avisos: la organización abre la sesión de Staff sin contraseña; el Staff de toda
+    // la conferencia entra con la suya. Sin ninguna, se pide la contraseña de Staff del comité.
+    try {
+      if (conferenceService.hasLuaxOrganization(conferencia.id)) {
+        await conferenceService.enterLuaxRoleWithoutPin(conferencia.id, comite.id, 'staff');
+      }
+      if (conferenceService.hasLuaxOrganization(conferencia.id) || conferenceService.hasLuaxConferenceStaff(conferencia.id)) {
+        if (await joinRoom({ targetRoomId: comite.id, targetRole: 'staff' })) return;
+      }
+    } catch { /* se pide la contraseña abajo */ }
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('room', comite.id);
+      url.searchParams.set('role', 'staff');
+      window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+    } catch { /* sin URL: el código se escribe a mano */ }
+    setViewMode('join');
   };
 
   // Helper para estados de sesión según openmun-design (tokens y semántica)

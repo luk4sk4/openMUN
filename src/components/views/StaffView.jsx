@@ -58,6 +58,7 @@ import EmptyState from '../common/EmptyState';
 import MatrizPaises from '../widgets/MatrizPaises';
 import { playEmergencyPulse, playChimeAlert } from '../../utils/audioAlerts';
 import conferenceService from '../../services/conferenceService';
+import { LUAX_API_URL } from '../../services/luaxAccess';
 import ConferenceBanner from '../common/ConferenceBanner';
 import useTopBarOverflow from '../../hooks/useTopBarOverflow';
 import {
@@ -348,7 +349,13 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
     return true;
   });
 
+  // Con el servidor, la lista de oradores, el caucus y el tipo de sesión los llevan la Mesa y la
+  // Secretaría: el servidor rechaza esos cambios desde Staff. La consola los muestra sin editarlos.
+  const soloLectura = Boolean(LUAX_API_URL);
+  const avisoSoloLectura = () => showToast(t('views.staff.readOnlyDebate'));
+
   const handleCambiarEstado = (nuevoTipo) => {
+    if (soloLectura) return avisoSoloLectura();
     cambiarTipoSesion(nuevoTipo);
     if (confActiva?.id && roomId) {
       conferenceService.actualizarEstadoComite(confActiva.id, roomId, { tipo_sesion: nuevoTipo });
@@ -426,6 +433,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
   );
 
   const handleAñadirOradorGSL = (p) => {
+    if (soloLectura) return avisoSoloLectura();
     agregarOrador(p);
     setBusquedaGSL('');
     showToast(t('ui.addedToTheGslQueue', { v0: p.nombre }));
@@ -433,17 +441,20 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
 
   const handleRemoverOradorGSL = (idOrName, e) => {
     if (e) e.stopPropagation();
+    if (soloLectura) return avisoSoloLectura();
     removerOrador(idOrName);
     showToast(t('ui.delegationRemovedFromGslQueue'));
   };
 
   const handleVaciarGSL = () => {
     if (oradoresGSL.length === 0) return;
+    if (soloLectura) return avisoSoloLectura();
     vaciarOradoresGSL();
     showToast(t('ui.gslQueueCleared'));
   };
 
   const handleAñadirOradorCaucus = (p) => {
+    if (soloLectura) return avisoSoloLectura();
     agregarOradorCaucus(p);
     setBusquedaCaucus('');
     showToast(t('ui.addedToTheCaucusQueue', { v0: p.nombre }));
@@ -451,18 +462,21 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
 
   const handleRemoverOradorCaucus = (idOrName, e) => {
     if (e) e.stopPropagation();
+    if (soloLectura) return avisoSoloLectura();
     removerOradorCaucus(idOrName);
     showToast(t('ui.delegationRemovedFromCaucusQueue'));
   };
 
   const handleAvanzarCaucus = () => {
     if (oradoresCaucus.length === 0) return;
+    if (soloLectura) return avisoSoloLectura();
     avanzarOradorCaucus();
     showToast(t('ui.caucusTurnAdvancedToTheNextSpeaker'));
   };
 
   const handleVaciarCaucus = () => {
     if (oradoresCaucus.length === 0) return;
+    if (soloLectura) return avisoSoloLectura();
     vaciarOradoresDebate();
     showToast(t('ui.caucusQueueCleared'));
   };
@@ -923,7 +937,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                   </div>
                 </div>
 
-                {oradoresGSL.length > 0 && (
+                {oradoresGSL.length > 0 && !soloLectura && (
                   <button
                     type="button"
                     onClick={handleVaciarGSL}
@@ -949,7 +963,12 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                 )}
               </div>
 
-              {/* Buscador Rápido para Añadir País a GSL */}
+              {/* Buscador Rápido para Añadir País a GSL (solo sin servidor; con él, aviso de solo lectura) */}
+              {soloLectura ? (
+                <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--muted-text)', lineHeight: 1.45 }}>
+                  {t('views.staff.readOnlyDebate')}
+                </p>
+              ) : (
               <div style={{ position: 'relative' }}>
                 <div style={{
                   display: 'flex',
@@ -1045,6 +1064,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                   </div>
                 )}
               </div>
+              )}
 
               {/* Lista Vertical de Oradores GSL */}
               <div style={{
@@ -1146,6 +1166,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                           </div>
                         </div>
 
+                        {!soloLectura && (
                         <button
                           type="button"
                           onClick={(e) => handleRemoverOradorGSL(id, e)}
@@ -1168,6 +1189,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                         >
                           <Trash2 size={15} />
                         </button>
+                        )}
                       </div>
                     );
                   })
@@ -1214,7 +1236,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                  {oradoresCaucus.length > 0 && (
+                  {oradoresCaucus.length > 0 && !soloLectura && (
                     <>
                       <button
                         type="button"
@@ -1319,7 +1341,12 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                 </div>
               )}
 
-              {/* Buscador Rápido para Añadir al Caucus */}
+              {/* Buscador Rápido para Añadir al Caucus (solo sin servidor; con él, aviso de solo lectura) */}
+              {soloLectura ? (
+                <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--muted-text)', lineHeight: 1.45 }}>
+                  {t('views.staff.readOnlyDebate')}
+                </p>
+              ) : (
               <div style={{ position: 'relative' }}>
                 <div style={{
                   display: 'flex',
@@ -1415,6 +1442,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                   </div>
                 )}
               </div>
+              )}
 
               {/* Lista de Oradores del Caucus */}
               <div style={{
@@ -1532,6 +1560,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                           </div>
                         </div>
 
+                        {!soloLectura && (
                         <button
                           type="button"
                           onClick={(e) => handleRemoverOradorCaucus(id, e)}
@@ -1554,6 +1583,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                         >
                           <Trash2 size={15} />
                         </button>
+                        )}
                       </div>
                     );
                   })

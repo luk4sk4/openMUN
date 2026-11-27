@@ -682,7 +682,8 @@
       "tabMessaging": "Mensajería Comité",
       "tabConference": "Comunicación Conferencia",
       "tabMonitor": "Monitor Sala",
-      "badge": "Staff"
+      "badge": "Staff",
+      "readOnlyDebate": "La lista de oradores, el caucus y el tipo de sesión los llevan la Mesa y la Secretaría. Aquí se ven en directo; para un cambio, envía una nota a la Mesa."
     },
     "secretariat": {
       "title": "Secretaría & Proyección",

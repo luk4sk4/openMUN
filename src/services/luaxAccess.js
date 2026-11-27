@@ -140,13 +140,17 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
   const noticeScope = (id, committee) => current(key('org', id)) ? key('org', id)
     : committee && current(committeeScope(committee, id)) ? committeeScope(committee, id) : conferenceScope(id);
   const getSummary = id => call(conferenceScope(id), 'conference.summary');
+  // Staff of the whole conference (no committee) may enter any of its committees.
+  const globalStaff = conferenceId => conferenceId ? [...sessions.entries()].find(([scope, session]) => scope.startsWith('staff:') &&
+    session.committeeId == null && session.conferenceId === conferenceId && current(scope))?.[1] || null : null;
+  const roleSession = (role, id, conferenceId) => current(key(role, id)) || (role === 'staff' ? globalStaff(conferenceId) : null);
   const checklistFilter = committee => committee ? { comite_id: committee } : {};
 
   return {
     gateway,
     configureParticipants: (id, conferenceId, body) => call(committeeScope(id, conferenceId), 'committee.credentials', { comiteId: id, ...body }).then(done),
     async accessParticipant(id, role, password, conferenceId) {
-      const existing = current(key(role, id));
+      const existing = roleSession(role, id, conferenceId);
       if (existing) return existing;
       const scope = conferenceId && current(conferenceScope(conferenceId)) ? conferenceScope(conferenceId) : undefined;
       return authenticate(committeePath(id) + '/participantes', { role, password }, role, { committeeId: id, scope });
@@ -180,7 +184,7 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
     updateProfile: (id, profile) => call(key('org', id), 'profiles.update', profile),
     revokeProfile: (id, profileId) => call(key('org', id), 'profiles.revoke', { id: profileId }),
     rotateProfile: (id, profileId) => call(key('org', id), 'profiles.rotate', { id: profileId }),
-    socketSession: (id, conferenceId, role) => current(role ? key(role, id) : committeeScope(id, conferenceId)),
+    socketSession: (id, conferenceId, role) => role ? roleSession(role, id, conferenceId) : current(committeeScope(id, conferenceId)),
     async accessConference(id, pin) {
       if (pin || !current(conferenceScope(id))) {
         await authenticate(conferencePath(id) + '/acceso', { pin: pin || undefined, role: 'observer' },
@@ -197,9 +201,13 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
       return { ok: true, comiteId: id };
     },
     async enterChairWithoutPin(conferenceId, committeeId) {
+      return this.enterRoleWithoutPin(conferenceId, committeeId, 'chair');
+    },
+    // The organization opens a committee role (chair, staff…) without its PIN or password.
+    async enterRoleWithoutPin(conferenceId, committeeId, role) {
       const start = generation;
-      const data = await call(key('org', conferenceId), 'committee.session', { comiteId: committeeId, role: 'chair' });
-      if (generation !== start || !validSession(data) || data.role !== 'chair' || data.committeeId !== committeeId ||
+      const data = await call(key('org', conferenceId), 'committee.session', { comiteId: committeeId, role });
+      if (generation !== start || !validSession(data) || data.role !== role || data.committeeId !== committeeId ||
           data.conferenceId !== conferenceId) throw unauthorized();
       remember(data, committeeId);
     },

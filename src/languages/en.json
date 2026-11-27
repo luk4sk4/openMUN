@@ -682,7 +682,8 @@
       "tabMessaging": "Committee messaging",
       "tabConference": "Conference communication",
       "tabMonitor": "Room monitor",
-      "badge": "Staff"
+      "badge": "Staff",
+      "readOnlyDebate": "The Chair and the Secretariat run the speakers list, the caucus and the session type. You see them live here; to ask for a change, send a note to the Chair."
     },
     "secretariat": {
       "title": "Secretariat & Projector",

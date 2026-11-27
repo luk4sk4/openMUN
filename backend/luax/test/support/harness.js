@@ -1,17 +1,25 @@
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { io } = require('socket.io-client');
+
+// Committee documents of this process go to a temporary folder, removed when it exits.
+const documentsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'openmun-documents-'));
+process.once('exit', () => fs.rmSync(documentsDir, { recursive: true, force: true }));
 
 const env = {
   ALLOWED_ORIGINS: 'https://openmun.test',
   BOOTSTRAP_TOKEN: 'a-test-only-bootstrap-token-with-enough-entropy',
-  PIN_PEPPER: 'a-test-only-pepper-with-enough-entropy'
+  PIN_PEPPER: 'a-test-only-pepper-with-enough-entropy',
+  DOCUMENTS_DIR: documentsDir
 };
 process.env.PIN_PEPPER = env.PIN_PEPPER;
 
-async function startServer({ db, limits, persistDelay = 50, sessionLifetime, sessionLimit, env: extra = {} } = {}) {
+async function startServer({ db, limits, persistDelay = 50, sessionLifetime, sessionLimit, documents, env: extra = {} } = {}) {
   const { createTestDatabase } = require('./database');
   const { createServer } = require('../../server');
   const database = db || await createTestDatabase();
-  const server = createServer(database, { ...env, ...extra }, { limits, persistDelay, sessionLifetime, sessionLimit });
+  const server = createServer(database, { ...env, ...extra }, { limits, persistDelay, sessionLifetime, sessionLimit, documents });
   const { port } = await server.start(0);
   const base = 'http://127.0.0.1:' + port;
   return {

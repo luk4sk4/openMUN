@@ -6,6 +6,7 @@ const { createConferenceHandlers } = require('./handlers/conference');
 const { createNoticeHandlers } = require('./handlers/notices');
 const { createChecklistHandlers } = require('./handlers/checklist');
 const { createProfileHandlers } = require('./handlers/profiles');
+const { createDocumentHandlers } = require('./handlers/documents');
 const { createDebate } = require('./debate');
 
 function createBucket(rate, burst, now = Date.now) {
@@ -24,14 +25,14 @@ function createBucket(rate, burst, now = Date.now) {
 // The only way clients talk to OpenMUN after signing in: one Socket.IO connection per session,
 // one 'rpc' event for every read and write, and pushes ('conf-event', 'luax-message',
 // 'luax-state') sent to the rooms allowed to see them.
-function createGateway({ io, db, sessions, live, pepper, accepting, limits = {} }) {
+function createGateway({ io, db, sessions, live, pepper, accepting, documents, limits = {} }) {
   const bySession = new Map();
   const socketsOf = digest => bySession.get(digest) ?? new Set();
   const debate = createDebate({ io, live });
-  const deps = { io, db, sessions, live, pepper, socketsOf, debate };
+  const deps = { io, db, sessions, live, pepper, socketsOf, debate, documents };
   const committee = createCommitteeHandlers(deps);
   const handlers = { ...createConferenceHandlers(deps), ...createNoticeHandlers(deps), ...createChecklistHandlers(deps),
-    ...createProfileHandlers(deps), ...committee };
+    ...createProfileHandlers(deps), ...createDocumentHandlers(deps), ...committee };
   for (const action of Object.keys(actions)) {
     if (typeof handlers[action] !== 'function') throw new Error('Missing realtime handler: ' + action);
   }
@@ -73,8 +74,8 @@ function createGateway({ io, db, sessions, live, pepper, accepting, limits = {} 
       const cid = id(payload.comiteId);
       const conferenceId = await live.conferenceOf(cid);
       if (!conferenceId) throw httpError(404, 'Comité no disponible');
-      if (conferenceId !== actor.conferenceId ||
-          (actor.committeeId !== cid && !(actor.committeeId == null && ['org', 'staff'].includes(actor.role)))) {
+      if (conferenceId !== actor.conferenceId || (spec.committee !== 'conference' &&
+          actor.committeeId !== cid && !(actor.committeeId == null && ['org', 'staff'].includes(actor.role)))) {
         throw httpError(403, 'Acceso denegado');
       }
       if (spec.joined && !socket.data.committees.has(cid)) throw httpError(403, 'Debe entrar al comité');

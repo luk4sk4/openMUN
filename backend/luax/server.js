@@ -10,6 +10,8 @@ const { createSessionStore } = require('./src/services/auth');
 const { routes } = require('./src/routes');
 const { createGateway } = require('./src/realtime/gateway');
 const { createLive, createPersistence } = require('./src/realtime/live');
+const { createDocuments, documentSettings } = require('./src/services/documents');
+const { documentRoutes } = require('./src/routes/documents');
 
 function createServer(db, env = process.env, options = {}) {
   const host = env.HOST || '127.0.0.1';
@@ -22,6 +24,8 @@ function createServer(db, env = process.env, options = {}) {
   for (const name of ['BOOTSTRAP_TOKEN', 'PIN_PEPPER']) {
     if (Buffer.byteLength(env[name] || '') < 32) throw new Error(name + ' must be at least 32 bytes');
   }
+  // Committee documents are files under DOCUMENTS_DIR (required, outside the release folders).
+  const documents = createDocuments(db, documentSettings(env), options.documents);
   const originAllowed = origin => origin === undefined || origins.has(origin);
   const corsOptions = { origin: (origin, callback) => callback(null, originAllowed(origin)) };
   // A full session store closes anonymous sessions without a live socket first.
@@ -56,6 +60,8 @@ function createServer(db, env = process.env, options = {}) {
     next();
   });
   app.use(cors(corsOptions));
+  // Before the JSON parser: an upload's body is the file itself, streamed to disk.
+  app.use('/api', documentRoutes(db, sessions, documents, live));
   app.use(express.json({ limit: '1mb' }));
   app.get('/readyz', async (_req, res) => {
     try {
@@ -70,7 +76,7 @@ function createServer(db, env = process.env, options = {}) {
   app.use((_req, res) => res.status(404).json({ error: 'Ruta no encontrada' }));
   app.use((error, _req, res, next) => {
     if (res.headersSent) return next(error);
-    const status = error.code === '23505' ? 409 : error.status || 500;
+    const status = error.code === '23505' || error.code === '23P01' ? 409 : error.status || 500;
     if (status >= 500) console.error('HTTP operation failed:', error.code || error.name);
     // Errors raised on purpose carry a message for people (e.g. «El PIN de Mesa debe tener al menos 6
     // caracteres»); parser and database errors get a generic one.
@@ -89,14 +95,16 @@ function createServer(db, env = process.env, options = {}) {
     maxHttpBufferSize: 2 * 1024 * 1024
   });
   const gateway = createGateway({ io, db, sessions, live, pepper: env.PIN_PEPPER, accepting: () => accepting,
-    limits: options.limits });
+    documents, limits: options.limits });
 
   return {
     io,
     sessions,
     live,
+    documents,
     async start(port = Number(env.PORT || 3005)) {
       await checkReadiness(db);
+      await documents.prepare();
       await sessions.load();
       if (closing) throw new Error('OpenMUN is shutting down');
       await new Promise((resolve, reject) => {
@@ -130,8 +138,12 @@ if (require.main === module) {
   let cleaning;
   function runCleanup() {
     if (cleaning) return;
-    cleaning = Promise.all([cleanup(db), server.sessions.prune()]).then(([result, sessions]) => {
-      if (result.messages || result.conferences || sessions) console.log('Retention cleanup:', { ...result, sessions });
+    // Expired conferences and drafts first, so the sweep frees their files in the same run.
+    const retention = cleanup(db).then(async result => ({ ...result, ...await server.documents.sweep() }));
+    cleaning = Promise.all([retention, server.sessions.prune()]).then(([result, sessions]) => {
+      if (result.messages || result.conferences || result.drafts || result.files || sessions) {
+        console.log('Retention cleanup:', { ...result, sessions });
+      }
     }).catch(error => {
       console.error('Retention cleanup failed:', error.code || error.name);
     }).finally(() => { cleaning = null; });

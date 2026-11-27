@@ -3,6 +3,8 @@
 //
 // committee: the payload names a committee (comiteId). Committee-bound sessions may only use their
 //   own committee; organization and conference-wide staff may use any committee of their conference.
+//   'conference': any committee of the session's own conference; the handler shows only what the
+//   session may see there (documents.list: every session reads a committee's study guide).
 // joined: the socket must have entered that committee with committee.join first.
 
 const { SESSION_ACTIONS } = require('../shared/debate.mjs');
@@ -40,7 +42,12 @@ const actions = Object.freeze({
   'profiles.import': { roles: ['org'] },
   'profiles.update': { roles: ['org'] },
   'profiles.revoke': { roles: ['org'] },
-  'profiles.rotate': { roles: ['org'] }
+  'profiles.rotate': { roles: ['org'] },
+  // Committee documents (files go up and down over HTTP, src/routes/documents.js). Each document's
+  // own rule (src/services/documents.js and handlers/documents.js) applies on top of these roles.
+  'documents.list': { roles: ALL, committee: 'conference' },
+  'documents.review': { roles: PRIVILEGED, committee: true },
+  'documents.delete': { roles: ['org', 'chair', 'delegate'], committee: true }
 });
 
 // Commands inside a joined committee (committee.command). The server applies every debate change

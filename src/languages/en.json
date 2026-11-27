@@ -4303,6 +4303,8 @@
     "noSpeaker": "No speaker on the floor",
     "rolePassword": "{{role}} password",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "caucusCardTitle": "Moderated caucus",
+    "requestCaucusTurn": "Ask to speak in the caucus"
   }
 }

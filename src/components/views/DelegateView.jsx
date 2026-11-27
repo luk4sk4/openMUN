@@ -987,21 +987,21 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
             {/* 1. Votación en Vivo si está activa y permitida */}
             {settings.allowLiveVoting && votacionSesion?.asunto && (
               <div style={{
-                backgroundColor: 'rgba(59, 130, 246, 0.08)',
-                border: '1.5px solid rgba(59, 130, 246, 0.35)',
-                borderRadius: '12px',
+                backgroundColor: 'var(--info-soft)',
+                border: '1px solid var(--info-color)',
+                borderRadius: 'var(--border-radius, 6px)',
                 padding: '1rem',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '0.75rem'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: '800', fontSize: '0.9rem', color: '#60a5fa' }}>
-                    <Vote size={18} /> {t('liveSession.allowLiveVoting')}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: '800', fontSize: '0.9rem', color: 'var(--info-color)' }}>
+                    <Vote size={18} aria-hidden="true" /> {t('liveSession.allowLiveVoting')}
                   </div>
                   {miVotoRegistrado && (
-                    <span style={{ fontSize: '0.74rem', fontWeight: '800', color: '#22c55e', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                      <Check size={13} /> {t('ui.voteCast')} {
+                    <span style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--success-color)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <Check size={13} aria-hidden="true" /> {t('ui.voteCast')} {
                         miVotoRegistrado === 'favor_derechos' ? t('voting.inFavorWithRights') :
                         miVotoRegistrado === 'contra_derechos' ? t('voting.againstWithRights') :
                         miVotoRegistrado === 'favor' ? t('voting.inFavor') :
@@ -1013,89 +1013,39 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   )}
                 </div>
 
-                <div style={{ fontSize: '0.88rem', fontWeight: '700' }}>
+                <div style={{ fontSize: '1rem', fontWeight: '750', lineHeight: 1.35 }}>
                   {votacionSesion.asunto}
                 </div>
 
                 {votacionSesion?.tipoVotacion === 'procedural' && (
-                  <div style={{ fontSize: '0.72rem', color: '#fbbf24', fontWeight: '600' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--warning-color)', fontWeight: '600' }}>
                     {t('ui.proceduralVoteAbstentionsAreNotAllowed')}
                   </div>
                 )}
 
-                <BotonesConDerechos tipoVotacion={votacionSesion.tipoVotacion} onVote={handleEmitirVoto} voto={miVotoRegistrado?.replace('_derechos', '')} conDerechos={votacionSesion.derechos?.[miPaisObj?.id || clientCountry] || miVotoRegistrado?.endsWith('_derechos')} />
-                <div className="openmun-grid-4col" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem' }}>
-                  <button
-                    onClick={() => handleEmitirVoto('favor')}
-                    style={{
-                      backgroundColor: miVotoRegistrado === 'favor' ? '#22c55e' : 'rgba(34, 197, 94, 0.15)',
-                      color: miVotoRegistrado === 'favor' ? '#ffffff' : '#4ade80',
-                      border: '1px solid rgba(34, 197, 94, 0.4)',
-                      borderRadius: '8px',
-                      padding: '0.55rem 0.3rem',
-                      fontWeight: '800',
-                      fontSize: '0.78rem',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    {t('voting.inFavor')}
-                  </button>
-
-                  <button
-                    onClick={() => handleEmitirVoto('contra')}
-                    style={{
-                      backgroundColor: miVotoRegistrado === 'contra' ? '#ef4444' : 'rgba(239, 68, 68, 0.15)',
-                      color: miVotoRegistrado === 'contra' ? '#ffffff' : '#f87171',
-                      border: '1px solid rgba(239, 68, 68, 0.4)',
-                      borderRadius: '8px',
-                      padding: '0.55rem 0.3rem',
-                      fontWeight: '800',
-                      fontSize: '0.78rem',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    {t('voting.against')}
-                  </button>
-
-                  <button
-                    disabled={miPaisObj?.estatus === 'Presente y Votando'}
-                    onClick={() => handleEmitirVoto('abstencion')}
-                    style={{
-                      backgroundColor: miPaisObj?.estatus === 'Presente y Votando'
-                        ? 'rgba(255,255,255,0.03)'
-                        : (miVotoRegistrado === 'abstencion' ? '#eab308' : 'rgba(234, 179, 8, 0.15)'),
-                      color: miPaisObj?.estatus === 'Presente y Votando'
-                        ? 'var(--muted-text)'
-                        : (miVotoRegistrado === 'abstencion' ? '#ffffff' : '#fde047'),
-                      border: `1px solid ${miPaisObj?.estatus === 'Presente y Votando' ? 'var(--subborder-color)' : 'rgba(234, 179, 8, 0.4)'}`,
-                      borderRadius: '8px',
-                      padding: '0.55rem 0.3rem',
-                      fontWeight: '800',
-                      fontSize: '0.78rem',
-                      cursor: miPaisObj?.estatus === 'Presente y Votando' ? 'not-allowed' : 'pointer',
-                      opacity: miPaisObj?.estatus === 'Presente y Votando' ? 0.4 : 1
-                    }}
-                    title={miPaisObj?.estatus === 'Presente y Votando' ? t('ui.presentAndVotingCannotAbstain2') : t('voting.abstention')}
-                  >
-                    {t('voting.abstention')}
-                  </button>
-
-                  <button
-                    onClick={() => handleEmitirVoto('pasar')}
-                    style={{
-                      backgroundColor: miVotoRegistrado === 'pasar' ? '#6b7280' : 'rgba(107, 114, 128, 0.15)',
-                      color: miVotoRegistrado === 'pasar' ? '#ffffff' : '#d1d5db',
-                      border: '1px solid rgba(107, 114, 128, 0.4)',
-                      borderRadius: '8px',
-                      padding: '0.55rem 0.3rem',
-                      fontWeight: '800',
-                      fontSize: '0.78rem',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    {t('ui.pass')}
-                  </button>
+                {/* Main choices first; 'with rights' options follow as a secondary row. */}
+                <div className="openmun-grid-4col delegate-vote-grid" role="group" aria-label={t('liveSession.allowLiveVoting')}>
+                  {[
+                    { value: 'favor', label: t('voting.inFavor'), tone: 'success' },
+                    { value: 'contra', label: t('voting.against'), tone: 'danger' },
+                    { value: 'abstencion', label: t('voting.abstention'), tone: 'warning', disabled: miPaisObj?.estatus === 'Presente y Votando', title: t('ui.presentAndVotingCannotAbstain2') },
+                    { value: 'pasar', label: t('ui.pass'), tone: 'neutral' }
+                  ].map(({ value, label, tone, disabled, title }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={`delegate-vote-btn is-${tone}`}
+                      aria-pressed={miVotoRegistrado === value}
+                      disabled={disabled}
+                      title={disabled ? title : label}
+                      onClick={() => handleEmitirVoto(value)}
+                    >
+                      {miVotoRegistrado === value && <Check size={14} aria-hidden="true" />}
+                      {label}
+                    </button>
+                  ))}
                 </div>
+                <BotonesConDerechos tipoVotacion={votacionSesion.tipoVotacion} onVote={handleEmitirVoto} voto={miVotoRegistrado?.replace('_derechos', '')} conDerechos={votacionSesion.derechos?.[miPaisObj?.id || clientCountry] || miVotoRegistrado?.endsWith('_derechos')} />
               </div>
             )}
 
@@ -1187,7 +1137,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               }}>
                 <div>
                   <div style={{ fontSize: '0.85rem', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <Clock size={16} color="#a855f7" /> {t('sidebar.widgets.pizarra_mociones.category')}
+                    <Clock size={16} color="var(--info-color)" aria-hidden="true" /> {t('flow.caucusCardTitle', 'Caucus moderado')}
                   </div>
                   <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '3px' }}>
                     {settings.caucusRequestMode === 'direct'
@@ -1241,7 +1191,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     {settings.caucusRequestMode === 'disabled' ? (
                       <><Lock size={14} /> {t('ui.closed')}</>
                     ) : (
-                      solicitudCaucusHecha ? <><Check size={14} /> {t('ui.requestSent')}</> : <><Mic size={14} /> {t('ui.requestDebateSpeakingTurn')}</>
+                      solicitudCaucusHecha ? <><Check size={14} /> {t('ui.requestSent')}</> : <><Mic size={14} /> {t('flow.requestCaucusTurn', 'Pedir turno en el caucus')}</>
                     )}
                   </button>
                 )}

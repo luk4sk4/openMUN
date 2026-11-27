@@ -4303,6 +4303,8 @@
     "noSpeaker": "Sin orador en turno",
     "rolePassword": "Contraseña de {{role}}",
     "showPassword": "Mostrar contraseña",
-    "hidePassword": "Ocultar contraseña"
+    "hidePassword": "Ocultar contraseña",
+    "caucusCardTitle": "Caucus moderado",
+    "requestCaucusTurn": "Pedir turno en el caucus"
   }
 }

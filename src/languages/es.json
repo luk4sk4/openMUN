@@ -216,7 +216,7 @@
     "featureCrisisTitle": "Gestor de Crisis & Noticiero TV",
     "featureCrisisDesc": "Generación de eventos de última hora con titulares en directo, cronología de sucesos y alertas visuales instantáneas.",
     "featureP2pTitle": "Sincronización en Vivo de Alta Velocidad",
-    "featureP2pDesc": "Conecta proyectores, delegados y mesa presidencial al instante mediante WebSockets seguros sin almacenar datos personales en la nube.",
+    "featureP2pDesc": "Conecta proyectores, delegaciones y Mesa al instante con una conexión cifrada en tiempo real.",
     "featureCustomTitle": "100% Personalizable y Accesible",
     "featureCustomDesc": "Modo dislexia, temas claro/oscuro, filtros de daltonismo y plantillas por comités (Consejo de Seguridad, AG, ECOFIN, etc.).",
     "coffee": "Invítanos a un café",
@@ -320,7 +320,7 @@
       },
       "p2p-sync": {
         "pregunta": "¿Cómo funciona la sincronización en vivo (Mesa, Delegados y Secretaría)?",
-        "respuesta": "OpenMUN utiliza comunicación WebSocket cifrada de alta velocidad y canales locales (BroadcastChannel). La Mesa de Presidencia actúa como sala principal y comparte un código o código QR. Las actualizaciones de cronómetro, oradores y mociones se transmiten en tiempo real entre dispositivos sin almacenar datos en bases de datos externas."
+        "respuesta": "OpenMUN usa una conexión WebSocket cifrada con nuestro servidor. La Mesa comparte un código de sala o un código QR. El servidor guarda el estado de cada comité (cronómetro, oradores, mociones y votos) y lo reparte en tiempo real a todos los dispositivos, así que la sala sigue funcionando aunque se cierre la pestaña de una Mesa. Los avisos y mensajes se borran al mes y las conferencias tras un año sin actividad."
       },
       "instalacion-cuenta": {
         "pregunta": "¿Necesito instalar programas o registrar una cuenta?",
@@ -1687,7 +1687,8 @@
     "donateTooltip": "Mantener conferencias sincronizadas en tiempo real consume recursos del servidor. ¡Apoya a OpenMUN con una donación!",
     "donateBtnShort": "Donar",
     "createBtnTooltip": "Registrar la conferencia en el servidor y obtener las credenciales de acceso",
-    "cancelBtnTooltip": "Cancelar la creación de la conferencia y volver atrás"
+    "cancelBtnTooltip": "Cancelar la creación de la conferencia y volver atrás",
+    "emailInputTooltipNoMail": "Opcional: correo de contacto de la organización. OpenMUN no envía correos: descarga la copia de la conferencia al final de cada jornada."
   },
   "avisos": {
     "navTitle": "Centro de Avisos & Comunicados Oficiales",
@@ -1765,7 +1766,7 @@
     "exportDesc": "Descargar respaldo en JSON o sincronizar con Drive",
     "quickAddCountry": "Añadir País al Debate Activo",
     "quickAddCountryDesc": "Busca y agrega una delegación directamente a la lista de oradores o caucus",
-    "liveDesc": "Sincronizar con delegados y pantalla de proyección P2P"
+    "liveDesc": "Conectar con delegaciones y pantalla de proyección"
   },
   "quickAddCountry": {
     "placeholder": "Buscar país para añadir al debate... (ej. Francia, Japón...)",
@@ -1865,7 +1866,7 @@
     "disconnectCloud": "Desconectar Nube",
     "dragToResize": "Arrastrar para cambiar tamaño",
     "messagingAnnouncementsCenter": "Centro Unificado de Mensajería & Avisos",
-    "internalRoomCommunicationsP2pWebsocketsAndOfficialConferenceNoticeboard": "Comunicaciones internas de sala (P2P / WebSockets) y tablón oficial de la conferencia",
+    "internalRoomCommunicationsP2pWebsocketsAndOfficialConferenceNoticeboard": "Comunicaciones internas de la sala y tablón oficial de la conferencia",
     "closeModal": "Cerrar modal",
     "closeEsc": "Cerrar (Esc)",
     "committeeMessagingNotesPages": "Mensajería de Comité (Notas & Pajes)",
@@ -2170,7 +2171,7 @@
     "delegationsAvailable": "delegaciones disponibles",
     "clickYourDelegationToIdentifyYourselfInDebatesTheSpeakers": "Haz clic sobre tu delegación para identificarte en los debates, lista de oradores, votaciones telemáticas y mensajería oficial.",
     "waitingForTheOfficialDelegationList": "Esperando lista oficial de delegaciones",
-    "theChairHasNotLoadedTheCountriesYetOrThey": "La Mesa Directiva (Chair) aún no ha cargado los países o están sincronizándose. Puedes sincronizar o escribir tu delegación abajo para entrar ya.",
+    "theChairHasNotLoadedTheCountriesYetOrThey": "La Mesa aún no ha cargado las delegaciones del comité. Aparecerán aquí en cuanto lo haga.",
     "syncSession": "Sincronizar Sesión",
     "searchForYourCountryOrDelegation": "Buscar tu país o delegación...",
     "occupied": "Ocupado",
@@ -2693,7 +2694,7 @@
     "operativeClauses3": "CLÁUSULAS OPERATIVAS",
     "noClausesInTheCurrentResolutionLoadAWordPdf": "No hay cláusulas en la resolución actual. Carga un archivo Word/PDF o pega el texto desde la pestaña \"Cargar / Importar\".",
     "invalidCountry": "País no válido",
-    "couldNotCommunicateWithTheMainChair": "No se pudo comunicar con la Mesa Principal",
+    "couldNotCommunicateWithTheMainChair": "No se pudo enviar: no hay conexión con la sala.",
     "countrySelectionTimedOut": "Tiempo de espera agotado al seleccionar país",
     "couldNotExportTheSessionCheckYourBrowserPermissionsOr": "No se pudo exportar la sesión. Verifica los permisos o configuración del navegador.",
     "theGoogleDriveFileDoesNotContainAValidOpenmun": "El archivo encontrado en Google Drive no contiene una sesión válida de OpenMUN.",
@@ -3296,7 +3297,7 @@
     "liveRoomEnded": "Sala en vivo finalizada",
     "announcementIssuedSuccessfully": "Aviso emitido con éxito",
     "announcementWithdrawn": "Aviso retirado",
-    "syncRequestedFromTheChair": "Sincronización solicitada a la Presidencia",
+    "syncRequestedFromTheChair": "Sincronizando con la sala…",
     "requestRejected": "Solicitud rechazada",
     "amendmentProposalSentToTheChair": "Propuesta de enmienda enviada a la Presidencia",
     "amendmentRegisteredInTheProposalInbox": "Enmienda registrada en bandeja de propuestas",
@@ -3801,6 +3802,7 @@
     "voteRegistered": "Voto registrado: {{v0}}",
     "settingsNotSaved": "Los ajustes no se han guardado en la sala: no hay conexión con el servidor. Vuelve a guardarlos cuando vuelva la conexión.",
     "notInRoomTitle": "No estás conectado a la sala",
-    "rejoinFailed": "No se pudo volver a entrar en la sala: tu sesión caducó o la sala pide un PIN. Si tienes código personal, escríbelo de nuevo; si no, vuelve a escribir el código de sala."
+    "rejoinFailed": "No se pudo volver a entrar en la sala: tu sesión caducó o la sala pide un PIN. Si tienes código personal, escríbelo de nuevo; si no, vuelve a escribir el código de sala.",
+    "notConnectedBadge": "Sin conexión"
   }
 }

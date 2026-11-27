@@ -712,7 +712,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
                       <label style={{ fontSize: '0.76rem', fontWeight: '800', color: 'var(--muted-text)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                        {t('liveSession.roomCode', 'Código de Sala')} (Peer ID)
+                        {t('liveSession.roomCode', 'Código de Sala')}
                       </label>
                       {roomSettings?.privacyMode === 'hidden' && (
                         <button
@@ -1665,7 +1665,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
                             {peer.country || t('ui.unnamed')}
                           </div>
                           <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)' }}>
-                            Peer ID: {peer.peerId.substring(0, 10)}{t('ui.role')} {peer.role}
+                            {t(`connection.roles.${peer.role}`, { defaultValue: peer.role })}
                           </div>
                         </div>
                       </div>

@@ -18,6 +18,7 @@ import conferenceService from '../../services/conferenceService';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import AccessibilityModal from '../modals/AccessibilityModal';
 import ConsoleNavbar from '../dashboard/ConsoleNavbar';
+import { LUAX_API_URL } from '../../services/luaxAccess';
 
 const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreated }) => {
   const { t } = useTranslation();
@@ -568,7 +569,7 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                     <HelpCircle size={13} className="openmun-field-label-icon" />
                   </label>
                   <div
-                    data-tooltip={t(
+                    data-tooltip={LUAX_API_URL ? t('conferences.emailInputTooltipNoMail') : t(
                       'conferences.emailInputTooltip',
                       'Opcional: correo donde recibirás el archivo de respaldo antes de que expire la conferencia.'
                     )}

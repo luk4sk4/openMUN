@@ -350,17 +350,22 @@ const MensajeriaComite = ({
                 <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: '800' }}>
                   {t('messaging.committeeTitle', 'Mensajería de Sala & Notas Diplomáticas')}
                 </h3>
-                <span style={{
-                  fontSize: '0.68rem',
-                  fontWeight: '800',
-                  padding: '0.12rem 0.5rem',
-                  borderRadius: '100px',
-                  backgroundColor: 'rgba(34, 197, 94, 0.12)',
-                  color: 'var(--success-color)',
-                  border: '1px solid rgba(34, 197, 94, 0.25)'
-                }}>
-                  {p2p.connectionStatus === 'host_active' ? 'Host P2P' : t('ui.liveLink')}
-                </span>
+                {(() => {
+                  const enSala = ['host_active', 'connected'].includes(p2p.connectionStatus);
+                  return (
+                    <span style={{
+                      fontSize: '0.68rem',
+                      fontWeight: '800',
+                      padding: '0.12rem 0.5rem',
+                      borderRadius: '100px',
+                      backgroundColor: enSala ? 'var(--success-soft)' : 'var(--warning-soft)',
+                      color: enSala ? 'var(--success-color)' : 'var(--warning-color)',
+                      border: '1px solid var(--border-color)'
+                    }}>
+                      {enSala ? t('ui.liveLink') : t('connection.notConnectedBadge')}
+                    </span>
+                  );
+                })()}
               </div>
               <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--muted-text)', marginTop: '2px' }}>
                 {effectiveCountry ? t('ui.activeDelegation', { v0: effectiveCountry }) : t('ui.role2', { v0: effectiveRole.toUpperCase() })} • {notasRol.length} {t('ui.notesInInbox')}

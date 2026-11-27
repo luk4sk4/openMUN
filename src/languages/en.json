@@ -216,7 +216,7 @@
     "featureCrisisTitle": "Crisis Manager & TV News Broadcast",
     "featureCrisisDesc": "Breaking news generation with live ticker overlays, incident logs and instant visual alerts.",
     "featureP2pTitle": "High-Speed Live Sync",
-    "featureP2pDesc": "Instantly connect projectors, delegates, and chair dais via secure WebSockets without storing personal data in the cloud.",
+    "featureP2pDesc": "Instantly connect projectors, delegations and the Chair with an encrypted real-time connection.",
     "featureCustomTitle": "100% Customizable & Accessible",
     "featureCustomDesc": "Dyslexia mode, light/dark themes, colorblind filters, and committee presets (Security Council, GA, ECOFIN, etc.).",
     "coffee": "Buy us a coffee",
@@ -320,7 +320,7 @@
       },
       "p2p-sync": {
         "pregunta": "How does live synchronization work (Dais, Delegates, Secretariat)?",
-        "respuesta": "OpenMUN uses high-speed encrypted WebSockets and local channels (BroadcastChannel). The Chair acts as the primary room and shares a room PIN or QR code. Timer updates, speakers, and motions are transmitted in real time between devices without storing session data in external databases."
+        "respuesta": "OpenMUN uses an encrypted WebSocket connection to our server. The Chair shares a room code or a QR code. The server keeps each committee's state (timer, speakers, motions and votes) and sends it in real time to every device, so the room keeps working even if a Chair's tab closes. Notices and messages are deleted after a month and conferences after a year without activity."
       },
       "instalacion-cuenta": {
         "pregunta": "Do I need to install software or create an account?",
@@ -1687,7 +1687,8 @@
     "donateTooltip": "Keeping conferences synced in real time uses server resources. Support OpenMUN with a donation!",
     "donateBtnShort": "Donate",
     "createBtnTooltip": "Register conference on server and obtain access credentials",
-    "cancelBtnTooltip": "Cancel conference creation and go back"
+    "cancelBtnTooltip": "Cancel conference creation and go back",
+    "emailInputTooltipNoMail": "Optional: the organization contact email. OpenMUN does not send emails: download the conference copy at the end of each day."
   },
   "palette": {
     "buttonTooltip": "Commands & Quick Actions (Ctrl+K)",
@@ -1719,7 +1720,7 @@
     "exportDesc": "Download JSON backup or sync with Drive",
     "quickAddCountry": "Add Country to Active Debate",
     "quickAddCountryDesc": "Search and add a delegation directly to speaker queue or caucus",
-    "liveDesc": "Sync with delegates and the P2P projection screen"
+    "liveDesc": "Connect with delegations and the projection screen"
   },
   "quickAddCountry": {
     "placeholder": "Search country to add to debate... (e.g. France, Japan...)",
@@ -1865,7 +1866,7 @@
     "disconnectCloud": "Disconnect cloud",
     "dragToResize": "Drag to resize",
     "messagingAnnouncementsCenter": "Messaging & announcements center",
-    "internalRoomCommunicationsP2pWebsocketsAndOfficialConferenceNoticeboard": "Internal room communications (P2P / WebSockets) and official conference noticeboard",
+    "internalRoomCommunicationsP2pWebsocketsAndOfficialConferenceNoticeboard": "Internal room communications and the official conference noticeboard",
     "closeModal": "Close modal",
     "closeEsc": "Close (Esc)",
     "committeeMessagingNotesPages": "Committee messaging (notes & pages)",
@@ -2170,7 +2171,7 @@
     "delegationsAvailable": "delegations available",
     "clickYourDelegationToIdentifyYourselfInDebatesTheSpeakers": "Click your delegation to identify yourself in debates, the speakers list, online voting and official messaging.",
     "waitingForTheOfficialDelegationList": "Waiting for the official delegation list",
-    "theChairHasNotLoadedTheCountriesYetOrThey": "The chair has not loaded the countries yet, or they are syncing. Sync or enter your delegation below to join now.",
+    "theChairHasNotLoadedTheCountriesYetOrThey": "The Chair has not loaded the committee delegations yet. They will appear here as soon as it does.",
     "syncSession": "Sync session",
     "searchForYourCountryOrDelegation": "Search for your country or delegation...",
     "occupied": "Occupied",
@@ -2693,7 +2694,7 @@
     "operativeClauses3": "OPERATIVE CLAUSES",
     "noClausesInTheCurrentResolutionLoadAWordPdf": "No clauses in the current resolution. Load a Word/PDF file or paste text from the \"Load / Import\" tab.",
     "invalidCountry": "Invalid country",
-    "couldNotCommunicateWithTheMainChair": "Could not communicate with the main chair",
+    "couldNotCommunicateWithTheMainChair": "Could not send: no connection to the room.",
     "countrySelectionTimedOut": "Country selection timed out",
     "couldNotExportTheSessionCheckYourBrowserPermissionsOr": "Could not export the session. Check your browser permissions or settings.",
     "theGoogleDriveFileDoesNotContainAValidOpenmun": "The Google Drive file does not contain a valid OpenMUN session.",
@@ -3296,7 +3297,7 @@
     "liveRoomEnded": "Live room ended",
     "announcementIssuedSuccessfully": "Announcement issued successfully",
     "announcementWithdrawn": "Announcement withdrawn",
-    "syncRequestedFromTheChair": "Sync requested from the chair",
+    "syncRequestedFromTheChair": "Syncing with the room…",
     "requestRejected": "Request rejected",
     "amendmentProposalSentToTheChair": "Amendment proposal sent to the chair",
     "amendmentRegisteredInTheProposalInbox": "Amendment registered in the proposal inbox",
@@ -3801,6 +3802,7 @@
     "voteRegistered": "Vote recorded: {{v0}}",
     "settingsNotSaved": "The settings were not saved in the room: no connection to the server. Save them again when the connection is back.",
     "notInRoomTitle": "You are not connected to the room",
-    "rejoinFailed": "Could not enter the room again: your session expired or the room asks for a PIN. If you have a personal code, enter it again; otherwise enter the room code again."
+    "rejoinFailed": "Could not enter the room again: your session expired or the room asks for a PIN. If you have a personal code, enter it again; otherwise enter the room code again.",
+    "notConnectedBadge": "Not connected"
   }
 }

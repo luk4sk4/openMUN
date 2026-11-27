@@ -42,7 +42,19 @@ const Dashboard = () => {
   const fileInputRef = useRef(null);
 
   // Estados de navegación y UI
-  const [activeTab, setActiveTab] = useState('HOME');
+  // A reload mid-session keeps the chair on the same tab instead of the landing page.
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('openmun_active_tab');
+      if (saved === 'LIBRE') return 'CRISIS'; // modular mode starts off after a reload
+      return saved && TAB_CONFIG[saved] ? saved : 'HOME';
+    } catch {
+      return 'HOME';
+    }
+  });
+  useEffect(() => {
+    try { sessionStorage.setItem('openmun_active_tab', activeTab); } catch { /* storage unavailable */ }
+  }, [activeTab]);
   const [isModular, setIsModular] = useState(false);
   const tabs = getDashboardTabs(isModular);
   const toggleModulation = () => {

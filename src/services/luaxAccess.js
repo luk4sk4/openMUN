@@ -162,7 +162,9 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
     if (!response.ok) {
       const data = await response.json().catch(() => null);
       if (response.status === 401 && sessions.get(scope) === session) forget(scope);
-      throw Object.assign(new Error(data?.error || response.statusText), { status: response.status, data });
+      // Nginx answers an oversized upload with its own HTML page, not JSON.
+      const message = data?.error || (response.status === 413 ? 'El archivo es demasiado grande para subirlo al servidor.' : response.statusText);
+      throw Object.assign(new Error(message), { status: response.status, data });
     }
     return response;
   }

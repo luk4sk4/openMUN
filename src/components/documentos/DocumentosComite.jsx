@@ -59,9 +59,9 @@ function Estado({ estado, texto }) {
   );
 }
 
-const fecha = valor => {
+const fecha = (valor, idioma) => {
   const d = new Date(valor);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(idioma || undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 };
 const mismaDelegacion = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 
@@ -72,7 +72,7 @@ const mismaDelegacion = (a, b) => String(a || '').trim().toLowerCase() === Strin
 //   · Resoluciones: borradores de delegaciones o de la Mesa; la Mesa aprueba una, que se conserva
 //     con el comité. Los borradores no aprobados se borran un mes después de su último cambio.
 export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = null, paises = [] }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const confirm = useConfirm();
   const [datos, setDatos] = useState({ documentos: [], limites: LIMITES_POR_DEFECTO, cuota: null });
   const [cargando, setCargando] = useState(true);
@@ -175,7 +175,7 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
     borrador: t('documents.status.draft')
   }[estado] || estado);
 
-  const detalle = doc => [tamanoLegible(doc.tamano), doc.version > 1 ? t('documents.version', { v0: doc.version }) : null, fecha(doc.actualizadoEn || doc.subidoEn)]
+  const detalle = doc => [tamanoLegible(doc.tamano), doc.version > 1 ? t('documents.version', { v0: doc.version }) : null, fecha(doc.actualizadoEn || doc.subidoEn, i18n.language)]
     .filter(Boolean).join(' · ');
 
   const botonBajar = (doc, texto) => (
@@ -318,7 +318,7 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
                 const expandida = abierta === nombre && doc;
                 const comentario = comentarios[nombre] ?? doc?.comentario ?? '';
                 return (
-                  <div key={nombre} style={{ ...fila, flexDirection: 'column', alignItems: 'stretch', gap: '0.5rem' }}>
+                  <div key={nombre} style={{ ...fila, flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch', gap: '0.5rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
                       <button type="button" disabled={!doc} onClick={() => setAbierta(expandida ? null : nombre)} aria-expanded={Boolean(expandida)}
                         style={{ ...botonSecundario, border: 'none', padding: '0.2rem', cursor: doc ? 'pointer' : 'default', opacity: doc ? 1 : 0.4 }}

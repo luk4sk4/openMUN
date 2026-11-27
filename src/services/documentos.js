@@ -21,8 +21,9 @@ export function tamanoLegible(bytes) {
   if (!Number.isFinite(bytes)) return '';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0)} MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+  const redondo = (valor, decimales) => Number(valor.toFixed(decimales)).toString();
+  if (bytes < 1024 * 1024 * 1024) return `${redondo(bytes / (1024 * 1024), bytes < 10 * 1024 * 1024 ? 1 : 0)} MB`;
+  return `${redondo(bytes / (1024 * 1024 * 1024), 1)} GB`;
 }
 
 // Comprobación previa en el navegador (el servidor vuelve a comprobarlo todo): tipo y tamaño.

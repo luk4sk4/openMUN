@@ -134,6 +134,21 @@ El código de sala son 6 caracteres al azar (`MUN-` y seis letras o cifras): no 
 
 Al crear un comité en el panel de organización, si el PIN de Mesa se deja vacío se genera uno de 6 cifras y se muestra **una sola vez**, con el código de sala, para dárselo a la Mesa. Sin PIN, la Mesa solo podría entrar con la sesión de la organización, que se quedaría en su portátil con todos los permisos, y no podría volver a entrar al caducar su sesión. Los PIN nuevos tienen al menos 6 caracteres (Mesa) y 8 (organización). Cada comité del panel tiene «Copiar enlace» para compartir su sala.
 
+## Documentos del comité
+
+Cada comité tiene un panel **Documentos** (pestaña en la vista de delegación y de Secretaría, botón en las herramientas de la Mesa y pestaña en el editor de comités de la organización). Los archivos se guardan en el servidor, no en el navegador, y se suben arrastrándolos a la zona o con el botón. Se admiten PDF, Word (.docx, .doc) y OpenDocument (.odt).
+
+| Documento | Cuántos | Quién lo sube | Quién lo ve | Tamaño máximo |
+|---|---|---|---|---|
+| **Guía de estudio** | Una por comité; subir otra la reemplaza | Mesa u organización | Toda la conferencia | 25 MB |
+| **Documento de posición** | Uno por delegación; cada versión nueva reemplaza la anterior | La propia delegación | Esa delegación, la Mesa, la Secretaría y la organización | 5 MB |
+| **Corrección de la Mesa** | Una por delegación (la última) | Mesa u organización | La delegación y quien revisa | 10 MB |
+| **Resolución** | Borradores (hasta 10 a la vez); la Mesa aprueba una | Delegaciones, Mesa, Secretaría u organización | Todo el comité y la organización | 5 MB |
+
+Cómo se revisa un documento de posición: la Mesa lo abre en su lista, escribe un comentario y lo marca como **revisado** o **aprobado**; si quiere, sube el archivo corregido. La delegación ve el estado, el comentario y la corrección en su panel y sube una nueva versión, que reemplaza a la anterior y vuelve a quedar **pendiente de revisión**.
+
+Cuánto duran: la guía, los documentos de posición, sus correcciones y la resolución aprobada se conservan con el comité, es decir, un año desde la última actividad de la conferencia. Los borradores de resolución que no se aprueban se borran un mes después de su último cambio. Cada conferencia tiene hasta 2 GB para documentos; el panel de la Mesa y de la organización muestra cuánto lleva usado.
+
 ## Contraseñas de Secretaría, Staff y Backroom
 
 - Cada navegador de Mesa genera sus propias contraseñas al azar. Ya no hay contraseñas de serie que cualquiera pudiera adivinar.

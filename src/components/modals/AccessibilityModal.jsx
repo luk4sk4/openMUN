@@ -87,6 +87,12 @@ const AccessibilityModal = ({
   const isLight = accConfig.themeMode === 'light';
   const densityMode = accConfig.densityMode || 'standard';
 
+  const densityOptions = [
+    { id: 'compact', label: t('accessibility.densityCompact', 'Compacta'), icon: Minimize2, title: t('ui.lessSpacingForLaptopsOrSmallScreens') },
+    { id: 'standard', label: t('accessibility.densityStandard', 'Estándar'), icon: LayoutGrid, title: t('ui.balancedStandardSpacing') },
+    { id: 'projector', label: t('accessibility.densityProjector', 'Proyector'), icon: Monitor, title: t('ui.largerTextAndElementsForProjectorsOrLargeScreens') }
+  ];
+
   const handleDensityModeChange = (mode) => {
     setConfig(prev => ({
       ...prev,
@@ -247,17 +253,18 @@ const AccessibilityModal = ({
           {/* Columna 1: Interfaz, Tema y Densidad */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             {/* Idioma de la Aplicación */}
-            <div style={{
+            <div className="accessibility-language-row" style={{
               padding: '0.75rem 1rem',
               backgroundColor: 'var(--card-header-bg)',
               border: '1px solid var(--subborder-color)',
               borderRadius: 'var(--border-radius, 6px)',
               display: 'flex',
+              flexWrap: 'wrap',
               justifyContent: 'space-between',
               alignItems: 'center',
               gap: '0.75rem'
             }}>
-              <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ minWidth: '12rem', flex: 1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: '600', fontSize: '0.88rem', color: 'var(--text-color)' }}>
                   <Globe size={16} style={{ color: 'var(--accent-color)', flexShrink: 0 }} />
                   <span>{t('accessibility.languageSelect', 'Idioma de la Aplicación')}</span>
@@ -351,12 +358,9 @@ const AccessibilityModal = ({
                   {t('accessibility.densityModeDesc', 'Ajusta el espaciado para laptops, monitores o proyectores')}
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: '0.45rem' }}>
-                {[
-                  { id: 'compact', label: t('accessibility.densityCompact', 'Compacta'), icon: Minimize2, title: t('ui.lessSpacingForLaptopsOrSmallScreens') },
-                  { id: 'standard', label: t('accessibility.densityStandard', 'Estándar'), icon: LayoutGrid, title: t('ui.balancedStandardSpacing') },
-                  { id: 'projector', label: t('accessibility.densityProjector', 'Proyector'), icon: Monitor, title: t('ui.largerTextAndElementsForProjectorsOrLargeScreens') }
-                ].map(({ id, label, icon: IconComponent, title }) => {
+              {/* Three equal columns with the icon above the label, so every option fits at any text size. */}
+              <div role="group" aria-label={t('accessibility.densityMode', 'Densidad de Interfaz')} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.45rem' }}>
+                {densityOptions.map(({ id, label, icon: IconComponent, title }) => {
                   const isSelected = densityMode === id;
                   return (
                     <button
@@ -366,12 +370,17 @@ const AccessibilityModal = ({
                       aria-pressed={isSelected}
                       title={title}
                       style={{
-                        flex: 1,
-                        padding: '0.45rem 0.5rem',
+                        minWidth: 0,
+                        minHeight: '3.25rem',
+                        padding: '0.5rem 0.35rem',
                         display: 'flex',
+                        flexDirection: 'column',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: '0.35rem',
+                        gap: '0.25rem',
+                        textAlign: 'center',
+                        lineHeight: 1.2,
+                        overflowWrap: 'anywhere',
                         backgroundColor: isSelected ? 'var(--accent-soft)' : 'var(--bg-color)',
                         color: isSelected ? 'var(--accent-color)' : 'var(--text-color)',
                         border: `1px solid ${isSelected ? 'var(--accent-color)' : 'var(--border-color)'}`,
@@ -382,11 +391,15 @@ const AccessibilityModal = ({
                         transition: 'all 0.15s ease'
                       }}
                     >
-                      <IconComponent size={14} /> {label}
+                      <IconComponent size={16} aria-hidden="true" />
+                      <span>{label}</span>
                     </button>
                   );
                 })}
               </div>
+              <p style={{ margin: '0.5rem 0 0', fontSize: '0.76rem', color: 'var(--muted-text)', lineHeight: 1.35 }}>
+                {densityOptions.find(option => option.id === densityMode)?.title}
+              </p>
             </div>
           </div>
 

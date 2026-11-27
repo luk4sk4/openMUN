@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import FullscreenButtonDropdown from '../common/FullscreenButtonDropdown';
+import { useP2P } from '../../context/P2PContext';
 
 const DashboardSubheader = ({
   nombreComite,
@@ -16,6 +17,9 @@ const DashboardSubheader = ({
   toggleMaximize
 }) => {
   const { t } = useTranslation();
+  // El punto verde dice «en la sala»: sin conexión se muestra con su palabra, no solo con un color.
+  const { connectionStatus } = useP2P() || {};
+  const enSala = ['connected', 'host_active'].includes(connectionStatus);
   const committee = nombreComite || t('header.noCommittee', 'Sin comité');
   const agenda = agendaSesion?.temaActual || (typeof agendaSesion === 'string' ? agendaSesion : null) || t('header.noAgenda', 'Agenda no establecida');
 
@@ -24,9 +28,9 @@ const DashboardSubheader = ({
       <span className="dashboard-committee-name" title={committee}><span>{committee}</span></span>
       {roleBadge && <span className="dashboard-role-badge"><span>{roleBadge}</span></span>}
       {roomId && (
-        <span className="dashboard-room-badge" title={`${t('liveSession.roomCode', 'Sala')}: ${roomId}`}>
-          <span className="dashboard-room-dot" />
-          <span>{roomId}</span>
+        <span className="dashboard-room-badge" title={`${t('liveSession.roomCode', 'Sala')}: ${roomId}${enSala ? '' : ` · ${t('connection.notConnectedBadge')}`}`}>
+          <span className={`dashboard-room-dot${enSala ? '' : ' is-offline'}`} />
+          <span>{roomId}{enSala ? '' : ` · ${t('connection.notConnectedBadge')}`}</span>
         </span>
       )}
       <span className="dashboard-agenda" title={agenda}><span>{agenda}</span></span>

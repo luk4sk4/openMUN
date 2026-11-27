@@ -1036,6 +1036,7 @@ body.density-projector .selector-tipo-enmienda-del button {
 .dashboard-role-badge { display: inline-flex; align-items: center; gap: 4px; font-size: .7rem; font-weight: 700; padding: 2px 7px; border-radius: 5px; background: var(--accent-soft); color: var(--accent-color); border: 1px solid var(--accent-color); white-space: nowrap; flex-shrink: 0; }
 .dashboard-room-badge { display: inline-flex; align-items: center; gap: 6px; font-size: .7rem; font-weight: 600; padding: 2px 7px; border-radius: 5px; background: var(--panel-color); color: var(--muted-text); border: 1px solid var(--subborder-color); white-space: nowrap; flex-shrink: 0; }
 .dashboard-room-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success-color); flex-shrink: 0; }
+.dashboard-room-dot.is-offline { background: var(--warning-color); }
 .dashboard-committee-context { display: flex; align-items: center; gap: 20px; height: 44px; padding: 0 20px; min-width: 0; font-size: .75rem; background: var(--card-header-bg); overflow-x: auto; border-top: 1px solid var(--subborder-color); }
 .dashboard-committee-name, .dashboard-agenda { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
 .dashboard-committee-name { flex-shrink: 0; font-weight: 650; max-width: 30%; padding: 5px 9px; border: 1px solid var(--subborder-color); border-radius: 5px; background: var(--panel-color); }

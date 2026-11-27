@@ -4299,6 +4299,7 @@
     "continueChairDesc": "{{committee}} · {{count}} delegaciones",
     "statusShortPresent": "P",
     "statusShortPresentVoting": "PV",
-    "statusShortAbsent": "A"
+    "statusShortAbsent": "A",
+    "noSpeaker": "Sin orador en turno"
   }
 }

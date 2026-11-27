@@ -307,7 +307,8 @@
 
 .anadir-paises-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  /* Narrow side panels get one readable column instead of two truncated ones. */
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
   gap: 0.45rem;
   align-content: start;
 }
@@ -332,7 +333,6 @@
 .anadir-paises-card:hover:not(.is-en-lista) {
   border-color: var(--accent-color);
   background-color: var(--accent-soft);
-  transform: translateY(-1px);
 }
 
 .anadir-paises-card.is-en-lista {
@@ -358,10 +358,13 @@
 .anadir-paises-card-name {
   font-size: 0.78rem;
   font-weight: 700;
+  line-height: 1.25;
   color: var(--text-color);
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
 }
 
 .anadir-paises-card.is-en-lista .anadir-paises-card-name {

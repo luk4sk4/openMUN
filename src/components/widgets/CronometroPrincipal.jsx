@@ -60,7 +60,7 @@ const CronometroPrincipal = ({
   // Hook de Picture-in-Picture interactivo
   const { isPipActive, isSupported: isPipSupported, pipContainer, togglePip, closePip } = usePictureInPictureTimer();
 
-  const oradorActual = oradoresCola.length > 0 ? oradoresCola[0] : { nombre: i18n.t('ui.activeDelegation2'), bandera: '🇺🇳' };
+  const oradorActual = oradoresCola.length > 0 ? oradoresCola[0] : { nombre: i18n.t('flow.noSpeaker', 'Sin orador en turno'), bandera: '🇺🇳', isPlaceholder: true };
 
   // Lista de delegaciones disponibles para ceder tiempo con filtrado por búsqueda
   const delegacionesCeder = useMemo(() => {
@@ -345,7 +345,7 @@ const CronometroPrincipal = ({
               <div style={{ fontSize: '0.68rem', opacity: 0.6, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: '700' }}>
                 {t('timers.currentSpeaker', 'Orador Actual')}
               </div>
-              <div style={{ fontWeight: '800', fontSize: '1.25rem', color: 'var(--text-color)', lineHeight: 1.2 }}>
+              <div style={{ fontWeight: '800', fontSize: '1.25rem', color: oradorActual.isPlaceholder ? 'var(--muted-text)' : 'var(--text-color)', lineHeight: 1.2 }}>
                 {oradorActual.nombre}
               </div>
             </div>
@@ -416,14 +416,16 @@ const CronometroPrincipal = ({
             </button>
           )}
 
-          {/* Botón Pantalla Completa (Dos Opciones de Disposición) */}
-          <FullscreenButtonDropdown
-            activeTab="GSL"
-            isMaximized={isMaximized}
-            fullscreenMode={fullscreenMode}
-            setFullscreenMode={setFullscreenMode}
-            toggleMaximize={toggleMaximize}
-          />
+          {/* Botón Pantalla Completa: fuera de pantalla completa ya está en la franja de contexto */}
+          {isMaximized && (
+            <FullscreenButtonDropdown
+              activeTab="GSL"
+              isMaximized={isMaximized}
+              fullscreenMode={fullscreenMode}
+              setFullscreenMode={setFullscreenMode}
+              toggleMaximize={toggleMaximize}
+            />
+          )}
 
           {[45, 60, 90, 120].map(s => (
             <button
@@ -602,7 +604,7 @@ const CronometroPrincipal = ({
             background: segundosRestantes <= 5
               ? 'linear-gradient(90deg, var(--danger-color), var(--danger-color))'
               : segundosRestantes <= 10
-                ? 'linear-gradient(90deg, #f97316, #ea580c)'
+                ? 'linear-gradient(90deg, var(--warning-color), var(--warning-color))'
                 : 'linear-gradient(90deg, var(--accent-color), var(--accent-color))',
             boxShadow: segundosRestantes <= 10
               ? '0 0 12px var(--danger-soft)'
@@ -618,7 +620,7 @@ const CronometroPrincipal = ({
             top: '8px',
             left: '8px',
             backgroundColor: 'var(--success-solid)',
-            color: '#ffffff',
+            color: 'var(--btn-text)',
             fontSize: '0.72rem',
             padding: '0.2rem 0.5rem',
             borderRadius: '4px',
@@ -638,10 +640,10 @@ const CronometroPrincipal = ({
           style={{
             flex: '1 1 120px',
             padding: '0.6rem 0.8rem',
-            backgroundColor: corriendo ? '#334155' : 'var(--success-solid)',
-            color: 'var(--btn-text)',
+            backgroundColor: corriendo ? 'transparent' : 'var(--btn-bg)',
+            color: corriendo ? 'var(--text-color)' : 'var(--btn-text)',
             fontWeight: '700',
-            border: 'none',
+            border: corriendo ? '1px solid var(--border-color)' : '1px solid var(--btn-bg)',
             borderRadius: '6px',
             cursor: 'pointer',
             display: 'flex',
@@ -682,10 +684,10 @@ const CronometroPrincipal = ({
             onClick={handleSubtract5Sec}
             style={{
               padding: '0.6rem 0.45rem',
-              backgroundColor: 'var(--danger-soft)',
-              border: '1px solid var(--danger-color)',
-              color: 'var(--danger-color)',
-              fontWeight: '700',
+              backgroundColor: 'transparent',
+              border: '1px solid var(--border-color)',
+              color: 'var(--text-color)',
+              fontWeight: '600',
               borderRadius: '6px',
               cursor: 'pointer',
               fontSize: '0.78rem',
@@ -704,10 +706,10 @@ const CronometroPrincipal = ({
             onClick={handleAdd5Sec}
             style={{
               padding: '0.6rem 0.45rem',
-              backgroundColor: 'var(--success-soft)',
-              border: '1px solid var(--success-color)',
-              color: 'var(--success-color)',
-              fontWeight: '700',
+              backgroundColor: 'transparent',
+              border: '1px solid var(--border-color)',
+              color: 'var(--text-color)',
+              fontWeight: '600',
               borderRadius: '6px',
               cursor: 'pointer',
               fontSize: '0.78rem',
@@ -726,7 +728,7 @@ const CronometroPrincipal = ({
             onClick={handleAdd15Sec}
             style={{
               padding: '0.6rem 0.45rem',
-              backgroundColor: 'var(--panel-color)',
+              backgroundColor: 'transparent',
               border: '1px solid var(--border-color)',
               color: 'var(--text-color)',
               fontWeight: '600',
@@ -751,10 +753,10 @@ const CronometroPrincipal = ({
           style={{
             flex: '1 1 110px',
             padding: '0.6rem 0.7rem',
-            backgroundColor: oradoresCola.length > 0 ? 'var(--btn-bg)' : 'var(--card-header-bg)',
-            color: oradoresCola.length > 0 ? '#ffffff' : 'var(--muted-text)',
-            fontWeight: '700',
-            border: 'none',
+            backgroundColor: 'transparent',
+            color: oradoresCola.length > 0 ? 'var(--text-color)' : 'var(--muted-text)',
+            fontWeight: '600',
+            border: '1px solid var(--border-color)',
             borderRadius: '6px',
             cursor: oradoresCola.length > 0 ? 'pointer' : 'not-allowed',
             display: 'flex',
@@ -774,10 +776,10 @@ const CronometroPrincipal = ({
           style={{
             flex: '1 1 135px',
             padding: '0.6rem 0.8rem',
-            backgroundColor: 'var(--danger-solid)',
-            color: '#ffffff',
+            backgroundColor: 'transparent',
+            color: 'var(--text-color)',
             fontWeight: '700',
-            border: 'none',
+            border: '1px solid var(--border-color)',
             borderRadius: '6px',
             cursor: 'pointer',
             display: 'flex',

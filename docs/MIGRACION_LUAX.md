@@ -169,8 +169,8 @@ Como el frontend actual y el backend nuevo no son compatibles entre sí, el cort
    - Toma respaldos atómicos y verificados de SQLite y PostgreSQL en `/home/ubuntu/openmun-backups/cutover-production.<id>`.
    - Renombra la base PostgreSQL `openmun` a `openmun_pre_cutover_<ts>`.
    - Crea la base `openmun` limpia, ejecuta `migrate.js` (esquema 4), aplica `app-grants.sql` e importa los datos dos veces comprobando la idempotencia.
-   - Inicia `openmun-backend` en `127.0.0.1:3005` mediante PM2 (`openmun-backend`).
-   - Actualiza Nginx (`/etc/nginx/sites-enabled/default`) configurando Real-IP de Cloudflare (`CF-Connecting-IP` verificado) y cambiando el `proxy_pass` hacia `http://127.0.0.1:3005;`.
+   - Inicia `openmun-backend` en `127.0.0.1:3005` mediante PM2 (`openmun-backend`), con `TRUST_LOCAL_PROXY=true` en el `.env` de la release.
+   - Actualiza Nginx (`/etc/nginx/sites-enabled/default`) configurando Real-IP de Cloudflare (`CF-Connecting-IP` verificado), fijando `X-Forwarded-For` a `$remote_addr` y cambiando el `proxy_pass` hacia `http://127.0.0.1:3005;`. Sin las dos cosas, toda la audiencia comparte la dirección `127.0.0.1` y unos pocos PIN erróneos bloquean el acceso de todos durante un minuto. Comprobar después del corte que dos redes distintas tienen cupos de fallos independientes.
 3. **Rollback temprano (si fuera necesario antes de que haya escrituras reales):**
    ```bash
    BACKUP=<directorio_impreso_en_paso_2> bash ~/openmun-rollback.sh

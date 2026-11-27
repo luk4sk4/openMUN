@@ -52,3 +52,26 @@ test('history backups round-trip for the organization only', async () => {
     await server.close();
   }
 });
+
+test('behind the local proxy each address has its own budget of failed PINs', async () => {
+  for (const trusted of [true, false]) {
+    const server = await startServer({ env: { TRUST_LOCAL_PROXY: String(trusted) } });
+    try {
+      const org = await server.post('/conferencias/registro', { id: 'conf', nombre: 'Conf', pin_admin: 'org-pin-1' });
+      const client = await server.connect(org.data.token);
+      await client.ok('committee.create', { id: 'one', nombre: 'One', pin_mesa: 'chair-pin' });
+      client.close();
+      const from = address => ({ 'X-Forwarded-For': address });
+      for (let n = 0; n < 30; n++) {
+        assert.equal((await server.post('/comites/one/acceso', { pin: 'wrong-pin' }, undefined, from('203.0.113.7'))).status, 401);
+      }
+      assert.equal((await server.post('/comites/one/acceso', { pin: 'chair-pin' }, undefined, from('203.0.113.7'))).status, 429);
+      const other = await server.post('/comites/one/acceso', { pin: 'chair-pin' }, undefined, from('198.51.100.9'));
+      // Without TRUST_LOCAL_PROXY everyone is 127.0.0.1, so the guesser locks out the second person.
+      assert.equal(other.status, trusted ? 200 : 429, 'trusted proxy: ' + trusted);
+      if (!trusted) assert.match(other.data.error, /Espera un minuto/);
+    } finally {
+      await server.close();
+    }
+  }
+});

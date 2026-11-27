@@ -7,18 +7,18 @@ const env = {
 };
 process.env.PIN_PEPPER = env.PIN_PEPPER;
 
-async function startServer({ db, limits, persistDelay = 50, sessionLifetime } = {}) {
+async function startServer({ db, limits, persistDelay = 50, sessionLifetime, env: extra = {} } = {}) {
   const { createTestDatabase } = require('./database');
   const { createServer } = require('../../server');
   const database = db || await createTestDatabase();
-  const server = createServer(database, env, { limits, persistDelay, sessionLifetime });
+  const server = createServer(database, { ...env, ...extra }, { limits, persistDelay, sessionLifetime });
   const { port } = await server.start(0);
   const base = 'http://127.0.0.1:' + port;
   return {
     db: database,
     server,
     base,
-    post: (path, body, token) => post(base, path, body, token),
+    post: (path, body, token, headers) => post(base, path, body, token, headers),
     connect: (token, options) => connect(base, token, options),
     async close({ keepDatabase = false } = {}) {
       await server.close();
@@ -27,10 +27,10 @@ async function startServer({ db, limits, persistDelay = 50, sessionLifetime } = 
   };
 }
 
-async function post(base, path, body = {}, token) {
+async function post(base, path, body = {}, token, headers = {}) {
   const response = await fetch(base + '/api' + path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) },
+    headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }), ...headers },
     body: JSON.stringify(body)
   });
   const data = await response.json().catch(() => null);

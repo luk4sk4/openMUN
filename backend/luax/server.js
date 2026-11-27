@@ -32,9 +32,18 @@ function createServer(db, env = process.env, options = {}) {
   let accepting = false;
   let closing = false;
 
-  if (env.TRUST_LOCAL_PROXY === 'true') app.set('trust proxy', 1);
+  // The backend listens on loopback only, so every request comes through the local Nginx. With
+  // TRUST_LOCAL_PROXY=true the sign-in limits see each person's address (X-Forwarded-For, which
+  // Nginx overwrites); without it the whole audience shares 127.0.0.1 and one budget of failures.
+  const trustProxy = env.TRUST_LOCAL_PROXY === 'true';
+  if (trustProxy) app.set('trust proxy', 1);
+  let proxyWarned = false;
   app.disable('x-powered-by');
   app.use((req, res, next) => {
+    if (!trustProxy && !proxyWarned && req.get('x-forwarded-for')) {
+      proxyWarned = true;
+      console.warn('Requests arrive through a proxy but TRUST_LOCAL_PROXY is not true: sign-in limits treat every client as one address');
+    }
     res.set({
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',

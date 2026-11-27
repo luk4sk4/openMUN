@@ -18,8 +18,11 @@ if [ ! -d "$REL" ]; then
   cp -a $ROOT/candidate.Nh8VJgTV/node_modules "$REL/"
   tar -xzf /tmp/openmun-release.tgz -C "$REL"
 fi
-grep -vE '^(PORT|DB_NAME|ALLOWED_ORIGINS)=' $ROOT/candidate.Nh8VJgTV/.env > "$REL/.env"
+grep -vE '^(PORT|DB_NAME|ALLOWED_ORIGINS|TRUST_LOCAL_PROXY)=' $ROOT/candidate.Nh8VJgTV/.env > "$REL/.env"
 printf 'PORT=%s\nDB_NAME=%s\nALLOWED_ORIGINS=https://openmun.app,https://www.openmun.app,https://pruebas.openmun.app\n' "$PORT" "$DB" >> "$REL/.env"
+# Nginx is the only way in and overwrites X-Forwarded-For with the client address (below). Without
+# this every person signs in from 127.0.0.1 and one budget of failed PINs locks out the whole venue.
+printf 'TRUST_LOCAL_PROXY=true\n' >> "$REL/.env"
 chmod 600 "$REL/.env"
 
 if [ "$MODE" = production ]; then
@@ -85,6 +88,8 @@ p = sys.argv[1]; s = open(p).read()
 s = s.replace("proxy_pass http://localhost:3000;", "proxy_pass http://127.0.0.1:3005;", 1)
 if "X-Forwarded-For" not in s:
     s = s.replace("proxy_set_header Host $host;", "proxy_set_header Host $host;\n        proxy_set_header X-Forwarded-For $remote_addr;\n        proxy_set_header X-Forwarded-Proto https;\n        proxy_read_timeout 120s;", 1)
+# The backend trusts one proxy hop (TRUST_LOCAL_PROXY=true): never pass on what the client sent.
+s = re.sub(r"proxy_set_header\s+X-Forwarded-For\s+[^;]+;", "proxy_set_header X-Forwarded-For $remote_addr;", s)
 open(p, "w").write(s)
 PY
   sudo nginx -t

@@ -34,10 +34,10 @@ function routes(db, sessions, { bootstrapToken, pepper, live }) {
     res.status(201).json({ ok: true, id: conferenceId });
   });
 
-  // Self-service registration: every attempt counts against the address, successful or not.
+  // Self-service registration: every attempt counts against the address, successful or not, in
+  // its own budget (failed PINs of the same venue do not use it up).
   router.post('/conferencias/registro', async (req, res) => {
-    limiter.check(req.ip, 'registration');
-    limiter.fail(req.ip, 'registration');
+    limiter.register(req.ip);
     const body = req.body || {};
     const cid = id(body.id);
     const name = field(body.nombre, 255);
@@ -48,8 +48,9 @@ function routes(db, sessions, { bootstrapToken, pepper, live }) {
     await issue(res, { conferenceId: cid, committeeId: null, role: 'org', userId: 'org' }, 201);
   });
 
-  // Individual profile code: role, committee and delegation come from the profile.
-  router.post('/acceso', (req, res) => limiter.attempt(req.ip, 'profile-code', async () => {
+  // Individual profile code: role, committee and delegation come from the profile. Codes cannot be
+  // guessed, so failures are limited per address only and never block anyone else's code.
+  router.post('/acceso', (req, res) => limiter.attemptCode(req.ip, async () => {
     const digest = codeDigest(req.body?.codigo, pepper);
     const row = (await db.query(`SELECT id,conferencia_id,comite_id,rol,nombre,pais FROM perfiles
       WHERE codigo_hmac=$1 AND revocado_en IS NULL`, [digest])).rows[0];

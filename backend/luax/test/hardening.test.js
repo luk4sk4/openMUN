@@ -4,20 +4,45 @@ const { hashPin, matchesPin, createSessionStore, createLoginLimiter, generateCod
 const { createDebateQueue } = require('../src/services/debateQueue');
 const { createBucket } = require('../src/realtime/gateway');
 
+const rejected = async () => { throw Object.assign(new Error('no'), { status: 401 }); };
+
 test('a venue behind one address signs in together while failed guesses are capped', async () => {
   let time = 0;
   const limiter = createLoginLimiter({ now: () => time });
   // 500 people on the same Wi-Fi succeed at once: successes never count.
   await Promise.all(Array.from({ length: 500 }, () => limiter.attempt('school', 'committee', async () => 'ok')));
-  const wrong = () => limiter.attempt('school', 'committee', async () => { throw Object.assign(new Error('no'), { status: 401 }); });
+  const wrong = () => limiter.attempt('school', 'committee', rejected);
   for (let n = 0; n < 30; n++) await assert.rejects(wrong(), { status: 401 });
-  await assert.rejects(wrong(), { status: 429 });
-  await assert.rejects(limiter.attempt('other-address', 'committee', async () => 'ok').then(() => {
-    for (let n = 0; n < 60; n++) limiter.fail('address-' + n, 'committee');
-    return limiter.attempt('fresh-address', 'committee', async () => 'ok');
-  }), { status: 429 }, 'guesses spread over many addresses still hit the per-target ceiling');
+  await assert.rejects(wrong(), { status: 429 }, 'one address guessing one PIN stops after 30 failures');
+  assert.equal(await limiter.attempt('school', 'other-committee', async () => 'ok'), 'ok',
+    'the same venue keeps entering every other committee');
   time = 60_001;
   assert.equal(await limiter.attempt('school', 'committee', async () => 'ok'), 'ok');
+});
+
+test('a PIN under attack from many addresses refuses only the addresses that failed on it', async () => {
+  const limiter = createLoginLimiter({ now: () => 0 });
+  for (let n = 0; n < 60; n++) await assert.rejects(limiter.attempt('guesser-' + n, 'committee', rejected), { status: 401 });
+  await assert.rejects(limiter.attempt('guesser-0', 'committee', async () => 'ok'), { status: 429 },
+    'an address that already failed on the attacked PIN waits');
+  assert.equal(await limiter.attempt('venue', 'committee', async () => 'ok'), 'ok',
+    'people who never failed still enter with the right PIN');
+  assert.equal(await limiter.attempt('guesser-0', 'other-committee', async () => 'ok'), 'ok',
+    'the guesser is refused only on the PIN it attacked');
+});
+
+test('personal codes are limited per address only and registrations have their own budget', async () => {
+  const limiter = createLoginLimiter({ now: () => 0 });
+  // Typos of personal codes anywhere never block another network's codes or anyone's PIN.
+  for (let n = 0; n < 120; n++) await assert.rejects(limiter.attemptCode('typos', rejected), { status: 401 });
+  await assert.rejects(limiter.attemptCode('typos', async () => 'ok'), { status: 429 });
+  assert.equal(await limiter.attemptCode('venue', async () => 'ok'), 'ok');
+  assert.equal(await limiter.attempt('typos', 'committee', async () => 'ok'), 'ok', 'codes and PINs are counted apart');
+  for (let n = 0; n < 30; n++) limiter.register('venue');
+  assert.throws(() => limiter.register('venue'), { status: 429 });
+  limiter.register('elsewhere');
+  assert.equal(await limiter.attempt('venue', 'committee', async () => 'ok'), 'ok', 'creating rooms never blocks signing in');
+  assert.equal(await limiter.attemptCode('venue', async () => 'ok'), 'ok');
 });
 
 test('PIN verifiers are salted and preserve leading zeroes', async () => {

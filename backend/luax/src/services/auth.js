@@ -223,9 +223,21 @@ function createSessionStore(db, { now = Date.now, lifetime = sessionLifetime, li
   };
 }
 
-// Only failures count. Hundreds of people behind one venue NAT can sign in at the same moment;
-// a guesser still hits the per-address and per-target ceilings within a minute.
-function createLoginLimiter({ now = Date.now, perAddress = 30, perScope = 60, keys = 20_000 } = {}) {
+// Sign-in attempts are counted per minute, and only failures count: hundreds of people behind one
+// venue NAT sign in at the same moment, and nobody is locked out because someone else typed wrong.
+//
+// Shared PINs (scope: one conference role or one committee role):
+// - one address may fail `perTarget` times on one scope and `perAddress` times across scopes;
+// - once a scope collects `perScope` failures, only the addresses that failed on it are refused,
+//   so guesses spread over many addresses slow down while everyone else keeps entering.
+// Profile codes carry 60 random bits and cannot be guessed, so they are limited per address only
+// (`perCode`). Self-service registration has its own per-address budget (`perRegistration`) where
+// every attempt counts, successful or not.
+//
+// The address is Express's req.ip. Behind Nginx it is the real client only with
+// TRUST_LOCAL_PROXY=true (see README); otherwise every request seems to come from 127.0.0.1.
+function createLoginLimiter({ now = Date.now, perAddress = 120, perTarget = 30, perScope = 60, perCode = 120,
+  perRegistration = 30, keys = 100_000 } = {}) {
   let deadline = 0;
   const counts = new Map();
   const roll = () => {
@@ -235,30 +247,56 @@ function createLoginLimiter({ now = Date.now, perAddress = 30, perScope = 60, ke
       deadline = time + 60_000;
     }
   };
-  return {
+  const count = key => counts.get(key) ?? 0;
+  // A full table stops counting new keys instead of growing without bound.
+  const add = key => {
+    if (!counts.has(key) && counts.size >= keys) return;
+    counts.set(key, count(key) + 1);
+  };
+  const tooMany = () => httpError(429, 'Demasiados intentos fallidos desde esta red. Espera un minuto y vuelve a intentarlo.');
+  const target = (ip, scope) => 'target:' + ip + '\n' + scope;
+  const limiter = {
     check(ip, scope) {
       roll();
-      if ((counts.get('ip:' + ip) ?? 0) >= perAddress || (counts.get('scope:' + scope) ?? 0) >= perScope) {
-        throw httpError(429, 'Demasiados intentos');
-      }
+      const own = count(target(ip, scope));
+      if (count('ip:' + ip) >= perAddress || own >= perTarget || (own > 0 && count('scope:' + scope) >= perScope)) throw tooMany();
     },
     fail(ip, scope) {
       roll();
-      for (const key of ['ip:' + ip, 'scope:' + scope]) {
-        if (!counts.has(key) && counts.size >= keys) continue;
-        counts.set(key, (counts.get(key) ?? 0) + 1);
-      }
+      add('ip:' + ip);
+      add(target(ip, scope));
+      add('scope:' + scope);
     },
     async attempt(ip, scope, operation) {
-      this.check(ip, scope);
+      limiter.check(ip, scope);
       try {
         return await operation();
       } catch (error) {
-        if (error.status === 401) this.fail(ip, scope);
+        if (error.status === 401) limiter.fail(ip, scope);
         throw error;
       }
+    },
+    // Personal profile codes: per address only.
+    async attemptCode(ip, operation) {
+      roll();
+      if (count('code:' + ip) >= perCode) throw tooMany();
+      try {
+        return await operation();
+      } catch (error) {
+        if (error.status === 401) add('code:' + ip);
+        throw error;
+      }
+    },
+    // Creating a conference: every attempt counts against the address.
+    register(ip) {
+      roll();
+      if (count('register:' + ip) >= perRegistration) {
+        throw httpError(429, 'Demasiados intentos de crear conferencias desde esta red. Espera un minuto y vuelve a intentarlo.');
+      }
+      add('register:' + ip);
     }
   };
+  return limiter;
 }
 
 // Organization and conference-wide staff have no committee and may enter every committee.

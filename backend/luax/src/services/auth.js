@@ -1,5 +1,6 @@
 const { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } = require('node:crypto');
 const { promisify } = require('node:util');
+const { createBatcher } = require('./batch');
 
 const derive = promisify(scrypt);
 const sessionLifetime = 8 * 60 * 60 * 1000;
@@ -112,6 +113,14 @@ function matchesFilter(entry, filter) {
 function createSessionStore(db, { now = Date.now, lifetime = sessionLifetime, limit = 60_000 } = {}) {
   const entries = new Map();
   const revokeListeners = new Set();
+  // A venue signing in at once shares INSERT statements instead of one commit per person.
+  const store = createBatcher(async rows => {
+    await db.query(`INSERT INTO sesiones(token_hash,conferencia_id,comite_id,perfil_id,rol,usuario_id,pais,nombre,expira_en)
+      SELECT token_hash,conferencia_id,comite_id,perfil_id,rol,usuario_id,pais,nombre,expira_en
+      FROM jsonb_to_recordset($1::jsonb) AS s(token_hash text,conferencia_id text,comite_id text,perfil_id uuid,
+        rol text,usuario_id text,pais text,nombre text,expira_en timestamptz)`, [JSON.stringify(rows)]);
+    return rows.map(() => true);
+  });
 
   function byDigest(digest) {
     const entry = entries.get(digest);
@@ -151,9 +160,9 @@ function createSessionStore(db, { now = Date.now, lifetime = sessionLifetime, li
       const token = randomBytes(32).toString('base64url');
       const digest = digestOf(token);
       const entry = identityOf(identity, now() + lifetime);
-      await db.query(`INSERT INTO sesiones(token_hash,conferencia_id,comite_id,perfil_id,rol,usuario_id,pais,nombre,expira_en)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [digest, entry.conferenceId, entry.committeeId, entry.profileId,
-        entry.role, entry.userId, entry.country, entry.name, new Date(entry.expiresAt)]);
+      await store.add({ token_hash: digest, conferencia_id: entry.conferenceId, comite_id: entry.committeeId,
+        perfil_id: entry.profileId, rol: entry.role, usuario_id: entry.userId, pais: entry.country, nombre: entry.name,
+        expira_en: new Date(entry.expiresAt).toISOString() });
       entries.set(digest, entry);
       return { token, expiresAt: entry.expiresAt, digest };
     },

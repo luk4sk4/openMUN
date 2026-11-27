@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { noticeTarget, canReadNotice, noticeRooms } = require('../src/realtime/handlers/notices');
 const { identityRooms } = require('../src/realtime/rooms');
+const { canReadNote, noteRooms, liveRooms } = require('../src/realtime/handlers/committee');
 
 test('notice scope supports legacy role destinations without leaking across roles or conferences', () => {
   assert.deepEqual(noticeTarget('STAFF_COMITE_one'), { committee: 'one', role: 'staff', code: 'STAFF_COMITE_one' });
@@ -36,6 +37,30 @@ test('notice rooms deliver to exactly the identities that may read the notice', 
       for (const reader of identities) {
         const reached = identityRooms(reader).some(room => delivered.has(room));
         assert.equal(reached, canReadNotice(reader, row), `${code} from ${sender.userId} to ${reader.role}:${reader.committeeId}@${reader.conferenceId}`);
+      }
+    }
+  }
+});
+
+test('committee note rooms deliver to exactly the members that may read the note', () => {
+  const members = [];
+  for (const role of ['org', 'staff', 'chair', 'secretariat', 'backroom', 'delegate']) {
+    for (const country of role === 'delegate' ? ['España', 'Perú', null] : [null]) {
+      members.push({ conferenceId: 'conf', committeeId: role === 'org' ? null : 'one', role, userId: role + ':' + country, country });
+    }
+  }
+  members.push({ conferenceId: 'conf', committeeId: null, role: 'staff', userId: 'global-staff', country: null });
+  const targets = [['all', null, null], ['role', 'chair', null], ['role', 'staff', null], ['role', 'backroom', null],
+    ['direct', 'delegate', 'españa'], ['direct', 'delegate', 'perú']];
+  for (const sender of members.filter(member => member.role !== 'org')) {
+    for (const estado of ['pending_approval', 'delivered', 'rejected']) {
+      for (const [destino_tipo, destino_rol, destino_id] of targets) {
+        const row = { emisor_rol: sender.role, emisor_id: sender.userId, estado, destino_tipo, destino_rol, destino_id };
+        const delivered = new Set(noteRooms('conf', 'one', row));
+        for (const reader of members) {
+          const reached = [...identityRooms(reader), ...liveRooms('one', reader)].some(room => delivered.has(room));
+          assert.equal(reached, canReadNote(reader, row), `${estado} ${destino_tipo}:${destino_rol}:${destino_id} from ${sender.userId} to ${reader.userId}`);
+        }
       }
     }
   }

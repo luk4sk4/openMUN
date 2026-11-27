@@ -2,8 +2,9 @@ const { randomUUID } = require('node:crypto');
 const { field, httpError, isGlobal } = require('../../services/auth');
 const { publicState, privateState, chairState } = require('../../services/committeeState');
 const { commands, sessionActions, has } = require('../../services/policy');
+const { createBatcher } = require('../../services/batch');
 const { rooms, senderRooms } = require('../rooms');
-const { peerView } = require('../live');
+const { peerView, normalize } = require('../live');
 
 const symbolicRoles = { CHAIR: 'chair', MESA: 'chair', STAFF: 'staff', BACKROOM: 'backroom', SECRETARIA: 'secretariat' };
 const votes = ['favor', 'contra', 'abstencion', 'pasar', 'favor_derechos', 'contra_derechos'];
@@ -11,9 +12,39 @@ const speeches = ['GSL', 'CAUCUS', 'MOTION', 'POINT_MOTION', 'POINT'];
 const statusView = { pending_approval: 'pending', delivered: 'approved', rejected: 'rejected' };
 const isPublicKey = key => typeof key === 'string' && Object.hasOwn(publicState({ [key]: null }), key);
 const messageIdPattern = /^[1-9][0-9]{0,18}$/;
+const presenceWindow = 100;
+const pushWindow = 50;
+
+// Who may read a committee note: its sender, staff while it awaits moderation, and after delivery
+// the whole room, one role, or one delegation. noteRooms must deliver to exactly these members.
+function canReadNote(member, row) {
+  return (row.emisor_rol === member.role && row.emisor_id === member.userId) ||
+    (member.role === 'staff' && row.estado === 'pending_approval') ||
+    (row.estado === 'delivered' && (row.destino_tipo === 'all' || (row.destino_rol === member.role &&
+      (row.destino_tipo === 'role' || (member.role === 'delegate' && row.destino_id === normalize(member.country))))));
+}
+
+function noteRooms(conferenceId, cid, row, { moderators = false } = {}) {
+  const names = senderRooms(conferenceId, row.emisor_rol, row.emisor_id);
+  if (row.estado === 'pending_approval' || moderators) names.push(rooms.liveRole(cid, 'staff'));
+  if (row.estado === 'delivered') {
+    if (row.destino_tipo === 'all') names.push(rooms.live(cid));
+    else if (row.destino_tipo === 'role') names.push(rooms.liveRole(cid, row.destino_rol));
+    else names.push(rooms.liveCountry(cid, row.destino_id));
+  }
+  return names;
+}
+
+// Rooms a joined member is in for one committee (besides its identity rooms).
+function liveRooms(cid, member) {
+  return [rooms.live(cid), rooms.liveRole(cid, member.role),
+    ...(member.role === 'delegate' && member.country ? [rooms.liveCountry(cid, normalize(member.country))] : [])];
+}
+
+const messageColumns = 'conferencia_id,comite_id,emisor_rol,emisor_id,destino_tipo,destino_rol,destino_id,contenido,estado,client_id,tipo_aviso';
+const messageKey = row => [row.comite_id, row.emisor_rol, row.emisor_id, row.client_id].join('|');
 
 function createCommitteeHandlers({ io, db, sessions, live, socketsOf }) {
-  const normalize = live.normalize;
   const noteView = row => ({ ...JSON.parse(row.contenido), id: row.client_id, serverId: row.id, status: statusView[row.estado] });
   const send = (target, cid, type, payload) => target.emit('luax-message', { comiteId: cid, type, payload });
 
@@ -24,41 +55,95 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf }) {
     return { entry, member };
   }
 
-  // Everyone allowed to read a committee note: its sender, staff while it awaits moderation,
-  // and after delivery the whole room, one role, or one delegation.
-  function noteRooms(entry, row, { moderators = false } = {}) {
-    const k = entry.id;
-    const names = senderRooms(entry.conferenceId, row.emisor_rol, row.emisor_id);
-    if (row.estado === 'pending_approval' || moderators) names.push(rooms.liveRole(k, 'staff'));
-    if (row.estado === 'delivered') {
-      if (row.destino_tipo === 'all') names.push(rooms.live(k));
-      else if (row.destino_tipo === 'role') names.push(rooms.liveRole(k, row.destino_rol));
-      else names.push(rooms.liveCountry(k, row.destino_id));
+  // Notes and announcements written in the same moment share one INSERT (see services/batch.js).
+  // A retried note (same sender and client id) returns the stored row instead of a duplicate.
+  const insertMessages = createBatcher(async rows => {
+    const unique = new Map(rows.map(row => [messageKey(row), row]));
+    const result = await db.query(`INSERT INTO mensajes(${messageColumns}) SELECT ${messageColumns}
+      FROM jsonb_to_recordset($1::jsonb) AS m(conferencia_id text,comite_id text,emisor_rol text,emisor_id text,
+        destino_tipo text,destino_rol text,destino_id text,contenido text,estado text,client_id text,tipo_aviso text)
+      ON CONFLICT (comite_id,emisor_rol,emisor_id,client_id) WHERE client_id IS NOT NULL
+      DO UPDATE SET client_id=EXCLUDED.client_id RETURNING *`, [JSON.stringify([...unique.values()])]);
+    const stored = new Map(result.rows.map(row => [messageKey(row), row]));
+    return rows.map(row => {
+      if (!stored.has(messageKey(row))) throw new Error('A message was not stored');
+      return stored.get(messageKey(row));
+    });
+  });
+
+  // Moderation decisions made together share one UPDATE; the first decision on a note wins.
+  const reviewMessages = createBatcher(async items => {
+    const first = new Map();
+    for (const item of items) if (!first.has(item.id)) first.set(item.id, item);
+    const result = await db.query(`UPDATE mensajes m SET estado=v.estado
+      FROM jsonb_to_recordset($1::jsonb) AS v(id bigint,conferencia_id text,comite_id text,estado text)
+      WHERE m.id=v.id AND m.conferencia_id=v.conferencia_id AND m.comite_id=v.comite_id
+        AND m.estado='pending_approval' AND m.tipo_aviso IS NULL RETURNING m.*`, [JSON.stringify([...first.values()])]);
+    const updated = new Map(result.rows.map(row => [String(row.id), row]));
+    return items.map(item => first.get(item.id) === item ? updated.get(item.id) ?? null : null);
+  });
+
+  // Notes reach dozens of moderators and chairs; in a burst (every delegate writing at once) they
+  // are grouped per committee and recipient rooms for up to pushWindow ms and sent as one 'BATCH'
+  // message, in order. The same people receive the same notes, in a fraction of the messages.
+  const pending = new Map();
+  let pendingTimer = null;
+  function flushPushes() {
+    pendingTimer = null;
+    for (const { names, cid, items } of pending.values()) {
+      if (items.length === 1) send(io.to(names), cid, items[0].type, items[0].payload);
+      else send(io.to(names), cid, 'BATCH', items);
     }
-    return names;
+    pending.clear();
+  }
+  function coalesce(cid, names, type, payload) {
+    const key = cid + '\n' + [...names].sort().join('\n');
+    let group = pending.get(key);
+    if (!group) pending.set(key, group = { names, cid, items: [] });
+    group.items.push({ type, payload });
+    pendingTimer ??= setTimeout(flushPushes, pushWindow);
+  }
+
+  // The sender's own copy goes out at once; everyone else's copy is grouped.
+  function pushNote(entry, row, options) {
+    const view = noteView(row);
+    const sender = senderRooms(entry.conferenceId, row.emisor_rol, row.emisor_id);
+    const shared = noteRooms(entry.conferenceId, entry.id, row, options).filter(name => !sender.includes(name));
+    if (shared.length) coalesce(entry.id, shared, 'NOTE_RECEIVED', view);
+    io.to(sender).except(shared).emit('luax-message', { comiteId: entry.id, type: 'NOTE_RECEIVED', payload: view });
+  }
+
+  // Presence changes are grouped per committee, so a venue joining at once costs a few messages
+  // per committee instead of one per pair of people.
+  function presence(entry, change) {
+    const pending = entry.presence;
+    if (change.joined) pending.joined.set(change.joined.peerId, change.joined);
+    if (change.left) {
+      pending.joined.delete(change.left);
+      pending.left.add(change.left);
+    }
+    if (pending.timer) return;
+    pending.timer = setTimeout(() => {
+      pending.timer = null;
+      const joined = [...pending.joined.values()];
+      const left = [...pending.left];
+      pending.joined.clear();
+      pending.left.clear();
+      if (joined.length || left.length) send(io.to(rooms.live(entry.id)), entry.id, 'PEERS_CHANGED', { joined, left });
+    }, presenceWindow);
   }
 
   const announcementRooms = (entry, row) => [...senderRooms(entry.conferenceId, row.emisor_rol, row.emisor_id),
     row.destino_rol ? rooms.liveRole(entry.id, row.destino_rol) : rooms.live(entry.id)];
 
-  async function history(entry, actor, country) {
-    const result = await db.query(`SELECT * FROM mensajes WHERE conferencia_id=$1 AND comite_id=$2
-      AND tipo_aviso IS NULL AND client_id IS NOT NULL
-      AND (creado_en AT TIME ZONE 'UTC') + INTERVAL '1 month' > statement_timestamp() AT TIME ZONE 'UTC'
-      AND ((emisor_rol=$3 AND emisor_id=$4) OR ($3='staff' AND estado='pending_approval')
-        OR (estado='delivered' AND (destino_tipo='all' OR (destino_rol=$3 AND (destino_tipo='role' OR destino_id=$5)))))
-      ORDER BY creado_en DESC,id DESC LIMIT 500`,
-    [entry.conferenceId, entry.id, actor.role, actor.userId, actor.role === 'delegate' ? normalize(country) : null]);
-    return result.rows.map(noteView);
+  function history(entry, actor, country) {
+    const reader = { role: actor.role, userId: actor.userId, country };
+    return live.recentNotes(entry).filter(row => canReadNote(reader, row)).slice(0, 500).map(noteView);
   }
 
-  async function announcements(entry, actor) {
-    const result = await db.query(`SELECT contenido FROM mensajes WHERE conferencia_id=$1 AND comite_id=$2
-      AND tipo_aviso='room_announcement' AND estado='delivered'
-      AND (creado_en AT TIME ZONE 'UTC') + INTERVAL '1 month' > statement_timestamp() AT TIME ZONE 'UTC'
-      AND (destino_tipo='all' OR destino_rol=$3 OR (emisor_rol=$3 AND emisor_id=$4))
-      ORDER BY creado_en DESC,id DESC LIMIT 200`, [entry.conferenceId, entry.id, actor.role, actor.userId]);
-    return result.rows.map(row => JSON.parse(row.contenido));
+  function announcements(entry, actor) {
+    return live.recentAnnouncements(entry).filter(row => row.destino_tipo === 'all' || row.destino_rol === actor.role ||
+      (row.emisor_rol === actor.role && row.emisor_id === actor.userId)).map(row => JSON.parse(row.contenido));
   }
 
   // Move every connected socket of one session to its new delegation room.
@@ -106,7 +191,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf }) {
     const entry = live.peek(cid);
     if (!entry?.members.has(socket.id)) return;
     const releasedWriter = live.removeMember(entry, socket.id);
-    send(io.to(prefix), cid, 'PEER_LEFT', { peerId: socket.id });
+    presence(entry, { left: socket.id });
     if (releasedWriter) send(io.to(rooms.liveRole(cid, 'chair')), cid, 'WRITER_RELEASED', {});
   }
 
@@ -127,14 +212,12 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf }) {
     const note = { id: clientId, from: member.country || actor.role.toUpperCase(), fromRole: actor.role, to: target,
       text: content, type: field(payload.type || 'general', 64), timestamp: Date.now() };
     const status = actor.role === 'delegate' && settings.requireStaffNoteApproval !== false ? 'pending_approval' : 'delivered';
-    const result = await db.query(`INSERT INTO mensajes(conferencia_id,comite_id,emisor_rol,emisor_id,destino_tipo,
-      destino_rol,destino_id,contenido,estado,client_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-      ON CONFLICT (comite_id,emisor_rol,emisor_id,client_id) WHERE client_id IS NOT NULL
-      DO UPDATE SET client_id=EXCLUDED.client_id RETURNING *`,
-    [entry.conferenceId, entry.id, actor.role, actor.userId, all ? 'all' : symbolic ? 'role' : 'direct',
-      all ? null : targetRole, targetRole === 'delegate' && !all ? normalize(target) : null, JSON.stringify(note), status, clientId]);
-    const row = result.rows[0];
-    send(io.to(noteRooms(entry, row)), entry.id, 'NOTE_RECEIVED', noteView(row));
+    const row = await insertMessages.add({ conferencia_id: entry.conferenceId, comite_id: entry.id, emisor_rol: actor.role,
+      emisor_id: actor.userId, destino_tipo: all ? 'all' : symbolic ? 'role' : 'direct', destino_rol: all ? null : targetRole,
+      destino_id: targetRole === 'delegate' && !all ? normalize(target) : null, contenido: JSON.stringify(note),
+      estado: status, client_id: clientId, tipo_aviso: null });
+    live.recordNote(entry, row);
+    pushNote(entry, row);
     return { note: noteView(row) };
   }
 
@@ -142,12 +225,11 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf }) {
     if (!['approved', 'rejected'].includes(payload.status)) throw httpError(400, 'Decisión inválida');
     const messageId = typeof payload.mensajeId === 'string' ? payload.mensajeId : '';
     if (!messageIdPattern.test(messageId) || BigInt(messageId) > 9223372036854775807n) throw httpError(400, 'Mensaje inválido');
-    const result = await db.query(`UPDATE mensajes SET estado=$4 WHERE conferencia_id=$1 AND comite_id=$2
-      AND id=$3 AND estado='pending_approval' AND tipo_aviso IS NULL RETURNING *`,
-    [entry.conferenceId, entry.id, messageId, payload.status === 'approved' ? 'delivered' : 'rejected']);
-    if (result.rows.length !== 1) throw httpError(409, 'Nota no disponible');
-    const row = result.rows[0];
-    send(io.to(noteRooms(entry, row, { moderators: true })), entry.id, 'NOTE_RECEIVED', noteView(row));
+    const row = await reviewMessages.add({ id: messageId, conferencia_id: entry.conferenceId, comite_id: entry.id,
+      estado: payload.status === 'approved' ? 'delivered' : 'rejected' });
+    if (!row) throw httpError(409, 'Nota no disponible');
+    live.recordNote(entry, row);
+    pushNote(entry, row, { moderators: true });
     return { note: noteView(row) };
   }
 
@@ -161,12 +243,9 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf }) {
       const notice = { id: field(payload.id || randomUUID(), 128), title: field(payload.title || 'Aviso', 255),
         text: field(payload.text, 8000), priority: field(payload.priority || 'general', 32), target,
         senderRole: actor.role, senderName: actor.name || actor.role, timestamp: Date.now() };
-      row = (await db.query(`INSERT INTO mensajes(conferencia_id,comite_id,emisor_rol,emisor_id,destino_tipo,
-        destino_rol,contenido,tipo_aviso,client_id) VALUES($1,$2,$3,$4,$5,$6,$7,'room_announcement',$8)
-        ON CONFLICT (comite_id,emisor_rol,emisor_id,client_id) WHERE client_id IS NOT NULL
-        DO UPDATE SET client_id=EXCLUDED.client_id RETURNING *`,
-      [entry.conferenceId, entry.id, actor.role, actor.userId, targetRole ? 'role' : 'all', targetRole || null,
-        JSON.stringify(notice), notice.id])).rows[0];
+      row = await insertMessages.add({ conferencia_id: entry.conferenceId, comite_id: entry.id, emisor_rol: actor.role,
+        emisor_id: actor.userId, destino_tipo: targetRole ? 'role' : 'all', destino_rol: targetRole || null, destino_id: null,
+        contenido: JSON.stringify(notice), estado: 'delivered', client_id: notice.id, tipo_aviso: 'room_announcement' });
     } else {
       row = (await db.query(`UPDATE mensajes SET estado='archived' WHERE conferencia_id=$1 AND comite_id=$2
         AND client_id=$3 AND tipo_aviso='room_announcement' AND estado='delivered'
@@ -174,6 +253,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf }) {
       [entry.conferenceId, entry.id, field(payload.id, 128), actor.role, actor.userId])).rows[0];
       if (!row) throw httpError(404, 'Aviso no disponible');
     }
+    live.recordAnnouncement(entry, row);
     send(io.to(announcementRooms(entry, row)), entry.id, type,
       type === 'DELETE_ANNOUNCEMENT' ? { id: row.client_id } : JSON.parse(row.contenido));
     return {};
@@ -191,15 +271,14 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf }) {
       const entry = await live.get(cid);
       if (entry.conferenceId !== actor.conferenceId) throw httpError(403, 'Acceso denegado');
       const privileged = actor.role === 'chair' || actor.role === 'org';
-      const [privateRow, notes, roomAnnouncements] = await Promise.all([
-        privileged ? db.query('SELECT private_state FROM comites WHERE id=$1', [cid]).then(result => result.rows[0]) : null,
-        history(entry, actor, actor.country),
-        announcements(entry, actor)
-      ]);
+      const privateRow = privileged
+        ? (await db.query('SELECT private_state FROM comites WHERE id=$1', [cid])).rows[0] : null;
       // Nothing below awaits: membership, writer and the returned state belong to one instant.
       const current = sessions.byDigest(digest);
       if (!socket.connected || !current || live.peek(cid) !== entry) throw httpError(401, 'Sesión no disponible');
       const country = current.role === 'delegate' ? current.country : null;
+      const notes = history(entry, current, country);
+      const roomAnnouncements = announcements(entry, current);
       let writer = false;
       if (current.role === 'chair') {
         const holder = entry.writer && io.sockets.sockets.get(entry.writer);
@@ -211,11 +290,10 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf }) {
       const fresh = !entry.members.has(socket.id);
       const member = { role: current.role, userId: current.userId, profileId: current.profileId, name: current.name,
         country, global: isGlobal(current), digest };
-      socket.join([rooms.live(cid), rooms.liveRole(cid, current.role),
-        ...(country ? [rooms.liveCountry(cid, normalize(country))] : [])]);
+      socket.join(liveRooms(cid, member));
       socket.data.committees.add(cid);
       live.addMember(entry, socket.id, member);
-      if (fresh) send(socket.to(rooms.live(cid)), cid, 'PEER_JOINED', peerView(socket.id, member));
+      if (fresh) presence(entry, { joined: peerView(socket.id, member) });
       if (current.profileId && country) yieldCountry(entry, country);
       const state = entry.state;
       return { comiteId: cid, revision: entry.revision, role: current.role, country, writer,
@@ -295,7 +373,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf }) {
           }
         }
         await assignCountry(entry, ctx.digest, selected);
-        const notes = await history(entry, actor, selected);
+        const notes = history(entry, actor, selected);
         send(socket, cid, 'SELECT_COUNTRY_RESULT', { success: true, country: selected, notes });
         return { country: selected, notes };
       }
@@ -339,4 +417,4 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf }) {
   };
 }
 
-module.exports = { createCommitteeHandlers };
+module.exports = { createCommitteeHandlers, canReadNote, noteRooms, liveRooms };

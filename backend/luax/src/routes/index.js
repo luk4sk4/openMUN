@@ -5,7 +5,7 @@ const { createLoginLimiter, field, id, httpError, hashPin, matchesPin, pinInput,
 
 // HTTP exists only to sign in (each route returns a session token for the realtime gateway) and
 // to move committee history backups as files. Everything else goes through the socket gateway.
-function routes(db, sessions, { bootstrapToken, pepper }) {
+function routes(db, sessions, { bootstrapToken, pepper, live }) {
   const router = Router();
   const limiter = createLoginLimiter();
   const session = req => sessions.get(/^Bearer (\S+)$/.exec(req.get('authorization') || '')?.[1]);
@@ -112,7 +112,7 @@ function routes(db, sessions, { bootstrapToken, pepper }) {
     requireScope(identity, row.conferencia_id, row.id, roles);
     return { identity, row };
   };
-  registerCommitteeHistory(router, db, authorized);
+  registerCommitteeHistory(router, db, authorized, cid => live?.reloadMessages(cid));
 
   return router;
 }

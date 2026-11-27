@@ -41,7 +41,7 @@ function validate(row) {
   return { ...row, creado_en, contenido };
 }
 
-function registerCommitteeHistory(router, db, authorized) {
+function registerCommitteeHistory(router, db, authorized, restored = async () => {}) {
   router.get('/comites/:id/historial-respaldo', async (req, res) => {
     const { row } = await authorized(req, req.params.id, ['org']);
     const result = await db.query(`SELECT ${columns} FROM mensajes
@@ -61,6 +61,7 @@ function registerCommitteeHistory(router, db, authorized) {
         contenido text,estado text,creado_en timestamptz,client_id text,tipo_aviso text,motivo_moderacion text)
       WHERE c.conferencia_id=$1 AND c.id=$2 ON CONFLICT DO NOTHING`,
     [row.conferencia_id, row.id, JSON.stringify(messages.map(validate))]);
+    if (result.rowCount) await restored(row.id);
     res.json({ importados: result.rowCount });
   });
 }

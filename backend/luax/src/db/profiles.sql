@@ -21,8 +21,6 @@ CREATE TABLE perfiles (
   CHECK (rol = 'delegate' OR pais IS NULL)
 );
 CREATE INDEX perfiles_alcance ON perfiles(conferencia_id, comite_id, rol);
-CREATE TRIGGER profile_activity AFTER INSERT OR UPDATE ON perfiles
-FOR EACH ROW EXECUTE FUNCTION touch_conference_activity();
 
 CREATE TABLE sesiones (
   token_hash text PRIMARY KEY CHECK (token_hash ~ '^[0-9a-f]{64}$'),
@@ -36,3 +34,23 @@ CREATE TABLE sesiones (
   expira_en timestamptz NOT NULL
 );
 CREATE INDEX sesiones_expira ON sesiones(expira_en);
+
+-- Activity tracking per statement instead of per row: a burst of hundreds of notes or an import
+-- of thousands of profiles updates each conference once, not once per row.
+CREATE FUNCTION touch_conference_activity_rows() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  UPDATE public.conferencias SET ultimo_cambio = GREATEST(ultimo_cambio, statement_timestamp())
+  WHERE id IN (SELECT DISTINCT conferencia_id FROM changed_rows);
+  RETURN NULL;
+END
+$$;
+DROP TRIGGER message_activity ON mensajes;
+CREATE TRIGGER message_insert_activity AFTER INSERT ON mensajes REFERENCING NEW TABLE AS changed_rows
+FOR EACH STATEMENT EXECUTE FUNCTION touch_conference_activity_rows();
+CREATE TRIGGER message_update_activity AFTER UPDATE ON mensajes REFERENCING NEW TABLE AS changed_rows
+FOR EACH STATEMENT EXECUTE FUNCTION touch_conference_activity_rows();
+CREATE TRIGGER profile_insert_activity AFTER INSERT ON perfiles REFERENCING NEW TABLE AS changed_rows
+FOR EACH STATEMENT EXECUTE FUNCTION touch_conference_activity_rows();
+CREATE TRIGGER profile_update_activity AFTER UPDATE ON perfiles REFERENCING NEW TABLE AS changed_rows
+FOR EACH STATEMENT EXECUTE FUNCTION touch_conference_activity_rows();

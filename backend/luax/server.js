@@ -55,7 +55,7 @@ function createServer(db, env = process.env, options = {}) {
       res.status(503).json({ ready: false });
     }
   });
-  app.use('/api', routes(db, sessions, { bootstrapToken: env.BOOTSTRAP_TOKEN, pepper: env.PIN_PEPPER }));
+  app.use('/api', routes(db, sessions, { bootstrapToken: env.BOOTSTRAP_TOKEN, pepper: env.PIN_PEPPER, live }));
   app.use((_req, res) => res.status(404).json({ error: 'Ruta no encontrada' }));
   app.use((error, _req, res, next) => {
     if (res.headersSent) return next(error);
@@ -85,7 +85,8 @@ function createServer(db, env = process.env, options = {}) {
       if (closing) throw new Error('OpenMUN is shutting down');
       await new Promise((resolve, reject) => {
         server.once('error', reject);
-        server.listen(port, host, () => {
+        // A conference opens with thousands of people connecting within seconds.
+        server.listen(port, host, 2048, () => {
           server.off('error', reject);
           accepting = true;
           resolve();

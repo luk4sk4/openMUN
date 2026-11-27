@@ -26,8 +26,11 @@ async function createPglite() {
   return db;
 }
 
+// DATABASE_URL: a real PostgreSQL. PGLITE_THREAD=1: PGlite on its own thread (load test).
+// Otherwise PGlite in-process (unit and security tests).
 async function createTestDatabase() {
-  const db = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, max: 20 }) : await createPglite();
+  const db = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, max: 20 })
+    : process.env.PGLITE_THREAD === '1' ? require('./pglite-thread')() : await createPglite();
   await migrate(db);
   return db;
 }

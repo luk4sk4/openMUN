@@ -48,7 +48,12 @@ test('sessions are stored, expire, reload and revoke by filter', async () => {
   let time = 1_000;
   const rows = new Map();
   const db = { async query(sql, params) {
-    if (sql.startsWith('INSERT INTO sesiones')) rows.set(params[0], params);
+    if (sql.startsWith('INSERT INTO sesiones')) {
+      for (const row of JSON.parse(params[0])) {
+        rows.set(row.token_hash, [row.token_hash, row.conferencia_id, row.comite_id, row.perfil_id, row.rol,
+          row.usuario_id, row.pais, row.nombre, new Date(row.expira_en)]);
+      }
+    }
     if (sql.startsWith('DELETE FROM sesiones WHERE token_hash')) for (const digest of params[0]) rows.delete(digest);
     if (sql.startsWith('SELECT token_hash')) {
       return { rows: [...rows.values()].map(([token_hash, conferencia_id, comite_id, perfil_id, rol, usuario_id, pais, nombre, expira_en]) =>

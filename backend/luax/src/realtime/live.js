@@ -32,6 +32,9 @@ function createPersistence(db, delay = 3000) {
 
 // In-memory registry of committees with live members. The public state lives here while a
 // committee is in use, so commands and joins never read the debate state from the database.
+const noteCache = 1000;
+const monthAgo = () => { const date = new Date(); date.setUTCMonth(date.getUTCMonth() - 1); return date.getTime(); };
+
 function createLive(db, persistence, { idle = 10 * 60 * 1000 } = {}) {
   const committees = new Map();
   const loading = new Map();
@@ -43,12 +46,27 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000 } = {}) {
     entry.profileCountries = new Set(result.rows.map(row => normalize(row.pais)));
   }
 
+  // Recent notes and room announcements stay in memory, so entering a committee reads nothing
+  // from the database; each person's view is filtered with the same rule the pushes follow.
+  async function loadMessages(entry) {
+    const recent = "(creado_en AT TIME ZONE 'UTC') + INTERVAL '1 month' > statement_timestamp() AT TIME ZONE 'UTC'";
+    const [notes, announcements] = await Promise.all([
+      db.query(`SELECT * FROM mensajes WHERE conferencia_id=$1 AND comite_id=$2 AND tipo_aviso IS NULL
+        AND client_id IS NOT NULL AND ${recent} ORDER BY creado_en DESC,id DESC LIMIT ${noteCache}`, [entry.conferenceId, entry.id]),
+      db.query(`SELECT * FROM mensajes WHERE conferencia_id=$1 AND comite_id=$2 AND tipo_aviso='room_announcement'
+        AND estado='delivered' AND ${recent} ORDER BY creado_en DESC,id DESC LIMIT 200`, [entry.conferenceId, entry.id])
+    ]);
+    entry.notes = notes.rows;
+    entry.announcements = announcements.rows;
+  }
+
   async function load(cid) {
     const row = (await db.query('SELECT conferencia_id,estado_debate,debate_revision FROM comites WHERE id=$1', [cid])).rows[0];
     if (!row) throw httpError(404, 'Comité no disponible');
     const entry = { id: cid, conferenceId: row.conferencia_id, revision: Number(row.debate_revision),
-      state: safePublic(row.estado_debate), writer: null, members: new Map(), profileCountries: new Set(), idleTimer: null };
-    await loadProfiles(entry);
+      state: safePublic(row.estado_debate), writer: null, members: new Map(), profileCountries: new Set(), idleTimer: null,
+      notes: [], announcements: [], presence: { joined: new Map(), left: new Set(), timer: null } };
+    await Promise.all([loadProfiles(entry), loadMessages(entry)]);
     conferences.set(cid, row.conferencia_id);
     committees.set(cid, entry);
     return entry;
@@ -106,6 +124,26 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000 } = {}) {
       return entry;
     },
     settle: cid => persistence.settle(cid),
+    // Keep the cached history in step with every stored note and announcement.
+    recordNote(entry, row) {
+      const index = entry.notes.findIndex(note => note.id === row.id);
+      if (index >= 0) entry.notes[index] = row;
+      else {
+        entry.notes.unshift(row);
+        if (entry.notes.length > noteCache) entry.notes.length = noteCache;
+      }
+    },
+    recordAnnouncement(entry, row) {
+      const rest = entry.announcements.filter(item => item.id !== row.id);
+      entry.announcements = (row.estado === 'delivered' ? [row, ...rest] : rest).slice(0, 200);
+    },
+    recentNotes: entry => { const since = monthAgo(); return entry.notes.filter(row => new Date(row.creado_en).getTime() > since); },
+    recentAnnouncements: entry => { const since = monthAgo(); return entry.announcements.filter(row => new Date(row.creado_en).getTime() > since); },
+    // History restored from a backup bypasses the live path; reload what members will be shown.
+    async reloadMessages(cid) {
+      const entry = committees.get(cid);
+      if (entry) await loadMessages(entry);
+    },
     async refreshProfiles(cids) {
       for (const cid of cids) {
         const entry = cid && committees.get(cid);

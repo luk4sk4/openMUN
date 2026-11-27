@@ -41,7 +41,14 @@ async function post(base, path, body = {}, token) {
 function connect(base, token, { record = true } = {}) {
   const socket = io(base, { transports: ['websocket'], auth: { token }, forceNew: true, reconnection: false, timeout: 30_000 });
   const events = [];
-  if (record) socket.onAny((event, data) => events.push({ event, data, at: Date.now() }));
+  if (record) {
+    socket.onAny((event, data) => {
+      // A grouped push is recorded as the individual messages it carries.
+      if (event === 'luax-message' && data?.type === 'BATCH') {
+        for (const item of data.payload) events.push({ event, data: { comiteId: data.comiteId, ...item }, at: Date.now() });
+      } else events.push({ event, data, at: Date.now() });
+    });
+  }
   const client = {
     socket,
     events,

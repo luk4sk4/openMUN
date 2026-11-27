@@ -53,6 +53,18 @@ Each page lists what was wrong, what this branch changed, and what remains.
   - The context bar reads **"3/15 presentes · Simple 2 · 2/3 2"** on every tab except Comienzo, and prompts the chair to take roll call when nobody is present.
   - The active tab survives a reload.
 
+### Accessibility dialog: interface density
+
+- **Found:**
+  - Compacta and Proyector, besides scaling the root font size, forced every button, input, header and nav in the app to a fixed size and weight with `!important`.
+  - That burst the density buttons themselves ("Proye…" cut off), bolded every tab and control, and made the Debate header text overlap.
+  - Most other density rules targeted class names the app no longer uses (`react-grid-item`, `timer-digits`).
+- **Changed:**
+  - Density now only scales the root font size (0.88 / 1 / 1.2 on top of the user's text size) and adjusts the chair workspace's spacing.
+  - The three options sit in equal columns with the icon above the label, and the selected mode's description shows below them instead of only on hover.
+  - On phones the language picker in the dialog shows its full name.
+- **Remains:** At Proyector scale, the Debate header overlaps the speaker name in its narrow column. The realtime branch already has an uncommitted fix that makes the header wrap.
+
 ### Comienzo (setup and roll call)
 
 - **Found:**

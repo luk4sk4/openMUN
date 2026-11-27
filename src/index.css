@@ -647,82 +647,18 @@ input[type="range"]::-moz-range-progress {
 }
 
 /* ─────────────────────────────────────────────────────────────
-   MODOS DE DENSIDAD DE INTERFAZ (Compacta / Estándar / Proyección)
+   DENSIDAD DE INTERFAZ (Compacta / Estándar / Proyector)
+   AccessibilityContext scales the root font size per density (compact 0.88, projector 1.2,
+   on top of the user's text size), so rem-based text, padding and controls grow or shrink
+   together. The rules below only adjust the chair workspace's pixel spacing; they never
+   override a component's own font, weight or shadow.
    ───────────────────────────────────────────────────────────── */
-:root {
-    --density-padding-y: 0.6rem;
-    --density-padding-x: 1rem;
-    --density-gap: 0.75rem;
-    --density-font-scale: 1.1;
-    --density-widget-header-padding: 0.8rem 1.2rem;
-    --density-button-padding: 0.5rem 0.9rem;
-}
-
-/* Modo Compacto: Optimizado para pantallas portátiles de 13"-14" */
-body.density-compact,
-html.density-compact {
-  --density-padding-y: 0.22rem;
-  --density-padding-x: 0.45rem;
-  --density-gap: 0.3rem;
-  --density-font-scale: 0.88;
-  --density-widget-header-padding: 0.35rem 0.6rem;
-  --density-button-padding: 0.22rem 0.45rem;
-}
-
-body.density-compact nav {
-  padding: 0.35rem 0.75rem !important;
-  gap: 0.4rem !important;
-}
-
-body.density-compact nav button {
-  padding: 3px 6px !important;
-  font-size: 0.72rem !important;
-}
-
-body.density-compact header {
-  padding: 0.4rem 0.85rem !important;
-}
-
-body.density-compact .react-grid-item {
-  padding: 1px !important;
-}
-
-body.density-compact .react-grid-item > div {
-  padding: 0.5rem !important;
-  gap: 0.4rem !important;
-}
-
-body.density-compact input,
-body.density-compact select,
-body.density-compact button {
-  font-size: 0.78rem !important;
-}
-
-/* Modo Proyección: Diseñado para pantallas secundarias, proyectores HDMI y televisores */
-body.density-projector,
-html.density-projector {
-  --density-padding-y: 0.85rem;
-  --density-padding-x: 1.25rem;
-  --density-gap: 0.95rem;
-  --density-font-scale: 1.22;
-  --density-widget-header-padding: 1rem 1.4rem;
-  --density-button-padding: 0.65rem 1.25rem;
-}
-
-body.density-projector nav {
-  padding: 0.5rem 1rem !important;
-  gap: 0.5rem !important;
-}
-
-body.density-projector nav button {
-  padding: 4px 8px !important;
-  font-size: 0.82rem !important;
-  font-weight: 700 !important;
-}
-
-body.density-projector header {
-  padding: 0.55rem 1.2rem !important;
-}
+html.density-compact .dashboard-fixed-view { padding: 8px; }
+html.density-compact .dashboard-fixed-grid { gap: 8px; }
+html.density-projector .dashboard-fixed-view { padding: clamp(16px, 2.5vh, 32px); }
+html.density-projector .dashboard-fixed-grid { gap: clamp(12px, 2vh, 24px); }
+/* The phone rule caps header language pickers at 65px; the settings dialog has room for the full name. */
+.accessibility-language-row .language-selector-container select { max-width: none !important; }
 
 /* Reglas de contención de desbordamiento para cabeceras y barras de navegación */
 nav, header {
@@ -742,46 +678,11 @@ nav, header {
   transition: opacity 0.2s ease;
 }
 
-body.density-projector .react-grid-item {
-  padding: 4px !important;
-}
-
-body.density-projector .react-grid-item > div {
-  padding: 1.25rem !important;
-  border-width: 2px !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
-}
-
-body.density-projector input,
-body.density-projector select,
-body.density-projector button {
-  font-size: 0.95rem !important;
-  font-weight: 700 !important;
-}
-
-body.density-projector .timer-digits,
-body.density-projector [data-timer-display],
-body.density-projector .reloj-gsl-display {
-  font-size: 1.35em !important;
-  font-weight: 900 !important;
-  letter-spacing: 0.05em !important;
-}
-
 /* Selector de Tipo de Enmienda - Prevención de desbordamiento horizontal */
 .selector-tipo-enmienda button,
 .selector-tipo-enmienda-del button {
   min-width: 0 !important;
   box-sizing: border-box !important;
-}
-
-body.density-projector .selector-tipo-enmienda button {
-  font-size: 0.76rem !important;
-  padding: 0.42rem 0.25rem !important;
-}
-
-body.density-projector .selector-tipo-enmienda-del button {
-  font-size: 0.76rem !important;
-  padding: 0.45rem 0.25rem !important;
 }
 
 /* ─────────────────────────────────────────────────────────────

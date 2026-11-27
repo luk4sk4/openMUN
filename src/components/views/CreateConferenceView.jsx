@@ -41,6 +41,8 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
 
   const slugify = (text) => {
     return text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '') // 'México' -> 'mexico' instead of 'mxico'
       .toLowerCase()
       .trim()
       .replace(/[^\w\s-]/g, '')
@@ -522,6 +524,10 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                       onChange={(e) =>
                         setConfId(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))
                       }
+                      maxLength={16}
+                      aria-describedby="conf-id-rule"
+                      autoCapitalize="none"
+                      spellCheck={false}
                       placeholder={t('conferences.confIdPlaceholder', 'ej. hmun2026')}
                       className="openmun-input"
                       style={{
@@ -533,6 +539,10 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                       }}
                     />
                   </div>
+                  {/* Visible rule: tooltips do not show on touch screens. */}
+                  <span id="conf-id-rule" style={{ display: 'block', fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '0.25rem', lineHeight: 1.4 }}>
+                    {t('conferences.confIdInputTooltip', 'Solo letras minúsculas, números, guiones (-) o guiones bajos (_), máx. 16 caracteres.')}
+                  </span>
                   {confId && (
                     <span
                       data-tooltip={t(

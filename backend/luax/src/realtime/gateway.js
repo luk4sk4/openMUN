@@ -6,6 +6,7 @@ const { createConferenceHandlers } = require('./handlers/conference');
 const { createNoticeHandlers } = require('./handlers/notices');
 const { createChecklistHandlers } = require('./handlers/checklist');
 const { createProfileHandlers } = require('./handlers/profiles');
+const { createDebate } = require('./debate');
 
 function createBucket(rate, burst, now = Date.now) {
   let tokens = burst;
@@ -22,11 +23,12 @@ function createBucket(rate, burst, now = Date.now) {
 
 // The only way clients talk to OpenMUN after signing in: one Socket.IO connection per session,
 // one 'rpc' event for every read and write, and pushes ('conf-event', 'luax-message',
-// 'luax-state', 'luax-command') sent to the rooms allowed to see them.
+// 'luax-state') sent to the rooms allowed to see them.
 function createGateway({ io, db, sessions, live, pepper, accepting, limits = {} }) {
   const bySession = new Map();
   const socketsOf = digest => bySession.get(digest) ?? new Set();
-  const deps = { io, db, sessions, live, pepper, socketsOf };
+  const debate = createDebate({ io, live });
+  const deps = { io, db, sessions, live, pepper, socketsOf, debate };
   const committee = createCommitteeHandlers(deps);
   const handlers = { ...createConferenceHandlers(deps), ...createNoticeHandlers(deps), ...createChecklistHandlers(deps),
     ...createProfileHandlers(deps), ...committee };

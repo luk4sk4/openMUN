@@ -86,13 +86,12 @@ const PROBES = {
 };
 
 const COMMITTEE_ACTIONS = ['committee.get', 'committee.update', 'committee.delete', 'committee.credentials',
-  'committee.session', 'committee.join', 'committee.leave', 'committee.claim', 'committee.snapshot', 'committee.command',
-  'speakerNotes.create', 'speakerNotes.list'];
+  'committee.session', 'committee.join', 'committee.leave', 'committee.command', 'speakerNotes.create', 'speakerNotes.list'];
 
 const permitted = result => result.ok || ![401, 403].includes(result.status);
 
-async function world() {
-  const server = await startServer();
+async function world(options) {
+  const server = await startServer(options);
   const { post } = server;
   const tokens = {};
   const alpha = await post('/conferencias/registro', { id: 'alpha', nombre: 'Alpha', pin_admin: 'alpha-org-pin', pin_acceso: 'alpha-access' });
@@ -167,27 +166,29 @@ test('every action is allowed exactly for the roles and scopes in the specificat
       }
     }
     // Live actions need the committee to be joined first.
-    for (const action of ['committee.claim', 'committee.snapshot', 'committee.command']) {
-      const result = await w.clients.chairA2.rpc(action, { comiteId: 'a2', type: 'REQUEST_FULL_SYNC', revision: 99, patch: {} });
-      assert.equal(result.status, 403, action);
+    const result = await w.clients.chairA2.rpc('committee.command', { comiteId: 'a2', type: 'REQUEST_FULL_SYNC', payload: {} });
+    assert.equal(result.status, 403);
+    // Chairs no longer publish whole states: the server applies their actions.
+    for (const action of ['committee.claim', 'committee.snapshot']) {
+      assert.equal((await w.clients.chairA2.rpc(action, { comiteId: 'a2', revision: 99, patch: {} })).status, 400, action);
     }
   } finally {
     await w.close();
   }
 });
 
-test('commands inside a committee follow the role table and the writing chair', { timeout: 60_000 }, async () => {
-  const w = await world();
+test('commands inside a committee follow the role table, for every chair alike', { timeout: 60_000 }, async () => {
+  // Every debate action is probed for every member: lift the per-connection request budget.
+  const w = await world({ limits: { rate: 10_000, burst: 10_000 } });
   const c = w.clients;
   try {
     const inside = ['orgPin', 'orgProfile', 'globalStaff', 'staffA1', 'chairA1', 'chairPinA1', 'secA1', 'backA1',
       'delFrance', 'delSpain', 'delPinA1'];
-    const first = await c.chairA1.ok('committee.join', { comiteId: 'a1' });
-    assert.equal(first.writer, true);
-    for (const name of inside.filter(name => name !== 'chairA1')) {
+    for (const name of inside) {
       const joined = await c[name].ok('committee.join', { comiteId: 'a1' });
-      assert.equal(joined.writer, false, name);
+      assert.equal('writer' in joined, false, name);
     }
+    const PRIVILEGED_A1 = ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1', 'secA1'];
     const commandTable = {
       REQUEST_FULL_SYNC: [{ }, inside],
       SELECT_COUNTRY: [{ country: 'Italy' }, ['delPinA1']],
@@ -195,14 +196,13 @@ test('commands inside a committee follow the role table and the writing chair', 
       REVIEW_NOTE: [{ mensajeId: '999999', status: 'approved' }, ['globalStaff', 'staffA1']],
       BROADCAST_ANNOUNCEMENT: [{ text: 'probe', target: 'ALL' }, ['orgPin', 'orgProfile', 'globalStaff', 'staffA1', 'chairA1', 'chairPinA1', 'secA1']],
       DELETE_ANNOUNCEMENT: [{ id: 'missing' }, ['orgPin', 'orgProfile', 'globalStaff', 'staffA1', 'chairA1', 'chairPinA1', 'secA1']],
-      SESSION_ACTION: [{ action: 'setNombreComite', payload: 'x' }, ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1', 'secA1']],
-      UPDATE_ROOM_SETTINGS: [{ allowDelegateNotes: true }, ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1', 'secA1']],
-      PROCESS_SPEAKING_REQUEST: [{ requestId: 'x', action: 'accept' }, ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1', 'secA1']],
+      SESSION_ACTION: [{ action: 'setNombreComite', payload: { nombreComite: 'x' } }, PRIVILEGED_A1],
+      UPDATE_ROOM_SETTINGS: [{ allowDelegateNotes: true }, PRIVILEGED_A1],
+      PROCESS_SPEAKING_REQUEST: [{ requestId: 'x', action: 'accept' }, PRIVILEGED_A1],
       CAST_VOTE: [{ vote: 'favor' }, ['delFrance', 'delSpain', 'delPinA1']],
       REQUEST_SPEAKING: [{ speechType: 'GSL' }, ['delFrance', 'delSpain', 'delPinA1']],
       SUBMIT_AMENDMENT: [{ textoPropuesto: 'probe' }, ['delFrance', 'delSpain', 'delPinA1']],
-      SPEAKING_PROCESSED: [{ success: true }, ['chairA1']],
-      CRISIS_ALERT: [{ title: 'probe' }, ['chairA1']],
+      CRISIS_ALERT: [{ title: 'probe' }, ['chairA1', 'chairPinA1']],
       RELEASE_COUNTRY: [{}, ['delPinA1']]
     };
     for (const [type, [payload, allowed]] of Object.entries(commandTable)) {
@@ -212,21 +212,28 @@ test('commands inside a committee follow the role table and the writing chair', 
         else assert.equal(result.status, 403, `${name} must be refused ${type}: ${JSON.stringify(result)}`);
       }
     }
-    for (const name of inside) {
-      const result = await c[name].rpc('committee.snapshot', { comiteId: 'a1', revision: 1000 + inside.indexOf(name), patch: { nombreComite: name } });
-      if (name === 'chairA1') assert.equal(result.ok, true, JSON.stringify(result));
-      else assert.equal(result.status, 403, name);
+    // Every debate action, including the ones added with the server-held state, follows the same rule.
+    const { sessionActions } = require('../src/services/policy');
+    for (const action of sessionActions) {
+      for (const name of inside) {
+        const result = await c[name].rpc('committee.command', { comiteId: 'a1', type: 'SESSION_ACTION', payload: { action, payload: {} } });
+        if (PRIVILEGED_A1.includes(name)) assert.ok(permitted(result), `${name} ${action}: ${JSON.stringify(result)}`);
+        else assert.equal(result.status, 403, `${name} must be refused ${action}`);
+      }
     }
-    assert.equal((await c.chairPinA1.rpc('committee.claim', { comiteId: 'a1' })).status, 409, 'a co-chair cannot take over while the writer is present');
+    for (const action of ['votoDelegacion', 'solicitarPalabra', 'proponerEnmienda', 'procesarSolicitud', 'actualizarAjustesSala', '__proto__']) {
+      assert.equal((await c.chairA1.rpc('committee.command', { comiteId: 'a1', type: 'SESSION_ACTION', payload: { action, payload: {} } })).status, 403,
+        action + ' is reached only through its own command');
+    }
+    for (const type of ['SPEAKING_PROCESSED', 'SPEAKING_REQUESTS_UPDATED', 'ROOM_SETTINGS_UPDATED', 'AMENDMENTS_PROPOSALS_UPDATED']) {
+      assert.equal((await c.chairA1.rpc('committee.command', { comiteId: 'a1', type, payload: {} })).status, 400, type + ' is the server\'s job now');
+    }
     assert.equal((await c.delFrance.rpc('committee.command', { comiteId: 'a1', type: 'SELECT_COUNTRY', payload: { country: 'Italy' } })).status, 403,
       'a profile delegation is assigned by the organization');
     assert.equal((await c.delFrance.rpc('committee.command', { comiteId: 'a1', type: 'NOT_A_COMMAND', payload: {} })).status, 400);
     for (const action of ['__proto__', 'constructor', 'toString', 'committee.unknown']) {
       assert.equal((await c.orgPin.rpc(action, {})).status, 400, action);
     }
-    c.chairA1.close();
-    await settle();
-    assert.equal((await c.chairPinA1.ok('committee.claim', { comiteId: 'a1' })).writer, true, 'a co-chair takes over once the writer leaves');
   } finally {
     await w.close();
   }
@@ -245,17 +252,31 @@ test('pushes reach only the people allowed to see them', { timeout: 60_000 }, as
     assert.deepEqual(chairView.notes, ['chair-only note'], 'the chair reads private committee state');
     for (const key of ['notes', 'speakerNotes']) assert.equal(key in delegateView, false, 'delegates never receive ' + key);
 
-    // Committee state reaches committee a1 only, without private keys.
-    const before = Object.fromEntries(Object.entries(c).map(([name, client]) => [name, client.events.length]));
-    const joined = await c.chairA1.ok('committee.claim', { comiteId: 'a1' });
-    await c.chairA1.ok('committee.snapshot', { comiteId: 'a1', revision: joined.revision + 1,
-      patch: { nombreComite: 'Live A1', notes: ['leak'], pin_mesa: '1234' } });
+    // Committee state reaches committee a1 only, the sender included, without private keys.
+    const inA1 = ['backA1', 'chairA1', 'chairPinA1', 'delFrance', 'delPinA1', 'delSpain', 'globalStaff', 'orgProfile', 'secA1', 'staffA1'];
+    const act = (client, action, payload) => client.ok('committee.command', { comiteId: 'a1', type: 'SESSION_ACTION', payload: { action, payload } });
+    let before = Object.fromEntries(Object.entries(c).map(([name, client]) => [name, client.events.length]));
+    const sinceBefore = name => c[name].events.slice(before[name]).filter(e => e.event === 'luax-state').map(e => e.data);
+    await act(c.chairA1, 'setPaises', { paises: [{ id: 'fr', nombre: 'France', pin: '1234', notes: ['leak'], email: 'x@y.z' },
+      { id: 'es', nombre: 'Spain' }, { id: 'it', nombre: 'Italy' }] });
     await settle();
-    const stateReceivers = Object.keys(c).filter(name => c[name].events.slice(before[name]).some(e => e.event === 'luax-state'));
-    assert.deepEqual(stateReceivers.sort(), ['backA1', 'chairPinA1', 'delFrance', 'delPinA1', 'delSpain', 'globalStaff', 'orgProfile', 'secA1', 'staffA1'].sort());
-    for (const name of stateReceivers) {
-      assert.deepEqual(c[name].pushes('luax-state').at(-1).patch, { nombreComite: 'Live A1' }, name);
+    assert.deepEqual(Object.keys(c).filter(name => sinceBefore(name).length).sort(), inA1.sort());
+    for (const name of inA1) {
+      assert.deepEqual(sinceBefore(name).at(-1).steps.flatMap(([, ops]) => ops),
+        [[['paises'], [{ id: 'fr', nombre: 'France' }, { id: 'es', nombre: 'Spain' }, { id: 'it', nombre: 'Italy' }]]], name);
     }
+    // The speech log reaches chairs and the organization only; everyone else keeps the revision count.
+    before = Object.fromEntries(Object.entries(c).map(([name, client]) => [name, client.events.length]));
+    const logged = await act(c.secA1, 'registrarIntervencion', { oradorNombre: 'France', tiempoAsignado: 60, tiempoHablado: 30, overtime: 0 });
+    await settle();
+    for (const name of inA1) {
+      const push = sinceBefore(name).at(-1);
+      assert.equal(push.revision, logged.revision, name);
+      assert.equal(push.steps.flatMap(([, ops]) => ops).length, ['chairA1', 'chairPinA1', 'orgProfile'].includes(name) ? 1 : 0, name);
+    }
+    assert.equal((await c.delFrance.ok('committee.command', { comiteId: 'a1', type: 'REQUEST_FULL_SYNC', payload: {} })).state.registroIntervenciones,
+      undefined, 'a full state for delegates leaves the speech log out');
+    assert.equal((await c.chairPinA1.ok('committee.command', { comiteId: 'a1', type: 'REQUEST_FULL_SYNC', payload: {} })).state.registroIntervenciones.length, 1);
 
     // A delegate note waits for staff, then reaches only its recipient.
     await c.delFrance.ok('committee.command', { comiteId: 'a1', type: 'SEND_NOTE', payload: { id: 'n-1', to: 'Spain', text: 'secret to Spain' } });
@@ -275,13 +296,10 @@ test('pushes reach only the people allowed to see them', { timeout: 60_000 }, as
     await c.delFrance.ok('committee.command', { comiteId: 'a1', type: 'CAST_VOTE',
       payload: { vote: 'favor', country: 'Spain' }, senderMeta: { role: 'chair', country: 'Spain' } });
     await settle();
-    const vote = c.chairA1.pushes('luax-command').find(command => command.type === 'CAST_VOTE');
-    assert.equal(vote.payload.country, 'France');
-    assert.equal(vote.senderMeta.role, 'delegate');
-    assert.equal(vote.senderMeta.country, 'France');
-    for (const name of Object.keys(c).filter(name => name !== 'chairA1')) {
-      assert.equal(c[name].pushes('luax-command').length, 0, name + ' must not receive commands for the chair');
-    }
+    assert.deepEqual(c.delSpain.pushes('luax-state').at(-1).steps, [[c.delSpain.pushes('luax-state').at(-1).revision,
+      [[['votacionSesion'], { asunto: 'Votación', tipoVotacion: 'procedural', tipoMayoria: 'simple', aplicarVeto: true,
+        votos: { fr: 'favor' }, derechos: {} }]]]]);
+    for (const name of Object.keys(c)) assert.equal(c[name].pushes('luax-command').length, 0, name + ' must not receive forwarded commands');
 
     // Notices: every person's pushes equal what notices.list lets them read.
     const targets = ['GLOBAL', 'CHAIRS_ALL', 'STAFF_ALL', 'SECRETARIA', 'STAFF_COMITE_A1', 'CHAIR_A2', 'A1'];
@@ -384,5 +402,86 @@ test('sessions survive a server restart and expire on revocation only', { timeou
     delegate.close();
   } finally {
     await second.close();
+  }
+});
+
+test('several chairs run the room at once and delegates vote with no chair connected', { timeout: 60_000 }, async () => {
+  const w = await world();
+  const c = w.clients;
+  try {
+    for (const name of ['chairA1', 'chairPinA1', 'secA1', 'delFrance', 'delSpain', 'delPinA1']) await c[name].ok('committee.join', { comiteId: 'a1' });
+    await c.delPinA1.ok('committee.command', { comiteId: 'a1', type: 'SELECT_COUNTRY', payload: { country: 'Italy' } });
+    const act = (client, action, payload, id) => client.rpc('committee.command', { comiteId: 'a1', type: 'SESSION_ACTION', payload: { action, payload, id } });
+    const state = async client => (await client.ok('committee.command', { comiteId: 'a1', type: 'REQUEST_FULL_SYNC', payload: {} })).state;
+
+    // Both chairs edit the speakers list and the vote in the same instant; nothing is lost.
+    const results = await Promise.all([
+      act(c.chairA1, 'agregarOrador', { paisObj: { nombre: 'France' } }, 'chair-one-adds-france'),
+      act(c.chairPinA1, 'agregarOrador', { paisObj: { nombre: 'Spain' } }, 'chair-two-adds-spain'),
+      act(c.chairA1, 'configurarVotacion', { ajustes: { asunto: 'Draft 1/1', tipoVotacion: 'substantive' } }),
+      act(c.chairPinA1, 'registrarVotoPais', { countryIdentifier: 'Italy', voto: 'contra' }),
+      act(c.secA1, 'agregarOrador', { paisObj: { nombre: 'Italy' } })
+    ]);
+    assert.ok(results.every(result => result.ok), JSON.stringify(results));
+    const revisions = results.map(result => result.data.revision).sort((a, b) => a - b);
+    assert.equal(new Set(revisions).size, revisions.length, 'each action gets its own revision');
+    let shared = await state(c.chairA1);
+    assert.deepEqual(shared.oradoresCola.map(o => o.nombre).sort(), ['France', 'Italy', 'Spain']);
+    assert.ok(shared.oradoresCola.some(o => o.id === 'chair-one-adds-france'), 'the id a chair chose for its change is kept');
+    assert.equal(shared.votacionSesion.asunto, 'Draft 1/1');
+    assert.equal(shared.votacionSesion.votos.Italy, 'contra');
+
+    // Both chairs press "next speaker" together: the list advances once.
+    const first = shared.oradoresCola[0];
+    await Promise.all([c.chairA1, c.chairPinA1].map(client =>
+      act(client, 'pasarSiguienteOrador', { modo: 'GSL', oradorId: first.id, tiempoAsignado: 60, tiempoHablado: 40, overtime: 0 })));
+    shared = await state(c.chairPinA1);
+    assert.equal(shared.oradoresCola.length, 2);
+    assert.equal(shared.registroIntervenciones.length, 1);
+
+    // Every member's copy, rebuilt from the pushes alone, equals the server's.
+    await settle();
+    const { applyOps } = require('../src/shared/debate.mjs');
+    for (const name of ['chairA1', 'delSpain']) {
+      const pushes = c[name].pushes('luax-state');
+      assert.ok(pushes.length >= 1, name + ' received the changes');
+      for (let i = 1; i < pushes.length; i++) assert.equal(pushes[i].from, pushes[i - 1].revision + 1, name + ' receives every revision in order');
+      let rebuilt = {};
+      for (const push of pushes) rebuilt = push.state ? push.state : push.steps.reduce((state, [, ops]) => applyOps(state, ops), rebuilt);
+      assert.deepEqual(rebuilt.oradoresCola, shared.oradoresCola, name + ' rebuilds the list from operations');
+    }
+
+    // Every chair leaves: the room keeps counting votes and taking requests.
+    const gone = Promise.all(['chairA1', 'chairPinA1'].map(name => new Promise(resolve => c[name].socket.once('disconnect', resolve))));
+    c.chairA1.close();
+    c.chairPinA1.close();
+    await gone;
+    await settle();
+    await c.delFrance.ok('committee.command', { comiteId: 'a1', type: 'CAST_VOTE', payload: { vote: 'favor' } });
+    await c.delSpain.ok('committee.command', { comiteId: 'a1', type: 'CAST_VOTE', payload: { vote: 'abstencion' } });
+    const request = await c.delSpain.ok('committee.command', { comiteId: 'a1', type: 'REQUEST_SPEAKING', payload: { speechType: 'MOTION', details: { tema: 'Water' } } });
+    assert.deepEqual(request.processed, { success: true, mode: 'approval', speechType: 'MOTION' });
+    const amendment = await c.delFrance.ok('committee.command', { comiteId: 'a1', type: 'SUBMIT_AMENDMENT', payload: { textoPropuesto: 'Add clause' } });
+    assert.equal(amendment.processed.mode, 'amendment');
+    shared = await state(c.secA1);
+    assert.deepEqual(shared.votacionSesion.votos, { Italy: 'contra', France: 'favor', Spain: 'abstencion' });
+    assert.equal(shared.speakingRequests[0].country, 'Spain');
+    assert.equal(shared.enmiendasPropuestas[0].paisProponente, 'France');
+
+    // The secretariat approves the motion request; the server takes it from its own copy.
+    await c.secA1.ok('committee.command', { comiteId: 'a1', type: 'PROCESS_SPEAKING_REQUEST',
+      payload: { requestId: shared.speakingRequests[0].id, action: 'accept', requestData: { country: 'France', details: { tema: 'Forged' } } } });
+    shared = await state(c.secA1);
+    assert.deepEqual(shared.speakingRequests, []);
+    assert.equal(shared.mociones.at(-1).tema, 'Water');
+    assert.equal(shared.mociones.at(-1).proponente, 'Spain');
+
+    // Closing live voting closes it for delegates at once.
+    await c.secA1.ok('committee.command', { comiteId: 'a1', type: 'UPDATE_ROOM_SETTINGS', payload: { allowLiveVoting: false } });
+    assert.equal((await c.delPinA1.rpc('committee.command', { comiteId: 'a1', type: 'CAST_VOTE', payload: { vote: 'favor' } })).status, 400);
+    await settle();
+    assert.equal(c.delFrance.pushes('luax-message', 'ROOM_SETTINGS_UPDATED').at(-1).payload.allowLiveVoting, false);
+  } finally {
+    await w.close();
   }
 });

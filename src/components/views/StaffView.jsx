@@ -181,7 +181,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
   useEffect(() => {
     if (registerSessionHandlers) {
       registerSessionHandlers({
-        onSyncState: (state) => aplicarEstadoExterno?.(state),
+        onSyncState: (state, meta) => aplicarEstadoExterno?.(state, meta),
         onSessionAction: (accion, payload) => ejecutarAccion?.(accion, payload)
       });
     }

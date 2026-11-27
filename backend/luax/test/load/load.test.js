@@ -4,13 +4,15 @@
 //
 // The scenario is a conference-wide peak: within the same activity window (10 s by default) every
 // delegate of every committee votes and sends a note, staff moderate every note, a tenth request
-// the floor and a tenth re-sync, chairs publish two state updates a second, and the 40
-// conference-wide people watch all 23 committees. LOAD_ACTIVITY_WINDOW_MS=0 fires everything in
+// the floor and a tenth re-sync, all four chairs of every committee send two debate actions a
+// second at the same time, and the 40 conference-wide people watch all 23 committees. The server
+// applies every vote, request and action and pushes the result to the whole room. LOAD_ACTIVITY_WINDOW_MS=0 fires everything in
 // the same instant (about 100 times denser than a real session) to find the limit.
 //
 // Passes only if every sign-in, connection and request succeeds, every person receives exactly the
-// messages they are allowed to see (no loss, no duplicates, no leaks, state in order) and the
-// latency limits hold. Run with: npm run test:load
+// messages they are allowed to see (no loss, no duplicates, no leaks), every person's copy of each
+// committee's state, rebuilt from the pushes alone, reaches the server's last revision with every
+// vote and request, and the latency limits hold. Run with: npm run test:load
 //
 // The clients run on the same machine as the server, so their CPU use slows the server down;
 // set LOAD_DATABASE_URL to run against PostgreSQL 16 instead of PGlite.
@@ -49,7 +51,7 @@ const limits = {
   allP99: number('LOAD_P99_MS', 5000),
   eventLoopP99: number('LOAD_EVENT_LOOP_P99_MS', 500)
 };
-const live = name => name.startsWith('delivery:') || ['login', 'connect', 'committee.join', 'committee.snapshot',
+const live = name => name.startsWith('delivery:') || ['login', 'connect', 'committee.join', 'command:SESSION_ACTION',
   'command:CAST_VOTE', 'command:REQUEST_SPEAKING', 'command:REQUEST_FULL_SYNC'].includes(name);
 
 const percentile = (values, p) => {
@@ -113,7 +115,7 @@ test('5,000 people sign in, connect, read and write at the same time without los
   const workers = [];
   try {
     const { committees, users } = await seed(server.base);
-    // Chairs keep publishing for the whole activity window.
+    // Chairs keep sending actions for the whole activity window.
     const patches = config.patchesBefore + Math.max(20, Math.ceil(config.activityWindow / config.patchInterval));
     const shared = { ...config, patches, committees, firstCommittee: committees[0],
       loginConcurrency: Math.ceil(config.openConcurrency / config.workers),
@@ -136,6 +138,7 @@ test('5,000 people sign in, connect, read and write at the same time without los
     const failures = [];
     const latencies = {};
     const durations = {};
+    const clientLag = {};
     const run = async name => {
       const results = await Promise.all(workers.map(worker => new Promise((resolve, reject) => {
         worker.once('message', resolve);
@@ -143,6 +146,7 @@ test('5,000 people sign in, connect, read and write at the same time without los
         worker.postMessage(name);
       })));
       durations[name] = Math.max(...results.map(result => result.ms));
+      clientLag[name] = Math.max(...results.map(result => Math.round(result.lagP99)));
       for (const result of results) {
         failures.push(...result.failures);
         for (const [key, values] of Object.entries(result.latencies)) (latencies[key] ||= []).push(...values);
@@ -159,6 +163,7 @@ test('5,000 people sign in, connect, read and write at the same time without los
       p50: percentile(values, 50), p95: percentile(values, 95), p99: percentile(values, 99), max: values.reduce((a, b) => Math.max(a, b), 0) }));
     console.log(`\n${users.length} people in ${committees.length} committees, ${config.workers} client workers`);
     console.log('Phase durations (ms):', durations);
+    console.log('Slowest client thread, event loop p99 per phase (ms; client time inside every latency):', clientLag);
     console.table(rows);
     const { database, ...server_ } = metrics;
     console.log('Server during activity:', server_);

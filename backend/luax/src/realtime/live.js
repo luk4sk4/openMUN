@@ -1,6 +1,7 @@
 const { httpError } = require('../services/auth');
 const { createDebateQueue } = require('../services/debateQueue');
-const { publicState } = require('../services/committeeState');
+const { publicState, privateState } = require('../services/committeeState');
+const { CHAIR_ONLY_KEYS } = require('../shared/debate.mjs');
 
 const normalize = value => typeof value === 'string' ? value.trim().toLocaleLowerCase('es') : null;
 
@@ -12,26 +13,37 @@ function safePublic(value) {
   }
 }
 
+// The speech log and the motion history: kept with the private state, sent to chairs only.
+function chairOnlyState(value) {
+  const picked = Object.fromEntries(CHAIR_ONLY_KEYS.filter(key => Array.isArray(value?.[key])).map(key => [key, value[key]]));
+  try {
+    return privateState(picked);
+  } catch {
+    return {};
+  }
+}
+
 // Debounced, ordered snapshot persistence: the latest revision of each committee is written at
 // most every `delay` ms. Broadcasting does not wait for it.
 function createPersistence(db, delay = 3000) {
-  return createDebateQueue(async (committee, { conference, revision, snapshot }) => {
+  return createDebateQueue(async (committee, { conference, revision, snapshot, chairOnly = {} }) => {
     const result = await db.query(`
       WITH saved AS (
-        UPDATE comites SET estado_debate=$3, debate_revision=$4, actualizado_en=now()
+        UPDATE comites SET estado_debate=$3, debate_revision=$4, private_state=private_state || $5::jsonb, actualizado_en=now()
         WHERE id=$1 AND conferencia_id=$2 AND debate_revision<$4
         RETURNING conferencia_id
       )
       UPDATE conferencias SET ultimo_cambio=now() WHERE id IN (SELECT conferencia_id FROM saved)
       RETURNING id
-    `, [committee, conference, snapshot, revision]);
+    `, [committee, conference, snapshot, revision, JSON.stringify(chairOnly)]);
     if (!result.rowCount) throw httpError(409, 'Revisión obsoleta o comité no disponible');
     return revision;
   }, delay, (incoming, pending) => incoming.revision > pending.revision);
 }
 
-// In-memory registry of committees with live members. The public state lives here while a
-// committee is in use, so commands and joins never read the debate state from the database.
+// In-memory registry of committees with live members. The debate state lives here while a
+// committee is in use: the server applies every change to it (realtime/debate.js), so commands
+// and joins never read it from the database.
 const noteCache = 1000;
 const monthAgo = () => { const date = new Date(); date.setUTCMonth(date.getUTCMonth() - 1); return date.getTime(); };
 
@@ -61,10 +73,13 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000 } = {}) {
   }
 
   async function load(cid) {
-    const row = (await db.query('SELECT conferencia_id,estado_debate,debate_revision FROM comites WHERE id=$1', [cid])).rows[0];
+    const row = (await db.query(`SELECT conferencia_id,estado_debate,debate_revision,
+      jsonb_build_object(${CHAIR_ONLY_KEYS.map(key => `'${key}',private_state->'${key}'`).join(',')}) AS chair_only
+      FROM comites WHERE id=$1`, [cid])).rows[0];
     if (!row) throw httpError(404, 'Comité no disponible');
     const entry = { id: cid, conferenceId: row.conferencia_id, revision: Number(row.debate_revision),
-      state: safePublic(row.estado_debate), writer: null, members: new Map(), profileCountries: new Set(), idleTimer: null,
+      state: safePublic(row.estado_debate), private: chairOnlyState(row.chair_only), members: new Map(),
+      profileCountries: new Set(), idleTimer: null, outbox: null, lastFlush: 0,
       notes: [], announcements: [], presence: { joined: new Map(), left: new Set(), timer: null } };
     await Promise.all([loadProfiles(entry), loadMessages(entry)]);
     conferences.set(cid, row.conferencia_id);
@@ -96,32 +111,21 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000 } = {}) {
     },
     removeMember(entry, socketId) {
       entry.members.delete(socketId);
-      const releasedWriter = entry.writer === socketId;
-      if (releasedWriter) entry.writer = null;
       if (!entry.members.size && !entry.idleTimer) {
         entry.idleTimer = setTimeout(() => {
           if (!entry.members.size && committees.get(entry.id) === entry) committees.delete(entry.id);
         }, idle);
         entry.idleTimer.unref?.();
       }
-      return releasedWriter;
     },
-    // Accept a newer state from the writing chair and queue it for persistence.
+    // Keep a newer state (see realtime/debate.js) and queue it for persistence.
     apply(entry, revision, state) {
       entry.revision = revision;
       entry.state = state;
       persistence.enqueue(entry.id, { conference: entry.conferenceId, revision,
-        snapshot: { version: 2, state } }).catch(error => {
+        snapshot: { version: 2, state }, chairOnly: entry.private }).catch(error => {
         if (error.status !== 409) console.error('Snapshot persistence failed:', error.code || error.name);
       });
-    },
-    // Edits outside the live stream (import, organization edit) replace the cached state.
-    replace(cid, revision, state) {
-      const entry = committees.get(cid);
-      if (!entry) return null;
-      entry.revision = revision;
-      entry.state = safePublic(state);
-      return entry;
     },
     settle: cid => persistence.settle(cid),
     // Keep the cached history in step with every stored note and announcement.
@@ -152,7 +156,10 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000 } = {}) {
     },
     drop(cid) {
       const entry = committees.get(cid);
-      if (entry) clearTimeout(entry.idleTimer);
+      if (entry) {
+        clearTimeout(entry.idleTimer);
+        clearTimeout(entry.outbox?.timer);
+      }
       committees.delete(cid);
       conferences.delete(cid);
       return entry;
@@ -171,4 +178,4 @@ function peerView(socketId, member) {
     name: member.name, global: member.global };
 }
 
-module.exports = { createLive, createPersistence, normalize, peerView };
+module.exports = { createLive, createPersistence, normalize, peerView, chairOnlyState };

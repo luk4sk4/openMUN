@@ -1,6 +1,6 @@
 # Backend nuevo de OpenMUN para LUAX
 
-Copia versionable del backend nuevo. El proceso de LUAX y el frontend legado se gestionan por separado. El contrato de sesión y los snapshots de este backend requieren integrar y probar el cliente antes del corte. Véase el [runbook](../../docs/MIGRACION_LUAX.md).
+Copia versionable del backend nuevo. El proceso de LUAX y el frontend legado se gestionan por separado. El contrato de sesión y el estado de debate en servidor requieren integrar y probar el cliente antes del corte. Véase el [runbook](../../docs/MIGRACION_LUAX.md).
 
 ## Candidato de migración integral (esquema 4)
 
@@ -46,9 +46,9 @@ Las sesiones duran ocho horas, se guardan en `sesiones` y sobreviven a un reinic
 
 - Conferencia: `conference.summary`, `conference.update` (incluye `solo_perfiles`), `committee.create|get|update|delete|credentials|session`, `notices.*`, `checklist.*`, `speakerNotes.*`.
 - Perfiles (solo organización): `profiles.list|create|import|update|revoke|rotate`. El código se muestra solo al crear o rotar; la base guarda su HMAC. Cambiar rol, comité o país de un perfil cierra sus sesiones.
-- Comité en vivo: `committee.join` devuelve estado, historial visible, avisos y conectados. La primera Mesa que entra escribe (`writer: true`); otras Mesas siguen el estado y toman el relevo con `committee.claim` cuando la primera sale. `committee.snapshot` acepta `{ revision, state }` o `{ revision, patch, removed }` con revisiones crecientes; se difunde al momento y se guarda cada 3 s. `committee.command` recibe los mensajes tipados del cliente (`commands` en `policy.js`); votos, turnos y enmiendas llevan la delegación de la sesión, no la del mensaje.
+- Comité en vivo: `committee.join` devuelve estado, historial visible, avisos y conectados. El servidor guarda el estado del debate de cada comité y es el único que lo cambia: Mesas, secretaría y organización envían acciones (`SESSION_ACTION` con `{ action, payload, id }`, `UPDATE_ROOM_SETTINGS`, `PROCESS_SPEAKING_REQUEST`) y las delegaciones votan, piden la palabra y proponen enmiendas (`CAST_VOTE`, `REQUEST_SPEAKING`, `SUBMIT_AMENDMENT`). Cada acción se aplica con las reglas compartidas de [`src/shared/debate.mjs`](src/shared/debate.mjs), que el navegador también usa para mostrar el cambio al instante, y se guarda cada 3 s. Hasta cuatro Mesas (o cualquier número) trabajan a la vez y la sala sigue funcionando sin ninguna conectada. `committee.command` recibe los mensajes tipados del cliente (`commands` en `policy.js`); votos, turnos y enmiendas llevan la delegación de la sesión, no la del mensaje. El registro de intervenciones y el histórico de mociones se guardan con el estado privado y solo llegan a Mesa y organización.
 
-Envíos del servidor: `conf-event` (avisos, checklist, comités, perfiles), `luax-message` (notas, avisos de sala, `PEERS_CHANGED` cada 100 ms y `BATCH` con notas agrupadas hasta 50 ms), `luax-state` (estado o cambios de la Mesa) y `luax-command` (a la Mesa que escribe). Cada envío va solo a quien puede verlo.
+Envíos del servidor: `conf-event` (avisos, checklist, comités, perfiles), `luax-message` (notas, avisos de sala, `PEERS_CHANGED` cada 100 ms y `BATCH` con notas agrupadas hasta 50 ms), y `luax-state` (`{ from, revision, steps, ids }`: los cambios de las revisiones `from` a `revision`, en `steps` como `[revisión, operaciones]` con operaciones `[ruta, valor]` o `[ruta]` para borrar; quien ya tiene una revisión la salta. En ráfagas se agrupan con una pausa de 4 ms por persona en la sala, entre 50 ms y 1 s. Tras una importación llega `{ revision, state }`). Cada envío va solo a quien puede verlo.
 
 ## Verificación
 
@@ -57,6 +57,6 @@ Envíos del servidor: `conf-event` (avisos, checklist, comités, perfiles), `lua
 - `node scripts/dev.js` arranca el backend en `127.0.0.1:3005` con una base en memoria para probar el frontend con `VITE_LUAX_API_URL=http://127.0.0.1:3005`.
 - Para el ensayo real en LUAX, `scripts/test-luax-postgres.ps1` desde la raíz ejecuta `test/postgres.test.js` contra un PostgreSQL 16 desechable con `RUN_POSTGRES_TESTS=1`.
 
-Un único proceso atiende todo: no habilitar clúster ni réplicas, porque el estado en vivo de cada comité está en memoria. Escalar más allá de un núcleo requiere repartir comités entre procesos.
+Un único proceso atiende todo: no habilitar clúster ni réplicas, porque el estado en vivo de cada comité está en memoria. Requiere Node.js 22.12 o posterior, que carga el módulo ESM de reglas compartidas con `require()`. Escalar más allá de un núcleo requiere repartir comités entre procesos.
 
 [Scrypt en Node.js](https://nodejs.org/api/crypto.html#cryptoscryptpassword-salt-keylen-options-callback) · [Autenticación de Socket.IO](https://socket.io/docs/v4/middlewares/) · [CORS y WebSocket en Socket.IO](https://socket.io/docs/v4/handling-cors/)

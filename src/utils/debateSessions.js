@@ -1,9 +1,7 @@
 export const DEBATE_BREAK_MS = 30 * 60 * 1000;
 
-export function normalizarSesionesDebate(value) {
-  if (!Array.isArray(value)) return [];
-  return [...new Set(value.filter(n => Number.isSafeInteger(n) && n > 0 && n <= 8640000000000000))].sort((a, b) => a - b);
-}
+// Shared with the server, which applies the debate actions (backend/luax/src/shared/debate.mjs).
+export { normalizarSesionesDebate } from '../../backend/luax/src/shared/debate.mjs';
 
 export function fechaRegistro(item) {
   const fecha = Date.parse(item?.fecha);

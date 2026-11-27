@@ -3524,5 +3524,188 @@
     "absent": "Ausentes: {{count}}",
     "veto": "P5 / Derecho a Veto: {{count}}",
     "motions": "Mociones Propuestas: {{count}}"
+  },
+  "profiles": {
+    "tabLabel": "Perfiles",
+    "title": "Perfiles individuales",
+    "help": "Crea un perfil por persona con su rol, comité y delegación. Cada perfil recibe un código personal para entrar sin PIN compartido; se muestra una sola vez al crearlo o al generar uno nuevo.",
+    "refresh": "Actualizar",
+    "retry": "Reintentar",
+    "profileOnly": {
+      "label": "Conferencia solo con perfiles",
+      "help": "Activado, los PIN compartidos de Mesa, staff, secretaría, backroom, delegaciones y público dejan de funcionar y solo se entra con código personal. El PIN de organización sigue funcionando.",
+      "on": "Activado: solo códigos personales",
+      "off": "Desactivado: también funcionan los PIN compartidos",
+      "confirmTitle": "¿Admitir solo códigos personales?",
+      "confirmMessage": "Los PIN compartidos de Mesa, staff, secretaría, backroom, delegaciones y público dejarán de funcionar, y quien haya entrado con ellos saldrá de la sesión. El PIN de organización sigue funcionando.",
+      "confirmAction": "Admitir solo perfiles",
+      "enabledToast": "Ahora solo se puede entrar con código personal.",
+      "disabledToast": "Los PIN compartidos vuelven a funcionar."
+    },
+    "codes": {
+      "title": "Códigos nuevos ({{total}})",
+      "help": "Entrega a cada persona su código. Lo escribe en «Código personal», en la pantalla para unirse a una sesión, y llega directamente a su rol.",
+      "onlyOnce": "Guarda, descarga o imprime estos códigos ahora. OpenMUN no los guarda y no podrá volver a mostrarlos; si se pierde uno, genera otro desde la lista.",
+      "download": "Descargar CSV",
+      "print": "Imprimir hoja",
+      "copyAll": "Copiar todos",
+      "copyOne": "Copiar el código de {{name}}",
+      "copyFailed": "No se pudo copiar. Selecciona el código y cópialo manualmente.",
+      "done": "Ya los he guardado",
+      "closeTitle": "¿Cerrar sin guardar los códigos?",
+      "closeMessage": "No has descargado, impreso ni copiado estos códigos. Después de cerrar no se pueden volver a ver; tendrías que generar códigos nuevos.",
+      "closeConfirm": "Cerrar de todos modos",
+      "fileName": "codigos_perfiles"
+    },
+    "print": {
+      "instructions": "Entra en {{url}} y escribe tu código en «Código personal». También puedes escanear el QR con el móvil para copiar el código."
+    },
+    "fields": {
+      "name": "Nombre",
+      "role": "Rol",
+      "committee": "Comité",
+      "country": "País / delegación",
+      "code": "Código",
+      "status": "Estado"
+    },
+    "roles": {
+      "delegate": "Delegación",
+      "chair": "Mesa",
+      "secretariat": "Secretaría",
+      "backroom": "Backroom",
+      "staff": "Staff",
+      "org": "Organización"
+    },
+    "roleHelp": {
+      "delegate": "Entra en su comité con la delegación ya asignada. Si no indicas país, la elegirá al entrar.",
+      "chair": "Abre el panel de Mesa de su comité, listo para emitir la sesión en vivo.",
+      "secretariat": "Entra en la pantalla de secretaría de su comité.",
+      "backroom": "Entra en la consola de backroom de su comité.",
+      "staff": "Con comité, entra en la consola de staff de ese comité. Sin comité, trabaja para toda la conferencia (avisos y checklist).",
+      "org": "Entra en el panel de organización de esta conferencia, igual que con el PIN de organización."
+    },
+    "wholeConference": "Toda la conferencia",
+    "noCommitteeForOrg": "Sin comité",
+    "chooseCommittee": "Elige un comité",
+    "countryPlaceholder": "Ej.: Francia",
+    "countryOnlyDelegates": "Solo delegaciones",
+    "namePlaceholder": "Nombre y apellidos",
+    "addTitle": "Añadir perfiles",
+    "modeSingle": "Uno a uno",
+    "modeImport": "Importar CSV",
+    "create": "Crear perfil",
+    "creating": "Creando...",
+    "noCommittees": "Esta conferencia aún no tiene comités. Créalos en «Comités y Salas» para añadir delegaciones, Mesa, secretaría o backroom.",
+    "listTitle": "Perfiles de la conferencia",
+    "listCount": "Perfiles: {{total}} · revocados: {{revoked}}",
+    "searchPlaceholder": "Nombre o país",
+    "filters": {
+      "allCommittees": "Todos los comités",
+      "noCommittee": "Sin comité (toda la conferencia)",
+      "allRoles": "Todos los roles"
+    },
+    "emptyTitle": "Todavía no hay perfiles",
+    "emptyDescription": "Crea perfiles uno a uno o importa un CSV con rol, nombre, comité y país.",
+    "noMatches": "Ningún perfil coincide con la búsqueda o los filtros.",
+    "showMore": "Mostrar más ({{shown}} de {{total}})",
+    "status": {
+      "active": "Activo",
+      "revoked": "Revocado"
+    },
+    "edit": {
+      "action": "Editar el perfil de {{name}}",
+      "title": "Editar a {{name}}",
+      "signOutNote": "Si cambias el comité o el país, esta persona saldrá de la sesión y volverá a entrar con el mismo código.",
+      "saving": "Guardando...",
+      "saved": "Perfil de {{name}} actualizado."
+    },
+    "revoke": {
+      "action": "Revocar el perfil de {{name}}",
+      "title": "¿Revocar este perfil?",
+      "message": "{{name}} saldrá de la sesión y su código dejará de funcionar. Puedes reactivarlo más tarde generando un código nuevo.",
+      "confirm": "Revocar",
+      "done": "Perfil de {{name}} revocado."
+    },
+    "rotate": {
+      "action": "Generar un código nuevo para {{name}}",
+      "short": "Nuevo código",
+      "reactivateShort": "Reactivar",
+      "title": "¿Generar un código nuevo?",
+      "message": "El código actual de {{name}} dejará de funcionar y saldrá de la sesión. El nuevo código se mostrará una sola vez.",
+      "reactivateTitle": "¿Reactivar este perfil?",
+      "reactivateMessage": "Se generará un código nuevo para {{name}} y el perfil volverá a estar activo. El código se mostrará una sola vez.",
+      "confirm": "Generar código"
+    },
+    "errors": {
+      "role": "Rol no reconocido.",
+      "name": "Falta el nombre.",
+      "nameLength": "El nombre supera 128 caracteres.",
+      "committee": "Comité no encontrado en esta conferencia.",
+      "orgCommittee": "La organización no pertenece a ningún comité.",
+      "committeeRequired": "Este rol necesita un comité.",
+      "countryNotAllowed": "Solo las delegaciones tienen país.",
+      "countryLength": "El país supera 128 caracteres.",
+      "sessionExpired": "La sesión de organización ha caducado. Vuelve a entrar con el PIN de organización.",
+      "generic": "No se pudo completar la operación."
+    },
+    "warnings": {
+      "countryUnknown": "El país no está en la lista del comité.",
+      "duplicateCountry": "Otra fila asigna el mismo país en este comité."
+    },
+    "import": {
+      "help": "Sube un archivo CSV o Excel, o pega las filas. La primera fila son los encabezados: rol, nombre, comite y pais (también en inglés: role, name, committee, country).",
+      "formatTitle": "Formato esperado",
+      "formatHelp": "Roles: delegado, mesa o presidencia, secretaria, backroom, staff y organizacion. El comité puede ser su identificador o su nombre. Deja el comité vacío para staff de toda la conferencia y para la organización. Solo las delegaciones llevan país.",
+      "chooseFile": "Elegir archivo",
+      "template": "Descargar plantilla",
+      "pasteLabel": "O pega las filas",
+      "pastePlaceholder": "rol,nombre,comite,pais",
+      "preview": "Revisar filas",
+      "reading": "Leyendo el archivo...",
+      "readError": "No se pudo leer el archivo. Usa CSV, TSV o Excel con una fila de encabezados.",
+      "missingColumns": "Faltan columnas obligatorias: {{columns}}.",
+      "rows": "Filas: {{total}}",
+      "ready": "Listas para importar: {{total}}",
+      "withErrors": "Con errores: {{total}}",
+      "withWarnings": "Con avisos: {{total}}",
+      "previewTitle": "Revisión de la importación",
+      "line": "Fila",
+      "check": "Revisión",
+      "rowReady": "Lista",
+      "submit": "Importar perfiles ({{total}})",
+      "importing": "Importando...",
+      "discard": "Descartar",
+      "skipNote": "Las filas con errores no se importan.",
+      "done": "Perfiles importados: {{total}}. Guarda sus códigos ahora.",
+      "partial": "Se importaron {{done}} de {{total}} perfiles antes de un error: {{reason}}"
+    },
+    "template": {
+      "role": "rol",
+      "name": "nombre",
+      "committee": "comite",
+      "country": "pais",
+      "delegateRole": "delegado",
+      "delegateName": "Ana Pérez",
+      "delegateCountry": "Francia",
+      "chairRole": "mesa",
+      "chairName": "Luis Gil",
+      "staffRole": "staff",
+      "staffName": "Eva Ruiz",
+      "committeeId": "id-del-comite",
+      "fileName": "plantilla_perfiles"
+    },
+    "orgPin": {
+      "help": "Esta conferencia solo admite códigos personales. La organización puede entrar igualmente con su PIN."
+    },
+    "signIn": {
+      "label": "Código personal",
+      "submit": "Entrar",
+      "busy": "Entrando...",
+      "help": "Si la organización te dio un código personal, escríbelo aquí: te llevará a tu comité y rol. Mayúsculas y guiones no importan.",
+      "incomplete": "El código tiene 12 letras y números, por ejemplo ABCD-EFGH-2345.",
+      "invalid": "Código no válido o revocado. Revísalo o pide uno nuevo a la organización.",
+      "network": "No hay conexión con el servidor. Comprueba la red e inténtalo de nuevo.",
+      "or": "o entra con el código de sala"
+    }
   }
 }

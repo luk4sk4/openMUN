@@ -166,6 +166,8 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
       return call(organization ? key('org', conferenceId) : committeeScope(id, conferenceId), 'committee.get', { comiteId: id });
     },
     hasOrganization: id => Boolean(current(key('org', id))),
+    // Staff without a committee: works across the whole conference (notices, checklist).
+    hasConferenceStaff: id => Boolean(current(key('staff', id))),
     hasChair: id => Boolean(current(key('chair', id))),
     lockOrganization(id) {
       generation++;

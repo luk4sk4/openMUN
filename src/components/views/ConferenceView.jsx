@@ -42,6 +42,7 @@ import {
   Key,
   Unlock,
   GraduationCap,
+  IdCard,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -65,9 +66,14 @@ import { normalizarDatosComite, SESSION_STORAGE_KEYS } from '../../utils/session
 import EstablecerAgenda from '../widgets/EstablecerAgenda';
 import ImportarPaises, { parsearXLSX, parsearTexto } from '../widgets/ImportarPaises';
 import RendimientoEquiposTab from '../conference/RendimientoEquiposTab';
+import PerfilesTab from '../conference/PerfilesTab';
+import AccesoOrganizacionPin from '../conference/AccesoOrganizacionPin';
+import { luaxAccess } from '../../services/luaxAccess.js';
 import MatrizPaises from '../widgets/MatrizPaises';
 
 const usesLuaxSessions = conferenceService.usesLuaxSessions;
+// The checklist is open to the organization and to conference-wide staff (a staff profile without a committee).
+const hasLuaxChecklist = id => conferenceService.hasLuaxOrganization(id) || Boolean(luaxAccess?.hasConferenceStaff(id));
 
 const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, isLight: propIsLight }) => {
   const { t } = useTranslation();
@@ -110,6 +116,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   const [comites, setComites] = useState([]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+  const [profileOnlyConfId, setProfileOnlyConfId] = useState('');
   const [filtroComite, setFiltroComite] = useState('');
 
   // Pestaña Principal Superior: 'VER_COMITES' | 'STAFF' | 'SECRETARIA'
@@ -340,6 +347,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         });
       }
     } catch (err) {
+      setProfileOnlyConfId(usesLuaxSessions && err.status === 403 ? cleanId : '');
       if (err.status === 401) {
         setErrorMsg(t('ui.thisConferenceRequiresAnAccessPinOrThePinEntered'));
       } else {
@@ -394,14 +402,14 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       const [resResult, avisosResult, checklistResult] = await Promise.allSettled([
         conferenceService.obtenerResumen(conferencia.id),
         conferenceService.obtenerAvisos(conferencia.id, null, 'secretaria', null, true),
-        !usesLuaxSessions || conferenceService.hasLuaxOrganization(conferencia.id)
+        !usesLuaxSessions || hasLuaxChecklist(conferencia.id)
           ? conferenceService.obtenerChecklist(conferencia.id) : null
       ]);
 
       if (usesLuaxSessions && version === checklistVersion.current &&
           !conferenceService.hasLuaxOrganization(conferencia.id)) {
         setIsAdminAuthenticated(false);
-        setChecklistStaff(prev => prev.length ? [] : prev);
+        if (!hasLuaxChecklist(conferencia.id)) setChecklistStaff(prev => prev.length ? [] : prev);
       }
 
       if (resResult.status === 'fulfilled' && resResult.value) {
@@ -457,7 +465,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       }
 
       if (checklistResult.status === 'fulfilled' && Array.isArray(checklistResult.value?.checklist) &&
-          (!usesLuaxSessions || (version === checklistVersion.current && conferenceService.hasLuaxOrganization(conferencia.id)))) {
+          (!usesLuaxSessions || (version === checklistVersion.current && hasLuaxChecklist(conferencia.id)))) {
         setChecklistStaff(checklistResult.value.checklist);
       }
 
@@ -532,7 +540,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   const runLuaxChecklistAction = async action => {
     if (checklistAction.current) return false;
     const id = conferencia?.id;
-    if (!id || !conferenceService.hasLuaxOrganization(id)) {
+    if (!id || !hasLuaxChecklist(id)) {
       setStaffFeedback(t('ui.secretariatPinRequired'));
       return false;
     }
@@ -547,11 +555,11 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     } finally {
       checklistAction.current = false;
     }
-    if (version === checklistVersion.current && conferenceService.hasLuaxOrganization(id)) {
+    if (version === checklistVersion.current && hasLuaxChecklist(id)) {
       const refreshVersion = ++checklistVersion.current;
       try {
         const result = await conferenceService.obtenerChecklist(id);
-        if (refreshVersion === checklistVersion.current && conferenceService.hasLuaxOrganization(id)) {
+        if (refreshVersion === checklistVersion.current && hasLuaxChecklist(id)) {
           setChecklistStaff(result.checklist);
         }
       } catch (error) {
@@ -2121,6 +2129,13 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               )}
             </button>
           </form>
+
+          {profileOnlyConfId && profileOnlyConfId === confIdInput.trim().toLowerCase() && (
+            <AccesoOrganizacionPin
+              conferenceId={profileOnlyConfId}
+              onAccess={() => { setProfileOnlyConfId(''); setActiveMainTab('SECRETARIA'); cargarConferencia(profileOnlyConfId); }}
+            />
+          )}
         </div>
       </div>
     );
@@ -3376,6 +3391,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 }}>
                   {[
                     { id: 'COMITES', label: t('ui.committees', 'Comités y Salas'), icon: Layers, badge: listaComitesConsolidada.length },
+                    ...(usesLuaxSessions ? [{ id: 'PERFILES', label: t('profiles.tabLabel'), icon: IdCard }] : []),
                     { id: 'AVISOS', label: t('avisos.navTitle', 'Centro de Avisos'), icon: Megaphone, badge: avisosActivos.length },
                     { id: 'CONFIG', label: t('ui.generalSettings', 'Configuración General'), icon: Settings },
                     { id: 'BACKUP', label: t('ui.backupTab', 'Copia de Seguridad'), icon: Database }
@@ -3421,6 +3437,10 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     );
                   })}
                 </div>
+
+                {usesLuaxSessions && secretariaSubTab === 'PERFILES' && (
+                  <PerfilesTab conferenceId={conferencia.id} conferenceName={conferencia.nombre} />
+                )}
 
                 {/* SUB-PESTAÑA 1: GESTIÓN DE COMITÉS */}
                 {secretariaSubTab === 'COMITES' && (

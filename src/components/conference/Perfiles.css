@@ -1,0 +1,446 @@
+/* Individual profiles (personal codes): organization manager, codes panel, printable sheet and
+   the personal code sign-in on the join screen. Tokens only; see docs/GUIA_DISENO.md. */
+
+.perfiles-root {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.perfiles-section {
+  background: var(--panel-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius, 6px);
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.perfiles-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.perfiles-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 750;
+  color: var(--text-color);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.perfiles-title svg { color: var(--accent-color); flex-shrink: 0; }
+
+.perfiles-help {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--muted-text);
+  max-width: 70ch;
+}
+
+.perfiles-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-text);
+  margin-bottom: 6px;
+}
+
+.perfiles-field { display: flex; flex-direction: column; min-width: 0; }
+.perfiles-field-hint { margin-top: 4px; font-size: 0.76rem; color: var(--muted-text); line-height: 1.4; }
+
+.perfiles-input,
+.perfiles-select,
+.perfiles-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--input-bg);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 0.88rem;
+  min-height: 38px;
+}
+
+.perfiles-textarea {
+  min-height: 112px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.perfiles-select:disabled,
+.perfiles-input:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.perfiles-input:focus-visible,
+.perfiles-select:focus-visible,
+.perfiles-textarea:focus-visible,
+.perfiles-btn:focus-visible,
+.perfiles-switch:focus-visible,
+.perfiles-file:focus-within,
+.perfiles-code-signin :is(input, button):focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.perfiles-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: var(--border-radius, 6px);
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.perfiles-btn:hover:not(:disabled) { background: var(--card-hover); border-color: var(--muted-text); }
+.perfiles-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.perfiles-btn-primary { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-text); }
+.perfiles-btn-primary:hover:not(:disabled) { background: var(--btn-bg); border-color: var(--btn-bg); filter: brightness(1.08); }
+
+.perfiles-btn-danger { color: var(--danger-color); }
+.perfiles-btn-danger:hover:not(:disabled) { background: var(--danger-soft); border-color: var(--danger-color); }
+
+.perfiles-btn-icon { padding: 7px; min-width: 36px; }
+
+.perfiles-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* Profile-only switch */
+.perfiles-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border: 1px solid var(--subborder-color);
+  border-radius: var(--border-radius, 6px);
+}
+
+.perfiles-toggle-text { min-width: 0; flex: 1 1 260px; }
+.perfiles-toggle-text strong { display: block; font-size: 0.9rem; color: var(--text-color); }
+.perfiles-toggle-state { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 650; margin-top: 4px; }
+
+.perfiles-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 46px;
+  height: 26px;
+  border-radius: 13px;
+  border: 1px solid var(--border-color);
+  background: var(--input-bg);
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.perfiles-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--muted-text);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.perfiles-switch[aria-checked='true'] { background: var(--btn-bg); border-color: var(--btn-bg); }
+.perfiles-switch[aria-checked='true']::after { transform: translateX(20px); background: var(--btn-text); }
+.perfiles-switch:disabled { opacity: 0.45; cursor: wait; }
+
+/* Create form */
+.perfiles-create-grid {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.4fr) minmax(130px, 1fr) minmax(150px, 1.2fr) minmax(140px, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+/* Messages */
+.perfiles-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--border-radius, 6px);
+  border: 1px solid var(--border-color);
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--text-color);
+}
+
+.perfiles-message svg { flex-shrink: 0; margin-top: 1px; }
+.perfiles-message-error { border-color: var(--danger-color); background: var(--danger-soft); }
+.perfiles-message-error svg { color: var(--danger-color); }
+.perfiles-message-warning { border-color: var(--warning-color); background: var(--warning-soft); }
+.perfiles-message-warning svg { color: var(--warning-color); }
+.perfiles-message-success { border-color: var(--success-color); background: var(--success-soft); }
+.perfiles-message-success svg { color: var(--success-color); }
+
+/* Status labels: dot or icon plus text, never color alone */
+.perfiles-status { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; font-weight: 650; white-space: nowrap; }
+.perfiles-status-ok { color: var(--success-color); }
+.perfiles-status-error { color: var(--danger-color); }
+.perfiles-status-warning { color: var(--warning-color); }
+
+/* Filters and list */
+.perfiles-filters {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) minmax(150px, 1fr) minmax(130px, 1fr);
+  gap: 12px;
+  align-items: end;
+}
+
+.perfiles-search { position: relative; }
+.perfiles-search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted-text); pointer-events: none; }
+.perfiles-search .perfiles-input { padding-left: 32px; }
+
+.perfiles-count { font-size: 0.8rem; color: var(--muted-text); font-variant-numeric: tabular-nums; }
+
+.perfiles-list { display: flex; flex-direction: column; min-width: 0; }
+
+.perfiles-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.6fr) minmax(100px, 1fr) minmax(120px, 1.2fr) minmax(100px, 1fr) 104px 240px;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--subborder-color);
+  font-size: 0.85rem;
+  color: var(--text-color);
+  min-width: 0;
+}
+
+.perfiles-row:hover { background: var(--card-hover); }
+.perfiles-row-head { font-size: 0.72rem; font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-text); }
+.perfiles-row-head:hover { background: transparent; }
+.perfiles-row-revoked .perfiles-cell-name { color: var(--muted-text); text-decoration: line-through; }
+.perfiles-cell { min-width: 0; overflow-wrap: anywhere; }
+.perfiles-cell-name { font-weight: 650; }
+.perfiles-cell-muted { color: var(--muted-text); }
+.perfiles-cell-label { display: none; }
+.perfiles-row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+
+.perfiles-edit {
+  padding: 12px 4px 16px;
+  border-bottom: 1px solid var(--subborder-color);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.perfiles-edit-grid {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.4fr) minmax(150px, 1.2fr) minmax(140px, 1fr);
+  gap: 12px;
+}
+
+/* Import */
+.perfiles-file {
+  display: inline-flex;
+  position: relative;
+  border-radius: var(--border-radius, 6px);
+}
+
+.perfiles-file input[type='file'] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+}
+
+.perfiles-preview { display: flex; flex-direction: column; min-width: 0; max-height: 420px; overflow: auto; border-top: 1px solid var(--subborder-color); }
+.perfiles-preview .perfiles-row { grid-template-columns: 52px minmax(120px, 1.4fr) minmax(100px, 1fr) minmax(110px, 1.2fr) minmax(100px, 1fr) minmax(160px, 1.6fr); }
+.perfiles-preview-line { font-variant-numeric: tabular-nums; color: var(--muted-text); }
+.perfiles-issues { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+
+.perfiles-summary { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.84rem; color: var(--text-color); font-variant-numeric: tabular-nums; }
+.perfiles-summary span { display: inline-flex; align-items: center; gap: 6px; }
+.perfiles-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: var(--muted-text); }
+.perfiles-dot-ok { background: var(--success-color); }
+.perfiles-dot-error { background: var(--danger-color); }
+.perfiles-dot-warning { background: var(--warning-color); }
+
+.perfiles-details summary {
+  cursor: pointer;
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: var(--accent-color);
+  border-radius: 4px;
+}
+.perfiles-details summary:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.perfiles-details pre {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  background: var(--card-header-bg);
+  border: 1px solid var(--subborder-color);
+  border-radius: var(--border-radius, 6px);
+  font-size: 0.78rem;
+  overflow-x: auto;
+  color: var(--text-color);
+}
+
+/* Codes shown once */
+.perfiles-codes { border-color: var(--warning-color); }
+.perfiles-codes-list { display: flex; flex-direction: column; max-height: 420px; overflow: auto; border-top: 1px solid var(--subborder-color); }
+.perfiles-code-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.4fr) minmax(160px, 1.6fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--subborder-color);
+  font-size: 0.85rem;
+}
+.perfiles-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-color);
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+  white-space: nowrap;
+}
+
+/* Personal code sign-in (join screen) */
+.perfiles-code-signin { display: flex; flex-direction: column; gap: 8px; }
+.perfiles-code-signin-row { display: flex; gap: 8px; }
+.perfiles-code-signin-row input {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  background: var(--card-header-bg);
+  border: 1px solid var(--subborder-color);
+  border-radius: var(--border-radius, 6px);
+  padding: 0.75rem 1rem;
+  color: var(--text-color);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.perfiles-code-signin-row input::placeholder { color: var(--muted-text); letter-spacing: 0.08em; }
+.perfiles-code-signin-label {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--muted-text);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.perfiles-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.perfiles-divider::before,
+.perfiles-divider::after { content: ''; flex: 1; height: 1px; background: var(--subborder-color); }
+
+/* Below this width the six columns no longer fit: rows become stacked cards with labelled fields. */
+@media (max-width: 1000px) {
+  .perfiles-row,
+  .perfiles-preview .perfiles-row { grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 12px 4px; }
+  .perfiles-row-head { display: none; }
+  .perfiles-cell-name { grid-column: 1 / -1; font-size: 0.92rem; }
+  .perfiles-cell-label { display: block; font-size: 0.68rem; font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-text); }
+  .perfiles-row-actions { grid-column: 1 / -1; justify-content: flex-start; }
+  .perfiles-preview .perfiles-cell-issues { grid-column: 1 / -1; }
+}
+
+@media (max-width: 900px) {
+  .perfiles-create-grid { grid-template-columns: 1fr 1fr; }
+  .perfiles-create-grid > :first-child { grid-column: 1 / -1; }
+  .perfiles-create-grid > :last-child { grid-column: 1 / -1; }
+  .perfiles-filters { grid-template-columns: 1fr 1fr; }
+  .perfiles-filters > :first-child { grid-column: 1 / -1; }
+  .perfiles-code-row { grid-template-columns: 1fr auto; grid-template-areas: 'who copy' 'code state'; row-gap: 4px; }
+  .perfiles-code-row > :nth-child(1) { grid-area: who; }
+  .perfiles-code-row > :nth-child(2) { grid-area: code; }
+  .perfiles-code-row > :nth-child(3) { grid-area: state; }
+  .perfiles-code-row > :nth-child(4) { grid-area: copy; }
+  .perfiles-edit-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .perfiles-section { padding: 16px 12px; }
+  .perfiles-create-grid,
+  .perfiles-filters { grid-template-columns: 1fr; }
+  .perfiles-actions > .perfiles-btn { flex: 1 1 auto; }
+  .perfiles-code-signin-row { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .perfiles-switch,
+  .perfiles-switch::after,
+  .perfiles-btn { transition: none; }
+}
+
+/* Printable code sheet: hidden on screen. When printing it replaces the page. Paper is always
+   printed with dark ink on white, whatever the screen theme (a light screen text color would be
+   invisible on paper), so this block uses the black and white keywords instead of theme tokens. */
+.perfiles-print-sheet { display: none; }
+
+@media print {
+  body.perfiles-printing > :not(.perfiles-print-sheet) { display: none !important; }
+  :root:has(body.perfiles-printing),
+  body.perfiles-printing { background: white !important; }
+  body.perfiles-printing .perfiles-print-sheet {
+    display: block;
+    color: black;
+    background: white;
+    font-family: var(--font-family, Inter, system-ui, sans-serif);
+  }
+  .perfiles-print-sheet h1 { font-size: 14pt; margin: 0 0 4pt; }
+  .perfiles-print-sheet > p { font-size: 9pt; margin: 0 0 10pt; }
+  .perfiles-print-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8pt; }
+  .perfiles-print-card {
+    break-inside: avoid;
+    border: 1px dashed black;
+    padding: 8pt;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4pt;
+  }
+  .perfiles-print-card strong { font-size: 11pt; overflow-wrap: anywhere; }
+  .perfiles-print-card span { font-size: 8.5pt; }
+  .perfiles-print-code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12pt; font-weight: 700; letter-spacing: 0.06em; }
+  @page { margin: 12mm; }
+}

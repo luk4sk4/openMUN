@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import React, { useEffect, Suspense } from 'react';
+import React, { useEffect, useRef, Suspense } from 'react';
 import { SessionProvider } from './context/SessionContext';
 import { P2PProvider, useP2P } from './context/P2PContext';
 import { AccessibilityProvider, useAccessibility } from './context/AccessibilityContext';
@@ -93,7 +93,12 @@ function AppContent() {
     }
   }, [viewMode, route, t]);
 
+  // The address only chooses the starting screen. Joining a room rewrites it and changes joinRoom,
+  // which would otherwise run this again and join the same room a second time.
+  const startedFromAddress = useRef(false);
   useEffect(() => {
+    if (startedFromAddress.current) return;
+    startedFromAddress.current = true;
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const isLocal = params.get('local') === 'true';

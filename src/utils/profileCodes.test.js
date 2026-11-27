@@ -1,0 +1,85 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  normalizeProfileCode,
+  isCompleteProfileCode,
+  roleFromText,
+  parseProfileRows,
+  buildCsv,
+  chunk,
+  countryKey
+} from './profileCodes.js';
+
+const committees = [
+  { id: 'ag', nombre: 'Asamblea General' },
+  { id: 'cs', nombre: 'Consejo de Seguridad' }
+];
+
+test('personal codes ignore case, spaces and dashes', () => {
+  assert.equal(normalizeProfileCode(' abcd-efgh 2345 '), 'ABCDEFGH2345');
+  assert.ok(isCompleteProfileCode('abcd-efgh-2345'));
+  assert.ok(isCompleteProfileCode('ABCDEFGH2345'));
+  assert.ok(!isCompleteProfileCode('ABCD-EFGH'));
+});
+
+test('role names in Spanish and English map to server roles', () => {
+  assert.equal(roleFromText('Delegado'), 'delegate');
+  assert.equal(roleFromText('Presidencia'), 'chair');
+  assert.equal(roleFromText('mesa'), 'chair');
+  assert.equal(roleFromText('Secretaría'), 'secretariat');
+  assert.equal(roleFromText('secretariado'), 'secretariat');
+  assert.equal(roleFromText('Organización'), 'org');
+  assert.equal(roleFromText('STAFF'), 'staff');
+  assert.equal(roleFromText('backroom'), 'backroom');
+  assert.equal(roleFromText('profesor'), null);
+});
+
+test('rows are validated with the server rules and committees match by id or name', () => {
+  const { rows, missing } = parseProfileRows([
+    ['Rol', 'Nombre', 'Comité', 'País'],
+    ['delegado', 'Ana', 'Asamblea General', 'Francia'],
+    ['mesa', 'Luis', 'cs', ''],
+    ['staff', 'Eva', '', ''],
+    ['organizacion', 'Marta', 'ag', ''],
+    ['presidencia', 'Pablo', '', ''],
+    ['staff', 'Iván', 'cs', 'Chile'],
+    ['delegado', 'Sara', 'Comité inexistente', 'Chile'],
+    ['profesor', 'Teo', 'ag', ''],
+    ['', '', '', ''],
+    ['delegado', '', 'ag', 'Chile'],
+    ['delegado', 'Rosa', 'ag', 'francia']
+  ], committees);
+  assert.deepEqual(missing, []);
+  assert.equal(rows.length, 10);
+  assert.deepEqual(rows[0].input, { rol: 'delegate', nombre: 'Ana', comiteId: 'ag', pais: 'Francia' });
+  assert.equal(rows[0].line, 2);
+  assert.deepEqual(rows[1].input, { rol: 'chair', nombre: 'Luis', comiteId: 'cs', pais: null });
+  assert.deepEqual(rows[2].input, { rol: 'staff', nombre: 'Eva', comiteId: null, pais: null });
+  assert.deepEqual(rows[3].errors, ['orgCommittee']);
+  assert.deepEqual(rows[4].errors, ['committeeRequired']);
+  assert.deepEqual(rows[5].errors, ['countryNotAllowed']);
+  assert.deepEqual(rows[6].errors, ['committee']);
+  assert.deepEqual(rows[7].errors, ['role']);
+  assert.deepEqual(rows[8].errors, ['name']);
+  assert.equal(rows[8].line, 11);
+  assert.deepEqual(rows[9].warnings, ['duplicateCountry']);
+});
+
+test('English headers work and missing columns are reported', () => {
+  const { rows } = parseProfileRows([['role', 'name', 'committee', 'country'], ['delegate', 'Ann', 'ag', 'Chile']], committees,
+    { countries: new Map([['ag', new Set([countryKey('Francia')])]]) });
+  assert.deepEqual(rows[0].warnings, ['countryUnknown']);
+  assert.deepEqual(parseProfileRows([['nombre', 'pais'], ['Ana', 'Chile']], committees).missing, ['role']);
+  assert.deepEqual(parseProfileRows([], committees).missing, ['role', 'name']);
+});
+
+test('CSV export quotes values and neutralises spreadsheet formulas', () => {
+  const csv = buildCsv(['name', 'code'], [['=SUM(A1)', 'ABCD-EFGH-2345'], ['Pérez, Ana', 'X']]);
+  assert.equal(csv.charCodeAt(0), 0xfeff);
+  assert.equal(csv.slice(1), 'name,code\r\n\'=SUM(A1),ABCD-EFGH-2345\r\n"Pérez, Ana",X\r\n');
+});
+
+test('imports are split into batches the server accepts', () => {
+  assert.deepEqual(chunk([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
+  assert.equal(chunk(Array.from({ length: 2500 })).length, 3);
+});

@@ -3524,5 +3524,188 @@
     "absent": "Absent: {{count}}",
     "veto": "P5 / Veto power: {{count}}",
     "motions": "Proposed motions: {{count}}"
+  },
+  "profiles": {
+    "tabLabel": "Profiles",
+    "title": "Individual profiles",
+    "help": "Create one profile per person with their role, committee and delegation. Each profile gets a personal code to sign in without a shared PIN; it is shown only once, when created or renewed.",
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "profileOnly": {
+      "label": "Profile-only conference",
+      "help": "When on, the shared PINs for chair, staff, secretariat, backroom, delegates and observers stop working and people sign in only with their personal code. The organization PIN still works.",
+      "on": "On: personal codes only",
+      "off": "Off: shared PINs also work",
+      "confirmTitle": "Accept personal codes only?",
+      "confirmMessage": "The shared PINs for chair, staff, secretariat, backroom, delegates and observers will stop working, and anyone who signed in with them will be signed out. The organization PIN still works.",
+      "confirmAction": "Profiles only",
+      "enabledToast": "People can now sign in only with a personal code.",
+      "disabledToast": "Shared PINs work again."
+    },
+    "codes": {
+      "title": "New codes ({{total}})",
+      "help": "Give each person their code. They type it under “Personal code” on the join screen and land directly in their role.",
+      "onlyOnce": "Save, download or print these codes now. OpenMUN does not store them and cannot show them again; if one is lost, generate a new one from the list.",
+      "download": "Download CSV",
+      "print": "Print sheet",
+      "copyAll": "Copy all",
+      "copyOne": "Copy the code for {{name}}",
+      "copyFailed": "Could not copy. Select the code and copy it manually.",
+      "done": "I have saved them",
+      "closeTitle": "Close without saving the codes?",
+      "closeMessage": "You have not downloaded, printed or copied these codes. Once closed they cannot be shown again; you would have to generate new codes.",
+      "closeConfirm": "Close anyway",
+      "fileName": "profile_codes"
+    },
+    "print": {
+      "instructions": "Go to {{url}} and type your code under “Personal code”. You can also scan the QR code with your phone to copy the code."
+    },
+    "fields": {
+      "name": "Name",
+      "role": "Role",
+      "committee": "Committee",
+      "country": "Country / delegation",
+      "code": "Code",
+      "status": "Status"
+    },
+    "roles": {
+      "delegate": "Delegate",
+      "chair": "Chair",
+      "secretariat": "Secretariat",
+      "backroom": "Backroom",
+      "staff": "Staff",
+      "org": "Organization"
+    },
+    "roleHelp": {
+      "delegate": "Joins their committee with the delegation already assigned. Without a country, they choose it when they join.",
+      "chair": "Opens the chair dashboard of their committee, ready to start the live session.",
+      "secretariat": "Opens the secretariat screen of their committee.",
+      "backroom": "Opens the backroom console of their committee.",
+      "staff": "With a committee, opens that committee’s staff console. Without one, works for the whole conference (notices and checklist).",
+      "org": "Opens this conference’s organization panel, as the organization PIN does."
+    },
+    "wholeConference": "Whole conference",
+    "noCommitteeForOrg": "No committee",
+    "chooseCommittee": "Choose a committee",
+    "countryPlaceholder": "e.g. France",
+    "countryOnlyDelegates": "Delegates only",
+    "namePlaceholder": "Full name",
+    "addTitle": "Add profiles",
+    "modeSingle": "One by one",
+    "modeImport": "Import CSV",
+    "create": "Create profile",
+    "creating": "Creating...",
+    "noCommittees": "This conference has no committees yet. Create them under “Committees and Rooms” to add delegates, chairs, secretariat or backroom.",
+    "listTitle": "Conference profiles",
+    "listCount": "Profiles: {{total}} · revoked: {{revoked}}",
+    "searchPlaceholder": "Name or country",
+    "filters": {
+      "allCommittees": "All committees",
+      "noCommittee": "No committee (whole conference)",
+      "allRoles": "All roles"
+    },
+    "emptyTitle": "No profiles yet",
+    "emptyDescription": "Create profiles one by one or import a CSV with role, name, committee and country.",
+    "noMatches": "No profile matches the search or filters.",
+    "showMore": "Show more ({{shown}} of {{total}})",
+    "status": {
+      "active": "Active",
+      "revoked": "Revoked"
+    },
+    "edit": {
+      "action": "Edit the profile of {{name}}",
+      "title": "Edit {{name}}",
+      "signOutNote": "Changing the committee or country signs this person out; they sign in again with the same code.",
+      "saving": "Saving...",
+      "saved": "Profile of {{name}} updated."
+    },
+    "revoke": {
+      "action": "Revoke the profile of {{name}}",
+      "title": "Revoke this profile?",
+      "message": "{{name}} will be signed out and their code will stop working. You can reactivate it later by generating a new code.",
+      "confirm": "Revoke",
+      "done": "Profile of {{name}} revoked."
+    },
+    "rotate": {
+      "action": "Generate a new code for {{name}}",
+      "short": "New code",
+      "reactivateShort": "Reactivate",
+      "title": "Generate a new code?",
+      "message": "The current code of {{name}} will stop working and they will be signed out. The new code is shown only once.",
+      "reactivateTitle": "Reactivate this profile?",
+      "reactivateMessage": "A new code will be generated for {{name}} and the profile becomes active again. The code is shown only once.",
+      "confirm": "Generate code"
+    },
+    "errors": {
+      "role": "Unknown role.",
+      "name": "The name is missing.",
+      "nameLength": "The name is longer than 128 characters.",
+      "committee": "Committee not found in this conference.",
+      "orgCommittee": "The organization does not belong to a committee.",
+      "committeeRequired": "This role needs a committee.",
+      "countryNotAllowed": "Only delegates have a country.",
+      "countryLength": "The country is longer than 128 characters.",
+      "sessionExpired": "The organization session has expired. Sign in again with the organization PIN.",
+      "generic": "The operation could not be completed."
+    },
+    "warnings": {
+      "countryUnknown": "The country is not in the committee’s list.",
+      "duplicateCountry": "Another row assigns the same country in this committee."
+    },
+    "import": {
+      "help": "Upload a CSV or Excel file, or paste the rows. The first row holds the headers: role, name, committee and country (Spanish rol, nombre, comite and pais also work).",
+      "formatTitle": "Expected format",
+      "formatHelp": "Roles: delegate, chair, secretariat, backroom, staff and org (Spanish names also work). The committee can be its id or its name. Leave the committee empty for conference staff and for the organization. Only delegates have a country.",
+      "chooseFile": "Choose file",
+      "template": "Download template",
+      "pasteLabel": "Or paste the rows",
+      "pastePlaceholder": "role,name,committee,country",
+      "preview": "Check rows",
+      "reading": "Reading the file...",
+      "readError": "The file could not be read. Use CSV, TSV or Excel with a header row.",
+      "missingColumns": "Required columns are missing: {{columns}}.",
+      "rows": "Rows: {{total}}",
+      "ready": "Ready to import: {{total}}",
+      "withErrors": "With errors: {{total}}",
+      "withWarnings": "With warnings: {{total}}",
+      "previewTitle": "Import review",
+      "line": "Row",
+      "check": "Check",
+      "rowReady": "Ready",
+      "submit": "Import profiles ({{total}})",
+      "importing": "Importing...",
+      "discard": "Discard",
+      "skipNote": "Rows with errors are not imported.",
+      "done": "Profiles imported: {{total}}. Save their codes now.",
+      "partial": "{{done}} of {{total}} profiles were imported before an error: {{reason}}"
+    },
+    "template": {
+      "role": "role",
+      "name": "name",
+      "committee": "committee",
+      "country": "country",
+      "delegateRole": "delegate",
+      "delegateName": "Ann Smith",
+      "delegateCountry": "France",
+      "chairRole": "chair",
+      "chairName": "Luke Gill",
+      "staffRole": "staff",
+      "staffName": "Eve Rose",
+      "committeeId": "committee-id",
+      "fileName": "profiles_template"
+    },
+    "orgPin": {
+      "help": "This conference accepts personal codes only. The organization can still enter with its PIN."
+    },
+    "signIn": {
+      "label": "Personal code",
+      "submit": "Sign in",
+      "busy": "Signing in...",
+      "help": "If the organization gave you a personal code, type it here: it takes you to your committee and role. Case and dashes do not matter.",
+      "incomplete": "The code has 12 letters and numbers, for example ABCD-EFGH-2345.",
+      "invalid": "Code not valid or revoked. Check it or ask the organization for a new one.",
+      "network": "No connection to the server. Check the network and try again.",
+      "or": "or join with the room code"
+    }
   }
 }

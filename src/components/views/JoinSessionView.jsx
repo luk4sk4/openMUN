@@ -23,6 +23,7 @@ import { useAccessibility } from '../../context/AccessibilityContext';
 import AccessibilityModal from '../modals/AccessibilityModal';
 import OpenMunLogo from '../common/OpenMunLogo';
 import ConsoleNavbar from '../dashboard/ConsoleNavbar';
+import PersonalCodeSignIn from '../conference/PersonalCodeSignIn';
 
 const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
   const { t } = useTranslation();
@@ -155,6 +156,8 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
             <span>{error}</span>
           </div>
         )}
+
+        {LUAX_API_URL && <PersonalCodeSignIn />}
 
         <form onSubmit={handleJoin} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {/* Código de Sala */}

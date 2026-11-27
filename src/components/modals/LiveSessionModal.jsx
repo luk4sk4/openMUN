@@ -98,13 +98,16 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && mostrarQRFullscreen) {
+      if (e.key !== 'Escape' || !isOpen) return;
+      if (mostrarQRFullscreen) {
         setMostrarQRFullscreen(false);
+      } else {
+        onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mostrarQRFullscreen]);
+  }, [mostrarQRFullscreen, isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -180,7 +183,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
       padding: '1rem',
       animation: 'fadeIn 0.2s ease-out'
     }}>
-      <div className="openmun-mobile-work-dialog" style={{
+      <div className="openmun-mobile-work-dialog" role="dialog" aria-modal="true" aria-labelledby="live-session-title" style={{
         backgroundColor: 'var(--panel-color)',
         border: '1px solid var(--border-color)',
         borderRadius: '10px',
@@ -219,7 +222,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: '800', letterSpacing: '-0.01em' }}>
+                <h3 id="live-session-title" style={{ margin: 0, fontSize: '1.1rem', fontWeight: '800', letterSpacing: '-0.01em' }}>
                   {t('liveSession.title', 'Sesión en Vivo P2P')} {t('liveSession.daisChair', '(Mesa / Chair)')}
                 </h3>
                 <span style={{
@@ -234,22 +237,6 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
                   border: `1px solid ${isHostActive ? 'var(--success-color)' : 'var(--border-color)'}`
                 }}>
                   {isHostActive ? t('liveSession.onAir', 'En Directo') : t('liveSession.offline', 'Apagado')}
-                </span>
-                <span style={{
-                  fontSize: '0.68rem',
-                  fontWeight: '700',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.04em',
-                  padding: '0.15rem 0.55rem',
-                  borderRadius: 'var(--border-radius, 6px)',
-                  backgroundColor: 'var(--warning-soft, rgba(203, 181, 141, 0.15))',
-                  color: 'var(--warning-color)',
-                  border: '1px solid var(--warning-color)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.3rem'
-                }}>
-                  {t('liveSession.wipTag', 'En desarrollo / Work in Progress')}
                 </span>
               </div>
               <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--muted-text)', marginTop: '2px' }}>
@@ -457,22 +444,6 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
                     <span style={{ fontWeight: '800', fontSize: '1rem' }}>
                       {isHostActive ? t('liveSession.p2pServerActive', 'Servidor P2P Activo y Emitiendo') : t('liveSession.p2pServerOff', 'Servidor P2P Desconectado')}
                     </span>
-                    <span style={{
-                      fontSize: '0.68rem',
-                      fontWeight: '700',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.04em',
-                      padding: '0.15rem 0.5rem',
-                      borderRadius: 'var(--border-radius, 6px)',
-                      backgroundColor: 'var(--warning-soft, rgba(203, 181, 141, 0.15))',
-                      color: 'var(--warning-color)',
-                      border: '1px solid var(--warning-color)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.3rem'
-                    }}>
-                      {t('liveSession.wipTag', 'En desarrollo / Work in Progress')}
-                    </span>
                   </div>
                   <p style={{ margin: '0.35rem 0 0 0', fontSize: '0.8rem', color: 'var(--muted-text)', maxWidth: '440px', lineHeight: '1.4' }}>
                     {isHostActive
@@ -527,155 +498,6 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
                 </div>
               </div>
 
-              {/* Bloque Informativo de Recursos de Servidor y Donaciones */}
-              <div style={{
-                backgroundColor: 'var(--warning-soft, rgba(203, 181, 141, 0.08))',
-                border: '1px solid var(--warning-color)',
-                borderRadius: 'var(--border-radius, 6px)',
-                padding: '1rem 1.25rem',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.85rem'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem' }}>
-                  <div style={{
-                    width: '36px',
-                    height: '36px',
-                    borderRadius: 'var(--border-radius, 6px)',
-                    backgroundColor: 'var(--warning-soft, rgba(203, 181, 141, 0.16))',
-                    border: '1px solid var(--warning-color)',
-                    color: 'var(--warning-color)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0
-                  }}>
-                    <Server size={18} />
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{
-                      fontSize: '0.84rem',
-                      fontWeight: '600',
-                      color: 'var(--text-color)',
-                      lineHeight: '1.5'
-                    }}>
-                      {t('liveSession.serverResourceNotice', 'Mantener comités conectados en tiempo real consume recursos de nuestros servidores. Recuerda destruir la sala al terminar el Modelo para liberar espacio. Si puedes donar, aporta a la comunidad para mantener las funcionalidades gratuitas para todos.')}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Sección Acordeón: ¿Cuánto debería donar? */}
-                <div style={{
-                  borderTop: '1px solid rgba(245, 158, 11, 0.18)',
-                  paddingTop: '0.75rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.75rem'
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-                    <button
-                      onClick={() => setMostrarInfoDonacion(!mostrarInfoDonacion)}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        color: '#f59e0b',
-                        fontWeight: '800',
-                        fontSize: '0.85rem',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.45rem',
-                        padding: '0.2rem 0',
-                        transition: 'all 0.15s ease'
-                      }}
-                    >
-                      <HelpCircle size={16} />
-                      <span>{t('liveSession.howMuchDonate', '¿Cuánto debería donar?')}</span>
-                      {mostrarInfoDonacion ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                    </button>
-
-                    <a
-                      href="https://buymeacoffee.com/openmun"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.45rem',
-                        padding: '0.45rem 0.95rem',
-                        borderRadius: '8px',
-                        backgroundColor: '#ffdd00',
-                        color: '#000000',
-                        fontSize: '0.8rem',
-                        fontWeight: '800',
-                        textDecoration: 'none',
-                        boxShadow: '0 2px 8px rgba(255, 221, 0, 0.25)',
-                        transition: 'transform 0.15s ease'
-                      }}
-                      onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-1px)'}
-                      onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
-                    >
-                      <Coffee size={15} />
-                      {t('liveSession.donateButton', 'Invítanos a un café / Donar')}
-                    </a>
-                  </div>
-
-                  {/* Detalle Desplegado de Donación */}
-                  {mostrarInfoDonacion && (
-                    <div style={{
-                      backgroundColor: 'rgba(0, 0, 0, 0.25)',
-                      border: '1px solid rgba(245, 158, 11, 0.2)',
-                      borderRadius: '10px',
-                      padding: '1rem 1.15rem',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.75rem',
-                      fontSize: '0.82rem',
-                      lineHeight: '1.5',
-                      color: 'var(--text-color)',
-                      animation: 'fadeIn 0.2s ease-out'
-                    }}>
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
-                        <Heart size={16} color="#ef4444" style={{ flexShrink: 0, marginTop: '2px' }} />
-                        <span>{t('liveSession.donationP1', 'No estás obligado a donar nada. Creemos firmemente en el acceso gratuito a herramientas de calidad para la comunidad MUN.')}</span>
-                      </div>
-
-                      <div style={{
-                        backgroundColor: 'rgba(255, 255, 255, 0.03)',
-                        borderRadius: '8px',
-                        padding: '0.75rem 0.85rem',
-                        borderLeft: '3px solid #3b82f6'
-                      }}>
-                        <strong style={{ color: '#60a5fa', display: 'block', marginBottom: '0.2rem' }}>
-                          {t('liveSession.noOnlineUse', 'Uso sin sala online:')}
-                        </strong>
-                        {t('liveSession.donationP2', 'Si utilizas OpenMUN sin sala online, nos genera muy poco coste de mantenimiento. En ese caso, si te gusta la herramienta, con una donación voluntaria de 5€ o 10€ por todo el evento estaríamos más que agradecidos.')}
-                      </div>
-
-                      <div style={{
-                        backgroundColor: 'rgba(255, 255, 255, 0.03)',
-                        borderRadius: '8px',
-                        padding: '0.75rem 0.85rem',
-                        borderLeft: '3px solid #f59e0b'
-                      }}>
-                        <strong style={{ color: '#fbbf24', display: 'block', marginBottom: '0.2rem' }}>
-                          {t('liveSession.donationP3', 'Ahora bien, el modo de "Sala online"...')}
-                        </strong>
-                        <p style={{ margin: '0 0 0.5rem 0' }}>
-                          {t('liveSession.donationP4', 'Las funciones de sincronización en tiempo real entre chairs, delegados, backroom... sí nos cuestan dinero de infraestructura cada mes. Nos gustaría mantener esto abierto para todo el mundo, pero dependemos económicamente de los que puedan aportar su granito de arena para costearlo.')}
-                        </p>
-                        <p style={{ margin: 0, fontWeight: '700', color: 'var(--text-color)' }}>
-                          {t('liveSession.donationP5', 'Si vas a utilizar estas funciones de servidor, calcula que con donar unos 5€ por cada 50 delegados (o por comité) cubres los gastos y nos haces muy felices.')}
-                        </p>
-                      </div>
-
-                      <div style={{ color: 'var(--muted-text)', fontStyle: 'italic' }}>
-                        {t('liveSession.donationP6', 'Si puedes aportar más, ¡fantástico! Y si no puedes dar nada, ¡no te preocupes en absoluto! Disfruta de la herramienta, sácale el máximo partido y ayúdanos hablando de OpenMUN a todo el mundo.')}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
 
               {/* Panel de Código de Sala y QR */}
               <div className="openmun-grid-2col" style={{
@@ -814,9 +636,9 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
                       <button
                         onClick={handleOpenLocalSecretariat}
                         style={{
-                          backgroundColor: 'var(--btn-bg)',
-                          color: 'var(--btn-text)',
-                          border: 'none',
+                          backgroundColor: 'transparent',
+                          color: 'var(--text-color)',
+                          border: '1px solid var(--border-color)',
                           borderRadius: 'var(--border-radius, 6px)',
                           padding: '0.45rem 0.85rem',
                           fontWeight: '700',
@@ -853,9 +675,9 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
                       <button
                         onClick={handleOpenLocalStaff}
                         style={{
-                          backgroundColor: 'var(--btn-bg)',
-                          color: 'var(--btn-text)',
-                          border: 'none',
+                          backgroundColor: 'transparent',
+                          color: 'var(--text-color)',
+                          border: '1px solid var(--border-color)',
                           borderRadius: 'var(--border-radius, 6px)',
                           padding: '0.45rem 0.85rem',
                           fontWeight: '700',
@@ -917,6 +739,148 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
                     </span>
                   </div>
                 )}
+              </div>
+              {/* Recursos del servidor y donaciones: informativo, después del código de sala */}
+              <div style={{
+                backgroundColor: 'transparent',
+                border: '1px solid var(--subborder-color)',
+                borderRadius: 'var(--border-radius, 6px)',
+                padding: '1rem 1.25rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.85rem'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem' }}>
+                  <div style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: 'var(--border-radius, 6px)',
+                    backgroundColor: 'var(--card-header-bg)',
+                    border: '1px solid var(--subborder-color)',
+                    color: 'var(--muted-text)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0
+                  }}>
+                    <Server size={18} />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{
+                      fontSize: '0.8rem',
+                      fontWeight: '400',
+                      color: 'var(--muted-text)',
+                      lineHeight: '1.5'
+                    }}>
+                      {t('liveSession.serverResourceNotice', 'Mantener comités conectados en tiempo real consume recursos de nuestros servidores. Recuerda destruir la sala al terminar el Modelo para liberar espacio. Si puedes donar, aporta a la comunidad para mantener las funcionalidades gratuitas para todos.')}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Sección Acordeón: ¿Cuánto debería donar? */}
+                <div style={{
+                  borderTop: '1px solid var(--subborder-color)',
+                  paddingTop: '0.75rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.75rem'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+                    <button
+                      onClick={() => setMostrarInfoDonacion(!mostrarInfoDonacion)}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--accent-color)',
+                        fontWeight: '700',
+                        fontSize: '0.85rem',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.45rem',
+                        padding: '0.2rem 0',
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      <HelpCircle size={16} />
+                      <span>{t('liveSession.howMuchDonate', '¿Cuánto debería donar?')}</span>
+                      {mostrarInfoDonacion ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                    </button>
+
+                    <a
+                      href="https://buymeacoffee.com/openmun"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.45rem',
+                        padding: '0.45rem 0.95rem',
+                        borderRadius: 'var(--border-radius, 6px)',
+                        backgroundColor: 'transparent',
+                        border: '1px solid var(--border-color)',
+                        color: 'var(--text-color)',
+                        fontSize: '0.8rem',
+                        fontWeight: '600',
+                        textDecoration: 'none'
+                      }}
+                    >
+                      <Coffee size={15} />
+                      {t('liveSession.donateButton', 'Invítanos a un café / Donar')}
+                    </a>
+                  </div>
+
+                  {/* Detalle Desplegado de Donación */}
+                  {mostrarInfoDonacion && (
+                    <div style={{
+                      backgroundColor: 'var(--card-header-bg)',
+                      border: '1px solid var(--subborder-color)',
+                      borderRadius: 'var(--border-radius, 6px)',
+                      padding: '1rem 1.15rem',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.75rem',
+                      fontSize: '0.82rem',
+                      lineHeight: '1.5',
+                      color: 'var(--text-color)',
+                      animation: 'fadeIn 0.2s ease-out'
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
+                        <Heart size={16} color="var(--danger-color)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                        <span>{t('liveSession.donationP1', 'No estás obligado a donar nada. Creemos firmemente en el acceso gratuito a herramientas de calidad para la comunidad MUN.')}</span>
+                      </div>
+
+                      <div style={{
+                        padding: '0.25rem 0.85rem',
+                        borderLeft: '2px solid var(--info-color)'
+                      }}>
+                        <strong style={{ color: 'var(--info-color)', display: 'block', marginBottom: '0.2rem' }}>
+                          {t('liveSession.noOnlineUse', 'Uso sin sala online:')}
+                        </strong>
+                        {t('liveSession.donationP2', 'Si utilizas OpenMUN sin sala online, nos genera muy poco coste de mantenimiento. En ese caso, si te gusta la herramienta, con una donación voluntaria de 5€ o 10€ por todo el evento estaríamos más que agradecidos.')}
+                      </div>
+
+                      <div style={{
+                        padding: '0.25rem 0.85rem',
+                        borderLeft: '2px solid var(--warning-color)'
+                      }}>
+                        <strong style={{ color: 'var(--warning-color)', display: 'block', marginBottom: '0.2rem' }}>
+                          {t('liveSession.donationP3', 'Ahora bien, el modo de "Sala online"...')}
+                        </strong>
+                        <p style={{ margin: '0 0 0.5rem 0' }}>
+                          {t('liveSession.donationP4', 'Las funciones de sincronización en tiempo real entre chairs, delegados, backroom... sí nos cuestan dinero de infraestructura cada mes. Nos gustaría mantener esto abierto para todo el mundo, pero dependemos económicamente de los que puedan aportar su granito de arena para costearlo.')}
+                        </p>
+                        <p style={{ margin: 0, fontWeight: '700', color: 'var(--text-color)' }}>
+                          {t('liveSession.donationP5', 'Si vas a utilizar estas funciones de servidor, calcula que con donar unos 5€ por cada 50 delegados (o por comité) cubres los gastos y nos haces muy felices.')}
+                        </p>
+                      </div>
+
+                      <div style={{ color: 'var(--muted-text)', fontStyle: 'italic' }}>
+                        {t('liveSession.donationP6', 'Si puedes aportar más, ¡fantástico! Y si no puedes dar nada, ¡no te preocupes en absoluto! Disfruta de la herramienta, sácale el máximo partido y ayúdanos hablando de OpenMUN a todo el mundo.')}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </>
           )}

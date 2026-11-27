@@ -12,6 +12,7 @@ import {
   Edit2,
   Check,
   Users,
+  Globe2,
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import CountryFlag from '../common/CountryFlag';
@@ -41,7 +42,13 @@ const MatrizPaises = () => {
   const [dragOverIndex, setDragOverIndex] = useState(null);
   const [paisAEditar, setPaisAEditar] = useState(null);
   const [mostrarImportador, setMostrarImportador] = useState(false);
+  const [tabImportador, setTabImportador] = useState(undefined);
   const importDialogRef = useRef(null);
+  const abrirImportador = (tab) => {
+    setTabImportador(tab);
+    setMostrarImportador(true);
+    importDialogRef.current?.showModal();
+  };
 
   // Estado para Roll Call Nominal de Asistencia
   const [modoRollCall, setModoRollCall] = useState(false);
@@ -364,6 +371,7 @@ const MatrizPaises = () => {
       )}
 
       {/* HEADER & BARRA DE ESTADÍSTICAS / QUÓRUM */}
+      {totalPaises > 0 && (<>
       <div className="attendance-summary" style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))',
@@ -571,6 +579,7 @@ const MatrizPaises = () => {
           </button>
         </div>
       </div>
+      </>)}
 
       {/* ── MODO ROLL CALL NOMINAL INTERACTIVO ── */}
       {modoRollCall && (
@@ -680,7 +689,18 @@ const MatrizPaises = () => {
         flexDirection: 'column',
         position: 'relative'
       }}>
-        {paisesFiltrados.length === 0 ? (
+        {totalPaises === 0 ? (
+          <EmptyState
+            icon={Globe2}
+            title={t('flow.setupTitle', 'Empieza por las delegaciones')}
+            description={t('flow.setupDesc', 'Elige un comité de la ONU ya preparado o importa tu propia lista. Después podrás pasar lista y abrir la sala.')}
+            actionLabel={t('flow.setupTemplates', 'Elegir una plantilla')}
+            onAction={() => abrirImportador('presets')}
+            secondaryActionLabel={t('flow.setupImport', 'Importar lista o Excel')}
+            onSecondaryAction={() => abrirImportador('archivo')}
+            style={{ flex: 1 }}
+          />
+        ) : paisesFiltrados.length === 0 ? (
           <EmptyState
             title={totalPaises === 0 ? t('countries.noDelegationsLoaded', 'No hay delegaciones cargadas') : t('countries.noMatchFound', 'Sin coincidencias')}
             description={totalPaises === 0 ? t('countries.importBelow', 'Usa «Añadir países» para empezar.') : t('countries.filterHelp', 'Prueba con otro término de búsqueda o limpia el filtro de estatus.')}
@@ -707,16 +727,15 @@ const MatrizPaises = () => {
           </div>
         )}
       </div>
-      <button type="button" className="country-matrix-add" onClick={() => {
-        setMostrarImportador(true);
-        importDialogRef.current.showModal();
-      }}>
-        <Plus size={14} /> {t('countries.addCountries', 'Añadir países')}
-      </button>
+      {totalPaises > 0 && (
+        <button type="button" className="country-matrix-add" onClick={() => abrirImportador(undefined)}>
+          <Plus size={14} /> {t('countries.addCountries', 'Añadir países')}
+        </button>
+      )}
       <dialog ref={importDialogRef} className="country-import-dialog" aria-label={t('countries.addCountries', 'Añadir países')} onClose={() => setMostrarImportador(false)}>
         <div className="country-import-dialog-body">
           <button type="button" className="country-import-dialog-close" aria-label={t('common.close', 'Cerrar')} onClick={() => importDialogRef.current.close()}><X size={18} /></button>
-          <div className="country-import-dialog-content">{mostrarImportador && <ImportarPaises />}</div>
+          <div className="country-import-dialog-content">{mostrarImportador && <ImportarPaises initialTab={tabImportador} />}</div>
         </div>
       </dialog>
     </div>

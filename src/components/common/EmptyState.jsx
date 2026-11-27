@@ -26,7 +26,7 @@ const EmptyState = ({
         textAlign: 'center',
         padding: compact ? '1.25rem 1rem' : '2.25rem 1.5rem',
         borderRadius: '8px',
-        backgroundColor: 'rgba(255, 255, 255, 0.02)',
+        backgroundColor: 'transparent',
         border: '1px dashed var(--border-color)',
         margin: '0.5rem 0',
         ...style
@@ -39,14 +39,13 @@ const EmptyState = ({
             width: compact ? '40px' : '56px',
             height: compact ? '40px' : '56px',
             borderRadius: '50%',
-            backgroundColor: 'rgba(59, 130, 246, 0.1)',
-            border: '1px solid rgba(59, 130, 246, 0.25)',
+            backgroundColor: 'var(--accent-soft)',
+            border: '1px solid var(--subborder-color)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: 'var(--btn-bg)',
-            marginBottom: compact ? '0.5rem' : '0.85rem',
-            boxShadow: '0 4px 12px rgba(59, 130, 246, 0.15)'
+            color: 'var(--accent-color)',
+            marginBottom: compact ? '0.5rem' : '0.85rem'
           }}
         >
           <Icon size={compact ? 20 : 28} strokeWidth={1.75} />
@@ -62,8 +61,8 @@ const EmptyState = ({
             letterSpacing: '0.05em',
             padding: '2px 8px',
             borderRadius: '9999px',
-            backgroundColor: 'rgba(59, 130, 246, 0.15)',
-            color: '#60a5fa',
+            backgroundColor: 'var(--accent-soft)',
+            color: 'var(--accent-color)',
             marginBottom: '0.4rem'
           }}
         >
@@ -103,6 +102,7 @@ const EmptyState = ({
         <div style={{ display: 'flex', gap: '0.5rem', marginTop: compact ? '0.75rem' : '1.1rem', flexWrap: 'wrap', justifyContent: 'center' }}>
           {actionLabel && onAction && (
             <button
+              type="button"
               onClick={onAction}
               style={{
                 display: 'inline-flex',
@@ -116,7 +116,6 @@ const EmptyState = ({
                 fontSize: compact ? '0.78rem' : '0.82rem',
                 fontWeight: '600',
                 cursor: 'pointer',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
                 transition: 'transform 0.15s ease, opacity 0.15s ease'
               }}
               onMouseEnter={(e) => { e.currentTarget.style.opacity = '0.9'; }}
@@ -128,6 +127,7 @@ const EmptyState = ({
 
           {secondaryActionLabel && onSecondaryAction && (
             <button
+              type="button"
               onClick={onSecondaryAction}
               style={{
                 display: 'inline-flex',

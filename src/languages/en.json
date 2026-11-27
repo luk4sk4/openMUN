@@ -4281,5 +4281,12 @@
       "needReply": "Write the reply before sending it.",
       "yourReply": "Your reply:"
     }
+  },
+  "flow": {
+    "setupTitle": "Start with the delegations",
+    "setupDesc": "Pick a ready-made UN committee or import your own list. Then take roll call and open the room.",
+    "setupTemplates": "Choose a template",
+    "setupImport": "Import a list or Excel",
+    "useTemplate": "Use this template"
   }
 }

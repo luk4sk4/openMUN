@@ -90,12 +90,23 @@ function romanoAEntero(str) {
   return total > 0 ? total : null;
 }
 
-const REGEX_CABECERA_PREAMBULO = /^(?:#+\s*|\*{1,2}|_{1,2})?\s*(?:CL[AÁ]USULAS\s+PREAMBULATORIAS|SECCI[OÓ]N\s+PREAMBULAR|PRE[AÁ]MBULO|PREAMBLE|ANTECEDENTES|CONSIDERANDO|P[AÁ]RRAFOS\s+PREAMBULATORIOS)\b/i;
+const REGEX_CABECERA_PREAMBULO = /^(?:#+\s*|\*{1,2}|_{1,2})?\s*(?:CL[AÁ]USULAS\s+PREAMBULATORIAS|SECCI[OÓ]N\s+PREAMBULAR|PRE[AÁ]MBULO|PREAMBLE|ANTECEDENTES|CONSIDERANDO|P[AÁ]RRAFOS\s+PREAMBULATORIOS|PREAMBULATORY\s+(?:CLAUSES|PARAGRAPHS|SECTION))\b/i;
 const REGEX_CABECERA_OPERATIVAS = /^(?:#+\s*|\*{1,2}|_{1,2})?\s*(?:CL[AÁ]USULAS\s+(?:OPERATIVAS|RESOLUTIVAS|DISPOSITIVAS)|SECCI[OÓ]N\s+(?:OPERATIVA|RESOLUTIVA)|OPERATIVE\s+(?:CLAUSES|SECTION|PARAGRAPHS)|DISPOSITIVAS|RESUELVE:|DECLARA:|ACUERDA:|HA RESUELTO:|DECIDE:)\b/i;
 
 const REGEX_VERBO_OPERATIVO = /^(?:(?:\*\*|\*|#+|_{1,2})\s*)?(Decide|Condena|Insta|Exhorta|Recomienda|Pide|Solicita|Afirma|Aprueba|Autoriza|Confirma|Declara|Designa|Enfatiza|Expresa|Llama|Proclama|Reafirma|Reconoce|Resuelve|Subraya|Toma nota|Invita|Reitera|Felicita|Lamenta|Recuerda|Determina|Exige|Instruye|Establece|Condemns|Decides|Declares|Encourages|Endorses|Emphasizes|Expresses|Invites|Notes|Recommends|Reminds|Requests|Resolves|Stresses|Urges|Calls upon|Affirms|Approves|Authorizes|Congratulates|Deplores|Designates|Draws attention|Proclaims|Reaffirms|Supports|Takes note|Transmits|Trusts|Demands|Establishes)(?:(?:\*\*|\*|_{1,2}))?\b(.*)/i;
 
 const REGEX_SUBINCISO = /^\s*(?:[a-z]\)|\([a-z]\)|\([0-9]+\)|[0-9]+\.[0-9]+|[ivxlcdm]+\)|\([ivxlcdm]+\)|[-•*+])\s+/i;
+
+// Las resoluciones suelen llegar en Markdown (**Artículo 1.** *Insta* ...). El texto de cada cláusula es
+// texto plano: las enmiendas miden sus selecciones sobre él y las exportaciones lo copian tal cual. Por eso
+// se quitan las marcas de énfasis y se conservan las palabras. Un asterisco o guion bajo suelto se queda.
+const REGEX_ENFASIS = [
+  /\*\*(?=[^\s*])(.+?)(?<=[^\s*])\*\*/g,
+  /(?<![\p{L}\p{N}_])__(?=[^\s_])(.+?)(?<=[^\s_])__(?![\p{L}\p{N}_])/gu,
+  /\*(?=[^\s*])(.+?)(?<=[^\s*])\*/g,
+  /(?<![\p{L}\p{N}_])_(?=[^\s_])(.+?)(?<=[^\s_])_(?![\p{L}\p{N}_])/gu
+];
+const quitarEnfasis = linea => REGEX_ENFASIS.reduce((texto, regex) => texto.replace(regex, '$1'), linea);
 const REGEX_METADATOS = /^(?:Comit[eé]|Tema|T[oó]pico|Patrocinadores|Firmantes|Sponsors|Signatories|Topic|Committee|Draft Resolution|Proyecto de Resoluci[oó]n|Asunto):\s*/i;
 
 /**
@@ -142,7 +153,7 @@ export function parsearResolucion(textoCompleto = '') {
   };
 
   for (let i = 0; i < lineas.length; i++) {
-    const linea = lineas[i];
+    const linea = quitarEnfasis(lineas[i]);
     const lineaTrim = linea.trim();
     if (!lineaTrim) {
       if (!enPreambulo && buffer.length > 0) buffer.push('');

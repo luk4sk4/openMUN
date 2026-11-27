@@ -368,11 +368,28 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
         if (!['accept', 'reject'].includes(payload.action) || typeof payload.requestId !== 'string') throw httpError(400, 'Solicitud inválida');
         return { revision: apply('procesarSolicitud', { requestId: payload.requestId, decision: payload.action }, clientActionId(payload.id)).revision };
       }
-      // Votes, requests and amendments carry the sender's delegation, whatever the payload claims.
-      const country = member.country;
+      // Votes, requests and amendments carry the sender's delegation, whatever the payload claims,
+      // and only while it is still on the committee's list: a vote stored under a renamed or removed
+      // delegation would never be counted while the delegate saw it accepted.
+      const delegation = entry.state.paises?.find(p => typeof p?.nombre === 'string' && normalize(p.nombre) === normalize(member.country));
+      if (!delegation) {
+        throw httpError(409, actor.profileId
+          ? 'Tu delegación ya no está en la lista del comité. Pide a la organización que actualice tu perfil.'
+          : 'Tu delegación ya no está en la lista del comité. Vuelve a elegirla.');
+      }
+      const country = delegation.nombre;
       if (type === 'CAST_VOTE') {
         if (entry.state.roomSettings?.allowLiveVoting === false || !VOTES.includes(payload.vote)) throw httpError(400, 'Voto inválido');
-        return { revision: apply('votoDelegacion', { country, vote: payload.vote }).revision };
+        if (normalize(delegation.estatus) === 'ausente') {
+          throw httpError(409, 'Tu delegación figura como ausente. Pide a la Mesa que registre tu asistencia para votar.');
+        }
+        // ronda: the vote the browser was showing. A vote meant for one that has since been reset or
+        // replaced is refused instead of landing in the new one.
+        const ronda = typeof payload.ronda === 'string' ? payload.ronda : undefined;
+        if (ronda && entry.state.votacionSesion?.ronda && ronda !== entry.state.votacionSesion.ronda) {
+          throw httpError(409, 'La votación cambió mientras votabas. Vota de nuevo en la votación actual.');
+        }
+        return { revision: apply('votoDelegacion', { country, vote: payload.vote, ronda }).revision };
       }
       if (type === 'REQUEST_SPEAKING') {
         if (!SPEECHES.includes(payload.speechType)) throw httpError(400, 'Solicitud inválida');

@@ -133,3 +133,39 @@ test('new PINs have a minimum length, old ones keep working, and only the organi
     await server.close();
   }
 });
+
+test('a quick room creates its conference and its committee together or not at all', async () => {
+  const server = await startServer();
+  try {
+    const room = { id: 'abc123', nombre: 'Sala rápida', pin_mesa: 'mesa-123', datos_json: { paises: [{ nombre: 'Chad' }], notes: ['mesa only'] } };
+    const created = await server.post('/conferencias/registro', { id: 'sala-abc123', nombre: 'Sala', pin_admin: 'sala-org-pin', comite: room });
+    assert.equal(created.status, 201, JSON.stringify(created.data));
+    assert.equal(created.data.comiteId, 'abc123');
+    assert.equal(created.data.role, 'org');
+    const org = await server.connect(created.data.token);
+    const committee = await org.ok('committee.get', { comiteId: 'abc123' });
+    assert.deepEqual([committee.nombre, committee.requierePinMesa, committee.datos_json.notes], ['Sala rápida', true, ['mesa only']]);
+    assert.equal((await server.post('/comites/abc123/acceso', { pin: 'mesa-123' })).status, 200);
+    const delegate = await server.post('/comites/abc123/participantes', { role: 'delegate' });
+    const delegateSocket = await server.connect(delegate.data.token);
+    assert.deepEqual((await delegateSocket.ok('committee.get', { comiteId: 'abc123' })).datos_json, { paises: [{ nombre: 'Chad' }] });
+    delegateSocket.close();
+    org.close();
+
+    // The room code is taken: nothing is created, not even the conference.
+    const taken = await server.post('/conferencias/registro', { id: 'sala-other', nombre: 'Sala', pin_admin: 'sala-org-pin', comite: { ...room } });
+    assert.deepEqual([taken.status, taken.data.error], [409, 'Ese código de sala ya está en uso']);
+    const badPin = await server.post('/conferencias/registro', { id: 'sala-other', nombre: 'Sala', pin_admin: 'sala-org-pin',
+      comite: { id: 'other', nombre: 'Other', pin_mesa: '123' } });
+    assert.deepEqual([badPin.status, badPin.data.error], [400, 'El PIN de Mesa debe tener al menos 6 caracteres']);
+    assert.equal((await server.db.query("SELECT 1 FROM conferencias WHERE id='sala-other'")).rows.length, 0, 'no orphan conference');
+    // The two-step flow still works, and a taken conference code says so.
+    const plain = await server.post('/conferencias/registro', { id: 'sala-other', nombre: 'Sala', pin_admin: 'sala-org-pin' });
+    assert.equal(plain.status, 201);
+    assert.equal(plain.data.comiteId, undefined);
+    const again = await server.post('/conferencias/registro', { id: 'sala-other', nombre: 'Sala', pin_admin: 'sala-org-pin' });
+    assert.deepEqual([again.status, again.data.error], [409, 'Ese código de conferencia ya está en uso']);
+  } finally {
+    await server.close();
+  }
+});

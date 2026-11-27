@@ -2,6 +2,7 @@ const { Router } = require('express');
 const { randomUUID, timingSafeEqual } = require('node:crypto');
 const { registerCommitteeHistory } = require('./committeeHistory');
 const { createLoginLimiter, field, id, httpError, hashPin, matchesPin, pinInput, newPin, requireScope, codeDigest } = require('../services/auth');
+const { privateState, publicState } = require('../services/committeeState');
 
 // HTTP exists only to sign in (each route returns a session token for the realtime gateway) and
 // to move committee history backups as files. Everything else goes through the socket gateway.
@@ -9,9 +10,9 @@ function routes(db, sessions, { bootstrapToken, pepper, live }) {
   const router = Router();
   const limiter = createLoginLimiter();
   const session = req => sessions.get(/^Bearer (\S+)$/.exec(req.get('authorization') || '')?.[1]);
-  async function issue(res, identity, status = 200) {
+  async function issue(res, identity, status = 200, extra = {}) {
     const { token, expiresAt } = await sessions.issue(identity);
-    res.status(status).set('Cache-Control', 'no-store').json({ token, expiresAt, ...identity });
+    res.status(status).set('Cache-Control', 'no-store').json({ token, expiresAt, ...identity, ...extra });
   }
   const denied = () => httpError(401, 'Credencial inválida');
   const profileOnly = () => httpError(403, 'Esta conferencia solo admite códigos de perfil');
@@ -36,16 +37,41 @@ function routes(db, sessions, { bootstrapToken, pepper, live }) {
 
   // Self-service registration: every attempt counts against the address, successful or not, in
   // its own budget (failed PINs of the same venue do not use it up).
+  //
+  // A quick room sends its only committee in `comite` ({ id, nombre, pin_mesa?, datos_json? }, the
+  // fields of committee.create): conference and committee are created in one statement, so a
+  // failure never leaves an empty conference behind. The response adds `comiteId`.
   router.post('/conferencias/registro', async (req, res) => {
     limiter.register(req.ip);
     const body = req.body || {};
     const cid = id(body.id);
     const name = field(body.nombre, 255);
+    const email = body.email_admin ? field(body.email_admin, 255) : null;
+    const room = body.comite == null ? null : body.comite;
+    if (room !== null && (typeof room !== 'object' || Array.isArray(room))) throw httpError(400, 'Datos de la sala inválidos');
+    const roomId = room && id(room.id);
+    const roomName = room && field(room.nombre, 255);
+    const roomState = room && privateState(room.datos_json || {});
     const admin = await hashPin(newPin(body.pin_admin, 'org'), pepper);
     const access = body.pin_acceso ? await hashPin(body.pin_acceso, pepper) : null;
-    await db.query('INSERT INTO conferencias(id,nombre,pin_admin,pin_acceso,email_admin) VALUES($1,$2,$3,$4,$5)',
-      [cid, name, admin, access, body.email_admin ? field(body.email_admin, 255) : null]);
-    await issue(res, { conferenceId: cid, committeeId: null, role: 'org', userId: 'org' }, 201);
+    const chairPin = room?.pin_mesa == null ? null : await hashPin(newPin(room.pin_mesa, 'chair'), pepper);
+    const conference = [cid, name, admin, access, email];
+    try {
+      if (!room) {
+        await db.query('INSERT INTO conferencias(id,nombre,pin_admin,pin_acceso,email_admin) VALUES($1,$2,$3,$4,$5)', conference);
+      } else {
+        await db.query(`WITH conference AS (
+            INSERT INTO conferencias(id,nombre,pin_admin,pin_acceso,email_admin) VALUES($1,$2,$3,$4,$5) RETURNING id)
+          INSERT INTO comites(id,conferencia_id,nombre,pin_mesa,private_state,estado_debate,debate_revision)
+          SELECT $6::text, id, $7::text, $8::text, $9::jsonb, $10::jsonb, 1 FROM conference`,
+        [...conference, roomId, roomName, chairPin, JSON.stringify(roomState),
+          JSON.stringify({ version: 2, state: publicState(roomState) })]);
+      }
+    } catch (error) {
+      if (error.code === '23505') throw httpError(409, room ? 'Ese código de sala ya está en uso' : 'Ese código de conferencia ya está en uso');
+      throw error;
+    }
+    await issue(res, { conferenceId: cid, committeeId: null, role: 'org', userId: 'org' }, 201, room ? { comiteId: roomId } : {});
   });
 
   // Individual profile code: role, committee and delegation come from the profile. Codes cannot be

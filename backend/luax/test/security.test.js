@@ -5,6 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { startServer, settle } = require('./support/harness');
+const { samples, upload, download } = require('./support/documents');
 
 const PEOPLE = ['orgPin', 'orgProfile', 'globalStaff', 'staffA1', 'staffA2', 'chairA1', 'chairPinA1', 'chairA2',
   'secA1', 'backA1', 'delFrance', 'delSpain', 'delPeru', 'delPinA1', 'observer', 'betaOrg'];
@@ -51,7 +52,11 @@ const EXPECTED = {
   'profiles.import': ORG,
   'profiles.update': ORG,
   'profiles.revoke': ORG,
-  'profiles.rotate': ORG
+  'profiles.rotate': ORG,
+  // Listing reaches any committee of one's own conference and shows only what one may read there.
+  'documents.list': PEOPLE,
+  'documents.review': [...ORG, ...CHAIRS, 'secA1'],
+  'documents.delete': [...ORG, ...CHAIRS, ...DELEGATES]
 };
 
 // A request that succeeds (or fails only on data, never on permission) when it is allowed.
@@ -82,11 +87,15 @@ const PROBES = {
   'profiles.import': () => ({ perfiles: [{ rol: 'staff', nombre: 'Probe import' }] }),
   'profiles.update': () => ({ id: randomUUID(), nombre: 'Nobody' }),
   'profiles.revoke': () => ({ id: randomUUID() }),
-  'profiles.rotate': () => ({ id: randomUUID() })
+  'profiles.rotate': () => ({ id: randomUUID() }),
+  'documents.list': name => ({ comiteId: HOME[name] }),
+  'documents.review': name => ({ comiteId: HOME[name], id: randomUUID(), estado: 'aprobada' }),
+  'documents.delete': name => ({ comiteId: HOME[name], id: randomUUID() })
 };
 
 const COMMITTEE_ACTIONS = ['committee.get', 'committee.update', 'committee.delete', 'committee.credentials',
-  'committee.session', 'committee.join', 'committee.leave', 'committee.command', 'speakerNotes.create', 'speakerNotes.list'];
+  'committee.session', 'committee.join', 'committee.leave', 'committee.command', 'speakerNotes.create', 'speakerNotes.list',
+  'documents.review', 'documents.delete'];
 
 const permitted = result => result.ok || ![401, 403].includes(result.status);
 
@@ -164,6 +173,11 @@ test('every action is allowed exactly for the roles and scopes in the specificat
         const result = await w.clients[name].rpc(action, { comiteId: AWAY[name], type: 'REQUEST_FULL_SYNC', revision: 99, patch: {} });
         assert.equal(result.status, 403, `${name} must not reach ${AWAY[name]} with ${action}: ${JSON.stringify(result)}`);
       }
+    }
+    // Documents of another conference are never listed.
+    for (const name of PEOPLE) {
+      const result = await w.clients[name].rpc('documents.list', { comiteId: name === 'betaOrg' ? 'a1' : 'b1' });
+      assert.equal(result.status, 403, `${name} must not list another conference's documents`);
     }
     // Live actions need the committee to be joined first.
     const result = await w.clients.chairA2.rpc('committee.command', { comiteId: 'a2', type: 'REQUEST_FULL_SYNC', payload: {} });
@@ -570,6 +584,136 @@ test('the Backroom reaches the whole room with a crisis alert from its own devic
     await settle();
     assert.equal(c.delPeru.pushes('luax-message', 'CRISIS_ALERT').length, 0, 'other committees hear nothing');
     assert.equal((await c.delFrance.rpc('committee.command', { comiteId: 'a1', type: 'CRISIS_ALERT', payload: { title: 'x' } })).status, 403);
+  } finally {
+    await w.close();
+  }
+});
+
+test('committee documents reach exactly the people allowed to upload, read, review and delete them', { timeout: 120_000 }, async () => {
+  const w = await world();
+  const c = w.clients;
+  const { base } = w.server;
+  const send = (name, committee, query, body = samples.pdf()) => upload(base, w.tokens[name], committee, query, body);
+  try {
+    // The PIN delegate picks Italy first; until then it has no delegation to send papers for.
+    assert.equal((await send('delPinA1', 'a1', { tipo: 'posicion' })).status, 409);
+    await c.delPinA1.ok('committee.join', { comiteId: 'a1' });
+    await c.delPinA1.ok('committee.command', { comiteId: 'a1', type: 'SELECT_COUNTRY', payload: { country: 'Italy' } });
+
+    // Who may upload each kind to committee a1 (everyone tries; the scope and the role decide).
+    const UPLOAD = {
+      guia: ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1'],
+      posicion: ['delFrance', 'delSpain', 'delPinA1'],
+      correccion: ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1'],
+      resolucion: ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1', 'secA1', 'delFrance', 'delSpain', 'delPinA1']
+    };
+    const ids = {};
+    for (const [tipo, allowed] of Object.entries(UPLOAD)) {
+      for (const name of [...PEOPLE.filter(name => !allowed.includes(name)), ...allowed]) {
+        // A delegation's paper is always its own, whatever the query names.
+        const query = { tipo, nombre: name + '.pdf', titulo: tipo === 'resolucion' ? 'Draft by ' + name : undefined,
+          pais: tipo === 'correccion' ? 'france' : tipo === 'posicion' ? 'Spain' : undefined };
+        const result = await send(name, 'a1', query);
+        if (allowed.includes(name)) {
+          assert.equal(result.status, 201, `${name} should upload ${tipo}: ${JSON.stringify(result.data)}`);
+          ids[tipo + ':' + name] = result.data.documento.id;
+        } else {
+          assert.equal(result.status, 403, `${name} must not upload ${tipo}: ${JSON.stringify(result.data)}`);
+        }
+      }
+    }
+    const listedBy = async name => (await c[name].ok('documents.list', { comiteId: 'a1' })).documentos;
+    const all = await listedBy('chairA1');
+    const papers = Object.fromEntries(all.filter(doc => doc.tipo === 'posicion').map(doc => [doc.pais, doc.id]));
+    assert.deepEqual(Object.keys(papers).sort(), ['France', 'Italy', 'Spain'], 'each paper is filed under its sender\'s delegation');
+    const guide = all.find(doc => doc.tipo === 'guia');
+    assert.equal(guide.version, 4, 'each guide upload replaces the previous one');
+    const correction = all.find(doc => doc.tipo === 'correccion');
+    assert.deepEqual([correction.pais, correction.version], ['France', 4]);
+    const resolutions = all.filter(doc => doc.tipo === 'resolucion').map(doc => doc.id);
+    assert.equal(resolutions.length, UPLOAD.resolucion.length);
+
+    // Committee a2 has its own guide, paper and draft.
+    const a2Guide = (await send('chairA2', 'a2', { tipo: 'guia' })).data.documento.id;
+    const a2Paper = (await send('delPeru', 'a2', { tipo: 'posicion' })).data.documento.id;
+    const a2Draft = (await send('chairA2', 'a2', { tipo: 'resolucion', titulo: 'A2 draft' })).data.documento.id;
+    assert.equal((await send('chairA2', 'a1', { tipo: 'guia' })).status, 403, 'a chair never uploads to another committee');
+    assert.equal((await send('orgPin', 'b1', { tipo: 'guia' })).status, 403, 'nor the organization to another conference');
+
+    // What each person reads in committee a1, by list and by download alike.
+    const GUIDE = [guide.id];
+    const PAPERS = [papers.France, papers.Spain, papers.Italy, correction.id];
+    const EVERYTHING = [...GUIDE, ...resolutions, ...PAPERS];
+    const MEMBERS_VIEW = [...GUIDE, ...resolutions];
+    const SEES = {
+      orgPin: EVERYTHING, orgProfile: EVERYTHING, chairA1: EVERYTHING, chairPinA1: EVERYTHING, secA1: EVERYTHING,
+      globalStaff: MEMBERS_VIEW, staffA1: MEMBERS_VIEW, backA1: MEMBERS_VIEW,
+      delFrance: [...MEMBERS_VIEW, papers.France, correction.id], delSpain: [...MEMBERS_VIEW, papers.Spain],
+      delPinA1: [...MEMBERS_VIEW, papers.Italy],
+      staffA2: GUIDE, chairA2: GUIDE, delPeru: GUIDE, observer: GUIDE, betaOrg: []
+    };
+    for (const name of PEOPLE) {
+      if (name === 'betaOrg') assert.equal((await c[name].rpc('documents.list', { comiteId: 'a1' })).status, 403);
+      else assert.deepEqual((await listedBy(name)).map(doc => doc.id).sort(), [...SEES[name]].sort(), name + ' lists');
+      for (const docId of EVERYTHING) {
+        const result = await download(base, w.tokens[name], docId);
+        assert.equal(result.status, SEES[name].includes(docId) ? 200 : 404, `${name} downloading ${docId}`);
+      }
+    }
+    const A2_READERS = [[a2Guide, PEOPLE.filter(name => name !== 'betaOrg')],
+      [a2Paper, ['orgPin', 'orgProfile', 'chairA2', 'delPeru']],
+      [a2Draft, ['orgPin', 'orgProfile', 'globalStaff', 'staffA2', 'chairA2', 'delPeru']]];
+    for (const [docId, readers] of A2_READERS) {
+      for (const name of PEOPLE) {
+        assert.equal((await download(base, w.tokens[name], docId)).status, readers.includes(name) ? 200 : 404, `${name} downloading a2 ${docId}`);
+      }
+    }
+    assert.equal((await download(base, null, guide.id)).status, 401);
+    // Only the organization and chairs see how much of the conference's space is used.
+    for (const name of ['orgPin', 'chairA1', 'chairA2']) {
+      assert.ok((await c[name].ok('documents.list', { comiteId: 'a1' })).cuota.usado > 0, name);
+    }
+    for (const name of ['secA1', 'delFrance', 'observer', 'globalStaff']) {
+      assert.equal((await c[name].ok('documents.list', { comiteId: 'a1' })).cuota, null, name);
+    }
+
+    // Review: the committee's Mesa and Secretariat and the organization, nobody else.
+    const REVIEW = ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1', 'secA1'];
+    for (const name of [...PEOPLE.filter(name => !REVIEW.includes(name)), ...REVIEW]) {
+      const result = await c[name].rpc('documents.review', { comiteId: 'a1', id: papers.Spain, estado: 'revisado', comentario: 'Por ' + name });
+      if (REVIEW.includes(name)) assert.equal(result.ok, true, `${name} reviews: ${JSON.stringify(result)}`);
+      else assert.equal(result.status, 403, `${name} must not review: ${JSON.stringify(result)}`);
+    }
+    assert.equal((await c.chairA1.rpc('documents.review', { comiteId: 'a1', id: guide.id, estado: 'aprobado' })).status, 400);
+    assert.equal((await c.chairA1.rpc('documents.review', { comiteId: 'a1', id: a2Paper, estado: 'aprobado' })).status, 404,
+      'a document of another committee is not found through this one');
+    const spainView = (await listedBy('delSpain')).find(doc => doc.id === papers.Spain);
+    assert.deepEqual([spainView.estado, spainView.comentario], ['revisado', 'Por secA1'], 'the delegation reads its feedback');
+
+    // Deletion.
+    const franceDraft = ids['resolucion:delFrance'];
+    const chairDraft = ids['resolucion:chairA1'];
+    assert.equal((await c.delSpain.rpc('documents.delete', { comiteId: 'a1', id: papers.France })).status, 404,
+      'another delegation\'s paper stays hidden');
+    assert.equal((await c.delSpain.rpc('documents.delete', { comiteId: 'a1', id: franceDraft })).status, 403, 'another delegation\'s draft');
+    assert.equal((await c.delFrance.rpc('documents.delete', { comiteId: 'a1', id: chairDraft })).status, 403, 'a draft the Mesa uploaded');
+    for (const name of ['staffA1', 'secA1', 'backA1', 'globalStaff', 'observer', 'chairA2', 'delFrance']) {
+      assert.equal((await c[name].rpc('documents.delete', { comiteId: 'a1', id: guide.id })).status, 403, name);
+    }
+    await c.secA1.ok('documents.review', { comiteId: 'a1', id: franceDraft, estado: 'aprobada' });
+    assert.equal((await c.delFrance.rpc('documents.delete', { comiteId: 'a1', id: franceDraft })).status, 403, 'an approved resolution stays');
+    await c.delSpain.ok('documents.delete', { comiteId: 'a1', id: ids['resolucion:delSpain'] });
+    await c.delFrance.ok('documents.delete', { comiteId: 'a1', id: papers.France });
+    assert.deepEqual((await listedBy('chairA1')).filter(doc => doc.pais === 'France' && doc.tipo !== 'resolucion'), [],
+      'the paper\'s correction goes with it');
+    await c.chairPinA1.ok('documents.delete', { comiteId: 'a1', id: franceDraft });
+    await c.orgProfile.ok('documents.delete', { comiteId: 'a1', id: guide.id });
+
+    // Changes are announced to the committee's audience only.
+    await settle();
+    const told = Object.keys(c).filter(name => c[name].pushes('conf-event', 'documents.changed').some(event => event.data.comiteId === 'a1'));
+    assert.deepEqual(told.sort(), ['backA1', 'chairA1', 'chairPinA1', 'delFrance', 'delPinA1', 'delSpain', 'globalStaff', 'observer',
+      'orgPin', 'orgProfile', 'secA1', 'staffA1']);
   } finally {
     await w.close();
   }

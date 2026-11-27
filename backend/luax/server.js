@@ -77,7 +77,8 @@ function createServer(db, env = process.env, options = {}) {
   app.use((error, _req, res, next) => {
     if (res.headersSent) return next(error);
     const status = error.code === '23505' || error.code === '23P01' ? 409 : error.status || 500;
-    if (status >= 500) console.error('HTTP operation failed:', error.code || error.name);
+    // 507 (document space) is logged where it is decided, with its reason.
+    if (status >= 500 && status !== 507) console.error('HTTP operation failed:', error.code || error.name);
     // Errors raised on purpose carry a message for people (e.g. «El PIN de Mesa debe tener al menos 6
     // caracteres»); parser and database errors get a generic one.
     const messages = { 400: 'Solicitud inválida', 409: 'Conflicto', 413: 'Solicitud demasiado grande' };

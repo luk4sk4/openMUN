@@ -93,7 +93,8 @@ async function zipEntries(handle, size) {
 // DOCX and ODT are both ZIP files: an ODT starts with its uncompressed 'mimetype' entry; a DOCX holds
 // '[Content_Types].xml' and a 'word/' folder. A ZIP whose directory cannot be read falls back to its
 // extension. Returns a key of FORMATS, or null.
-async function detectFormat(file, extension) {
+async function detectFormat(file, name) {
+  const extension = extensionOf(name);
   const handle = await fsp.open(file, 'r');
   try {
     const { size } = await handle.stat();
@@ -125,9 +126,9 @@ const extensionOf = name => /\.([A-Za-z0-9]{1,8})$/.exec(typeof name === 'string
 // 120 characters, and the extension of the detected type.
 function cleanName(raw, format) {
   let name = typeof raw === 'string' ? raw.normalize('NFC') : '';
-  name = name.split(/[\\/]/).pop()
+  name = name.split(/[\\/]/).pop().replace(/\s+/g, ' ')
     .replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069<>:"|?*]/g, '')
-    .replace(/\s+/g, ' ').trim().replace(/^\.+/, '');
+    .replace(/ +/g, ' ').trim().replace(/^\.+/, '');
   const extension = extensionOf(name);
   let base = extension && (extension === format || knownExtensions.includes(extension)) ? name.slice(0, -extension.length - 1) : name;
   const suffix = '.' + FORMATS[format].extension;
@@ -235,7 +236,10 @@ function createDocuments(db, settings, { statfs = fsp.statfs, sweepAge = 60 * 60
     'Borra documentos antiguos o pide más espacio.');
 
   async function checkSpace(conferenceId, incoming, replacing = 0) {
-    if ((await used(conferenceId)) - replacing + incoming > quota) throw quotaFull();
+    if ((await used(conferenceId)) - replacing + incoming > quota) {
+      console.warn('Documents: conference ' + conferenceId + ' reached its quota (DOCUMENTS_QUOTA_MB)');
+      throw quotaFull();
+    }
     let free;
     try {
       const stats = await statfs(dir);
@@ -245,6 +249,7 @@ function createDocuments(db, settings, { statfs = fsp.statfs, sweepAge = 60 * 60
       free = 0;
     }
     if (free < minFree) {
+      console.warn('Documents: free space in DOCUMENTS_DIR is below DOCUMENTS_MIN_FREE_MB; uploads are refused');
       throw httpError(507, 'El servidor no tiene espacio libre para más documentos ahora mismo. Avisa a la organización.');
     }
   }
@@ -322,7 +327,7 @@ function createDocuments(db, settings, { statfs = fsp.statfs, sweepAge = 60 * 60
     store,
     kind: tipo => KIND[tipo],
     sizeLabel,
-    detect: (file, name) => detectFormat(file, extensionOf(name)),
+    detect: detectFormat,
     format: key => FORMATS[key],
     cleanName,
     contentDisposition,
@@ -384,10 +389,9 @@ async function sweepDocuments(db, dir, { olderThan = 60 * 60 * 1000, now = Date.
         [entry.name, batch])).rows.map(row => row.archivo));
       for (const name of batch) if (!known.has(name)) await unlink(path.join(folder, name));
     }
-    // An emptied folder of a conference goes too (rmdir refuses one that is not empty).
-    try {
-      if ((await fsp.stat(folder)).mtimeMs < limit) await fsp.rmdir(folder);
-    } catch {}
+    // An emptied conference folder goes too: rmdir refuses one that is not empty, and an upload
+    // that finds its folder gone in between creates it again (see store).
+    await fsp.rmdir(folder).catch(() => {});
   }
   return { files: removed };
 }

@@ -28,7 +28,7 @@ function createDocumentHandlers({ io, db, documents }) {
           OR (tipo='resolucion' AND $3::boolean)
           OR (tipo IN ('posicion','correccion') AND ($4::boolean OR lower(pais)=lower($5::text))))
         ORDER BY subido_en,id`, [committeeId, actor.conferenceId, filter.resolutions, filter.papers, filter.country]);
-      const quota = actor.role === 'org' || actor.role === 'chair'
+      const quota = actor.role === 'org' || actor.role === 'chair' || actor.role === 'secretariat'
         ? { usado: await documents.used(actor.conferenceId), total: documents.quota } : null;
       return { documentos: result.rows.filter(row => documents.canSee(actor, row)).map(documents.view),
         limites: { ...documents.limits }, cuota: quota };
@@ -75,7 +75,7 @@ function createDocumentHandlers({ io, db, documents }) {
     async 'documents.delete'(ctx) {
       const { actor, committeeId } = ctx;
       const row = await visible(ctx);
-      const staff = actor.role === 'org' || actor.role === 'chair';
+      const staff = actor.role === 'org' || actor.role === 'chair' || actor.role === 'secretariat';
       const own = actor.role === 'delegate' && actor.committeeId === committeeId && actor.country != null &&
         normalize(actor.country) === normalize(row.pais);
       if (row.tipo === 'resolucion' && !staff && own && row.subido_por_rol === 'delegate' && row.estado !== 'borrador') {

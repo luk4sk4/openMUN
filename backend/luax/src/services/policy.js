@@ -47,7 +47,7 @@ const actions = Object.freeze({
   // own rule (src/services/documents.js and handlers/documents.js) applies on top of these roles.
   'documents.list': { roles: ALL, committee: 'conference' },
   'documents.review': { roles: PRIVILEGED, committee: true },
-  'documents.delete': { roles: ['org', 'chair', 'delegate'], committee: true },
+  'documents.delete': { roles: ['org', 'chair', 'secretariat', 'delegate'], committee: true },
   // Cloud saves of a Mesa's session (handlers/cloud.js). Only a cloud account's session reaches them,
   // always on its own account, and such a session reaches nothing else.
   'cloud.list': { roles: ['cloud'] },

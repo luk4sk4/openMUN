@@ -84,7 +84,7 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
   const [tituloResolucion, setTituloResolucion] = useState('');
   const [comentarios, setComentarios] = useState({});
 
-  const esMesa = rol === 'chair' || rol === 'org';
+  const esMesa = rol === 'chair' || rol === 'org' || rol === 'secretariat';
   const revisa = esMesa || rol === 'secretariat';
   const esDelegacion = rol === 'delegate';
   const disponible = documentosDisponibles() && Boolean(comiteId);

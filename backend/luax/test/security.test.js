@@ -56,7 +56,7 @@ const EXPECTED = {
   // Listing reaches any committee of one's own conference and shows only what one may read there.
   'documents.list': PEOPLE,
   'documents.review': [...ORG, ...CHAIRS, 'secA1'],
-  'documents.delete': [...ORG, ...CHAIRS, ...DELEGATES],
+  'documents.delete': [...ORG, ...CHAIRS, 'secA1', ...DELEGATES],
   // Cloud saves belong to cloud accounts: no conference session reaches them (and a cloud session
   // reaches nothing of a conference, see 'a cloud account reaches only its own saves…').
   'cloud.list': [],
@@ -635,9 +635,9 @@ test('committee documents reach exactly the people allowed to upload, read, revi
 
     // Who may upload each kind to committee a1 (everyone tries; the scope and the role decide).
     const UPLOAD = {
-      guia: ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1'],
+      guia: ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1', 'secA1'],
       posicion: ['delFrance', 'delSpain', 'delPinA1'],
-      correccion: ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1'],
+      correccion: ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1', 'secA1'],
       resolucion: ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1', 'secA1', 'delFrance', 'delSpain', 'delPinA1']
     };
     const ids = {};
@@ -660,9 +660,9 @@ test('committee documents reach exactly the people allowed to upload, read, revi
     const papers = Object.fromEntries(all.filter(doc => doc.tipo === 'posicion').map(doc => [doc.pais, doc.id]));
     assert.deepEqual(Object.keys(papers).sort(), ['France', 'Italy', 'Spain'], 'each paper is filed under its sender\'s delegation');
     const guide = all.find(doc => doc.tipo === 'guia');
-    assert.equal(guide.version, 4, 'each guide upload replaces the previous one');
+    assert.equal(guide.version, 5, 'each guide upload replaces the previous one');
     const correction = all.find(doc => doc.tipo === 'correccion');
-    assert.deepEqual([correction.pais, correction.version], ['France', 4]);
+    assert.deepEqual([correction.pais, correction.version], ['France', 5]);
     const resolutions = all.filter(doc => doc.tipo === 'resolucion').map(doc => doc.id);
     assert.equal(resolutions.length, UPLOAD.resolucion.length);
 
@@ -703,10 +703,10 @@ test('committee documents reach exactly the people allowed to upload, read, revi
     }
     assert.equal((await download(base, null, guide.id)).status, 401);
     // Only the organization and chairs see how much of the conference's space is used.
-    for (const name of ['orgPin', 'chairA1', 'chairA2']) {
+    for (const name of ['orgPin', 'chairA1', 'chairA2', 'secA1']) {
       assert.ok((await c[name].ok('documents.list', { comiteId: 'a1' })).cuota.usado > 0, name);
     }
-    for (const name of ['secA1', 'delFrance', 'observer', 'globalStaff']) {
+    for (const name of ['delFrance', 'observer', 'globalStaff']) {
       assert.equal((await c[name].ok('documents.list', { comiteId: 'a1' })).cuota, null, name);
     }
 
@@ -730,7 +730,7 @@ test('committee documents reach exactly the people allowed to upload, read, revi
       'another delegation\'s paper stays hidden');
     assert.equal((await c.delSpain.rpc('documents.delete', { comiteId: 'a1', id: franceDraft })).status, 403, 'another delegation\'s draft');
     assert.equal((await c.delFrance.rpc('documents.delete', { comiteId: 'a1', id: chairDraft })).status, 403, 'a draft the Mesa uploaded');
-    for (const name of ['staffA1', 'secA1', 'backA1', 'globalStaff', 'observer', 'chairA2', 'delFrance']) {
+    for (const name of ['staffA1', 'backA1', 'globalStaff', 'observer', 'chairA2', 'delFrance']) {
       assert.equal((await c[name].rpc('documents.delete', { comiteId: 'a1', id: guide.id })).status, 403, name);
     }
     await c.secA1.ok('documents.review', { comiteId: 'a1', id: franceDraft, estado: 'aprobada' });

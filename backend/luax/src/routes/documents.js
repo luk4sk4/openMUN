@@ -10,9 +10,9 @@ const draftLimit = 10;
 // Who may upload each kind (the committee scope is checked first: a committee session reaches only
 // its own committee; the organization reaches every committee of its conference).
 const uploaders = {
-  guia: { roles: ['org', 'chair'], denied: 'Solo la organización y la Mesa del comité pueden subir la guía de estudio.' },
+  guia: { roles: ['org', 'chair', 'secretariat'], denied: 'Solo la organización y la Mesa y la Secretaría del comité pueden subir la guía de estudio.' },
   posicion: { roles: ['delegate'], denied: 'Solo las delegaciones envían su documento de posición.' },
-  correccion: { roles: ['org', 'chair'], denied: 'Solo la organización y la Mesa del comité pueden subir correcciones.' },
+  correccion: { roles: ['org', 'chair', 'secretariat'], denied: 'Solo la organización y la Mesa y la Secretaría del comité pueden subir correcciones.' },
   resolucion: { roles: ['delegate', 'chair', 'secretariat', 'org'],
     denied: 'Solo las delegaciones, la Mesa, la Secretaría y la organización pueden subir borradores de resolución.' }
 };

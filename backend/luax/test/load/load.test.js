@@ -105,19 +105,26 @@ async function startServer() {
     reset: () => server.ask('reset', 'reset'),
     metrics: async () => (await server.ask('metrics', 'metrics')).metrics,
     rss: async () => (await server.ask('metrics', 'metrics')).metrics.rssMb,
+    drain: async () => null,
     stop: async () => {}
   } };
 }
 
 // A deployed server's own figures, from the admin panel's endpoint (src/services/serverStats.js).
-// Each reading covers the time since the previous one: CPU as a share of one core, event loop p99.
+// Each reading covers the time since the previous one: CPU as a share of one core, event loop p99,
+// rows written to PostgreSQL per second (inserted + updated + deleted, from pg_stat_user_tables,
+// which PostgreSQL publishes up to a few seconds late) and requests waiting for a pool connection.
 // Without a password there are none, and only the clients' view is checked.
 async function remoteMonitor(base, password) {
-  if (!password) return { samples: [], phase() {}, async reset() {}, async metrics() { return null; }, async rss() { return null; }, async stop() {} };
+  if (!password) {
+    return { samples: [], phase() {}, async reset() {}, async metrics() { return null; }, async rss() { return null; },
+      async drain() { return null; }, async stop() {} };
+  }
   const json = { 'Content-Type': 'application/json' };
   let token = null;
   const signIn = async () => {
-    const response = await fetch(base + '/api/admin/acceso', { method: 'POST', headers: json, body: JSON.stringify({ password }) });
+    const response = await fetch(base + '/api/admin/acceso', { method: 'POST', headers: json, body: JSON.stringify({ password }),
+      signal: AbortSignal.timeout(10_000) });
     if (response.status !== 200) throw new Error('Admin sign-in failed: HTTP ' + response.status);
     token = (await response.json()).token;
   };
@@ -125,39 +132,64 @@ async function remoteMonitor(base, password) {
   const started = Date.now();
   let phase = 'start';
   let from = 0;
+  // A request on a connection the network dropped silently would otherwise wait minutes.
   const read = async () => {
-    let response = await fetch(base + '/api/admin/estado', { headers: { Authorization: 'Bearer ' + token } });
+    let response = await fetch(base + '/api/admin/estado', { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(10_000) });
     if (response.status === 401) {
       await signIn();
-      response = await fetch(base + '/api/admin/estado', { headers: { Authorization: 'Bearer ' + token } });
+      response = await fetch(base + '/api/admin/estado', { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(10_000) });
     }
     if (!response.ok) throw new Error('Admin status: HTTP ' + response.status);
     const data = await response.json();
-    samples.push({ second: Math.round((Date.now() - started) / 1000), phase, cpuPercent: data.process.cpuPercent,
+    const at = Date.now();
+    const tables = Object.fromEntries((data.database?.tables ?? []).map(table => [table.name, table.writes ?? 0]));
+    const dbWrites = Object.values(tables).reduce((sum, writes) => sum + writes, 0);
+    const previous = samples.at(-1);
+    firstTables ??= tables;
+    lastTables = tables;
+    samples.push({ second: Math.round((at - started) / 1000), at, phase, cpuPercent: data.process.cpuPercent,
       rssMb: Math.round(data.process.memory.rss / 1048576), eventLoopP99: data.process.eventLoopMs?.p99 ?? null,
-      sockets: data.realtime.sockets });
+      sockets: data.realtime.sockets, dbWrites, dbPoolWaiting: data.database?.pool?.waiting ?? null,
+      dbRowsPerSecond: previous ? Math.round((dbWrites - previous.dbWrites) / ((at - previous.at) / 1000)) : null });
   };
+  let firstTables = null;
+  let lastTables = null;
   await signIn();
   await read();
-  const timer = setInterval(() => read().catch(error => console.log('Admin sample failed:', error.message)), 5000);
+  const tryRead = () => read().catch(error => console.log('Admin sample failed:', error.message));
+  const timer = setInterval(tryRead, 5000);
   const window = () => samples.slice(from);
   const peak = (rows, key) => rows.reduce((max, row) => row[key] == null ? max : Math.max(max ?? row[key], row[key]), null);
   return {
     samples,
     phase(name) { phase = name; },
     async reset() {
-      await read();
+      await tryRead();
       from = samples.length;
     },
     async metrics() {
-      await read();
+      await tryRead();
       const rows = window();
-      return { connections: rows.at(-1).sockets, samples: rows.length, cpuPercentPeak: peak(rows, 'cpuPercent'),
+      if (!rows.length || !from) return null;
+      const before = samples[from - 1];
+      const last = rows.at(-1);
+      return { connections: last.sockets, samples: rows.length, cpuPercentPeak: peak(rows, 'cpuPercent'),
         cpuPercentMean: Math.round(rows.reduce((sum, row) => sum + row.cpuPercent, 0) / rows.length * 10) / 10,
-        rssMbPeak: peak(rows, 'rssMb'), eventLoopP99: peak(rows, 'eventLoopP99') };
+        rssMbPeak: peak(rows, 'rssMb'), eventLoopP99: peak(rows, 'eventLoopP99'),
+        dbRowsPerSecondMean: Math.round((last.dbWrites - before.dbWrites) / ((last.at - before.at) / 1000)),
+        dbRowsPerSecondPeak: peak(rows, 'dbRowsPerSecond'), dbPoolWaitingPeak: peak(rows, 'dbPoolWaiting') };
+    },
+    // After the run: wait for PostgreSQL to publish its counters and for debounced saves, then
+    // return the rows written per table since the first reading.
+    async drain() {
+      phase = 'after';
+      await new Promise(resolve => setTimeout(resolve, 15_000));
+      await tryRead();
+      return Object.entries(lastTables).map(([table, writes]) => ({ table, rowsWritten: writes - (firstTables[table] ?? 0) }))
+        .filter(row => row.rowsWritten > 0).sort((a, b) => b.rowsWritten - a.rowsWritten);
     },
     async rss() {
-      await read();
+      await tryRead();
       return samples.at(-1).rssMb;
     },
     async stop() {
@@ -303,6 +335,7 @@ test(title, { timeout: 900_000 + config.soakMinutes * 90_000 }, async () => {
         ...failures.slice(before, before + 2));
     }
     await run('stop');
+    const written = await monitor.drain().catch(error => console.log('Admin sample failed:', error.message));
 
     const rows = Object.entries(latencies).sort().map(([name, values]) => ({ name, count: values.length,
       p50: percentile(values, 50), p95: percentile(values, 95), p99: percentile(values, 99), max: values.reduce((a, b) => Math.max(a, b), 0) }));
@@ -313,8 +346,11 @@ test(title, { timeout: 900_000 + config.soakMinutes * 90_000 }, async () => {
     if (target) {
       const phases = {};
       for (const sample of monitor.samples) {
-        const entry = phases[sample.phase] ??= { samples: 0, cpuPercentPeak: 0, rssMbPeak: 0, eventLoopP99Peak: 0, socketsPeak: 0 };
+        const entry = phases[sample.phase] ??= { samples: 0, cpuPercentPeak: 0, rssMbPeak: 0, eventLoopP99Peak: 0, socketsPeak: 0,
+          dbRowsPerSecondPeak: 0, dbPoolWaitingPeak: 0 };
         entry.samples++;
+        entry.dbRowsPerSecondPeak = Math.max(entry.dbRowsPerSecondPeak, sample.dbRowsPerSecond ?? 0);
+        entry.dbPoolWaitingPeak = Math.max(entry.dbPoolWaitingPeak, sample.dbPoolWaiting ?? 0);
         entry.cpuPercentPeak = Math.max(entry.cpuPercentPeak, sample.cpuPercent);
         entry.rssMbPeak = Math.max(entry.rssMbPeak, sample.rssMb);
         entry.eventLoopP99Peak = Math.max(entry.eventLoopP99Peak, sample.eventLoopP99 ?? 0);
@@ -325,6 +361,10 @@ test(title, { timeout: 900_000 + config.soakMinutes * 90_000 }, async () => {
         console.table(phases);
       }
       console.log('Server during activity:', metrics ?? 'not sampled (no LOAD_ADMIN_PASSWORD)');
+      if (written?.length) {
+        console.log('Rows written to PostgreSQL during the run, per table (seeding included):');
+        console.table(written);
+      }
     } else {
       const { database, ...server_ } = metrics;
       console.log('Server during activity:', server_);

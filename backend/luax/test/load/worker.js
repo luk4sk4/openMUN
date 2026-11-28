@@ -245,7 +245,7 @@ async function signIn(user) {
   user.token = null;
   try {
     const response = await fetch(base + '/api/acceso', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ codigo: user.code }) });
+      body: JSON.stringify({ codigo: user.code }), signal: AbortSignal.timeout(30_000) });
     const data = await response.json();
     if (response.status !== 200) return fail(`${user.label} login ${response.status} ${data?.error}`);
     if (data.role !== user.role || data.committeeId !== user.committee || data.country !== user.country) {

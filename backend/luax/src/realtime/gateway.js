@@ -40,8 +40,17 @@ function createGateway({ io, db, sessions, live, pepper, accepting, documents, l
   const pending = new Set();
   const perSession = limits.socketsPerSession ?? 5;
 
+  // A revoked session's connections close at once, except one still answering a request: it closes
+  // right after that answer, so whoever changed their own PIN learns that the change was made (and
+  // signs in again) instead of seeing a lost connection. The session is gone meanwhile, so the
+  // connection takes no further request.
   sessions.onRevoke(digests => {
-    for (const digest of digests) for (const socket of [...socketsOf(digest)]) socket.disconnect(true);
+    for (const digest of digests) {
+      for (const socket of [...socketsOf(digest)]) {
+        if (socket.data.inflight) socket.data.revoked = true;
+        else socket.disconnect(true);
+      }
+    }
   });
 
   io.use((socket, next) => {
@@ -60,7 +69,8 @@ function createGateway({ io, db, sessions, live, pepper, accepting, documents, l
     if (!accepting()) throw httpError(503, 'Servicio no disponible');
     const actor = sessions.byDigest(digest);
     if (!actor) {
-      socket.disconnect(true);
+      // Revoked while answering another request: that answer closes the connection when it is sent.
+      if (!socket.data.revoked) socket.disconnect(true);
       throw httpError(401, 'Sesión no disponible');
     }
     const action = message?.action;
@@ -123,9 +133,11 @@ function createGateway({ io, db, sessions, live, pepper, accepting, documents, l
     keepAlive();
     const take = createBucket(limits.rate ?? 20, limits.burst ?? 60);
 
+    socket.data.inflight = 0;
     socket.on('rpc', (message, reply) => {
       const ack = typeof reply === 'function' ? reply : () => {};
       if (!take()) return ack({ ok: false, status: 429, error: 'Demasiadas solicitudes' });
+      socket.data.inflight++;
       const job = Promise.resolve().then(() => run(socket, message)).then(
         data => ack({ ok: true, data: data ?? {} }),
         error => {
@@ -136,7 +148,11 @@ function createGateway({ io, db, sessions, live, pepper, accepting, documents, l
           ack({ ok: false, status: error.status || 500, error: error.status ? error.message : 'No se pudo completar la operación' });
         });
       pending.add(job);
-      job.finally(() => pending.delete(job));
+      job.finally(() => {
+        pending.delete(job);
+        // The answer is queued before the close, and the transport sends it first.
+        if (--socket.data.inflight === 0 && socket.data.revoked) socket.disconnect(true);
+      });
     });
 
     socket.on('disconnect', () => {

@@ -410,6 +410,27 @@ test('revoked, forged and cross-conference credentials are refused', { timeout: 
   }
 });
 
+test('changing the PIN one signed in with answers first, then closes that session', { timeout: 60_000 }, async () => {
+  const server = await startServer();
+  try {
+    const registered = await server.post('/conferencias/registro', { id: 'pinchange', nombre: 'PIN change', pin_admin: 'org-pin-before' });
+    const org = await server.connect(registered.data.token);
+    const other = await server.connect((await server.post('/conferencias/pinchange/acceso', { role: 'org', pin: 'org-pin-before' })).data.token);
+    const closed = Promise.all([org, other].map(client => new Promise(resolve => client.socket.once('disconnect', resolve))));
+    // The browser reads reauthenticate to sign in again with the new PIN; without the answer it
+    // shows an error for a change that was made.
+    const answer = await org.ok('conference.update', { nuevo_pin_admin: 'org-pin-after' });
+    assert.equal(answer.reauthenticate, true);
+    await closed;
+    assert.equal((await server.post('/conferencias/pinchange/acceso', { role: 'org', pin: 'org-pin-before' })).status, 401);
+    assert.equal((await server.post('/conferencias/pinchange/acceso', { role: 'org', pin: 'org-pin-after' })).status, 200);
+    // A revoked connection takes no further request while its answer is on the way.
+    await assert.rejects(server.connect(registered.data.token), /Sesión inválida/);
+  } finally {
+    await server.close();
+  }
+});
+
 test('sessions survive a server restart and expire on revocation only', { timeout: 60_000 }, async () => {
   const first = await startServer();
   const registered = await first.post('/conferencias/registro', { id: 'gamma', nombre: 'Gamma', pin_admin: 'gamma-org-pin' });

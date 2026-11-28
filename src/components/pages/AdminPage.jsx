@@ -97,7 +97,7 @@ function SignIn({ onSignedIn }) {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password })
       });
       const data = await response.json().catch(() => ({}));
-      if (response.status === 404) throw new Error('El panel está desactivado: define ADMIN_PASSWORD (16 caracteres o más) en el .env del servidor.');
+      if (response.status === 404) throw new Error('El panel está desactivado: define ADMIN_PASSWORD (12 caracteres o más) en el .env del servidor.');
       if (!response.ok) throw new Error(data.error || 'No se pudo iniciar sesión');
       setPassword('');
       onSignedIn(data);

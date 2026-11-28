@@ -2,16 +2,16 @@ const { Router } = require('express');
 const { createHash, randomBytes, timingSafeEqual } = require('node:crypto');
 const { createLoginLimiter, httpError } = require('../services/auth');
 
-const MIN_PASSWORD = 16;
+const MIN_PASSWORD = 12;
 const TOKEN_LIFETIME = 30 * 60 * 1000;
 const MAX_TOKENS = 20;
 
 // The server owner's panel (/admin in the web app). One password, ADMIN_PASSWORD in the backend
-// .env; without it (or shorter than 16 characters) these routes do not exist. Signing in returns
+// .env; without it (or shorter than 12 characters) these routes do not exist. Signing in returns
 // a token that lives 30 minutes in this process's memory only: a restart signs the owner out.
 function adminRoutes(stats, { password, now = Date.now } = {}) {
   const router = Router();
-  if (Buffer.byteLength(password || '') < MIN_PASSWORD) return router;
+  if ([...(password || '')].length < MIN_PASSWORD) return router;
   // Comparing digests keeps the comparison constant-time whatever the length typed.
   const expected = createHash('sha256').update(password).digest();
   // Few tries: 5 failures per address and 20 in total per minute.

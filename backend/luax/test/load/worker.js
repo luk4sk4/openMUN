@@ -19,6 +19,8 @@ let stopping = false;
 let round = 0;
 let busy = null;
 let reconnections = 0;
+// Why people dropped between rounds ({ 'ping timeout': 3, ... }), sent with each phase's result.
+let drops = {};
 
 const record = (name, ms) => (latencies[name] ||= []).push(Math.round(ms * 10) / 10);
 const fail = message => { if (failures.length < 200) failures.push(message); };
@@ -131,6 +133,7 @@ function listen(user) {
     if (stopping || socket !== user.socket) return;
     if (config.soakMinutes && !busy) {
       user.dropped = true;
+      drops[reason] = (drops[reason] ?? 0) + 1;
       return;
     }
     fail(`${user.label} disconnected: ${reason}`);
@@ -260,17 +263,19 @@ async function open(user) {
   listen(user);
   // A connection that closes before it enters ends with 'disconnect', not 'connect_error' (listen()
   // reports it); one that never answers is reported after 90 s. Either way the phase moves on.
-  await new Promise(resolve => {
+  // Returns why the connection did not open, or null.
+  const problem = await new Promise(resolve => {
     const timer = setTimeout(() => {
       fail(`${user.label} connect: no answer in 90 s (${user.socket.io.engine?.readyState ?? 'no transport'})`);
-      resolve();
+      resolve('no answer');
     }, 90_000);
-    const done = () => { clearTimeout(timer); resolve(); };
-    user.socket.once('connect', done);
-    user.socket.once('disconnect', done);
-    user.socket.once('connect_error', error => { fail(`${user.label} connect ${error.message}`); done(); });
+    const done = why => { clearTimeout(timer); resolve(why); };
+    user.socket.once('connect', () => done(null));
+    user.socket.once('disconnect', reason => done(reason));
+    user.socket.once('connect_error', error => { fail(`${user.label} connect ${error.message}`); done(error.message); });
   });
   record('connect', performance.now() - start);
+  return problem;
 }
 
 // Enter one committee's live room with a fresh copy of its state and of who is present.
@@ -357,14 +362,20 @@ const phases = {
       socket.disconnect();
     }
     reconnections += back.size;
+    // Whoever cannot come back now (reported as a failure) stays dropped and is tried again next minute.
     await pool([...back, ...again], config.connectConcurrency, async user => {
       const seen = new Map([...user.states].map(([cid, copy]) => [cid, copy.revision]));
       user.dropped = false;
-      if (!back.has(user)) await signIn(user);
-      if (!user.token) return;
-      await open(user);
+      if (!back.has(user) || !user.token) await signIn(user);
+      if (!user.token) return void (user.dropped = true);
+      const problem = await open(user);
       if (!user.socket.connected) {
-        if (back.has(user)) fail(`${user.label} was signed out by the restart`);
+        // A session the server no longer knows: the person was signed out.
+        if (back.has(user) && /sesi[oó]n/i.test(problem ?? '')) {
+          fail(`${user.label} was signed out after dropping: ${problem}`);
+          user.token = null;
+        }
+        user.dropped = true;
         return;
       }
       for (const cid of scopes(user)) {
@@ -414,8 +425,9 @@ parentPort.on('message', async name => {
   }
   busy = null;
   parentPort.postMessage({ name, ms: Math.round(performance.now() - start), failures: failures.splice(0),
-    lagP99: lag.percentile(99) / 1e6, reconnections,
+    lagP99: lag.percentile(99) / 1e6, reconnections, drops,
     latencies: Object.fromEntries(Object.entries(latencies).map(([key, values]) => [key, values.splice(0)])) });
   reconnections = 0;
+  drops = {};
   lag.reset();
 });

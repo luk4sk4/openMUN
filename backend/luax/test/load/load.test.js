@@ -254,6 +254,8 @@ test(title, { timeout: 900_000 + config.soakMinutes * 90_000 }, async () => {
     const durations = {};
     const clientLag = {};
     let reconnections = 0;
+    // Why people dropped between rounds, since the last minute's report.
+    let drops = {};
     const run = async (name, label = name) => {
       monitor.phase(label);
       const results = await Promise.all(workers.map(worker => new Promise((resolve, reject) => {
@@ -265,6 +267,7 @@ test(title, { timeout: 900_000 + config.soakMinutes * 90_000 }, async () => {
       clientLag[name] = Math.max(clientLag[name] ?? 0, ...results.map(result => Math.round(result.lagP99)));
       for (const result of results) {
         reconnections += result.reconnections;
+        for (const [reason, count] of Object.entries(result.drops)) drops[reason] = (drops[reason] ?? 0) + count;
         for (const failure of result.failures) failures.push(failure);
         // concat, not push(...values): a long activity window yields hundreds of thousands of
         // timings per worker, more arguments than a call can take.
@@ -292,9 +295,11 @@ test(title, { timeout: 900_000 + config.soakMinutes * 90_000 }, async () => {
       const before = failures.length;
       for (const name of ['churn', 'round', 'settle']) await run(name, 'soak-' + minute);
       const rssMb = await monitor.rss().catch(() => null);
-      memory.push({ minute, rssMb, failures: failures.length - before, reconnections });
+      const dropped = Object.entries(drops).map(([reason, count]) => count + ' ' + reason).join(', ') || 'none';
+      drops = {};
+      memory.push({ minute, rssMb, failures: failures.length - before, reconnections, dropped });
       console.log(`Soak minute ${minute}/${config.soakMinutes} settled at ${new Date().toISOString()}: server RSS ${rssMb ?? '?'} MB,` +
-        ` ${failures.length - before} failures, ${reconnections} reconnections after drops so far`);
+        ` ${failures.length - before} failures, ${reconnections} reconnections after drops so far (dropped before this minute: ${dropped})`);
     }
     await run('stop');
 
@@ -325,7 +330,7 @@ test(title, { timeout: 900_000 + config.soakMinutes * 90_000 }, async () => {
       console.table(database);
     }
     if (memory.length) {
-      console.log('Soak, after each minute (reconnections: people a restart dropped, cumulative):');
+      console.log('Soak, after each minute (reconnections: people dropped between rounds, cumulative; dropped: why, this minute):');
       console.table(memory);
     }
     if (failures.length) {

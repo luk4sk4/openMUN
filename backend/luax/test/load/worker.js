@@ -1,11 +1,13 @@
 // One load worker: signs in, connects and drives a slice of the simulated conference, records
 // everything its people receive, and checks it against what each person should receive. Every
 // person rebuilds each committee's debate state from the server's pushes alone; at the end it must
-// hold every vote and request, at the exact revision the server reached, with no gap.
+// hold every vote and request, at the exact revision the server reached, with no gap. A person
+// receives nothing of another conference or of a committee outside their scope (checks.js).
 const { parentPort, workerData } = require('node:worker_threads');
 const { performance, monitorEventLoopDelay } = require('node:perf_hooks');
 const { io } = require('socket.io-client');
 const { applyOps } = require('../../src/shared/debate.mjs');
+const { foreignEvents } = require('./checks');
 
 const { base, users: people, config } = workerData;
 const latencies = {};
@@ -26,15 +28,28 @@ async function pool(items, limit, run) {
 // Chairs, staff, the conference-wide people and every eighth delegate rebuild the full state;
 // the rest only follow the revisions (no gap, last one reached), which keeps the clients, who
 // share the machine with the server, light.
-const users = people.map(person => ({
-  ...person, token: null, socket: null, rebuild: person.kind !== 'delegate' || person.index % 8 === 0,
-  notes: new Map(), notices: [], states: new Map(), presence: new Map(), approvals: [], voteSentAt: 0, voteSeen: false
-}));
+const watchers = new Set(['org', 'global']);
+// Conference-wide people see every committee of their own conference; everyone else, their committee.
+const users = people.map(person => {
+  const conference = config.conferences[person.conference];
+  const scope = watchers.has(person.kind) ? conference.committees : [person.committee];
+  return {
+    ...person, token: null, socket: null, rebuild: person.kind !== 'delegate' || person.index % 8 === 0, scope,
+    own: { conferenceId: person.conference, committeeIds: new Set(scope) }, noticeTexts: conference.notices,
+    firstCommittee: conference.firstCommittee,
+    notes: new Map(), notices: [], states: new Map(), presence: new Map(), approvals: [], voteSentAt: 0, voteSeen: false
+  };
+});
 // How late this client thread runs its callbacks: client time included in every latency.
 const lag = monitorEventLoopDelay({ resolution: 10 });
 lag.enable();
-const watchers = new Set(['org', 'global']);
-const scopes = user => watchers.has(user.kind) ? config.committees : [user.committee];
+const scopes = user => user.scope;
+// A push of another conference, or of a committee outside the person's scope, is a leak.
+const leaked = (user, event, data) => {
+  if (!foreignEvents([{ event, data }], user.own).length) return false;
+  fail(`${user.label} received ${event} ${data?.type ?? ''} of another conference or committee: ${JSON.stringify(data).slice(0, 160)}`);
+  return true;
+};
 
 async function rpc(user, action, payload) {
   if (!user.socket) return { ok: false, status: 'offline' };
@@ -60,7 +75,7 @@ function listen(user) {
   const socket = user.socket;
   const receive = message => {
     const cid = message.comiteId;
-    if (!scopes(user).includes(cid)) return fail(`${user.label} received ${message.type} for foreign committee ${cid}`);
+    if (leaked(user, 'luax-message', message)) return;
     if (message.type === 'PEERS_CHANGED') {
       const peers = user.presence.get(cid);
       for (const peer of message.payload.joined) peers?.add(peer.peerId);
@@ -87,7 +102,7 @@ function listen(user) {
   });
   socket.on('luax-state', data => {
     const cid = data.comiteId;
-    if (!scopes(user).includes(cid)) return fail(`${user.label} received state for foreign committee ${cid}`);
+    if (leaked(user, 'luax-state', data)) return;
     const copy = user.states.get(cid);
     if (!copy) return fail(`${user.label} received state for ${cid} before entering it`);
     // Pushes that overtake the join reply wait for it.
@@ -102,6 +117,7 @@ function listen(user) {
   });
   socket.on('luax-command', () => fail(`${user.label} received a forwarded command: the server applies them now`));
   socket.on('conf-event', event => {
+    if (leaked(user, 'conf-event', event)) return;
     if (event.type === 'notice.created') user.notices.push(event.data.mensaje);
   });
   socket.on('disconnect', reason => { if (!stopping) fail(`${user.label} disconnected: ${reason}`); });
@@ -143,10 +159,10 @@ function enter(user, cid, result) {
 }
 
 function expectedNotices(user) {
-  const texts = [config.notices.global];
-  if (user.kind === 'org' || user.kind === 'chair') texts.push(config.notices.chairs);
-  if (user.kind === 'org' || user.kind === 'global' || (user.kind === 'staff' && user.committee === config.firstCommittee)) {
-    texts.push(config.notices.staff);
+  const texts = [user.noticeTexts.global];
+  if (user.kind === 'org' || user.kind === 'chair') texts.push(user.noticeTexts.chairs);
+  if (user.kind === 'org' || user.kind === 'global' || (user.kind === 'staff' && user.committee === user.firstCommittee)) {
+    texts.push(user.noticeTexts.staff);
   }
   return texts.sort();
 }
@@ -247,7 +263,7 @@ const phases = {
   },
   async watch() {
     await pool(users.filter(user => user.socket?.connected && watchers.has(user.kind)), config.joinConcurrency, async user => {
-      for (const cid of config.committees) {
+      for (const cid of scopes(user)) {
         const presence = new Set();
         user.presence.set(cid, presence);
         user.states.set(cid, { state: null, revision: 0, joined: 0, disorder: 0, early: [] });
@@ -278,14 +294,14 @@ const phases = {
     for (const user of by('staff')) work.push(later(() => rpc(user, 'notices.list', {})), later(() => rpc(user, 'checklist.list', {})));
     for (const user of by('chair')) work.push(later(() => rpc(user, 'committee.get', { comiteId: user.committee })));
     for (const user of by('global')) {
-      work.push(later(() => rpc(user, 'checklist.create', { titulo: 'Check room ' + user.index, comite_id: config.committees[user.index % config.committees.length] })));
+      work.push(later(() => rpc(user, 'checklist.create', { titulo: 'Check room ' + user.index, comite_id: user.scope[user.index % user.scope.length] })));
       work.push(later(() => rpc(user, 'checklist.list', {})), later(() => rpc(user, 'notices.list', {})));
     }
     for (const user of by('org')) {
       if (user.index === 0) {
-        work.push(later(() => rpc(user, 'notices.create', { comite_id: 'GLOBAL', mensaje: config.notices.global })));
-        work.push(later(() => rpc(user, 'notices.create', { comite_id: 'CHAIRS_ALL', mensaje: config.notices.chairs })));
-        work.push(later(() => rpc(user, 'notices.create', { comite_id: 'STAFF_COMITE_' + config.firstCommittee.toUpperCase(), mensaje: config.notices.staff })));
+        work.push(later(() => rpc(user, 'notices.create', { comite_id: 'GLOBAL', mensaje: user.noticeTexts.global })));
+        work.push(later(() => rpc(user, 'notices.create', { comite_id: 'CHAIRS_ALL', mensaje: user.noticeTexts.chairs })));
+        work.push(later(() => rpc(user, 'notices.create', { comite_id: 'STAFF_COMITE_' + user.firstCommittee.toUpperCase(), mensaje: user.noticeTexts.staff })));
       } else if (user.index < 3) work.push(later(() => rpc(user, 'profiles.list', {})));
       else work.push(later(() => rpc(user, 'conference.summary', {})));
     }

@@ -8,8 +8,8 @@
 # step (ln -sfnT), the newest 5 releases are kept, and the script prints the rollback command.
 #
 # Build settings: .env.production (tracked, public) plus the untracked .env.production.local with
-# VITE_GOOGLE_CLIENT_ID (and the Supabase key if it differs from the default), copied from the old
-# Cloudflare build variables. This script never prints .env* contents.
+# VITE_GOOGLE_CLIENT_ID (Google Drive backups; the Cloudflare build of 2026-11-28 had none) and the
+# Supabase key if it ever differs from the default in supabaseClient.js. Never printed.
 #
 # SSH host and key come from ../LUAX.bat (next to the main checkout); override them with
 # LUAX_SSH_HOST=user@host and LUAX_SSH_KEY=/path/to/key.
@@ -70,11 +70,8 @@ remote() { ssh -i "$ssh_key" -o BatchMode=yes -o ConnectTimeout=20 "$ssh_host" "
 # --- Build ---------------------------------------------------------------------------------------
 sha=$(git rev-parse --short=7 HEAD)
 if [ ! -f .env.production.local ]; then
-  if [ "$target" = production ]; then
-    echo "Missing .env.production.local (VITE_GOOGLE_CLIENT_ID for Google Drive backups). Copy it from the Cloudflare build variables first." >&2
-    exit 1
-  fi
-  echo "Warning: no .env.production.local; Google Drive backups will be off in this build." >&2
+  # The Cloudflare build of 2026-11-28 had no Google client ID either, so this matches production.
+  echo "Note: no .env.production.local; Google Drive backups stay off in this build (no VITE_GOOGLE_CLIENT_ID)." >&2
 fi
 
 echo "Building $target ($sha) for https://$host with API $api"

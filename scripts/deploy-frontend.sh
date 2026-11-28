@@ -92,7 +92,7 @@ tar -C dist -czf - . | remote "set -e
   sudo chmod -R u=rwX,go=rX '$release.uploading'
   sudo mv '$release.uploading' '$release'"
 
-previous=$(remote "readlink -f /var/www/$site 2>/dev/null || true")
+previous=$(remote "if [ -L /var/www/$site ]; then readlink -f /var/www/$site; fi")
 remote "sudo ln -sfnT '$release' /var/www/$site"
 echo "Live: /var/www/$site -> $release"
 

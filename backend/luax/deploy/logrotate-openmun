@@ -1,0 +1,17 @@
+# Rotation of the anonymised OpenMUN Nginx logs, installed on LUAX as /etc/logrotate.d/openmun
+# (needs the logrotate package). Today plus 13 rotated days: nothing older than 14 days is kept,
+# as the privacy policy says.
+/var/log/nginx/openmun/*.log {
+    daily
+    rotate 13
+    maxage 14
+    missingok
+    notifempty
+    compress
+    delaycompress
+    create 0640 www-data adm
+    sharedscripts
+    postrotate
+        invoke-rc.d nginx rotate >/dev/null 2>&1
+    endscript
+}

@@ -1,5 +1,8 @@
-/* Import OpenDyslexic and alternative accessible fonts */
-@import url('https://fonts.cdnfonts.com/css/open-dyslexic');
+/* OpenDyslexic ships with the app (no font CDN); the browser downloads it only when the dyslexia font is on */
+@import '@fontsource/opendyslexic/400.css';
+@import '@fontsource/opendyslexic/400-italic.css';
+@import '@fontsource/opendyslexic/700.css';
+@import '@fontsource/opendyslexic/700-italic.css';
 
 /* Reset and base styles */
 :root {

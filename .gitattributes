@@ -1,0 +1,4 @@
+# Shell scripts run in Git Bash and on LUAX; a CRLF checkout breaks them.
+*.sh text eol=lf
+# Server config copied to LUAX as is (cron and logrotate reject CRLF lines).
+backend/luax/deploy/** text eol=lf

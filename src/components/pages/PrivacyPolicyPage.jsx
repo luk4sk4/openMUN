@@ -152,11 +152,11 @@ export default function PrivacyPolicyPage({ isLight: propIsLight, onBack }) {
         </section>
 
         <section className="openmun-legal-section">
-          <h2>{t('privacy.sec5Title', '5. Métricas y Rendimiento (Cloudflare Web Analytics)')}</h2>
+          <h2>{t('privacy.sec5Title', '5. Métricas de Visitas (Registros del Servidor)')}</h2>
           <p>
             {t(
               'privacy.sec5Desc',
-              'Utilizamos Cloudflare Web Analytics con el único fin de monitorizar el rendimiento técnico y el volumen de tráfico general de la plataforma. Esta herramienta no utiliza cookies, no almacena identificadores persistentes ni rastrea tu navegación individual entre diferentes sitios web.'
+              'Para saber cuántas visitas recibe OpenMUN, nuestro servidor anota cada petición con la dirección IP acortada (sin su último bloque, de modo que no identifica a una persona), la fecha y hora, la página pedida sin parámetros, el dominio desde el que llegas y el tipo de navegador. Ese registro se borra a los 14 días y solo se usa para contar visitas por día. No usamos cookies, identificadores persistentes ni servicios de analítica de terceros.'
             )}
           </p>
         </section>

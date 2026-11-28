@@ -1,7 +1,9 @@
 import i18n from '../languages/index.js';
 import { createClient } from '@supabase/supabase-js';
 
-const DEFAULT_SUPABASE_URL = 'https://przhpubwzwgulaoprnda.supabase.co';
+// Supabase is reached through LUAX (Nginx forwards to the project), because the project's own host
+// sits on Cloudflare addresses that Spanish ISPs block on LaLiga match days.
+const DEFAULT_SUPABASE_URL = 'https://supabase.openmun.app';
 
 export const getSupabaseUrl = () => {
   if (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SUPABASE_URL) {

@@ -1,4 +1,6 @@
 import i18n from '../languages/index.js';
+// The pdf.js worker ships with the app (same origin), so reading PDFs never depends on a CDN.
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 // Funciones de utilidad para importación y exportación de resoluciones y documentos
 // Las librerías pesadas (docx, jspdf, mammoth, pdfjs-dist) se importan dinámicamente on-demand para optimizar el tiempo de carga inicial.
 
@@ -34,7 +36,7 @@ export async function extraerTextoDeArchivo(file) {
     const pdfjsLib = await import('pdfjs-dist');
     if (typeof window !== 'undefined' && pdfjsLib.GlobalWorkerOptions && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
       try {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version || '4.10.38'}/pdf.worker.min.mjs`;
+        pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
       } catch (e) {
         console.warn('PDF Worker initialization fallback:', e);
       }

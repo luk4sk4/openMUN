@@ -209,6 +209,22 @@ Los archivos de guías, documentos de posición, correcciones y resoluciones viv
 | Fallo de proxy, reconexión o disponibilidad antes de la primera escritura real | Aplicar rollback temprano y verificar el legado. |
 | Fallo después de que usuarios escriban en PostgreSQL | Congelar ambos lados y aplicar el procedimiento de recuperación con reconciliación. |
 
+### Certificados
+
+Desde el 28 de noviembre de 2026 todos los sitios de LUAX usan un único certificado de Let's Encrypt, `openmun`, para `openmun.app`, `www`, `api`, `pruebas`, `pruebasapi` y `supabase`. Antes usaban el certificado *Origin CA* de Cloudflare (`/etc/ssl/certificado.pem`), que los navegadores rechazan en cuanto Cloudflare deja de hacer de proxy. Let's Encrypt es de confianza pública, así que sirve en los dos casos: con el registro DNS en proxy (Cloudflare en modo *Full (strict)*) y con el registro en «solo DNS», que es como se evitan los bloqueos de LaLiga.
+
+- **Validación DNS-01.** El puerto 80 sigue cerrado (`.app` está en la lista de precarga HSTS y ningún navegador lo usa). Certbot demuestra la propiedad del dominio creando un registro TXT con un token de la API de Cloudflare (Zona → DNS → Editar, solo `openmun.app`). El token vive en `/root/.secrets/cloudflare.ini` (modo 600), lo crea y guarda el propietario del proyecto y nunca entra en git ni en el chat.
+- **Emisión:**
+  ```bash
+  sudo certbot certonly --dns-cloudflare --dns-cloudflare-credentials /root/.secrets/cloudflare.ini \
+    --cert-name openmun -d openmun.app -d www.openmun.app -d api.openmun.app -d pruebas.openmun.app \
+    -d pruebasapi.openmun.app -d supabase.openmun.app --deploy-hook "systemctl reload nginx"
+  ```
+  Archivos: `/etc/letsencrypt/live/openmun/fullchain.pem` y `privkey.pem`. Para añadir un nombre, repetir el comando con la lista completa más el nombre nuevo (`--expand`).
+- **Renovación.** El temporizador `certbot.timer` del paquete renueva solo a partir de 30 días antes de caducar y recarga Nginx con el *deploy hook*. Comprobar con `sudo certbot renew --dry-run` y `systemctl list-timers certbot.timer`. Si el token se revoca, la renovación falla en silencio: `sudo certbot certificates` muestra la fecha de caducidad.
+- **Sitios.** Las versiones de referencia están en [backend/luax/deploy](../backend/luax/deploy): `api.nginx.conf` (instalado como `sites-available/default`), `pruebasapi.nginx.conf`, `openmun.nginx.conf`, `pruebas.nginx.conf` y `supabase-proxy.nginx.conf`, más `conf.d/openmun-*.conf` y `snippets/openmun-frontend-headers.conf`. Antes de instalar uno, copiar el actual a `/home/ubuntu/openMUN/nginx-backups/<nombre>.<fecha>`, y después `sudo nginx -t && sudo systemctl reload nginx`.
+- **Comprobar el camino directo** (sin pasar por Cloudflare aunque el registro siga en proxy): `curl -sv --resolve api.openmun.app:443:82.70.73.77 https://api.openmun.app/readyz 2>&1 | grep -E "issuer|HTTP/"` debe mostrar `Let's Encrypt` y `HTTP/2 200`.
+
 ## 6. Rollback y cierre
 
 **Antes de escrituras reales en PostgreSQL:** mantener mantenimiento, cerrar el acceso al nuevo, reactivar `comites-app` con la base SQLite congelada y restaurar la configuración de Nginx hacia `3000`. Validar configuración y recargar. Si el SQLite original se dañó, restaurar la copia verificada con el legado detenido y manejar sus archivos WAL/SHM como parte de la recuperación. Recuperar el build frontend compatible y probar un acceso y una reconexión antes de reabrir.

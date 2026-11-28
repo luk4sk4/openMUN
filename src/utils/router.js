@@ -46,6 +46,10 @@ export function getNormalizedRoute() {
     return 'create-conference';
   }
 
+  if (path === '/admin' || pageParam === 'admin') {
+    return 'admin';
+  }
+
   return null;
 }
 
@@ -67,7 +71,7 @@ export function navigateTo(path) {
     let targetPath = url.pathname;
     const knownSuffixes = [
       '/privacy', '/terms', '/politica-privacidad', '/terminos-condiciones',
-      '/create-conference', '/crear-conferencia', '/nueva-conferencia'
+      '/create-conference', '/crear-conferencia', '/nueva-conferencia', '/admin'
     ];
     for (const suffix of knownSuffixes) {
       if (targetPath.endsWith(suffix)) {

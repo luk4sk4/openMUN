@@ -121,6 +121,8 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math
       return loading.get(cid);
     },
     peek: cid => committees.get(cid),
+    // Committees held in memory right now (someone is in them, or they still have writes to store).
+    get loadedCount() { return committees.size; },
     async conferenceOf(cid) {
       if (conferences.has(cid)) return conferences.get(cid);
       const row = (await db.query('SELECT conferencia_id FROM comites WHERE id=$1', [cid])).rows[0];

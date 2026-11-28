@@ -32,6 +32,7 @@ const ConferenceView = lazyWithRetry(() => import('./components/views/Conference
 const CreateConferenceView = lazyWithRetry(() => import('./components/views/CreateConferenceView'), 'CreateConferenceView');
 const PrivacyPolicyPage = lazyWithRetry(() => import('./components/pages/PrivacyPolicyPage'), 'PrivacyPolicyPage');
 const TermsConditionsPage = lazyWithRetry(() => import('./components/pages/TermsConditionsPage'), 'TermsConditionsPage');
+const AdminPage = lazyWithRetry(() => import('./components/pages/AdminPage'), 'AdminPage');
 
 
 function AppContent() {
@@ -162,6 +163,14 @@ function AppContent() {
     return (
       <Suspense fallback={<PageSkeleton isLight={isLight} />}>
         <TermsConditionsPage isLight={isLight} onBack={() => navigateTo('/')} />
+      </Suspense>
+    );
+  }
+
+  if (route === 'admin') {
+    return (
+      <Suspense fallback={<PageSkeleton isLight={isLight} />}>
+        <AdminPage />
       </Suspense>
     );
   }

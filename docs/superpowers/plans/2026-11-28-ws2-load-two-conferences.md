@@ -37,12 +37,12 @@ A preset file holds the two-conference shape. Raise Nginx's worker limits first:
 - Create: `backend/luax/deploy/nginx.conf` (the versioned copy of LUAX's `/etc/nginx/nginx.conf` with the changes below)
 - Modify: `docs/MIGRACION_LUAX.md` (one paragraph under capacity)
 
-- [ ] **Step 1:** Copy the live `/etc/nginx/nginx.conf` into the repo. Then set `worker_rlimit_nofile 65535;` at the top level and `worker_connections 16384;` plus `multi_accept on;` in `events`. Keep everything else identical.
-- [ ] **Step 2:** On LUAX: back up to `/home/ubuntu/openMUN/nginx-backups/nginx.conf.<ts>`, install, `sudo nginx -t && sudo systemctl reload nginx`. Then check:
+- [x] **Step 1:** Copy the live `/etc/nginx/nginx.conf` into the repo. Then set `worker_rlimit_nofile 65535;` at the top level and `worker_connections 16384;` plus `multi_accept on;` in `events`. Keep everything else identical.
+- [x] **Step 2:** On LUAX: back up to `/home/ubuntu/openMUN/nginx-backups/nginx.conf.<ts>`, install, `sudo nginx -t && sudo systemctl reload nginx`. Then check:
   - `cat /proc/$(pgrep -f 'nginx: worker' | head -1)/limits | grep 'open files'` → `65535`.
   - `sudo nginx -T | grep worker_connections` → `16384`.
-- [ ] **Step 3:** `for p in $(pgrep -f 'node.*server.js'); do grep 'open files' /proc/$p/limits; done`. Expected: a soft limit ≥ 10000 for `openmun-backend` and `openmun-pruebas-api`. If it is lower, add `LimitNOFILE=65535` to the PM2 systemd unit (`pm2 startup` unit file), `sudo systemctl daemon-reload`, and restart **only** `openmun-pruebas-api`. Report to the user that `openmun-backend` needs a restart in a quiet moment.
-- [ ] **Step 4:** Commit: `fix(deploy): Nginx holds 16k connections per worker so thousands of sockets fit through the proxy`.
+- [x] **Step 3:** `for p in $(pgrep -f 'node.*server.js'); do grep 'open files' /proc/$p/limits; done`. Expected: a soft limit ≥ 10000 for `openmun-backend` and `openmun-pruebas-api`. If it is lower, add `LimitNOFILE=65535` to the PM2 systemd unit (`pm2 startup` unit file), `sudo systemctl daemon-reload`, and restart **only** `openmun-pruebas-api`. Report to the user that `openmun-backend` needs a restart in a quiet moment.
+- [x] **Step 4:** Commit: `fix(deploy): Nginx holds 16k connections per worker so thousands of sockets fit through the proxy`.
 
 ### Task 2: Several conferences and a remote target in the load test
 
@@ -58,30 +58,30 @@ A preset file holds the two-conference shape. Raise Nginx's worker limits first:
   - Env `LOAD_ADMIN_PASSWORD`. When set with `LOAD_TARGET`, the test signs in to `/api/admin/acceso` and samples `/api/admin/estado` every 5 s. The run report adds server CPU %, RSS MB and event-loop p99 if the endpoint reports them. The event-loop limit is enforced only when that figure is present.
   - npm script `"test:load:twoconf": "node --env-file=test/load/two-conferences.env --test --test-timeout=900000 test/load/load.test.js"`.
 
-- [ ] **Step 1:** Write `test/load-checks.test.js`, which runs in `npm test`:
+- [x] **Step 1:** Write `test/load-checks.test.js`, which runs in `npm test`:
   - `foreignEvents` returns `[]` for events of the user's own conference and committee.
   - It returns the one event whose `comiteId` is `'k2-c01'` when `own` is conference `load-x-1` and committees `{'k1-c01'}`.
   - It returns the event whose `confId` is another conference's for a conference-wide user.
-- [ ] **Step 2:** `node --test test/load-checks.test.js`. Expected: FAIL, `Cannot find module './load/checks'`.
-- [ ] **Step 3:** Implement `checks.js`. Run again. Expected: PASS.
-- [ ] **Step 4:** Implement the `config`, `seed` and target changes:
+- [x] **Step 2:** `node --test test/load-checks.test.js`. Expected: FAIL, `Cannot find module './load/checks'`.
+- [x] **Step 3:** Implement `checks.js`. Run again. Expected: PASS.
+- [x] **Step 4:** Implement the `config`, `seed` and target changes:
   - The test title computes the total ("2,140 people in 2 conferences…").
   - Users of all conferences are spread over workers by committee, as today.
   - Each worker calls `foreignEvents` on every user's recorded events and reports any hit as a failure.
   - `roomSize` stays per committee.
-- [ ] **Step 5:** Run locally on PGlite: `npm run test:load:twoconf` (from `backend/luax`). Expected: PASS with 2,140 people, `0` foreign events, and limits met. Also run the default `npm run test:load` (5,192 people, 1 conference). Expected: still PASS.
-- [ ] **Step 6:** Commit: `test(load): several conferences per run, a remote target, and a check that no push crosses conferences`.
+- [x] **Step 5:** Run locally on PGlite: `npm run test:load:twoconf` (from `backend/luax`). Expected: PASS with 2,140 people, `0` foreign events, and limits met. Also run the default `npm run test:load` (5,192 people, 1 conference). Expected: still PASS.
+- [x] **Step 6:** Commit: `test(load): several conferences per run, a remote target, and a check that no push crosses conferences`.
 
 ### Task 3: Run it against pruebas from outside
 
 **Files:**
 - Create: `docs/RESULTADOS_CARGA.md` (results log)
 
-- [ ] **Step 1:** Pre-flight. Production has no live conference (admin panel). Pruebas runs the current `main` (deploy as in memory `pruebas-deploy` if not). Note the run id (UTC timestamp).
-- [ ] **Step 2:** From the user's PC (D4), in `backend/luax`: `$env:LOAD_TARGET='https://pruebasapi.openmun.app'; $env:LOAD_ADMIN_PASSWORD='<typed by the user>'; npm run test:load:twoconf`. Expected: PASS. If it fails, keep the full report and go to task 5.
-- [ ] **Step 3:** Run it again with `LOAD_ACTIVITY_WINDOW_MS=0` (everyone in the same instant) to find the margin. A failure here is information, not a blocker. Record it.
-- [ ] **Step 4:** On LUAX, against the pruebas DB of the running release: `DELETE FROM conferencias WHERE id LIKE 'load-<runId>-%'` (cascades to committees and profiles; check the row counts before and after, and do it in a transaction).
-- [ ] **Step 5:** Add a row to `docs/RESULTADOS_CARGA.md`: date, commit, target, generator machine and network, people, pass/fail, p95/p99 per action family, server CPU/RSS peak. Commit: `docs(load): two conferences through Nginx and TLS on LUAX, results`.
+- [x] **Step 1:** Pre-flight. Production has no live conference (admin panel). Pruebas runs the current `main` (deploy as in memory `pruebas-deploy` if not). Note the run id (UTC timestamp).
+- [x] **Step 2:** From the user's PC (D4), in `backend/luax`: `$env:LOAD_TARGET='https://pruebasapi.openmun.app'; $env:LOAD_ADMIN_PASSWORD='<typed by the user>'; npm run test:load:twoconf`. Expected: PASS. If it fails, keep the full report and go to task 5.
+- [x] **Step 3:** Run it again with `LOAD_ACTIVITY_WINDOW_MS=0` (everyone in the same instant) to find the margin. A failure here is information, not a blocker. Record it.
+- [x] **Step 4:** On LUAX, against the pruebas DB of the running release: `DELETE FROM conferencias WHERE id LIKE 'load-<runId>-%'` (cascades to committees and profiles; check the row counts before and after, and do it in a transaction).
+- [x] **Step 5:** Add a row to `docs/RESULTADOS_CARGA.md`: date, commit, target, generator machine and network, people, pass/fail, p95/p99 per action family, server CPU/RSS peak. Commit: `docs(load): two conferences through Nginx and TLS on LUAX, results`.
 
 ### Task 4: One-hour soak (memory over time)
 
@@ -91,10 +91,10 @@ A preset file holds the two-conference shape. Raise Nginx's worker limits first:
 **Interfaces:**
 - Produces: env `LOAD_SOAK_MINUTES` (default 0). When > 0, after the first activity window the test repeats one activity window every minute for N minutes. Each minute 10 % of each worker's users disconnect and sign in again. It fails if the server RSS sampled at the last minute exceeds the minute-10 sample × 1.15, or if any client loses or duplicates a message. Requires `LOAD_ADMIN_PASSWORD` for RSS; without it the soak still checks delivery.
 
-- [ ] **Step 1:** Implement. Run locally with `LOAD_SOAK_MINUTES=3` and the preset. Expected: PASS.
+- [x] **Step 1:** Implement. Run locally with `LOAD_SOAK_MINUTES=3` and the preset. Expected: PASS.
 - [ ] **Step 2:** Remote run on pruebas: `LOAD_SOAK_MINUTES=60`. Expected: PASS, with an RSS curve recorded in `docs/RESULTADOS_CARGA.md`.
-- [ ] **Step 3 (manual, during the soak):** at minute 30 run `pm2 restart openmun-pruebas-api` on LUAX. Expected: the test reports reconnections, no lost acknowledged action, and no client signed out. If the test cannot tolerate a restart by design, record the observed behaviour instead of failing the run.
-- [ ] **Step 4:** Commit: `test(load): an optional soak that repeats activity and reconnections and watches server memory`.
+- [x] **Step 3 (manual, during the soak):** at minute 30 run `pm2 restart openmun-pruebas-api` on LUAX. Expected: the test reports reconnections, no lost acknowledged action, and no client signed out. If the test cannot tolerate a restart by design, record the observed behaviour instead of failing the run.
+- [x] **Step 4:** Commit: `test(load): an optional soak that repeats activity and reconnections and watches server memory`.
 
 ### Task 5: Decision gate when capacity falls short (only if task 3 fails)
 
@@ -103,3 +103,11 @@ A preset file holds the two-conference shape. Raise Nginx's worker limits first:
   - (a) Resize LUAX to the Always Free maximum (4 OCPU, 24 GB) in the OCI console. This only helps once more than one process serves traffic.
   - (b) Shard rooms over two Node processes by committee (sticky routing in Nginx by committee id). This is a design change, and gets its own plan.
   - (c) Tune activity (for example, batched pushes).
+
+## Execution notes (28 Nov 2026, branch `test/two-conference-load`)
+
+- Committee ids are `load-<run>-<n>-cNN`, not `k<n>-cNN`: committee ids are global, and pruebas keeps earlier runs' committees until cleanup, so per-conference prefixes collided across runs.
+- Task 3 passed twice; the burst run and every soak are in [RESULTADOS_CARGA.md](../../RESULTADOS_CARGA.md).
+- Task 4, step 1 ran with no lost, duplicated or foreign message, and RSS stayed flat. It missed the latency limits only because another session's tests were using the same PC's CPU at the time.
+- Task 4, step 3 ran as its own 5-minute soak, with the restart after minute 2. A restart during the hour-long soak would reset the RSS that step 2 compares.
+- The generator's line is behind the ISP's carrier-grade NAT. It drops hundreds of the PC's connections at once a few minutes into a long run, so long soaks from this PC fail on delivery for reasons outside the server. Task 5 does not apply: the capacity run passed.

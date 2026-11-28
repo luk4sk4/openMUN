@@ -19,8 +19,8 @@ import { BlockList, isIP } from 'node:net';
 import { chromium } from 'playwright';
 
 const TARGETS = {
-  production: { frontend: 'openmun.app', api: 'api.openmun.app', extra: ['www.openmun.app', 'supabase.openmun.app'] },
-  pruebas: { frontend: 'pruebas.openmun.app', api: 'pruebasapi.openmun.app', extra: ['supabase.openmun.app'] },
+  production: { frontend: 'openmun.app', api: 'api.openmun.app', extra: ['www.openmun.app'] },
+  pruebas: { frontend: 'pruebas.openmun.app', api: 'pruebasapi.openmun.app', extra: [] },
 };
 // Third parties the app may use; Google is in no LaLiga block list.
 const ALLOWED_THIRD_PARTY = new Set(['fonts.googleapis.com', 'fonts.gstatic.com', 'accounts.google.com', 'www.googleapis.com']);

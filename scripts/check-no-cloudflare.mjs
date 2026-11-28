@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Fails when a built site still points browsers at a Cloudflare- or Supabase-hosted address.
 // On LaLiga match days Spanish ISPs block shared Cloudflare IPs, so any of these hosts in the
-// bundle can break the app. Supabase is reached through supabase.openmun.app on LUAX instead.
+// bundle can break the app. Cloud saves go to the OpenMUN API; no Supabase host may appear.
 //
 // Usage: node scripts/check-no-cloudflare.mjs <dir>
 // Exit 0 and "PASS" when clean; exit 1 and one "file: host" line per hit otherwise.

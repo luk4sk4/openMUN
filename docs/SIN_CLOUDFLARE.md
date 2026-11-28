@@ -15,7 +15,7 @@ Ningún nombre de OpenMUN pasa ya por el proxy de Cloudflare. Todos tienen un so
 | `api.openmun.app` | API de producción (PM2 `openmun-backend`, :3005), en mantenimiento | 28 nov, 14:11 UTC |
 | `pruebas.openmun.app` | Frontend de pruebas (`/var/www/openmun-pruebas`) | 28 nov, mañana |
 | `pruebasapi.openmun.app` | API de pruebas (PM2 `openmun-pruebas-api`, :3007) | 28 nov, mañana |
-| `supabase.openmun.app` | Proxy hacia Supabase (guardado en la nube, hasta que pase al backend) | 28 nov, mañana |
+| `supabase.openmun.app` | Retirado el 29 de noviembre: el sitio de Nginx está desactivado; falta borrar su registro DNS | — |
 
 Cómo se hizo el cambio de producción (con el visto bueno del usuario, durante la semana de mantenimiento):
 - `api` y `www` pasaron de proxy a solo DNS.
@@ -39,13 +39,9 @@ scripts/deploy-frontend.sh production   # openmun.app (sirve a los visitantes cu
 
 El script se niega a publicar con cambios sin confirmar. Compila con `.env.production` (más `.env.production.local` si existe) y falla si el paquete nombra un host de Cloudflare (`node scripts/check-no-cloudflare.mjs dist`). Sube `dist/` a `/var/www/<sitio>.release-<sha7>`, cambia el enlace simbólico en un solo paso, conserva las 5 últimas releases e imprime el comando de vuelta atrás. El *build* de Cloudflare del 28 de noviembre no llevaba `VITE_GOOGLE_CLIENT_ID`, así que los respaldos en Google Drive siguen desactivados igual que antes.
 
-## Guardado en la nube (Supabase)
+## Guardado en la nube
 
-La sesión «Merge Supabase cloud save into the LUAX backend» está pasando el guardado en la nube al backend de OpenMUN (migración 8). Cuando termine la importación real, se retiran el sitio `openmun-supabase` y el registro `supabase`, y la CSP sin Supabase se instala junto con el build nuevo. Hasta entonces: el host propio de Supabase (`<ref>.supabase.co`) está en direcciones de Cloudflare. Los navegadores usan `https://supabase.openmun.app`, y Nginx en LUAX reenvía `auth`, `rest`, `realtime` y `storage` al proyecto desde la red de Oracle; el resto responde 404 ([supabase-proxy.nginx.conf](../backend/luax/deploy/supabase-proxy.nginx.conf)). La referencia del proyecto solo está en la copia instalada en LUAX.
-
-Comprobado el 28 de noviembre a través del proxy: crear cuenta, iniciar sesión, guardar, listar, cargar y borrar un comité. Solo se contactó `supabase.openmun.app`. En el navegador, la CSP de pruebas bloquea cualquier llamada directa a `*.supabase.co`.
-
-**Límite de Supabase Auth (pendiente de ajustar):** Supabase cuenta los inicios de sesión y altas por la dirección que le llega, y a través del proxy esa dirección es siempre la de LUAX. En la prueba, el proxy respondió 429 a partir del intento 17 de una ráfaga, mientras que el mismo intento directo desde otra red seguía respondiendo con normalidad. Todos los usuarios comparten por tanto unos 30 inicios de sesión o altas cada 5 minutos. Guardar, listar y cargar no cuentan. Hay que subir el límite en el panel de Supabase: *Authentication → Rate Limits → Rate limit for sign ups and sign ins*, por ejemplo a 300 cada 5 minutos. Supabase no lee la cabecera `X-Forwarded-For` que envía el proxy, así que el límite no se puede repartir por visitante.
+Desde el esquema 8 el guardado en la nube va al backend de OpenMUN, como todo lo demás. El 29 de noviembre se retiró Supabase. Sus 8 cuentas eran pruebas, así que no se importó nada. Se publicó la web de producción sin Supabase (`release-457d316`), se quitó `supabase.openmun.app` de la CSP de `openmun-frontend-headers.conf` y se desactivó el sitio `openmun-supabase`. La copia del sitio y de la CSP anterior está en `nginx-backups/*.20261128235636`. Queda borrar el registro DNS `supabase` en Cloudflare y pausar o borrar el proyecto de Supabase, ambos desde sus paneles. Mientras el registro exista, ese nombre llega a LUAX y recibe la respuesta de mantenimiento de la API.
 
 ## Límites y analítica
 

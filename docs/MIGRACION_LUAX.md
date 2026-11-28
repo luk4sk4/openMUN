@@ -222,7 +222,7 @@ Desde el 28 de noviembre de 2026 todos los sitios de LUAX usan un único certifi
   ```
   Archivos: `/etc/letsencrypt/live/openmun/fullchain.pem` y `privkey.pem`. Para añadir un nombre, repetir el comando con la lista completa más el nombre nuevo (`--expand`).
 - **Renovación.** El temporizador `certbot.timer` del paquete renueva solo a partir de 30 días antes de caducar y recarga Nginx con el *deploy hook*. Comprobar con `sudo certbot renew --dry-run` y `systemctl list-timers certbot.timer`. Si el token se revoca, la renovación falla en silencio: `sudo certbot certificates` muestra la fecha de caducidad.
-- **Sitios.** Las versiones de referencia están en [backend/luax/deploy](../backend/luax/deploy): `api.nginx.conf` (instalado como `sites-available/default`), `pruebasapi.nginx.conf`, `openmun.nginx.conf`, `pruebas.nginx.conf` y `supabase-proxy.nginx.conf`, más `conf.d/openmun-*.conf` y `snippets/openmun-frontend-headers.conf`. Antes de instalar uno, copiar el actual a `/home/ubuntu/openMUN/nginx-backups/<nombre>.<fecha>`, y después `sudo nginx -t && sudo systemctl reload nginx`.
+- **Sitios.** Las versiones de referencia están en [backend/luax/deploy](../backend/luax/deploy): `api.nginx.conf` (instalado como `sites-available/default`), `pruebasapi.nginx.conf`, `openmun.nginx.conf`, `pruebas.nginx.conf` (el proxy de Supabase se retiró el 29 de noviembre), más `conf.d/openmun-*.conf` y `snippets/openmun-frontend-headers.conf`. Antes de instalar uno, copiar el actual a `/home/ubuntu/openMUN/nginx-backups/<nombre>.<fecha>`, y después `sudo nginx -t && sudo systemctl reload nginx`.
 - **Comprobar el camino directo** (sin pasar por Cloudflare aunque el registro siga en proxy): `curl -sv --resolve api.openmun.app:443:82.70.73.77 https://api.openmun.app/readyz 2>&1 | grep -E "issuer|HTTP/"` debe mostrar `Let's Encrypt` y `HTTP/2 200`.
 
 ## 6. Rollback y cierre
@@ -238,6 +238,8 @@ Desde el 28 de noviembre de 2026 todos los sitios de LUAX usan un único certifi
 ## Guardado en la nube: de Supabase a PostgreSQL
 
 Desde el esquema 8, «Guardar en la nube» vive en la base `openmun` (`cuentas_nube`, `comites_nube`) y pasa por el backend nuevo; el frontend ya no usa Supabase (contrato en el [README del backend](../backend/luax/README.md#guardado-en-la-nube-esquema-8)). Las cuentas existentes se importan con su nombre, su contraseña (hash bcrypt, que el primer inicio de sesión cambia a scrypt) y sus comités guardados.
+
+**Resultado (29 de noviembre de 2026):** no hubo importación. Las 8 cuentas de Supabase (4 con un comité guardado) eran pruebas del equipo, según confirmó el responsable. La web de producción se publicó sin Supabase, la CSP ya no lo nombra y el sitio `supabase.openmun.app` está desactivado. Falta borrar el registro DNS `supabase` y pausar el proyecto. El procedimiento de abajo queda como referencia.
 
 ### Exportar de Supabase
 

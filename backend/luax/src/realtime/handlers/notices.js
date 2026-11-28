@@ -3,9 +3,10 @@ const { rooms, senderRooms } = require('../rooms');
 
 function noticeTarget(value) {
   if (value == null || ['GLOBAL', 'ALL', 'TODOS'].includes(value)) return { committee: null, role: null, code: null };
-  const roles = { SECRETARIA: 'org', ORGANIZACION: 'org', STAFF_ALL: 'staff', CHAIRS_ALL: 'chair' };
-  if (roles[value]) return { committee: null, role: roles[value], code: value };
+  // Before any lookup: an object as a key is converted with its own toString, which may not be one.
   if (typeof value !== 'string') throw httpError(400, 'Destinatario inválido');
+  const roles = { SECRETARIA: 'org', ORGANIZACION: 'org', STAFF_ALL: 'staff', CHAIRS_ALL: 'chair' };
+  if (Object.hasOwn(roles, value)) return { committee: null, role: roles[value], code: value };
   const match = /^(STAFF_COMITE_|CHAIR_)(.+)$/.exec(value);
   const committee = id((match?.[2] || value).toLowerCase());
   return { committee, role: match ? (match[1] === 'CHAIR_' ? 'chair' : 'staff') : null, code: value };

@@ -34,6 +34,23 @@ function field(value, max) {
   return value.trim();
 }
 
+// Nesting a request may carry. Real requests stay far below it (a committee's state is refused past
+// 24 levels, see committeeState.js); deeper input makes JSON.stringify overflow the stack, so it is
+// refused before any handler reads it. Checked without recursion, for the same reason.
+const maxDepth = 64;
+function withinDepth(value, limit = maxDepth) {
+  const pending = [[value, 0]];
+  while (pending.length) {
+    const [item, depth] = pending.pop();
+    if (!item || typeof item !== 'object') continue;
+    if (depth >= limit) return false;
+    for (const child of Array.isArray(item) ? item : Object.values(item)) {
+      if (child && typeof child === 'object') pending.push([child, depth + 1]);
+    }
+  }
+  return true;
+}
+
 function pinInput(value) {
   return field(value, 64);
 }
@@ -364,6 +381,11 @@ function createLoginLimiter({ now = Date.now, perAddress = 120, perTarget = 30, 
         throw httpError(429, 'Demasiados intentos de crear conferencias desde esta red. Espera un minuto y vuelve a intentarlo.');
       }
       add('register:' + ip);
+    },
+    // Keys counted in the current minute (never more than `keys`).
+    get size() {
+      roll();
+      return counts.size;
     }
   };
   return limiter;
@@ -385,6 +407,6 @@ function requireScope(identity, conferenceId, committeeId, roles) {
 }
 
 module.exports = {
-  createSessionStore, createLoginLimiter, field, id, uuid, httpError, hashPin, hashSecret, matchesPin, pinInput, newPin, pinRules, requireScope,
+  createSessionStore, createLoginLimiter, field, id, uuid, httpError, withinDepth, hashPin, hashSecret, matchesPin, pinInput, newPin, pinRules, requireScope,
   isGlobal, generateCode, normalizeCode, codeDigest, digestOf, tokenPattern
 };

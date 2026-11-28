@@ -414,23 +414,29 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
         return {};
       }
 
-      // Everything else changes the debate: the server applies it, whoever sends it.
+      // Everything else changes the debate: the server applies it, whoever sends it. The room sees the
+      // change at once; the sender's answer waits until the action is in the debate log, so an
+      // acknowledged action survives the server dying right after (realtime/live.js, record).
       const apply = (name, body, id = null) => debate.apply(entry, { type: name, payload: body, id: id ?? randomUUID(), at: Date.now() },
         { echo: id !== null });
+      const confirmed = async (result, extra = {}) => {
+        await result.stored;
+        return { revision: result.revision, ...extra };
+      };
       if (type === 'SESSION_ACTION') {
         if (!sessionActions.has(payload.action)) throw httpError(403, 'Acción no permitida');
         const inner = payload.payload ?? {};
         if (!inner || typeof inner !== 'object' || Array.isArray(inner)) throw httpError(400, 'Datos inválidos');
-        return { revision: apply(payload.action, inner, clientActionId(payload.id)).revision };
+        return confirmed(apply(payload.action, inner, clientActionId(payload.id)));
       }
       if (type === 'UPDATE_ROOM_SETTINGS') {
         const result = apply('actualizarAjustesSala', { settings: payload });
         if (result.changed) send(io.to(rooms.live(cid)), cid, 'ROOM_SETTINGS_UPDATED', entry.state.roomSettings);
-        return { revision: result.revision };
+        return confirmed(result);
       }
       if (type === 'PROCESS_SPEAKING_REQUEST') {
         if (!['accept', 'reject'].includes(payload.action) || typeof payload.requestId !== 'string') throw httpError(400, 'Solicitud inválida');
-        return { revision: apply('procesarSolicitud', { requestId: payload.requestId, decision: payload.action }, clientActionId(payload.id)).revision };
+        return confirmed(apply('procesarSolicitud', { requestId: payload.requestId, decision: payload.action }, clientActionId(payload.id)));
       }
       // Votes, requests and amendments carry the sender's delegation, whatever the payload claims,
       // and only while it is still on the committee's list: a vote stored under a renamed or removed
@@ -453,18 +459,16 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
         if (ronda && entry.state.votacionSesion?.ronda && ronda !== entry.state.votacionSesion.ronda) {
           throw httpError(409, 'La votación cambió mientras votabas. Vota de nuevo en la votación actual.');
         }
-        return { revision: apply('votoDelegacion', { country, vote: payload.vote, ronda }).revision };
+        return confirmed(apply('votoDelegacion', { country, vote: payload.vote, ronda }));
       }
       if (type === 'REQUEST_SPEAKING') {
         if (!SPEECHES.includes(payload.speechType)) throw httpError(400, 'Solicitud inválida');
         const processed = speakingOutcome(entry.state, payload.speechType);
         const details = payload.details && typeof payload.details === 'object' && !Array.isArray(payload.details) ? payload.details : {};
-        const { revision } = apply('solicitarPalabra', { country, speechType: payload.speechType, details: { ...details, country } });
-        return { revision, processed };
+        return confirmed(apply('solicitarPalabra', { country, speechType: payload.speechType, details: { ...details, country } }), { processed });
       }
       if (type === 'SUBMIT_AMENDMENT') {
-        const { revision } = apply('proponerEnmienda', { ...payload, country });
-        return { revision, processed: { success: true, mode: 'amendment' } };
+        return confirmed(apply('proponerEnmienda', { ...payload, country }), { processed: { success: true, mode: 'amendment' } });
       }
       throw httpError(400, 'Evento no permitido');
     }

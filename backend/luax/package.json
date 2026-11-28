@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node server.js",
     "migrate": "node src/db/migrate.js",
-    "test": "node --test test/*.test.js",
+    "test": "node --expose-gc --test test/*.test.js",
     "test:load": "node --test --test-timeout=600000 test/load/load.test.js",
     "test:load:twoconf": "node --env-file=test/load/two-conferences.env --test --test-timeout=900000 test/load/load.test.js"
   },
@@ -25,6 +25,7 @@
     "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.5.15"
+    "@electric-sql/pglite": "^0.5.15",
+    "fast-check": "4.10.2"
   }
 }

@@ -231,6 +231,8 @@ Desde el 28 de noviembre de 2026 todos los sitios de LUAX usan un único certifi
 
 **Después de escrituras reales en PostgreSQL:** cerrar el tráfico de ambos, tomar un dump del estado posterior al corte y medir los cambios desde la frontera registrada. Volver a SQLite requiere un camino inverso ensayado o una reconciliación autorizada, incluyendo eliminaciones, cambios de rol, notas y mensajes que el esquema antiguo quizá no representa. Si el regreso sin pérdida no se ha demostrado, restaurar el servicio sobre PostgreSQL mediante una corrección controlada y conservar el legado congelado. Cambiar solo Nginx dejaría fuera las escrituras nuevas.
 
+**Esquema 9 (registro de acciones del debate):** solo añade la tabla `acciones_debate` y su permiso. Desplegarlo es lo de siempre: `npm run migrate` con las credenciales de operación, aplicar `app-grants.sql` y arrancar la release (`/readyz` exige el 9). Para volver a una release del esquema 8, con el backend parado tras una parada normal: `DELETE FROM openmun_schema_versions WHERE version=9` y arrancar la release anterior, que ignora la tabla. Detalles en el [README del backend](../backend/luax/README.md#registro-de-acciones-del-debate-esquema-9).
+
 **Cierre:** cuando transcurra el periodo de observación acordado, verificar que no quedan clientes, automatizaciones ni enlaces que dependan del legado. Registrar el resultado, guardar respaldos conforme a la política de retención y retirar el proceso y los contratos temporales en un cambio posterior. Actualizar [AGENTS.md](../AGENTS.md) cuando el proxy cambie de destino.
 
 ## Guardado en la nube: de Supabase a PostgreSQL

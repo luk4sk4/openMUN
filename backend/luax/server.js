@@ -54,10 +54,15 @@ function createServer(db, env = process.env, options = {}) {
       proxyWarned = true;
       console.warn('Requests arrive through a proxy but TRUST_LOCAL_PROXY is not true: sign-in limits treat every client as one address');
     }
+    // The API answers JSON and file downloads only: nothing in it may run, load or be framed. Its
+    // host is not covered by the web app's HSTS (another name), so it sends its own; Nginx serves
+    // it over TLS only.
     res.set({
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
-      'Referrer-Policy': 'no-referrer'
+      'Referrer-Policy': 'no-referrer',
+      'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+      'Strict-Transport-Security': 'max-age=31536000; includeSubDomains'
     });
     if (!originAllowed(req.get('origin'))) return res.status(403).json({ error: 'Origen no permitido' });
     if (!accepting) return res.status(503).json({ error: 'Servicio no disponible' });
@@ -114,6 +119,9 @@ function createServer(db, env = process.env, options = {}) {
       await checkReadiness(db);
       await documents.prepare();
       await sessions.load();
+      // Acknowledged debate actions the last process logged but did not snapshot (it died).
+      const recovered = await live.recover();
+      if (recovered) console.log('Recovered logged debate actions of ' + recovered + ' committees');
       if (closing) throw new Error('OpenMUN is shutting down');
       await new Promise((resolve, reject) => {
         server.once('error', reject);

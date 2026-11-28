@@ -1,0 +1,9 @@
+# gitleaks configuration for scripts/security/scan-repo.sh: the default rules over every commit.
+#
+# Test fixtures and .env.example placeholders that a rule flags are allowed here, path by path. None
+# is flagged today: the test PINs and passwords are short words the default rules do not match, and
+# .env.example leaves every secret empty. Single reviewed findings go in .gitleaksignore instead.
+title = "OpenMUN"
+
+[extend]
+useDefault = true

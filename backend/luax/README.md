@@ -107,7 +107,7 @@ Para prepararlo en LUAX: `mkdir -p /home/ubuntu/openMUN/documentos && chmod 700 
 
 **Importar desde Supabase.** [`scripts/import-supabase.js`](scripts/import-supabase.js) lee una exportación (usuarios de Auth con su hash, `conferences`, `committees`) y escribe las tablas nuevas; el procedimiento y la consulta de exportación están en el [runbook](../../docs/MIGRACION_LUAX.md#guardado-en-la-nube-de-supabase-a-postgresql). Se puede repetir: no toca cuentas que ya están y solo escribe un comité si la copia exportada es más reciente. `--since <fecha>` limita una segunda pasada a lo cambiado desde entonces, `--exclude <email>` omite cuentas de prueba y `--dry-run` lo deshace todo al final. Solo imprime recuentos.
 
-**Retención.** Hoy los guardados en la nube no caducan, como en Supabase. `cuentas_nube.ultimo_cambio` registra el último guardado o borrado por si se decide aplicarles una regla.
+**Retención.** Como las conferencias, cada guardado en la nube se borra un año natural después de su último guardado (`comites_nube.actualizado_en`), y una cuenta sin guardados se borra un año natural después de su último cambio (`cuentas_nube.ultimo_cambio`, que mueven guardar y borrar), con sus sesiones. Lo hace la limpieza horaria de [`src/db/cleanup.js`](src/db/cleanup.js). Un guardado importado de Supabase conserva su fecha, así que si llevaba más de un año sin cambios se borra en la primera limpieza tras la importación.
 
 ## Verificación
 

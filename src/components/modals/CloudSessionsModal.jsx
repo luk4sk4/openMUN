@@ -727,6 +727,9 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                     {t('ui.clickLoadToContinueTheDebate')}
                   </span>
                 </div>
+                <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.7rem', color: 'var(--muted-text)', lineHeight: '1.4' }}>
+                  {t('ui.cloudRetentionNote')}
+                </p>
 
                 {cloudComitesList.length === 0 ? (
                   <div

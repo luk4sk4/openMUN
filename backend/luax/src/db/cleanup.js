@@ -14,7 +14,21 @@ async function cleanup(db) {
     DELETE FROM documentos WHERE tipo='resolucion' AND estado='borrador'
       AND (actualizado_en AT TIME ZONE 'UTC') + INTERVAL '1 month' <= statement_timestamp() AT TIME ZONE 'UTC'
   `);
-  return { messages: messages.rowCount, conferences: conferences.rowCount, drafts: drafts.rowCount };
+  // Cloud saves go one calendar year after their last save, like conferences. An account goes once it
+  // holds no saves and nothing has changed in it for a year (its sessions go with it).
+  const cloudSaves = await db.query(`
+    DELETE FROM comites_nube
+    WHERE (actualizado_en AT TIME ZONE 'UTC') + INTERVAL '1 year' <= statement_timestamp() AT TIME ZONE 'UTC'
+  `);
+  const cloudAccounts = await db.query(`
+    DELETE FROM cuentas_nube c
+    WHERE (c.ultimo_cambio AT TIME ZONE 'UTC') + INTERVAL '1 year' <= statement_timestamp() AT TIME ZONE 'UTC'
+      AND NOT EXISTS (SELECT 1 FROM comites_nube k WHERE k.cuenta_id = c.id)
+  `);
+  return {
+    messages: messages.rowCount, conferences: conferences.rowCount, drafts: drafts.rowCount,
+    cloudSaves: cloudSaves.rowCount, cloudAccounts: cloudAccounts.rowCount,
+  };
 }
 
 module.exports = { cleanup };

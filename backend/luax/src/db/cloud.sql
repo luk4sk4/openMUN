@@ -14,7 +14,8 @@ CREATE TABLE cuentas_nube (
   password_hash text NOT NULL CHECK (password_hash ~ '^scrypt:[0-9a-f]{32}:[0-9a-f]{64}$'
     OR password_hash ~ '^\$2[aby]\$[0-9]{2}\$[./A-Za-z0-9]{53}$'),
   creado_en timestamptz NOT NULL DEFAULT now(),
-  -- Last save or deletion of one of its committees (kept for a retention rule, none applies yet).
+  -- Last save or deletion of one of its committees. Retention (db/cleanup.js): a save goes one year
+  -- after its own last change; an account with no saves goes one year after this.
   ultimo_cambio timestamptz NOT NULL DEFAULT now()
 );
 

@@ -6,6 +6,7 @@ const bcrypt = require('bcryptjs');
 const { startServer, settle } = require('./support/harness');
 const { createTestDatabase } = require('./support/database');
 const { accountKey, limits } = require('../src/services/cloud');
+const { cleanup } = require('../src/db/cleanup');
 
 const session = (overrides = {}) => ({ paises: [{ id: 'fr', nombre: 'Francia' }], nombreComite: 'AGNU', ...overrides });
 
@@ -162,6 +163,42 @@ test('a cloud session survives a restart, is renewed while in use and ends when 
     await settle(1800);
     assert.equal((await client.ok('cloud.list', {})).comites.length, 0, 'still signed in past the first expiry');
     client.close();
+  } finally {
+    await server.close();
+  }
+});
+
+test('a cloud save goes a year after its last save; an empty account a year after its last change', { timeout: 60_000 }, async () => {
+  const server = await startServer();
+  const db = server.db;
+  try {
+    const kept = await server.post('/nube/registro', { nombre: 'Conferencia activa', password: 'una-clave-larga' });
+    const emptied = await server.post('/nube/registro', { nombre: 'Conferencia vacia', password: 'una-clave-larga' });
+    const fresh = await server.post('/nube/registro', { nombre: 'Conferencia nueva', password: 'una-clave-larga' });
+    const client = await server.connect(kept.data.token);
+    const old = await client.ok('cloud.save', { nombre: 'Viejo', datos: session() });
+    const recent = await client.ok('cloud.save', { nombre: 'Reciente', datos: session() });
+    client.close();
+    const other = await server.connect(emptied.data.token);
+    const lone = await other.ok('cloud.save', { nombre: 'Unico', datos: session() });
+    other.close();
+
+    const yearAgo = "now() - interval '1 year' - interval '1 day'";
+    await db.query(`UPDATE comites_nube SET actualizado_en=${yearAgo} WHERE id IN ($1,$2)`, [old.id, lone.id]);
+    await db.query(`UPDATE comites_nube SET actualizado_en=now() - interval '11 months' WHERE id=$1`, [recent.id]);
+    await db.query(`UPDATE cuentas_nube SET ultimo_cambio=${yearAgo} WHERE id IN ($1,$2)`, [kept.data.accountId, emptied.data.accountId]);
+
+    const result = await cleanup(db);
+    assert.equal(result.cloudSaves, 2, 'the two saves untouched for over a year go');
+    assert.equal(result.cloudAccounts, 1, 'only the account left with no saves goes');
+    const saves = (await db.query('SELECT id FROM comites_nube')).rows.map(row => row.id);
+    assert.deepEqual(saves, [recent.id], 'a save changed within the year stays');
+    const accounts = (await db.query('SELECT id FROM cuentas_nube ORDER BY nombre')).rows.map(row => row.id);
+    assert.deepEqual(accounts.sort(), [kept.data.accountId, fresh.data.accountId].sort(),
+      'an account that still holds a save stays, and so does a new empty one');
+    assert.equal((await db.query('SELECT count(*)::int AS n FROM sesiones WHERE cuenta_nube_id=$1', [emptied.data.accountId])).rows[0].n, 0,
+      'its sessions go with it');
+    assert.equal((await server.post('/nube/acceso', { nombre: 'Conferencia vacia', password: 'una-clave-larga' })).status, 401);
   } finally {
     await server.close();
   }

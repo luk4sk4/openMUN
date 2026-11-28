@@ -54,7 +54,11 @@ const config = {
   // Arrival: 200 people at a time sign in, connect and enter their committee (Windows also caps a
   // local listen backlog near 200). The whole conference is inside within seconds.
   openConcurrency: number('LOAD_OPEN_CONCURRENCY', 200),
-  settleTimeout: 60_000
+  settleTimeout: 60_000,
+  // Soak: after the first activity window, one more window every minute for this many minutes,
+  // each after a tenth of the people sign in again. The server's RSS at the last minute must stay
+  // within 15 % of minute 10 (minute 1 for soaks of 10 minutes or less).
+  soakMinutes: number('LOAD_SOAK_MINUTES', 0)
 };
 const runId = process.env.LOAD_RUN_ID || new Date().toISOString().replace(/\D/g, '').slice(0, 14);
 const perConference = config.orgs + config.globalStaff + config.committeeCount * (config.delegates + config.chairs + config.staff);
@@ -100,6 +104,7 @@ async function startServer() {
     phase() {},
     reset: () => server.ask('reset', 'reset'),
     metrics: async () => (await server.ask('metrics', 'metrics')).metrics,
+    rss: async () => (await server.ask('metrics', 'metrics')).metrics.rssMb,
     stop: async () => {}
   } };
 }
@@ -108,7 +113,7 @@ async function startServer() {
 // Each reading covers the time since the previous one: CPU as a share of one core, event loop p99.
 // Without a password there are none, and only the clients' view is checked.
 async function remoteMonitor(base, password) {
-  if (!password) return { samples: [], phase() {}, async reset() {}, async metrics() { return null; }, async stop() {} };
+  if (!password) return { samples: [], phase() {}, async reset() {}, async metrics() { return null; }, async rss() { return null; }, async stop() {} };
   const json = { 'Content-Type': 'application/json' };
   let token = null;
   const signIn = async () => {
@@ -151,6 +156,10 @@ async function remoteMonitor(base, password) {
         cpuPercentMean: Math.round(rows.reduce((sum, row) => sum + row.cpuPercent, 0) / rows.length * 10) / 10,
         rssMbPeak: peak(rows, 'rssMb'), eventLoopP99: peak(rows, 'eventLoopP99') };
     },
+    async rss() {
+      await read();
+      return samples.at(-1).rssMb;
+    },
     async stop() {
       clearInterval(timer);
       await fetch(base + '/api/admin/salir', { method: 'POST', headers: { Authorization: 'Bearer ' + token } }).catch(() => {});
@@ -159,8 +168,9 @@ async function remoteMonitor(base, password) {
 }
 
 // One conference through the public API, as an organizer would: register, create the committees,
-// import the profiles. Ids are unique per run and per conference, so conferences never share a
-// committee id (committee ids are global).
+// import the profiles. Committee ids are global in the database, and a deployed server keeps earlier
+// runs' committees until they are removed, so they carry the run and the conference:
+// load-<run>-<n>-c01.
 async function seed(base, index, run) {
   const conferenceId = 'load-' + run + '-' + index;
   const countries = Array.from({ length: config.delegates }, (_, i) => 'Country ' + String(i + 1).padStart(3, '0'));
@@ -168,7 +178,15 @@ async function seed(base, index, run) {
     pin_admin: randomBytes(18).toString('base64url') });
   assert.equal(registered.status, 201, 'register ' + conferenceId + ': ' + registered.data?.error);
   const org = await connect(base, registered.data.token, { record: false });
-  const committees = Array.from({ length: config.committeeCount }, (_, i) => 'k' + index + '-c' + String(i + 1).padStart(2, '0'));
+  try {
+    return await fill(org, conferenceId, countries);
+  } finally {
+    org.close();
+  }
+}
+
+async function fill(org, conferenceId, countries) {
+  const committees = Array.from({ length: config.committeeCount }, (_, i) => conferenceId + '-c' + String(i + 1).padStart(2, '0'));
   const rows = [];
   const add = (kind, role, committee, country, i, nombre) => rows.push({ conference: conferenceId, kind, role, committee, country, index: i, nombre });
   for (let i = 0; i < config.orgs; i++) add('org', 'org', null, null, i, 'Org ' + i);
@@ -186,17 +204,16 @@ async function seed(base, index, run) {
       comiteId: row.committee, pais: row.country })) });
     perfiles.forEach((profile, i) => {
       batch[i].code = profile.codigo;
-      batch[i].label = (batch[i].committee || 'k' + index + '-conf') + '/' + batch[i].kind + '#' + batch[i].index;
+      batch[i].label = (batch[i].committee || conferenceId) + '/' + batch[i].kind + '#' + batch[i].index;
     });
   }
-  org.close();
   return { conferenceId, committees, users: rows };
 }
 
 const title = `${people.toLocaleString('en-US')} people in ${config.conferences} conference${config.conferences === 1 ? '' : 's'}` +
   ' sign in, connect, read and write at the same time without loss or leaks';
 
-test(title, { timeout: 900_000 }, async () => {
+test(title, { timeout: 900_000 + config.soakMinutes * 90_000 }, async () => {
   const server = target ? null : await startServer();
   const base = target || server.base;
   const monitor = target ? await remoteMonitor(base, process.env.LOAD_ADMIN_PASSWORD) : server.monitor;
@@ -210,7 +227,7 @@ test(title, { timeout: 900_000 }, async () => {
     assert.equal(users.length, people);
     // Chairs keep sending actions for the whole activity window.
     const patches = config.patchesBefore + Math.max(20, Math.ceil(config.activityWindow / config.patchInterval));
-    const shared = { ...config, patches,
+    const shared = { ...config, patches, roundPatches: patches - config.patchesBefore,
       conferences: Object.fromEntries(conferences.map(({ conferenceId, committees: own }) => [conferenceId, {
         committees: own, firstCommittee: own[0],
         notices: { global: 'Opening ceremony at 9:00 in ' + conferenceId, chairs: 'Chairs meeting at 8:30 in ' + conferenceId,
@@ -236,20 +253,28 @@ test(title, { timeout: 900_000 }, async () => {
     const latencies = {};
     const durations = {};
     const clientLag = {};
-    const run = async name => {
-      monitor.phase(name);
+    let reconnections = 0;
+    const run = async (name, label = name) => {
+      monitor.phase(label);
       const results = await Promise.all(workers.map(worker => new Promise((resolve, reject) => {
         worker.once('message', resolve);
         worker.once('error', reject);
         worker.postMessage(name);
       })));
-      durations[name] = Math.max(...results.map(result => result.ms));
-      clientLag[name] = Math.max(...results.map(result => Math.round(result.lagP99)));
+      durations[name] = Math.max(durations[name] ?? 0, ...results.map(result => result.ms));
+      clientLag[name] = Math.max(clientLag[name] ?? 0, ...results.map(result => Math.round(result.lagP99)));
       for (const result of results) {
+        reconnections += result.reconnections;
         for (const failure of result.failures) failures.push(failure);
         // concat, not push(...values): a long activity window yields hundreds of thousands of
         // timings per worker, more arguments than a call can take.
         for (const [key, values] of Object.entries(result.latencies)) latencies[key] = (latencies[key] || []).concat(values);
+      }
+      // A remote run takes minutes: show where it is.
+      if (target && !label.startsWith('soak-')) {
+        const fresh = results.flatMap(result => result.failures);
+        console.log(`${new Date().toISOString()} ${name}: ${Math.max(...results.map(result => result.ms))} ms, ${failures.length} failures so far`,
+          ...fresh.slice(0, 3));
       }
     };
     for (const name of ['login', 'connect', 'join', 'watch', 'state']) await run(name);
@@ -257,6 +282,20 @@ test(title, { timeout: 900_000 }, async () => {
     await run('activity');
     await run('settle');
     const metrics = await monitor.metrics();
+    // Soak: one round a minute. Between rounds the server may be restarted (pm2 restart): the
+    // people it drops come back at the next minute and are counted as reconnections.
+    const memory = [];
+    const soakStart = Date.now();
+    for (let minute = 1; minute <= config.soakMinutes; minute++) {
+      const wait = soakStart + (minute - 1) * 60_000 - Date.now();
+      if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
+      const before = failures.length;
+      for (const name of ['churn', 'round', 'settle']) await run(name, 'soak-' + minute);
+      const rssMb = await monitor.rss().catch(() => null);
+      memory.push({ minute, rssMb, failures: failures.length - before, reconnections });
+      console.log(`Soak minute ${minute}/${config.soakMinutes} settled at ${new Date().toISOString()}: server RSS ${rssMb ?? '?'} MB,` +
+        ` ${failures.length - before} failures, ${reconnections} reconnections after drops so far`);
+    }
     await run('stop');
 
     const rows = Object.entries(latencies).sort().map(([name, values]) => ({ name, count: values.length,
@@ -285,6 +324,10 @@ test(title, { timeout: 900_000 }, async () => {
       console.log('Server during activity:', server_);
       console.table(database);
     }
+    if (memory.length) {
+      console.log('Soak, after each minute (reconnections: people a restart dropped, cumulative):');
+      console.table(memory);
+    }
     if (failures.length) {
       const kinds = {};
       for (const failure of failures) {
@@ -306,6 +349,12 @@ test(title, { timeout: 900_000 }, async () => {
     }
     if (metrics?.eventLoopP99 != null) {
       assert.ok(metrics.eventLoopP99 <= limits.eventLoopP99, `server event loop p99 ${metrics.eventLoopP99} ms`);
+    }
+    const baseline = memory.find(entry => entry.minute === (config.soakMinutes > 10 ? 10 : 1));
+    const last = memory.at(-1);
+    if (baseline?.rssMb != null && last.rssMb != null) {
+      assert.ok(last.rssMb <= baseline.rssMb * 1.15,
+        `server RSS grew from ${baseline.rssMb} MB at minute ${baseline.minute} to ${last.rssMb} MB at minute ${last.minute}`);
     }
   } finally {
     await Promise.all(workers.map(worker => worker.terminate()));

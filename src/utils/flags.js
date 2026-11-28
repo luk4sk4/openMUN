@@ -324,7 +324,8 @@ export function getFlagImageUrl(bandera, nombrePais = '') {
 
   // Si es un código ISO (ej: 'es', 'un', 'us')
   if (/^[a-z]{2}$/.test(norm)) {
-    return `https://flagcdn.com/w80/${norm}.png`;
+    // Served from the app's own origin (flag-icons, copied to /flags/ at build time by vite.config.js)
+    return `/flags/${norm}.svg`;
   }
 
   return null;

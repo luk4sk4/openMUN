@@ -12,6 +12,8 @@ const { createGateway } = require('./src/realtime/gateway');
 const { createLive, createPersistence } = require('./src/realtime/live');
 const { createDocuments, documentSettings } = require('./src/services/documents');
 const { documentRoutes } = require('./src/routes/documents');
+const { adminRoutes } = require('./src/routes/admin');
+const { createServerStats } = require('./src/services/serverStats');
 
 function createServer(db, env = process.env, options = {}) {
   const host = env.HOST || '127.0.0.1';
@@ -25,7 +27,8 @@ function createServer(db, env = process.env, options = {}) {
     if (Buffer.byteLength(env[name] || '') < 32) throw new Error(name + ' must be at least 32 bytes');
   }
   // Committee documents are files under DOCUMENTS_DIR (required, outside the release folders).
-  const documents = createDocuments(db, documentSettings(env), options.documents);
+  const documentConfig = documentSettings(env);
+  const documents = createDocuments(db, documentConfig, options.documents);
   const originAllowed = origin => origin === undefined || origins.has(origin);
   const corsOptions = { origin: (origin, callback) => callback(null, originAllowed(origin)) };
   // A full session store closes anonymous sessions without a live socket first.
@@ -72,6 +75,9 @@ function createServer(db, env = process.env, options = {}) {
       res.status(503).json({ ready: false });
     }
   });
+  // The server owner's panel: load, memory, disk and tables (src/routes/admin.js).
+  const stats = createServerStats({ db, io: () => io, sessions, live, documentsDir: documentConfig.dir });
+  app.use('/api/admin', adminRoutes(stats, { password: env.ADMIN_PASSWORD }));
   app.use('/api', routes(db, sessions, { bootstrapToken: env.BOOTSTRAP_TOKEN, pepper: env.PIN_PEPPER, live }));
   app.use((_req, res) => res.status(404).json({ error: 'Ruta no encontrada' }));
   app.use((error, _req, res, next) => {
@@ -122,6 +128,7 @@ function createServer(db, env = process.env, options = {}) {
     async close() {
       closing = true;
       accepting = false;
+      stats.stop();
       await gateway.drain();
       // Failed writes are retried for a few seconds, within PM2's kill_timeout (20 s).
       const lost = await persistence.drain();

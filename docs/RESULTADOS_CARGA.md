@@ -59,6 +59,7 @@ Generador en todas las ejecuciones: el PC del responsable (Windows 11, 20 hilos,
 | 28 nov 20:44 | `20261128204446` | Preset + 60 min de rondas | Interrumpida en el minuto 27: 828 caídas de red antes del minuto 4 | — | — | — | RSS 153–180 MB del minuto 4 al 27 |
 | 28 nov 21:21 | `20261128212108` | Preset + 60 min de rondas | Interrumpida en el minuto 8: caída masiva a mitad del minuto 2 | — | — | — | RSS 188–261 MB |
 | 28 nov 21:32 | `20261128213253` | Preset + 60 min de rondas | 21 de 23 minutos limpios; atascada en el 24 al morir unas 350 conexiones | — | — | — | RSS 296 MB en el minuto 10, 308 MB en el 23 |
+| 28 nov 22:45 y 22:52 | `20261128224502`, `20261128225235` | Preset (repetición para la línea base) | Interrumpidas: la red del generador ya no estaba bien (entrar a los comités tardó 28–37 s y hubo `ping timeout` antes de la actividad; el servidor seguía sin carga) | — | — | — | — |
 
 ### Preset con la ventana de 10 s (las dos ejecuciones que pasan)
 
@@ -144,10 +145,62 @@ Con la rotación del 10 % por minuto, ese crecimiento previsto puede pasar por s
 - **15:56 UTC.** Los identificadores de comité eran `k1-c01`…, y en la base de pruebas ya existían de la ejecución anterior (los comités tienen identificador global). Ahora son `load-<ejecución>-<n>-c01`.
 - **16:00 UTC.** El portátil se suspendió con la ejecución en marcha (tapa cerrada) y la prueba caducó al despertar. No cuenta.
 
+## Línea base antes de WS3
+
+WS3 escribe cada acción de debate (votos, mociones, acciones de la Mesa) en un registro previo de PostgreSQL (esquema 9) antes de confirmarla, con escrituras agrupadas de unos 10–25 ms. Estas son las cifras del código actual para compararlas con la build que una WS2 y WS3. Código: release `pruebas.45998b1ff08c`, mismo backend que `main` en `e035c68`.
+
+**Contra pruebas, por Nginx y TLS** (las dos ejecuciones que pasan, 20:28 y 20:34 UTC):
+
+| Familia | p95 | p99 |
+| --- | --- | --- |
+| Confirmar un voto (`CAST_VOTE`) | 125–167 ms | 178–368 ms |
+| Confirmar una acción de la Mesa (`SESSION_ACTION`) | 159–175 ms | 192–321 ms |
+| Confirmar una petición de palabra | 119–145 ms | 169–352 ms |
+| Recibir el estado de cada acción de la Mesa | 539–588 ms | 703–706 ms |
+| Recibir el propio voto | 565–571 ms | 631–741 ms |
+| Entrar al comité | 1.126–1.317 ms | 2.169–3.022 ms |
+| Enviar nota (guardada) | 250–730 ms | 331–1.123 ms |
+| Moderar nota (guardada) | 209–289 ms | 251–1.482 ms |
+| Peor guardada (crear tarea) | 169–930 ms | 173–971 ms |
+
+Servidor durante la ventana de actividad: CPU de media 71–79 % de un núcleo, picos del 80–91 %, RSS de 277–331 MB y bucle de eventos p99 de 86–124 ms. Las filas por segundo que escribe PostgreSQL no se midieron en esas dos ejecuciones. El informe remoto las imprime ahora (filas por segundo en la ventana, espera de conexiones del pool y filas escritas por tabla), pero las dos repeticiones posteriores se cortaron por la red del generador.
+
+**En local** (PGlite, servidor y clientes en el mismo PC sin otra carga, dos ejecuciones hacia las 23:00 UTC del 28 de noviembre). Esta comparación no depende de la red:
+
+| Familia | p95 | p99 |
+| --- | --- | --- |
+| Confirmar un voto | 10–13 ms | 15–21 ms |
+| Confirmar una acción de la Mesa | 20–21 ms | 75–88 ms |
+| Confirmar una petición de palabra | 10–12 ms | 12–18 ms |
+| Enviar nota | 28–34 ms | 40–56 ms |
+| Moderar nota | 29–34 ms | 49–63 ms |
+| Recibir el propio voto | 486–488 ms | 506–512 ms |
+| Recibir el estado | 512–518 ms | 551–559 ms |
+
+En la ventana de 10 s, el servidor ejecutó 1.835–1.898 sentencias, de las que 1.601–1.664 fueron escrituras:
+
+- unas 1.200 inserciones agrupadas para las 2.000 notas;
+- unas 320 actualizaciones agrupadas para las 2.000 moderaciones;
+- 80 guardados del estado de debate (unos 4 por comité, por la espera de 3 s) para unas 3.000 acciones de debate.
+
+El servidor usó 0,79–0,84 núcleos, con el bucle de eventos ocupado al 44–48 % y p99 de 28–31 ms. Con el registro previo, las confirmaciones de voto, acción de la Mesa y petición de palabra deberían subir unos 10–25 ms. Las escrituras de la ventana también subirán, según cuántas acciones agrupe cada escritura.
+
+## Cómo repetirla contra otra release de pruebas
+
+La prueba no depende de ninguna release: apunta a `https://pruebasapi.openmun.app` y crea sus propias conferencias.
+
+1. Desplegar la build como pruebas, con su propia copia de la base (memoria `pruebas-deploy`: release `pruebas.<sha12>`, base `openmun_pruebas_<sha12>`, PM2 `openmun-pruebas-api` en :3007). Para ver qué release está activa: `pm2 jlist` (su `pm_cwd`); su base es el `DB_NAME` de su `.env`.
+2. Comprobar que producción no tiene tráfico y que `LOAD_ADMIN_PASSWORD` es el `ADMIN_PASSWORD` del `.env` de esa release.
+3. Lanzar el preset al menos dos veces, con el comando de «Cómo repetirla». Mirar las líneas de progreso: si entrar a los comités tarda más de 20 s, o aparecen `ping timeout` antes de la actividad, la red del generador está mal. Hay que parar y repetir más tarde o desde otra red; no es el servidor.
+4. Comparar con la línea base de arriba: las filas de la tabla de tiempos, «Server during activity» (CPU, bucle, `dbRowsPerSecondMean`, `dbPoolWaitingPeak`) y «Rows written to PostgreSQL during the run, per table».
+5. En local, en cada build: `npm run test:load:twoconf` sin `LOAD_TARGET`. Comparar las confirmaciones y `statements` / `writeStatements` de «Server during activity».
+6. Limpiar las conferencias `load-%` en la base de esa release (SQL de arriba).
+
 ## Limpieza e integridad después de las pruebas
 
 - **Limpieza (28 nov, 22:12 UTC).** Una transacción en `openmun_pruebas_45998b1ff08c` borró las 19 conferencias `load-%` de estas pruebas, y con ellas 180 comités, 19.260 perfiles, 32.893 sesiones, 149.064 mensajes y 180 tareas. Quedan los datos propios de pruebas: 4 conferencias, 4 comités, 2 tareas y 1 sesión. Después se reinició `openmun-pruebas-api` para vaciar de memoria las sesiones y los comités borrados; `/readyz` respondió 200.
-- **Integridad.** [`check-integrity.js`](superpowers/plans/2026-11-28-ws3-security-integrity.md) (rama `test/security-suite`, commit 5fb7bcb) se ejecutó contra esa base con el `.env` de la release y dio **0 violaciones**. Su único aviso: el rol de la aplicación no puede leer la tabla antigua `resoluciones`.
+- **Segunda limpieza (28 nov, 23:05 UTC),** tras las dos repeticiones interrumpidas: 4 conferencias más, con 4.280 perfiles, 4.006 mensajes y 4.284 sesiones.
+- **Integridad.** [`check-integrity.js`](superpowers/plans/2026-11-28-ws3-security-integrity.md) (rama `test/security-suite`, commit 5fb7bcb) se ejecutó contra esa base con el `.env` de la release y dio **0 violaciones** las dos veces, tras cada limpieza. Su único aviso: el rol de la aplicación no puede leer la tabla antigua `resoluciones`.
 
 ## Hallazgos para el backend
 

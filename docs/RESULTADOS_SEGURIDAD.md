@@ -17,9 +17,9 @@ Primera ejecución: 28 de noviembre de 2026, rama `test/security-suite` ([plan W
 
 | Prueba | Resultado |
 | --- | --- |
-| `npm test` (`backend/luax`) | 107 pruebas: 106 pasan y 1 se salta (la del `SIGKILL`, que necesita PostgreSQL) |
+| `npm test` (`backend/luax`) | 108 pruebas: 107 pasan y 1 se salta (la del `SIGKILL`, que necesita PostgreSQL) |
 | *Fuzzing* completo, `FUZZ_RUNS=200` | Pasa: unas 93.000 llamadas (cada acción, orden de comité y acción de debate, con cada rol) y las rutas HTTP |
-| `scan-repo.sh` | **PASS**: ningún secreto fuera de la lista revisada en 303 *commits* de 69 referencias; ningún aviso alto o crítico en la raíz ni en `backend/luax` |
+| `scan-repo.sh` | **PASS**: ningún secreto fuera de la lista revisada en 316 *commits* de 69 referencias; ningún aviso alto o crítico en la raíz ni en `backend/luax` |
 | `check-integrity.js` en la base de pruebas | 0 violaciones (6 conferencias, 24 comités, 2.140 perfiles, 2.144 sesiones, 2.006 mensajes de las pruebas de carga) |
 | `backup-drill.sh openmun_pruebas_45998b1ff08c --documents …` | **PASS**: volcado de 532 KB, 12 tablas con el mismo número de filas, 0 violaciones |
 | `crash.test.js` en una base desechable de LUAX | **Falla**: de 300 escrituras confirmadas se perdieron las 6 últimas (ver pendientes) |

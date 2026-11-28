@@ -185,6 +185,27 @@ En la ventana de 10 s, el servidor ejecutó 1.835–1.898 sentencias, de las que
 
 El servidor usó 0,79–0,84 núcleos, con el bucle de eventos ocupado al 44–48 % y p99 de 28–31 ms. Con el registro previo, las confirmaciones de voto, acción de la Mesa y petición de palabra deberían subir unos 10–25 ms. Las escrituras de la ventana también subirán, según cuántas acciones agrupe cada escritura.
 
+## Esquema 9 frente a esquema 8 (generado desde LUAX)
+
+El 28 de noviembre a las 23:24 y las 23:29 UTC el preset contra `pruebas.457d3165f60d` (esquema 9) falló dos veces desde el PC del responsable, con la huella de su red: entrar a los comités tardó 22–31 s y cientos de clientes cayeron por `ping timeout`. Mientras, el servidor tuvo una media de CPU del 9 %, ningún error y ninguna espera de la base. Para aislar el coste del registro de acciones, la carga se generó desde el propio LUAX (4 hilos de clientes compitiendo con el servidor en sus 2 núcleos), alternando la release de pruebas antigua (`pruebas.45998b1ff08c`, esquema 8, puerto 3011 con su base) y la nueva (`:3007`), directamente contra Node, sin Nginx ni TLS. Registros en `/home/ubuntu/openmun-ab.20261128T233312Z/`.
+
+| p95 (ms) | Esquema 8, pasada 1 | Esquema 8, pasada 2 | Esquema 9, pasada 1 | Esquema 9, pasada 2 |
+| --- | --- | --- | --- | --- |
+| Voto confirmado | 37 | 46 | 134 | 160 |
+| Acción de la Mesa confirmada | 40 | 46 | 136 | 152 |
+| Petición de palabra confirmada | 41 | 37 | 134 | 179 |
+| Nota guardada | 91 | 116 | 140 | 1.197 |
+| El voto llega a la sala | 506 | 510 | 542 | 546 |
+| Estado del debate en todas las pantallas | 497 | 500 | 494 | 504 |
+| Entrar al comité | 315 | 339 | 276 | 261 |
+| CPU media del servidor | 55 % | 52 % | 51 % | 51 % |
+| Filas escritas por segundo (media) | 528 | 524 | 1.014 | 957 |
+| Resultado | Falla solo el inicio de sesión en frío (p95 2,2 s) | Pasa | Pasa | Pasa |
+
+Las cuatro pasadas: 2.140 personas, 0 pérdidas, 0 duplicados, 0 fugas entre conferencias o comités, ninguna espera del *pool* de la base. El registro escribió 6.800 acciones por pasada. Conclusión: confirmar después de guardar añade unos 100 ms al p95 de las confirmaciones del debate, muy por debajo del límite de 1,5 s, y no cambia lo que ve la sala. El p95 de 1,2 s de las notas en la cuarta pasada (límite de guardado: 3 s) es el único salto. Las notas no pasan por el registro, pero comparten la base con él; conviene vigilarlo en la próxima prueba desde fuera.
+
+Después se borraron las conferencias `load-%` de las dos bases (8 y 4), se reinició `openmun-pruebas-api` y `check-integrity.js` dio 0 violaciones.
+
 ## Cómo repetirla contra otra release de pruebas
 
 La prueba no depende de ninguna release: apunta a `https://pruebasapi.openmun.app` y crea sus propias conferencias.

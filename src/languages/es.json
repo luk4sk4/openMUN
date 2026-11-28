@@ -728,6 +728,11 @@
       "votingMap": "Votaciones & Mapa",
       "committeeManagement": "Gestión de Comité & Widgets",
       "crisisCabinet": "Gabinete de Crisis & Noticiero",
+      "tabDebate": "Debate",
+      "tabRequests": "Solicitudes",
+      "tabVoting": "Votación",
+      "tabManagement": "Comité",
+      "tabCrisis": "Crisis",
       "settingsPermissions": "Ajustes y Permisos",
       "connections": "Conexiones",
       "badge": "Secretaría"

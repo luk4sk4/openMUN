@@ -428,17 +428,17 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
   const totalSolicitudes = speakingRequests.length + enmiendasPropuestas.length;
 
   const solicitudesConexionesTabs = [
-    { id: 'SOLICITUDES', label: t('views.secretariat.speakingRequestsTab', 'Solicitudes'), icon: Zap, count: totalSolicitudes },
+    { id: 'SOLICITUDES', label: t('views.secretariat.speakingRequestsTab', 'Solicitudes'), shortLabel: t('views.secretariat.tabRequests', 'Solicitudes'), icon: Zap, count: totalSolicitudes },
     { id: 'CONEXIONES', label: t('views.secretariat.connections', 'Conexiones'), icon: Users, count: connectedPeers.length }
   ];
 
   const secretariatTabs = [
     { id: 'NOTAS', label: t('views.delegate.inbox', 'Buzón de Entrada'), icon: MessageSquare, badge: comiteNotesCount + avisosDB.length + visibleAnnouncements.length },
-    { id: 'DEBATE', label: t('views.secretariat.debateMonitor', 'Monitor de Debate & Oradores'), icon: Clock },
-    { id: 'SOLICITUDES', label: t('views.secretariat.requestsAndConnections', 'Solicitudes & Conexiones'), icon: Zap, badge: totalSolicitudes > 0 ? totalSolicitudes : undefined },
-    { id: 'VOTACION', label: t('views.secretariat.votingMap', 'Votaciones & Mapa'), icon: Vote },
-    { id: 'INFO', label: t('views.secretariat.committeeManagement', 'Gestión de Comité & Widgets'), icon: BarChart3 },
-    { id: 'CRISIS', label: t('views.secretariat.crisisCabinet', 'Gabinete de Crisis & Noticiero'), icon: Flame },
+    { id: 'DEBATE', label: t('views.secretariat.debateMonitor', 'Monitor de Debate & Oradores'), shortLabel: t('views.secretariat.tabDebate', 'Debate'), icon: Clock },
+    { id: 'SOLICITUDES', label: t('views.secretariat.requestsAndConnections', 'Solicitudes & Conexiones'), shortLabel: t('views.secretariat.tabRequests', 'Solicitudes'), icon: Zap, badge: totalSolicitudes > 0 ? totalSolicitudes : undefined },
+    { id: 'VOTACION', label: t('views.secretariat.votingMap', 'Votaciones & Mapa'), shortLabel: t('views.secretariat.tabVoting', 'Votación'), icon: Vote },
+    { id: 'INFO', label: t('views.secretariat.committeeManagement', 'Gestión de Comité & Widgets'), shortLabel: t('views.secretariat.tabManagement', 'Comité'), icon: BarChart3 },
+    { id: 'CRISIS', label: t('views.secretariat.crisisCabinet', 'Gabinete de Crisis & Noticiero'), shortLabel: t('views.secretariat.tabCrisis', 'Crisis'), icon: Flame },
     ...(LUAX_API_URL ? [{ id: 'DOCUMENTOS', label: t('documents.tab'), icon: FolderOpen }] : [])
   ];
 

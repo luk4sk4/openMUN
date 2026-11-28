@@ -223,7 +223,7 @@ const ConsoleNavbar = ({
                     title={tab.label}
                   >
                     {TabIcon && <TabIcon size={16} />}
-                    <span>{tab.label}</span>
+                    <span>{tab.shortLabel || tab.label}</span>
                     {tab.badge !== undefined && tab.badge > 0 && (
                       <b className="dashboard-unread">{tab.badge}</b>
                     )}

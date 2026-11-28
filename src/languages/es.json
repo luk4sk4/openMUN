@@ -2135,7 +2135,7 @@
     "committeeManagementWidgetSettings": "Gestión de Comités & Configuración de Widgets",
     "addOrDeleteCommitteesAndConfigureEachCommitteeSCountry": "Añade o elimina comités y configura para cada uno su Matriz de Países, Importador y Agenda.",
     "exportCompleteJson": "Exportar JSON Completo",
-    "addANewCommitteeManuallyOrImportFromAJson": "➕ Añadir nuevo comité manual o importar desde archivo .JSON:",
+    "addANewCommitteeManuallyOrImportFromAJson": "Añadir nuevo comité manual o importar desde archivo .JSON:",
     "youCanImportThe": "(Puedes importar el",
     "exportedFromACommittee": "exportado desde un comité)",
     "newCommitteeNameEGUnhcr": "Nombre del nuevo comité (ej. ACNUR)",

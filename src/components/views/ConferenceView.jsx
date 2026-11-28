@@ -3632,7 +3632,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-                        <span style={{ fontSize: '0.82rem', fontWeight: '700', color: 'var(--accent-color)' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.82rem', fontWeight: '700', color: 'var(--accent-color)' }}>
+                          <Plus size={16} aria-hidden="true" style={{ flexShrink: 0 }} />
                           {t('ui.addANewCommitteeManuallyOrImportFromAJson')}
                         </span>
                         <span style={{ fontSize: '0.74rem', color: textMuted }}>

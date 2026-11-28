@@ -2135,7 +2135,7 @@
     "committeeManagementWidgetSettings": "Committee management & widget settings",
     "addOrDeleteCommitteesAndConfigureEachCommitteeSCountry": "Add or delete committees and configure each committee's country matrix, importer and agenda.",
     "exportCompleteJson": "Export complete JSON",
-    "addANewCommitteeManuallyOrImportFromAJson": "➕ Add a new committee manually or import from a .JSON file:",
+    "addANewCommitteeManuallyOrImportFromAJson": "Add a new committee manually or import from a .JSON file:",
     "youCanImportThe": "(You can import the",
     "exportedFromACommittee": "exported from a committee)",
     "newCommitteeNameEGUnhcr": "New committee name (e.g. UNHCR)",

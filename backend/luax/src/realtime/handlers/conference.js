@@ -60,8 +60,14 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
       const name = field(payload.nombre, 255);
       const verifier = payload.pin_mesa == null ? null : await hashPin(newPin(payload.pin_mesa, 'chair'), pepper);
       const state = privateState(payload.datos_json || {});
-      await db.query(`INSERT INTO comites(id,conferencia_id,nombre,pin_mesa,private_state,estado_debate,debate_revision)
-        VALUES($1,$2,$3,$4,$5,$6,1)`, [comiteId, actor.conferenceId, name, verifier, state, { version: 2, state: publicState(state) }]);
+      try {
+        await db.query(`INSERT INTO comites(id,conferencia_id,nombre,pin_mesa,private_state,estado_debate,debate_revision)
+          VALUES($1,$2,$3,$4,$5,$6,1)`, [comiteId, actor.conferenceId, name, verifier, state, { version: 2, state: publicState(state) }]);
+      } catch (error) {
+        // Committee codes are unique across conferences: the same answer whichever conference holds it.
+        if (error.code === '23505') throw httpError(409, 'Ese código de comité ya está en uso. Elige otro.');
+        throw error;
+      }
       emit(committeeAudience(actor.conferenceId, comiteId), 'committees.changed', { comiteId });
       return { comiteId };
     },

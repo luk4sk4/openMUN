@@ -137,6 +137,8 @@ function listen(user) {
       return;
     }
     fail(`${user.label} disconnected: ${reason}`);
+    // In a soak, someone dropped in the middle of a round fails it and comes back next minute.
+    if (config.soakMinutes) user.dropped = true;
   });
 }
 

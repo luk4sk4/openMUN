@@ -299,7 +299,8 @@ test(title, { timeout: 900_000 + config.soakMinutes * 90_000 }, async () => {
       drops = {};
       memory.push({ minute, rssMb, failures: failures.length - before, reconnections, dropped });
       console.log(`Soak minute ${minute}/${config.soakMinutes} settled at ${new Date().toISOString()}: server RSS ${rssMb ?? '?'} MB,` +
-        ` ${failures.length - before} failures, ${reconnections} reconnections after drops so far (dropped before this minute: ${dropped})`);
+        ` ${failures.length - before} failures, ${reconnections} reconnections after drops so far (dropped before this minute: ${dropped})`,
+        ...failures.slice(before, before + 2));
     }
     await run('stop');
 
@@ -329,7 +330,13 @@ test(title, { timeout: 900_000 + config.soakMinutes * 90_000 }, async () => {
       console.log('Server during activity:', server_);
       console.table(database);
     }
+    // Memory over the soak: the last minute against minute 10 (minute 1 for short soaks).
+    const baseline = memory.find(entry => entry.minute === (config.soakMinutes > 10 ? 10 : 1));
+    const last = memory.at(-1);
+    const memoryHeld = baseline?.rssMb == null || last.rssMb == null || last.rssMb <= baseline.rssMb * 1.15;
     if (memory.length) {
+      console.log(`Soak memory: server RSS ${baseline?.rssMb ?? '?'} MB at minute ${baseline?.minute}, ${last.rssMb ?? '?'} MB at minute` +
+        ` ${last.minute}: ${memoryHeld ? 'within' : 'over'} the 15 % margin`);
       console.log('Soak, after each minute (reconnections: people dropped between rounds, cumulative; dropped: why, this minute):');
       console.table(memory);
     }
@@ -355,12 +362,7 @@ test(title, { timeout: 900_000 + config.soakMinutes * 90_000 }, async () => {
     if (metrics?.eventLoopP99 != null) {
       assert.ok(metrics.eventLoopP99 <= limits.eventLoopP99, `server event loop p99 ${metrics.eventLoopP99} ms`);
     }
-    const baseline = memory.find(entry => entry.minute === (config.soakMinutes > 10 ? 10 : 1));
-    const last = memory.at(-1);
-    if (baseline?.rssMb != null && last.rssMb != null) {
-      assert.ok(last.rssMb <= baseline.rssMb * 1.15,
-        `server RSS grew from ${baseline.rssMb} MB at minute ${baseline.minute} to ${last.rssMb} MB at minute ${last.minute}`);
-    }
+    assert.ok(memoryHeld, `server RSS grew from ${baseline?.rssMb} MB at minute ${baseline?.minute} to ${last?.rssMb} MB at minute ${last?.minute}`);
   } finally {
     await Promise.all(workers.map(worker => worker.terminate()));
     await monitor?.stop();

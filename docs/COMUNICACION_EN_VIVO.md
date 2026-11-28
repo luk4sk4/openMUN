@@ -157,7 +157,7 @@ Cuánto duran: la guía, los documentos de posición, sus correcciones y la reso
 
 ## Lo que no es comunicación en vivo
 
-- **Copia en la nube (Supabase).** Si la Mesa enlaza una cuenta, guarda copias de su sesión en esa cuenta. No interviene en la sala en vivo.
+- **Copia en la nube.** Si la Mesa entra en una cuenta de nube (un nombre y una contraseña, aparte de la conferencia), guarda copias de su sesión en el servidor de OpenMUN. Usa la misma conexión, pero no interviene en la sala en vivo ni recibe nada de ella.
 - **Importar una sesión** desde un archivo o desde la nube sí reemplaza el estado del comité en el servidor, para toda la sala.
 
 ## Modo antiguo

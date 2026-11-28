@@ -9,10 +9,13 @@ const { createServer } = require('../server');
 (async () => {
   const db = await createTestDatabase();
   const origins = process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173';
-  const server = createServer(db, { ...testEnv, ALLOWED_ORIGINS: origins });
+  // The /admin panel's password on this local server only; set ADMIN_PASSWORD to choose another.
+  const adminPassword = process.env.ADMIN_PASSWORD || 'openmun-local-admin';
+  const server = createServer(db, { ...testEnv, ALLOWED_ORIGINS: origins, ADMIN_PASSWORD: adminPassword });
   const { port } = await server.start(Number(process.env.PORT || 3005));
   console.log('OpenMUN development backend on http://127.0.0.1:' + port + ' (in-memory database)');
   console.log('Allowed origins: ' + origins);
+  console.log('Admin panel password (/admin): ' + adminPassword);
   const stop = async () => { await server.close(); await db.end(); process.exit(0); };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);

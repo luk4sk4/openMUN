@@ -2352,6 +2352,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         roleBadge={t('conferences.title', 'Conferencias')}
         agendaSesion={`${listaComitesConsolidada.length} ${t('conferences.committees', 'Comités')}`}
         roomId={conferencia.id}
+        liveRoom={false}
         activeTab={activeMainTab}
         setActiveTab={setActiveMainTab}
         tabs={[

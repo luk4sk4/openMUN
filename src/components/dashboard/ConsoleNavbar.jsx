@@ -11,6 +11,8 @@ import useFullscreen from '../../hooks/useFullscreen';
 const ConsoleNavbar = ({
   title,
   showContext = true,
+  // false where there is no live room to be connected to (the conference panel).
+  liveRoom = true,
   showBrand = true,
   backIconOnly = false,
   roleBadge,
@@ -263,6 +265,7 @@ const ConsoleNavbar = ({
           cambiarTipoSesion={cambiarTipoSesion}
           roleBadge={roleBadge}
           roomId={roomId}
+          liveRoom={liveRoom}
         />}
       </header>
 

@@ -10,6 +10,7 @@ const DashboardSubheader = ({
   cambiarTipoSesion,
   roleBadge,
   roomId,
+  liveRoom = true,
   activeTab,
   isMaximized = false,
   fullscreenMode = 'with_left',
@@ -20,7 +21,7 @@ const DashboardSubheader = ({
   // El punto verde dice «en la sala»: sin conexión se muestra con su palabra, no solo con un color.
   const p2p = useP2POpcional();
   // Fuera de un P2PProvider (vista previa, pruebas) no hay estado de conexión que mostrar.
-  const enSala = !p2p || ['connected', 'host_active'].includes(p2p.connectionStatus);
+  const enSala = !liveRoom || !p2p || ['connected', 'host_active'].includes(p2p.connectionStatus);
   const committee = nombreComite || t('header.noCommittee', 'Sin comité');
   const agenda = agendaSesion?.temaActual || (typeof agendaSesion === 'string' ? agendaSesion : null) || t('header.noAgenda', 'Agenda no establecida');
 

@@ -381,6 +381,11 @@ function createLoginLimiter({ now = Date.now, perAddress = 120, perTarget = 30, 
         throw httpError(429, 'Demasiados intentos de crear conferencias desde esta red. Espera un minuto y vuelve a intentarlo.');
       }
       add('register:' + ip);
+    },
+    // Keys counted in the current minute (never more than `keys`).
+    get size() {
+      roll();
+      return counts.size;
     }
   };
   return limiter;

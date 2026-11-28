@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node server.js",
     "migrate": "node src/db/migrate.js",
-    "test": "node --test test/*.test.js",
+    "test": "node --expose-gc --test test/*.test.js",
     "test:load": "node --test --test-timeout=600000 test/load/load.test.js"
   },
   "keywords": [],

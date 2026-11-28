@@ -16,6 +16,8 @@ dist-ssr
 # Environment Variables & Secrets
 .env
 .env.*
+# Public production build settings (no secrets): tracked on purpose.
+!.env.production
 !.env.example
 backend/.env
 backend/.env.*

@@ -1,0 +1,210 @@
+<!doctype html>
+<!--
+  Static maintenance page for openmun.app on LUAX, installed as
+  /var/www/openmun-mantenimiento/index.html and served by mantenimiento-web.nginx.conf.
+  It holds even if a build without the maintenance mode (src/maintenance.js) is published during
+  the window. Same texts as src/components/pages/MaintenancePage.jsx; colours are the default
+  tokens of src/context/AccessibilityContext.jsx, and the saved theme, dyslexia font, text size
+  and language of the app (localStorage) are applied when present.
+-->
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>OpenMUN · En mantenimiento hasta el 5 de diciembre de 2026</title>
+  <link rel="icon" href="/favicon.ico">
+  <script>
+    (function () {
+      var root = document.documentElement;
+      try {
+        var config = JSON.parse(localStorage.getItem('openmun_config') || 'null');
+        var acc = (config && config.accessibility) || {};
+        if (acc.themeMode === 'light') root.setAttribute('data-theme', 'light');
+        if (acc.dyslexiaMode) root.classList.add('dyslexia');
+        var scale = Number(acc.fontSizeScale);
+        if (scale > 0.5 && scale < 3) root.style.fontSize = (scale * 100) + '%';
+        if (localStorage.getItem('openmun_language') === 'en') root.classList.add('english-first');
+      } catch (e) { /* storage unavailable: defaults apply */ }
+    })();
+  </script>
+  <style>
+    :root {
+      --bg-color: #2c2c2c;
+      --text-color: #f7f2eb;
+      --muted-text: #b9b9b9;
+      --subborder-color: #414141;
+      --btn-bg: #b45432;
+      --btn-text: #ffffff;
+      --accent-color: #efa37f;
+      --border-radius: 6px;
+      --logo-main: #f8fafc;
+      --logo-accent: #e2e8f0;
+      --logo-trim: #cbd5e1;
+      --font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color-scheme: dark;
+    }
+    :root[data-theme='light'] {
+      --bg-color: #ffffff;
+      --text-color: #202020;
+      --muted-text: #66625d;
+      --subborder-color: #e6e3dc;
+      --btn-bg: #b85434;
+      --accent-color: #a84728;
+      --logo-main: #0f172a;
+      --logo-accent: #334155;
+      --logo-trim: #64748b;
+      color-scheme: light;
+    }
+    :root.dyslexia {
+      --font-family: 'OpenDyslexic', 'Atkinson Hyperlegible', 'Lexend', 'Comic Sans MS', sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+      background: var(--bg-color);
+      color: var(--text-color);
+      font-family: var(--font-family);
+      -webkit-font-smoothing: antialiased;
+    }
+    main {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .english-first main .notice-en { order: 1; }
+    .english-first main .divider { order: 2; }
+    .english-first main .notice-es { order: 3; }
+    .english-first main .action { order: 4; }
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      height: 40px;
+      margin-bottom: 32px;
+    }
+    .logo svg { height: 100%; width: auto; display: block; }
+    .logo-words { display: flex; flex-direction: column; line-height: 1; }
+    .logo-name { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.04em; color: var(--text-color); }
+    .logo-name span { color: var(--accent-color); }
+    .logo-sub { margin-top: 4px; font-size: 0.55rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted-text); }
+    .notice { width: 100%; }
+    .label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 12px;
+      color: var(--accent-color);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+    .title { margin: 0; font-size: 1.6rem; font-weight: 700; line-height: 1.25; }
+    .until { margin: 4px 0 16px; font-size: 1.15rem; font-weight: 600; line-height: 1.4; }
+    .text { margin: 0 0 8px; font-size: 1rem; line-height: 1.5; color: var(--muted-text); }
+    .link {
+      color: var(--accent-color);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      overflow-wrap: anywhere;
+    }
+    .divider { width: 100%; margin: 24px 0; border: 0; border-top: 1px solid var(--subborder-color); }
+    .action {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      margin-top: 24px;
+      padding: 0 16px;
+      border: 1px solid var(--btn-bg);
+      border-radius: var(--border-radius);
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+    .action:hover { filter: brightness(1.08); }
+    .link:focus-visible, .action:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 3px; }
+    .icon { width: 16px; height: 16px; flex-shrink: 0; }
+    @media (max-width: 640px) {
+      body { align-items: flex-start; padding: 24px 16px; }
+      .logo { margin-bottom: 24px; }
+      .title { font-size: 1.35rem; }
+      .until { font-size: 1.05rem; }
+      .action { width: 100%; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="logo" aria-label="OpenMUN, Model United Nations" role="img">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" aria-hidden="true">
+        <g fill="var(--logo-main)"><rect x="80" y="500" width="640" height="20" rx="2"/><rect x="100" y="480" width="600" height="20" rx="2"/><rect x="120" y="460" width="560" height="20" rx="2"/></g>
+        <rect x="120" y="180" width="560" height="40" fill="var(--logo-main)"/>
+        <rect x="120" y="195" width="560" height="5" fill="var(--logo-accent)"/>
+        <g fill="var(--logo-main)">
+          <path d="M 160,180 L 160,148 L 260,94 L 260,180 Z M 185,165 L 235,165 L 235,110 L 185,137 Z"/>
+          <path d="M 280,180 L 280,84 L 380,30 L 380,120 L 310,120 L 310,180 Z M 310,100 L 350,100 L 350,55 L 310,75 Z"/>
+          <path d="M 420,180 L 420,30 L 520,84 L 520,104 L 450,66 L 450,110 L 500,110 L 500,130 L 450,130 L 450,160 L 520,160 L 520,180 Z"/>
+          <path d="M 540,180 L 540,94 L 570,110 L 610,165 L 610,132 L 640,148 L 640,180 L 610,180 L 570,125 L 570,180 Z"/>
+        </g>
+        <polygon points="60,180 400,-5 740,180 700,180 400,10 100,180" fill="var(--logo-accent)"/>
+        <path d="M 400,-25 L 415,-5 L 385,-5 Z" fill="var(--logo-accent)"/>
+        <path d="M 60,180 L 50,160 L 70,180 Z" fill="var(--logo-accent)"/>
+        <path d="M 740,180 L 750,160 L 730,180 Z" fill="var(--logo-accent)"/>
+        <g fill="var(--logo-main)">
+          <path d="M 150,460 L 150,220 L 195,220 L 235,350 L 275,220 L 320,220 L 320,460 L 285,460 L 285,290 L 245,410 L 225,410 L 185,290 L 185,460 Z"/>
+          <path d="M 360,220 L 395,220 L 395,400 Q 395,425 425,425 Q 455,425 455,400 L 455,200 L 490,220 L 490,400 Q 490,460 425,460 Q 360,460 360,400 Z"/>
+          <path d="M 530,460 L 530,220 L 565,220 L 615,360 L 615,220 L 650,220 L 650,460 L 615,460 L 565,320 L 565,460 Z"/>
+        </g>
+        <g fill="var(--logo-trim)"><rect x="145" y="220" width="55" height="10" rx="2"/><rect x="270" y="220" width="55" height="10" rx="2"/><rect x="355" y="220" width="45" height="10" rx="2"/><rect x="450" y="220" width="45" height="10" rx="2"/><rect x="525" y="220" width="45" height="10" rx="2"/><rect x="610" y="220" width="45" height="10" rx="2"/><rect x="145" y="450" width="45" height="10" rx="2"/><rect x="280" y="450" width="45" height="10" rx="2"/><rect x="525" y="450" width="45" height="10" rx="2"/><rect x="610" y="450" width="45" height="10" rx="2"/></g>
+      </svg>
+      <span class="logo-words" aria-hidden="true">
+        <span class="logo-name">OPEN<span>MUN</span></span>
+        <span class="logo-sub">Model United Nations</span>
+      </span>
+    </div>
+
+    <section class="notice notice-es" lang="es" aria-labelledby="title-es">
+      <p class="label">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        Mantenimiento programado
+      </p>
+      <h1 class="title" id="title-es">OpenMUN está en mantenimiento</h1>
+      <p class="until"><time datetime="2026-12-05">hasta el 5 de diciembre de 2026</time></p>
+      <p class="text">Estamos actualizando los servidores, así que hasta entonces no se puede entrar en conferencias ni comités.</p>
+      <p class="text">Si pasa algo o necesitas tus datos, escríbenos a <a class="link" href="mailto:contacto@openmun.app">contacto@openmun.app</a>.</p>
+    </section>
+
+    <hr class="divider">
+
+    <section class="notice notice-en" lang="en" aria-labelledby="title-en">
+      <p class="label">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        Scheduled maintenance
+      </p>
+      <h2 class="title" id="title-en">OpenMUN is under maintenance</h2>
+      <p class="until"><time datetime="2026-12-05">until 5 December 2026</time></p>
+      <p class="text">We are upgrading our servers, so conferences and committees are unavailable until then.</p>
+      <p class="text">If something goes wrong or you need your data, email us at <a class="link" href="mailto:contacto@openmun.app">contacto@openmun.app</a>.</p>
+    </section>
+
+    <a class="action" href="mailto:contacto@openmun.app">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+      contacto@openmun.app
+    </a>
+  </main>
+</body>
+</html>

@@ -7,6 +7,7 @@ const { createNoticeHandlers } = require('./handlers/notices');
 const { createChecklistHandlers } = require('./handlers/checklist');
 const { createProfileHandlers } = require('./handlers/profiles');
 const { createDocumentHandlers } = require('./handlers/documents');
+const { createCloudHandlers } = require('./handlers/cloud');
 const { createDebate } = require('./debate');
 
 function createBucket(rate, burst, now = Date.now) {
@@ -32,7 +33,7 @@ function createGateway({ io, db, sessions, live, pepper, accepting, documents, l
   const deps = { io, db, sessions, live, pepper, socketsOf, debate, documents };
   const committee = createCommitteeHandlers(deps);
   const handlers = { ...createConferenceHandlers(deps), ...createNoticeHandlers(deps), ...createChecklistHandlers(deps),
-    ...createProfileHandlers(deps), ...createDocumentHandlers(deps), ...committee };
+    ...createProfileHandlers(deps), ...createDocumentHandlers(deps), ...createCloudHandlers(deps), ...committee };
   for (const action of Object.keys(actions)) {
     if (typeof handlers[action] !== 'function') throw new Error('Missing realtime handler: ' + action);
   }
@@ -101,7 +102,7 @@ function createGateway({ io, db, sessions, live, pepper, accepting, documents, l
       if (closed) return;
       const current = sessions.byDigest(digest);
       if (!current) return socket.disconnect(true);
-      const ahead = sessions.lifetime / 2;
+      const ahead = sessions.lifetimeOf(current) / 2;
       const wait = Math.max(0, current.expiresAt - Date.now() - ahead) + Math.random() * Math.min(ahead / 4, 5 * 60_000);
       expiry = setTimeout(async () => {
         try {

@@ -3,7 +3,8 @@
 //
 // Joined on connect, from the session:
 //   conference, conference+role, user, and either committee member (+role) or, for the organization
-//   and conference-wide staff only, global (+role). Observers join neither.
+//   and conference-wide staff only, global (+role). Observers join neither. A cloud account's session
+//   belongs to no conference and joins no room: nothing is ever pushed to it.
 // Joined with committee.join (live debate): live, live+role, and live+country for delegates.
 const safe = value => encodeURIComponent(value);
 
@@ -22,6 +23,7 @@ const rooms = {
 };
 
 function identityRooms(actor) {
+  if (actor.role === 'cloud') return [];
   const c = actor.conferenceId;
   const names = [rooms.conference(c), rooms.conferenceRole(c, actor.role),
     rooms.user(c, actor.role, actor.userId)];

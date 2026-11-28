@@ -32,7 +32,8 @@ function createServer(db, env = process.env, options = {}) {
   const originAllowed = origin => origin === undefined || origins.has(origin);
   const corsOptions = { origin: (origin, callback) => callback(null, originAllowed(origin)) };
   // A full session store closes anonymous sessions without a live socket first.
-  const sessions = createSessionStore(db, { lifetime: options.sessionLifetime, limit: options.sessionLimit,
+  const sessions = createSessionStore(db, { lifetime: options.sessionLifetime, cloudLifetime: options.cloudSessionLifetime,
+    limit: options.sessionLimit,
     connected: () => new Set(Array.from(io.sockets.sockets.values(), socket => socket.data.digest)) });
   const persistence = createPersistence(db, options.persistDelay ?? 3000);
   const live = createLive(db, persistence);

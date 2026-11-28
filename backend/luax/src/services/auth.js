@@ -4,6 +4,9 @@ const { createBatcher } = require('./batch');
 
 const derive = promisify(scrypt);
 const sessionLifetime = 8 * 60 * 60 * 1000;
+// A cloud account stays signed in on its device for 30 days after its last use, as it did with
+// Supabase: a Mesa's laptop keeps saving without asking for the password every morning.
+const cloudSessionLifetime = 30 * 24 * 60 * 60 * 1000;
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 const idPattern = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -55,10 +58,15 @@ function pinMaterial(pin, pepper) {
   return createHmac('sha256', pepper).update(pin).digest();
 }
 
-async function hashPin(pin, pepper = process.env.PIN_PEPPER) {
+// Any secret (PIN or cloud account password) as 'scrypt:<salt>:<hash>' of its peppered HMAC.
+async function hashSecret(secret, pepper = process.env.PIN_PEPPER) {
   const salt = randomBytes(16);
-  const hash = await derive(pinMaterial(pinInput(pin), pepper), salt, 32);
+  const hash = await derive(pinMaterial(secret, pepper), salt, 32);
   return 'scrypt:' + salt.toString('hex') + ':' + hash.toString('hex');
+}
+
+async function hashPin(pin, pepper = process.env.PIN_PEPPER) {
+  return hashSecret(pinInput(pin), pepper);
 }
 
 // A venue of hundreds of people shares a handful of PINs. Remembering a verified PIN avoids
@@ -112,6 +120,8 @@ function identityOf(value, expiresAt) {
     profileId: value.profileId ?? null,
     country: value.country ?? null,
     name: value.name ?? null,
+    // Cloud sessions (role 'cloud') belong to a cloud account and to no conference.
+    accountId: value.accountId ?? null,
     expiresAt
   });
 }
@@ -133,17 +143,18 @@ const evictable = entry => !entry.profileId && (entry.role === 'observer' || ent
 // Sessions are written to PostgreSQL and served from memory. A restart reloads them, so people
 // stay signed in; revocation deletes both copies and tells the gateway to drop live sockets.
 // connected(): the digests with a live socket (from the gateway), so eviction spares people in use.
-function createSessionStore(db, { now = Date.now, lifetime = sessionLifetime, limit = 60_000,
-  connected = () => new Set() } = {}) {
+function createSessionStore(db, { now = Date.now, lifetime = sessionLifetime, cloudLifetime = cloudSessionLifetime,
+  limit = 60_000, connected = () => new Set() } = {}) {
+  const lifetimeOf = entry => entry.role === 'cloud' ? cloudLifetime : lifetime;
   const entries = new Map();
   const revokeListeners = new Set();
   const batch = Math.max(1, Math.ceil(limit / 100));
   // A venue signing in at once shares INSERT statements instead of one commit per person.
   const store = createBatcher(async rows => {
-    await db.query(`INSERT INTO sesiones(token_hash,conferencia_id,comite_id,perfil_id,rol,usuario_id,pais,nombre,expira_en)
-      SELECT token_hash,conferencia_id,comite_id,perfil_id,rol,usuario_id,pais,nombre,expira_en
+    await db.query(`INSERT INTO sesiones(token_hash,conferencia_id,comite_id,perfil_id,rol,usuario_id,pais,nombre,expira_en,cuenta_nube_id)
+      SELECT token_hash,conferencia_id,comite_id,perfil_id,rol,usuario_id,pais,nombre,expira_en,cuenta_nube_id
       FROM jsonb_to_recordset($1::jsonb) AS s(token_hash text,conferencia_id text,comite_id text,perfil_id uuid,
-        rol text,usuario_id text,pais text,nombre text,expira_en timestamptz)`, [JSON.stringify(rows)]);
+        rol text,usuario_id text,pais text,nombre text,expira_en timestamptz,cuenta_nube_id uuid)`, [JSON.stringify(rows)]);
     return rows.map(() => true);
   });
   const renewals = createBatcher(async rows => {
@@ -198,14 +209,15 @@ function createSessionStore(db, { now = Date.now, lifetime = sessionLifetime, li
     digestOf,
     byDigest,
     lifetime,
+    lifetimeOf,
     // A session in use stays open: a connected device renews it once half its lifetime has
     // passed, so a venue that signed in together is not cut off together eight hours later. A
-    // session nobody uses expires `lifetime` after its last renewal.
+    // session nobody uses expires its lifetime (lifetimeOf) after its last renewal.
     async renew(digest) {
       const entry = byDigest(digest);
       if (!entry) return undefined;
-      if (entry.expiresAt - now() > lifetime / 2) return entry;
-      const expiresAt = now() + lifetime;
+      if (entry.expiresAt - now() > lifetimeOf(entry) / 2) return entry;
+      const expiresAt = now() + lifetimeOf(entry);
       await renewals.add({ token_hash: digest, expira_en: new Date(expiresAt).toISOString() });
       // Revoked meanwhile: its row is gone and it stays gone.
       const latest = entries.get(digest);
@@ -219,11 +231,12 @@ function createSessionStore(db, { now = Date.now, lifetime = sessionLifetime, li
       return byDigest(digestOf(token));
     },
     async load() {
-      const result = await db.query(`SELECT token_hash,conferencia_id,comite_id,perfil_id,rol,usuario_id,pais,nombre,expira_en
+      const result = await db.query(`SELECT token_hash,conferencia_id,comite_id,perfil_id,rol,usuario_id,pais,nombre,expira_en,cuenta_nube_id
         FROM sesiones WHERE expira_en > statement_timestamp() ORDER BY expira_en`);
       for (const row of result.rows) {
         entries.set(row.token_hash, identityOf({ conferenceId: row.conferencia_id, committeeId: row.comite_id,
-          role: row.rol, userId: row.usuario_id, profileId: row.perfil_id, country: row.pais, name: row.nombre },
+          role: row.rol, userId: row.usuario_id, profileId: row.perfil_id, country: row.pais, name: row.nombre,
+          accountId: row.cuenta_nube_id },
         new Date(row.expira_en).getTime()));
       }
       // The same ceiling as at runtime: a restart never brings back more than `limit` sessions
@@ -239,10 +252,10 @@ function createSessionStore(db, { now = Date.now, lifetime = sessionLifetime, li
       }
       const token = randomBytes(32).toString('base64url');
       const digest = digestOf(token);
-      const entry = identityOf(identity, now() + lifetime);
+      const entry = identityOf(identity, now() + lifetimeOf(identity));
       await store.add({ token_hash: digest, conferencia_id: entry.conferenceId, comite_id: entry.committeeId,
         perfil_id: entry.profileId, rol: entry.role, usuario_id: entry.userId, pais: entry.country, nombre: entry.name,
-        expira_en: new Date(entry.expiresAt).toISOString() });
+        expira_en: new Date(entry.expiresAt).toISOString(), cuenta_nube_id: entry.accountId });
       entries.set(digest, entry);
       return { token, expiresAt: entry.expiresAt, digest };
     },
@@ -260,6 +273,10 @@ function createSessionStore(db, { now = Date.now, lifetime = sessionLifetime, li
       const matched = [];
       for (const [digest, entry] of entries) if (matchesFilter(entry, filter)) matched.push(digest);
       return remove(matched);
+    },
+    // Ends one session (signing out): its row goes and its sockets close.
+    async end(digest) {
+      return entries.has(digest) ? remove([digest]) : 0;
     },
     onRevoke(listener) {
       revokeListeners.add(listener);
@@ -368,6 +385,6 @@ function requireScope(identity, conferenceId, committeeId, roles) {
 }
 
 module.exports = {
-  createSessionStore, createLoginLimiter, field, id, uuid, httpError, hashPin, matchesPin, pinInput, newPin, pinRules, requireScope,
+  createSessionStore, createLoginLimiter, field, id, uuid, httpError, hashPin, hashSecret, matchesPin, pinInput, newPin, pinRules, requireScope,
   isGlobal, generateCode, normalizeCode, codeDigest, digestOf, tokenPattern
 };

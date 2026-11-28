@@ -154,11 +154,22 @@ async function visit({ target, isolated, headed }) {
     };
     const settle = () => page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => {});
 
+    // During a maintenance window (the app's own page, or Nginx's 503 page on LUAX) only the page
+    // itself and the hosts are checked: the join views are switched off on purpose.
+    let maintenance = false;
     await step('home page renders', async () => {
-      await page.goto(home, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-      await page.getByRole('button', { name: /Unirse como Delegaci[oó]n|Join as a Delegation/i }).first().waitFor({ timeout: 30_000 });
+      const response = await page.goto(home, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+      const join = page.getByRole('button', { name: /Unirse como Delegaci[oó]n|Join as a Delegation/i }).first();
+      const notice = page.getByRole('heading', { name: /est[aá] en mantenimiento|is under maintenance/i }).first();
+      await join.or(notice).first().waitFor({ timeout: 30_000 });
+      maintenance = response?.status() === 503 || await notice.isVisible().catch(() => false);
       await settle();
     });
+    if (maintenance) {
+      await context.close();
+      for (const host of [frontend, api, ...extra]) hosts.add(host);
+      return { hosts: [...hosts].sort(), failed, pageErrors, steps, maintenance };
+    }
     await step('delegation join form renders', async () => {
       await page.getByRole('button', { name: /Unirse como Delegaci[oó]n|Join as a Delegation/i }).first().click();
       await page.getByRole('heading', { name: /Unirse a Sesi[oó]n OpenMUN|Join OpenMUN Session/i }).waitFor({ timeout: 20_000 });
@@ -179,14 +190,15 @@ async function visit({ target, isolated, headed }) {
     await browser.close();
   }
   for (const host of [frontend, api, ...extra]) hosts.add(host);
-  return { hosts: [...hosts].sort(), failed, pageErrors, steps };
+  return { hosts: [...hosts].sort(), failed, pageErrors, steps, maintenance: false };
 }
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const { hosts, failed, pageErrors, steps } = await visit(args);
+  const { hosts, failed, pageErrors, steps, maintenance } = await visit(args);
   const problems = [];
   const notes = [];
+  if (maintenance) notes.push('the site is in maintenance: only its page and the hosts were checked, not the join views');
 
   for (const { name, ok, error } of steps) {
     if (!ok) problems.push(`step "${name}" failed: ${error}`);

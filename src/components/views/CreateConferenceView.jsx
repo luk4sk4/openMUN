@@ -11,7 +11,8 @@ import {
   Check,
   HelpCircle,
   Clock,
-  Coffee
+  Coffee,
+  HeartHandshake
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import conferenceService from '../../services/conferenceService';
@@ -762,6 +763,64 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                     </div>
                   )}
                 </div>
+
+                {/* Aviso de donaciones: cifras calculadas con tarifas de pago (nov. 2026, 1 $ ≈ 0,86 €). */}
+                <section className="openmun-donation-note" aria-labelledby="donation-note-title">
+                  <p id="donation-note-title" className="openmun-donation-note-lead">
+                    <HeartHandshake size={15} aria-hidden="true" style={{ color: 'var(--accent-color)', flexShrink: 0 }} />
+                    <span>{t('conferences.donationLead', 'Sin donaciones, el proyecto muere.')}</span>
+                  </p>
+                  <p className="openmun-donation-note-body">
+                    {t(
+                      'conferences.donationBody',
+                      'OpenMUN es gratis y sin anuncios, pero mantenerlo encendido cuesta unos 600 € al año. Para que siga vivo, aporta unos 0,30 € por delegado: 45 € con 150 delegados y nunca más de 150 €.'
+                    )}
+                  </p>
+                  <details className="openmun-donation-note-details">
+                    <summary>{t('conferences.donationHowTitle', '¿De dónde sale la cifra?')}</summary>
+                    <table
+                      className="openmun-donation-table"
+                      aria-label={t('conferences.donationTableCaption', 'Coste anual de mantener OpenMUN')}
+                    >
+                      <tbody>
+                        <tr>
+                          <th scope="row">{t('conferences.donationCostServer', 'Servidor en tiempo real (2 núcleos, 12 GB)')}</th>
+                          <td>286 €</td>
+                        </tr>
+                        <tr>
+                          <th scope="row">{t('conferences.donationCostDatabase', 'Base de datos Supabase Pro')}</th>
+                          <td>258 €</td>
+                        </tr>
+                        <tr>
+                          <th scope="row">{t('conferences.donationCostDomain', 'Dominio openmun.app')}</th>
+                          <td>12 €</td>
+                        </tr>
+                        <tr>
+                          <th scope="row">{t('conferences.donationCostFees', 'Comisiones de las donaciones (≈ 7 %)')}</th>
+                          <td>44 €</td>
+                        </tr>
+                      </tbody>
+                      <tfoot>
+                        <tr>
+                          <th scope="row">{t('conferences.donationCostTotal', 'Total al año')}</th>
+                          <td>600 €</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                    <p>
+                      {t(
+                        'conferences.donationMath',
+                        'Tarifas de pago, sin depender de planes gratuitos y sin contar las horas de desarrollo, que son voluntarias. 600 € equivalen a 14 conferencias de 150 delegados que donen 45 €.'
+                      )}
+                    </p>
+                    <p>
+                      {t(
+                        'conferences.donationAlternatives',
+                        'Siempre por debajo de las alternativas: Slido cobra 80 $ (≈ 69 €) por un evento de hasta 200 personas y 250 $ (≈ 215 €) hasta 1.000; MyMUN se queda el 5–7 % de cada inscripción, de 1,50 a 2,10 € por delegado con una cuota de 30 €.'
+                      )}
+                    </p>
+                  </details>
+                </section>
 
                 <div
                   style={{

@@ -688,7 +688,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
                           {t('liveSession.donationP4', 'Las funciones de sincronización en tiempo real entre chairs, delegados, backroom... sí nos cuestan dinero de infraestructura cada mes. Nos gustaría mantener esto abierto para todo el mundo, pero dependemos económicamente de los que puedan aportar su granito de arena para costearlo.')}
                         </p>
                         <p style={{ margin: 0, fontWeight: '700', color: 'var(--text-color)' }}>
-                          {t('liveSession.donationP5', 'Si vas a utilizar estas funciones de servidor, calcula que con donar unos 5€ por cada 50 delegados (o por comité) cubres los gastos y nos haces muy felices.')}
+                          {t('liveSession.donationP5', 'Si vas a utilizar estas funciones de servidor, calcula unos 0,30 € por delegado (15 € por cada 50 delegados, nunca más de 150 € por evento): así cubres los gastos y el proyecto sigue vivo.')}
                         </p>
                       </div>
 

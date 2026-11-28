@@ -1867,6 +1867,80 @@ body.light-theme .dashboard-fixed-grid > .fixed-panel,
   outline-offset: 2px;
 }
 
+.openmun-donation-note {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--subborder-color);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--muted-text);
+}
+
+.openmun-donation-note p {
+  margin: 0;
+}
+
+.openmun-donation-note-lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--text-color);
+}
+
+.openmun-donation-note-details summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent-color);
+  border-radius: 4px;
+}
+
+.openmun-donation-note-details summary:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.openmun-donation-note-details > p {
+  margin-top: 0.5rem;
+}
+
+.openmun-donation-table {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.openmun-donation-table th,
+.openmun-donation-table td {
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--subborder-color);
+  vertical-align: top;
+}
+
+.openmun-donation-table th {
+  font-weight: 500;
+  text-align: left;
+}
+
+.openmun-donation-table td {
+  padding-left: 0.75rem;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--text-color);
+}
+
+.openmun-donation-table tfoot th,
+.openmun-donation-table tfoot td {
+  border-bottom: none;
+  font-weight: 650;
+  color: var(--text-color);
+}
+
 .openmun-field-label {
   display: inline-flex;
   align-items: center;

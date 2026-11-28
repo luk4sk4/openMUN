@@ -4,23 +4,26 @@ Los días de partido de LaLiga, Movistar, Vodafone, Orange, Digi y otras operado
 
 Plan de trabajo: [WS1](superpowers/plans/2026-11-28-ws1-cloudflare-free-matchday.md). Certificados y sitios de Nginx: [MIGRACION_LUAX.md, «Certificados»](MIGRACION_LUAX.md#certificados).
 
-## Estado (28 de noviembre de 2026)
+## Estado (28 de noviembre de 2026, 14:15 UTC)
 
 | Nombre | Sirve | DNS | Certificado |
 | --- | --- | --- | --- |
 | `pruebas.openmun.app` | Frontend de pruebas, Nginx en LUAX | Solo DNS → 82.70.73.77 | Let's Encrypt |
 | `pruebasapi.openmun.app` | API de pruebas (PM2 `openmun-pruebas-api`, :3007) | Solo DNS → 82.70.73.77 | Let's Encrypt |
-| `supabase.openmun.app` | Proxy hacia Supabase (guardado en la nube) | Solo DNS → 82.70.73.77 | Let's Encrypt |
-| `api.openmun.app` | API de producción (PM2 `openmun-backend`, :3005) | **Todavía en proxy** → 82.70.73.77 | Let's Encrypt (Cloudflare en *Full (strict)*) |
-| `openmun.app`, `www` | Cloudflare Workers (build de `main`). La release de LUAX ya está instalada y probada por el camino directo | **Todavía en proxy**: registros de relleno del Worker (`AAAA 100::`, `A 192.0.2.1`) | — |
+| `supabase.openmun.app` | Proxy hacia Supabase (guardado en la nube, hasta que pase al backend) | Solo DNS → 82.70.73.77 | Let's Encrypt |
+| `api.openmun.app` | API de producción (PM2 `openmun-backend`, :3005), en mantenimiento | Solo DNS → 82.70.73.77 (desde las 14:11) | Let's Encrypt |
+| `www.openmun.app` | Redirección 301 a `openmun.app`, en Nginx de LUAX | Solo DNS → 82.70.73.77 (desde las 14:11) | Let's Encrypt |
+| `openmun.app` | **Todavía el Worker de Cloudflare** (build de `main`, en mantenimiento). La release de LUAX (`beafd12`, con mantenimiento) está lista | Dominio personalizado del Worker (`AAAA 100::`, solo lectura) | — |
 
-Falta el paso de producción (tarea 8, paso 3), que necesita el visto bueno del responsable y se hace una mañana de diario:
+El usuario dio el visto bueno al paso de producción el 28 de noviembre, durante la semana de mantenimiento. `api` y `www` ya están en LUAX y `cloudflare-realip.conf` está retirado. Se comprobó en pruebas que los fallos de código desde dos redes cuentan por separado: una red quedó bloqueada tras 120 fallos y la otra seguía recibiendo 401.
 
-1. Desvincular el Worker de `openmun.app` y `www` (ruta o dominio personalizado del Worker en el panel de Cloudflare).
-2. Sustituir los registros de relleno: `openmun.app` y `www` pasan a `A 82.70.73.77`, solo DNS, TTL 300. Borrar `AAAA 100::` de `openmun.app` (LUAX no tiene IPv6 pública). Poner `api` en solo DNS.
-3. Comprobar con `npm run check:matchday -- --target production` y `-- --target production --isolated`: los dos deben decir `PASS`. Entonces el *workflow* `matchday.yml` se pone en verde.
-4. Retirar `/etc/nginx/conf.d/cloudflare-realip.conf` (copia en `nginx-backups`), `sudo nginx -t` y recargar. Después, comprobar que un PIN fallido desde dos redes cuenta por separado.
-5. Antes de hacer *push* de `main`, poner en Cloudflare la variable de *build* `VITE_SUPABASE_URL=https://supabase.openmun.app`, o borrarla si existe. La CSP nueva de `public/_headers` ya no admite `*.supabase.co`: si el Worker sigue sirviendo con la variable antigua, el guardado en la nube fallaría.
+Para `openmun.app` falta un paso que solo puede hacer el responsable, porque el token de DNS no tiene permisos sobre Workers. En el panel de Cloudflare: **Workers & Pages → openmun → Settings → Domains & Routes → `openmun.app` → Remove**. Al quitarlo, Cloudflare borra su registro `AAAA 100::`. En LUAX corre el servicio temporal `openmun-dns-watch`, que crea en ese momento `openmun.app A 82.70.73.77` (solo DNS, TTL 300), para que el nombre no se quede sin dirección. Se puede seguir con `sudo journalctl -u openmun-dns-watch -f`; se para solo a las 3 horas. Después hay que pasar `npm run check:matchday -- --target production` y la variante `--isolated`. Las dos deben decir `PASS`; durante el mantenimiento solo se comprueban la página y los hosts.
+
+**Mantenimiento (28 de noviembre – 5 de diciembre de 2026):** lo gestiona su propia sesión.
+- En el frontend lo activa `src/maintenance.js` (commit `8ad5096`, ya fusionado aquí).
+- En LUAX lo activan dos snippets que los sitios cargan con un comodín: `/etc/nginx/snippets/openmun-mantenimiento-api.conf` (503 en JSON) y `openmun-mantenimiento-web.conf` (página estática). Para quitarlo: borrar los dos snippets, `sudo nginx -t`, recargar y revertir `8ad5096`.
+
+Después de este cambio, hacer *push* de `main` ya no publica producción: se publica con `scripts/deploy-frontend.sh production`. Si se vuelve a hacer *push* de `main` mientras `openmun.app` siga en el Worker, hay que poner antes en Cloudflare la variable de *build* `VITE_SUPABASE_URL=https://supabase.openmun.app`, o borrarla.
 
 ## Publicar
 
@@ -33,7 +36,7 @@ El script se niega a publicar con cambios sin confirmar. Compila con `.env.produ
 
 ## Guardado en la nube (Supabase)
 
-Supabase se queda. Su host propio (`<ref>.supabase.co`) está en direcciones de Cloudflare. Los navegadores usan `https://supabase.openmun.app`, y Nginx en LUAX reenvía `auth`, `rest`, `realtime` y `storage` al proyecto desde la red de Oracle; el resto responde 404 ([supabase-proxy.nginx.conf](../backend/luax/deploy/supabase-proxy.nginx.conf)). La referencia del proyecto solo está en la copia instalada en LUAX.
+La sesión «Merge Supabase cloud save into the LUAX backend» está pasando el guardado en la nube al backend de OpenMUN (migración 8). Cuando termine la importación real, se retiran el sitio `openmun-supabase` y el registro `supabase`, y la CSP sin Supabase se instala junto con el build nuevo. Hasta entonces: el host propio de Supabase (`<ref>.supabase.co`) está en direcciones de Cloudflare. Los navegadores usan `https://supabase.openmun.app`, y Nginx en LUAX reenvía `auth`, `rest`, `realtime` y `storage` al proyecto desde la red de Oracle; el resto responde 404 ([supabase-proxy.nginx.conf](../backend/luax/deploy/supabase-proxy.nginx.conf)). La referencia del proyecto solo está en la copia instalada en LUAX.
 
 Comprobado el 28 de noviembre a través del proxy: crear cuenta, iniciar sesión, guardar, listar, cargar y borrar un comité. Solo se contactó `supabase.openmun.app`. En el navegador, la CSP de pruebas bloquea cualquier llamada directa a `*.supabase.co`.
 

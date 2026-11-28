@@ -1,0 +1,154 @@
+# Resultados de carga
+
+Registro de las pruebas de carga contra el servidor desplegado en LUAX, hechas desde fuera, a través de Nginx y TLS. La prueba es [`backend/luax/test/load/load.test.js`](../backend/luax/test/load/load.test.js) y el plan que la extendió es [WS2](superpowers/plans/2026-11-28-ws2-load-two-conferences.md).
+
+## Qué comprueba
+
+Cada persona simulada entra con su código personal, abre su conexión en vivo y entra en su comité. Después, en la misma ventana de 10 s:
+
+- toda la Mesa envía dos acciones de debate por segundo;
+- cada delegación vota y manda una nota;
+- el staff modera todas las notas;
+- una décima parte de las delegaciones pide la palabra y otra décima se resincroniza;
+- la organización publica avisos y el staff de conferencia crea tareas.
+
+La prueba pasa solo si se cumplen todas estas condiciones:
+
+- Cada persona recibe exactamente lo que le toca ver: nada se pierde, nada llega dos veces y no llega nada de otra conferencia ni de otro comité. Este último control lo hace [`checks.js`](../backend/luax/test/load/checks.js) con cada mensaje recibido.
+- La copia del estado de cada comité que cada persona reconstruye llega a la última revisión del servidor.
+- Se cumplen los límites de tiempo:
+  - acciones en vivo (entrar, votar, pedir la palabra, acciones de la Mesa, recibir el estado): p95 ≤ 1,5 s;
+  - acciones guardadas (notas, moderación, avisos, tareas, listas): p95 ≤ 3 s;
+  - cualquier acción: p99 ≤ 5 s.
+
+El preset de dos conferencias ([`two-conferences.env`](../backend/luax/test/load/two-conferences.env), decisión D1) son 2 × (10 de organización + 10 de staff de conferencia + 10 comités × (100 delegaciones + 2 de Mesa + 3 de staff)) = **2.140 personas**.
+
+## Cómo repetirla
+
+Desde un PC que no sea LUAX (la máquina que genera la carga no puede ser el servidor), en `backend/luax`, y solo contra pruebas:
+
+```powershell
+$env:LOAD_TARGET='https://pruebasapi.openmun.app'; $env:LOAD_ADMIN_PASSWORD='<contraseña de admin de pruebas>'; npm run test:load:twoconf
+```
+
+- Antes, comprobar que producción no tiene tráfico en vivo: el panel `/admin`, o en LUAX `ss -Htn state established '( sport = :3005 )' | wc -l`.
+- `LOAD_ADMIN_PASSWORD` es el `ADMIN_PASSWORD` del `.env` de la release de pruebas. Con ella, la prueba lee CPU, memoria y bucle de eventos del servidor cada 5 s; sin ella solo mide desde los clientes. La prueba nunca la imprime.
+- `LOAD_ACTIVITY_WINDOW_MS=0` hace que todos actúen en el mismo instante, unas 100 veces más denso que una sesión real, para medir el margen.
+- `LOAD_SOAK_MINUTES=60` añade una hora de rondas, una por minuto, con un 10 % de la gente saliendo y volviendo a entrar en cada una.
+- El portátil no puede suspenderse durante la prueba: cerrar la tapa la invalida.
+
+**Limpieza.** Cada ejecución crea las conferencias `load-<id de la ejecución>-1` y `-2`; el id se imprime al empezar. Al terminar, en LUAX, dentro de una transacción y comprobando los recuentos antes y después:
+
+```sql
+BEGIN;
+SELECT count(*) FROM conferencias WHERE id LIKE 'load-%';
+DELETE FROM conferencias WHERE id LIKE 'load-%';  -- arrastra comités, perfiles, sesiones, mensajes y tareas
+COMMIT;
+```
+
+## Registro
+
+Generador en todas las ejecuciones: el PC del responsable (Windows 11, 20 hilos, 16 GB) en su conexión doméstica, con una sola IP pública, como una sede (D4). Lanza 18 hilos de clientes. Servidor: release `pruebas.45998b1ff08c` (mismo backend que `main`), PM2 `openmun-pruebas-api` en un solo proceso de Node, base `openmun_pruebas_45998b1ff08c`. LUAX tiene 2 OCPU y 12 GB.
+
+| Fecha (UTC) | Ejecución | Prueba | Resultado | Peor p95 en vivo | Peor p95 guardado | Peor p99 | Servidor (pico) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 28 nov 20:28 | `20261128202832` | Preset, ventana de 10 s | **Pasa** | entrar al comité 1.317 ms | crear tarea 930 ms | entrar al comité 3.022 ms | CPU 80 % de un núcleo, RSS 277 MB, bucle p99 86 ms |
+| 28 nov 20:34 | `20261128203418` | Preset, ventana de 10 s | **Pasa** | entrar al comité 1.126 ms | nota 250 ms | entrar al comité 2.169 ms | CPU 91 %, RSS 331 MB, bucle p99 124 ms |
+| 28 nov 20:35 | `20261128203506` | Preset, todos a la vez | Sin pérdidas ni fugas; fuera de tiempos | recibir el voto 5.746 ms | nota 5.749 ms | nota 6.580 ms | CPU 83 % (media 47 %), RSS 323 MB, bucle p99 775 ms |
+| 28 nov 20:36 | `20261128203622` | Preset + 5 min de rondas, reinicio de PM2 tras el minuto 2 | Reinicio superado; el minuto siguiente falla (ver abajo) | — | — | — | RSS 367 MB antes del reinicio |
+| 28 nov 20:44 | `20261128204446` | Preset + 60 min de rondas | Interrumpida en el minuto 27: 828 caídas de red antes del minuto 4 | — | — | — | RSS 153–180 MB del minuto 4 al 27 |
+| 28 nov 21:21 | `20261128212108` | Preset + 60 min de rondas | Interrumpida en el minuto 8: caída masiva a mitad del minuto 2 | — | — | — | RSS 188–261 MB |
+| 28 nov 21:32 | `20261128213253` | Preset + 60 min de rondas | 21 de 23 minutos limpios; atascada en el 24 al morir unas 350 conexiones | — | — | — | RSS 296 MB en el minuto 10, 308 MB en el 23 |
+
+### Preset con la ventana de 10 s (las dos ejecuciones que pasan)
+
+2.140 personas conectadas a la vez durante toda la prueba, con 0 fallos: ningún mensaje perdido, duplicado ni de otra conferencia o comité.
+
+- Entrada: 2.140 inicios de sesión en 3,6 s, 2.140 conexiones en 4,2–4,4 s y 2.500 entradas a comités (incluidos los 40 que siguen los 10 comités de su conferencia) en 4,9–5,3 s.
+- p95 / p99 de la primera ejecución (la segunda, en general, igual o mejor):
+
+| Acción | p95 | p99 |
+| --- | --- | --- |
+| Iniciar sesión | 485 ms | 1.374 ms |
+| Conectar | 1.195 ms | 1.594 ms |
+| Entrar al comité | 1.317 ms | 3.022 ms |
+| Votar | 167 ms | 368 ms |
+| Acción de la Mesa | 175 ms | 321 ms |
+| Recibir el estado (cada acción de la Mesa, en cada pantalla) | 539 ms | 706 ms |
+| Recibir el propio voto | 571 ms | 741 ms |
+| Enviar nota | 730 ms | 1.123 ms |
+| Moderar nota | 289 ms | 1.482 ms |
+| Crear tarea | 930 ms | 971 ms |
+
+El margen más estrecho es **entrar al comité**: 1,1–1,3 s de p95 frente a 1,5 s de límite, porque 2.140 personas entran en pocos segundos, de 200 en 200. Durante la actividad el servidor usó entre el 71 % y el 79 % de un núcleo de media, con picos del 80–91 %. El proceso de Node es uno solo, así que ese núcleo es el techo real.
+
+### Todos a la vez (margen)
+
+Con `LOAD_ACTIVITY_WINDOW_MS=0`, las 2.000 delegaciones votan y mandan nota en el mismo instante. No se pierde ni se duplica nada, y nada llega a quien no debe. Los tiempos sí se salen:
+
+- enviar nota y recibir el propio voto llegan a 5,7 s de p95;
+- las listas de avisos y tareas, a 5,7 s;
+- el bucle de eventos del servidor, a 775 ms de p99.
+
+La CPU media fue solo del 47 %: el cuello está en la escritura de notas en la base de datos, no en el cálculo. Una sesión real reparte esos actos en segundos o minutos.
+
+### Reinicio del servidor durante la carga
+
+Prueba hecha como en la tarea 4, paso 3. Al terminar el minuto 2 de rondas se ejecutó `pm2 restart openmun-pruebas-api` (20:38:35 UTC). Volvió en 3 s.
+
+- **Lo que se comprobó y funciona:**
+  - las 2.140 personas volvieron en el minuto 3 con su sesión anterior, sin volver a iniciar sesión, y nadie quedó fuera;
+  - ningún comité volvió a una revisión anterior: no se perdió ninguna acción confirmada;
+  - la ronda del minuto 3 terminó con 0 fallos.
+- **Lo que falló:** en la ronda del minuto 4, 27 delegaciones perdieron la conexión por `ping timeout` visto desde el cliente. Sus votos y su salida rompieron después las comprobaciones de revisión y de presencia de todos los que compartían sala con ellas (2.129 fallos en ese minuto). El servidor no registró errores, su bucle de eventos no pasó de 241 ms y la carga de LUAX era inferior a 1.
+- **Causa:** la red del generador, no el servidor (siguiente apartado). Tras la reconexión masiva, el NAT de la operadora tenía que guardar a la vez las 2.140 conexiones muertas y las 2.140 nuevas.
+
+### Una hora de rondas: sin terminar por la red del generador
+
+Se intentó tres veces desde el PC del responsable. Las tres se cortaron por caídas de conexión que el servidor no provocó:
+
+- **Primer intento:** entre los minutos 3 y 4 se cayeron 828 conexiones a la vez, sin reinicio de PM2 ni recarga de Nginx.
+- **Segundo intento:** cayó la mayoría a mitad del minuto 2.
+- **Tercer intento:**
+  - 21 de los primeros 23 minutos salieron limpios, con las 2.140 personas.
+  - En el minuto 22, dos personas de staff de conferencia se quedaron una revisión por detrás en un comité durante los 60 s de espera. El minuto siguiente salió limpio.
+  - En el minuto 24 murieron unas 350 conexiones, y las peticiones del propio generador se quedaron colgadas sobre conexiones que ya no existían.
+
+Mientras tanto, en el servidor:
+
+- ningún error en el registro de PM2 ni en el de Nginx;
+- el bucle de eventos por debajo de 250 ms;
+- la tabla de conexiones del kernel con 5.805 entradas de 262.144;
+- `TCPAbortOnTimeout` sin moverse: el servidor nunca dio una conexión por perdida por falta de respuesta.
+
+**La red del generador.** Pasa por el NAT de la operadora (CGNAT): los saltos que siguen al router de casa son direcciones privadas (10.0.0.0/8 y 172.16.0.0/12), así que la IP pública se comparte en la operadora. Ese NAT limita y recicla las sesiones de cada cliente. Encaja con todo lo visto:
+
+- caídas masivas a los pocos minutos de abrir miles de conexiones y de renovar un 10 % cada minuto;
+- `ping timeout` vistos desde el cliente;
+- conexiones que se quedan sin respuesta;
+- nada en el servidor.
+
+Para una sede real, la consecuencia es esta: **una sede con miles de dispositivos detrás de una línea doméstica con CGNAT puede sufrir esos mismos cortes**, aunque el servidor vaya sobrado. Conviene una línea con IP pública propia, o repartir la gente en varias redes.
+
+**Memoria.** No hay veredicto de una hora:
+
+- En el tercer intento, el RSS pasó de 296 MB en el minuto 10 a 308 MB en el 23, unos 0,9 MB por minuto. Encaja con las 214 sesiones nuevas que la rotación crea cada minuto: cada nuevo inicio de sesión deja viva la sesión anterior 8 h (`sessionLifetime`), con un máximo de 60.000 en memoria.
+- En el primer intento, con la misma rotación, el RSS se quedó entre 153 y 180 MB desde el minuto 4 hasta el 27.
+- Entre ejecuciones seguidas, el proceso de pruebas subió de unos 155 MB a unos 300 MB. En ese momento acumulaba unas 33.000 sesiones de las pruebas, y los comités de la ejecución anterior seguían cargados (se descargan 10 minutos después de quedarse vacíos).
+
+Con la rotación del 10 % por minuto, ese crecimiento previsto puede pasar por sí solo del margen del 15 % en una hora. Para cerrar la tarea 4, la hora de rondas tiene que lanzarse desde una máquina sin CGNAT, por ejemplo una VM en la nube en otra región, y con el proceso de pruebas recién reiniciado.
+
+### Incidencias del propio arnés (corregidas)
+
+- **15:35 UTC.** 256 de las 2.140 conexiones se abrieron y el servidor las cerró a los 45 s sin que llegaran a entrar (el `connectTimeout` de Socket.IO), probablemente por la misma red. La prueba esperaba solo `connect` o `connect_error`, así que se quedó colgada. Ahora también termina con `disconnect` y con un límite de 90 s, y lo informa como fallo. No volvió a pasar al entrar en ninguna de las ejecuciones siguientes.
+- **15:56 UTC.** Los identificadores de comité eran `k1-c01`…, y en la base de pruebas ya existían de la ejecución anterior (los comités tienen identificador global). Ahora son `load-<ejecución>-<n>-c01`.
+- **16:00 UTC.** El portátil se suspendió con la ejecución en marcha (tapa cerrada) y la prueba caducó al despertar. No cuenta.
+
+## Limpieza e integridad después de las pruebas
+
+- **Limpieza (28 nov, 22:12 UTC).** Una transacción en `openmun_pruebas_45998b1ff08c` borró las 19 conferencias `load-%` de estas pruebas, y con ellas 180 comités, 19.260 perfiles, 32.893 sesiones, 149.064 mensajes y 180 tareas. Quedan los datos propios de pruebas: 4 conferencias, 4 comités, 2 tareas y 1 sesión. Después se reinició `openmun-pruebas-api` para vaciar de memoria las sesiones y los comités borrados; `/readyz` respondió 200.
+- **Integridad.** [`check-integrity.js`](superpowers/plans/2026-11-28-ws3-security-integrity.md) (rama `test/security-suite`, commit 5fb7bcb) se ejecutó contra esa base con el `.env` de la release y dio **0 violaciones**. Su único aviso: el rol de la aplicación no puede leer la tabla antigua `resoluciones`.
+
+## Hallazgos para el backend
+
+- **`notices.list` recorre todos los mensajes de la conferencia.** Filtra por `tipo_aviso`, pero el único índice de `mensajes` es `(conferencia_id, destino_tipo, destino_rol, destino_id, creado_en)`. Las notas de los delegados viven en la misma tabla, así que cada consulta de avisos lee todas las notas de la conferencia, y su coste crece con la sesión. En la ronda local con PGlite fue la consulta más cara: 160 ms de media. Arreglo propuesto, fuera de esta rama: un índice parcial `ON mensajes(conferencia_id, creado_en DESC, id DESC) WHERE tipo_aviso IS NOT NULL`.

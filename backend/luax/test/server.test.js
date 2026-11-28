@@ -9,6 +9,25 @@ test('startup rejects an outdated database and a non-loopback host', async () =>
   await assert.rejects(createServer(db, env).start(0), /schema version/);
 });
 
+test('every API answer carries HSTS, a closed CSP and nosniff, refusals and errors included', async () => {
+  const server = await startServer();
+  try {
+    const answers = [await fetch(server.base + '/readyz'), await fetch(server.base + '/api/nothing-here'),
+      await fetch(server.base + '/api/acceso', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{' }),
+      await fetch(server.base + '/readyz', { headers: { Origin: 'https://evil.example' } })];
+    assert.deepEqual(answers.map(answer => answer.status), [200, 404, 400, 403]);
+    for (const answer of answers) {
+      // The API host is not covered by the web app's HSTS (another name), so it sends its own.
+      assert.equal(answer.headers.get('strict-transport-security'), 'max-age=31536000; includeSubDomains');
+      assert.equal(answer.headers.get('content-security-policy'), "default-src 'none'; frame-ancestors 'none'");
+      assert.equal(answer.headers.get('x-content-type-options'), 'nosniff');
+      assert.equal(answer.headers.get('access-control-allow-origin'), null);
+    }
+  } finally {
+    await server.close();
+  }
+});
+
 test('HTTP is limited to sign-in and history backups', async () => {
   const server = await startServer();
   try {

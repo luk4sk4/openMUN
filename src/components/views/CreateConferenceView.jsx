@@ -774,11 +774,17 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                   <p className="openmun-donation-note-body">
                     {t(
                       'conferences.donationBody',
-                      'OpenMUN es gratis y sin anuncios, pero mantenerlo encendido cuesta unos 320 € al año. No todo cuesta lo mismo: un comité en local casi no nos cuesta nada; lo que cuesta es la comunicación en vivo. Si la usas, dona 10 € por cada 100 delegados.'
+                      'OpenMUN es gratis y sin anuncios, pero mantenerlo encendido cuesta unos 320 € al año. No todo cuesta lo mismo: un comité en local casi no nos cuesta nada; lo que cuesta es la comunicación en vivo.'
                     )}
                   </p>
                   <details className="openmun-donation-note-details">
-                    <summary>{t('conferences.donationHowTitle', '¿De dónde sale la cifra?')}</summary>
+                    <summary>{t('conferences.donationHowTitle', '¿Cuánto debería donar?')}</summary>
+                    <p className="openmun-donation-suggested">
+                      {t(
+                        'conferences.donationSuggested',
+                        'Con 10 céntimos por delegado podemos mantenernos: unos 10 € por cada 100 delegados.'
+                      )}
+                    </p>
                     <ul className="openmun-donation-uses">
                       <li>
                         <strong>{t('conferences.donationUseLocalLabel', 'Casi gratis:')}</strong>{' '}
@@ -801,11 +807,11 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                     >
                       <tbody>
                         <tr>
-                          <th scope="row">{t('conferences.donationCostServer', 'Servidor en tiempo real (2 núcleos, 12 GB)')}</th>
+                          <th scope="row">{t('conferences.donationCostServer', 'Servidor')}</th>
                           <td>286 €</td>
                         </tr>
                         <tr>
-                          <th scope="row">{t('conferences.donationCostDomain', 'Dominio openmun.app')}</th>
+                          <th scope="row">{t('conferences.donationCostDomain', 'Dominio')}</th>
                           <td>12 €</td>
                         </tr>
                         <tr>
@@ -815,15 +821,35 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                       </tbody>
                       <tfoot>
                         <tr>
-                          <th scope="row">{t('conferences.donationCostTotal', 'Total al año')}</th>
+                          <th scope="row">
+                            <span
+                              className="openmun-donation-total"
+                              tabIndex={0}
+                              aria-describedby="donation-math"
+                              data-tooltip={t(
+                                'conferences.donationMath',
+                                'Tarifas de pago, sin depender de planes gratuitos y sin contar las horas de desarrollo, que son voluntarias. 320 € equivalen a 32 conferencias de 100 delegados que donen 10 €.'
+                              )}
+                              data-tooltip-align="left"
+                            >
+                              {t('conferences.donationCostTotal', 'Total al año')}
+                              <HelpCircle size={13} className="openmun-field-label-icon" aria-hidden="true" />
+                            </span>
+                            <span id="donation-math" className="openmun-donation-sr-only">
+                              {t(
+                                'conferences.donationMath',
+                                'Tarifas de pago, sin depender de planes gratuitos y sin contar las horas de desarrollo, que son voluntarias. 320 € equivalen a 32 conferencias de 100 delegados que donen 10 €.'
+                              )}
+                            </span>
+                          </th>
                           <td>320 €</td>
                         </tr>
                       </tfoot>
                     </table>
                     <p>
                       {t(
-                        'conferences.donationMath',
-                        'Tarifas de pago, sin depender de planes gratuitos y sin contar las horas de desarrollo, que son voluntarias. 320 € equivalen a 32 conferencias de 100 delegados que donen 10 €.'
+                        'conferences.donationNoPressure',
+                        'Si no puedes donar tanto, no te preocupes; pero si puedes, apoya la misión.'
                       )}
                     </p>
                   </details>

@@ -1908,6 +1908,42 @@ body.light-theme .dashboard-fixed-grid > .fixed-panel,
   margin-top: 0.5rem;
 }
 
+.openmun-donation-suggested {
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.openmun-donation-total {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: help;
+  border-radius: 4px;
+}
+
+.openmun-donation-total:hover .openmun-field-label-icon,
+.openmun-donation-total:focus-visible .openmun-field-label-icon {
+  color: var(--accent-color);
+  opacity: 1;
+}
+
+.openmun-donation-total:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.openmun-donation-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .openmun-donation-uses {
   display: flex;
   flex-direction: column;

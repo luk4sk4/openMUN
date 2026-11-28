@@ -1,0 +1,30 @@
+# Every 30 minutes: does openmun.app load without touching an address that LaLiga's blocks can hit
+# (Cloudflare ranges or hayahora.futbol's list)? A failed run emails the repository owner.
+# See scripts/matchday-check.mjs and docs/superpowers/plans/2026-11-28-ws1-cloudflare-free-matchday.md.
+name: Match-day check
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: matchday
+  cancel-in-progress: true
+
+jobs:
+  matchday:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check:matchday -- --target production

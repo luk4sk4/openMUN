@@ -50,6 +50,10 @@ const { createServer } = require('../../server');
         eventLoopP50: delay.percentile(50) / 1e6, eventLoopP99: delay.percentile(99) / 1e6, eventLoopMax: delay.max / 1e6,
         rssMb: Math.round(process.memoryUsage().rss / 1048576), connections: server.io.sockets.sockets.size,
         sessions: server.sessions.size, liveCommittees: server.live.size,
+        // Every statement and the writes among them, to compare builds (WS3 adds a write-ahead log).
+        statements: [...statements.values()].reduce((sum, entry) => sum + entry.count, 0),
+        writeStatements: [...statements.entries()].filter(([sql]) => /^(INSERT|UPDATE|DELETE|WITH)/i.test(sql))
+          .reduce((sum, [, entry]) => sum + entry.count, 0),
         database: [...statements.entries()].sort((a, b) => b[1].ms - a[1].ms).slice(0, 8)
           .map(([sql, entry]) => ({ sql, count: entry.count, avgMs: Math.round(entry.ms / entry.count), maxMs: Math.round(entry.max) }))
       } });

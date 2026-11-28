@@ -59,8 +59,11 @@ const leaked = (user, event, data) => {
   return true;
 };
 
+// Someone offline is already reported (disconnect or connect failure). Their actions return at
+// once: on a disconnected socket each would wait out its 60 s timeout, and a chair's 20 actions
+// would stall the whole run for 20 minutes.
 async function rpc(user, action, payload) {
-  if (!user.socket) return { ok: false, status: 'offline' };
+  if (!user.socket?.connected) return { ok: false, status: 'offline' };
   const start = performance.now();
   let result;
   try {

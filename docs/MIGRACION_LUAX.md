@@ -153,6 +153,12 @@ Para el ensayo, crear dos bases desechables en una instancia PostgreSQL 16 priva
 
 ## 5. Corte en producción
 
+### Corte realizado (28 de noviembre de 2026)
+
+Ejecutado con `MODE=production RELEASE=final.b45c31e29d2a bash ~/openmun-cutover.sh` tras un ensayo con el mismo código (esquema 7) sobre una base desechable. Se importaron 8 conferencias, 10 comités y 1 tarea; la segunda importación no cambió nada. Respaldos en `/home/ubuntu/openmun-backups/cutover-production.KnJrLkyY`; la base anterior quedó como `openmun_pre_cutover_<ts>`. `comites-app` está detenido y Nginx envía `api.openmun.app` a `127.0.0.1:3005`. El frontend se publica desde `main` (Cloudflare) y `.env.production` lo apunta a `https://api.openmun.app`. El rollback temprano (`~/openmun-rollback.sh`) solo es válido mientras no haya escrituras reales en PostgreSQL.
+
+Al empaquetar desde Windows, `git archive` escribe los scripts con CRLF y bash los rechaza (`set: pipefail: invalid option name`): convertirlos con `sed -i 's/$//'` en LUAX o empaquetar con `git -c core.autocrlf=false archive`.
+
 ### Procedimiento preparado (10 de noviembre de 2026)
 
 La release `final.20261110` ya está instalada en LUAX con el código de esta rama. [cutover.sh](../backend/luax/deploy/cutover.sh) se ensayó completo en modo `rehearsal` con una copia del SQLite real. Pasaron la importación doble sin duplicados (8 conferencias, 10 comités, 1 tarea y esquema 4), `/readyz`, el acceso de observador, el rechazo de un PIN erróneo, Socket.IO y CORS. La base del ensayo se eliminó después. El legado no registra escrituras desde el 3 de noviembre.

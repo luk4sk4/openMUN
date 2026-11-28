@@ -1,4 +1,4 @@
-const { httpError, id } = require('../services/auth');
+const { httpError, id, withinDepth } = require('../services/auth');
 const { actions, has } = require('../services/policy');
 const { identityRooms } = require('./rooms');
 const { createCommitteeHandlers } = require('./handlers/committee');
@@ -75,6 +75,7 @@ function createGateway({ io, db, sessions, live, pepper, accepting, documents, l
     }
     const action = message?.action;
     if (!has(actions, action)) throw httpError(400, 'Acción desconocida');
+    if (!withinDepth(message)) throw httpError(400, 'Datos demasiado anidados');
     const spec = actions[action];
     if (!spec.roles.includes(actor.role)) throw httpError(403, 'Acceso denegado');
     const payload = message.payload ?? {};

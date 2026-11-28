@@ -1,4 +1,4 @@
-const { httpError } = require('./auth');
+const { httpError, withinDepth } = require('./auth');
 
 const publicKeys = new Set(['comision', 'nombreComite', 'tipoSesion', 'paises', 'oradoresCola',
   'oradoresCaucus', 'mociones', 'caucusActivo', 'agendaSesion', 'votacionSesion', 'enmiendasSesion',
@@ -30,6 +30,8 @@ const tooLarge = () => httpError(413, 'Los datos del comité superarían el máx
 // stored state is never refused for its size, so it can always be loaded back.
 function privateState(value, { limit = stateLimit } = {}) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw httpError(400, 'Estado inválido');
+  // Before measuring it: JSON.stringify overflows on input nested thousands of levels deep.
+  if (!withinDepth(value)) throw httpError(400, 'Estado demasiado profundo');
   if (limit && Buffer.byteLength(JSON.stringify(value)) > limit) throw tooLarge();
   return cleanJson(value);
 }

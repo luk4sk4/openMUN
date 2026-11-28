@@ -461,8 +461,8 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
             )}
 
             <div className="openmun-create-grid">
-              {/* Columna 1: Datos de la Conferencia */}
-              <div className="openmun-create-panel">
+              {/* Columna 1: Datos de la Conferencia (ocupa el alto de los dos espacios de la derecha) */}
+              <div className="openmun-create-panel openmun-create-panel--tall">
                 <div>
                   <label
                     htmlFor="conf-name-input"
@@ -597,9 +597,22 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                     />
                   </div>
                 </div>
+
+                <span
+                  tabIndex={0}
+                  data-tooltip={t(
+                    'conferences.retentionTooltip',
+                    'La conferencia se elimina automáticamente tras 1 año sin actividad. Los avisos y mensajes se borran al mes de su envío.'
+                  )}
+                  data-tooltip-align="left"
+                  className="openmun-create-expiry"
+                >
+                  <Clock size={13} style={{ flexShrink: 0 }} aria-hidden="true" />
+                  <span>{t('conferences.expiresShort', 'Expira tras 1 año sin actividad.')}</span>
+                </span>
               </div>
 
-              {/* Columna 2: Seguridad y PINs */}
+              {/* Columna 2, arriba: PIN de organización */}
               <div className="openmun-create-panel">
                 <div>
                   <label
@@ -763,7 +776,10 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                     </div>
                   )}
                 </div>
+              </div>
 
+              {/* Columna 2, abajo: donaciones, en su propio espacio */}
+              <div className="openmun-create-panel">
                 {/* Aviso de donaciones: tarifas de pago de nov. 2026 (1 $ ≈ 0,86 €), sin Supabase:
                     servidor 286 € + dominio 12 € + comisiones ≈ 7 % = 320 €/año → 10 € por cada 100 delegados. */}
                 <section className="openmun-donation-note" aria-labelledby="donation-note-title">
@@ -855,37 +871,7 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                   </details>
                 </section>
 
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '0.75rem',
-                    flexWrap: 'wrap',
-                    marginTop: 'auto',
-                    paddingTop: '0.25rem'
-                  }}
-                >
-                  <span
-                    data-tooltip={t(
-                      'conferences.retentionTooltip',
-                      'La conferencia se elimina automáticamente tras 1 año sin actividad. Los avisos y mensajes se borran al mes de su envío.'
-                    )}
-                    data-tooltip-align="left"
-                    style={{
-                      fontSize: '0.74rem',
-                      color: 'var(--muted-text)',
-                      lineHeight: '1.4',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.35rem',
-                      cursor: 'help'
-                    }}
-                  >
-                    <Clock size={13} style={{ flexShrink: 0 }} />
-                    <span>{t('conferences.expiresShort', 'Expira tras 1 año sin actividad.')}</span>
-                  </span>
-
+                <div style={{ display: 'flex', marginTop: 'auto' }}>
                   <a
                     href="https://buymeacoffee.com/openmun"
                     target="_blank"

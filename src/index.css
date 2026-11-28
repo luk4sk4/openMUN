@@ -1867,12 +1867,34 @@ body.light-theme .dashboard-fixed-grid > .fixed-panel,
   outline-offset: 2px;
 }
 
+@media (min-width: 769px) {
+  .openmun-create-panel--tall {
+    grid-row: span 2;
+  }
+}
+
+.openmun-create-expiry {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  margin-top: auto;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--muted-text);
+  cursor: help;
+  border-radius: 4px;
+}
+
+.openmun-create-expiry:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
 .openmun-donation-note {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--subborder-color);
   font-size: 0.78rem;
   line-height: 1.45;
   color: var(--muted-text);

@@ -64,7 +64,8 @@ export default defineConfig({
         globIgnores: ['flags/**', 'assets/opendyslexic-*'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api/],
+        // /admin/trafico/ is the server's visit-count report (Nginx, password-protected), not the app.
+        navigateFallbackDenylist: [/^\/api/, /^\/admin\/trafico(\/|$)/],
         runtimeCaching: [
           {
             urlPattern: ({ sameOrigin, url }) => sameOrigin && (url.pathname.startsWith('/flags/') || url.pathname.startsWith('/assets/opendyslexic-') || url.pathname.startsWith('/assets/pdf.worker')),

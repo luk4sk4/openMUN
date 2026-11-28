@@ -1,0 +1,6 @@
+# Visit counts for https://openmun.app/admin/trafico/, installed on LUAX as /etc/cron.d/openmun-goaccess.
+# Every 10 minutes GoAccess reads the anonymised production log (the current file and the rotated
+# ones, 14 days at most) and rewrites the static report, then swaps it in place.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+*/10 * * * * root zcat -f /var/log/nginx/openmun/analytics.log* | nice goaccess - --log-format=COMBINED --ignore-crawlers --html-report-title="OpenMUN: visitas" -o /var/www/openmun-stats/.next.html >/dev/null 2>&1 && chmod 644 /var/www/openmun-stats/.next.html && mv -f /var/www/openmun-stats/.next.html /var/www/openmun-stats/index.html

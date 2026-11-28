@@ -1,0 +1,12 @@
+# Reviewed gitleaks findings (scripts/security/scan-repo.sh), one fingerprint per line
+# (commit:file:rule:line; it carries no value). A new finding, even in the same file, still fails.
+#
+# Browser keys that every visitor of the published site received, not server secrets. Reviewed on
+# 2026-11-28 and reported to the owner, who decides whether to rotate them:
+# - Supabase publishable (anon) key of the old cloud-save project, in .env.example and in the client
+#   that shipped it. Cloud saves moved to the OpenMUN server (schema 8); the key dies with the project.
+ef3dd49a25214ccee2fffde090252cab51c18fc5:.env.example:generic-api-key:24
+a8e68ec98c4c76b52a96869506789a8a655347bb:src/services/supabaseClient.js:generic-api-key:12
+# - Cloudflare Web Analytics beacon token in index.html (the beacon was removed from the page).
+c79f262c517dcb0f99cb7e9f9748ee7300268aae:index.html:generic-api-key:118
+5cce8f9630360d8523c5afc2efa9d7b166abcb3c:index.html:generic-api-key:167

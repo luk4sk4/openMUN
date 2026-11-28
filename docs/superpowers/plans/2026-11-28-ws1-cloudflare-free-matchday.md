@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking. Work on branch `feat/cloudflare-free`. Read [the master plan](2026-11-28-openmun-resilience-master.md) first: its server rules and decisions D2, D3, D5 and D6 apply here.
 
-**Goal:** Every request the app makes goes to LUAX's own IP (plus Google fonts and sign-in), so LaLiga's shared-IP blocks cannot take it down. Supabase stays, reached through LUAX. A check proves this before and after each deploy.
+**Goal:** Every request the app makes goes to LUAX's own IP (plus Google fonts and sign-in), so LaLiga's shared-IP blocks cannot take it down. Cloud save moved from Supabase into the LUAX backend (revised D3), so the app needs no Supabase host at all. A check proves this before and after each deploy.
 
 **Architecture:**
 - Nginx on LUAX serves the built frontend from `/var/www/openmun` (a symlink to a release directory, the same pattern pruebas already uses). It also serves the API with a public Let's Encrypt certificate.
@@ -48,6 +48,8 @@
 - [ ] **Step 5:** Commit: `fix(frontend): bundle the pdf.js worker and drop Cloudflare Web Analytics so no page asset depends on Cloudflare`.
 
 ### Task 2: Keep Supabase, reached through LUAX (D3; do it after task 4 has the certificate)
+
+> **Superseded (revised D3, 2026-11-28).** Cloud save now lives in the LUAX backend and the frontend has no Supabase client. The `supabase.openmun.app` proxy built here only serves browsers still on the old build until the second import pass (`docs/MIGRACION_LUAX.md`, «Guardado en la nube»). After it, remove the Nginx site and the DNS record, drop `supabase.openmun.app` from `connect-src`, and add it to the checker's forbidden hosts. The steps below are kept as the record of what was built.
 
 Supabase stays. Its project host `<ref>.supabase.co` sits on Cloudflare IPs (104.18.38.10 on 2026-11-28; never listed by hayahora so far, but in the same shared ranges). Browsers will talk to `https://supabase.openmun.app` on LUAX instead, and Nginx forwards to Supabase from Oracle's datacenter. The blocks are applied by Spanish consumer ISPs (Movistar, Vodafone, Orange, Digi, MásMóvil, Euskaltel), not on that path.
 
@@ -144,7 +146,7 @@ Supabase stays. Its project host `<ref>.supabase.co` sits on Cloudflare IPs (104
 ### Task 8: Switch DNS off the proxy (D6, needs the user's go-ahead)
 
 - [ ] **Step 1:** Deploy everything to pruebas (`scripts/deploy-frontend.sh pruebas`). Set `pruebas` and `pruebasapi` to DNS only (proxied=false, TTL 300) through the Cloudflare API with the token from task 4, or in the dashboard. Run `npm run check:matchday -- --target pruebas` and the `--isolated` variant. Expected: PASS for both.
-- [ ] **Step 2:** List all records of the zone. Delete or replace any AAAA record for these names (LUAX has no public IPv6). Expected: each name has a single A record pointing at `82.70.73.77`. That includes `supabase`, which is created DNS only in task 2.
+- [ ] **Step 2:** List all records of the zone. Delete or replace any AAAA record for these names (LUAX has no public IPv6). Expected: each name has a single A record pointing at `82.70.73.77`. That includes `supabase`, which is created DNS only in task 2 and removed after the cloud-save import (revised D3).
 - [ ] **Step 3 (user go-ahead):** Do the same for `api`, then `openmun.app` and `www`. Run `npm run check:matchday -- --target production` and the `--isolated` variant. Expected: PASS. The `matchday.yml` run turns green.
 - [ ] **Step 4:** Remove `/etc/nginx/conf.d/cloudflare-realip.conf` (the backup goes to nginx-backups), `sudo nginx -t`, reload. Check that a PIN failure from two networks counts separately (as in `MIGRACION_LUAX.md`).
 - [ ] **Step 5:** Write `docs/SIN_CLOUDFLARE.md`: serving model, deploy commands, certificate renewal, rollback (proxied=true per record; the Let's Encrypt cert keeps Full (strict) working), and the contingency if LUAX's IP ever appears in a block list (assign a reserved OCI public IP, change the A records, TTL 300). Commit: `docs(deploy): how openmun.app runs without Cloudflare, and how to roll back`.

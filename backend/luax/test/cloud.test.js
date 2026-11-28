@@ -1,0 +1,168 @@
+// Cloud saves ("Guardar en la nube"), moved from Supabase: accounts, their sessions, and the saved
+// committees. Who may reach these actions is checked in security.test.js.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const bcrypt = require('bcryptjs');
+const { startServer, settle } = require('./support/harness');
+const { createTestDatabase } = require('./support/database');
+const { accountKey, limits } = require('../src/services/cloud');
+
+const session = (overrides = {}) => ({ paises: [{ id: 'fr', nombre: 'Francia' }], nombreComite: 'AGNU', ...overrides });
+
+test('account names are reduced exactly as the Supabase accounts were', () => {
+  assert.equal(accountKey('MUN Madrid 2026!'), 'mun-madrid-2026');
+  assert.equal(accountKey('  Comité de Señales  '), 'comite-de-senales');
+  assert.equal(accountKey('--A__B--'), 'a-b');
+  assert.equal(accountKey('¿¡!?'), 'conferencia');
+});
+
+test('an account registers, saves, lists, loads, replaces and deletes its committees', { timeout: 60_000 }, async () => {
+  const server = await startServer();
+  try {
+    const created = await server.post('/nube/registro', { nombre: 'MUN Madrid 2026', password: 'una-clave-larga' });
+    assert.equal(created.status, 201, JSON.stringify(created.data));
+    assert.equal(created.data.role, 'cloud');
+    assert.equal(created.data.name, 'MUN Madrid 2026');
+    assert.ok(created.data.expiresAt - Date.now() > 29 * 24 * 60 * 60 * 1000, 'a cloud session lasts 30 days');
+    for (const key of ['conferenceId', 'committeeId', 'userId']) assert.equal(key in created.data, false, key);
+
+    const client = await server.connect(created.data.token);
+    assert.deepEqual((await client.ok('cloud.list', {})).comites, []);
+    assert.deepEqual((await client.ok('cloud.list', {})).limites, { bytes: limits.bytes, comites: limits.committees });
+    const first = await client.ok('cloud.save', { nombre: '  AGNU  ', datos: session() });
+    assert.equal(first.nombre, 'AGNU');
+    assert.ok(first.tamano > 0);
+    const second = await client.ok('cloud.save', { nombre: 'Consejo de Seguridad', datos: session({ nombreComite: 'CS' }) });
+    let listed = (await client.ok('cloud.list', {})).comites;
+    assert.deepEqual(listed.map(row => row.nombre), ['Consejo de Seguridad', 'AGNU'], 'the latest save comes first');
+    assert.deepEqual(Object.keys(listed[0]).sort(), ['actualizadoEn', 'id', 'nombre', 'tamano']);
+
+    // Saving under a name already used replaces that save and keeps its id.
+    const replaced = await client.ok('cloud.save', { nombre: 'AGNU', datos: session({ nombreComite: 'AGNU 2' }) });
+    assert.equal(replaced.id, first.id);
+    const loaded = await client.ok('cloud.load', { id: first.id });
+    assert.deepEqual(loaded.datos, session({ nombreComite: 'AGNU 2' }));
+    assert.equal(loaded.nombre, 'AGNU');
+
+    assert.deepEqual(await client.ok('cloud.delete', { id: second.id }), { eliminado: true });
+    assert.deepEqual(await client.ok('cloud.delete', { id: second.id }), { eliminado: false }, 'deleting twice is harmless');
+    assert.equal((await client.rpc('cloud.load', { id: second.id })).status, 404);
+    listed = (await client.ok('cloud.list', {})).comites;
+    assert.deepEqual(listed.map(row => row.id), [first.id]);
+    for (const payload of [{ id: 'not-a-uuid' }, {}]) assert.equal((await client.rpc('cloud.load', payload)).status, 400);
+    for (const datos of [null, [1, 2], 'text']) {
+      assert.equal((await client.rpc('cloud.save', { nombre: 'X', datos })).status, 400, JSON.stringify(datos));
+    }
+    assert.equal((await client.rpc('cloud.save', { nombre: '   ', datos: session() })).status, 400);
+    client.close();
+  } finally {
+    await server.close();
+  }
+});
+
+test('signing in uses the same name however it is typed, and refuses wrong passwords and taken names', { timeout: 60_000 }, async () => {
+  const server = await startServer();
+  try {
+    assert.equal((await server.post('/nube/registro', { nombre: 'MUN Madrid 2026!', password: 'una-clave-larga' })).status, 201);
+    const again = await server.post('/nube/registro', { nombre: 'mun madrid 2026', password: 'otra-clave-larga' });
+    assert.deepEqual(again, { status: 409, data: { error: 'Ya existe una cuenta de conferencia con ese nombre.' } });
+    const signedIn = await server.post('/nube/acceso', { nombre: 'mun-MADRID 2026', password: 'una-clave-larga' });
+    assert.equal(signedIn.status, 200);
+    assert.equal(signedIn.data.name, 'MUN Madrid 2026!', 'the name shown is the one registered');
+    for (const password of ['una-clave-larga ', 'otra', '', undefined, 'x'.repeat(200)]) {
+      const wrong = await server.post('/nube/acceso', { nombre: 'MUN Madrid 2026', password });
+      assert.deepEqual(wrong, { status: 401, data: { error: 'Nombre de conferencia o contraseña incorrectos.' } }, String(password));
+    }
+    assert.equal((await server.post('/nube/acceso', { nombre: 'Nadie', password: 'una-clave-larga' })).status, 401);
+    assert.equal((await server.post('/nube/acceso', { password: 'una-clave-larga' })).status, 400);
+    const short = await server.post('/nube/registro', { nombre: 'Otra', password: '1234567' });
+    assert.deepEqual(short, { status: 400, data: { error: 'La contraseña debe tener al menos 8 caracteres.' } });
+    assert.equal((await server.post('/nube/registro', { nombre: 'Otra', password: ' '.repeat(10) })).status, 400);
+    // Guessing one account's password stops after 30 failures from one address.
+    for (let n = 0; n < 25; n++) await server.post('/nube/acceso', { nombre: 'MUN Madrid 2026', password: 'guess-' + n });
+    assert.equal((await server.post('/nube/acceso', { nombre: 'MUN Madrid 2026', password: 'guess' })).status, 429);
+  } finally {
+    await server.close();
+  }
+});
+
+test('an account imported from Supabase signs in with its bcrypt hash once, then with scrypt', { timeout: 60_000 }, async () => {
+  const server = await startServer();
+  try {
+    const hash = await bcrypt.hash('clave importada', 10);
+    const { rows: [account] } = await server.db.query(`INSERT INTO cuentas_nube(id,clave,nombre,password_hash)
+      VALUES('7b0c2f1e-6a51-4c3e-9d0f-0a1b2c3d4e5f','modelo-onu-sevilla','Modelo ONU Sevilla',$1) RETURNING id`, [hash]);
+    assert.equal((await server.post('/nube/acceso', { nombre: 'Modelo ONU Sevilla', password: 'otra clave' })).status, 401);
+    assert.equal((await server.db.query('SELECT password_hash FROM cuentas_nube WHERE id=$1', [account.id])).rows[0].password_hash, hash,
+      'a failed sign-in leaves the imported hash');
+    const first = await server.post('/nube/acceso', { nombre: 'modelo onu sevilla', password: 'clave importada' });
+    assert.equal(first.status, 200, JSON.stringify(first.data));
+    assert.equal(first.data.accountId, account.id);
+    const stored = (await server.db.query('SELECT password_hash FROM cuentas_nube WHERE id=$1', [account.id])).rows[0].password_hash;
+    assert.match(stored, /^scrypt:[0-9a-f]{32}:[0-9a-f]{64}$/, 'the first sign-in replaces bcrypt with scrypt');
+    assert.equal((await server.post('/nube/acceso', { nombre: 'Modelo ONU Sevilla', password: 'clave importada' })).status, 200);
+    assert.equal((await server.post('/nube/acceso', { nombre: 'Modelo ONU Sevilla', password: 'clave importada!' })).status, 401);
+  } finally {
+    await server.close();
+  }
+});
+
+test('a save over 1.5 MB or past 100 committees is refused with a clear reason', { timeout: 120_000 }, async () => {
+  const server = await startServer({ limits: { rate: 10_000, burst: 10_000 } });
+  try {
+    const { data } = await server.post('/nube/registro', { nombre: 'Grande', password: 'una-clave-larga' });
+    const client = await server.connect(data.token);
+    const big = await client.rpc('cloud.save', { nombre: 'Grande', datos: { texto: 'x'.repeat(limits.bytes) } });
+    assert.equal(big.status, 413);
+    assert.match(big.error, /más de 1,5 MB/);
+    assert.equal((await client.rpc('cloud.save', { nombre: 'Nulo', datos: { texto: 'a\u0000b' } })).status, 400);
+    for (let n = 0; n < limits.committees; n++) await client.ok('cloud.save', { nombre: 'Comité ' + n, datos: session() });
+    const full = await client.rpc('cloud.save', { nombre: 'Uno más', datos: session() });
+    assert.equal(full.status, 409);
+    assert.match(full.error, /100 comités guardados/);
+    await client.ok('cloud.save', { nombre: 'Comité 7', datos: session({ nombreComite: 'otra' }) }, 'replacing a save still works when full');
+    assert.equal((await client.ok('cloud.list', {})).comites.length, limits.committees);
+    client.close();
+  } finally {
+    await server.close();
+  }
+});
+
+test('a cloud session survives a restart, is renewed while in use and ends when signing out', { timeout: 60_000 }, async () => {
+  const db = await createTestDatabase();
+  let server = await startServer({ db });
+  try {
+    const { data } = await server.post('/nube/registro', { nombre: 'Persistente', password: 'una-clave-larga' });
+    let client = await server.connect(data.token);
+    const saved = await client.ok('cloud.save', { nombre: 'AGNU', datos: session() });
+    client.close();
+    await server.close({ keepDatabase: true });
+    server = await startServer({ db });
+    client = await server.connect(data.token);
+    assert.deepEqual((await client.ok('cloud.list', {})).comites.map(row => row.id), [saved.id], 'a restart keeps the account signed in');
+    const ended = new Promise(resolve => client.socket.once('disconnect', resolve));
+    assert.deepEqual(await client.ok('cloud.signOut', {}), {}, 'the answer arrives before the session ends');
+    assert.equal(await ended, 'io server disconnect');
+    await assert.rejects(server.connect(data.token), /Sesión inválida/);
+    assert.equal((await server.db.query('SELECT count(*)::int AS n FROM sesiones WHERE cuenta_nube_id IS NOT NULL')).rows[0].n, 0);
+    const back = await server.post('/nube/acceso', { nombre: 'Persistente', password: 'una-clave-larga' });
+    client = await server.connect(back.data.token);
+    assert.equal((await client.ok('cloud.list', {})).comites.length, 1, 'signing in again finds the saves');
+    client.close();
+  } finally {
+    await server.close();
+  }
+  // A short cloud lifetime: a connected device renews the session instead of losing it.
+  server = await startServer({ cloudSessionLifetime: 1600 });
+  try {
+    const { data } = await server.post('/nube/registro', { nombre: 'Renovada', password: 'una-clave-larga' });
+    const client = await server.connect(data.token);
+    const renewed = await client.waitFor(event => event.event === 'session-renewed', 3000);
+    assert.ok(renewed.data.expiresAt > data.expiresAt);
+    await settle(1800);
+    assert.equal((await client.ok('cloud.list', {})).comites.length, 0, 'still signed in past the first expiry');
+    client.close();
+  } finally {
+    await server.close();
+  }
+});

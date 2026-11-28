@@ -56,7 +56,14 @@ const EXPECTED = {
   // Listing reaches any committee of one's own conference and shows only what one may read there.
   'documents.list': PEOPLE,
   'documents.review': [...ORG, ...CHAIRS, 'secA1'],
-  'documents.delete': [...ORG, ...CHAIRS, ...DELEGATES]
+  'documents.delete': [...ORG, ...CHAIRS, ...DELEGATES],
+  // Cloud saves belong to cloud accounts: no conference session reaches them (and a cloud session
+  // reaches nothing of a conference, see 'a cloud account reaches only its own saves…').
+  'cloud.list': [],
+  'cloud.load': [],
+  'cloud.save': [],
+  'cloud.delete': [],
+  'cloud.signOut': []
 };
 
 // A request that succeeds (or fails only on data, never on permission) when it is allowed.
@@ -90,7 +97,12 @@ const PROBES = {
   'profiles.rotate': () => ({ id: randomUUID() }),
   'documents.list': name => ({ comiteId: HOME[name] }),
   'documents.review': name => ({ comiteId: HOME[name], id: randomUUID(), estado: 'aprobada' }),
-  'documents.delete': name => ({ comiteId: HOME[name], id: randomUUID() })
+  'documents.delete': name => ({ comiteId: HOME[name], id: randomUUID() }),
+  'cloud.list': () => ({}),
+  'cloud.load': () => ({ id: randomUUID() }),
+  'cloud.save': () => ({ nombre: 'Probe', datos: { paises: [] } }),
+  'cloud.delete': () => ({ id: randomUUID() }),
+  'cloud.signOut': () => ({})
 };
 
 const COMMITTEE_ACTIONS = ['committee.get', 'committee.update', 'committee.delete', 'committee.credentials',
@@ -715,6 +727,68 @@ test('committee documents reach exactly the people allowed to upload, read, revi
     assert.deepEqual(told.sort(), ['backA1', 'chairA1', 'chairPinA1', 'delFrance', 'delPinA1', 'delSpain', 'globalStaff', 'observer',
       'orgPin', 'orgProfile', 'secA1', 'staffA1']);
   } finally {
+    await w.close();
+  }
+});
+
+test('a cloud account reaches only its own saves and nothing of any conference', { timeout: 120_000 }, async () => {
+  const w = await world({ limits: { rate: 10_000, burst: 10_000 } });
+  const { base } = w.server;
+  const accounts = {};
+  try {
+    for (const name of ['Nube Uno', 'Nube Dos']) {
+      const created = await w.server.post('/nube/registro', { nombre: name, password: 'clave-de-prueba' });
+      assert.equal(created.status, 201);
+      accounts[name] = { ...created.data, client: await w.server.connect(created.data.token) };
+    }
+    const one = accounts['Nube Uno'].client;
+    const two = accounts['Nube Dos'].client;
+    const saved = await one.ok('cloud.save', { nombre: 'Privado', datos: { secreto: 'uno' } });
+
+    // Every conference action is refused to a cloud session, whatever committee it names.
+    for (const action of [...Object.keys(EXPECTED).filter(action => !action.startsWith('cloud.')), 'committee.command']) {
+      for (const comiteId of ['a1', 'b1']) {
+        const result = await one.rpc(action, { ...PROBES[action]?.('orgPin'), comiteId, type: 'REQUEST_FULL_SYNC', payload: {} });
+        assert.equal(result.status, 403, `a cloud session must be refused ${action} on ${comiteId}: ${JSON.stringify(result)}`);
+      }
+    }
+
+    // Another account's save is never listed, loaded, replaced or deleted, whatever the payload names.
+    assert.deepEqual((await two.ok('cloud.list', { cuenta_id: accounts['Nube Uno'].accountId, accountId: accounts['Nube Uno'].accountId })).comites, []);
+    assert.equal((await two.rpc('cloud.load', { id: saved.id })).status, 404);
+    assert.deepEqual(await two.ok('cloud.delete', { id: saved.id }), { eliminado: false });
+    const own = await two.ok('cloud.save', { nombre: 'Privado', datos: { secreto: 'dos' }, cuenta_id: accounts['Nube Uno'].accountId });
+    assert.notEqual(own.id, saved.id, 'the same name in another account is another save');
+    assert.deepEqual((await one.ok('cloud.load', { id: saved.id })).datos, { secreto: 'uno' });
+    assert.deepEqual((await one.ok('cloud.list', {})).comites.map(row => row.id), [saved.id]);
+
+    // HTTP routes that take a conference session refuse a cloud one.
+    const token = accounts['Nube Uno'].token;
+    assert.equal((await upload(base, token, 'a1', { tipo: 'guia' }, samples.pdf())).status, 403);
+    const guide = (await upload(base, w.tokens.orgPin, 'a1', { tipo: 'guia' }, samples.pdf())).data.documento.id;
+    assert.equal((await download(base, token, guide)).status, 404, 'not even the study guide every conference session reads');
+    const history = await fetch(base + '/api/comites/a1/historial-respaldo', { headers: { Authorization: 'Bearer ' + token } });
+    assert.equal(history.status, 403);
+    assert.equal((await w.server.post('/comites/a1/participantes', { role: 'delegate' }, w.tokens.observer)).status, 200,
+      'a conference session enters as a delegate without the access PIN');
+    assert.notEqual((await w.server.post('/comites/a1/participantes', { role: 'delegate' }, token)).status, 200,
+      'a cloud session is no conference access');
+    assert.equal((await w.server.post('/comites/a1/participantes', { role: 'delegate', password: 'clave-de-prueba' }, token)).status, 401);
+
+    // Conference pushes never reach a cloud session.
+    await w.clients.orgPin.ok('notices.create', { comite_id: 'GLOBAL', mensaje: 'to everyone' });
+    await w.clients.chairA1.ok('committee.join', { comiteId: 'a1' });
+    await w.clients.chairA1.ok('committee.command', { comiteId: 'a1', type: 'SESSION_ACTION',
+      payload: { action: 'setNombreComite', payload: { nombreComite: 'Pushed' } } });
+    await settle();
+    assert.deepEqual([...one.events, ...two.events].map(event => event.event), []);
+    assert.ok(w.clients.observer.pushes('conf-event', 'notice.created').length, 'the notice was pushed to the conference');
+
+    // A cloud account's password is not a conference credential, and the other way round.
+    assert.equal((await w.server.post('/nube/acceso', { nombre: 'Alpha', password: 'alpha-org-pin' })).status, 401);
+    assert.equal((await w.server.post('/conferencias/alpha/acceso', { role: 'org', pin: 'clave-de-prueba' })).status, 401);
+  } finally {
+    for (const { client } of Object.values(accounts)) client.close();
     await w.close();
   }
 });

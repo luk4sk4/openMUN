@@ -8,8 +8,8 @@
 # step (ln -sfnT), the newest 5 releases are kept, and the script prints the rollback command.
 #
 # Build settings: .env.production (tracked, public) plus the untracked .env.production.local with
-# VITE_GOOGLE_CLIENT_ID (Google Drive backups; the Cloudflare build of 2026-11-28 had none) and the
-# Supabase key if it ever differs from the default in supabaseClient.js. Never printed.
+# VITE_GOOGLE_CLIENT_ID (Google Drive backups; the Cloudflare build of 2026-11-28 had none). Never
+# printed.
 #
 # SSH host and key come from ../LUAX.bat (next to the main checkout); override them with
 # LUAX_SSH_HOST=user@host and LUAX_SSH_KEY=/path/to/key.

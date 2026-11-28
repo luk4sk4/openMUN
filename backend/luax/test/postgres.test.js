@@ -178,5 +178,20 @@ test('PostgreSQL rehearsal: migrate twice, app role without DDL, profiles, scope
   await orgSocket.ok('conference.update', { solo_perfiles: true });
   assert.equal((await post(base, '/comites/one/participantes', { role: 'delegate' })).status, 403);
   assert.ok(await server.sessions.prune() >= 0);
+
+  // Cloud saves work with the application role's grants: register, sign in with an imported bcrypt
+  // hash (rewritten to scrypt), save, replace, list, load, delete and sign out.
+  const cloud = await login('/nube/registro', { nombre: 'Rehearsal Cloud', password: 'cloud-rehearsal' });
+  const cloudSocket = await open(cloud.token);
+  const firstSave = await cloudSocket.ok('cloud.save', { nombre: 'AGNU', datos: { paises: [{ nombre: 'Spain' }] } });
+  assert.equal((await cloudSocket.ok('cloud.save', { nombre: 'AGNU', datos: { paises: [] } })).id, firstSave.id);
+  assert.deepEqual((await cloudSocket.ok('cloud.load', { id: firstSave.id })).datos, { paises: [] });
+  assert.equal((await cloudSocket.ok('cloud.list', {})).comites.length, 1);
+  assert.deepEqual(await cloudSocket.ok('cloud.delete', { id: firstSave.id }), { eliminado: true });
+  await cloudSocket.ok('cloud.signOut', {});
+  await admin.query(`INSERT INTO cuentas_nube(clave,nombre,password_hash)
+    VALUES('imported-rehearsal','Imported rehearsal',$1)`, [require('bcryptjs').hashSync('imported-pass', 4)]);
+  await login('/nube/acceso', { nombre: 'Imported rehearsal', password: 'imported-pass' });
+  assert.match((await admin.query("SELECT password_hash FROM cuentas_nube WHERE clave='imported-rehearsal'")).rows[0].password_hash, /^scrypt:/);
   console.log('PostgreSQL rehearsal verified');
 });

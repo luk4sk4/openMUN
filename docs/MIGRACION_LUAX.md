@@ -233,6 +233,38 @@ Desde el 28 de noviembre de 2026 todos los sitios de LUAX usan un único certifi
 
 **Cierre:** cuando transcurra el periodo de observación acordado, verificar que no quedan clientes, automatizaciones ni enlaces que dependan del legado. Registrar el resultado, guardar respaldos conforme a la política de retención y retirar el proceso y los contratos temporales en un cambio posterior. Actualizar [AGENTS.md](../AGENTS.md) cuando el proxy cambie de destino.
 
+## Guardado en la nube: de Supabase a PostgreSQL
+
+Desde el esquema 8, «Guardar en la nube» vive en la base `openmun` (`cuentas_nube`, `comites_nube`) y pasa por el backend nuevo; el frontend ya no usa Supabase (contrato en el [README del backend](../backend/luax/README.md#guardado-en-la-nube-esquema-8)). Las cuentas existentes se importan con su nombre, su contraseña (hash bcrypt, que el primer inicio de sesión cambia a scrypt) y sus comités guardados.
+
+### Exportar de Supabase
+
+En el editor SQL del proyecto de Supabase, o con `psql` contra su base (credenciales en variables de entorno, nunca en la línea de comandos), ejecutar:
+
+```sql
+select json_build_object(
+  'exportado_en', now(),
+  'users', coalesce((select json_agg(json_build_object('id', u.id, 'email', u.email,
+      'encrypted_password', u.encrypted_password, 'created_at', u.created_at, 'updated_at', u.updated_at,
+      'deleted_at', u.deleted_at)) from auth.users u), '[]'::json),
+  'conferences', coalesce((select json_agg(json_build_object('id', c.id, 'name', c.name)) from public.conferences c), '[]'::json),
+  'committees', coalesce((select json_agg(json_build_object('id', k.id, 'conference_id', k.conference_id, 'name', k.name,
+      'data', k.data, 'updated_at', k.updated_at)) from public.committees k), '[]'::json)
+) as export;
+```
+
+Guardar el resultado como JSON (el importador acepta también la descarga del editor: una fila con esa columna). Con `psql -At` la salida ya es el archivo. **El archivo contiene los hashes de las contraseñas:** guardarlo con permisos `600` fuera del repositorio (que es público), copiarlo a LUAX por `scp` y borrarlo de todos los equipos cuando termine el cambio, salvo la copia privada de respaldo.
+
+### Orden del cambio
+
+1. Respaldar `openmun` (`pg_dump`), desplegar la release del backend con el esquema 8 (`npm run migrate` con las credenciales de operación y después `app-grants.sql`) y reiniciar `openmun-backend`. El frontend publicado sigue usando Supabase.
+2. Primera pasada, desde la carpeta de la release: `node scripts/import-supabase.js /ruta/export.json --exclude ws1-prueba-proxy-mx0gtykv@internal.app --dry-run`; si los recuentos cuadran con la exportación, repetir sin `--dry-run`. Anotar la hora `exportado_en`.
+3. Publicar el frontend sin Supabase. En el mismo momento, retirar Supabase de la CSP que sirve Nginx (`connect-src`).
+4. Los navegadores con el build anterior siguen guardando en Supabase hasta que el service worker cargue el nuevo (normalmente en la siguiente visita). Pasados unos días, o al final de la semana de mantenimiento, exportar otra vez y ejecutar `node scripts/import-supabase.js export-2.json --since <exportado_en de la primera> --exclude …`. Solo escribe lo que cambió desde entonces y nunca pisa un guardado más reciente hecho ya en OpenMUN. Los borrados hechos en Supabase entre las dos pasadas no se trasladan.
+5. Comprobar un inicio de sesión con una cuenta importada y retirar `supabase.openmun.app` (sitio de Nginx y registro DNS). Pausar el proyecto de Supabase y borrarlo cuando la copia privada de la exportación esté guardada.
+
+**Vuelta atrás.** Mientras exista el proyecto de Supabase, volver a publicar el frontend anterior devuelve el guardado a Supabase. Lo guardado en OpenMUN después del cambio no vuelve solo: habría que exportarlo desde `comites_nube`.
+
 ## Referencias del proyecto
 
 - [Informe Graphify del backend nuevo](../graphify-out/luax/GRAPH_REPORT.md)

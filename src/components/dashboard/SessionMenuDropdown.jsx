@@ -34,6 +34,7 @@ const SessionMenuDropdown = ({
 
   const {
     isCloudLinked,
+    cloudSignedOutName,
     cloudAccount,
     cloudSyncStatus,
     cloudComitesList,
@@ -455,8 +456,8 @@ const SessionMenuDropdown = ({
                   <span style={{ fontSize: '0.92rem', fontWeight: '600', color: 'var(--text-color)', lineHeight: 1.25 }}>
                     {t('header.saveInCloud', 'Guardar en la nube')}
                   </span>
-                  <span style={{ fontSize: '0.78rem', color: 'var(--muted-text)', lineHeight: 1.3, marginTop: '3px' }}>
-                    {t('header.saveInCloudDesc', 'Vincular o sincronizar comités')}
+                  <span style={{ fontSize: '0.78rem', color: cloudSignedOutName ? 'var(--danger-color)' : 'var(--muted-text)', lineHeight: 1.3, marginTop: '3px' }}>
+                    {cloudSignedOutName ? t('ui.cloudSignInAgainShort') : t('header.saveInCloudDesc', 'Vincular o sincronizar comités')}
                   </span>
                 </div>
                 <FolderOpen size={16} style={{ color: 'var(--muted-text)', flexShrink: 0, opacity: 0.7 }} />

@@ -4,7 +4,7 @@
 
 **Goal:** openmun.app works without Cloudflare, stays reachable on LaLiga match days, holds two full conferences at once, and passes a security and integrity suite.
 
-**Architecture:** Serve everything (frontend, API, pruebas) from LUAX's own address through Nginx. That address is a single-tenant Oracle Cloud IP in Madrid (82.70.73.77, eu-madrid-3), and it appears in no LaLiga block list. Move the remaining runtime dependencies on Cloudflare (Workers hosting, Web Analytics, cdnjs) onto LUAX or into the bundle. Keep Supabase, but route browsers to it through LUAX, because its project host also sits on Cloudflare IPs. Prove capacity with the existing load test, extended to several conferences and run from outside the server through Nginx and TLS. Add security and integrity tests next to the existing `security.test.js` and `hardening.test.js`.
+**Architecture:** Serve everything (frontend, API, pruebas) from LUAX's own address through Nginx. That address is a single-tenant Oracle Cloud IP in Madrid (82.70.73.77, eu-madrid-3), and it appears in no LaLiga block list. Move the remaining runtime dependencies on Cloudflare (Workers hosting, Web Analytics, cdnjs) onto LUAX or into the bundle. Cloud save leaves Supabase and moves into the LUAX backend and its PostgreSQL database (D3, revised), so no browser needs Supabase or its Cloudflare-hosted project host. Prove capacity with the existing load test, extended to several conferences and run from outside the server through Nginx and TLS. Add security and integrity tests next to the existing `security.test.js` and `hardening.test.js`.
 
 **Tech stack:** Node 20 / Express / Socket.IO (backend/luax), PostgreSQL 16 (Docker `openmun-postgres`), React + Vite + vite-plugin-pwa, Nginx on Ubuntu 24.04 (OCI A1, 2 OCPU, 12 GB), PM2, certbot, GoAccess, Playwright, fast-check.
 
@@ -38,7 +38,7 @@ Per conference: **10 organization + 10 conference-wide staff** (the "20 organiza
 | --- | --- | --- |
 | D1 | "20 organization+staff" split | **10 org + 10 conference staff** (the preset can be changed to 20 + 20) |
 | D2 | How LUAX gets public certificates | **DNS-01 with a Cloudflare API token** (Zone → DNS → Edit, zone openmun.app) that the user creates and saves on LUAX themself. Alternative: open port 80 in the OCI security list and use HTTP-01 |
-| D3 | Supabase cloud save | **Keep Supabase**, reached through `supabase.openmun.app` on LUAX (Nginx forwards to the project), so browsers never touch Cloudflare to use it. Decided by the user on 2026-11-28 |
+| D3 | Supabase cloud save | **Revised later on 2026-11-28: merge everything into one backend and one database** (the user: «fusiona todo en la misma base de datos», «vamos a fusionar todo en el mismo backend»). Cloud save lives in PostgreSQL `openmun` (schema 8, `cuentas_nube`/`comites_nube`) behind the gateway, the frontend no longer uses Supabase, and `scripts/import-supabase.js` imports the accounts (procedure in `docs/MIGRACION_LUAX.md`, «Guardado en la nube»). The earlier decision (keep Supabase behind `supabase.openmun.app`) only bridges browsers on the old build until the second import pass; then that site and record go |
 | D4 | Machine that generates the load | **The user's PC** (one public IP, which also rehearses a venue where everyone shares one address) |
 | D5 | Traffic analytics | **GoAccess over an anonymised Nginx log**, behind a password |
 | D6 | When production DNS switches off the Cloudflare proxy | **A weekday morning, after the workstream 1 checks pass on pruebas**, with the user's go-ahead |
@@ -47,7 +47,7 @@ Per conference: **10 organization + 10 conference-wide staff** (the "20 organiza
 
 | Plan | Goal(s) | Branch | Touches | Can start |
 | --- | --- | --- | --- | --- |
-| [WS1 Cloudflare-free and match-day proof](2026-11-28-ws1-cloudflare-free-matchday.md) | 1, 3 | `feat/cloudflare-free` | Frontend files, root `package.json`, `backend/luax/deploy/*.nginx.conf`, `scripts/`, `.github/workflows/`, Nginx sites and certificates on LUAX | Now. Task 2 needs D3 and task 4 needs D2 (user steps) |
+| [WS1 Cloudflare-free and match-day proof](2026-11-28-ws1-cloudflare-free-matchday.md) | 1, 3 | `feat/cloudflare-free` | Frontend files, root `package.json`, `backend/luax/deploy/*.nginx.conf`, `scripts/`, `.github/workflows/`, Nginx sites and certificates on LUAX | Now. Task 2 is superseded by the revised D3 (its proxy only bridges old builds); task 4 needs D2 (user steps) |
 | [WS2 Two-conference load test](2026-11-28-ws2-load-two-conferences.md) | 2 | `test/two-conference-load` | `backend/luax/test/load/*`, `backend/luax/package.json` scripts, `/etc/nginx/nginx.conf` | Now |
 | [WS3 Security and integrity suite](2026-11-28-ws3-security-integrity.md) | 4 | `test/security-suite` | New `backend/luax/test/*.test.js`, `backend/luax/scripts/`, `scripts/security/`, fixes in `backend/luax/src/` | Now |
 

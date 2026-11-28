@@ -1908,6 +1908,19 @@ body.light-theme .dashboard-fixed-grid > .fixed-panel,
   margin-top: 0.5rem;
 }
 
+.openmun-donation-uses {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.openmun-donation-uses strong {
+  font-weight: 650;
+  color: var(--text-color);
+}
+
 .openmun-donation-table {
   width: 100%;
   margin-top: 0.5rem;

@@ -764,7 +764,8 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                   )}
                 </div>
 
-                {/* Aviso de donaciones: cifras calculadas con tarifas de pago (nov. 2026, 1 $ ≈ 0,86 €). */}
+                {/* Aviso de donaciones: tarifas de pago de nov. 2026 (1 $ ≈ 0,86 €), sin Supabase:
+                    servidor 286 € + dominio 12 € + comisiones ≈ 7 % = 320 €/año → 10 € por cada 100 delegados. */}
                 <section className="openmun-donation-note" aria-labelledby="donation-note-title">
                   <p id="donation-note-title" className="openmun-donation-note-lead">
                     <HeartHandshake size={15} aria-hidden="true" style={{ color: 'var(--accent-color)', flexShrink: 0 }} />
@@ -773,11 +774,27 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                   <p className="openmun-donation-note-body">
                     {t(
                       'conferences.donationBody',
-                      'OpenMUN es gratis y sin anuncios, pero mantenerlo encendido cuesta unos 600 € al año. Para que siga vivo, aporta unos 0,30 € por delegado: 45 € con 150 delegados y nunca más de 150 €.'
+                      'OpenMUN es gratis y sin anuncios, pero mantenerlo encendido cuesta unos 320 € al año. No todo cuesta lo mismo: un comité en local casi no nos cuesta nada; lo que cuesta es la comunicación en vivo. Si la usas, dona 10 € por cada 100 delegados.'
                     )}
                   </p>
                   <details className="openmun-donation-note-details">
                     <summary>{t('conferences.donationHowTitle', '¿De dónde sale la cifra?')}</summary>
+                    <ul className="openmun-donation-uses">
+                      <li>
+                        <strong>{t('conferences.donationUseLocalLabel', 'Casi gratis:')}</strong>{' '}
+                        {t(
+                          'conferences.donationUseLocal',
+                          'usar un comité en local, con la Mesa en un solo dispositivo. Todo funciona en tu navegador.'
+                        )}
+                      </li>
+                      <li>
+                        <strong>{t('conferences.donationUseLiveLabel', 'Lo que cuesta:')}</strong>{' '}
+                        {t(
+                          'conferences.donationUseLive',
+                          'la comunicación. Que los delegados entren desde el móvil, envíen notas y mensajes y voten; que Secretaría publique avisos; y que el servidor guarde el estado de cada comité en tiempo real.'
+                        )}
+                      </li>
+                    </ul>
                     <table
                       className="openmun-donation-table"
                       aria-label={t('conferences.donationTableCaption', 'Coste anual de mantener OpenMUN')}
@@ -788,35 +805,25 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                           <td>286 €</td>
                         </tr>
                         <tr>
-                          <th scope="row">{t('conferences.donationCostDatabase', 'Base de datos Supabase Pro')}</th>
-                          <td>258 €</td>
-                        </tr>
-                        <tr>
                           <th scope="row">{t('conferences.donationCostDomain', 'Dominio openmun.app')}</th>
                           <td>12 €</td>
                         </tr>
                         <tr>
                           <th scope="row">{t('conferences.donationCostFees', 'Comisiones de las donaciones (≈ 7 %)')}</th>
-                          <td>44 €</td>
+                          <td>22 €</td>
                         </tr>
                       </tbody>
                       <tfoot>
                         <tr>
                           <th scope="row">{t('conferences.donationCostTotal', 'Total al año')}</th>
-                          <td>600 €</td>
+                          <td>320 €</td>
                         </tr>
                       </tfoot>
                     </table>
                     <p>
                       {t(
                         'conferences.donationMath',
-                        'Tarifas de pago, sin depender de planes gratuitos y sin contar las horas de desarrollo, que son voluntarias. 600 € equivalen a 14 conferencias de 150 delegados que donen 45 €.'
-                      )}
-                    </p>
-                    <p>
-                      {t(
-                        'conferences.donationAlternatives',
-                        'Siempre por debajo de las alternativas: Slido cobra 80 $ (≈ 69 €) por un evento de hasta 200 personas y 250 $ (≈ 215 €) hasta 1.000; MyMUN se queda el 5–7 % de cada inscripción, de 1,50 a 2,10 € por delegado con una cuota de 30 €.'
+                        'Tarifas de pago, sin depender de planes gratuitos y sin contar las horas de desarrollo, que son voluntarias. 320 € equivalen a 32 conferencias de 100 delegados que donen 10 €.'
                       )}
                     </p>
                   </details>

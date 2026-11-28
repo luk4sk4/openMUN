@@ -11,7 +11,7 @@ GRANT UPDATE (solo_perfiles) ON conferencias TO openmun_app;
 GRANT SELECT, INSERT ON perfiles TO openmun_app;
 GRANT UPDATE (rol,nombre,comite_id,pais,codigo_hmac,revocado_en) ON perfiles TO openmun_app;
 GRANT SELECT, INSERT, DELETE ON sesiones TO openmun_app;
-GRANT UPDATE (pais) ON sesiones TO openmun_app;
+GRANT UPDATE (pais,expira_en) ON sesiones TO openmun_app;
 GRANT SELECT, INSERT, DELETE ON documentos TO openmun_app;
 GRANT UPDATE (titulo,archivo,nombre_archivo,mime,tamano,sha256,version,estado,comentario,subido_por_rol,subido_por,subido_en,actualizado_en) ON documentos TO openmun_app;
 GRANT SELECT, INSERT, DELETE ON cuentas_nube, comites_nube TO openmun_app;

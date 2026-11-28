@@ -37,10 +37,29 @@ test('PostgreSQL rehearsal: migrate twice, app role without DDL, profiles, scope
   const { admin, app, end } = await databases();
   const clients = [];
   let server;
-  t.after(async () => { clients.forEach(client => client.close()); if (server) await server.close(); await end(); });
+  let renewing;
+  t.after(async () => {
+    clients.forEach(client => client.close());
+    if (server) await server.close();
+    if (renewing) await renewing.close();
+    await end();
+  });
   await assert.rejects(app.query('CREATE TABLE forbidden(id int)'), { code: '42501' });
-  server = createServer(app, { ...process.env, ...env, ...(process.env.RUN_POSTGRES_TESTS === '1' && {
-    PIN_PEPPER: process.env.PIN_PEPPER, BOOTSTRAP_TOKEN: process.env.BOOTSTRAP_TOKEN }) }, { persistDelay: 50 });
+  // Every statement the server runs, background writes included (renewals, snapshots), must be
+  // granted: a refusal there is logged and retried, never shown to the person it breaks.
+  const refused = [];
+  const query = app.query.bind(app);
+  app.query = async (sql, params) => {
+    try {
+      return await query(sql, params);
+    } catch (error) {
+      if (error.code === '42501') refused.push(sql.replace(/\s+/g, ' ').trim().slice(0, 80));
+      throw error;
+    }
+  };
+  const serverEnv = { ...process.env, ...env, ...(process.env.RUN_POSTGRES_TESTS === '1' && {
+    PIN_PEPPER: process.env.PIN_PEPPER, BOOTSTRAP_TOKEN: process.env.BOOTSTRAP_TOKEN }) };
+  server = createServer(app, serverEnv, { persistDelay: 50 });
   const { port } = await server.start(0);
   const base = 'http://127.0.0.1:' + port;
   const login = async (route, body, token) => {
@@ -193,5 +212,21 @@ test('PostgreSQL rehearsal: migrate twice, app role without DDL, profiles, scope
     VALUES('imported-rehearsal','Imported rehearsal',$1)`, [require('bcryptjs').hashSync('imported-pass', 4)]);
   await login('/nube/acceso', { nombre: 'Imported rehearsal', password: 'imported-pass' });
   assert.match((await admin.query("SELECT password_hash FROM cuentas_nube WHERE clave='imported-rehearsal'")).rows[0].password_hash, /^scrypt:/);
+
+  // A connected session is renewed with the application role's grants, so a conference day longer
+  // than half a session's lifetime keeps everyone signed in. Short lifetimes make it happen now.
+  renewing = createServer(app, serverEnv, { persistDelay: 50, sessionLifetime: 1600, cloudSessionLifetime: 1600 });
+  const short = 'http://127.0.0.1:' + (await renewing.start(0)).port;
+  const orgShort = (await post(short, '/conferencias/rehearsal/acceso', { role: 'org', pin: 'org-rehearsal' })).data;
+  const cloudShort = (await post(short, '/nube/acceso', { nombre: 'Rehearsal Cloud', password: 'cloud-rehearsal' })).data;
+  for (const signedIn of [orgShort, cloudShort]) {
+    const client = await connect(short, signedIn.token);
+    clients.push(client);
+    const renewed = await client.waitFor(entry => entry.event === 'session-renewed', 3000);
+    assert.ok(renewed.data.expiresAt > signedIn.expiresAt);
+    const stored = await admin.query('SELECT expira_en FROM sesiones WHERE token_hash=$1', [renewing.sessions.digestOf(signedIn.token)]);
+    assert.equal(new Date(stored.rows[0].expira_en).getTime(), renewed.data.expiresAt, 'the renewal is stored, so a restart keeps it');
+  }
+  assert.deepEqual(refused, [], 'statements refused to the application role');
   console.log('PostgreSQL rehearsal verified');
 });

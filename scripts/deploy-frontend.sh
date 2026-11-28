@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Builds the frontend and publishes it on LUAX, where Nginx serves it directly.
+#
+#   scripts/deploy-frontend.sh production   # openmun.app         -> /var/www/openmun
+#   scripts/deploy-frontend.sh pruebas      # pruebas.openmun.app -> /var/www/openmun-pruebas
+#
+# Each deploy goes to /var/www/<site>.release-<sha7>; the site path is a symlink swapped in one
+# step (ln -sfnT), the newest 5 releases are kept, and the script prints the rollback command.
+#
+# Build settings: .env.production (tracked, public) plus the untracked .env.production.local with
+# VITE_GOOGLE_CLIENT_ID (and the Supabase key if it differs from the default), copied from the old
+# Cloudflare build variables. This script never prints .env* contents.
+#
+# SSH host and key come from ../LUAX.bat (next to the main checkout); override them with
+# LUAX_SSH_HOST=user@host and LUAX_SSH_KEY=/path/to/key.
+set -euo pipefail
+
+target=${1:-}
+case "$target" in
+  production)
+    site=openmun
+    host=openmun.app
+    api=https://api.openmun.app
+    ;;
+  pruebas)
+    site=openmun-pruebas
+    host=pruebas.openmun.app
+    api=https://pruebasapi.openmun.app
+    ;;
+  *)
+    echo "Usage: $0 <production|pruebas>" >&2
+    exit 2
+    ;;
+esac
+
+repo=$(git rev-parse --show-toplevel)
+cd "$repo"
+
+if [ -n "$(git status --porcelain)" ]; then
+  echo "Refusing to deploy: the working tree has uncommitted changes. Commit or stash them first." >&2
+  git status --short >&2
+  exit 1
+fi
+
+# --- SSH settings from LUAX.bat -------------------------------------------------------------------
+find_luax_bat() {
+  local common
+  common=$(git rev-parse --path-format=absolute --git-common-dir)
+  for candidate in "$repo/../LUAX.bat" "$(dirname "$common")/../LUAX.bat"; do
+    if [ -f "$candidate" ]; then echo "$candidate"; return 0; fi
+  done
+  return 1
+}
+
+ssh_host=${LUAX_SSH_HOST:-}
+ssh_key=${LUAX_SSH_KEY:-}
+if [ -z "$ssh_host" ] || [ -z "$ssh_key" ]; then
+  bat=$(find_luax_bat) || { echo "LUAX.bat not found; set LUAX_SSH_HOST and LUAX_SSH_KEY." >&2; exit 1; }
+  bat_text=$(tr -d '\r' < "$bat")
+  # cd /d "C:\...\oracle>"   and   ssh -i "llaveluax.key" ubuntu@82.70.73.77
+  key_dir=$(printf '%s\n' "$bat_text" | sed -n 's/^cd \/d "\(.*\)"$/\1/p' | head -n1 | tr -d '>' | sed 's#[\]#/#g')
+  key_name=$(printf '%s\n' "$bat_text" | sed -n 's/^ssh -i "\([^"]*\)".*/\1/p' | head -n1)
+  [ -z "$ssh_host" ] && ssh_host=$(printf '%s\n' "$bat_text" | sed -n 's/^ssh -i "[^"]*" \([^ ]*@[^ ]*\).*/\1/p' | head -n1)
+  [ -z "$ssh_key" ] && ssh_key="$key_dir/$key_name"
+fi
+[ -n "$ssh_host" ] && [ -f "$ssh_key" ] || { echo "Could not work out the SSH host/key (host='$ssh_host')." >&2; exit 1; }
+ssh_ip=${ssh_host#*@}
+remote() { ssh -i "$ssh_key" -o BatchMode=yes -o ConnectTimeout=20 "$ssh_host" "$@"; }
+
+# --- Build ---------------------------------------------------------------------------------------
+sha=$(git rev-parse --short=7 HEAD)
+if [ ! -f .env.production.local ]; then
+  if [ "$target" = production ]; then
+    echo "Missing .env.production.local (VITE_GOOGLE_CLIENT_ID for Google Drive backups). Copy it from the Cloudflare build variables first." >&2
+    exit 1
+  fi
+  echo "Warning: no .env.production.local; Google Drive backups will be off in this build." >&2
+fi
+
+echo "Building $target ($sha) for https://$host with API $api"
+# Environment variables win over every .env file in Vite.
+VITE_LUAX_API_URL=$api VITE_PUBLIC_APP_URL=https://$host npm run build --silent
+node scripts/check-no-cloudflare.mjs dist
+
+# --- Upload and swap -----------------------------------------------------------------------------
+release=/var/www/$site.release-$sha
+if remote "test -e '$release'"; then
+  release=$release.$(date -u +%Y%m%d%H%M%S)
+fi
+echo "Uploading to $ssh_ip:$release"
+tar -C dist -czf - . | remote "set -e
+  sudo mkdir -p '$release.uploading'
+  sudo tar -xzf - --no-same-owner -C '$release.uploading'
+  sudo chown -R root:root '$release.uploading'
+  sudo chmod -R u=rwX,go=rX '$release.uploading'
+  sudo mv '$release.uploading' '$release'"
+
+previous=$(remote "readlink -f /var/www/$site 2>/dev/null || true")
+remote "sudo ln -sfnT '$release' /var/www/$site"
+echo "Live: /var/www/$site -> $release"
+
+# Keep the newest 5 releases (never the live one).
+remote "set -e
+  live=\$(readlink -f /var/www/$site)
+  ls -1dt /var/www/$site.release-* 2>/dev/null | tail -n +6 | while read -r old; do
+    case \"\$old\" in
+      /var/www/$site.release-*) [ \"\$old\" = \"\$live\" ] || { echo \"Removing \$old\"; sudo rm -rf -- \"\$old\"; } ;;
+    esac
+  done"
+
+# --- Check and rollback hint ---------------------------------------------------------------------
+status=$(curl -s -o /dev/null -w '%{http_code}' --resolve "$host:443:$ssh_ip" "https://$host/" || true)
+echo "Direct check https://$host/ via $ssh_ip: HTTP $status"
+if [ -n "$previous" ] && [ "$previous" != "$release" ]; then
+  echo "Rollback: ssh -i \"$ssh_key\" $ssh_host \"sudo ln -sfnT '$previous' /var/www/$site\""
+else
+  echo "No previous release to roll back to."
+fi

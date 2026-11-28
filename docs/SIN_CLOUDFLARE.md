@@ -4,26 +4,31 @@ Los días de partido de LaLiga, Movistar, Vodafone, Orange, Digi y otras operado
 
 Plan de trabajo: [WS1](superpowers/plans/2026-11-28-ws1-cloudflare-free-matchday.md). Certificados y sitios de Nginx: [MIGRACION_LUAX.md, «Certificados»](MIGRACION_LUAX.md#certificados).
 
-## Estado (28 de noviembre de 2026, 14:15 UTC)
+## Estado (28 de noviembre de 2026, 14:20 UTC)
 
-| Nombre | Sirve | DNS | Certificado |
-| --- | --- | --- | --- |
-| `pruebas.openmun.app` | Frontend de pruebas, Nginx en LUAX | Solo DNS → 82.70.73.77 | Let's Encrypt |
-| `pruebasapi.openmun.app` | API de pruebas (PM2 `openmun-pruebas-api`, :3007) | Solo DNS → 82.70.73.77 | Let's Encrypt |
-| `supabase.openmun.app` | Proxy hacia Supabase (guardado en la nube, hasta que pase al backend) | Solo DNS → 82.70.73.77 | Let's Encrypt |
-| `api.openmun.app` | API de producción (PM2 `openmun-backend`, :3005), en mantenimiento | Solo DNS → 82.70.73.77 (desde las 14:11) | Let's Encrypt |
-| `www.openmun.app` | Redirección 301 a `openmun.app`, en Nginx de LUAX | Solo DNS → 82.70.73.77 (desde las 14:11) | Let's Encrypt |
-| `openmun.app` | **Todavía el Worker de Cloudflare** (build de `main`, en mantenimiento). La release de LUAX (`beafd12`, con mantenimiento) está lista | Dominio personalizado del Worker (`AAAA 100::`, solo lectura) | — |
+Ningún nombre de OpenMUN pasa ya por el proxy de Cloudflare. Todos tienen un solo registro `A 82.70.73.77`, solo DNS, TTL 300, sin AAAA (LUAX no tiene IPv6 pública). Todos usan el certificado de Let's Encrypt `openmun`.
 
-El usuario dio el visto bueno al paso de producción el 28 de noviembre, durante la semana de mantenimiento. `api` y `www` ya están en LUAX y `cloudflare-realip.conf` está retirado. Se comprobó en pruebas que los fallos de código desde dos redes cuentan por separado: una red quedó bloqueada tras 120 fallos y la otra seguía recibiendo 401.
+| Nombre | Sirve | En LUAX desde |
+| --- | --- | --- |
+| `openmun.app` | Frontend de producción (`/var/www/openmun`, release `beafd12`), en mantenimiento | 28 nov, 14:16 UTC |
+| `www.openmun.app` | Redirección 301 a `openmun.app` | 28 nov, 14:11 UTC |
+| `api.openmun.app` | API de producción (PM2 `openmun-backend`, :3005), en mantenimiento | 28 nov, 14:11 UTC |
+| `pruebas.openmun.app` | Frontend de pruebas (`/var/www/openmun-pruebas`) | 28 nov, mañana |
+| `pruebasapi.openmun.app` | API de pruebas (PM2 `openmun-pruebas-api`, :3007) | 28 nov, mañana |
+| `supabase.openmun.app` | Proxy hacia Supabase (guardado en la nube, hasta que pase al backend) | 28 nov, mañana |
 
-Para `openmun.app` falta un paso que solo puede hacer el responsable, porque el token de DNS no tiene permisos sobre Workers. En el panel de Cloudflare: **Workers & Pages → openmun → Settings → Domains & Routes → `openmun.app` → Remove**. Al quitarlo, Cloudflare borra su registro `AAAA 100::`. En LUAX corre el servicio temporal `openmun-dns-watch`, que crea en ese momento `openmun.app A 82.70.73.77` (solo DNS, TTL 300), para que el nombre no se quede sin dirección. Se puede seguir con `sudo journalctl -u openmun-dns-watch -f`; se para solo a las 3 horas. Después hay que pasar `npm run check:matchday -- --target production` y la variante `--isolated`. Las dos deben decir `PASS`; durante el mantenimiento solo se comprueban la página y los hosts.
+Cómo se hizo el cambio de producción (con el visto bueno del usuario, durante la semana de mantenimiento):
+- `api` y `www` pasaron de proxy a solo DNS.
+- El usuario quitó el dominio personalizado `openmun.app` del Worker `openmun` (Workers & Pages → Domains & Routes). Al quitarlo, Cloudflare borra el registro `AAAA 100::`, que es de solo lectura. El servicio temporal `openmun-dns-watch` de LUAX creó el `A` en el mismo momento, así que el nombre no se quedó sin dirección.
+- `cloudflare-realip.conf` está retirado (copia en `nginx-backups`). En pruebas se comprobó que los fallos de código de dos redes cuentan por separado: una quedó bloqueada tras 120 fallos y la otra seguía recibiendo 401.
+
+A las 14:19 UTC los resolvedores públicos (8.8.8.8, 1.1.1.1 y 9.9.9.9) ya respondían LUAX para `openmun.app`. `npm run check:matchday -- --target production` y la variante `--isolated` dieron `PASS`. Durante el mantenimiento solo comprueban la página y los hosts.
+
+Hacer *push* de `main` ya no publica producción: el Worker de Cloudflare ya no tiene dominio. Producción se publica con `scripts/deploy-frontend.sh production`. El *workflow* `matchday.yml` se pondrá en verde cuando esté en la rama por defecto de GitHub.
 
 **Mantenimiento (28 de noviembre – 5 de diciembre de 2026):** lo gestiona su propia sesión.
 - En el frontend lo activa `src/maintenance.js` (commit `8ad5096`, ya fusionado aquí).
-- En LUAX lo activan dos snippets que los sitios cargan con un comodín: `/etc/nginx/snippets/openmun-mantenimiento-api.conf` (503 en JSON) y `openmun-mantenimiento-web.conf` (página estática). Para quitarlo: borrar los dos snippets, `sudo nginx -t`, recargar y revertir `8ad5096`.
-
-Después de este cambio, hacer *push* de `main` ya no publica producción: se publica con `scripts/deploy-frontend.sh production`. Si se vuelve a hacer *push* de `main` mientras `openmun.app` siga en el Worker, hay que poner antes en Cloudflare la variable de *build* `VITE_SUPABASE_URL=https://supabase.openmun.app`, o borrarla.
+- En LUAX lo activan dos snippets que los sitios cargan con un comodín: `/etc/nginx/snippets/openmun-mantenimiento-api.conf` (503 en JSON) y `openmun-mantenimiento-web.conf` (página estática). Para quitarlo: borrar los dos snippets, `sudo nginx -t`, recargar, revertir `8ad5096` y publicar con `scripts/deploy-frontend.sh production`.
 
 ## Publicar
 
@@ -54,7 +59,7 @@ Comprobado el 28 de noviembre a través del proxy: crear cuenta, iniciar sesión
 
 ## Volver atrás
 
-- **Un registro DNS:** volver a ponerlo en proxy («nube naranja»). El certificado de Let's Encrypt sigue siendo válido para Cloudflare en *Full (strict)*.
+- **Un registro DNS:** volver a ponerlo en proxy («nube naranja»). El certificado de Let's Encrypt sigue siendo válido para Cloudflare en *Full (strict)*. Si se vuelve a poner `api` en proxy, hay que restaurar antes `cloudflare-realip.conf` desde `nginx-backups`, o todos los visitantes compartirán las IP de Cloudflare en los límites. Para volver a servir `openmun.app` desde el Worker, hay que borrar su `A` y volver a añadir el dominio personalizado en el Worker.
 - **Una release del frontend:** el comando que imprime `deploy-frontend.sh` (`sudo ln -sfnT /var/www/<sitio>.release-<anterior> /var/www/<sitio>`).
 - **Un sitio de Nginx:** la copia con fecha en `/home/ubuntu/openMUN/nginx-backups/`, `sudo nginx -t` y recargar. `etc-nginx.20261128132301.tgz` es la configuración completa anterior a este trabajo.
 

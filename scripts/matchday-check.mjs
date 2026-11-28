@@ -93,30 +93,26 @@ async function hayahoraBlocked() {
   }
 }
 
-// A and AAAA records. The system resolver first; some machines run a local DNS proxy that refuses
-// direct queries, so then public resolvers, and the OS lookup as a last resort.
-const publicResolver = new dns.Resolver({ timeout: 5_000, tries: 2 });
-publicResolver.setServers(['8.8.8.8', '9.9.9.9', '1.1.1.1']);
-
-async function query(resolver, host) {
-  const settle = async fn => {
-    try {
-      return { answered: true, addresses: await fn() };
-    } catch (error) {
-      return { answered: ['ENODATA', 'ENOTFOUND'].includes(error.code), addresses: [] };
-    }
-  };
-  const [a, aaaa] = await Promise.all([settle(() => resolver.resolve4(host)), settle(() => resolver.resolve6(host))]);
-  return { answered: a.answered && aaaa.answered, addresses: [...a.addresses, ...aaaa.addresses] };
-}
+// A and AAAA records as several resolvers see them: the system one (some machines run a local DNS
+// proxy that refuses direct queries) and three public ones, queried separately. The union counts:
+// a resolver that still caches an old answer (a proxied address, or "no such name" from before a
+// record existed) is what some visitors get too. The OS lookup is the last resort.
+const resolvers = [dns, ...['8.8.8.8', '1.1.1.1', '9.9.9.9'].map(server => {
+  const resolver = new dns.Resolver({ timeout: 5_000, tries: 2 });
+  resolver.setServers([server]);
+  return resolver;
+})];
 
 async function resolveAll(host) {
-  for (const resolver of [dns, publicResolver]) {
-    const { answered, addresses } = await query(resolver, host);
-    if (answered) return addresses;
+  const addresses = new Set();
+  await Promise.all(resolvers.flatMap(resolver => [
+    resolver.resolve4(host).then(list => list.forEach(address => addresses.add(address)), () => {}),
+    resolver.resolve6(host).then(list => list.forEach(address => addresses.add(address)), () => {}),
+  ]));
+  if (addresses.size === 0) {
+    for (const entry of await dns.lookup(host, { all: true }).catch(() => [])) addresses.add(entry.address);
   }
-  const entries = await dns.lookup(host, { all: true }).catch(() => []);
-  return entries.map(entry => entry.address);
+  return [...addresses];
 }
 
 const isOpenmun = host => host === 'openmun.app' || host.endsWith('.openmun.app');

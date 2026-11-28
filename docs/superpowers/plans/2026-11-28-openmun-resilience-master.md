@@ -4,7 +4,7 @@
 
 **Goal:** openmun.app works without Cloudflare, stays reachable on LaLiga match days, holds two full conferences at once, and passes a security and integrity suite.
 
-**Architecture:** Serve everything (frontend, API, pruebas) from LUAX's own address through Nginx. That address is a single-tenant Oracle Cloud IP in Madrid (82.70.73.77, eu-madrid-3), and it appears in no LaLiga block list. Move the remaining runtime dependencies on Cloudflare (Workers hosting, Web Analytics, cdnjs, and Supabase, which also sits on Cloudflare IPs) onto LUAX or into the bundle. Prove capacity with the existing load test, extended to several conferences and run from outside the server through Nginx and TLS. Add security and integrity tests next to the existing `security.test.js` and `hardening.test.js`.
+**Architecture:** Serve everything (frontend, API, pruebas) from LUAX's own address through Nginx. That address is a single-tenant Oracle Cloud IP in Madrid (82.70.73.77, eu-madrid-3), and it appears in no LaLiga block list. Move the remaining runtime dependencies on Cloudflare (Workers hosting, Web Analytics, cdnjs) onto LUAX or into the bundle. Keep Supabase, but route browsers to it through LUAX, because its project host also sits on Cloudflare IPs. Prove capacity with the existing load test, extended to several conferences and run from outside the server through Nginx and TLS. Add security and integrity tests next to the existing `security.test.js` and `hardening.test.js`.
 
 **Tech stack:** Node 20 / Express / Socket.IO (backend/luax), PostgreSQL 16 (Docker `openmun-postgres`), React + Vite + vite-plugin-pwa, Nginx on Ubuntu 24.04 (OCI A1, 2 OCPU, 12 GB), PM2, certbot, GoAccess, Playwright, fast-check.
 
@@ -38,7 +38,7 @@ Per conference: **10 organization + 10 conference-wide staff** (the "20 organiza
 | --- | --- | --- |
 | D1 | "20 organization+staff" split | **10 org + 10 conference staff** (the preset can be changed to 20 + 20) |
 | D2 | How LUAX gets public certificates | **DNS-01 with a Cloudflare API token** (Zone → DNS → Edit, zone openmun.app) that the user creates and saves on LUAX themself. Alternative: open port 80 in the OCI security list and use HTTP-01 |
-| D3 | Supabase cloud save | **Remove it from the app** after the user exports its tables from the Supabase dashboard into the private backups folder |
+| D3 | Supabase cloud save | **Keep Supabase**, reached through `supabase.openmun.app` on LUAX (Nginx forwards to the project), so browsers never touch Cloudflare to use it. Decided by the user on 2026-11-28 |
 | D4 | Machine that generates the load | **The user's PC** (one public IP, which also rehearses a venue where everyone shares one address) |
 | D5 | Traffic analytics | **GoAccess over an anonymised Nginx log**, behind a password |
 | D6 | When production DNS switches off the Cloudflare proxy | **A weekday morning, after the workstream 1 checks pass on pruebas**, with the user's go-ahead |

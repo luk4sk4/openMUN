@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking. Work on branch `feat/cloudflare-free`. Read [the master plan](2026-11-28-openmun-resilience-master.md) first: its server rules and decisions D2, D3, D5 and D6 apply here.
 
-**Goal:** Every request the app makes goes to LUAX's own IP (plus Google fonts and sign-in), so LaLiga's shared-IP blocks cannot take it down. A check proves this before and after each deploy.
+**Goal:** Every request the app makes goes to LUAX's own IP (plus Google fonts and sign-in), so LaLiga's shared-IP blocks cannot take it down. Supabase stays, reached through LUAX. A check proves this before and after each deploy.
 
 **Architecture:**
 - Nginx on LUAX serves the built frontend from `/var/www/openmun` (a symlink to a release directory, the same pattern pruebas already uses). It also serves the API with a public Let's Encrypt certificate.
@@ -44,25 +44,28 @@
 - [ ] **Step 1:** Write `scripts/check-no-cloudflare.mjs` (Node built-ins only, recursive scan of text files: `.js .mjs .css .html .json .webmanifest .txt` and `_headers`).
 - [ ] **Step 2:** `npm run build && node scripts/check-no-cloudflare.mjs dist`. Expected: FAIL listing `cloudflareinsights.com`, `cdnjs.cloudflare.com` and `supabase.co`.
 - [ ] **Step 3:** Load the pdf.js worker from the bundle: `import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'` and `GlobalWorkerOptions.workerSrc = workerUrl`. Remove the beacon `<script>`, its `dns-prefetch` and `preconnect`, and the Cloudflare hosts from the CSP. Change `humans.txt` to `Hosting: OpenMUN server (Nginx)`.
-- [ ] **Step 4:** Rebuild and re-run the checker. Expected: only `supabase.co` hits remain (task 2 removes them). Run `npm run dev`, open a PDF document in a committee, and confirm it renders with no console error.
+- [ ] **Step 4:** Rebuild and re-run the checker. Expected: only `supabase.co` hits remain (task 2 points them at `supabase.openmun.app`). Run `npm run dev`, open a PDF document in a committee, and confirm it renders with no console error.
 - [ ] **Step 5:** Commit: `fix(frontend): bundle the pdf.js worker and drop Cloudflare Web Analytics so no page asset depends on Cloudflare`.
 
-### Task 2: Retire Supabase cloud save (D3)
+### Task 2: Keep Supabase, reached through LUAX (D3; do it after task 4 has the certificate)
+
+Supabase stays. Its project host `<ref>.supabase.co` sits on Cloudflare IPs (104.18.38.10 on 2026-11-28; never listed by hayahora so far, but in the same shared ranges). Browsers will talk to `https://supabase.openmun.app` on LUAX instead, and Nginx forwards to Supabase from Oracle's datacenter. The blocks are applied by Spanish consumer ISPs (Movistar, Vodafone, Orange, Digi, MásMóvil, Euskaltel), not on that path.
 
 **Files:**
-- Delete: `src/services/supabaseClient.js`, `src/services/supabaseService.js`, `src/components/modals/CloudSessionsModal.jsx`
-- Modify: `src/context/SessionContext.jsx` (imports at lines 10-18; `conectarCloud`, `listarComitesCloud`, `guardarComiteCloud`, `cargarComiteCloud`, `eliminarComiteCloud` around lines 1755-1860, and their context exports), `src/components/dashboard/SessionMenuDropdown.jsx` (quick save at line 43 and ~636), the component that opens `CloudSessionsModal`, `package.json` (remove `@supabase/supabase-js`), `.env.example` (remove `VITE_SUPABASE_*`), `public/_headers` (remove `*.supabase.co` from `connect-src`), the privacy and terms pages if they mention Supabase
-- Test: `scripts/check-no-cloudflare.mjs dist`
+- Create: `backend/luax/deploy/supabase-proxy.nginx.conf` (site `supabase.openmun.app`)
+- Modify: `.env.production` and the Cloudflare/`.env.production.local` build value of `VITE_SUPABASE_URL` → `https://supabase.openmun.app`; `public/_headers` and the Nginx CSP (`connect-src`: replace `https://*.supabase.co wss://*.supabase.co` with `https://supabase.openmun.app wss://supabase.openmun.app`); `.env.example` (comment that the URL is the LUAX proxy)
+- Test: `scripts/check-no-cloudflare.mjs dist` (still forbids `supabase.co`)
 
 **Interfaces:**
-- Consumes: the checker from task 1.
-- Produces: no context value named `*Cloud*`. Local file export and import of a session ("Exportar sesión completa") keep working unchanged.
+- Consumes: the checker from task 1, the certificate from task 4 (add `-d supabase.openmun.app` to its certbot command), the A record `supabase` → 82.70.73.77 (DNS only).
+- Produces: `https://supabase.openmun.app/{auth,rest,realtime,storage}/v1/…` behaves exactly like the project URL. All other paths → 404. Settings: `proxy_pass https://<ref>.supabase.co`, `proxy_set_header Host <ref>.supabase.co`, `proxy_ssl_server_name on`, `proxy_ssl_verify on` with the system CA bundle, Upgrade/Connection headers for `/realtime/v1/`, `X-Forwarded-For $remote_addr`. The project ref lives only in the server's site file, not in git; the repo file has a `__SUPABASE_REF__` placeholder.
 
-- [ ] **Step 1 (user):** Export every Supabase table (Table editor → Export to CSV) into `/home/ubuntu/openmun-backups/supabase-<date>/` or another private place. Confirm in chat before step 2.
-- [ ] **Step 2:** `grep -rn "Cloud\b\|supabase" src --include=*.jsx --include=*.js` and list every consumer. Remove each entry point, then the context functions, then the service files and the dependency.
-- [ ] **Step 3:** `npm run lint && npm run build && node scripts/check-no-cloudflare.mjs dist`. Expected: lint has no errors and the checker prints `PASS`.
-- [ ] **Step 4:** In the browser (desktop and 375 px, dark and light): the session menu shows no cloud option, "Exportar sesión completa" downloads a file, and importing that file restores the session.
-- [ ] **Step 5:** Commit: `refactor(frontend): remove Supabase cloud save; conferences live on the OpenMUN server and sessions export to a file`.
+- [ ] **Step 1:** Write the site file. Install it (backup, `sudo nginx -t`, reload). Check: `curl -s https://supabase.openmun.app/auth/v1/health -H "apikey: <anon key from the build env>"` → 200 JSON, and `curl -s -o /dev/null -w "%{http_code}" https://supabase.openmun.app/` → 404.
+- [ ] **Step 2:** Build with the new `VITE_SUPABASE_URL`. `node scripts/check-no-cloudflare.mjs dist` → `PASS` (no `supabase.co` left in the bundle).
+- [ ] **Step 3:** In the browser against pruebas (desktop and 375 px): create a cloud account, sign in, save a committee, list, load and delete it. Expected: everything works, and the network panel shows only `supabase.openmun.app`, never `supabase.co`.
+- [ ] **Step 4:** Rate limits. Every browser now reaches Supabase from LUAX's single IP. Sign in 40 times in 5 minutes through the proxy. If Supabase Auth answers 429, raise the per-IP limits in the Supabase dashboard (Authentication → Rate Limits), or confirm that Supabase reads the forwarded client address. Record which in `docs/SIN_CLOUDFLARE.md`.
+- [ ] **Step 5:** During the next block window (hayahora active), run `curl -s https://<ref>.supabase.co/auth/v1/health -H "apikey: …"` **from LUAX**. Expected: 200, which shows Oracle's path to Supabase is not blocked.
+- [ ] **Step 6:** Commit: `feat(deploy): reach Supabase through supabase.openmun.app on LUAX so cloud save works on match days`.
 
 ### Task 3: Serve the frontend from LUAX
 
@@ -86,7 +89,7 @@
 - Modify: `backend/luax/deploy/pruebasapi.nginx.conf`, `docs/MIGRACION_LUAX.md` (a "Certificados" section)
 
 - [ ] **Step 1 (user):** Create a Cloudflare API token with Zone → DNS → Edit on `openmun.app`. Save it on LUAX in `/root/.secrets/cloudflare.ini` (`dns_cloudflare_api_token = …`, mode 600) using `sudo nano`. Say "done" in chat; never paste the token.
-- [ ] **Step 2:** `sudo apt-get install -y certbot python3-certbot-dns-cloudflare`, then `sudo certbot certonly --dns-cloudflare --dns-cloudflare-credentials /root/.secrets/cloudflare.ini --cert-name openmun -d openmun.app -d www.openmun.app -d api.openmun.app -d pruebas.openmun.app -d pruebasapi.openmun.app --deploy-hook "systemctl reload nginx"`. Expected: `Successfully received certificate`.
+- [ ] **Step 2:** `sudo apt-get install -y certbot python3-certbot-dns-cloudflare`, then `sudo certbot certonly --dns-cloudflare --dns-cloudflare-credentials /root/.secrets/cloudflare.ini --cert-name openmun -d openmun.app -d www.openmun.app -d api.openmun.app -d pruebas.openmun.app -d pruebasapi.openmun.app -d supabase.openmun.app --deploy-hook "systemctl reload nginx"`. Expected: `Successfully received certificate`.
 - [ ] **Step 3:** Point every site's `ssl_certificate` and `ssl_certificate_key` at the Let's Encrypt files. Add `listen 443 ssl; http2 on;` and `proxy_set_header X-Forwarded-For $remote_addr;` to the API sites. Cloudflare's "Full (strict)" mode trusts Let's Encrypt, so this works before and after the switch. `sudo nginx -t && sudo systemctl reload nginx`.
 - [ ] **Step 4:** `sudo certbot renew --dry-run`. Expected: `Congratulations, all simulated renewals succeeded`.
 - [ ] **Step 5:** Direct path checks:
@@ -141,7 +144,7 @@
 ### Task 8: Switch DNS off the proxy (D6, needs the user's go-ahead)
 
 - [ ] **Step 1:** Deploy everything to pruebas (`scripts/deploy-frontend.sh pruebas`). Set `pruebas` and `pruebasapi` to DNS only (proxied=false, TTL 300) through the Cloudflare API with the token from task 4, or in the dashboard. Run `npm run check:matchday -- --target pruebas` and the `--isolated` variant. Expected: PASS for both.
-- [ ] **Step 2:** List all records of the zone. Delete or replace any AAAA record for these five names (LUAX has no public IPv6). Expected: each name has a single A record pointing at `82.70.73.77`.
+- [ ] **Step 2:** List all records of the zone. Delete or replace any AAAA record for these names (LUAX has no public IPv6). Expected: each name has a single A record pointing at `82.70.73.77`. That includes `supabase`, which is created DNS only in task 2.
 - [ ] **Step 3 (user go-ahead):** Do the same for `api`, then `openmun.app` and `www`. Run `npm run check:matchday -- --target production` and the `--isolated` variant. Expected: PASS. The `matchday.yml` run turns green.
 - [ ] **Step 4:** Remove `/etc/nginx/conf.d/cloudflare-realip.conf` (the backup goes to nginx-backups), `sudo nginx -t`, reload. Check that a PIN failure from two networks counts separately (as in `MIGRACION_LUAX.md`).
 - [ ] **Step 5:** Write `docs/SIN_CLOUDFLARE.md`: serving model, deploy commands, certificate renewal, rollback (proxied=true per record; the Let's Encrypt cert keeps Full (strict) working), and the contingency if LUAX's IP ever appears in a block list (assign a reserved OCI public IP, change the A records, TTL 300). Commit: `docs(deploy): how openmun.app runs without Cloudflare, and how to roll back`.

@@ -70,7 +70,10 @@ test('each kind of damage is reported under its own check', { timeout: 60_000 },
     await db.query('SET session_replication_role = replica');
     await db.query(`INSERT INTO perfiles(conferencia_id,comite_id,rol,nombre,codigo_hmac) VALUES('whole','ghost','chair','Orphan',$1)`, ['x'.repeat(64)]);
     await db.query(`INSERT INTO comites(id,conferencia_id,nombre) VALUES('lost','nowhere','Lost')`);
+    await db.query(`INSERT INTO acciones_debate(comite_id,revision,accion) VALUES('ghost',3,'{"type":"setNombreComite"}')`);
     await db.query('SET session_replication_role = DEFAULT');
+    // An acknowledged action not yet in its committee's snapshot: a warning, the next start applies it.
+    await db.query(`INSERT INTO acciones_debate(comite_id,revision,accion) VALUES('w2',999,'{"type":"setNombreComite"}')`);
     // A committee of another conference named by a record of this one.
     await db.query(`INSERT INTO conferencias(id,nombre,pin_admin) VALUES('other','Other',$1)`, ['scrypt:' + '0'.repeat(32) + ':' + '0'.repeat(64)]);
     await db.query(`INSERT INTO comites(id,conferencia_id,nombre) VALUES('o1','other','O1')`);
@@ -96,7 +99,7 @@ test('each kind of damage is reported under its own check', { timeout: 60_000 },
 
     const result = await checkIntegrity(db, { documentsDir, hash: true });
     assert.deepEqual(checks(result), ['conference-mismatch:checklist_staff', 'debate-state-unreadable', 'document-file-differs',
-      'document-file-missing', 'document-file-orphan', 'orphan:comites.conferencia_id', 'orphan:perfiles.comite_id',
+      'document-file-missing', 'document-file-orphan', 'orphan:acciones_debate.comite_id', 'orphan:comites.conferencia_id', 'orphan:perfiles.comite_id',
       'schema-version', 'sequence-behind'].sort());
     const detail = check => result.violations.find(item => item.check === check).detail;
     assert.deepEqual(detail('debate-state-unreadable').examples.map(item => item.id).sort(), ['o1', 'w1', 'w2']);
@@ -104,6 +107,7 @@ test('each kind of damage is reported under its own check', { timeout: 60_000 },
     assert.equal(detail('document-file-differs').examples[0].problem, 'sha256');
     assert.equal(detail('sequence-behind').examples[0].table, 'mensajes');
     assert.ok(result.warnings.some(item => item.check === 'retention:conference' && item.detail.examples.includes('other')));
+    assert.ok(result.warnings.some(item => item.check === 'debate-log-pending' && item.detail.examples.includes('w2:999')));
     // The check reads and changes nothing.
     assert.equal((await db.query(`SELECT estado_debate FROM comites WHERE id='w1'`)).rows[0].estado_debate, '{');
   } finally {

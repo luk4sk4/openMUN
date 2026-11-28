@@ -37,12 +37,8 @@ function startServer() {
   });
 }
 
-// todo: votes and chair actions are acknowledged before their debounced snapshot (3 s) is stored, so a
-// kill right after loses the last ones (6 of 300 on LUAX, 2026-11-28; docs/RESULTADOS_SEGURIDAD.md). The
-// fix is pending a decision; it stays reported, without failing the suite, until then.
 test('acknowledged writes survive a kill right after their acknowledgement', {
-  skip: !process.env.DATABASE_URL && 'needs DATABASE_URL (a disposable PostgreSQL database)', timeout: 180_000,
-  todo: 'acknowledged debate actions wait up to 3 s for their snapshot'
+  skip: !process.env.DATABASE_URL && 'needs DATABASE_URL (a disposable PostgreSQL database)', timeout: 180_000
 }, async () => {
   let { child, base } = await startServer();
   const clients = [];

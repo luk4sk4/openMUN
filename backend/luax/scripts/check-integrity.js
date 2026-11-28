@@ -43,11 +43,12 @@ const references = [
   { table: 'sesiones', column: 'cuenta_nube_id', parent: 'cuentas_nube' },
   { table: 'documentos', column: 'conferencia_id', parent: 'conferencias', required: true },
   { table: 'documentos', column: 'comite_id', parent: 'comites', required: true },
-  { table: 'comites_nube', column: 'cuenta_id', parent: 'cuentas_nube', required: true }
+  { table: 'comites_nube', column: 'cuenta_id', parent: 'cuentas_nube', required: true },
+  { table: 'acciones_debate', column: 'comite_id', parent: 'comites', required: true }
 ];
 // Tables whose rows name both a conference and one of its committees: they must agree.
 const committeeScoped = ['mensajes', 'checklist_staff', 'perfiles', 'sesiones', 'documentos'];
-const keyOf = { sesiones: 'token_hash' };
+const keyOf = { sesiones: 'token_hash', acciones_debate: 'revision' };
 
 const retention = [
   { check: 'retention:conference', sql: `SELECT id FROM conferencias WHERE (COALESCE(ultimo_cambio, creado_en) AT TIME ZONE 'UTC')
@@ -60,7 +61,11 @@ const retention = [
     <= statement_timestamp() AT TIME ZONE 'UTC'` },
   { check: 'retention:cloud-account', sql: `SELECT id FROM cuentas_nube c WHERE (c.ultimo_cambio AT TIME ZONE 'UTC')
     + INTERVAL '1 year' <= statement_timestamp() AT TIME ZONE 'UTC' AND NOT EXISTS (SELECT 1 FROM comites_nube k WHERE k.cuenta_id=c.id)` },
-  { check: 'expired-sessions', sql: 'SELECT token_hash AS id FROM sesiones WHERE expira_en <= statement_timestamp()' }
+  { check: 'expired-sessions', sql: 'SELECT token_hash AS id FROM sesiones WHERE expira_en <= statement_timestamp()' },
+  // Acknowledged actions not yet in their committee's snapshot: normal for a few seconds while a room
+  // is in use; after a crash, the next start applies them again and writes the snapshot.
+  { check: 'debate-log-pending', table: 'acciones_debate', sql: `SELECT a.comite_id || ':' || a.revision AS id FROM acciones_debate a
+    JOIN comites c ON c.id=a.comite_id WHERE a.revision > c.debate_revision ORDER BY a.comite_id, a.revision` }
 ];
 
 function report() {
@@ -232,10 +237,12 @@ async function checkIntegrity(db, { documentsDir, hash = false, now } = {}) {
     await checkDebateStates(q, out);
     await checkSequences(q, out, readable);
     await checkDocuments(q, out, documentsDir, { hash, now });
-    for (const { check, sql } of retention) out.warning(check, (await q(sql)).rows.map(row => row.id));
+    for (const { check, sql, table } of retention) {
+      if (!table || readable.has(table)) out.warning(check, (await q(sql)).rows.map(row => row.id));
+    }
     const counts = {};
     for (const table of ['conferencias', 'comites', 'perfiles', 'sesiones', 'mensajes', 'checklist_staff', 'notas_intervenciones',
-      'resoluciones', 'documentos', 'cuentas_nube', 'comites_nube'].filter(name => readable.has(name))) {
+      'resoluciones', 'documentos', 'cuentas_nube', 'comites_nube', 'acciones_debate'].filter(name => readable.has(name))) {
       counts[table] = Number((await q(`SELECT count(*)::text AS n FROM ${table}`)).rows[0].n);
     }
     return { violations: out.violations, warnings: out.warnings, counts };

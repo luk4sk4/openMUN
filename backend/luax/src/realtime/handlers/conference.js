@@ -137,6 +137,8 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
       if (!result.rows[0]) throw httpError(404, 'Comité no disponible');
       if (updatePublic && entry && live.peek(committeeId) === entry) {
         debate.replace(entry, { ...entry.state, ...imported }, importedLogs);
+        // An import is not in the action log: it is acknowledged once its snapshot is stored.
+        await live.settle(committeeId);
       }
       if ('pin_mesa' in updates) await sessions.revoke({ committeeId, role: 'chair', profileId: null });
       if (columns.some(key => ['nombre', 'tipo_sesion', 'topico_actual', 'pin_mesa'].includes(key))) {

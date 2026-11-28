@@ -119,6 +119,9 @@ function createServer(db, env = process.env, options = {}) {
       await checkReadiness(db);
       await documents.prepare();
       await sessions.load();
+      // Acknowledged debate actions the last process logged but did not snapshot (it died).
+      const recovered = await live.recover();
+      if (recovered) console.log('Recovered logged debate actions of ' + recovered + ' committees');
       if (closing) throw new Error('OpenMUN is shutting down');
       await new Promise((resolve, reject) => {
         server.once('error', reject);

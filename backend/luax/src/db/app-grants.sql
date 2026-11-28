@@ -17,3 +17,4 @@ GRANT UPDATE (titulo,archivo,nombre_archivo,mime,tamano,sha256,version,estado,co
 GRANT SELECT, INSERT, DELETE ON cuentas_nube, comites_nube TO openmun_app;
 GRANT UPDATE (password_hash,ultimo_cambio) ON cuentas_nube TO openmun_app;
 GRANT UPDATE (datos,tamano,actualizado_en) ON comites_nube TO openmun_app;
+GRANT SELECT, INSERT, DELETE ON acciones_debate TO openmun_app;

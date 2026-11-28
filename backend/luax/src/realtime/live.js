@@ -1,7 +1,12 @@
 const { httpError } = require('../services/auth');
 const { createDebateQueue } = require('../services/debateQueue');
+const { createBatcher } = require('../services/batch');
 const { publicState, privateState } = require('../services/committeeState');
 const { CHAIR_ONLY_KEYS } = require('../shared/debate.mjs');
+const { step } = require('./debate');
+
+const notLogged = () => httpError(503, 'No se pudo confirmar que este cambio quedara guardado. La sala ya lo muestra: ' +
+  'compruébalo antes de repetirlo.');
 
 const normalize = value => typeof value === 'string' ? value.trim().toLocaleLowerCase('es') : null;
 
@@ -29,11 +34,14 @@ function storedState(cid, row) {
 // services/debateQueue.js); a 409 means a newer revision is stored or the committee is gone.
 function createPersistence(db, delay = 3000, options = {}) {
   return createDebateQueue(async (committee, { conference, revision, snapshot, chairOnly = {} }) => {
+    // The logged actions the snapshot now holds go in the same statement (one transaction).
     const result = await db.query(`
       WITH saved AS (
         UPDATE comites SET estado_debate=$3, debate_revision=$4, private_state=private_state || $5::jsonb, actualizado_en=now()
         WHERE id=$1 AND conferencia_id=$2 AND debate_revision<$4
         RETURNING conferencia_id
+      ), covered AS (
+        DELETE FROM acciones_debate WHERE comite_id=$1 AND revision<=$4 AND EXISTS (SELECT 1 FROM saved)
       )
       UPDATE conferencias SET ultimo_cambio=now() WHERE id IN (SELECT conferencia_id FROM saved)
       RETURNING id
@@ -96,6 +104,47 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math
     entry.announcements = announcements.rows;
   }
 
+  // Queue the committee's current state for the debounced snapshot write.
+  function store(entry) {
+    persistence.enqueue(entry.id, { conference: entry.conferenceId, revision: entry.revision,
+      snapshot: { version: 2, state: entry.state }, chairOnly: entry.private }).catch(error => {
+      if (error.status === 409) {
+        console.warn('Snapshot of committee ' + entry.id + ' revision ' + entry.revision +
+          ' not stored: a newer revision is stored or the committee was removed');
+      } else {
+        console.error('Snapshot of committee ' + entry.id + ' was not stored:', error.cause?.code || error.code || error.name);
+      }
+    });
+  }
+
+  // The write-ahead log of debate actions (table acciones_debate): every action applied in the same
+  // moment goes in one INSERT (services/batch.js), and its sender is answered after that INSERT.
+  const actionLog = createBatcher(async rows => {
+    await db.query(`INSERT INTO acciones_debate(comite_id,revision,accion)
+      SELECT comite_id,revision,accion FROM jsonb_to_recordset($1::jsonb) AS a(comite_id text,revision bigint,accion jsonb)`,
+    [JSON.stringify(rows)]);
+    return rows.map(() => true);
+  });
+
+  // The actions logged after the stored snapshot, applied again in order with the shared rules
+  // (realtime/debate.js, step). Nothing is written while replaying, so loading twice, or dying
+  // half-way, reaches the same state; the snapshot queued afterwards then covers them.
+  async function replay(entry) {
+    const result = await db.query('SELECT revision,accion FROM acciones_debate WHERE comite_id=$1 AND revision>$2 ORDER BY revision',
+      [entry.id, entry.revision]);
+    for (const row of result.rows) {
+      const revision = Number(row.revision);
+      try {
+        step(entry, row.accion, revision);
+      } catch (error) {
+        console.error('Logged action ' + revision + ' of committee ' + entry.id + ' could not be applied again:', error.message);
+      }
+      // Its revision stays taken even when it changes nothing now, so later ones keep their numbers.
+      entry.revision = Math.max(entry.revision, revision);
+    }
+    return result.rows.length;
+  }
+
   async function load(cid) {
     const row = (await db.query(`SELECT conferencia_id,estado_debate,debate_revision,
       jsonb_build_object(${CHAIR_ONLY_KEYS.map(key => `'${key}',private_state->'${key}'`).join(',')}) AS chair_only
@@ -106,21 +155,59 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math
       // holds: delegations kept for PIN delegates who just disconnected (handlers/committee.js).
       profileCountries: new Set(), holds: new Map(), idleTimer: null, outbox: null, lastFlush: 0,
       notes: [], announcements: [], presence: { joined: new Map(), left: new Set(), timer: null } };
-    await Promise.all([loadProfiles(entry), loadMessages(entry)]);
+    const [replayed] = await Promise.all([replay(entry), loadProfiles(entry), loadMessages(entry)]);
     conferences.set(cid, row.conferencia_id);
     committees.set(cid, entry);
+    if (replayed) {
+      console.log('Committee ' + cid + ': ' + replayed + ' logged actions applied again after the stored snapshot');
+      store(entry);
+    }
     return entry;
+  }
+
+  async function get(cid) {
+    const existing = committees.get(cid);
+    if (existing) return existing;
+    if (!loading.has(cid)) loading.set(cid, load(cid).finally(() => loading.delete(cid)));
+    return loading.get(cid);
   }
 
   return {
     normalize,
-    async get(cid) {
-      const existing = committees.get(cid);
-      if (existing) return existing;
-      if (!loading.has(cid)) loading.set(cid, load(cid).finally(() => loading.delete(cid)));
-      return loading.get(cid);
-    },
+    get,
     peek: cid => committees.get(cid),
+    // Store one applied action in the log. The promise settles once it is stored (the sender's
+    // answer waits for it) and fails with a 503 for people when it could not be: the room already
+    // shows the change and the next snapshot will hold it, so the sender is told to check, not
+    // that it failed. A rejection nobody awaits is never unhandled.
+    record(entry, revision, action) {
+      const stored = actionLog.add({ comite_id: entry.id, revision, accion: action }).catch(error => {
+        console.error('Action ' + revision + ' of committee ' + entry.id + ' not logged:', error.code || error.name);
+        persistence.settle(entry.id).catch(() => {});
+        throw notLogged();
+      });
+      stored.catch(() => {});
+      return stored;
+    },
+    // At startup, before anyone connects: committees whose logged actions are newer than their
+    // stored snapshot (the process died before writing it) are loaded, which applies them again,
+    // and their snapshot is written, so every reader of the database sees them. Rows the snapshot
+    // already covers (logged just after a snapshot removed the older ones) are removed.
+    async recover() {
+      await db.query(`DELETE FROM acciones_debate a USING comites c WHERE c.id=a.comite_id AND a.revision<=c.debate_revision`);
+      const pending = (await db.query(`SELECT DISTINCT a.comite_id AS id FROM acciones_debate a
+        JOIN comites c ON c.id=a.comite_id WHERE a.revision>c.debate_revision`)).rows;
+      for (const { id: cid } of pending) {
+        try {
+          const entry = await get(cid);
+          await persistence.settle(cid);
+          if (!entry.members.size && committees.get(cid) === entry && !persistence.pending(cid)) committees.delete(cid);
+        } catch (error) {
+          console.error('Logged actions of committee ' + cid + ' not recovered:', error.code || error.message);
+        }
+      }
+      return pending.length;
+    },
     // Committees held in memory right now (someone is in them, or they still have writes to store).
     get loadedCount() { return committees.size; },
     async conferenceOf(cid) {
@@ -144,16 +231,7 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math
     apply(entry, revision, state) {
       entry.revision = revision;
       entry.state = state;
-      persistence.enqueue(entry.id, { conference: entry.conferenceId, revision,
-        snapshot: { version: 2, state }, chairOnly: entry.private }).catch(error => {
-        if (error.status === 409) {
-          console.warn('Snapshot of committee ' + entry.id + ' revision ' + revision +
-            ' not stored: a newer revision is stored or the committee was removed');
-        } else {
-          console.error('Snapshot of committee ' + entry.id + ' revision ' + revision + ' was not stored:',
-            error.cause?.code || error.code || error.name);
-        }
-      });
+      store(entry);
     },
     settle: cid => persistence.settle(cid),
     // Keep the cached history in step with every stored note and announcement.

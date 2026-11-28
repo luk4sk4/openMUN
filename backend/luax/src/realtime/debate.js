@@ -58,6 +58,49 @@ function fitLogs(entry, sizes, changes) {
   return fitted;
 }
 
+// Applies one action to a committee in memory with the shared rules: what the server does for each
+// action it receives, and what loading a committee does again for the actions logged after its
+// stored snapshot (realtime/live.js), so both reach the same state. `revision` is the one the action
+// produces (the next one, or the logged one on replay). Returns { changed, revision, ops }.
+function step(entry, action, revision = entry.revision + 1) {
+  const current = { ...entry.state, ...entry.private };
+  let next;
+  try {
+    next = reduceDebate(current, action);
+  } catch {
+    throw httpError(400, 'Acción inválida');
+  }
+  if (next === current) return { changed: false, revision: entry.revision };
+  const changedPublic = {};
+  const changedPrivate = {};
+  for (const key of Object.keys(next)) {
+    if (next[key] === current[key]) continue;
+    if (chairOnly.has(key)) changedPrivate[key] = next[key];
+    else if (isPublicKey(key)) changedPublic[key] = next[key];
+  }
+  // Only what reaches the room is sanitized and compared, so a vote costs one small operation.
+  // Sizes are checked on the whole state, from the stored size of each key.
+  const sizes = entry.sizes ??= { state: measure(entry.state), private: measure(entry.private) };
+  const cleanPublic = publicState(changedPublic, { limit: false });
+  // The public state never grows past the limit: the action is refused before anything changes,
+  // and the chairs can shorten lists to go on. A state already over it (an old import) still
+  // takes every action that does not make it bigger.
+  const publicSizes = sizesOf(cleanPublic);
+  const after = bytesWith(sizes.state, publicSizes);
+  if (after > stateLimit && after > totalBytes(sizes.state)) throw tooLarge();
+  const cleanPrivate = Object.keys(changedPrivate).length
+    ? fitLogs(entry, sizes.private, privateState(changedPrivate, { limit: false })) : {};
+  const ops = [...diffOps(entry.state, cleanPublic, Object.keys(cleanPublic)),
+    ...diffOps(entry.private, cleanPrivate, Object.keys(cleanPrivate))];
+  if (!ops.length) return { changed: false, revision: entry.revision };
+  for (const [key, size] of publicSizes) sizes.state.set(key, size);
+  for (const [key, size] of sizesOf(cleanPrivate)) sizes.private.set(key, size);
+  entry.private = { ...entry.private, ...cleanPrivate };
+  entry.state = { ...entry.state, ...cleanPublic };
+  entry.revision = revision;
+  return { changed: true, revision, ops };
+}
+
 function createDebate({ io, live }) {
   const chairRooms = cid => privileged.map(role => rooms.liveRole(cid, role));
 
@@ -100,46 +143,17 @@ function createDebate({ io, live }) {
       return privileged.includes(role) ? { ...entry.state, ...entry.private } : entry.state;
     },
 
-    // Apply one action. Returns the revision it produced, or the current one when nothing changed.
-    // echo: the push names the action, for the browser that sent it.
+    // Apply one action. Returns the revision it produced, or the current one when nothing changed,
+    // and `stored`: a promise that settles once the action is in the debate log (live.record). The
+    // caller acknowledges only after it, so an acknowledged action survives the process dying.
+    // The room sees the change at once, as before. echo: the push names the action, for its sender.
     apply(entry, action, { echo = false } = {}) {
-      const current = { ...entry.state, ...entry.private };
-      let next;
-      try {
-        next = reduceDebate(current, action);
-      } catch {
-        throw httpError(400, 'Acción inválida');
-      }
-      if (next === current) return { changed: false, revision: entry.revision };
-      const changedPublic = {};
-      const changedPrivate = {};
-      for (const key of Object.keys(next)) {
-        if (next[key] === current[key]) continue;
-        if (chairOnly.has(key)) changedPrivate[key] = next[key];
-        else if (isPublicKey(key)) changedPublic[key] = next[key];
-      }
-      // Only what reaches the room is sanitized and compared, so a vote costs one small operation.
-      // Sizes are checked on the whole state, from the stored size of each key.
-      const sizes = entry.sizes ??= { state: measure(entry.state), private: measure(entry.private) };
-      const cleanPublic = publicState(changedPublic, { limit: false });
-      // The public state never grows past the limit: the action is refused before anything changes,
-      // and the chairs can shorten lists to go on. A state already over it (an old import) still
-      // takes every action that does not make it bigger.
-      const publicSizes = sizesOf(cleanPublic);
-      const after = bytesWith(sizes.state, publicSizes);
-      if (after > stateLimit && after > totalBytes(sizes.state)) throw tooLarge();
-      const cleanPrivate = Object.keys(changedPrivate).length
-        ? fitLogs(entry, sizes.private, privateState(changedPrivate, { limit: false })) : {};
-      const ops = [...diffOps(entry.state, cleanPublic, Object.keys(cleanPublic)),
-        ...diffOps(entry.private, cleanPrivate, Object.keys(cleanPrivate))];
-      if (!ops.length) return { changed: false, revision: entry.revision };
-      for (const [key, size] of publicSizes) sizes.state.set(key, size);
-      for (const [key, size] of sizesOf(cleanPrivate)) sizes.private.set(key, size);
-      const revision = entry.revision + 1;
-      entry.private = { ...entry.private, ...cleanPrivate };
-      live.apply(entry, revision, { ...entry.state, ...cleanPublic });
-      queue(entry, revision, ops, echo ? action.id : null);
-      return { changed: true, revision };
+      const result = step(entry, action);
+      if (!result.changed) return { changed: false, revision: entry.revision, stored: null };
+      const stored = live.record(entry, result.revision, action);
+      live.apply(entry, result.revision, entry.state);
+      queue(entry, result.revision, result.ops, echo ? action.id : null);
+      return { changed: true, revision: result.revision, stored };
     },
 
     // An import or an organization edit replaces part of the state at once.
@@ -159,4 +173,4 @@ function createDebate({ io, live }) {
   };
 }
 
-module.exports = { createDebate, isPublicKey, stateWindow, keyBytes, measure, totalBytes };
+module.exports = { createDebate, step, isPublicKey, stateWindow, keyBytes, measure, totalBytes };

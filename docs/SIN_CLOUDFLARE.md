@@ -27,8 +27,8 @@ A las 14:19 UTC los resolvedores públicos (8.8.8.8, 1.1.1.1 y 9.9.9.9) ya respo
 Hacer *push* de `main` ya no publica producción: el Worker de Cloudflare ya no tiene dominio. Producción se publica con `scripts/deploy-frontend.sh production`. El *workflow* `matchday.yml` se pondrá en verde cuando esté en la rama por defecto de GitHub.
 
 **Mantenimiento (28 de noviembre – 5 de diciembre de 2026):** lo gestiona su propia sesión.
-- En el frontend lo activa `src/maintenance.js` (commit `8ad5096`, ya fusionado aquí).
-- En LUAX lo activan dos snippets que los sitios cargan con un comodín: `/etc/nginx/snippets/openmun-mantenimiento-api.conf` (503 en JSON) y `openmun-mantenimiento-web.conf` (página estática). Para quitarlo: borrar los dos snippets, `sudo nginx -t`, recargar, revertir `8ad5096` y publicar con `scripts/deploy-frontend.sh production`.
+- En el frontend lo activa `src/maintenance.js` (`MAINTENANCE_DEFAULT = true`). `deploy-frontend.sh pruebas` compila con `VITE_MAINTENANCE=false`, así que pruebas sigue usable durante la ventana.
+- En LUAX lo activan dos snippets que los sitios cargan con un comodín: `/etc/nginx/snippets/openmun-mantenimiento-api.conf` (503 en JSON) y `openmun-mantenimiento-web.conf` (página estática). Para quitarlo: borrar los dos snippets, `sudo nginx -t`, recargar, poner `MAINTENANCE_DEFAULT = false` en `src/maintenance.js` y publicar con `scripts/deploy-frontend.sh production`.
 
 ## Publicar
 

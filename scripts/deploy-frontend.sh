@@ -21,11 +21,13 @@ case "$target" in
     site=openmun
     host=openmun.app
     api=https://api.openmun.app
+    maintenance=   # src/maintenance.js decides
     ;;
   pruebas)
     site=openmun-pruebas
     host=pruebas.openmun.app
     api=https://pruebasapi.openmun.app
+    maintenance=false   # the test site never shows the maintenance page
     ;;
   *)
     echo "Usage: $0 <production|pruebas>" >&2
@@ -76,7 +78,7 @@ fi
 
 echo "Building $target ($sha) for https://$host with API $api"
 # Environment variables win over every .env file in Vite.
-VITE_LUAX_API_URL=$api VITE_PUBLIC_APP_URL=https://$host npm run build --silent
+VITE_MAINTENANCE=$maintenance VITE_LUAX_API_URL=$api VITE_PUBLIC_APP_URL=https://$host npm run build --silent
 node scripts/check-no-cloudflare.mjs dist
 
 # --- Upload and swap -----------------------------------------------------------------------------

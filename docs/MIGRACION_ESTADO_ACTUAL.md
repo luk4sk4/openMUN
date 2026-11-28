@@ -1,28 +1,40 @@
-# Migración integral: estado de trabajo, 10 de noviembre de 2026
+# Migración de OpenMUN a LUAX: estado actual
 
-No se ha hecho el corte público. La inspección SSH de este trabajo confirmó Nginx hacia `localhost:3000`, `comites-app` activo y el backend nuevo en `/home/ubuntu/openMUN/releases/hardened.CaDlqLDy`, ligado a `127.0.0.1:3005`.
+Actualizado el 28 de noviembre de 2026 a las 15:15 UTC. Todo OpenMUN corre ya en LUAX (Oracle Cloud, Madrid, 82.70.73.77), sin el proxy de Cloudflare. Falta mover las cuentas de «Guardar en la nube» que siguen en Supabase. La web y la API están en mantenimiento hasta el 5 de diciembre.
 
-## Cambios locales
+Procedimientos detallados: [runbook de la migración](MIGRACION_LUAX.md) y [OpenMUN sin Cloudflare](SIN_CLOUDFLARE.md).
 
-- Esquema 4: estado privado por comité, verificadores de credenciales de participantes y correlación de reintentos de mensajes.
-- Registro, edición de conferencias, creación/edición/borrado de comités y avisos con sesión y ámbito comprobados en servidor.
-- Sesiones de secretariat, staff, backroom y delegate; configuración de verificadores desde Mesa u organización.
-- Transporte `luax-join`, `luax-command`, `luax-snapshot`, con escritor único, selección de país comprobada, identidad derivada de sesión, notas persistidas y moderación por ID de base.
-- Adaptador de cliente activado exclusivamente con `VITE_LUAX_API_URL`; los builds normales conservan el transporte anterior.
-- Importador ampliado para cargar estado privado y una proyección pública sin PIN, notas ni datos personales de delegaciones; conserva el JSON original en el esquema restringido. Los destinos simbólicos de avisos se separan de las FK de comité.
-- Pruebas de aislamiento de notas, sesiones, escritor único, identidad de voto, desconexión durante acceso y destinatarios de avisos.
+## Qué corre y dónde
 
-## Trabajo obligatorio antes del corte
+| Pieza | Dónde | Estado |
+| --- | --- | --- |
+| DNS | Cloudflare, solo DNS | `openmun.app`, `www`, `api`, `pruebas`, `pruebasapi` y `supabase`: un `A 82.70.73.77` cada uno, sin proxy |
+| TLS | Let's Encrypt `openmun` en LUAX | Renueva `certbot.timer`. Solo TLS 1.2 y 1.3 |
+| Nginx | LUAX, [`backend/luax/deploy/`](../backend/luax/deploy/) | 16.384 conexiones por *worker*. Medido: 2.500 *websockets* abiertos a la vez desde fuera |
+| API de producción | `api.openmun.app` → PM2 `openmun-backend`, `releases/final.45998b1ff08c`, `127.0.0.1:3005` | Base `openmun`, esquema 8 (incluye la nube). 8 conferencias y 10 comités, los mismos que tras el corte |
+| Web de producción | `openmun.app` → `/var/www/openmun.release-beafd12` | *Build* anterior a la fusión: guarda en la nube a través de `supabase.openmun.app`. En mantenimiento |
+| Pruebas | `pruebas.openmun.app` (`release-45998b1`) y `pruebasapi` (`pruebas.45998b1ff08c`, `:3007`, base `openmun_pruebas_45998b1ff08c`) | El código de `main` completo, sin página de mantenimiento, con la nube en OpenMUN |
+| Backend antiguo | `/home/ubuntu/comites`, PM2 `comites-app` | Detenido desde el corte; SQLite congelado |
+| Supabase | Proyecto propio, a través de `supabase.openmun.app` | Solo lo usa la web de producción actual para «Guardar en la nube» |
 
-Actualización del ensayo: esquema 4 probado en PostgreSQL 16 real, incluido el rol de aplicación sin DDL y el manifiesto `src/db/app-grants.sql`. Importación real repetible: 8 conferencias, 10 comités, 1 tarea, 0 avisos; último ensayo en `/home/ubuntu/openmun-test.3TPS91sw`. Edición REST ahora actualiza la proyección pública y se bloquea mientras Mesa emite; autoguardado privado separado. Avisos internos persistidos e historial al entrar añadidos. Checklist de staff restringido a su comité. Notas esperan confirmación del servidor antes de mostrar éxito. Estos cambios todavía no se han desplegado.
+`main` contiene ya la rama sin Cloudflare y la de la nube. Los tests del backend pasan (94 de 94) y el *build* no nombra ningún host de Cloudflare ni de Supabase. **`main` no está subido a GitHub**; `origin/main` sigue en `ca70f7a`.
 
-1. Ensayar esquema 4, permisos SQL e importación contra PostgreSQL 16 real. El rol de aplicación necesita los nuevos permisos de columnas; el README todavía describe los permisos del despliegue anterior.
-2. Resolver edición REST de estado frente a snapshots: actualmente PATCH combina el respaldo privado, mientras la lectura superpone el snapshot público previo. Probar importación/edición de roster y el autoguardado concurrente sin perder cambios.
-3. Completar avisos internos `BROADCAST_ANNOUNCEMENT` / `DELETE_ANNOUNCEMENT`, checklist para staff y pantallas locales de staff cuando se usa el transporte nuevo. Probar todos los comandos y sus payloads reales.
-4. Completar recuperación de mensajes, identidad persistente y extracción de notas anidadas del respaldo legado. Ahora las notas antiguas se conservan en el estado privado; aún no se normalizan en el historial de mensajería.
-5. Revisar reintento de snapshots tras reconexión, cambios de credenciales y límites de comandos; comprobar que no se muestran confirmaciones de entrega antes del ack durable.
-6. Recorrer el frontend real con Mesa, secretariat, staff, delegado y backroom, incluyendo votación, mociones, crisis, resoluciones, exportación e importación. El build compila, pero no sustituye ese ensayo.
-7. Respaldar SQLite y PostgreSQL, congelar escritores, comparar cambios desde la importación anterior, importar y reconciliar la copia final. El importador exige destino vacío: no ejecutar contra la base poblada esperando que haga una actualización.
-8. Publicar juntos frontend compatible y backend, validar Nginx y cambiar upstream solo después de pasar el ensayo. Conservar el legado y sus respaldos para recuperación. Actualizar AGENTS.md con el resultado real.
+## Qué falta
 
-La retención solicitada sigue siendo un año natural de inactividad por conferencia y un mes natural desde el envío por mensaje. No se han borrado ni reemplazado bases remotas durante este trabajo.
+1. **Importar las cuentas de la nube** (pasos 2 a 5 del [runbook](MIGRACION_LUAX.md#orden-del-cambio)). Hace falta la exportación de Supabase, que incluye los hashes de las contraseñas: se ejecuta la consulta del runbook en el editor SQL de Supabase y el JSON va a LUAX con permisos `600`. Después:
+   - importar en seco y de verdad, excluyendo `ws1-prueba-proxy-mx0gtykv@internal.app`;
+   - publicar la web desde `main` con `scripts/deploy-frontend.sh production` (sigue en mantenimiento) y quitar `https://supabase.openmun.app wss://supabase.openmun.app` de la CSP de `openmun-frontend-headers.conf` en LUAX y en el repositorio;
+   - hacer una segunda pasada con `--since` antes de levantar el mantenimiento;
+   - retirar el sitio `openmun-supabase` y el registro DNS `supabase`, y pausar el proyecto de Supabase.
+2. **Levantar el mantenimiento** (previsto el 5 de diciembre): borrar `/etc/nginx/snippets/openmun-mantenimiento-{api,web}.conf`, `sudo nginx -t`, recargar, poner `MAINTENANCE_DEFAULT = false` en `src/maintenance.js` y publicar con `scripts/deploy-frontend.sh production`.
+3. **Subir `main` a GitHub** cuando el responsable lo decida. El *workflow* `matchday.yml` solo se ejecuta desde la rama por defecto.
+4. **Retirar lo antiguo** tras un periodo de observación: `comites-app` y `openmun-candidate` en PM2, las releases y bases de pruebas viejas (`openmun_candidatenh8vjgtv`, `openmun_pruebas_4191c3a702ac`, `_6156cc49f917`, `_8fe1a677e9a1`) y `openmun_pre_cutover_20261128t121150z`, guardando antes un `pg_dump`.
+5. **Pendiente del plan de resiliencia:** la prueba de carga de dos conferencias desde fuera de LUAX ([WS2](superpowers/plans/2026-11-28-ws2-load-two-conferences.md); su tarea 1, la capacidad de Nginx, ya está hecha) y la batería de seguridad ([WS3](superpowers/plans/2026-11-28-ws3-security-integrity.md)).
+6. **Detalles conocidos:** la política de privacidad sigue diciendo que los datos solo viven en el navegador, y en móvil el botón «Desconectar» del panel de la nube se sale de su tarjeta.
+
+## Volver atrás
+
+- **API de producción.** La release anterior (`final.3026506584b9`) se niega a arrancar con el esquema 8. Mientras `cuentas_nube` esté vacía: `DELETE FROM openmun_schema_versions WHERE version=8` en `openmun` y arrancar esa release con su `ecosystem.config.js`. Si no, restaurar `/home/ubuntu/openmun-backups/pre-schema8.20261128T150859Z.dump` con `pg_restore --clean` con el backend parado.
+- **API de pruebas.** `pm2 delete openmun-pruebas-api` y `pm2 start server.js --name openmun-pruebas-api` desde `releases/pruebas.349eeda9ae02`.
+- **Web.** `sudo ln -sfnT /var/www/<sitio>.release-<anterior> /var/www/<sitio>`.
+- **Nginx.** Copias con fecha en `/home/ubuntu/openMUN/nginx-backups/` (la de `nginx.conf` anterior al cambio de capacidad es `nginx.conf.20261128150448`), `sudo nginx -t` y recargar.

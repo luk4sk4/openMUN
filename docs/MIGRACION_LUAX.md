@@ -257,6 +257,10 @@ Guardar el resultado como JSON (el importador acepta también la descarga del ed
 
 ### Orden del cambio
 
+**Estado (28 de noviembre de 2026, 15:10 UTC):** el paso 1 está hecho. `openmun-backend` corre `final.45998b1ff08c` con el esquema 8 (respaldo previo en `/home/ubuntu/openmun-backups/pre-schema8.20261128T150859Z.dump`) y un alta, guardado, carga y borrado de prueba funcionaron contra producción por túnel SSH. `cuentas_nube` está vacía: faltan la exportación de Supabase y los pasos 2 a 5. Pruebas (`pruebas.45998b1ff08c` y el frontend `release-45998b1`) ya usa la nube de OpenMUN.
+
+La retención de un año se aplica también a lo importado: un guardado de Supabase que llevaba más de un año sin cambios se borra en la limpieza horaria siguiente a la importación.
+
 1. Respaldar `openmun` (`pg_dump`), desplegar la release del backend con el esquema 8 (`npm run migrate` con las credenciales de operación y después `app-grants.sql`) y reiniciar `openmun-backend`. El frontend publicado sigue usando Supabase.
 2. Primera pasada, desde la carpeta de la release: `node scripts/import-supabase.js /ruta/export.json --exclude ws1-prueba-proxy-mx0gtykv@internal.app --dry-run`; si los recuentos cuadran con la exportación, repetir sin `--dry-run`. Anotar la hora `exportado_en`.
 3. Publicar el frontend sin Supabase. En el mismo momento, retirar Supabase de la CSP que sirve Nginx (`connect-src`).

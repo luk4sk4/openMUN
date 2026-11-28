@@ -38,11 +38,18 @@ const patterns = FORBIDDEN_HOSTS.map((host) => ({
   regex: new RegExp(`${host.replace(/\./g, '\\.')}(?![a-z0-9-])`, 'i'),
 }));
 
+// In JavaScript, a quoted wildcard such as "*.supabase.co" is a hostname pattern, not an address the
+// app calls (supabase-js lists it as a default target for trace headers). Wildcards elsewhere, such
+// as a CSP in _headers or index.html, still count.
+const JS_WILDCARD = /["'`]\*\.[a-z0-9.-]+["'`]/gi;
+const JS_EXTENSIONS = new Set(['.js', '.mjs']);
+
 export function findForbiddenHosts(dir) {
   const hits = [];
   for (const path of walk(dir)) {
     if (!isText(path)) continue;
-    const text = readFileSync(path, 'utf8');
+    let text = readFileSync(path, 'utf8');
+    if (JS_EXTENSIONS.has(extname(path).toLowerCase())) text = text.replace(JS_WILDCARD, '""');
     for (const { host, regex } of patterns) {
       if (regex.test(text)) hits.push({ file: relative(dir, path).split('\\').join('/'), host });
     }

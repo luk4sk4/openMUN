@@ -295,6 +295,8 @@ test('every HTTP route answers hostile bodies with a 4xx', { timeout: 300_000 },
       '/comites/f1/acceso': { pin: 'wrong-pin' }, '/comites/f1/participantes': { role: 'delegate', password: 'wrong' },
       '/nube/registro': { nombre: 'Fuzz Reg', password: 'fuzz-password' }, '/nube/acceso': { nombre: 'Fuzz Cloud', password: 'wrong' },
       '/comites/f1/historial-respaldo': { mensajes: [] }, '/admin/acceso': { password: 'wrong' } };
+    // Bodies that once answered 500, always tried first.
+    const found = { '/admin/acceso': [{ password: { toString: 'polluted', valueOf: 'polluted', hasOwnProperty: 'polluted' } }] };
     for (const [route, token] of routes) {
       const body = fc.oneof({ weight: 3, arbitrary: shaped(bases[route] ?? {}) }, anything, protoArb, fc.constantFrom(DEEP, DEEP_OBJECT));
       await check(fc.asyncProperty(body, async value => {
@@ -304,7 +306,7 @@ test('every HTTP route answers hostile bodies with a 4xx', { timeout: 300_000 },
         assert.ok(response.status >= 200 && response.status < 500, `${route} answered ${response.status} ${text.slice(0, 200)}`);
         assert.doesNotMatch(text, /SELECT |INSERT |at \S+\.js:\d+/, route);
         assert.equal(({}).polluted, undefined, route + ' polluted Object.prototype');
-      }), { numRuns: RUNS * 2, endOnFailure: true });
+      }), { numRuns: RUNS * 2, endOnFailure: true, examples: (found[route] ?? []).map(value => [value]) });
     }
     assert.equal((await fetch(server.base + '/readyz')).status, 200);
   } finally {

@@ -31,7 +31,8 @@ function adminRoutes(stats, { password, now = Date.now } = {}) {
   }
 
   router.post('/acceso', (req, res) => limiter.attempt(req.ip, 'admin', async () => {
-    const typed = createHash('sha256').update(String(req.body?.password ?? '')).digest();
+    // Only text can match: String() of an object whose toString is not a function would throw.
+    const typed = createHash('sha256').update(typeof req.body?.password === 'string' ? req.body.password : '').digest();
     if (!timingSafeEqual(typed, expected)) throw httpError(401, 'Contraseña incorrecta');
     for (const [key, expiry] of tokens) if (expiry <= now()) tokens.delete(key);
     if (tokens.size >= MAX_TOKENS) tokens.delete(tokens.keys().next().value);

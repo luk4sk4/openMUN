@@ -25,6 +25,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
   const {
     isCloudLinked,
+    cloudSignedOutName,
     cloudAccount,
     cloudSyncStatus,
     cloudLastSync,
@@ -58,9 +59,13 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
       setNuevoNombre(`${sanitized} - ${fecha}`);
       if (isCloudLinked) {
         listarComitesCloud();
+      } else if (cloudSignedOutName) {
+        // La sesión terminó sin cerrarla aquí: entrar de nuevo en la misma cuenta.
+        setAuthMode('login');
+        setNombreConferencia(actual => actual || cloudSignedOutName);
       }
     }
-  }, [isOpen, isCloudLinked, nombreComite]);
+  }, [isOpen, isCloudLinked, nombreComite, cloudSignedOutName]);
 
   if (!isOpen) return null;
 
@@ -333,6 +338,28 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                     : t('ui.registerANameAndPasswordForYourConferencePasswordsAre')}
                 </p>
               </div>
+
+              {cloudSignedOutName && (
+                <div
+                  role="status"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: '0.5rem',
+                    padding: '0.6rem 0.75rem',
+                    marginBottom: '1rem',
+                    borderRadius: 'var(--border-radius, 6px)',
+                    border: '1px solid var(--danger-color)',
+                    backgroundColor: 'var(--danger-soft)',
+                    color: 'var(--danger-color)',
+                    fontSize: '0.78rem',
+                    lineHeight: 1.45
+                  }}
+                >
+                  <AlertCircle size={15} aria-hidden="true" style={{ flexShrink: 0, marginTop: '1px' }} />
+                  <span>{t('ui.cloudSignedOutNotice', { v0: cloudSignedOutName })}</span>
+                </div>
+              )}
 
               {/* Selector de Modo */}
               <div

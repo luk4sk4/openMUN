@@ -14,8 +14,10 @@ import {
   listarComites,
   cargarComite,
   eliminarComite,
-  obtenerCuentaActiva
-} from '../services/supabaseService';
+  obtenerCuentaActiva,
+  obtenerCuentaSinSesion,
+  CLOUD_SIGNED_OUT_EVENT
+} from '../services/cloudService';
 import { validateSessionJSON, normalizarDatosComite, SESSION_STORAGE_KEYS } from '../utils/sessionValidator';
 import { getFlagEmoji } from '../utils/flags';
 import { parsearResolucion, etiquetasResolucion } from '../utils/resolutionUtils';
@@ -275,10 +277,13 @@ export const SessionProvider = ({ children }) => {
   });
   const [yieldEvento, setYieldEvento] = useState(null);
 
-  // Estados de Supabase Cloud
+  // Guardado en la nube (servidor de OpenMUN)
   const [cloudAccount, setCloudAccount] = useState(() => obtenerCuentaActiva());
   const [isCloudLinked, setIsCloudLinked] = useState(() => Boolean(obtenerCuentaActiva()));
-  const [cloudSyncStatus, setCloudSyncStatus] = useState('idle'); // 'idle' | 'syncing' | 'synced' | 'error'
+  // Cuenta cuya sesión terminó sin cerrarla aquí (caducó, o venía de Supabase): ya no se guarda y hay
+  // que volver a entrar. Se muestra como error para que nadie crea que sigue guardando.
+  const [cloudSignedOutName, setCloudSignedOutName] = useState(() => obtenerCuentaActiva() ? '' : obtenerCuentaSinSesion());
+  const [cloudSyncStatus, setCloudSyncStatus] = useState(() => !obtenerCuentaActiva() && obtenerCuentaSinSesion() ? 'error' : 'idle'); // 'idle' | 'syncing' | 'synced' | 'error'
   const [cloudComitesList, setCloudComitesList] = useState([]);
   const [cloudLastSync, setCloudLastSync] = useState(null);
   const [cloudActiveComiteName, setCloudActiveComiteName] = useState(() => {
@@ -1753,7 +1758,7 @@ export const SessionProvider = ({ children }) => {
   };
 
   // ─────────────────────────────────────────────────────────────
-  // MÉTODOS DE SUPABASE CLOUD (RESPALDOS DE CONFERENCIA)
+  // GUARDADO EN LA NUBE (CUENTAS DE CONFERENCIA EN EL SERVIDOR DE OPENMUN)
   // ─────────────────────────────────────────────────────────────
   const conectarCloud = async (nombre, password, isRegister = false) => {
     try {
@@ -1763,6 +1768,7 @@ export const SessionProvider = ({ children }) => {
         : await loginConferencia(nombre, password);
       setCloudAccount(account);
       setIsCloudLinked(true);
+      setCloudSignedOutName('');
       setCloudSyncStatus('synced');
       setCloudLastSync(new Date());
 
@@ -1783,6 +1789,7 @@ export const SessionProvider = ({ children }) => {
     await cerrarSesionConferencia();
     setCloudAccount(null);
     setIsCloudLinked(false);
+    setCloudSignedOutName('');
     setCloudSyncStatus('idle');
     setCloudComitesList([]);
     setCloudActiveComiteName('');
@@ -1796,7 +1803,7 @@ export const SessionProvider = ({ children }) => {
       setCloudComitesList(list || []);
       return list || [];
     } catch (err) {
-      console.warn('Error al listar comités de Supabase:', err);
+      console.warn('Error al listar los comités de la nube:', err);
       return [];
     }
   };
@@ -1862,7 +1869,21 @@ export const SessionProvider = ({ children }) => {
     }
   }, [isCloudLinked]);
 
-  // AUTO-GUARDADO CONTINUO EN SUPABASE CLOUD (Debounce de 2.5s)
+  // La sesión de la nube terminó en el servidor (caducó o se cerró en otro sitio): se deja de guardar
+  // y se pide volver a entrar.
+  useEffect(() => {
+    const ended = (event) => {
+      setCloudAccount(null);
+      setIsCloudLinked(false);
+      setCloudComitesList([]);
+      setCloudSignedOutName(event.detail?.name || '');
+      setCloudSyncStatus('error');
+    };
+    window.addEventListener(CLOUD_SIGNED_OUT_EVENT, ended);
+    return () => window.removeEventListener(CLOUD_SIGNED_OUT_EVENT, ended);
+  }, []);
+
+  // AUTO-GUARDADO CONTINUO EN LA NUBE (Debounce de 2.5s)
   useEffect(() => {
     if (!isCloudLinked || !obtenerCuentaActiva()) return;
 
@@ -1888,7 +1909,7 @@ export const SessionProvider = ({ children }) => {
           if (list) setCloudComitesList(list);
         }).catch(() => {});
       } catch (err) {
-        console.warn('[Supabase Cloud Auto-Save Warning]:', err);
+        console.warn('[Autoguardado en la nube]:', err);
         setCloudSyncStatus('error');
       }
     }, 2500);
@@ -2152,14 +2173,13 @@ export const SessionProvider = ({ children }) => {
     setRelojGSLState({ segundosRestantes: 60, tiempoInicial: 60, corriendo: false });
     setYieldEvento(null);
 
-    // 1. Limpiar estado de Conferencia en Nube / Supabase
-    try {
-      cerrarSesionConferencia();
-    } catch (e) {
+    // 1. Limpiar estado de la cuenta de la nube
+    cerrarSesionConferencia().catch((e) => {
       console.warn('Error cerrando sesión de conferencia en nube:', e);
-    }
+    });
     setCloudAccount(null);
     setIsCloudLinked(false);
+    setCloudSignedOutName('');
     setCloudSyncStatus('idle');
     setCloudComitesList([]);
     setCloudActiveComiteName('');
@@ -2295,9 +2315,10 @@ export const SessionProvider = ({ children }) => {
     ejecutarAccion,
     aplicarEstadoExterno,
     generarSnapshotSesion,
-    // Supabase Cloud
+    // Guardado en la nube
     cloudAccount,
     isCloudLinked,
+    cloudSignedOutName,
     cloudSyncStatus,
     cloudComitesList,
     cloudLastSync,
@@ -2391,6 +2412,7 @@ export const SessionProvider = ({ children }) => {
     generarSnapshotSesion,
     cloudAccount,
     isCloudLinked,
+    cloudSignedOutName,
     cloudSyncStatus,
     cloudComitesList,
     cloudLastSync,

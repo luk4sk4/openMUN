@@ -148,8 +148,10 @@ test('5,000 people sign in, connect, read and write at the same time without los
       durations[name] = Math.max(...results.map(result => result.ms));
       clientLag[name] = Math.max(...results.map(result => Math.round(result.lagP99)));
       for (const result of results) {
-        failures.push(...result.failures);
-        for (const [key, values] of Object.entries(result.latencies)) (latencies[key] ||= []).push(...values);
+        for (const failure of result.failures) failures.push(failure);
+        // concat, not push(...values): a long activity window yields hundreds of thousands of
+        // timings per worker, more arguments than a call can take.
+        for (const [key, values] of Object.entries(result.latencies)) latencies[key] = (latencies[key] || []).concat(values);
       }
     };
     for (const name of ['login', 'connect', 'join', 'watch', 'state']) await run(name);

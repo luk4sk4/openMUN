@@ -3919,5 +3919,24 @@
       "uploaded": "Draft resolution uploaded.",
       "deleteConfirm": "The draft “{{v0}}” will be deleted. Continue?"
     }
+  },
+  "amendmentsSync": {
+    "draftsTitle": "Drafts in “Resolutions”",
+    "draftsHelp": "Drafts the committee has uploaded to Documents. Open one to amend it here; the amendments of the previous text are discarded.",
+    "noDrafts": "No drafts in “Resolutions” yet. Upload them from Documents or with “Save to Resolutions”.",
+    "open": "Open here",
+    "reopen": "Open again",
+    "openNow": "Open now",
+    "openInController": "Open in the controller",
+    "inController": "In the controller",
+    "opened": "“{{v0}}” is open in the amendment controller.",
+    "linked": "From Resolutions",
+    "unsupported": "The controller only opens Word (.docx) or PDF drafts. Download it, save it as .docx and upload it again.",
+    "unsupportedShort": "Only .docx or PDF",
+    "replaceTitle": "Open another draft",
+    "replaceMessage": "The controller will switch to “{{v0}}” and discard its current text and amendments. Continue?",
+    "save": "Save to Resolutions",
+    "saveHelp": "Uploads the consolidated text (with accepted amendments) as a new draft in Documents › Resolutions",
+    "saved": "“{{v0}}” was saved to Resolutions as a draft."
   }
 }

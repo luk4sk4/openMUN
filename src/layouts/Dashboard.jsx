@@ -29,6 +29,8 @@ import { useP2P } from '../context/P2PContext';
 import { useAccessibility } from '../context/AccessibilityContext';
 import conferenceService from '../services/conferenceService';
 import DocumentosModal from '../components/documentos/DocumentosModal';
+import useResolucionesComite from '../hooks/useResolucionesComite';
+import { comiteDeLaSala } from '../services/documentos';
 import { LUAX_API_URL } from '../services/luaxAccess';
 
 // Utilidades y Hooks personalizados
@@ -84,6 +86,16 @@ const Dashboard = () => {
     activeTab,
     tabs
   });
+
+  // Borradores de «Resoluciones» que la Mesa abre en el controlador de enmiendas
+  const salaDocumentos = comiteDeLaSala(p2p.roomId);
+  const resolucionesComite = useResolucionesComite({ listar: false });
+  const abrirResolucionEnControlador = async (doc) => {
+    if (!(await resolucionesComite.abrir(doc, { lanzar: true }))) return;
+    setIsDocumentosOpen(false);
+    setActiveTab('ENMIENDAS');
+    addToast({ title: t('ui.amendmentsResolution'), message: t('amendmentsSync.opened', { v0: doc.titulo || doc.nombre }), type: 'success' });
+  };
 
   // Hook de pantalla completa
   const { isMaximized, toggleMaximize, fullscreenMode, setFullscreenMode } = useFullscreen();
@@ -274,10 +286,12 @@ const Dashboard = () => {
         <DocumentosModal
           isOpen={isDocumentosOpen}
           onClose={() => setIsDocumentosOpen(false)}
-          comiteId={((typeof window !== 'undefined' ? localStorage.getItem('openmun_current_comite_id') : null) || p2p.roomId || '').toLowerCase()}
-          conferenciaId={(typeof window !== 'undefined' ? localStorage.getItem('openmun_current_conf_id') : null) || null}
+          comiteId={salaDocumentos.comiteId}
+          conferenciaId={salaDocumentos.conferenciaId}
           rol="chair"
           paises={session.paises || []}
+          onAbrirEnControlador={abrirResolucionEnControlador}
+          documentoEnControlador={resolucionesComite.documentoOrigen?.id || null}
         />
         <QuickAddCountryModal
           isOpen={isQuickCountryOpen}

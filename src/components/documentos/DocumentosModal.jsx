@@ -4,7 +4,7 @@ import { FolderOpen, X } from 'lucide-react';
 import DocumentosComite from './DocumentosComite';
 
 // Ventana de documentos del comité para la Mesa (desde las herramientas del panel).
-export default function DocumentosModal({ isOpen, onClose, comiteId, conferenciaId, rol = 'chair', paises = [] }) {
+export default function DocumentosModal({ isOpen, onClose, comiteId, conferenciaId, rol = 'chair', paises = [], onAbrirEnControlador = null, documentoEnControlador = null }) {
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -50,7 +50,8 @@ export default function DocumentosModal({ isOpen, onClose, comiteId, conferencia
           </button>
         </header>
         <div style={{ padding: '1rem 1.1rem', overflowY: 'auto' }}>
-          <DocumentosComite comiteId={comiteId} conferenciaId={conferenciaId} rol={rol} paises={paises} />
+          <DocumentosComite comiteId={comiteId} conferenciaId={conferenciaId} rol={rol} paises={paises}
+            onAbrirEnControlador={onAbrirEnControlador} documentoEnControlador={documentoEnControlador} />
         </div>
       </div>
     </div>

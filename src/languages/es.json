@@ -3919,5 +3919,24 @@
       "uploaded": "Borrador de resolución subido.",
       "deleteConfirm": "Se borrará el borrador «{{v0}}». ¿Continuar?"
     }
+  },
+  "amendmentsSync": {
+    "draftsTitle": "Borradores en «Resoluciones»",
+    "draftsHelp": "Los borradores que el comité ha subido a Documentos. Abre uno para enmendarlo aquí; las enmiendas del texto anterior se descartan.",
+    "noDrafts": "Aún no hay borradores en «Resoluciones». Se suben desde Documentos o con «Guardar en Resoluciones».",
+    "open": "Abrir aquí",
+    "reopen": "Volver a abrir",
+    "openNow": "Abierto ahora",
+    "openInController": "Abrir en el controlador",
+    "inController": "En el controlador",
+    "opened": "«{{v0}}» está abierto en el controlador de enmiendas.",
+    "linked": "Desde Resoluciones",
+    "unsupported": "El controlador solo abre borradores en Word (.docx) o PDF. Descárgalo, guárdalo como .docx y súbelo de nuevo.",
+    "unsupportedShort": "Solo .docx o PDF",
+    "replaceTitle": "Abrir otro borrador",
+    "replaceMessage": "El controlador se cambiará a «{{v0}}» y se descartarán el texto y las enmiendas que tiene ahora. ¿Continuar?",
+    "save": "Guardar en Resoluciones",
+    "saveHelp": "Sube el texto consolidado (con las enmiendas aceptadas) como un borrador nuevo en Documentos › Resoluciones",
+    "saved": "«{{v0}}» se ha guardado en Resoluciones como borrador."
   }
 }

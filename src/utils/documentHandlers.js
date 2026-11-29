@@ -96,7 +96,16 @@ export function descargarResolucionTxt({ titulo = 'resolucion', articulos = [], 
 /**
  * Genera y descarga un archivo Word (.docx) formal con formato MUN
  */
-export async function descargarResolucionDocx({ titulo = i18n.t('ui.draftResolution'), articulos = [], textoRaw = '' }) {
+export async function descargarResolucionDocx(datos) {
+  const titulo = datos?.titulo || i18n.t('ui.draftResolution');
+  triggerDescargaBlob(await generarResolucionDocx(datos), `${sanitizarNombreArchivo(titulo)}.docx`);
+}
+
+/**
+ * Genera el archivo Word (.docx) con formato MUN, sin descargarlo
+ * @returns {Promise<Blob>}
+ */
+export async function generarResolucionDocx({ titulo = i18n.t('ui.draftResolution'), articulos = [], textoRaw = '' }) {
   const {
     Document,
     Packer,
@@ -197,8 +206,7 @@ export async function descargarResolucionDocx({ titulo = i18n.t('ui.draftResolut
     ]
   });
 
-  const blob = await Packer.toBlob(doc);
-  triggerDescargaBlob(blob, `${sanitizarNombreArchivo(titulo)}.docx`);
+  return Packer.toBlob(doc);
 }
 
 /**

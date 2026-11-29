@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, FileText, ScrollText, Download, Trash2, CheckCircle2, ChevronDown, ChevronRight, Search, HardDrive, AlertCircle } from 'lucide-react';
+import { BookOpen, FileText, ScrollText, Download, Trash2, CheckCircle2, ChevronDown, ChevronRight, Search, HardDrive, AlertCircle, FileSignature } from 'lucide-react';
 import ZonaArchivo from './ZonaArchivo';
+import { resolucionSeAbre } from '../../hooks/useResolucionesComite';
 import { useConfirm } from '../../context/ConfirmContext';
 import { mensajeErrorServidor } from '../../utils/mensajesServidor';
 import {
@@ -71,7 +72,9 @@ const mismaDelegacion = (a, b) => String(a || '').trim().toLowerCase() === Strin
 //     quiere, un archivo corregido) y la delegación sube una nueva versión que reemplaza la anterior.
 //   · Resoluciones: borradores de delegaciones o de la Mesa; la Mesa aprueba una, que se conserva
 //     con el comité. Los borradores no aprobados se borran un mes después de su último cambio.
-export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = null, paises = [] }) {
+//     En el panel de la Mesa, cada borrador se puede abrir en el controlador de enmiendas
+//     (onAbrirEnControlador), que señala el que tiene abierto (documentoEnControlador).
+export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = null, paises = [], onAbrirEnControlador = null, documentoEnControlador = null }) {
   const { t, i18n } = useTranslation();
   const confirm = useConfirm();
   const [datos, setDatos] = useState({ documentos: [], limites: LIMITES_POR_DEFECTO, cuota: null });
@@ -148,6 +151,18 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
   };
 
   const descargar = (doc) => accion('bajar:' + doc.id, () => descargarDocumento(comiteId, conferenciaId, doc));
+
+  const abrirEnControlador = async (doc) => {
+    setOcupado('controlador:' + doc.id);
+    setError(null);
+    try {
+      await onAbrirEnControlador(doc);
+    } catch (err) {
+      setError(err?.message || mensajeErrorServidor(err, t));
+    } finally {
+      setOcupado(null);
+    }
+  };
 
   const borrar = async (doc, pregunta) => {
     const ok = await confirm({
@@ -394,12 +409,23 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
                   <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
                     <span style={{ fontWeight: '700', fontSize: '0.84rem', overflowWrap: 'anywhere' }}>{doc.titulo || doc.nombre}</span>
                     <Estado estado={doc.estado} texto={textoEstado(doc.estado)} />
+                    {documentoEnControlador === doc.id && (
+                      <span style={{ fontSize: '0.7rem', fontWeight: '700', color: 'var(--accent-color)', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
+                        <FileSignature size={12} aria-hidden="true" /> {t('amendmentsSync.inController')}
+                      </span>
+                    )}
                   </div>
                   <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)' }}>
                     {(doc.pais || t('documents.resolutions.byChair'))} · {detalle(doc)}
                   </div>
                 </div>
                 {botonBajar(doc)}
+                {onAbrirEnControlador && resolucionSeAbre(doc) && (
+                  <button type="button" style={botonSecundario} disabled={Boolean(ocupado)} onClick={() => abrirEnControlador(doc)}
+                    aria-label={`${t('amendmentsSync.openInController')}: ${doc.titulo || doc.nombre}`}>
+                    <FileSignature size={13} aria-hidden="true" /> {t('amendmentsSync.openInController')}
+                  </button>
+                )}
                 {revisa && (
                   <button type="button" disabled={ocupado === 'revisar:' + doc.id}
                     onClick={() => accion('revisar:' + doc.id, () => revisarDocumento(comiteId, conferenciaId, { id: doc.id, estado: doc.estado === 'aprobada' ? 'borrador' : 'aprobada' }),

@@ -52,3 +52,19 @@ export async function descargarDocumento(comiteId, conferenciaId, documento) {
   enlace.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
+
+// Comité y conferencia de la sala que la Mesa tiene abierta en el panel.
+export function comiteDeLaSala(roomId) {
+  const guardado = clave => (typeof window !== 'undefined' ? localStorage.getItem(clave) : null);
+  return {
+    comiteId: (guardado('openmun_current_comite_id') || roomId || '').toLowerCase(),
+    conferenciaId: guardado('openmun_current_conf_id') || null
+  };
+}
+
+// Descarga un documento sin guardarlo en el equipo, como archivo para leerlo en el navegador.
+export async function leerDocumento(comiteId, conferenciaId, documento) {
+  const { blob, nombre } = await luaxAccess.downloadDocument(comiteId, conferenciaId, documento.id);
+  const archivo = nombre || documento.nombre || 'documento';
+  return new File([blob], archivo, { type: blob.type || documento.mime || '' });
+}

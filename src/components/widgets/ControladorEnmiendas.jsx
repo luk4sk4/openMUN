@@ -22,7 +22,10 @@ import {
   Download,
   Vote,
   FilePlus,
-  FileText
+  FileText,
+  ScrollText,
+  CloudUpload,
+  CheckCircle2
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import { useP2P } from '../../context/P2PContext';
@@ -48,6 +51,59 @@ import ProponerEnmiendaModal from './enmiendas/ProponerEnmiendaModal';
 import ConfiguradorApartadosModal from './enmiendas/ConfiguradorApartadosModal';
 import BuzonPropuestasModal from './enmiendas/BuzonPropuestasModal';
 import VistaConsolidadaOficial from './enmiendas/VistaConsolidadaOficial';
+import useResolucionesComite, { resolucionSeAbre } from '../../hooks/useResolucionesComite';
+
+// Borradores de la sección «Resoluciones» de Documentos, para abrir uno en el controlador.
+function BorradoresResoluciones({ sync, t }) {
+  if (!sync.disponible) return null;
+  const { resoluciones, documentoOrigen, ocupado } = sync;
+  return (
+    <section aria-labelledby="enmiendas-borradores" style={{
+      width: '100%', maxWidth: '560px', alignSelf: 'center', boxSizing: 'border-box', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '0.45rem',
+      border: '1px solid var(--subborder-color)', borderRadius: 'var(--border-radius, 6px)', padding: '0.75rem', backgroundColor: 'var(--panel-color)'
+    }}>
+      <h3 id="enmiendas-borradores" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.82rem', fontWeight: '800', color: 'var(--text-color)' }}>
+        <ScrollText size={14} aria-hidden="true" style={{ color: 'var(--accent-color)' }} /> {t('amendmentsSync.draftsTitle')}
+      </h3>
+      <p style={{ margin: 0, fontSize: '0.72rem', color: 'var(--muted-text)', lineHeight: 1.4 }}>{t('amendmentsSync.draftsHelp')}</p>
+      {resoluciones.length === 0 && <p style={{ margin: 0, fontSize: '0.72rem', color: 'var(--muted-text)' }}>{t('amendmentsSync.noDrafts')}</p>}
+      {resoluciones.map(doc => {
+        const abierta = documentoOrigen?.id === doc.id;
+        const seAbre = resolucionSeAbre(doc);
+        return (
+          <div key={doc.id} style={{
+            display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', padding: '0.45rem 0.6rem',
+            border: '1px solid var(--subborder-color)', borderRadius: 'var(--border-radius, 6px)', backgroundColor: 'var(--card-header-bg)'
+          }}>
+            <div style={{ flex: '1 1 180px', minWidth: 0 }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: '700', color: 'var(--text-color)', overflowWrap: 'anywhere' }}>{doc.titulo || doc.nombre}</div>
+              <div style={{ fontSize: '0.68rem', color: 'var(--muted-text)', display: 'flex', gap: '0.35rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                <span>{doc.pais || t('documents.resolutions.byChair')}</span>
+                {doc.estado === 'aprobada' && (
+                  <span style={{ color: 'var(--success-color)', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
+                    <CheckCircle2 size={11} aria-hidden="true" /> {t('documents.status.approvedResolution')}
+                  </span>
+                )}
+                {abierta && <span style={{ color: 'var(--accent-color)', fontWeight: '700' }}>{t('amendmentsSync.openNow')}</span>}
+                {!seAbre && <span>{t('amendmentsSync.unsupportedShort')}</span>}
+              </div>
+            </div>
+            <button type="button" disabled={!seAbre || Boolean(ocupado)} onClick={() => sync.abrir(doc)}
+              aria-label={`${abierta ? t('amendmentsSync.reopen') : t('amendmentsSync.open')}: ${doc.titulo || doc.nombre}`}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.3rem 0.6rem', fontSize: '0.72rem', fontWeight: '700',
+                borderRadius: 'var(--border-radius, 6px)', cursor: seAbre && !ocupado ? 'pointer' : 'default', opacity: seAbre ? 1 : 0.5,
+                backgroundColor: 'transparent', border: '1px solid var(--border-color)', color: 'var(--text-color)'
+              }}>
+              {ocupado === 'abrir:' + doc.id ? <Loader2 size={12} aria-hidden="true" style={{ animation: 'spin 1s linear infinite' }} /> : <Upload size={12} aria-hidden="true" />}
+              {abierta ? t('amendmentsSync.reopen') : t('amendmentsSync.open')}
+            </button>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
 
 // Plantilla de ejemplo de resolución MUN para pruebas y demostraciones
 
@@ -117,6 +173,19 @@ const ControladorEnmiendas = () => {
   const showToast = useCallback((msg, type = 'info') => {
     addToast({ title: t('ui.amendmentsResolution'), message: msg, type });
   }, [addToast, t]);
+
+  // Sincronización con la sección «Resoluciones» de Documentos
+  const sync = useResolucionesComite();
+  useEffect(() => {
+    if (!sync.error) return;
+    showToast(sync.error, 'error');
+    sync.limpiarError();
+  }, [sync.error]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleGuardarEnResoluciones = async () => {
+    const doc = await sync.guardar();
+    if (doc) showToast(t('amendmentsSync.saved', { v0: doc.titulo || doc.nombre }), 'success');
+  };
 
   // Países asistentes para filtros y selectores
   const paisesAsistentes = useMemo(() => {
@@ -567,6 +636,14 @@ const ControladorEnmiendas = () => {
                 <span style={{ color: 'var(--danger-color)', fontWeight: '700' }}>{enmiendasRechazadas} {t('ui.rejected')}</span>
               </>
             )}
+            {sync.disponible && sync.documentoOrigen && (
+              <>
+                <span>•</span>
+                <span title={sync.documentoOrigen.titulo} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
+                  <ScrollText size={11} aria-hidden="true" /> {t('amendmentsSync.linked')}
+                </span>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -669,6 +746,31 @@ const ControladorEnmiendas = () => {
             >
               <Inbox size={13} />
               <span>{t('ui.delegateInbox')}{enmiendasPropuestas.length})</span>
+            </button>
+          )}
+
+          {sync.disponible && articulosActuales.length > 0 && (
+            <button
+              type="button"
+              onClick={handleGuardarEnResoluciones}
+              disabled={Boolean(sync.ocupado)}
+              title={t('amendmentsSync.saveHelp')}
+              style={{
+                background: 'var(--card-hover, rgba(255,255,255,0.05))',
+                border: '1px solid var(--subborder-color)',
+                color: 'var(--text-color)',
+                borderRadius: '5px',
+                padding: '0.3rem 0.55rem',
+                cursor: sync.ocupado ? 'default' : 'pointer',
+                fontSize: '0.72rem',
+                fontWeight: '700',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.25rem'
+              }}
+            >
+              {sync.ocupado === 'guardar' ? <Loader2 size={13} aria-hidden="true" style={{ animation: 'spin 1s linear infinite' }} /> : <CloudUpload size={13} aria-hidden="true" />}
+              <span>{t('amendmentsSync.save')}</span>
             </button>
           )}
 
@@ -806,6 +908,8 @@ const ControladorEnmiendas = () => {
                 <Edit3 size={14} /> {t('ui.pasteTextManually')}
               </button>
             </div>
+
+            <BorradoresResoluciones sync={sync} t={t} />
 
             <input
               type="file"
@@ -1022,6 +1126,8 @@ const ControladorEnmiendas = () => {
             <div style={{ fontSize: '0.74rem', color: 'var(--muted-text)' }}>
               {t('ui.dropAWordDocxOrPdfPdfFileOrPaste')}
             </div>
+
+            <BorradoresResoluciones sync={sync} t={t} />
 
             {/* Dropzone interactivo */}
             <div

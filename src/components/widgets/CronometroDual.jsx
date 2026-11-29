@@ -38,7 +38,9 @@ const CronometroDual = ({
   const [modoSeleccionado, setModoSeleccionado] = useState(modoInicial);
 
   const tipoMocion = modoSeleccionado || caucusActivo?.tipo || (modoInicial || 'Caucus Moderado');
-  const esTiempoSoloGeneral = tipoMocion === 'Caucus No Moderado' || tipoMocion.includes('Consulta General');
+  // Una moción personalizada sin turnos de palabra solo cuenta el tiempo total.
+  const esPersonalizadaSinTurnos = caucusActivo?.personalizada && tipoMocion === caucusActivo.tipo && !caucusActivo.tiempoOrador;
+  const esTiempoSoloGeneral = tipoMocion === 'Caucus No Moderado' || tipoMocion.includes('Consulta General') || Boolean(esPersonalizadaSinTurnos);
 
   const [tiempoTotalSeg, setTiempoTotalSeg] = useState(() => {
     if (typeof relojDebateState?.tiempoTotalSeg === 'number') {

@@ -149,16 +149,18 @@ export function normalizarSesionesDebate(value) {
 
 // Motions sorted from most to least disruptive, then longest first, then oldest first.
 export function compararMocionesDisruptividad(a, b) {
-  const prioridad = (tipo = '') => {
-    const t = text(tipo);
+  // A custom motion (personalizada) goes after the standard ones, whatever it is called.
+  const prioridad = (mocion) => {
+    if (mocion?.personalizada) return 5;
+    const t = text(mocion?.tipo);
     if (t.includes('Caucus No Moderado')) return 1;
     if (t.includes('Consulta General')) return 2;
     if (t.includes('Tour de Table')) return 3;
     if (t.includes('Caucus Moderado')) return 4;
     return 5;
   };
-  const prioA = prioridad(a?.tipo);
-  const prioB = prioridad(b?.tipo);
+  const prioA = prioridad(a);
+  const prioB = prioridad(b);
   if (prioA !== prioB) return prioA - prioB;
   const durA = number(a?.tiempoTotal);
   const durB = number(b?.tiempoTotal);
@@ -336,6 +338,13 @@ function activarMocion(state, mocion, at) {
   if (!isObject(mocion)) return state;
   const tipo = mocion.tipo;
   const posicion = mocion.posicionProponente || 'Primero';
+  const historicoMociones = mapItems(list(state.historicoMociones),
+    m => (m?.id === mocion.id || m?.tema === mocion.tema) && m.estado !== 'Aprobada' ? { ...m, estado: 'Aprobada' } : m);
+  const mociones = without(list(state.mociones), m => m?.id !== mocion.id);
+  // A custom motion with no time (to suspend the session, to vote on a draft…) is only approved.
+  if (mocion.personalizada && !number(mocion.tiempoTotal) && !number(mocion.tiempoOrador)) {
+    return { ...state, historicoMociones, mociones };
+  }
   const paises = list(state.paises);
   let oradoresCaucus = [];
   if (tipo === 'Tour de Table') {
@@ -350,11 +359,11 @@ function activarMocion(state, mocion, at) {
   return {
     ...state,
     oradoresCaucus,
-    historicoMociones: mapItems(list(state.historicoMociones),
-      m => (m?.id === mocion.id || m?.tema === mocion.tema) && m.estado !== 'Aprobada' ? { ...m, estado: 'Aprobada' } : m),
-    mociones: without(list(state.mociones), m => m?.id !== mocion.id),
+    historicoMociones,
+    mociones,
     caucusActivo: {
       activo: true,
+      personalizada: mocion.personalizada === true,
       proponente: mocion.proponente,
       posicionProponente: posicion,
       tipo,

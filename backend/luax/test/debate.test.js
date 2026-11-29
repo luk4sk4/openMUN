@@ -162,6 +162,18 @@ test('motions', () => {
   assert.deepEqual(active.mociones, []);
   const tour = run('activarMocion', { mocion: { id: 'x', tipo: 'Tour de Table' } });
   assert.deepEqual(names(tour.oradoresCaucus), ['España', 'Francia'], 'a tour de table lists present delegations alphabetically');
+  const soloVoto = deepFreeze({ ...base(), mociones: [{ id: 'p1', tipo: 'Suspender la sesión', personalizada: true, tema: 'Receso', tiempoTotal: 0, tiempoOrador: 0 }],
+    historicoMociones: [{ id: 'p1', tipo: 'Suspender la sesión', personalizada: true, tema: 'Receso', estado: 'Pendiente' }] });
+  const votada = run('votarMocion', { id: 'p1', nuevoEstado: 'Aprobada' }, soloVoto);
+  assert.equal(votada.caucusActivo.activo, false, 'a custom motion without time is only approved, no debate opens');
+  assert.deepEqual(votada.mociones, []);
+  assert.equal(votada.historicoMociones[0].estado, 'Aprobada');
+  const conTiempo = run('activarMocion', { mocion: { id: 'p2', tipo: 'Sesión de preguntas', personalizada: true, tema: 'X', tiempoTotal: 300, tiempoOrador: 0 } });
+  assert.equal(conTiempo.caucusActivo.activo, true, 'a custom motion with time opens like a caucus');
+  assert.equal(conTiempo.caucusActivo.personalizada, true);
+  assert.deepEqual(conTiempo.oradoresCaucus, [], 'and starts with an empty speakers list');
+  assert.ok(compararMocionesDisruptividad({ tipo: 'Caucus Moderado largo', personalizada: true }, { tipo: 'Caucus Moderado' }) > 0,
+    'a custom motion goes after the standard ones whatever its name');
   const approved = run('votarMocion', { id: 'm1', nuevoEstado: 'Aprobada' });
   assert.equal(approved.caucusActivo.tema, 'Agua');
   const failed = run('votarMocion', { id: 'm1', nuevoEstado: 'Fallida' });

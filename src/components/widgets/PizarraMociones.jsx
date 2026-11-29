@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Plus, Check, X, Clock, MessageSquare, Users, Mic, RotateCcw, AlertCircle, ArrowUpDown, GripVertical, Hourglass, BarChart2, Timer, ChevronDown, Search, Trash2, StopCircle } from 'lucide-react';
+import { Plus, Check, X, Clock, MessageSquare, Users, Mic, RotateCcw, AlertCircle, ArrowUpDown, GripVertical, Hourglass, BarChart2, Timer, ChevronDown, Search, Trash2, StopCircle, PencilLine } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import CountryFlag from '../common/CountryFlag';
 import EmptyState from '../common/EmptyState';
@@ -36,6 +36,9 @@ const PizarraMociones = () => {
   const [posicionProponente, setPosicionProponente] = useState('Primero');
   const [tipo, setTipo] = useState('Caucus Moderado');
   const [varianteConsulta, setVarianteConsulta] = useState('Cadena / Ping-Pong');
+  // Moción personalizada: la Mesa le pone nombre y elige si lleva tiempo o solo se vota.
+  const [nombrePersonalizada, setNombrePersonalizada] = useState('');
+  const [formatoPersonalizada, setFormatoPersonalizada] = useState('votacion'); // 'votacion' | 'tiempo' | 'turnos'
   const [tema, setTema] = useState('');
   const [tiempoTotalMin, setTiempoTotalMin] = useState(10);
   const [tiempoTotalSeg, setTiempoTotalSeg] = useState(0);
@@ -106,7 +109,7 @@ const PizarraMociones = () => {
 
   const handleSubmitMocion = (e) => {
     e.preventDefault();
-    if (!proponente || !tema.trim() || (!esTour && duracionTotal === 0)) return;
+    if (!puedeRegistrar) return;
 
     let totalSeg = duracionTotal;
     let oradorSeg = Number(tiempoOradorSeg);
@@ -115,30 +118,37 @@ const PizarraMociones = () => {
       oradorSeg = 0;
     } else if (tipo === 'Tour de Table') {
       totalSeg = 0;
+    } else if (esPersonalizada) {
+      if (formatoPersonalizada === 'votacion') totalSeg = 0;
+      if (formatoPersonalizada !== 'turnos') oradorSeg = 0;
     }
 
     const paisObj = paises.find(p => p.nombre === proponente);
+    const nombre = nombrePersonalizada.trim();
 
     agregarMocion({
       proponente,
       bandera: paisObj ? paisObj.bandera : '',
       posicionProponente,
-      tipo: tipo === 'Consulta General' ? `Consulta General (${varianteConsulta})` : tipo,
+      tipo: esPersonalizada ? nombre : tipo === 'Consulta General' ? `Consulta General (${varianteConsulta})` : tipo,
       varianteConsulta: tipo === 'Consulta General' ? varianteConsulta : '',
-      tema: tema.trim(),
+      tema: tema.trim() || nombre,
       tiempoTotal: totalSeg,
-      tiempoOrador: oradorSeg
+      tiempoOrador: oradorSeg,
+      ...(esPersonalizada && { personalizada: true })
     });
 
     setTema('');
+    setNombrePersonalizada('');
     setProponente('');
     setBusquedaPais('');
     setMostrarForm(false);
   };
 
-  const handleAprobarMocion = (mocionId) => {
-    votarMocion(mocionId, 'Aprobada');
-    setVistaActiva('oradores');
+  const handleAprobarMocion = (mocion) => {
+    votarMocion(mocion.id, 'Aprobada');
+    // Una moción personalizada sin tiempo solo se aprueba: no abre debate.
+    if (!(mocion.personalizada && !mocion.tiempoTotal && !mocion.tiempoOrador)) setVistaActiva('oradores');
   };
 
   const handleFinalizarDebate = () => {
@@ -157,6 +167,12 @@ const PizarraMociones = () => {
   const esConsulta = tipo === 'Consulta General';
   const esNoModerado = tipo === 'Caucus No Moderado';
   const esTour = tipo === 'Tour de Table';
+  const esPersonalizada = tipo === 'Personalizada';
+  const muestraTiempoTotal = !esTour && !(esPersonalizada && formatoPersonalizada === 'votacion');
+  const muestraTiempoOrador = esModerado || esTour || (esPersonalizada && formatoPersonalizada === 'turnos');
+  const puedeRegistrar = Boolean(proponente)
+    && (esPersonalizada ? Boolean(nombrePersonalizada.trim()) : Boolean(tema.trim()))
+    && (!muestraTiempoTotal || duracionTotal > 0);
 
   const intervencionesEstimadas = useMemo(() => {
     if (!esModerado || !tiempoOradorSeg || tiempoOradorSeg <= 0) return 0;
@@ -188,7 +204,19 @@ const PizarraMociones = () => {
       nombre: 'Tour de Table',
       subtitulo: t('ui.contributionsFromAllDelegations'),
       icon: RotateCcw
+    },
+    {
+      id: 'Personalizada',
+      nombre: t('motions.customMotion', 'Moción personalizada'),
+      icon: PencilLine,
+      personalizada: true
     }
+  ];
+
+  const formatosPersonalizada = [
+    { id: 'votacion', label: t('motions.customFormatVoteOnly', 'Solo votación') },
+    { id: 'tiempo', label: t('motions.customFormatTotalTime', 'Tiempo total') },
+    { id: 'turnos', label: t('motions.customFormatSpeakers', 'Con turnos') }
   ];
 
   const presetsTotalMin = [5, 10, 12, 15, 20];
@@ -535,9 +563,13 @@ const PizarraMociones = () => {
                             setVarianteConsulta('Cadena / Ping-Pong');
                           } else if (tItem.id === 'Tour de Table') {
                             setTiempoOradorSeg(45);
+                          } else if (tItem.id === 'Personalizada') {
+                            setFormatoPersonalizada('votacion');
                           }
                         }}
+                        aria-pressed={isSelected}
                         style={{
+                          gridColumn: tItem.personalizada ? '1 / -1' : undefined,
                           padding: '0.5rem 0.6rem',
                           display: 'flex',
                           alignItems: 'center',
@@ -574,7 +606,7 @@ const PizarraMociones = () => {
                             overflow: 'hidden',
                             textOverflow: 'ellipsis'
                           }}>
-                            {t(`sessionValues.${tItem.id}`, tItem.nombre)}
+                            {tItem.personalizada ? tItem.nombre : t(`sessionValues.${tItem.id}`, tItem.nombre)}
                           </div>
                         </div>
                       </button>
@@ -582,6 +614,75 @@ const PizarraMociones = () => {
                   })}
                 </div>
               </div>
+
+              {/* Moción personalizada: nombre y formato */}
+              {esPersonalizada && (
+                <div style={{
+                  backgroundColor: 'var(--card-header-bg)',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: 'var(--border-radius, 6px)',
+                  padding: '0.45rem 0.65rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.45rem'
+                }}>
+                  <label htmlFor="mocion-personalizada-nombre" style={{ fontSize: '0.68rem', fontWeight: '700', color: 'var(--muted-text)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                    <PencilLine size={12} style={{ color: 'var(--accent-color)' }} aria-hidden="true" />
+                    <span>{t('motions.customName', 'Nombre de la moción *')}</span>
+                  </label>
+                  <input
+                    id="mocion-personalizada-nombre"
+                    type="text"
+                    autoFocus
+                    maxLength={80}
+                    placeholder={t('motions.customNamePlaceholder', 'Ej. Suspender la sesión')}
+                    value={nombrePersonalizada}
+                    onChange={e => setNombrePersonalizada(e.target.value)}
+                    required
+                    style={{
+                      width: '100%',
+                      padding: '0.45rem 0.65rem',
+                      backgroundColor: 'var(--input-bg)',
+                      border: '1px solid var(--border-color)',
+                      color: 'var(--text-color)',
+                      borderRadius: 'var(--border-radius, 6px)',
+                      fontSize: '0.8rem',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                  <div role="group" aria-label={t('motions.customFormat', 'Formato')} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.35rem' }}>
+                    {formatosPersonalizada.map(f => {
+                      const activo = formatoPersonalizada === f.id;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          aria-pressed={activo}
+                          onClick={() => setFormatoPersonalizada(f.id)}
+                          style={{
+                            padding: '0.35rem 0.4rem',
+                            backgroundColor: activo ? 'var(--accent-soft)' : 'var(--input-bg)',
+                            color: activo ? 'var(--accent-color)' : 'var(--text-color)',
+                            border: activo ? '1px solid var(--accent-color)' : '1px solid var(--border-color)',
+                            borderRadius: '4px',
+                            fontSize: '0.72rem',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                            textAlign: 'center'
+                          }}
+                        >
+                          {f.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {formatoPersonalizada === 'votacion' && (
+                    <p style={{ margin: 0, fontSize: '0.7rem', color: 'var(--muted-text)' }}>
+                      {t('motions.customVoteOnlyHint', 'Al aprobarla queda registrada; no abre debate ni cronómetro.')}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* 2. País Proponente y Tema / Propósito */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -759,7 +860,7 @@ const PizarraMociones = () => {
                     placeholder={t('motions.topicPlaceholder', 'Ej. Estrategias de cooperación económica...')}
                     value={tema}
                     onChange={e => setTema(e.target.value)}
-                    required
+                    required={!esPersonalizada}
                     style={{
                       width: '100%',
                       padding: '0.45rem 0.65rem',
@@ -890,7 +991,7 @@ const PizarraMociones = () => {
               {/* Configuración de Tiempos y Presets */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 14rem), 1fr))', gap: '8px' }}>
                 {/* Tiempo Total (excepto Tour de Table) */}
-                {tipo !== 'Tour de Table' && (
+                {muestraTiempoTotal && (
                   <div style={{
                     backgroundColor: 'var(--card-header-bg)',
                     border: '1px solid var(--border-color)',
@@ -949,7 +1050,7 @@ const PizarraMociones = () => {
                 )}
 
                 {/* Tiempo por Orador */}
-                {(esModerado || esTour) && (
+                {muestraTiempoOrador && (
                   <div style={{
                     backgroundColor: 'var(--card-header-bg)',
                     border: '1px solid var(--border-color)',
@@ -1106,7 +1207,7 @@ const PizarraMociones = () => {
 
                 <button
                   type="submit"
-                  disabled={!proponente || !tema.trim() || (!esTour && duracionTotal === 0)}
+                  disabled={!puedeRegistrar}
                   style={{
                     flex: 2,
                     padding: '0.45rem 0.85rem',
@@ -1286,7 +1387,7 @@ const PizarraMociones = () => {
                           textTransform: 'uppercase',
                           whiteSpace: 'nowrap'
                         }}>
-                          {t(`sessionValues.${m.tipo}`, m.tipo)}
+                          {m.personalizada ? m.tipo : t(`sessionValues.${m.tipo}`, m.tipo)}
                         </span>
 
                         {eliminarMocion && (
@@ -1391,7 +1492,7 @@ const PizarraMociones = () => {
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', marginLeft: 'auto' }}>
                         <button
                           type="button"
-                          onClick={() => handleAprobarMocion(m.id)}
+                          onClick={() => handleAprobarMocion(m)}
                           style={{
                             backgroundColor: esAprobada ? 'var(--success-solid)' : 'var(--success-soft)',
                             border: '1px solid var(--success-color)',
@@ -1564,7 +1665,7 @@ const PizarraMociones = () => {
             }}>
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ fontSize: '0.65rem', color: 'var(--accent-color)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-                  {t(`sessionValues.${caucusActivo.tipo}`, caucusActivo.tipo)}
+                  {caucusActivo.personalizada ? caucusActivo.tipo : t(`sessionValues.${caucusActivo.tipo}`, caucusActivo.tipo)}
                 </div>
                 <div style={{ fontWeight: '700', color: 'var(--text-color)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {caucusActivo.tema || t('ui.noTopicAssigned')}

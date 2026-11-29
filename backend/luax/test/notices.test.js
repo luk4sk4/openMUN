@@ -7,6 +7,11 @@ const { canReadNote, noteRooms, liveRooms } = require('../src/realtime/handlers/
 test('notice scope supports legacy role destinations without leaking across roles or conferences', () => {
   assert.deepEqual(noticeTarget('STAFF_COMITE_one'), { committee: 'one', role: 'staff', code: 'STAFF_COMITE_one' });
   assert.deepEqual(noticeTarget('SECRETARIA'), { committee: null, role: 'org', code: 'SECRETARIA' });
+  // Every role of one committee (what room announcements used to reach).
+  assert.deepEqual(noticeTarget('SECRETARIA_COMITE_one'), { committee: 'one', role: 'secretariat', code: 'SECRETARIA_COMITE_one' });
+  assert.deepEqual(noticeTarget('BACKROOM_one'), { committee: 'one', role: 'backroom', code: 'BACKROOM_one' });
+  assert.deepEqual(noticeTarget('DELEGADOS_one'), { committee: 'one', role: 'delegate', code: 'DELEGADOS_one' });
+  assert.deepEqual(noticeTarget('CHAIR_one'), { committee: 'one', role: 'chair', code: 'CHAIR_one' });
   assert.throws(() => noticeTarget('../other'));
   const notice = { conferencia_id: 'conf', comite_id: 'one', destino_rol: 'staff', emisor_rol: 'org', emisor_id: 'org' };
   assert.equal(canReadNotice({ conferenceId: 'conf', committeeId: 'one', role: 'staff' }, notice), true);
@@ -27,8 +32,9 @@ test('notice rooms deliver to exactly the identities that may read the notice', 
     }
   }
   identities.push({ conferenceId: 'other', committeeId: null, role: 'org', userId: 'org' });
-  const targets = [null, 'CHAIRS_ALL', 'STAFF_ALL', 'SECRETARIA', 'STAFF_COMITE_one', 'CHAIR_two', 'one'];
-  for (const sender of identities.filter(identity => identity.conferenceId === 'conf' && ['org', 'staff', 'chair'].includes(identity.role))) {
+  const targets = [null, 'CHAIRS_ALL', 'STAFF_ALL', 'SECRETARIA', 'STAFF_COMITE_one', 'CHAIR_two', 'one',
+    'SECRETARIA_COMITE_one', 'BACKROOM_two', 'DELEGADOS_one'];
+  for (const sender of identities.filter(identity => identity.conferenceId === 'conf' && ['org', 'staff', 'chair', 'secretariat'].includes(identity.role))) {
     for (const code of targets) {
       const target = noticeTarget(code);
       const row = { conferencia_id: 'conf', comite_id: target.committee, destino_rol: target.role,

@@ -90,18 +90,14 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math
     entry.profileCountries = new Set(result.rows.map(row => normalize(row.pais)));
   }
 
-  // Recent notes and room announcements stay in memory, so entering a committee reads nothing
-  // from the database; each person's view is filtered with the same rule the pushes follow.
+  // Recent notes stay in memory, so entering a committee reads nothing from the database; each
+  // person's view is filtered with the same rule the pushes follow. Notices (handlers/notices.js)
+  // are read on request.
   async function loadMessages(entry) {
     const recent = "(creado_en AT TIME ZONE 'UTC') + INTERVAL '1 month' > statement_timestamp() AT TIME ZONE 'UTC'";
-    const [notes, announcements] = await Promise.all([
-      db.query(`SELECT * FROM mensajes WHERE conferencia_id=$1 AND comite_id=$2 AND tipo_aviso IS NULL
-        AND client_id IS NOT NULL AND ${recent} ORDER BY creado_en DESC,id DESC LIMIT ${noteCache}`, [entry.conferenceId, entry.id]),
-      db.query(`SELECT * FROM mensajes WHERE conferencia_id=$1 AND comite_id=$2 AND tipo_aviso='room_announcement'
-        AND estado='delivered' AND ${recent} ORDER BY creado_en DESC,id DESC LIMIT 200`, [entry.conferenceId, entry.id])
-    ]);
+    const notes = await db.query(`SELECT * FROM mensajes WHERE conferencia_id=$1 AND comite_id=$2 AND tipo_aviso IS NULL
+      AND client_id IS NOT NULL AND ${recent} ORDER BY creado_en DESC,id DESC LIMIT ${noteCache}`, [entry.conferenceId, entry.id]);
     entry.notes = notes.rows;
-    entry.announcements = announcements.rows;
   }
 
   // Queue the committee's current state for the debounced snapshot write.
@@ -154,7 +150,7 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math
       ...storedState(cid, row), members: new Map(),
       // holds: delegations kept for PIN delegates who just disconnected (handlers/committee.js).
       profileCountries: new Set(), holds: new Map(), idleTimer: null, outbox: null, lastFlush: 0,
-      notes: [], announcements: [], presence: { joined: new Map(), left: new Set(), timer: null } };
+      notes: [], presence: { joined: new Map(), left: new Set(), timer: null } };
     const [replayed] = await Promise.all([replay(entry), loadProfiles(entry), loadMessages(entry)]);
     conferences.set(cid, row.conferencia_id);
     committees.set(cid, entry);
@@ -243,12 +239,7 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math
         if (entry.notes.length > noteCache) entry.notes.length = noteCache;
       }
     },
-    recordAnnouncement(entry, row) {
-      const rest = entry.announcements.filter(item => item.id !== row.id);
-      entry.announcements = (row.estado === 'delivered' ? [row, ...rest] : rest).slice(0, 200);
-    },
     recentNotes: entry => { const since = monthAgo(); return entry.notes.filter(row => new Date(row.creado_en).getTime() > since); },
-    recentAnnouncements: entry => { const since = monthAgo(); return entry.announcements.filter(row => new Date(row.creado_en).getTime() > since); },
     // History restored from a backup bypasses the live path; reload what members will be shown.
     async reloadMessages(cid) {
       const entry = committees.get(cid);

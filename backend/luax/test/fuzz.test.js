@@ -97,7 +97,6 @@ async function world(server) {
   const c = w.clients;
   const command = (client, type, payload) => client.ok('committee.command', { comiteId: 'f1', type, payload });
   w.noteId = (await command(c.delegate, 'SEND_NOTE', { id: 'seed-note', to: 'CHAIR', text: 'pending' })).note.serverId;
-  await command(c.chair, 'BROADCAST_ANNOUNCEMENT', { id: 'seed-announcement', text: 'a', target: 'ALL' });
   await command(c.delegate, 'REQUEST_SPEAKING', { speechType: 'GSL' });
   w.requestId = (await c.org.ok('committee.get', { comiteId: 'f1' })).datos_json.speakingRequests[0].id;
   w.noticeId = String((await c.org.ok('notices.create', { comite_id: 'GLOBAL', mensaje: 'seed' })).id);
@@ -160,8 +159,6 @@ const COMMAND_BASE = w => ({
   SEND_NOTE: { id: 'fuzz-note', to: 'CHAIR', text: 'Hello', type: 'general' },
   REVIEW_NOTE: { mensajeId: w.noteId, status: 'approved' },
   KICK_PEER: { peerId: w.victim.socket.id },
-  BROADCAST_ANNOUNCEMENT: { id: 'fuzz-announcement', title: 'T', text: 'Text', priority: 'general', target: 'ALL' },
-  DELETE_ANNOUNCEMENT: { id: 'seed-announcement' },
   SESSION_ACTION: { action: 'setNombreComite', payload: { nombreComite: 'Renamed' }, id: 'fuzz-1' },
   UPDATE_ROOM_SETTINGS: { allowDelegateNotes: true, allowLiveVoting: true },
   PROCESS_SPEAKING_REQUEST: { requestId: w.requestId, action: 'accept' },

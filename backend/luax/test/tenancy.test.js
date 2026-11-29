@@ -75,8 +75,7 @@ async function seedConference(server, tag) {
   // A delegate's note waits for staff: the id another conference's staff will try to approve.
   const note = await delegate.ok('committee.command', { comiteId: committeeIds[0], type: 'SEND_NOTE',
     payload: { id: tag + '-note', to: 'CHAIR', text: mark + 'note' } });
-  await chair.ok('committee.command', { comiteId: committeeIds[0], type: 'BROADCAST_ANNOUNCEMENT',
-    payload: { id: tag + '-announcement', text: mark + 'announcement', target: 'ALL' } });
+  const committeeNotice = await chair.ok('notices.create', { comite_id: committeeIds[0], mensaje: mark + 'announcement' });
   await delegate.ok('committee.command', { comiteId: committeeIds[0], type: 'REQUEST_SPEAKING', payload: { speechType: 'GSL' } });
   await chair.ok('speakerNotes.create', { comiteId: committeeIds[0], pais: land, contenido: mark + 'speaker note' });
   const cloudClient = tracked(await server.connect(tokens.cloud), tag + ':seed');
@@ -87,7 +86,7 @@ async function seedConference(server, tag) {
     conferenceId, committeeIds, tokens, land,
     documentId: guide.data.documento.id, paperId: paper.data.documento.id,
     messageId: note.note.serverId, noticeId: String(notice.id), taskId: String(task.id),
-    profileId: perfiles[4].id, announcementId: tag + '-announcement', requestId: state.speakingRequests[0].id,
+    profileId: perfiles[4].id, committeeNoticeId: String(committeeNotice.id), requestId: state.speakingRequests[0].id,
     cloud: { accountId: cloud.accountId, saveId: save.id, saveName: tag + '-save' }
   };
 }
@@ -118,8 +117,8 @@ function crossProbes(A, B) {
     'notices.list': [{ confId: B.conferenceId, todos: true }],
     'notices.create': [{ comite_id: upper, mensaje: 'x' }, { comite_id: 'CHAIR_' + upper, mensaje: 'x' },
       { comite_id: 'STAFF_COMITE_' + upper, mensaje: 'x' }],
-    'notices.archive': [{ id: B.noticeId }],
-    'notices.delete': [{ id: B.noticeId }],
+    'notices.archive': [{ id: B.noticeId }, { id: B.committeeNoticeId }],
+    'notices.delete': [{ id: B.noticeId }, { id: B.committeeNoticeId }],
     'checklist.list': [{ comite_id: b1 }],
     'checklist.create': [{ comite_id: b1, titulo: 'Hijacked' }],
     'checklist.toggle': [{ id: B.taskId, completado: true }],
@@ -151,7 +150,6 @@ function commandProbes(A, B) {
     SEND_NOTE: { to: B.land, text: 'x' },
     REVIEW_NOTE: { mensajeId: B.messageId, status: 'approved' },
     KICK_PEER: { peerId: B.peerId },
-    DELETE_ANNOUNCEMENT: { id: B.announcementId },
     PROCESS_SPEAKING_REQUEST: { requestId: B.requestId, action: 'accept' }
   };
   const probes = [];
@@ -281,7 +279,7 @@ test('no push received by conference A carries conference B ids', { timeout: 120
     await command('delegate', 'CAST_VOTE', { vote: 'favor' });
     await command('delegate', 'SEND_NOTE', { id: 'b-note-2', to: 'France', text: MARK + ' note 2' });
     await command('chair', 'SEND_NOTE', { id: 'b-note-3', to: 'TODOS', text: MARK + ' note to all' });
-    await command('chair', 'BROADCAST_ANNOUNCEMENT', { id: 'b-ann-2', text: MARK + ' announcement 2', target: 'ALL' });
+    await b.chair.ok('notices.create', { comite_id: b1, mensaje: MARK + ' announcement 2' });
     await command('backroom', 'CRISIS_ALERT', { title: MARK + ' crisis' });
     await command('delegate', 'REQUEST_SPEAKING', { speechType: 'GSL' });
     await command('chair', 'UPDATE_ROOM_SETTINGS', { allowDelegateNotes: true });

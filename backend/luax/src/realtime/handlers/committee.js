@@ -142,17 +142,9 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
     }, presenceWindow);
   }
 
-  const announcementRooms = (entry, row) => [...senderRooms(entry.conferenceId, row.emisor_rol, row.emisor_id),
-    row.destino_rol ? rooms.liveRole(entry.id, row.destino_rol) : rooms.live(entry.id)];
-
   function history(entry, actor, country) {
     const reader = { role: actor.role, userId: actor.userId, country };
     return live.recentNotes(entry).filter(row => canReadNote(reader, row)).slice(0, 500).map(noteView);
-  }
-
-  function announcements(entry, actor) {
-    return live.recentAnnouncements(entry).filter(row => row.destino_tipo === 'all' || row.destino_rol === actor.role ||
-      (row.emisor_rol === actor.role && row.emisor_id === actor.userId)).map(row => JSON.parse(row.contenido));
   }
 
   // Move every connected socket of one session to its new delegation room.
@@ -284,32 +276,6 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
     return { note: noteView(row) };
   }
 
-  async function announcement(ctx, entry, type, payload) {
-    const { actor } = ctx;
-    let row;
-    if (type === 'BROADCAST_ANNOUNCEMENT') {
-      const target = field(payload.target || 'ALL', 64).toUpperCase();
-      const targetRole = symbolicRoles[target];
-      if (!['ALL', 'TODOS'].includes(target) && !targetRole) throw httpError(400, 'Destinatario inválido');
-      const notice = { id: field(payload.id || randomUUID(), 128), title: field(payload.title || 'Aviso', 255),
-        text: field(payload.text, 8000), priority: field(payload.priority || 'general', 32), target,
-        senderRole: actor.role, senderName: actor.name || actor.role, timestamp: Date.now() };
-      row = await insertMessages.add({ conferencia_id: entry.conferenceId, comite_id: entry.id, emisor_rol: actor.role,
-        emisor_id: actor.userId, destino_tipo: targetRole ? 'role' : 'all', destino_rol: targetRole || null, destino_id: null,
-        contenido: JSON.stringify(notice), estado: 'delivered', client_id: notice.id, tipo_aviso: 'room_announcement' });
-    } else {
-      row = (await db.query(`UPDATE mensajes SET estado='archived' WHERE conferencia_id=$1 AND comite_id=$2
-        AND client_id=$3 AND tipo_aviso='room_announcement' AND estado='delivered'
-        AND ($4 IN ('chair','org') OR (emisor_rol=$4 AND emisor_id=$5)) RETURNING *`,
-      [entry.conferenceId, entry.id, field(payload.id, 128), actor.role, actor.userId])).rows[0];
-      if (!row) throw httpError(404, 'Aviso no disponible');
-    }
-    live.recordAnnouncement(entry, row);
-    send(io.to(announcementRooms(entry, row)), entry.id, type,
-      type === 'DELETE_ANNOUNCEMENT' ? { id: row.client_id } : JSON.parse(row.contenido));
-    return {};
-  }
-
   return {
     leave,
     disconnected(socket) {
@@ -338,7 +304,6 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
         else entry.holds.delete(normalize(country));
       }
       const notes = history(entry, current, country);
-      const roomAnnouncements = announcements(entry, current);
       const fresh = !entry.members.has(socket.id);
       const member = { role: current.role, userId: current.userId, profileId: current.profileId, name: current.name,
         country, global: isGlobal(current), digest };
@@ -357,7 +322,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
         ...(countryMessage && { countryMessage }),
         sessionState: privateRow ? { ...chairState(privateRow.private_state, state), ...entry.private } : state,
         roomSettings: state.roomSettings || {}, speakingRequests: state.speakingRequests || [],
-        connectedPeers: live.peers(entry), notes, announcements: roomAnnouncements };
+        connectedPeers: live.peers(entry), notes };
     },
 
     'committee.leave'(ctx) {
@@ -407,7 +372,6 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
         io.sockets.sockets.get(payload.peerId)?.disconnect(true);
         return {};
       }
-      if (type === 'BROADCAST_ANNOUNCEMENT' || type === 'DELETE_ANNOUNCEMENT') return announcement(ctx, entry, type, payload);
       if (type === 'CRISIS_ALERT') {
         // The room is told who issued it (a chair or the Backroom), whatever the payload claims.
         send(io.to(rooms.live(cid)), cid, type, { ...payload, senderRole: actor.role, timestamp: Date.now() });

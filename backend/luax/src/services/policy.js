@@ -67,8 +67,6 @@ const commands = Object.freeze({
   SEND_NOTE: { roles: MEMBERS },
   REVIEW_NOTE: { roles: ['staff'] },
   KICK_PEER: { roles: PRIVILEGED },
-  BROADCAST_ANNOUNCEMENT: { roles: NOTICE_SENDERS },
-  DELETE_ANNOUNCEMENT: { roles: NOTICE_SENDERS },
   SESSION_ACTION: { roles: PRIVILEGED },
   UPDATE_ROOM_SETTINGS: { roles: PRIVILEGED },
   PROCESS_SPEAKING_REQUEST: { roles: PRIVILEGED },

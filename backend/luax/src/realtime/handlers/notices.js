@@ -1,15 +1,25 @@
 const { field, id, httpError, isGlobal } = require('../../services/auth');
 const { rooms, senderRooms } = require('../rooms');
 
+// Every notice of the conference, also those for one committee or one role in it (they replaced the
+// old room announcements). Target codes:
+//   GLOBAL (or none): the whole conference.        <committee id>: everyone in that committee.
+//   SECRETARIA / ORGANIZACION: the organization.   STAFF_ALL, CHAIRS_ALL: that role in every committee.
+//   CHAIR_<id>, STAFF_COMITE_<id>, SECRETARIA_COMITE_<id>, BACKROOM_<id>, DELEGADOS_<id>: that role
+//   in one committee.
+const committeeRoleCodes = Object.freeze({ CHAIR_: 'chair', STAFF_COMITE_: 'staff', SECRETARIA_COMITE_: 'secretariat',
+  BACKROOM_: 'backroom', DELEGADOS_: 'delegate' });
+const committeeRoleCode = /^(CHAIR_|STAFF_COMITE_|SECRETARIA_COMITE_|BACKROOM_|DELEGADOS_)(.+)$/;
+
 function noticeTarget(value) {
   if (value == null || ['GLOBAL', 'ALL', 'TODOS'].includes(value)) return { committee: null, role: null, code: null };
   // Before any lookup: an object as a key is converted with its own toString, which may not be one.
   if (typeof value !== 'string') throw httpError(400, 'Destinatario inválido');
   const roles = { SECRETARIA: 'org', ORGANIZACION: 'org', STAFF_ALL: 'staff', CHAIRS_ALL: 'chair' };
   if (Object.hasOwn(roles, value)) return { committee: null, role: roles[value], code: value };
-  const match = /^(STAFF_COMITE_|CHAIR_)(.+)$/.exec(value);
+  const match = committeeRoleCode.exec(value);
   const committee = id((match?.[2] || value).toLowerCase());
-  return { committee, role: match ? (match[1] === 'CHAIR_' ? 'chair' : 'staff') : null, code: value };
+  return { committee, role: match ? committeeRoleCodes[match[1]] : null, code: value };
 }
 
 // Who may read a conference notice. noticeRooms below must deliver to exactly these people.
@@ -50,11 +60,13 @@ const noticeId = value => {
 function createNoticeHandlers({ io, db }) {
   const emit = (row, type, data) => io.to(noticeRooms(row)).emit('conf-event', { type, data });
 
+  // The organization and the sender may withdraw a notice; a committee's Mesa also those sent to its
+  // committee (as it could with the old room announcements).
   async function modify({ actor, payload }, remove) {
     const result = await db.query(`${remove ? 'DELETE FROM mensajes' : "UPDATE mensajes SET estado='archived'"}
       WHERE id=$1 AND conferencia_id=$2 AND tipo_aviso IS NOT NULL AND tipo_aviso <> 'room_announcement'
-      AND ($3='org' OR (emisor_rol=$3 AND emisor_id=$4)) RETURNING *`,
-    [noticeId(payload.id), actor.conferenceId, actor.role, actor.userId]);
+      AND ($3='org' OR (emisor_rol=$3 AND emisor_id=$4) OR ($3='chair' AND comite_id=$5)) RETURNING *`,
+    [noticeId(payload.id), actor.conferenceId, actor.role, actor.userId, actor.committeeId || null]);
     const row = result.rows[0];
     if (!row) throw httpError(404, 'Aviso no disponible');
     emit(row, 'notice.archived', { id: row.id, conferencia_id: row.conferencia_id });

@@ -147,21 +147,27 @@ test('PostgreSQL rehearsal: migrate twice, app role without DDL, profiles, scope
   const delivered = await chairSocket.waitFor(e => e.event === 'luax-message' && e.data.type === 'NOTE_RECEIVED');
   assert.equal(delivered.data.payload.text, 'Private rehearsal note');
   assert.equal((await command(staffSocket, 'REVIEW_NOTE', { mensajeId: pending.note.serverId, status: 'rejected' })).status, 409);
-  assert.equal((await command(chairSocket, 'BROADCAST_ANNOUNCEMENT', { id: 'staff-only', target: 'STAFF', text: 'Staff rehearsal' })).ok, true);
-  assert.equal((await staffSocket.ok('committee.join', { comiteId: 'one' })).announcements.length, 1);
-  assert.equal((await delegateSocket.ok('committee.join', { comiteId: 'one' })).announcements.length, 0);
+  // A notice for one role of the committee (what room announcements used to do).
+  assert.equal((await chairSocket.ok('notices.create', { comite_id: 'STAFF_COMITE_one', mensaje: 'Staff rehearsal' })).aviso.comite_id, 'STAFF_COMITE_one');
+  assert.equal((await staffSocket.ok('notices.list', {})).avisos.some(aviso => aviso.mensaje === 'Staff rehearsal'), true);
+  assert.equal((await delegateSocket.ok('notices.list', {})).avisos.some(aviso => aviso.mensaje === 'Staff rehearsal'), false);
+  // The committee's Mesa may withdraw a notice sent to its committee; its Staff may not.
+  const forRoom = await orgSocket.ok('notices.create', { comite_id: 'one', mensaje: 'For room one' });
+  assert.equal((await staffSocket.rpc('notices.archive', { id: String(forRoom.id) })).status, 404);
+  await chairSocket.ok('notices.archive', { id: String(forRoom.id) });
+  assert.equal((await delegateSocket.ok('notices.list', {})).avisos.some(aviso => aviso.mensaje === 'For room one'), false);
   assert.equal((await command(chairSocket, 'SEND_NOTE', { id: 'speaker-score', to: 'CHAIR',
     text: '[Formal · Spain · 8/10]\nGood argument', type: 'speaker_annotation' })).ok, true);
 
   const historyPath = base + '/api/comites/one/historial-respaldo';
   const read = token => fetch(historyPath, { headers: { Authorization: 'Bearer ' + token } });
   const history = await (await read(org.token)).json();
-  assert.equal(history.mensajes.length, 3);
+  assert.equal(history.mensajes.length, 2);
   assert.ok(history.mensajes.every(message => message.backup_id));
   assert.equal((await read(delegate.token)).status, 403);
   await orgSocket.ok('committee.create', { id: 'two', nombre: 'Two' });
   const restore = route => login(route, history, org.token);
-  assert.equal((await restore('/comites/two/historial-respaldo')).importados, 3);
+  assert.equal((await restore('/comites/two/historial-respaldo')).importados, 2);
   assert.equal((await restore('/comites/two/historial-respaldo')).importados, 0);
   const restored = await (await fetch(base + '/api/comites/two/historial-respaldo', { headers: { Authorization: 'Bearer ' + org.token } })).json();
   const annotation = restored.mensajes.find(message => message.client_id === 'speaker-score');

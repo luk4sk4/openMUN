@@ -599,6 +599,8 @@ const GestorCrisis = () => {
     let enviada = false;
     if (formEmitirAlerta && broadcastCrisisAlert) {
       enviada = await broadcastCrisisAlert({
+        id: nuevoEvento.id,
+        paisesInvolucrados: nuevoEvento.paisesInvolucrados,
         title: nuevoEvento.titulo,
         text: nuevoEvento.descripcion,
         categoria: nuevoEvento.categoria,

@@ -153,7 +153,7 @@ test('sessions survive a reload of the same tab, take renewals and drop revocati
 
   await reloaded.accessProfile('ABCD-EFGH-JKMN');
   deny = true;
-  await assert.rejects(reloaded.getNotices('alpha', 'alpha-one'), { status: 401 });
+  await assert.rejects(reloaded.getNotices('alpha'), { status: 401 }); // without a committee: the organization's session
   assert.equal(JSON.parse(saved.get('openmun_luax_perfiles') || '{}')['org:alpha'], undefined, 'a session the server refuses is forgotten');
   deny = false;
   await reloaded.accessProfile('ABCD-EFGH-JKMN');

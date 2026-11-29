@@ -101,6 +101,14 @@ function guardarSalaRapida(cid, datos) {
   } catch { /* sin almacenamiento: las claves siguen a la vista en «Sala en vivo» */ }
 }
 
+// Claves de una sala rápida que llegan en una copia de la nube: así la Mesa vuelve a entrar en su
+// sala desde otro ordenador.
+export function recordarSalaRapida(cid, datos) {
+  if (typeof cid !== 'string' || !cid || typeof datos?.chairPin !== 'string' || typeof datos?.conferenceId !== 'string') return false;
+  guardarSalaRapida(cid.toLowerCase(), { conferenceId: datos.conferenceId, orgPin: datos.orgPin || '', chairPin: datos.chairPin, creadaEn: datos.creadaEn || Date.now() });
+  return true;
+}
+
 export function olvidarSalasRapidas() {
   try { localStorage.removeItem(SALAS_RAPIDAS); } catch { /* nada que borrar */ }
 }
@@ -235,14 +243,12 @@ export async function connectLuax(service, { password, ...options } = {}) {
       service.luaxJoined = true;
       service.latestSessionState = result.sessionState;
       service.latestNotes = result.notes;
-      service.latestAnnouncements = result.announcements || [];
       service.latestSpeakingRequests = result.speakingRequests;
       service.roomSettings = { ...service.roomSettings, ...result.roomSettings };
       setPeers(service, result.connectedPeers || []);
       for (const apply of early) apply();
       early = null;
       service.emit('notes_replaced', result.notes);
-      service.emit('announcements_replaced', service.latestAnnouncements);
       if (service.role === 'delegate' && result.country) {
         // A personal profile arrives with its delegation already assigned.
         receive({ type: 'SELECT_COUNTRY_RESULT', payload: { success: true, country: result.country, notes: result.notes } });

@@ -1,4 +1,4 @@
-import { canReceiveNote } from '../../services/liveRoom.js';
+import { canReceiveNote, isOwnNote } from '../../services/liveRoom.js';
 import i18n from '../../languages/index.js';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
@@ -196,12 +196,7 @@ const MensajeriaComite = ({
     return notasRol.filter(nota => {
       // 1. Filtro Dirección
       const isOutgoing =
-        nota.isOutgoing ||
-        (effectiveCountry && nota.from?.toLowerCase().trim() === effectiveCountry.toLowerCase().trim()) ||
-        (effectiveRole === 'staff' && nota.fromRole === 'staff') ||
-        (effectiveRole === 'backroom' && nota.fromRole === 'backroom') ||
-        ((effectiveRole === 'chair' || effectiveRole === 'secretariat') &&
-          (nota.fromRole === effectiveRole || nota.from === 'Mesa de Presidencia' || nota.from === 'Secretaría'));
+        isOwnNote(nota, effectiveRole, effectiveCountry);
 
       if (filtroDireccion === 'RECIBIDAS' && isOutgoing) return false;
       if (filtroDireccion === 'ENVIADAS' && !isOutgoing) return false;
@@ -839,12 +834,7 @@ const MensajeriaComite = ({
                 notasFiltradas.map(nota => {
                   const typeCfg = NOTE_TYPES_CONFIG[nota.type] || NOTE_TYPES_CONFIG.general;
                   const isOutgoing =
-                    nota.isOutgoing ||
-                    (effectiveCountry && nota.from?.toLowerCase().trim() === effectiveCountry.toLowerCase().trim()) ||
-                    (effectiveRole === 'staff' && nota.fromRole === 'staff') ||
-                    (effectiveRole === 'backroom' && nota.fromRole === 'backroom') ||
-                    ((effectiveRole === 'chair' || effectiveRole === 'secretariat') &&
-                      (nota.fromRole === effectiveRole || nota.from === 'Mesa de Presidencia' || nota.from === 'Secretaría'));
+                    isOwnNote(nota, effectiveRole, effectiveCountry);
 
                   const fechaHora = new Date(nota.timestamp || Date.now()).toLocaleTimeString([], {
                     hour: '2-digit',

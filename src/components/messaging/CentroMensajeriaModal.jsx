@@ -1,15 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  MessageSquare,
-  Globe,
-  X,
-  Radio,
-
-  Layers,
-  Shield,
-  Users,
-  Bell
-} from 'lucide-react';
+import { MessageSquare, X, Bell } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import MensajeriaComite from './MensajeriaComite';
@@ -18,8 +8,7 @@ import MensajeriaConferencia from './MensajeriaConferencia';
 const CentroMensajeriaModal = ({
   isOpen,
   onClose,
-  isLight,
-  initialTab = 'COMITE', // 'COMITE' | 'CONFERENCIA'
+  initialTab = 'COMITE', // 'COMITE' (Notas) | 'CONFERENCIA' (Avisos)
   currentRole = 'chair',
   currentComiteId,
   currentComiteNombre,
@@ -109,7 +98,7 @@ const CentroMensajeriaModal = ({
               color: 'var(--accent-color)',
               transition: 'all 0.15s ease'
             }}>
-              {activeTab === 'COMITE' ? <MessageSquare size={20} /> : <Globe size={20} />}
+              {activeTab === 'COMITE' ? <MessageSquare size={20} /> : <Bell size={20} />}
             </div>
 
             <div>
@@ -128,11 +117,11 @@ const CentroMensajeriaModal = ({
                   color: isLiveActive ? 'var(--success-color)' : 'var(--muted-text)',
                   border: `1px solid ${isLiveActive ? 'var(--success-color)' : 'var(--border-color)'}`
                 }}>
-                  {isLiveActive ? t('ui.room2', { v0: liveRoom.roomId }) : t('ui.localOffline')}
+                  {isLiveActive ? t('ui.room2', { v0: liveRoom.roomId }) : t('avisos.roomNotConnected')}
                 </span>
               </div>
               <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--muted-text)', marginTop: '2px' }}>
-                {t('ui.internalRoomCommunicationsP2pWebsocketsAndOfficialConferenceNoticeboard')}
+                {t('avisos.centerSubtitle')}
               </p>
             </div>
           </div>
@@ -158,8 +147,8 @@ const CentroMensajeriaModal = ({
           </button>
         </div>
 
-        {/* Barra de Navegación de Pestañas Principales */}
-        <div style={{
+        {/* Las dos secciones, iguales para todos los roles: Notas del comité y Avisos */}
+        <div role="tablist" aria-label={t('ui.messagingAnnouncementsCenter')} style={{
           display: 'flex',
           borderBottom: '1px solid var(--subborder-color)',
           backgroundColor: 'var(--subnav-bg)',
@@ -187,7 +176,7 @@ const CentroMensajeriaModal = ({
             }}
           >
             <MessageSquare size={16} />
-            <span>{t('ui.committeeMessagingNotesPages')}</span>
+            <span>{t('avisos.tabNotes')}</span>
             {liveRoom.unreadNotesCount > 0 && (
               <span style={{
                 backgroundColor: 'var(--danger-color)',
@@ -224,8 +213,8 @@ const CentroMensajeriaModal = ({
               transition: 'all 0.15s ease'
             }}
           >
-            <Globe size={16} />
-            <span>{t('ui.conferenceAnnouncementsGlobalNetwork')}</span>
+            <Bell size={16} />
+            <span>{t('avisos.tabNotices')}</span>
           </button>
         </div>
 

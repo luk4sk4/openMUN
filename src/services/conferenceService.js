@@ -127,8 +127,10 @@ export const conferenceService = {
   },
 
   // ── 3. AVISOS ──
-  async crearAviso(conferenciaId, { comite_id, tipo, mensaje }) {
-    return servidor().createNotice(sanitizeId(conferenciaId), localStorage.getItem('openmun_current_comite_id'), {
+  // comiteSesion: el comité de la pantalla que envía (su sesión firma el aviso); null para la
+  // organización. Sin darlo, el comité actual de este navegador.
+  async crearAviso(conferenciaId, { comite_id, tipo, mensaje }, comiteSesion = localStorage.getItem('openmun_current_comite_id')) {
+    return servidor().createNotice(sanitizeId(conferenciaId), comiteSesion, {
       comite_id: comite_id ? sanitizeString(comite_id, 64) : null,
       tipo: tipo ? sanitizeString(tipo, 32) : 'info',
       mensaje: sanitizeString(mensaje, 8000)
@@ -136,13 +138,13 @@ export const conferenceService = {
   },
 
   async obtenerAvisos(conferenciaId, comiteId = null, _role = null, _comiteNombre = null, todos = false) {
-    return servidor().getNotices(sanitizeId(conferenciaId), comiteId || localStorage.getItem('openmun_current_comite_id'), todos);
+    return servidor().getNotices(sanitizeId(conferenciaId), comiteId, todos);
   },
 
-  async desactivarAviso(avisoId, conferenciaId = null) {
+  async desactivarAviso(avisoId, conferenciaId = null, comiteSesion = localStorage.getItem('openmun_current_comite_id')) {
     const cleanAvisoId = sanitizeDatabaseId(avisoId) || sanitizeString(avisoId, 64);
     const cleanConfId = conferenciaId ? sanitizeId(conferenciaId) : this.obtenerSesionActiva()?.id;
-    return servidor().deactivateNotice(cleanConfId, localStorage.getItem('openmun_current_comite_id'), cleanAvisoId);
+    return servidor().deactivateNotice(cleanConfId, comiteSesion, cleanAvisoId);
   },
 
   // ── 4. CHECKLIST DE STAFF ──

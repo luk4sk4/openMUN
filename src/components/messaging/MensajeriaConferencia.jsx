@@ -1,16 +1,13 @@
 import i18n from '../../languages/index.js';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Globe,
   Send,
   AlertCircle,
   AlertTriangle,
   Info,
-  Shield,
   Users,
-  Landmark,
   Trash2,
-  Filter,
   Search,
   CheckCircle2,
   RefreshCw,
@@ -21,20 +18,25 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
 import conferenceService from '../../services/conferenceService';
+import { useAvisos } from '../../services/avisos';
 import {
-  obtenerOpcionesDestino,
+  obtenerGruposDestino,
   obtenerEtiquetaDestino,
+  obtenerEtiquetaEmisor,
+  desglosarDestino,
+  esRolOrganizacion,
   formatearMensajeAviso,
-  correspondeAviso,
-  obtenerAvisosIgnorados,
+  formatearFechaAviso,
+  useAvisosIgnorados,
   ignorarAviso,
   restaurarAvisoIgnorado,
+  registrarAvisoPropio,
   puedeBorrarAviso
 } from '../../utils/announcementHelpers';
 import { playChimeAlert } from '../../utils/audioAlerts';
 
 /**
- * Metadata visual para tipos de avisos de conferencia
+ * Metadata visual para tipos de avisos de conferencia (siempre con texto, no solo color)
  */
 export const AVISO_TIPOS_CONFIG = {
   info: {
@@ -54,7 +56,7 @@ export const AVISO_TIPOS_CONFIG = {
     icon: AlertTriangle,
     color: 'var(--warning-color)',
     border: 'var(--warning-color)',
-    bg: 'rgba(245, 158, 11, 0.12)',
+    bg: 'var(--warning-soft)',
     get badgeText() { return i18n.t('ui.alert2'); }
   },
   urgente: {
@@ -64,7 +66,7 @@ export const AVISO_TIPOS_CONFIG = {
     icon: AlertCircle,
     color: 'var(--danger-color)',
     border: 'var(--danger-color)',
-    bg: 'rgba(239, 68, 68, 0.12)',
+    bg: 'var(--danger-soft)',
     get badgeText() { return i18n.t('ui.urgent5'); }
   },
   logistica: {
@@ -74,18 +76,35 @@ export const AVISO_TIPOS_CONFIG = {
     icon: Users,
     color: 'var(--info-color)',
     border: 'var(--info-color)',
-    bg: 'rgba(56, 189, 248, 0.12)',
+    bg: 'var(--info-soft)',
     get badgeText() { return i18n.t('ui.logistics4'); }
   }
 };
 
+// Roles que escriben desde un comité (solo a su comité o a toda la conferencia).
+const ROLES_DE_COMITE = ['chair', 'mesa', 'secretariat', 'staff'];
+const ROLES_EMISORES = [...ROLES_DE_COMITE, 'staff_global', 'secretaria', 'organizacion', 'admin'];
+
+const leerLocal = (...claves) => {
+  if (typeof window === 'undefined') return null;
+  for (const clave of claves) {
+    const valor = localStorage.getItem(clave);
+    if (valor) return valor;
+  }
+  return null;
+};
+
+/**
+ * El único componente de avisos: redactor (para quien puede enviar) y tablón con los avisos que el
+ * servidor manda a esta persona. La lista sale de useAvisos (una sola carga, al día por la conexión).
+ */
 const MensajeriaConferencia = ({
   currentRole: propRole = 'chair',
   conferenciaId: propConfId,
   currentComiteId: propComiteId,
   currentComiteNombre: propComiteNombre,
   comites: propComites = [],
-  initialAvisos: propInitialAvisos = [],
+  todos = false, // también los avisos retirados (historial de la organización)
   layout = 'auto', // 'auto' | 'split' | 'tabs'
   readOnly = false,
   showHeader = true,
@@ -95,297 +114,202 @@ const MensajeriaConferencia = ({
   const { t } = useTranslation();
   const confirm = useConfirm();
 
-  // Conferencia ID activa
   const cleanConfId = useMemo(() => {
-    if (propConfId) return String(propConfId).trim().toLowerCase();
-    const active = conferenceService.obtenerSesionActiva();
-    if (active?.id) return String(active.id).trim().toLowerCase();
-    if (typeof window !== 'undefined') {
-      const local = localStorage.getItem('openmun_current_conf_id');
-      if (local) return String(local).trim().toLowerCase();
-    }
-    return null;
+    const id = propConfId || conferenceService.obtenerSesionActiva()?.id || leerLocal('openmun_current_conf_id');
+    return id ? String(id).trim().toLowerCase() : null;
   }, [propConfId]);
 
-  // Comité ID y Nombre actual
+  // Si la vista pasa el comité (aunque sea null, p. ej. Staff de toda la conferencia), manda ella.
   const effectiveComiteId = useMemo(() => {
-    if (propComiteId) return propComiteId;
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('openmun_current_comite_id') || localStorage.getItem('openmun_last_room_id') || null;
-    }
-    return null;
+    const id = propComiteId !== undefined ? propComiteId : leerLocal('openmun_current_comite_id', 'openmun_last_room_id');
+    return id && String(id).toLowerCase() !== 'todos' ? String(id).trim().toLowerCase() : null;
   }, [propComiteId]);
 
   const effectiveComiteNombre = useMemo(() => {
     if (propComiteNombre) return propComiteNombre;
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('openmun_current_comite_nombre') || localStorage.getItem('openmun_p2p_room_name') || null;
-    }
-    return null;
-  }, [propComiteNombre]);
+    return propComiteId !== undefined ? null : leerLocal('openmun_current_comite_nombre', 'openmun_p2p_room_name');
+  }, [propComiteNombre, propComiteId]);
 
-  // Lista de comités de la conferencia
-  const [listaComites, setListaComites] = useState(propComites || []);
+  const esOrganizacion = esRolOrganizacion(propRole);
+  // Comité desde el que se escribe; la organización y el Staff de toda la conferencia no tienen.
+  const comiteEmisor = !esOrganizacion && ROLES_DE_COMITE.includes(propRole) ? effectiveComiteId : null;
 
-  // Cargar lista de comités si no fue pasada por props
+  // Comités de la conferencia (para nombres y destinos)
+  const [comitesCargados, setComitesCargados] = useState([]);
+  const tieneComitesProp = Array.isArray(propComites) && propComites.length > 0;
   useEffect(() => {
-    if (propComites && propComites.length > 0) {
-      setListaComites(propComites);
-      return;
-    }
-    if (cleanConfId) {
-      conferenceService.obtenerResumen(cleanConfId).then(res => {
-        if (Array.isArray(res?.comites)) {
-          setListaComites(res.comites);
-        }
-      }).catch(() => {});
-    }
-  }, [cleanConfId, propComites]);
+    if (tieneComitesProp || !cleanConfId) return;
+    let vivo = true;
+    conferenceService.obtenerResumen(cleanConfId).then(res => {
+      if (vivo && Array.isArray(res?.comites)) setComitesCargados(res.comites);
+    }).catch(() => {});
+    return () => { vivo = false; };
+  }, [cleanConfId, tieneComitesProp]);
+  const listaComites = tieneComitesProp ? propComites : comitesCargados;
 
-  const [avisos, setAvisos] = useState(propInitialAvisos);
-
-  const [cargando, setCargando] = useState(false);
-  const [descartadosLocales, setDescartadosLocales] = useState(() => obtenerAvisosIgnorados());
+  const { avisos, cargando, recargar } = useAvisos({ conferenciaId: cleanConfId, comiteId: effectiveComiteId, todos });
+  const descartados = useAvisosIgnorados();
   const [mostrarIgnorados, setMostrarIgnorados] = useState(false);
 
-  // Estados del Redactor de Comunicados
+  // Redactor
+  const gruposDestino = useMemo(() => obtenerGruposDestino(listaComites, comiteEmisor), [listaComites, comiteEmisor]);
+  const destinoPorDefecto = comiteEmisor || 'GLOBAL';
   const [tabMovil, setTabMovil] = useState('TABLON'); // 'TABLON' | 'EMITIR'
-  const [destino, setDestino] = useState('GLOBAL');
+  const [destino, setDestino] = useState(destinoPorDefecto);
   const [tipo, setTipo] = useState('info');
   const [mensaje, setMensaje] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
-  // Filtros del Tablón
+  // Si cambia el comité de quien escribe, el destino elegido puede dejar de estar en la lista.
+  useEffect(() => {
+    const valido = gruposDestino.some(g => g.options.some(o => o.value === destino));
+    if (!valido) setDestino(destinoPorDefecto);
+  }, [gruposDestino, destino, destinoPorDefecto]);
+
+  // Filtros del tablón
   const [filtroPrioridad, setFiltroPrioridad] = useState('TODAS'); // 'TODAS' | 'urgente' | 'alerta' | 'info' | 'logistica'
-  const [filtroDestino, setFiltroDestino] = useState('TODOS'); // 'TODOS' | 'MI_SALA' | 'STAFF' | 'SECRETARIA'
+  const [filtroDestino, setFiltroDestino] = useState('TODOS'); // 'TODOS' | 'MI_SALA' | 'SOLO_STAFF'
   const [busqueda, setBusqueda] = useState('');
 
-  // Emisor por defecto según rol
-  const emisor = useMemo(() => {
-    const nombreSala = effectiveComiteNombre || (listaComites.find(c => String(c.id).toLowerCase() === String(effectiveComiteId).toLowerCase())?.nombre) || effectiveComiteId;
+  const emisorLabel = useMemo(() => {
+    const rol = obtenerEtiquetaEmisor(propRole === 'mesa' ? 'chair' : propRole);
+    if (!comiteEmisor) return rol;
+    const nombre = effectiveComiteNombre || listaComites.find(c => String(c.id).toLowerCase() === comiteEmisor)?.nombre || comiteEmisor;
+    return `${rol} · ${nombre}`;
+  }, [propRole, comiteEmisor, effectiveComiteNombre, listaComites]);
 
-    if (propRole === 'secretariat') return nombreSala ? `Secretaría (${nombreSala})` : 'Secretaría';
-    if (propRole === 'secretaria' || propRole === 'organizacion' || propRole === 'admin') {
-      return 'Organización / Secretaría General';
-    }
-    if (propRole === 'staff_global') {
-      return 'Staff General';
-    }
-    if (propRole === 'staff') {
-      return nombreSala ? `Staff (${nombreSala})` : 'Staff de Sala';
-    }
-    if (propRole === 'chair' || propRole === 'mesa') {
-      return nombreSala ? t('ui.chair3', { v0: nombreSala }) : 'Mesa Directiva';
-    }
-    return 'Delegación';
-  }, [propRole, effectiveComiteNombre, effectiveComiteId, listaComites, t]);
-
-  // Cargar avisos desde el servicio
-  const fetchAvisos = useCallback(async (silencioso = false) => {
-    const targetConfId = cleanConfId || conferenceService.obtenerSesionActiva()?.id;
-    if (!targetConfId) return;
-    if (!silencioso) setCargando(true);
-    try {
-      const res = await conferenceService.obtenerAvisos(
-        targetConfId,
-        effectiveComiteId,
-        propRole,
-        effectiveComiteNombre
-      );
-      const items = Array.isArray(res) ? res : (res && Array.isArray(res.avisos) ? res.avisos : []);
-      setAvisos(items);
-    } catch (e) {
-      console.warn('Error cargando avisos de conferencia:', e);
-    } finally {
-      if (!silencioso) setCargando(false);
-    }
-  }, [cleanConfId, effectiveComiteId, propRole, effectiveComiteNombre]);
-
-  // Polling e integración en tiempo real
-  useEffect(() => {
-    setAvisos([]);
-    fetchAvisos();
-
-    const interval = setInterval(() => {
-      fetchAvisos(true);
-    }, 12000);
-
-    const handleNuevoAviso = (e) => {
-      if (e.detail?.conferencia_id === cleanConfId) fetchAvisos(true);
-    };
-
-    const handleAvisoDesactivado = (e) => {
-      if (e.detail?.id) {
-        setAvisos(prev => prev.filter(a => String(a.id) !== String(e.detail.id)));
-      }
-    };
-
-    const handleAvisoIgnorado = (e) => {
-      if (e.detail?.id) {
-        setDescartadosLocales(prev => [...new Set([...prev, String(e.detail.id)])]);
-      }
-    };
-
-    const handleAvisoRestaurado = (e) => {
-      if (e.detail?.id) {
-        setDescartadosLocales(prev => prev.filter(id => String(id) !== String(e.detail.id)));
-      }
-    };
-
-    window.addEventListener('openmun_avisos_actualizados', handleNuevoAviso);
-    window.addEventListener('openmun_aviso_desactivado', handleAvisoDesactivado);
-    window.addEventListener('openmun_aviso_ignorado', handleAvisoIgnorado);
-    window.addEventListener('openmun_aviso_restaurado', handleAvisoRestaurado);
-
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('openmun_avisos_actualizados', handleNuevoAviso);
-      window.removeEventListener('openmun_aviso_desactivado', handleAvisoDesactivado);
-      window.removeEventListener('openmun_aviso_ignorado', handleAvisoIgnorado);
-      window.removeEventListener('openmun_aviso_restaurado', handleAvisoRestaurado);
-    };
-  }, [cleanConfId, fetchAvisos]);
-
-  // Opciones de destino agrupadas para el selector
-  const opcionesDestino = useMemo(() => {
-    return obtenerOpcionesDestino(listaComites, propRole, effectiveComiteId);
-  }, [listaComites, propRole, effectiveComiteId]);
-
-  // Filtrado de avisos
+  // El servidor ya solo manda los avisos que esta persona puede leer: aquí solo se ordena la vista.
   const avisosFiltrados = useMemo(() => {
-    const ignorados = new Set(descartadosLocales.map(String));
+    const ignorados = new Set(descartados);
     return avisos.filter(av => {
       if (!av || String(av.conferencia_id).toLowerCase() !== cleanConfId) return false;
-      const estaIgnorado = ignorados.has(String(av.id));
+      if (ignorados.has(String(av.id)) !== mostrarIgnorados) return false;
+      if (filtroPrioridad !== 'TODAS' && (av.tipo || 'info') !== filtroPrioridad) return false;
 
-      if (mostrarIgnorados) {
-        if (!estaIgnorado) return false;
-      } else {
-        if (estaIgnorado) return false;
-      }
-
-      // 1. Rol checking: Si el usuario no es de la organización central, aplicar filtro de correspondencia de roles y salas
-      if (!['secretaria', 'organizacion', 'admin'].includes(propRole)) {
-        if (!correspondeAviso(av, {
-          role: propRole,
-          currentComiteId: effectiveComiteId,
-          currentComiteNombre: effectiveComiteNombre,
-          comites: listaComites
-        })) {
-          return false;
-        }
-      }
-
-      // 2. Filtro Prioridad
-      if (filtroPrioridad !== 'TODAS' && (av.tipo || 'info') !== filtroPrioridad) {
-        return false;
-      }
-
-      // 3. Filtro Destino
+      const dest = String(av.comite_id || '').toUpperCase();
       if (filtroDestino === 'MI_SALA' && effectiveComiteId) {
-        const dest = String(av.comite_id || '').toUpperCase();
-        const matchesLocal =
-          dest === String(effectiveComiteId).toUpperCase() ||
-          dest === `CHAIR_${String(effectiveComiteId).toUpperCase()}` ||
-          dest === `STAFF_COMITE_${String(effectiveComiteId).toUpperCase()}`;
-        if (!matchesLocal) return false;
+        if (desglosarDestino(av.comite_id).comite !== effectiveComiteId) return false;
       } else if (filtroDestino === 'SOLO_STAFF') {
-        const dest = String(av.comite_id || '').toUpperCase();
         if (!dest.includes('STAFF')) return false;
-      } else if (filtroDestino === 'SECRETARIA') {
-        const dest = String(av.comite_id || '').toUpperCase();
-        if (dest !== 'SECRETARIA' && dest !== 'ORGANIZACION') return false;
       }
 
-      // 4. Filtro Búsqueda
       if (busqueda.trim()) {
         const q = busqueda.toLowerCase().trim();
         const matchMsg = (av.mensaje || '').toLowerCase().includes(q);
-        const matchEmisor = (av.emisor || '').toLowerCase().includes(q);
+        const matchEmisor = obtenerEtiquetaEmisor(av.emisor).toLowerCase().includes(q);
         if (!matchMsg && !matchEmisor) return false;
       }
-
       return true;
     });
-  }, [avisos, cleanConfId, descartadosLocales, mostrarIgnorados, filtroPrioridad, filtroDestino, busqueda, effectiveComiteId, propRole, effectiveComiteNombre, listaComites]);
+  }, [avisos, cleanConfId, descartados, mostrarIgnorados, filtroPrioridad, filtroDestino, busqueda, effectiveComiteId]);
 
-  // Manejador de emisión de aviso
+  const totalIgnorados = useMemo(() => {
+    const ignorados = new Set(descartados);
+    return avisos.filter(av => av && ignorados.has(String(av.id))).length;
+  }, [avisos, descartados]);
+
   const handleEmitirAviso = async (e) => {
     if (e) e.preventDefault();
     if (!mensaje.trim() || enviando || !cleanConfId) return;
 
     setEnviando(true);
     setFeedback(null);
-
     try {
-      let targetComite = destino === 'GLOBAL' ? null : destino;
-
       const resAviso = await conferenceService.crearAviso(cleanConfId, {
-        comite_id: targetComite,
-        emisor,
+        comite_id: destino === 'GLOBAL' ? null : destino,
         tipo,
         mensaje: mensaje.trim()
-      });
+      }, effectiveComiteId || null);
+      const nuevoAviso = resAviso?.aviso || null;
+      const nuevoId = nuevoAviso?.id ?? resAviso?.id;
+      if (nuevoId) registrarAvisoPropio(nuevoId);
+      // El servidor también lo empuja por la conexión; la lista compartida no lo duplica.
+      if (nuevoAviso?.id) window.dispatchEvent(new CustomEvent('openmun_nuevo_aviso', { detail: nuevoAviso }));
 
-      const nuevoAviso = resAviso?.aviso || resAviso;
-
-      if (nuevoAviso) {
-        try { playChimeAlert(0.4); } catch {}
-        setMensaje('');
-        setFeedback(t('ui.announcementSuccessfullyIssuedAndRecordedInTheConference'));
-        setTimeout(() => setFeedback(null), 3000);
-
-        // Actualizar lista local de inmediato
-        setAvisos(prev => [nuevoAviso, ...prev.filter(a => a.id !== nuevoAviso.id)]);
-
-        if (typeof onAvisoEmitido === 'function') {
-          onAvisoEmitido(nuevoAviso);
-        }
-
-        if (layout === 'tabs') {
-          setTabMovil('TABLON');
-        }
-      }
+      try { playChimeAlert(0.4); } catch { /* sin audio */ }
+      setMensaje('');
+      setFeedback(t('ui.announcementSuccessfullyIssuedAndRecordedInTheConference'));
+      setTimeout(() => setFeedback(null), 3000);
+      if (typeof onAvisoEmitido === 'function') onAvisoEmitido(nuevoAviso);
+      if (layout === 'tabs') setTabMovil('TABLON');
     } catch (err) {
-      alert(t('ui.errorIssuingConferenceAnnouncement') + err.message);
+      confirm.alert(t('ui.errorIssuingConferenceAnnouncement') + (err?.message || ''));
     } finally {
       setEnviando(false);
     }
   };
 
-  // Ignorar aviso (solo para la vista personal del usuario)
-  const handleIgnorarAviso = (avisoId) => {
-    ignorarAviso(avisoId);
-    setDescartadosLocales(prev => [...new Set([...prev, String(avisoId)])]);
-  };
-
-  // Restaurar aviso ignorado para volver a verlo
-  const handleRestaurarAviso = (avisoId) => {
-    restaurarAvisoIgnorado(avisoId);
-    setDescartadosLocales(prev => prev.filter(id => String(id) !== String(avisoId)));
-  };
-
-  // Borrar aviso para toda la conferencia (solo emisor o secretaría/admin)
-  const handleBorrarAviso = async (avisoId) => {
-    const confirmacion = await confirm({
-      title: t('avisos.deleteNotice', 'Eliminar'),
-      message: t('avisos.deleteNoticeConfirm', '¿Seguro que deseas borrar este aviso para toda la conferencia?'),
-      confirmText: t('common.delete', 'Eliminar'),
-      cancelText: t('common.cancel', 'Cancelar'),
+  // Retirar un aviso para todos (organización, quien lo envió o la Mesa del comité al que iba)
+  const handleBorrarAviso = async (aviso) => {
+    const ok = await confirm({
+      title: t('avisos.deleteNoticeTitle'),
+      message: t('avisos.deleteNoticeConfirm'),
+      confirmText: t('avisos.deleteNotice'),
+      cancelText: t('common.cancel'),
       type: 'danger'
     });
-    if (!confirmacion) return;
-
+    if (!ok) return;
     try {
-      await conferenceService.desactivarAviso(avisoId, cleanConfId);
-      setAvisos(prev => prev.filter(a => String(a.id) !== String(avisoId)));
+      await conferenceService.desactivarAviso(aviso.id, cleanConfId, effectiveComiteId || null);
+      // La Mesa no siempre recibe el aviso de retirada (p. ej. si iba al Staff de su comité).
+      window.dispatchEvent(new CustomEvent('openmun_aviso_desactivado', { detail: { id: aviso.id, conferencia_id: aviso.conferencia_id } }));
     } catch (err) {
-      confirm.alert(t('common.error', 'Error al borrar aviso: ') + err.message);
+      confirm.alert(t('avisos.deleteNoticeError') + (err?.message || ''));
     }
   };
 
-  const puedeEmitir = !readOnly && ['chair', 'secretaria', 'secretariat', 'staff', 'staff_global', 'admin', 'organizacion'].includes(propRole);
+  const puedeEmitir = !readOnly && ROLES_EMISORES.includes(propRole);
+  const etiquetaCampo = { fontSize: '0.73rem', fontWeight: '800', color: 'var(--muted-text)', textTransform: 'uppercase', letterSpacing: '0.03em' };
+  const estiloCampo = {
+    width: '100%',
+    marginTop: '0.35rem',
+    backgroundColor: 'var(--input-bg)',
+    border: '1px solid var(--border-color)',
+    borderRadius: 'var(--border-radius, 6px)',
+    color: 'var(--text-color)',
+    fontSize: '0.85rem',
+    boxSizing: 'border-box'
+  };
+  const botonPestana = (activo) => ({
+    flex: 1,
+    padding: '0.55rem',
+    borderRadius: 'var(--border-radius, 6px)',
+    border: `1px solid ${activo ? 'var(--accent-color)' : 'var(--subborder-color)'}`,
+    backgroundColor: activo ? 'var(--accent-soft)' : 'transparent',
+    color: activo ? 'var(--accent-color)' : 'var(--muted-text)',
+    fontWeight: '700',
+    fontSize: '0.82rem',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '0.4rem'
+  });
+  const botonFiltro = (activo, bordeInactivo = 'var(--subborder-color)') => ({
+    backgroundColor: activo ? 'var(--accent-soft)' : 'transparent',
+    color: activo ? 'var(--accent-color)' : 'var(--muted-text)',
+    border: `1px solid ${activo ? 'var(--accent-color)' : bordeInactivo}`,
+    borderRadius: 'var(--border-radius, 6px)',
+    padding: '0.28rem 0.55rem',
+    fontSize: '0.72rem',
+    fontWeight: '700',
+    cursor: 'pointer',
+    whiteSpace: 'nowrap'
+  });
+  const botonAccion = {
+    background: 'transparent',
+    border: '1px solid var(--subborder-color)',
+    color: 'var(--muted-text)',
+    fontSize: '0.72rem',
+    fontWeight: '700',
+    cursor: 'pointer',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '3px',
+    padding: '0.2rem 0.5rem',
+    borderRadius: 'var(--border-radius, 6px)'
+  };
 
   return (
     <div style={{
@@ -393,10 +317,9 @@ const MensajeriaConferencia = ({
       flexDirection: 'column',
       gap: '1rem',
       width: '100%',
-      maxHeight: maxHeight,
+      maxHeight,
       boxSizing: 'border-box'
     }}>
-      {/* Cabecera opcional */}
       {showHeader && (
         <div style={{
           display: 'flex',
@@ -419,117 +342,58 @@ const MensajeriaConferencia = ({
               justifyContent: 'center',
               color: 'var(--accent-color)'
             }}>
-              <Globe size={18} />
+              <Bell size={18} />
             </div>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: '800' }}>
-                  {t('messaging.conferenceTitle', 'Avisos & Comunicados de Conferencia')}
-                </h3>
-                {cleanConfId && (
-                  <span style={{
-                    fontSize: '0.68rem',
-                    fontWeight: '800',
-                    padding: '0.12rem 0.5rem',
-                    borderRadius: '100px',
-                    backgroundColor: 'var(--accent-soft)',
-                    color: 'var(--accent-color)',
-                    border: '1px solid var(--accent-color)'
-                  }}>
-                    {cleanConfId.toUpperCase()}
-                  </span>
-                )}
-              </div>
+              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: '800' }}>
+                {t('avisos.sectionTitle')}
+              </h3>
               <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--muted-text)', marginTop: '2px' }}>
-                {t('ui.centralChannelForTheSecretariatOperationalAlertsAndCommunicationsBetween')}
+                {t('avisos.sectionSubtitle')}
               </p>
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <button
-              onClick={() => fetchAvisos(false)}
-              disabled={cargando}
-              style={{
-                background: 'transparent',
-                border: '1px solid var(--subborder-color)',
-                borderRadius: 'var(--border-radius, 6px)',
-                color: 'var(--text-color)',
-                padding: '0.4rem 0.65rem',
-                fontSize: '0.75rem',
-                fontWeight: '600',
-                cursor: cargando ? 'not-allowed' : 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.35rem'
-              }}
-              title={t('ui.refreshConferenceAnnouncements')}
-            >
-              <RefreshCw size={13} className={cargando ? 'animate-spin' : ''} />
-              {t('avisos.refresh')}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={recargar}
+            disabled={cargando}
+            style={{
+              ...botonAccion,
+              color: 'var(--text-color)',
+              padding: '0.4rem 0.65rem',
+              fontSize: '0.75rem',
+              cursor: cargando ? 'not-allowed' : 'pointer'
+            }}
+            title={t('ui.refreshConferenceAnnouncements')}
+          >
+            <RefreshCw size={13} className={cargando ? 'animate-spin' : ''} />
+            {t('avisos.refresh')}
+          </button>
         </div>
       )}
 
-      {/* Tabs para móviles o vistas compactas */}
       {puedeEmitir && layout === 'tabs' && (
         <div role="tablist" style={{ display: 'flex', gap: '0.4rem' }}>
-          <button
-            role="tab"
-            aria-selected={tabMovil === 'TABLON'}
-            onClick={() => setTabMovil('TABLON')}
-            style={{
-              flex: 1,
-              padding: '0.55rem',
-              borderRadius: 'var(--border-radius, 6px)',
-              border: `1px solid ${tabMovil === 'TABLON' ? 'var(--accent-color)' : 'var(--subborder-color)'}`,
-              backgroundColor: tabMovil === 'TABLON' ? 'var(--accent-soft)' : 'transparent',
-              color: tabMovil === 'TABLON' ? 'var(--accent-color)' : 'var(--muted-text)',
-              fontWeight: '700',
-              fontSize: '0.82rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.4rem'
-            }}
-          >
-            <Bell size={15} /> {t('ui.noticeboard')}{avisosFiltrados.length})
+          <button type="button" role="tab" aria-selected={tabMovil === 'TABLON'} onClick={() => setTabMovil('TABLON')} style={botonPestana(tabMovil === 'TABLON')}>
+            <Bell size={15} /> {t('avisos.boardCount', { v0: avisosFiltrados.length })}
           </button>
-          <button
-            role="tab"
-            aria-selected={tabMovil === 'EMITIR'}
-            onClick={() => setTabMovil('EMITIR')}
-            style={{
-              flex: 1,
-              padding: '0.55rem',
-              borderRadius: 'var(--border-radius, 6px)',
-              border: `1px solid ${tabMovil === 'EMITIR' ? 'var(--accent-color)' : 'var(--subborder-color)'}`,
-              backgroundColor: tabMovil === 'EMITIR' ? 'var(--accent-soft)' : 'transparent',
-              color: tabMovil === 'EMITIR' ? 'var(--accent-color)' : 'var(--muted-text)',
-              fontWeight: '700',
-              fontSize: '0.82rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.4rem'
-            }}
-          >
+          <button type="button" role="tab" aria-selected={tabMovil === 'EMITIR'} onClick={() => setTabMovil('EMITIR')} style={botonPestana(tabMovil === 'EMITIR')}>
             <Send size={15} /> {t('ui.issueAnnouncement')}
           </button>
         </div>
       )}
 
-      {/* Grid Principal */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: !puedeEmitir || layout === 'tabs' ? '1fr' : 'minmax(320px, 400px) 1fr',
-        gap: '1.25rem',
-        alignItems: 'start'
-      }}>
-        {/* ── COLUMNA 1: FORMULARIO EMISIÓN ── */}
+      <div
+        className={puedeEmitir && layout !== 'tabs' ? 'openmun-grid-2col' : undefined}
+        style={{
+          display: 'grid',
+          gridTemplateColumns: !puedeEmitir || layout === 'tabs' ? 'minmax(0, 1fr)' : 'minmax(0, 400px) minmax(0, 1fr)',
+          gap: '1.25rem',
+          alignItems: 'start'
+        }}
+      >
+        {/* ── REDACTOR ── */}
         {puedeEmitir && (layout !== 'tabs' || tabMovil === 'EMITIR') && (
           <div style={{
             backgroundColor: 'var(--panel-color)',
@@ -548,87 +412,36 @@ const MensajeriaConferencia = ({
             </div>
 
             <form onSubmit={handleEmitirAviso} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-              {/* Emisor */}
               <div>
-                <label htmlFor="conference-announcement-sender" style={{ fontSize: '0.73rem', fontWeight: '800', color: 'var(--muted-text)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-                  {t('ui.senderSignatory')}
-                </label>
-                <input
-                  type="text"
-                  id="conference-announcement-sender"
-                  value={emisor}
-                  readOnly
-                  style={{
-                    width: '100%',
-                    marginTop: '0.35rem',
-                    backgroundColor: 'var(--input-bg)',
-                    border: '1px solid var(--border-color)',
-                    borderRadius: 'var(--border-radius, 6px)',
-                    padding: '0.55rem 0.75rem',
-                    color: 'var(--text-color)',
-                    fontSize: '0.85rem',
-                    fontWeight: '700'
-                  }}
-                />
+                <div style={etiquetaCampo}>{t('ui.senderSignatory')}</div>
+                <div style={{ marginTop: '0.3rem', fontSize: '0.85rem', fontWeight: '700', color: 'var(--text-color)' }}>
+                  {emisorLabel}
+                </div>
               </div>
 
-              {/* Destinatario */}
               <div>
-                <label style={{ fontSize: '0.73rem', fontWeight: '800', color: 'var(--muted-text)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-                  {t('ui.mainRecipient')}
+                <label htmlFor="conference-notice-target" style={etiquetaCampo}>
+                  {t('messaging.recipient')}
                 </label>
                 <select
+                  id="conference-notice-target"
                   value={destino}
                   onChange={e => setDestino(e.target.value)}
-                  style={{
-                    width: '100%',
-                    marginTop: '0.35rem',
-                    backgroundColor: 'var(--input-bg)',
-                    border: '1px solid var(--border-color)',
-                    borderRadius: 'var(--border-radius, 6px)',
-                    padding: '0.6rem 0.75rem',
-                    color: 'var(--text-color)',
-                    fontSize: '0.85rem',
-                    fontWeight: '700',
-                    outline: 'none',
-                    cursor: 'pointer'
-                  }}
+                  style={{ ...estiloCampo, padding: '0.6rem 0.75rem', fontWeight: '700', cursor: 'pointer' }}
                 >
-                  <optgroup label={t('avisos.generalChannels')} style={{ backgroundColor: 'var(--panel-color)', color: 'var(--text-color)' }}>
-                    {opcionesDestino.opcionesGenerales.map(op => (
-                      <option key={op.value} value={op.value}>{op.label}</option>
-                    ))}
-                  </optgroup>
-
-                  {opcionesDestino.opcionesLocales?.length > 0 && (
-                    <optgroup label={t('ui.myRoomCommittee')} style={{ backgroundColor: 'var(--panel-color)', color: 'var(--text-color)' }}>
-                      {opcionesDestino.opcionesLocales.map(op => (
+                  {gruposDestino.map(grupo => (
+                    <optgroup key={grupo.label} label={grupo.label}>
+                      {grupo.options.map(op => (
                         <option key={op.value} value={op.value}>{op.label}</option>
                       ))}
                     </optgroup>
-                  )}
-
-                  {opcionesDestino.gruposSalas?.length > 0 && (
-                    <optgroup label={t('ui.conferenceRooms')} style={{ backgroundColor: 'var(--panel-color)', color: 'var(--text-color)' }}>
-                      {opcionesDestino.gruposSalas.map(op => (
-                        <option key={op.value} value={op.value}>{op.label}</option>
-                      ))}
-                    </optgroup>
-                  )}
+                  ))}
                 </select>
               </div>
 
-              {/* Prioridad / Tipo */}
               <div>
-                <label style={{ fontSize: '0.73rem', fontWeight: '800', color: 'var(--muted-text)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-                  {t('ui.priorityCategory')}
-                </label>
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(2, 1fr)',
-                  gap: '0.4rem',
-                  marginTop: '0.35rem'
-                }}>
+                <div style={etiquetaCampo}>{t('ui.priorityCategory')}</div>
+                <div role="group" aria-label={t('ui.priorityCategory')} style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.4rem', marginTop: '0.35rem' }}>
                   {Object.values(AVISO_TIPOS_CONFIG).map(tCfg => {
                     const isSelected = tipo === tCfg.id;
                     const Icon = tCfg.icon;
@@ -640,7 +453,7 @@ const MensajeriaConferencia = ({
                         onClick={() => setTipo(tCfg.id)}
                         style={{
                           backgroundColor: isSelected ? tCfg.bg : 'var(--card-header-bg)',
-                          border: `1.5px solid ${isSelected ? tCfg.color : 'var(--subborder-color)'}`,
+                          border: `1px solid ${isSelected ? tCfg.color : 'var(--subborder-color)'}`,
                           borderRadius: 'var(--border-radius, 6px)',
                           padding: '0.5rem 0.4rem',
                           color: isSelected ? tCfg.color : 'var(--muted-text)',
@@ -650,11 +463,10 @@ const MensajeriaConferencia = ({
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          gap: '0.35rem',
-                          transition: 'all 0.15s ease'
+                          gap: '0.35rem'
                         }}
                       >
-                        <Icon size={14} color={isSelected ? tCfg.color : 'var(--muted-text)'} />
+                        <Icon size={14} aria-hidden="true" />
                         <span>{tCfg.shortLabel}</span>
                       </button>
                     );
@@ -662,34 +474,20 @@ const MensajeriaConferencia = ({
                 </div>
               </div>
 
-              {/* Mensaje */}
               <div>
-                <label style={{ fontSize: '0.73rem', fontWeight: '800', color: 'var(--muted-text)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                <label htmlFor="conference-notice-text" style={etiquetaCampo}>
                   {t('ui.announcementContent')}
                 </label>
                 <textarea
+                  id="conference-notice-text"
                   rows={4}
                   placeholder={t('ui.writeTheDirectiveLogisticalInstructionOrOfficialAnnouncement')}
                   value={mensaje}
                   onChange={e => setMensaje(e.target.value)}
-                  style={{
-                    width: '100%',
-                    marginTop: '0.35rem',
-                    backgroundColor: 'var(--input-bg)',
-                    border: '1px solid var(--border-color)',
-                    borderRadius: 'var(--border-radius, 6px)',
-                    padding: '0.65rem 0.8rem',
-                    color: 'var(--text-color)',
-                    fontSize: '0.85rem',
-                    resize: 'vertical',
-                    fontFamily: 'inherit',
-                    outline: 'none',
-                    lineHeight: '1.4'
-                  }}
+                  style={{ ...estiloCampo, padding: '0.65rem 0.8rem', resize: 'vertical', fontFamily: 'inherit', lineHeight: '1.4' }}
                 />
               </div>
 
-              {/* Botón Emitir */}
               <button
                 type="submit"
                 disabled={!mensaje.trim() || enviando || !cleanConfId}
@@ -706,8 +504,7 @@ const MensajeriaConferencia = ({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.5rem',
-                  transition: 'all 0.15s ease'
+                  gap: '0.5rem'
                 }}
               >
                 <Send size={15} /> {enviando ? t('ui.transmittingToConference') : t('ui.sendOfficialAnnouncement')}
@@ -720,7 +517,7 @@ const MensajeriaConferencia = ({
               )}
 
               {feedback && (
-                <div style={{
+                <div role="status" style={{
                   fontSize: '0.78rem',
                   fontWeight: '700',
                   color: 'var(--success-color)',
@@ -737,7 +534,7 @@ const MensajeriaConferencia = ({
           </div>
         )}
 
-        {/* ── COLUMNA 2: TABLÓN DE AVISOS (FEED) ── */}
+        {/* ── TABLÓN ── */}
         {(layout !== 'tabs' || tabMovil === 'TABLON') && (
           <div style={{
             backgroundColor: 'var(--panel-color)',
@@ -746,50 +543,34 @@ const MensajeriaConferencia = ({
             padding: '1.25rem',
             display: 'flex',
             flexDirection: 'column',
-            gap: '0.85rem'
+            gap: '0.85rem',
+            minWidth: 0
           }}>
-            {/* Cabecera y Filtros */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: '800' }}>
-                    {t('ui.conferenceNoticeboard')}{avisosFiltrados.length})
-                  </h4>
-                </div>
+                <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: '800' }}>
+                  {t('avisos.boardCount', { v0: avisosFiltrados.length })}
+                </h4>
 
-                {/* Filtro por Destino Rápido */}
-                <div style={{ display: 'flex', gap: '3px', backgroundColor: 'var(--card-header-bg)', padding: '2px', borderRadius: 'var(--border-radius, 6px)' }}>
+                <div role="group" aria-label={t('messaging.recipient')} style={{ display: 'flex', gap: '3px', backgroundColor: 'var(--card-header-bg)', padding: '2px', borderRadius: 'var(--border-radius, 6px)' }}>
                   {[
                     { id: 'TODOS', label: t('sidebar.categories.all') },
-                    { id: 'MI_SALA', label: t('ui.myRoom') },
+                    ...(effectiveComiteId ? [{ id: 'MI_SALA', label: t('ui.myRoom') }] : []),
                     { id: 'SOLO_STAFF', label: t('conferences.issuerStaff') }
-                  ].map(f => {
-                    const isSelected = filtroDestino === f.id;
-                    return (
-                      <button
-                        key={f.id}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => setFiltroDestino(f.id)}
-                        style={{
-                          backgroundColor: isSelected ? 'var(--accent-soft)' : 'transparent',
-                          color: isSelected ? 'var(--accent-color)' : 'var(--muted-text)',
-                          border: `1px solid ${isSelected ? 'var(--accent-color)' : 'transparent'}`,
-                          borderRadius: 'var(--border-radius, 6px)',
-                          padding: '0.28rem 0.55rem',
-                          fontSize: '0.72rem',
-                          fontWeight: '700',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        {f.label}
-                      </button>
-                    );
-                  })}
+                  ].map(f => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      aria-pressed={filtroDestino === f.id}
+                      onClick={() => setFiltroDestino(f.id)}
+                      style={botonFiltro(filtroDestino === f.id, 'transparent')}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {/* Filtro por Prioridad y Búsqueda */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <div style={{
                   flex: 1,
@@ -801,14 +582,16 @@ const MensajeriaConferencia = ({
                   borderRadius: 'var(--border-radius, 6px)',
                   padding: '0 0.55rem'
                 }}>
-                  <Search size={13} color="var(--muted-text)" />
+                  <Search size={13} color="var(--muted-text)" aria-hidden="true" />
                   <input
                     type="text"
+                    aria-label={t('ui.searchAnnouncements')}
                     placeholder={t('ui.searchAnnouncements')}
                     value={busqueda}
                     onChange={e => setBusqueda(e.target.value)}
                     style={{
                       flex: 1,
+                      minWidth: 0,
                       background: 'transparent',
                       border: 'none',
                       color: 'var(--text-color)',
@@ -819,7 +602,9 @@ const MensajeriaConferencia = ({
                   />
                   {busqueda && (
                     <button
+                      type="button"
                       onClick={() => setBusqueda('')}
+                      aria-label={t('avisos.clearSearch')}
                       style={{ background: 'transparent', border: 'none', color: 'var(--muted-text)', cursor: 'pointer', fontSize: '0.75rem' }}
                     >
                       ✕
@@ -834,61 +619,34 @@ const MensajeriaConferencia = ({
                     { id: 'alerta', label: t('ui.alerts') },
                     { id: 'info', label: t('ui.info') },
                     { id: 'logistica', label: t('ui.logistics2') }
-                  ].map(tFilter => {
-                    const isSelected = filtroPrioridad === tFilter.id;
-                    return (
-                      <button
-                        key={tFilter.id}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => setFiltroPrioridad(tFilter.id)}
-                        style={{
-                          backgroundColor: isSelected ? 'var(--accent-soft)' : 'transparent',
-                          color: isSelected ? 'var(--accent-color)' : 'var(--muted-text)',
-                          border: `1px solid ${isSelected ? 'var(--accent-color)' : 'var(--subborder-color)'}`,
-                          borderRadius: 'var(--border-radius, 6px)',
-                          padding: '0.28rem 0.55rem',
-                          fontSize: '0.72rem',
-                          fontWeight: '700',
-                          cursor: 'pointer',
-                          whiteSpace: 'nowrap'
-                        }}
-                      >
-                        {tFilter.label}
-                      </button>
-                    );
-                  })}
+                  ].map(tFilter => (
+                    <button
+                      key={tFilter.id}
+                      type="button"
+                      aria-pressed={filtroPrioridad === tFilter.id}
+                      onClick={() => setFiltroPrioridad(tFilter.id)}
+                      style={botonFiltro(filtroPrioridad === tFilter.id)}
+                    >
+                      {tFilter.label}
+                    </button>
+                  ))}
 
-                  {descartadosLocales.length > 0 && (
+                  {totalIgnorados > 0 && (
                     <button
                       type="button"
                       aria-pressed={mostrarIgnorados}
                       onClick={() => setMostrarIgnorados(prev => !prev)}
-                      style={{
-                        backgroundColor: mostrarIgnorados ? 'rgba(239, 68, 68, 0.12)' : 'transparent',
-                        color: mostrarIgnorados ? 'var(--danger-color)' : 'var(--muted-text)',
-                        border: `1px solid ${mostrarIgnorados ? 'rgba(239, 68, 68, 0.3)' : 'var(--subborder-color)'}`,
-                        borderRadius: 'var(--border-radius, 6px)',
-                        padding: '0.28rem 0.55rem',
-                        fontSize: '0.72rem',
-                        fontWeight: '700',
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px'
-                      }}
+                      style={{ ...botonFiltro(mostrarIgnorados), display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                       title={mostrarIgnorados ? t('ui.backToActiveAnnouncements') : t('ui.viewIgnoredAnnouncements')}
                     >
-                      <EyeOff size={11} />
-                      {mostrarIgnorados ? t('ui.backToActive') : `Ignorados (${descartadosLocales.length})`}
+                      <EyeOff size={11} aria-hidden="true" />
+                      {mostrarIgnorados ? t('ui.backToActive') : t('avisos.ignoredCount', { v0: totalIgnorados })}
                     </button>
                   )}
                 </div>
               </div>
             </div>
 
-            {/* Lista de Avisos */}
             <div style={{
               display: 'flex',
               flexDirection: 'column',
@@ -899,14 +657,14 @@ const MensajeriaConferencia = ({
             }}>
               {avisosFiltrados.length === 0 ? (
                 <div style={{
-                  padding: '3.5rem 1.5rem',
+                  padding: '3rem 1.5rem',
                   textAlign: 'center',
                   backgroundColor: 'var(--card-header-bg)',
                   borderRadius: 'var(--border-radius, 6px)',
                   border: '1px dashed var(--subborder-color)',
                   color: 'var(--muted-text)'
                 }}>
-                  <Globe size={32} style={{ opacity: 0.35, marginBottom: '0.5rem' }} />
+                  <Globe size={32} style={{ opacity: 0.35, marginBottom: '0.5rem' }} aria-hidden="true" />
                   <div style={{ fontWeight: '700', fontSize: '0.9rem' }}>
                     {mostrarIgnorados
                       ? t('ui.youHaveNoIgnoredAnnouncements')
@@ -915,9 +673,7 @@ const MensajeriaConferencia = ({
                   <div style={{ fontSize: '0.76rem', marginTop: '3px' }}>
                     {mostrarIgnorados
                       ? t('ui.announcementsYouIgnoreWillAppearHereIfYouWantTo')
-                      : (cleanConfId
-                        ? t('ui.announcementsFromTheSecretariatOrGeneralStaffWillAppearHere')
-                        : t('ui.connectToAnActiveConferenceToReceiveAnnouncementsFromThe'))}
+                      : (cleanConfId ? t('avisos.noticesAppearHere') : t('ui.connectToAnActiveConferenceToReceiveAnnouncementsFromThe'))}
                   </div>
                 </div>
               ) : (
@@ -925,7 +681,8 @@ const MensajeriaConferencia = ({
                   const tCfg = AVISO_TIPOS_CONFIG[aviso.tipo] || AVISO_TIPOS_CONFIG.info;
                   const targetInfo = obtenerEtiquetaDestino(aviso.comite_id, listaComites);
                   const IconDest = targetInfo.icon || Globe;
-                  const esPropio = puedeBorrarAviso(aviso, propRole);
+                  const retirado = aviso.activo === false;
+                  const puedeRetirar = !retirado && puedeBorrarAviso(aviso, propRole, effectiveComiteId);
 
                   return (
                     <div
@@ -939,13 +696,11 @@ const MensajeriaConferencia = ({
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '0.45rem',
-                        transition: 'all 0.15s ease'
+                        opacity: retirado ? 0.7 : 1
                       }}
                     >
-                      {/* Cabecera del aviso */}
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.45rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                          {/* Badge de Prioridad */}
                           <span style={{
                             fontSize: '0.65rem',
                             fontWeight: '800',
@@ -958,12 +713,10 @@ const MensajeriaConferencia = ({
                             {tCfg.badgeText}
                           </span>
 
-                          {/* Emisor */}
                           <span style={{ fontSize: '0.82rem', fontWeight: '800', color: 'var(--text-color)' }}>
-                            {aviso.emisor || t('conferences.issuerOrg')}
+                            {obtenerEtiquetaEmisor(aviso.emisor)}
                           </span>
 
-                          {/* Destinatario */}
                           <span style={{
                             fontSize: '0.68rem',
                             fontWeight: '700',
@@ -976,90 +729,62 @@ const MensajeriaConferencia = ({
                             alignItems: 'center',
                             gap: '3px'
                           }}>
-                            <IconDest size={11} /> {targetInfo.label}
+                            <IconDest size={11} aria-hidden="true" /> {t('ui.to')} {targetInfo.label}
                           </span>
+
+                          {retirado && (
+                            <span style={{
+                              fontSize: '0.65rem',
+                              fontWeight: '800',
+                              padding: '0.1rem 0.45rem',
+                              borderRadius: '4px',
+                              border: '1px solid var(--border-color)',
+                              color: 'var(--muted-text)'
+                            }}>
+                              {t('avisos.withdrawn')}
+                            </span>
+                          )}
                         </div>
 
-                        {/* Acciones: Fecha, Borrar (emisor) e Ignorar (todos) */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                           <span style={{ fontSize: '0.7rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums' }}>
-                            {aviso.creado_en || ''}
+                            <time dateTime={aviso.creado_en || undefined}>{formatearFechaAviso(aviso.creado_en)}</time>
                           </span>
 
                           {mostrarIgnorados ? (
                             <button
-                              onClick={() => handleRestaurarAviso(aviso.id)}
-                              style={{
-                                background: 'var(--accent-soft)',
-                                border: '1px solid var(--subborder-color)',
-                                color: 'var(--accent-color)',
-                                fontSize: '0.72rem',
-                                fontWeight: '700',
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '3px',
-                                padding: '0.2rem 0.5rem',
-                                borderRadius: 'var(--border-radius, 6px)',
-                                transition: 'all 0.15s ease'
-                              }}
-                              title={t('avisos.restoreNotice', 'Volver a mostrar en mi vista')}
+                              type="button"
+                              onClick={() => restaurarAvisoIgnorado(aviso.id)}
+                              style={{ ...botonAccion, color: 'var(--accent-color)' }}
+                              title={t('avisos.restoreNotice')}
                             >
-                              <RotateCcw size={12} /> {t('avisos.restore', 'Restaurar')}
+                              <RotateCcw size={12} aria-hidden="true" /> {t('avisos.restore')}
                             </button>
                           ) : (
                             <>
-                              {/* Botón Eliminar: solo si lo envió el usuario actual o tiene rol secretaría/admin */}
-                              {esPropio && (
+                              {puedeRetirar && (
                                 <button
-                                  onClick={() => handleBorrarAviso(aviso.id)}
-                                  style={{
-                                    background: 'rgba(239, 68, 68, 0.12)',
-                                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                                    color: 'var(--danger-color)',
-                                    fontSize: '0.72rem',
-                                    fontWeight: '800',
-                                    cursor: 'pointer',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '3px',
-                                    padding: '0.2rem 0.5rem',
-                                    borderRadius: 'var(--border-radius, 6px)',
-                                    transition: 'all 0.15s ease'
-                                  }}
-                                  title={t('avisos.deleteNoticeTooltip', 'Eliminar aviso para toda la conferencia')}
+                                  type="button"
+                                  onClick={() => handleBorrarAviso(aviso)}
+                                  style={{ ...botonAccion, color: 'var(--danger-color)', fontWeight: '800' }}
+                                  title={t('avisos.deleteNoticeTooltip')}
                                 >
-                                  <Trash2 size={12} /> {t('avisos.deleteNotice', 'Eliminar')}
+                                  <Trash2 size={12} aria-hidden="true" /> {t('avisos.deleteNotice')}
                                 </button>
                               )}
-
-                              {/* Botón Descartar: disponible para cualquier persona */}
                               <button
-                                onClick={() => handleIgnorarAviso(aviso.id)}
-                                style={{
-                                  background: 'transparent',
-                                  border: '1px solid var(--subborder-color)',
-                                  color: 'var(--muted-text)',
-                                  fontSize: '0.72rem',
-                                  fontWeight: '700',
-                                  cursor: 'pointer',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '3px',
-                                  padding: '0.2rem 0.5rem',
-                                  borderRadius: 'var(--border-radius, 6px)',
-                                  transition: 'all 0.15s ease'
-                                }}
-                                title={t('avisos.dismissTooltip', 'Descartar este aviso (ocultarlo de tu vista)')}
+                                type="button"
+                                onClick={() => ignorarAviso(aviso.id)}
+                                style={botonAccion}
+                                title={t('avisos.dismissTooltip')}
                               >
-                                <EyeOff size={12} /> {t('avisos.dismiss', 'Descartar')}
+                                <EyeOff size={12} aria-hidden="true" /> {t('avisos.dismiss')}
                               </button>
                             </>
                           )}
                         </div>
                       </div>
 
-                      {/* Cuerpo del mensaje */}
                       <div style={{
                         fontSize: '0.87rem',
                         color: 'var(--text-color)',

@@ -1,0 +1,103 @@
+import { useEffect, useState, useCallback } from 'react';
+import conferenceService from './conferenceService';
+
+// Avisos de la conferencia: el único tipo de aviso que hay. Llegan a toda la conferencia, a un
+// comité o a un rol (en un comité o en todos); el servidor solo manda a cada persona los suyos
+// (backend/luax/src/realtime/handlers/notices.js).
+//
+// Se piden una vez por conferencia y comité, y después se mantienen al día con los avisos que el
+// servidor empuja por la conexión de la sesión (luaxGateway → openmun_nuevo_aviso y
+// openmun_aviso_desactivado). Sin sondeos: todas las pantallas leen esta misma lista.
+
+const listas = new Map(); // clave → { avisos, cargando, error, oyentes:Set, cargada }
+const clave = (conferenciaId, comiteId, todos) => `${conferenciaId || ''}|${comiteId || ''}|${todos ? 1 : 0}`;
+
+function avisar(entrada) {
+  for (const oyente of entrada.oyentes) oyente({ avisos: entrada.avisos, cargando: entrada.cargando, error: entrada.error });
+}
+
+async function cargar(k, conferenciaId, comiteId, todos) {
+  const entrada = listas.get(k);
+  if (!entrada || !conferenciaId) return;
+  entrada.cargando = true;
+  avisar(entrada);
+  try {
+    const res = await conferenceService.obtenerAvisos(conferenciaId, comiteId, null, null, todos);
+    entrada.avisos = Array.isArray(res?.avisos) ? res.avisos : [];
+    entrada.error = null;
+  } catch (err) {
+    entrada.error = err;
+  } finally {
+    entrada.cargando = false;
+    entrada.cargada = true;
+    avisar(entrada);
+  }
+}
+
+// Un aviso nuevo o retirado llega a todas las listas de su conferencia.
+if (typeof window !== 'undefined') {
+  window.addEventListener('openmun_nuevo_aviso', e => {
+    const aviso = e.detail;
+    if (!aviso?.id) return;
+    for (const [k, entrada] of listas) {
+      if (!k.startsWith(`${aviso.conferencia_id}|`) || entrada.avisos.some(a => String(a.id) === String(aviso.id))) continue;
+      entrada.avisos = [aviso, ...entrada.avisos];
+      avisar(entrada);
+    }
+  });
+  window.addEventListener('openmun_aviso_desactivado', e => {
+    const id = String(e.detail?.id ?? '');
+    if (!id) return;
+    for (const [k, entrada] of listas) {
+      if (!k.startsWith(`${e.detail.conferencia_id}|`)) continue;
+      const todos = k.endsWith('|1');
+      entrada.avisos = todos
+        ? entrada.avisos.map(a => String(a.id) === id ? { ...a, activo: false } : a)
+        : entrada.avisos.filter(a => String(a.id) !== id);
+      avisar(entrada);
+    }
+  });
+  // Al volver a la pestaña (o tras perder la conexión un rato) se vuelve a pedir la lista una vez.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    for (const [k, entrada] of listas) {
+      if (!entrada.oyentes.size) continue;
+      const [conf, comite, todos] = k.split('|');
+      cargar(k, conf, comite || null, todos === '1');
+    }
+  });
+}
+
+// Lista de avisos de una conferencia (y, si se da, del comité de esta persona). todos: también los
+// retirados (para la organización).
+export function useAvisos({ conferenciaId, comiteId = null, todos = false } = {}) {
+  const k = clave(conferenciaId, comiteId, todos);
+  const [estado, setEstado] = useState(() => {
+    const entrada = listas.get(k);
+    return { avisos: entrada?.avisos || [], cargando: !entrada?.cargada, error: entrada?.error || null };
+  });
+
+  useEffect(() => {
+    if (!conferenciaId) {
+      setEstado({ avisos: [], cargando: false, error: null });
+      return undefined;
+    }
+    let entrada = listas.get(k);
+    if (!entrada) {
+      entrada = { avisos: [], cargando: false, error: null, oyentes: new Set(), cargada: false };
+      listas.set(k, entrada);
+    }
+    entrada.oyentes.add(setEstado);
+    setEstado({ avisos: entrada.avisos, cargando: !entrada.cargada, error: entrada.error });
+    if (!entrada.cargada && !entrada.cargando) cargar(k, conferenciaId, comiteId, todos);
+    return () => { entrada.oyentes.delete(setEstado); };
+  }, [k, conferenciaId, comiteId, todos]);
+
+  const recargar = useCallback(() => cargar(k, conferenciaId, comiteId, todos), [k, conferenciaId, comiteId, todos]);
+  return { ...estado, recargar };
+}
+
+// Al cambiar de conferencia o cerrar sesión, se olvidan las listas guardadas.
+export function olvidarAvisos() {
+  listas.clear();
+}

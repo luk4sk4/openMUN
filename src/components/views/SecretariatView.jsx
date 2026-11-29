@@ -10,12 +10,9 @@ import {
   Users, 
   Clock, 
   MessageSquare, 
-  EyeOff,
   RefreshCw,
-  Send,
   Building2,
   Sliders,
-  Check,
   X,
   Zap,
   Vote,
@@ -32,7 +29,6 @@ import {
   Dices,
 
   SkipForward,
-  Megaphone,
   AlertTriangle,
   ChevronDown,
   LayoutDashboard,
@@ -40,7 +36,6 @@ import {
   FolderOpen
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useConfirm } from '../../context/ConfirmContext';
 import CountryFlag from '../common/CountryFlag';
 import SpeakerNotesPanel from '../common/SpeakerNotesPanel';
 import SecretariatDebateTimer from '../common/SecretariatDebateTimer';
@@ -58,7 +53,8 @@ import LanguageSelector from '../common/LanguageSelector';
 import ConferenceBanner from '../common/ConferenceBanner';
 import conferenceService from '../../services/conferenceService';
 import useTopBarOverflow from '../../hooks/useTopBarOverflow';
-import { formatearMensajeAviso, correspondeAviso, obtenerEtiquetaDestino, ignorarAviso, obtenerAvisosIgnorados } from '../../utils/announcementHelpers';
+import { useAvisos } from '../../services/avisos';
+import { useAvisosIgnorados } from '../../utils/announcementHelpers';
 import MatrizPaises from '../widgets/MatrizPaises';
 import HistoricoDelegaciones from '../widgets/HistoricoDelegaciones';
 import EstablecerAgenda from '../widgets/EstablecerAgenda';
@@ -78,7 +74,6 @@ import DocumentosComite from '../documentos/DocumentosComite';
 
 const SecretariatView = ({ isLight: propIsLight, onExit }) => {
   const { t } = useTranslation();
-  const confirm = useConfirm();
   const { isLight: contextIsLight, toggleThemeMode } = useAccessibility();
   const isLight = propIsLight !== undefined ? propIsLight : contextIsLight;
   const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
@@ -119,9 +114,6 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
     enmiendasPropuestas = [],
     kick,
     setStateReceiver,
-    announcements = [],
-    broadcastAnnouncement,
-    deleteAnnouncement,
     setViewMode
   } = useLiveRoom();
 
@@ -199,7 +191,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
   }, [remoteSessionState, aplicarEstadoExterno]);
 
   const [activeTab, setActiveTab] = useState('NOTAS');
-  const [subTabNotas, setSubTabNotas] = useState('COMITE'); // 'COMITE' | 'CONFERENCIA' | 'AVISOS'
+  const [subTabNotas, setSubTabNotas] = useState('COMITE'); // 'COMITE' (notas) | 'CONFERENCIA' (avisos)
   const [subTabInfo, setSubTabInfo] = useState('MATRIZ'); // 'MATRIZ' | 'ANADIR' | 'HISTORICO' | 'AGENDA' | 'IMPORTAR' | 'MOCIONES' | 'RULETA'
   const [subTabVotacion, setSubTabVotacion] = useState('OFICIAL'); // 'OFICIAL' | 'MAPA'
   const [subTabDebate, setSubTabDebate] = useState('MONITOR'); // 'MONITOR' | 'ANADIR'
@@ -211,54 +203,17 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
   const [draggedCaucusIndex, setDraggedCaucusIndex] = useState(null);
   const [dragOverCaucusIndex, setDragOverCaucusIndex] = useState(null);
 
-  // Estados para Emisión de Avisos desde Secretaría
-  const [tituloAvisoSec, setTituloAvisoSec] = useState('');
-  const [textoAvisoSec, setTextoAvisoSec] = useState('');
-  const [prioridadAvisoSec, setPrioridadAvisoSec] = useState('general');
-  const [feedbackAvisoSec, setFeedbackAvisoSec] = useState(null);
-
-  // Avisos de Conferencia (Base de Datos)
-  const [avisosDB, setAvisosDB] = useState([]);
   const [comitesConf, setComitesConf] = useState([]);
   const confActiva = conferenceService.obtenerSesionActiva();
   const currentComiteId = roomId || (typeof window !== 'undefined' ? localStorage.getItem('openmun_current_comite_id') : null) || null;
 
-  const [descartadosAnnouncements, setDescartadosAnnouncements] = useState(() => obtenerAvisosIgnorados());
-
-  useEffect(() => {
-    const handleSessionCleared = () => {
-      setDescartadosAnnouncements(obtenerAvisosIgnorados());
-      setAvisosDB([]);
-    };
-    window.addEventListener('openmun_session_cleared', handleSessionCleared);
-    return () => window.removeEventListener('openmun_session_cleared', handleSessionCleared);
-  }, []);
-
-  useEffect(() => {
-    const handleIgnorado = (e) => {
-      if (e.detail?.id) {
-        setDescartadosAnnouncements(prev => [...new Set([...prev, String(e.detail.id)])]);
-      }
-    };
-    const handleRestaurado = (e) => {
-      if (e.detail?.id) {
-        setDescartadosAnnouncements(prev => prev.filter(id => String(id) !== String(e.detail.id)));
-      }
-    };
-    window.addEventListener('openmun_aviso_ignorado', handleIgnorado);
-    window.addEventListener('openmun_aviso_restaurado', handleRestaurado);
-    return () => {
-      window.removeEventListener('openmun_aviso_ignorado', handleIgnorado);
-      window.removeEventListener('openmun_aviso_restaurado', handleRestaurado);
-    };
-  }, []);
-
-  const visibleAnnouncements = (announcements || []).filter(ann => !descartadosAnnouncements.map(String).includes(String(ann.id)));
-
-  const handleIgnorarAnnouncement = (id) => {
-    ignorarAviso(id);
-    setDescartadosAnnouncements(prev => [...new Set([...prev, String(id)])]);
-  };
+  // Avisos de la conferencia: la misma lista que lee la pestaña de avisos (sin sondeos).
+  const { avisos: avisosConferencia } = useAvisos({
+    conferenciaId: (confActiva?.id || confIdActiva || '').toLowerCase() || null,
+    comiteId: currentComiteId ? String(currentComiteId).toLowerCase() : null
+  });
+  const avisosIgnorados = useAvisosIgnorados();
+  const avisosPendientes = avisosConferencia.filter(a => !avisosIgnorados.includes(String(a.id))).length;
 
   // Cargar comités de la conferencia si está vinculada
   useEffect(() => {
@@ -274,55 +229,6 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
   const state = remoteSessionState || {};
   const isRemote = Boolean(remoteSessionState);
   const nombreComite = (isRemote ? (state.comision || state.nombreComite) : null) || sessionNombreComite || state.comision || state.nombreComite || i18n.t('ui.liveCommittee');
-
-  useEffect(() => {
-    if (!confActiva?.id) return;
-    const fetchAvisos = async () => {
-      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
-      try {
-        const res = await conferenceService.obtenerAvisos(confActiva.id, currentComiteId, 'secretariat', nombreComite);
-        if (res && Array.isArray(res.avisos)) {
-          const filtrados = res.avisos.filter(a => correspondeAviso(a, {
-            role: 'secretariat',
-            currentComiteId,
-            currentComiteNombre: nombreComite,
-            comites: comitesConf
-          }));
-          setAvisosDB(filtrados);
-        }
-      } catch (e) {}
-    };
-    fetchAvisos();
-    const interval = setInterval(fetchAvisos, 20000);
-    const handleVis = () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-        fetchAvisos();
-      }
-    };
-    if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', handleVis);
-    }
-
-    const handleNuevo = (e) => {
-      if (e.detail?.conferencia_id === confActiva.id) fetchAvisos();
-    };
-    const handleDesactivado = (e) => {
-      if (e.detail?.id) {
-        setAvisosDB(prev => prev.filter(a => String(a.id) !== String(e.detail.id)));
-      }
-    };
-    window.addEventListener('openmun_avisos_actualizados', handleNuevo);
-    window.addEventListener('openmun_aviso_desactivado', handleDesactivado);
-
-    return () => {
-      clearInterval(interval);
-      if (typeof document !== 'undefined') {
-        document.removeEventListener('visibilitychange', handleVis);
-      }
-      window.removeEventListener('openmun_avisos_actualizados', handleNuevo);
-      window.removeEventListener('openmun_aviso_desactivado', handleDesactivado);
-    };
-  }, [confActiva?.id, currentComiteId, nombreComite, comitesConf]);
 
   const temaActual = (isRemote ? (state.agendaSesion?.temaActual || state.caucusActivo?.tema) : null) || sessionAgendaSesion?.temaActual || sessionCaucusActivo?.tema || state.agendaSesion?.temaActual || state.caucusActivo?.tema || 'En Discusión';
   const oradoresGSL = (isRemote && Array.isArray(state.oradoresCola))
@@ -410,9 +316,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
 
   const comiteNotesCount = notes.filter(n => n.type !== 'speaker_annotation').length;
   const inboxTabs = [
-    { id: 'COMITE', label: t('ui.committeeNotes'), icon: MessageSquare, count: comiteNotesCount },
-    { id: 'CONFERENCIA', label: t('ui.conferenceAnnouncements'), icon: Globe, count: avisosDB.length },
-    { id: 'AVISOS', label: t('views.secretariat.officialAnnouncements'), icon: Megaphone, count: visibleAnnouncements.length }
+    { id: 'COMITE', label: t('avisos.tabNotes'), icon: MessageSquare, count: comiteNotesCount },
+    { id: 'CONFERENCIA', label: t('avisos.tabNotices'), icon: Globe, count: avisosPendientes }
   ];
 
   const totalSolicitudes = speakingRequests.length + enmiendasPropuestas.length;
@@ -423,7 +328,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
   ];
 
   const secretariatTabs = [
-    { id: 'NOTAS', label: t('views.delegate.inbox', 'Buzón de Entrada'), icon: MessageSquare, badge: comiteNotesCount + avisosDB.length + visibleAnnouncements.length },
+    { id: 'NOTAS', label: t('views.delegate.inbox', 'Buzón de Entrada'), icon: MessageSquare, badge: comiteNotesCount + avisosPendientes },
     { id: 'DEBATE', label: t('views.secretariat.debateMonitor', 'Monitor de Debate & Oradores'), shortLabel: t('views.secretariat.tabDebate', 'Debate'), icon: Clock },
     { id: 'SOLICITUDES', label: t('views.secretariat.requestsAndConnections', 'Solicitudes & Conexiones'), shortLabel: t('views.secretariat.tabRequests', 'Solicitudes'), icon: Zap, badge: totalSolicitudes > 0 ? totalSolicitudes : undefined },
     { id: 'VOTACION', label: t('views.secretariat.votingMap', 'Votaciones & Mapa'), shortLabel: t('views.secretariat.tabVoting', 'Votación'), icon: Vote },
@@ -547,328 +452,11 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                 currentComiteId={currentComiteId}
                 currentComiteNombre={nombreComite}
                 comites={comitesConf}
-                initialAvisos={avisosDB}
                 layout="split"
                 showHeader={false}
               />
             )}
           </>
-        )}
-
-        {activeTab === 'NOTAS' && subTabNotas === 'AVISOS' && (
-          <div className="openmun-grid-2col" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 420px) minmax(0, 1fr)', gap: '1rem', maxWidth: '1200px', margin: '0 auto' }}>
-            {/* Formulario de Emisión de Aviso */}
-            <div style={{
-              backgroundColor: 'var(--panel-color)',
-              border: '1px solid var(--border-color)',
-              borderRadius: '16px',
-              padding: '1.4rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '1rem',
-              boxShadow: '0 4px 20px rgba(0,0,0,0.1)'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                <Megaphone size={20} color="#f59e0b" />
-                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: '800' }}>
-                  {t('views.staff.emitAnnouncement', 'Emitir Aviso a Delegaciones')}
-                </h3>
-              </div>
-              <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--muted-text)', lineHeight: '1.4' }}>
-                {t('ui.secretariatAnnouncementsAreImmediatelyDisplayedInTheHeaderAndNotice')}
-              </p>
-
-              <form onSubmit={async (e) => {
-                e.preventDefault();
-                if (!tituloAvisoSec.trim() && !textoAvisoSec.trim()) return;
-                const sent = await broadcastAnnouncement({
-                  title: tituloAvisoSec.trim() || i18n.t('ui.secretariatAnnouncement'),
-                  text: textoAvisoSec.trim(),
-                  priority: prioridadAvisoSec,
-
-                });
-                if (!sent) return;
-                setTituloAvisoSec('');
-                setTextoAvisoSec('');
-                setFeedbackAvisoSec(t('ui.announcementIssuedSuccessfullyToTheEntireRoom'));
-                setTimeout(() => setFeedbackAvisoSec(null), 3500);
-              }} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div>
-                  <label style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--muted-text)', textTransform: 'uppercase' }}>
-                    {t('views.staff.announcementTitle', 'Título del Aviso')}
-                  </label>
-                  <input
-                    type="text"
-                    placeholder={t('ui.eGStartOfVotingClauseSubmission')}
-                    value={tituloAvisoSec}
-                    onChange={e => setTituloAvisoSec(e.target.value)}
-                    style={{
-                      width: '100%',
-                      marginTop: '0.35rem',
-                      backgroundColor: 'var(--card-header-bg)',
-                      border: '1px solid var(--subborder-color)',
-                      borderRadius: '8px',
-                      padding: '0.65rem 0.85rem',
-                      color: 'var(--text-color)',
-                      fontSize: '0.88rem',
-                      fontWeight: '700'
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--muted-text)', textTransform: 'uppercase' }}>
-                    {t('views.staff.announcementPriority', 'Categoría / Prioridad')}
-                  </label>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.45rem', marginTop: '0.35rem' }}>
-                    {[
-                      { id: 'general', label: t('views.staff.priorityGeneral', 'General'), color: '#fbbf24' },
-                      { id: 'urgente', label: t('views.staff.priorityUrgent', 'Urgente / Importante'), color: '#ef4444' },
-                      { id: 'logistica', label: t('views.staff.priorityLogistics', 'Logística de Sala'), color: '#60a5fa' },
-                      { id: 'receso', label: t('views.staff.priorityRecess', 'Receso / Coffee Break'), color: '#34d399' },
-                      { id: 'documento', label: t('views.staff.priorityDoc', 'Entrega Documentos'), color: '#c084fc' }
-                    ].map(cat => (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => setPrioridadAvisoSec(cat.id)}
-                        style={{
-                          backgroundColor: prioridadAvisoSec === cat.id ? 'rgba(245, 158, 11, 0.15)' : 'var(--card-header-bg)',
-                          border: `1.5px solid ${prioridadAvisoSec === cat.id ? '#f59e0b' : 'var(--subborder-color)'}`,
-                          borderRadius: '8px',
-                          padding: '0.5rem 0.4rem',
-                          fontSize: '0.76rem',
-                          fontWeight: '700',
-                          color: prioridadAvisoSec === cat.id ? 'var(--text-color)' : 'var(--muted-text)',
-                          cursor: 'pointer',
-                          textAlign: 'center',
-                          transition: 'all 0.15s ease'
-                        }}
-                      >
-                        {cat.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--muted-text)', textTransform: 'uppercase' }}>
-                    {t('views.staff.announcementMsg', 'Mensaje o Instrucción')}
-                  </label>
-                  <textarea
-                    rows={4}
-                    placeholder={t('ui.officialSecretariatInstructionForDelegates')}
-                    value={textoAvisoSec}
-                    onChange={e => setTextoAvisoSec(e.target.value)}
-                    style={{
-                      width: '100%',
-                      marginTop: '0.35rem',
-                      backgroundColor: 'var(--card-header-bg)',
-                      border: '1px solid var(--subborder-color)',
-                      borderRadius: '8px',
-                      padding: '0.65rem 0.85rem',
-                      color: 'var(--text-color)',
-                      fontSize: '0.84rem',
-                      resize: 'vertical'
-                    }}
-                  />
-                </div>
-
-                {feedbackAvisoSec && (
-                  <div style={{
-                    backgroundColor: 'rgba(34, 197, 94, 0.12)',
-                    border: '1px solid rgba(34, 197, 94, 0.3)',
-                    color: '#22c55e',
-                    borderRadius: '8px',
-                    padding: '0.55rem 0.75rem',
-                    fontSize: '0.78rem',
-                    fontWeight: '700',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.4rem'
-                  }}>
-                    <Check size={14} /> {feedbackAvisoSec}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={!tituloAvisoSec.trim() && !textoAvisoSec.trim()}
-                  style={{
-                    backgroundColor: '#f59e0b',
-                    color: '#000000',
-                    border: 'none',
-                    borderRadius: '10px',
-                    padding: '0.75rem',
-                    fontWeight: '800',
-                    fontSize: '0.9rem',
-                    cursor: (tituloAvisoSec.trim() || textoAvisoSec.trim()) ? 'pointer' : 'not-allowed',
-                    opacity: (tituloAvisoSec.trim() || textoAvisoSec.trim()) ? 1 : 0.5,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.5rem',
-                    boxShadow: '0 4px 16px rgba(245, 158, 11, 0.3)',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <Send size={16} /> {t('views.staff.sendAnnouncementBtn', 'Emitir Aviso Oficial')}
-                </button>
-              </form>
-            </div>
-
-            {/* Listado de Avisos Activos */}
-            <div style={{
-              backgroundColor: 'var(--panel-color)',
-              border: '1px solid var(--border-color)',
-              borderRadius: '16px',
-              padding: '1.4rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '1rem',
-              boxShadow: '0 4px 20px rgba(0,0,0,0.1)'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                  <Megaphone size={20} color="#f59e0b" />
-                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: '800' }}>
-                    {t('views.staff.activeAnnouncements', 'Avisos Activos en Sala')} ({visibleAnnouncements.length})
-                  </h3>
-                </div>
-              </div>
-
-              {visibleAnnouncements.length === 0 ? (
-                <div style={{
-                  padding: '3rem 1.5rem',
-                  textAlign: 'center',
-                  color: 'var(--muted-text)',
-                  border: '1px dashed var(--subborder-color)',
-                  borderRadius: '12px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: '0.75rem'
-                }}>
-                  <Megaphone size={36} style={{ opacity: 0.3 }} />
-                  <div style={{ fontSize: '0.9rem', fontWeight: '600' }}>
-                    {t('views.staff.noAnnouncements', 'No hay avisos emitidos en este momento.')}
-                  </div>
-                  <div style={{ fontSize: '0.78rem' }}>
-                    {t('ui.useTheSideFormToSendAPriorityAnnouncementTo')}
-                  </div>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                  {visibleAnnouncements.map((ann) => {
-                    const isUrgent = ann.priority === 'urgente';
-                    return (
-                      <div
-                        key={ann.id}
-                        style={{
-                          backgroundColor: 'var(--card-header-bg)',
-                          border: `1px solid ${isUrgent ? 'rgba(239, 68, 68, 0.4)' : 'var(--subborder-color)'}`,
-                          borderLeft: `4px solid ${isUrgent ? '#ef4444' : '#f59e0b'}`,
-                          borderRadius: '12px',
-                          padding: '1.1rem 1.25rem',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '0.55rem',
-                          position: 'relative'
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                            <span style={{
-                              fontSize: '0.68rem',
-                              fontWeight: '800',
-                              backgroundColor: isUrgent ? 'rgba(239, 68, 68, 0.18)' : 'rgba(245, 158, 11, 0.18)',
-                              color: isUrgent ? '#ef4444' : '#f59e0b',
-                              padding: '0.15rem 0.5rem',
-                              borderRadius: '6px',
-                              letterSpacing: '0.04em'
-                            }}>
-                              {(ann.priority || 'general').toUpperCase()}
-                            </span>
-                            <span style={{ fontSize: '0.74rem', color: 'var(--muted-text)', fontWeight: '600' }}>
-                              {t('ui.from')} <strong style={{ color: 'var(--text-color)' }}>{ann.senderName || t('ui.secretariatStaff')}</strong>
-                            </span>
-                            <span style={{ fontSize: '0.7rem', color: 'var(--muted-text)' }}>
-                              • {new Date(ann.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </span>
-                          </div>
-
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <button
-                              onClick={async () => {
-                                const ok = await confirm({
-                                  title: t('avisos.deleteNoticeTitle', 'Borrar aviso'),
-                                  message: t('avisos.deleteNoticeConfirm', '¿Seguro que deseas eliminar este aviso?'),
-                                  confirmText: t('common.delete', 'Eliminar'),
-                                  cancelText: t('common.cancel', 'Cancelar'),
-                                  type: 'danger'
-                                });
-                                if (ok) {
-                                  deleteAnnouncement(ann.id);
-                                }
-                              }}
-                              style={{
-                                background: 'rgba(239, 68, 68, 0.12)',
-                                border: '1px solid rgba(239, 68, 68, 0.4)',
-                                color: '#ef4444',
-                                cursor: 'pointer',
-                                padding: '3px 8px',
-                                borderRadius: '5px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '0.25rem',
-                                fontSize: '0.72rem',
-                                fontWeight: '800',
-                                transition: 'all 0.15s ease'
-                              }}
-                              title={t('avisos.deleteNoticeTooltip', 'Eliminar aviso para toda la sala')}
-                              aria-label={t('avisos.deleteNotice', 'Eliminar')}
-                            >
-                              <Trash2 size={13} color="#ef4444" /> {t('avisos.deleteNotice', 'Eliminar')}
-                            </button>
-                            <button
-                              onClick={() => handleIgnorarAnnouncement(ann.id)}
-                              style={{
-                                background: 'transparent',
-                                border: '1px solid var(--subborder-color)',
-                                color: 'var(--muted-text)',
-                                cursor: 'pointer',
-                                padding: '3px 8px',
-                                borderRadius: '5px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '0.25rem',
-                                fontSize: '0.72rem',
-                                fontWeight: '700',
-                                transition: 'all 0.15s ease'
-                              }}
-                              title={t('avisos.dismissTooltip', 'Descartar este aviso (ocultarlo de tu vista)')}
-                            >
-                              <EyeOff size={13} /> {t('avisos.dismiss', 'Descartar')}
-                            </button>
-                          </div>
-                        </div>
-
-                        <div style={{ fontSize: '0.98rem', fontWeight: '800', color: 'var(--text-color)' }}>
-                          {ann.title}
-                        </div>
-
-                        {ann.text && (
-                          <div style={{ fontSize: '0.84rem', color: 'var(--muted-text)', lineHeight: '1.45', whiteSpace: 'pre-wrap' }}>
-                            {ann.text}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
         )}
 
         {activeTab === 'DEBATE' && (

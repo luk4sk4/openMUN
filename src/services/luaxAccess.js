@@ -137,8 +137,10 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
   };
   const staffScope = id => current(key('org', id)) ? key('org', id)
     : [...sessions.entries()].find(([scope, session]) => scope.startsWith('staff:') && session.conferenceId === id && current(scope))?.[0] || key('org', id);
-  const noticeScope = (id, committee) => current(key('org', id)) ? key('org', id)
-    : committee && current(committeeScope(committee, id)) ? committeeScope(committee, id) : conferenceScope(id);
+  // Notices go out with the session of the screen that sends them: a committee's (Mesa, Staff,
+  // Secretaría…) when a committee is given, the organization's or the conference's otherwise.
+  const noticeScope = (id, committee) => committee && current(committeeScope(committee, id)) ? committeeScope(committee, id)
+    : conferenceScope(id);
   const getSummary = id => call(conferenceScope(id), 'conference.summary');
 
   // Committee documents travel as files over HTTP (like history backups); listing, reviewing and

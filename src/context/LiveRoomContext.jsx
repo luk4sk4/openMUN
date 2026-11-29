@@ -1,9 +1,8 @@
 import i18n from '../languages/index.js';
 import { useTranslation } from 'react-i18next';
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import liveRoom, { MSG_TYPES, generateRoomCode, DEFAULT_ROOM_SETTINGS, noteSenderRole } from '../services/liveRoom';
+import liveRoom, { MSG_TYPES, generateRoomCode, DEFAULT_ROOM_SETTINGS, isOwnNote } from '../services/liveRoom';
 import { limpiarDatosSesionPrevia } from '../utils/sessionValidator';
-import { registrarAvisoPropio } from '../utils/announcementHelpers';
 import { luaxAccess } from '../services/luaxAccess';
 import { salaRapida } from '../services/luaxRealtime';
 import { SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
@@ -34,9 +33,35 @@ const SALA_EN_VIVO = 'openmun_sala_en_vivo';
 
 const paisValido = c => typeof c === 'string' && Boolean(c.trim()) && c.trim() !== 'null' && c.trim() !== 'undefined';
 
-// Una nota que escribió esta misma persona (no cuenta como nueva ni se avisa).
-const esPropia = (nota, role, country) => noteSenderRole(nota) === role &&
-  (role !== 'delegate' || String(nota?.from || '').trim().toUpperCase() === String(country || '').trim().toUpperCase());
+// Una alerta de crisis de la sala se guarda como evento de crisis fijado en este navegador: así la
+// ven el banner permanente, el noticiero y el gestor de crisis de cada pantalla, no solo un aviso
+// emergente. Devuelve false si ya estaba (la alerta propia, que el servidor también devuelve).
+function guardarAlertaCrisis(alerta) {
+  try {
+    const eventos = JSON.parse(localStorage.getItem('openmun_crisis_eventos') || '[]');
+    const id = typeof alerta?.id === 'string' && alerta.id ? alerta.id : `alerta_${alerta?.timestamp || Date.now()}`;
+    if (!Array.isArray(eventos) || eventos.some(e => e?.id === id)) return false;
+    const evento = {
+      id,
+      titulo: String(alerta.title || '').slice(0, 300),
+      categoria: alerta.categoria || 'POLITICA',
+      fuente: alerta.fuente || '',
+      descripcion: String(alerta.text || '').slice(0, 4000),
+      imagen: null,
+      horaSimulada: alerta.horaSimulada || '',
+      horaReal: new Date(alerta.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      paisesInvolucrados: Array.isArray(alerta.paisesInvolucrados) ? alerta.paisesInvolucrados : [],
+      estado: 'Activo',
+      fijadoComoBanner: true
+    };
+    localStorage.setItem('openmun_crisis_eventos', JSON.stringify([evento, ...eventos.map(e => ({ ...e, fijadoComoBanner: false }))]));
+    window.dispatchEvent(new CustomEvent('openmun_crisis_update', { detail: { sourceId: 'sala', tipo: 'eventos' } }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 
 export const LiveRoomProvider = ({ children }) => {
   const { t } = useTranslation();
@@ -105,7 +130,6 @@ export const LiveRoomProvider = ({ children }) => {
       return [];
     }
   });
-  const [announcements, setAnnouncements] = useState([]);
   const [unreadNotesCount, setUnreadNotesCount] = useState(0);
   const [speakingRequests, setSpeakingRequests] = useState([]);
   const [enmiendasPropuestas, setEnmiendasPropuestas] = useState([]);
@@ -137,8 +161,18 @@ export const LiveRoomProvider = ({ children }) => {
         console.error('Error al aplicar la sesión importada a la sala en vivo:', e);
       }
     };
+    // Una copia de la nube trajo las claves de una sala rápida: esa es ahora la sala de esta Mesa.
+    const handleQuickRoomRestored = (e) => {
+      const cid = String(e.detail?.comiteId || '').toLowerCase();
+      setSalaRapidaInfo(salaRapida(cid));
+      setRoomId(cid.toUpperCase());
+    };
     window.addEventListener('openmun_session_imported', handleSessionImported);
-    return () => window.removeEventListener('openmun_session_imported', handleSessionImported);
+    window.addEventListener('openmun_quick_room_restored', handleQuickRoomRestored);
+    return () => {
+      window.removeEventListener('openmun_session_imported', handleSessionImported);
+      window.removeEventListener('openmun_quick_room_restored', handleQuickRoomRestored);
+    };
   }, []);
 
   // Quien muestra el debate (SessionContext) recibe aquí cada estado del servidor.
@@ -176,7 +210,6 @@ export const LiveRoomProvider = ({ children }) => {
   useEffect(() => {
     const unsubscribe = liveRoom.subscribe((event, data) => {
       if (event === 'notes_replaced') setNotes(data);
-      if (event === 'announcements_replaced') setAnnouncements(data);
       if (event === 'quick_room') setSalaRapidaInfo({ ...data });
       if (event === 'role_passwords') setPasswordsAjenas(data.kept || []);
 
@@ -301,17 +334,14 @@ export const LiveRoomProvider = ({ children }) => {
         setNotes(prev => prev.some(n => n.id === nota.id)
           ? prev.map(n => n.id === nota.id ? { ...n, ...nota } : n)
           : [nota, ...prev]);
-        if (nota?.type !== 'speaker_annotation' && !esPropia(nota, roleRef.current, countryRef.current)) {
+        if (nota?.type !== 'speaker_annotation' && !isOwnNote(nota, roleRef.current, countryRef.current)) {
           setUnreadNotesCount(prev => prev + 1);
           addNotification(t('ui.newNoteFrom', { v0: nota.from }), 'info');
         }
-      } else if (message.type === MSG_TYPES.BROADCAST_ANNOUNCEMENT) {
-        setAnnouncements(prev => [message.payload, ...prev.filter(a => a.id !== message.payload.id)]);
-        addNotification(t('liveRoom.newAnnouncement', { v0: message.payload.title }), 'info');
-      } else if (message.type === MSG_TYPES.DELETE_ANNOUNCEMENT) {
-        setAnnouncements(prev => prev.filter(a => a.id !== message.payload?.id));
       } else if (message.type === MSG_TYPES.CRISIS_ALERT) {
-        addNotification(t('liveRoom.crisisAlert', { v0: message.payload?.title || t('ui.officialAnnouncement2') }), 'error');
+        if (guardarAlertaCrisis(message.payload)) {
+          addNotification(t('liveRoom.crisisAlert', { v0: message.payload?.title || t('ui.officialAnnouncement2') }), 'error');
+        }
       }
     });
     return unsubscribe;
@@ -433,7 +463,6 @@ export const LiveRoomProvider = ({ children }) => {
       if (anterior && sala && anterior.trim().toUpperCase() !== sala.toUpperCase()) {
         limpiarDatosSesionPrevia();
         setNotes([]);
-        setAnnouncements([]);
         setSpeakingRequests([]);
         setEnmiendasPropuestas([]);
         setRemoteSessionState(null);
@@ -531,7 +560,6 @@ export const LiveRoomProvider = ({ children }) => {
     setClientCountry('');
     setViewMode('join');
     setNotes([]);
-    setAnnouncements([]);
     setSpeakingRequests([]);
     setEnmiendasPropuestas([]);
     setRemoteSessionState(null);
@@ -554,36 +582,6 @@ export const LiveRoomProvider = ({ children }) => {
   }, [avisarNoEnviado]);
 
   const reviewNote = useCallback((id, status) => liveRoom.reviewNote(id, status), []);
-
-  const broadcastAnnouncement = useCallback(async (annData) => {
-    const ann = {
-      id: annData.id || `ann-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      title: annData.title || t('ui.officialAnnouncement2'),
-      text: annData.text || '',
-      priority: annData.priority || 'general',
-      timestamp: Date.now(),
-      target: annData.target || 'ALL'
-    };
-    const sent = await liveRoom.broadcastAnnouncement(ann);
-    if (!sent) {
-      avisarNoEnviado();
-      return false;
-    }
-    registrarAvisoPropio(ann.id);
-    addNotification(t('ui.announcementIssuedSuccessfully'), 'success');
-    return true;
-  }, [addNotification, avisarNoEnviado, t]);
-
-  const deleteAnnouncement = useCallback(async (id) => {
-    const removed = await liveRoom.deleteAnnouncement(id);
-    if (!removed) {
-      avisarNoEnviado();
-      return false;
-    }
-    setAnnouncements(prev => prev.filter(a => a.id !== id));
-    addNotification(t('ui.announcementWithdrawn'), 'info');
-    return true;
-  }, [addNotification, avisarNoEnviado, t]);
 
   // Alerta de crisis para toda la sala (Mesa o Backroom). true si llegó; false sin sala en vivo.
   const broadcastCrisisAlert = useCallback(async (alerta) => {
@@ -698,7 +696,6 @@ export const LiveRoomProvider = ({ children }) => {
     clientCountry, setClientCountry,
     secretPassword, setSecretPassword, backroomPassword, setBackroomPassword, staffPassword, setStaffPassword,
     passwordsAjenas, aplicarPasswordsRoles, salaRapidaInfo, sesionTerminada,
-    announcements, broadcastAnnouncement, deleteAnnouncement,
     roomSettings, updateRoomSettings,
     connectedPeers, kick,
     notes, unreadNotesCount, markNotesAsRead, sendNote, reviewNote,
@@ -713,7 +710,6 @@ export const LiveRoomProvider = ({ children }) => {
     clientCountry,
     secretPassword, backroomPassword, staffPassword,
     passwordsAjenas, aplicarPasswordsRoles, salaRapidaInfo, sesionTerminada,
-    announcements, broadcastAnnouncement, deleteAnnouncement,
     roomSettings, updateRoomSettings,
     connectedPeers, kick,
     notes, unreadNotesCount, markNotesAsRead, sendNote, reviewNote,

@@ -24,6 +24,12 @@ export function noteSenderRole(note) {
   return note?.fromRole || noteRoles[String(note?.from || '').trim().toUpperCase()] || 'delegate';
 }
 
+// Una nota que escribió esta misma persona (su rol y, si es una delegación, su país).
+export function isOwnNote(note, role, country) {
+  return noteSenderRole(note) === role &&
+    (role !== 'delegate' || String(note?.from || '').trim().toUpperCase() === String(country || '').trim().toUpperCase());
+}
+
 // Si una nota del servidor le corresponde a esta persona. El servidor ya solo envía a cada uno las
 // suyas; esto filtra lo que queda guardado de antes y separa «enviadas» de «recibidas».
 export function canReceiveNote(note, role, country) {
@@ -57,8 +63,6 @@ export const MSG_TYPES = {
   NOTE_RECEIVED: 'NOTE_RECEIVED',
   REVIEW_NOTE: 'REVIEW_NOTE',
   CRISIS_ALERT: 'CRISIS_ALERT',
-  BROADCAST_ANNOUNCEMENT: 'BROADCAST_ANNOUNCEMENT',
-  DELETE_ANNOUNCEMENT: 'DELETE_ANNOUNCEMENT',
   CAST_VOTE: 'CAST_VOTE',
   SUBMIT_AMENDMENT: 'SUBMIT_AMENDMENT',
   KICK_PEER: 'KICK_PEER'
@@ -109,7 +113,6 @@ class LiveRoom {
     this.latestSpeakingRequests = [];
     this.latestSessionState = null;
     this.latestNotes = [];
-    this.latestAnnouncements = [];
   }
 
   subscribe(callback) {
@@ -226,14 +229,6 @@ class LiveRoom {
 
   sendSessionAction(action, payload, id) {
     return this.send(MSG_TYPES.SESSION_ACTION, { action, payload, ...(id && { id }), timestamp: Date.now() });
-  }
-
-  broadcastAnnouncement(announcement) {
-    return this.send(MSG_TYPES.BROADCAST_ANNOUNCEMENT, announcement);
-  }
-
-  deleteAnnouncement(id) {
-    return this.send(MSG_TYPES.DELETE_ANNOUNCEMENT, { id });
   }
 
   broadcastCrisisAlert(alert) {

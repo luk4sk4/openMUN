@@ -1096,6 +1096,14 @@ body.density-projector .selector-tipo-enmienda-del button {
 .dashboard-toolbar-right { justify-self: end; display: flex; align-items: center; gap: 10px; flex-shrink: 0; border-left: 1px solid var(--border-color); padding-left: 14px; }
 .dashboard-modulation { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; border: 0; background: transparent; color: var(--muted-text); padding: 6px 0; font: inherit; font-size: .75rem; cursor: pointer; }
 .dashboard-modulation[aria-checked="true"] { color: var(--accent-color); }
+.dashboard-mode-switch { display: inline-flex; flex-shrink: 1; min-width: 0; gap: 2px; padding: 3px; border: 1px solid var(--subborder-color); border-radius: 6px; background: var(--panel-color); }
+.dashboard-mode-option { display: inline-flex; align-items: center; gap: 5px; min-width: 0; padding: 4px 10px; font: inherit; font-size: .75rem; font-weight: 600; color: var(--muted-text); background: transparent; border: 1px solid transparent; border-radius: 3px; cursor: pointer; white-space: nowrap; }
+.dashboard-mode-option:hover { color: var(--text-color); background: var(--card-hover); }
+.dashboard-mode-option[aria-pressed="true"] { color: var(--text-color); background: var(--accent-soft); border-color: var(--accent-color); }
+.dashboard-mode-option[aria-busy="true"] { cursor: progress; }
+.dashboard-mode-option > svg { flex-shrink: 0; }
+.dashboard-mode-detail { min-width: 0; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: var(--muted-text); }
+.dashboard-mode-count { padding: 0 6px; border-radius: 999px; background: var(--success-soft); color: var(--success-color); font-variant-numeric: tabular-nums; }
 .dashboard-sidebar-toggle { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--subborder-color); border-radius: 6px; background: transparent; color: var(--muted-text); cursor: pointer; transition: background .15s ease, color .15s ease, border-color .15s ease; }
 .dashboard-widgets-toggle { width: auto; min-height: 32px; padding: 0 10px; gap: 6px; font: inherit; font-size: .78rem; font-weight: 500; white-space: nowrap; }
 .dashboard-sidebar-toggle:hover { background: var(--card-hover); color: var(--text-color); border-color: var(--border-color); }
@@ -1116,6 +1124,7 @@ body.density-projector .selector-tipo-enmienda-del button {
   .dashboard-brand .openmun-logo-text { display: none !important; }
 }
 @media (max-width: 1100px) {
+  .dashboard-mode-detail { display: none; }
   .dashboard-toolbar { gap: 12px; padding: 0 12px; }
   .dashboard-tabs-scroll { gap: 16px; }
   .dashboard-tabs-scroll > button > svg { display: none; }
@@ -1128,6 +1137,14 @@ body.density-projector .selector-tipo-enmienda-del button {
   .dashboard-tabs-scroll > button { min-width: 44px; padding-inline: 8px; }
   .dashboard-tabs-scroll > button:focus-visible { outline-offset: -3px; }
   .dashboard-toolbar-right { grid-column: 2; grid-row: 1; gap: 8px; padding-left: 8px; }
+  .dashboard-mode-option { padding: 4px 8px; min-height: 36px; }
+}
+/* Con el interruptor Local | Online, en un móvil no cabe también el texto de «Personalización»:
+   queda solo el icono (el texto sigue para lectores de pantalla). */
+@media (max-width: 480px) {
+  .dashboard-modulation > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-width: 768px) {
   .dashboard-navigation :is(.dashboard-sidebar-toggle, .dashboard-back-btn, .dashboard-modulation, button.dashboard-brand),
   .dashboard-sidebar :is(button, select, summary) { min-height: 44px; min-width: 44px; }
   .dashboard-committee-context { height: auto; flex-wrap: wrap; gap: 8px; padding: 8px 12px; overflow: visible; }

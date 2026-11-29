@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import OpenMunLogo from '../common/OpenMunLogo';
 import LanguageSelector from '../common/LanguageSelector';
 import SessionMenuDropdown from './SessionMenuDropdown';
+import ModoTrabajoSwitch from './ModoTrabajoSwitch';
 import { TAB_CONFIG } from '../../utils/dashboardTabs';
 import DashboardSubheader from './DashboardSubheader';
 import conferenceService from '../../services/conferenceService';
@@ -128,6 +129,7 @@ const DashboardNavbar = ({
             />
           </nav>
           <div className="dashboard-toolbar-right">
+            <ModoTrabajoSwitch />
             {isModular && (
             <button
               type="button"
@@ -189,7 +191,7 @@ const DashboardNavbar = ({
             title={chairInRoom
               ? t('liveSession.navTooltipLive', { room: roomSettings?.privacyMode === 'hidden' ? t('liveSession.live') : roomId || '', count: connectedPeers?.length || 0 })
               : t('liveSession.navTooltipOff')}>
-            <Radio size={16} /><span>{t('liveSession.live')}{chairInRoom ? ` (${connectedPeers?.length || 0})` : ''}</span>
+            <Radio size={16} /><span>{chairInRoom ? `${t('liveRoom.online')} (${connectedPeers?.length || 0})` : t('liveRoom.title')}</span>
           </button>
           {openDocumentosModal && (
             <button onClick={() => { setIsToolsOpen(false); openDocumentosModal(); }} title={t('documents.modalSubtitle')}>

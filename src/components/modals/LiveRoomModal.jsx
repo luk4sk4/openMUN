@@ -8,6 +8,7 @@ import {
 import { useLiveRoom, generarPassword } from '../../context/LiveRoomContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import ClavesSalaRapida from './ClavesSalaRapida';
+import { useTipoOnline } from '../dashboard/ModoTrabajoSwitch';
 import RoomSettingsPanel from '../live/RoomSettingsPanel';
 import ConnectedPeersPanel from '../live/ConnectedPeersPanel';
 import RequestsPanel from '../live/RequestsPanel';
@@ -21,12 +22,13 @@ const baseCompartible = () => {
   return `${window.location.origin}${window.location.pathname}`.replace(/\/$/, '');
 };
 
-// «Sala en vivo» de la Mesa.
+// «Online» de la Mesa.
 //
-// La sala de un comité está en el servidor de OpenMUN: guarda el comité y aplica cada cambio para
-// todos. La Mesa entra en ella (como cualquier otra persona, con más permisos) y desde aquí comparte
-// el código, ajusta permisos, ve quién está conectado y atiende las solicitudes. Salir no cierra la
-// sala: las delegaciones y las demás Mesas siguen dentro.
+// La Mesa trabaja en Local (solo en este navegador) u Online. Online, el comité está en el servidor
+// de OpenMUN, que lo guarda y aplica cada cambio para todos; puede ser el de una conferencia o uno
+// sin conferencia. Desde aquí la Mesa pasa a Online o a Local, comparte el código, ajusta permisos,
+// ve quién está conectado y atiende las solicitudes. Pasar a Local no cierra el comité online: las
+// delegaciones y las demás Mesas siguen dentro.
 export default function LiveRoomModal({ isOpen, onClose, initialTab }) {
   const { t } = useTranslation();
   const confirm = useConfirm();
@@ -45,6 +47,7 @@ export default function LiveRoomModal({ isOpen, onClose, initialTab }) {
   const [verPasswords, setVerPasswords] = useState(false);
   const [aplicando, setAplicando] = useState(false);
   const [verDonacion, setVerDonacion] = useState(false);
+  const { conConferencia, detalle } = useTipoOnline();
 
   useEffect(() => {
     if (isOpen) setTab(initialTab || liveModalTab || 'SALA');
@@ -67,7 +70,6 @@ export default function LiveRoomModal({ isOpen, onClose, initialTab }) {
   const oculto = roomSettings?.privacyMode === 'hidden';
   const enlace = `${baseCompartible()}/?room=${encodeURIComponent(roomId || '')}`;
   const totalSolicitudes = speakingRequests.length + enmiendasPropuestas.length;
-  const sinConferencia = !localStorage.getItem('openmun_current_conf_id') || Boolean(salaRapidaInfo);
   const nombresRol = { secretariat: t('connection.roles.secretariat'), staff: t('connection.roles.staff'), backroom: t('connection.roles.backroom') };
 
   const copiarEnlace = async () => {
@@ -163,12 +165,12 @@ export default function LiveRoomModal({ isOpen, onClose, initialTab }) {
               <div className="live-status" data-state={estado}>
                 <div className="live-status-text">
                   <p className="live-status-title">
-                    {chairInRoom ? t('liveRoom.inRoomTitle') : t('liveRoom.outTitle')}
+                    {chairInRoom ? t('liveRoom.inRoomTitle', { detail: detalle }) : t('liveRoom.outTitle')}
                   </p>
                   <p className="live-help">
                     {estado === 'reconnecting' ? t('connection.reconnectingChair')
                       : chairInRoom ? t('liveRoom.inRoomHelp', { count: connectedPeers.length })
-                        : sinConferencia ? t('liveRoom.outHelpQuickRoom') : t('liveRoom.outHelp')}
+                        : conConferencia ? t('liveRoom.outHelp', { detail: detalle }) : t('liveRoom.outHelpQuickRoom')}
                   </p>
                   {estado === 'error' && error && <p className="live-help" role="alert" style={{ color: 'var(--danger-color)' }}>{error}</p>}
                 </div>

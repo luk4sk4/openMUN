@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Maximize2, Minimize2, Columns2, Columns3, Clock, ChevronDown, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -13,6 +14,25 @@ const FullscreenButtonDropdown = ({
   const { t } = useTranslation();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const containerRef = useRef(null);
+  const menuRef = useRef(null);
+  const [menuPos, setMenuPos] = useState({ top: 0, right: 0 });
+
+  // El menú va en un portal con posición fija: la barra del comité tiene overflow
+  // y lo recortaba si era hijo suyo.
+  useLayoutEffect(() => {
+    if (!dropdownOpen) return undefined;
+    const place = () => {
+      const r = containerRef.current?.getBoundingClientRect();
+      if (r) setMenuPos({ top: r.bottom + 4, right: Math.max(8, window.innerWidth - r.right) });
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [dropdownOpen]);
 
   const isDebate = activeTab === 'DEBATE';
 
@@ -21,7 +41,7 @@ const FullscreenButtonDropdown = ({
     if (!dropdownOpen) return;
 
     const handleClickOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      if (containerRef.current && !containerRef.current.contains(e.target) && !menuRef.current?.contains(e.target)) {
         setDropdownOpen(false);
       }
     };
@@ -80,16 +100,18 @@ const FullscreenButtonDropdown = ({
     return <Columns2 size={13} style={{ color: 'var(--accent-color)' }} />;
   };
 
-  const renderDropdownOptions = () => (
+  const renderDropdownOptions = () => createPortal(
     <div
+      ref={menuRef}
       role="menu"
       aria-label={t('header.fsLayoutOptions', 'Modos de Pantalla Completa')}
       style={{
-        position: 'absolute',
-        top: 'calc(100% + 4px)',
-        right: 0,
+        position: 'fixed',
+        top: menuPos.top,
+        right: menuPos.right,
         zIndex: 9999,
         minWidth: '280px',
+        maxWidth: 'calc(100vw - 16px)',
         backgroundColor: 'var(--panel-color)',
         border: '1px solid var(--border-color)',
         borderRadius: 'var(--border-radius, 6px)',
@@ -259,7 +281,8 @@ const FullscreenButtonDropdown = ({
           </div>
         </div>
       </button>
-    </div>
+    </div>,
+    document.body
   );
 
   // When already in fullscreen, provide quick mode switcher dropdown and exit button

@@ -409,14 +409,15 @@ export const LiveRoomProvider = ({ children }) => {
     addNotification(t('liveSession.leftRoom'), 'info');
   }, [addNotification, t]);
 
-  // Una Mesa que recarga la página con la sala en vivo vuelve a entrar sola: así lo que haga después
-  // llega a la sala.
+  // Una Mesa que recarga la página con la sala en vivo vuelve a entrar sola (también en una sala
+  // rápida): así lo que haga después llega a la sala. SALA_EN_VIVO solo existe mientras este
+  // navegador está en la sala como Mesa.
   const reentradaRef = useRef(false);
   useEffect(() => {
     if (!luaxAccess || reentradaRef.current) return;
     reentradaRef.current = true;
     const cid = comiteActual();
-    if (localStorage.getItem(SALA_EN_VIVO) !== cid || !cid || localStorage.getItem('openmun_mesa_activa') !== 'true') return;
+    if (!cid || localStorage.getItem(SALA_EN_VIVO) !== cid || viewMode !== 'chair') return;
     if (!luaxAccess.hasChair(cid) && !salaRapida(cid)) return;
     enterRoomAsChair();
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -450,6 +451,8 @@ export const LiveRoomProvider = ({ children }) => {
       }
 
       await liveRoom.join({ roomId: sala, role: targetRole, password, country: pais || null, sameBrowser });
+      // Esta pestaña ya no es la Mesa de una sala: al recargar no vuelve a entrar como Mesa.
+      if (!sameBrowser) localStorage.removeItem(SALA_EN_VIVO);
 
       if (sala) {
         localStorage.setItem('openmun_last_room_id', sala);

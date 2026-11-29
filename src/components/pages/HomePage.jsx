@@ -584,7 +584,7 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                 {t('home.purposeRoleTitle', '¿Cómo ayuda OpenMUN a la educación?')}
               </h3>
               <p style={{ fontSize: '0.88rem', color: textMuted, lineHeight: '1.6', margin: 0 }}>
-                {t('home.purposeRoleDesc', 'OpenMUN digitaliza y simplifica las herramientas de moderación. Permite a las Mesas calcular quórums, gestionar listas de oradores (GSL), cronometrar discursos y registrar votaciones en tiempo real, transmitiendo a delegados y proyectores sin costes ni servidores.')}
+                {t('home.purposeRoleDesc', 'OpenMUN digitaliza y simplifica las herramientas de moderación. Permite a las Mesas calcular quórums, gestionar listas de oradores (GSL), cronometrar discursos y registrar votaciones en tiempo real, y compartir la sala con delegaciones y proyectores sin coste.')}
               </p>
             </div>
 

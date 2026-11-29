@@ -4,7 +4,7 @@ import { lazyWithRetry } from '../utils/lazyWithRetry';
 
 // Modales y Componentes Comunes (Lazy loaded para agilizar carga inicial)
 const AccessibilityModal = lazyWithRetry(() => import('../components/modals/AccessibilityModal'), 'AccessibilityModal');
-const LiveSessionModal = lazyWithRetry(() => import('../components/modals/LiveSessionModal'), 'LiveSessionModal');
+const LiveRoomModal = lazyWithRetry(() => import('../components/modals/LiveRoomModal'), 'LiveRoomModal');
 const CloudSessionsModal = lazyWithRetry(() => import('../components/modals/CloudSessionsModal'), 'CloudSessionsModal');
 const ExportSessionModal = lazyWithRetry(() => import('../components/modals/ExportSessionModal'), 'ExportSessionModal');
 const CommandPaletteModal = lazyWithRetry(() => import('../components/modals/CommandPaletteModal'), 'CommandPaletteModal');
@@ -248,11 +248,10 @@ const Dashboard = () => {
           config={config}
           setConfig={setConfig}
         />
-        <LiveSessionModal
+        <LiveRoomModal
           isOpen={liveRoom.isLiveModalOpen}
           onClose={liveRoom.closeLiveModal}
           initialTab={liveRoom.liveModalTab}
-          isLight={isLight}
         />
         <CloudSessionsModal
           isOpen={isCloudModalOpen}

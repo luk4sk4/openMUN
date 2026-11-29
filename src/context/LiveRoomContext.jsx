@@ -164,6 +164,14 @@ export const LiveRoomProvider = ({ children }) => {
     // Una copia de la nube trajo las claves de una sala rápida: esa es ahora la sala de esta Mesa.
     const handleQuickRoomRestored = (e) => {
       const cid = String(e.detail?.comiteId || '').toLowerCase();
+      // Si esta Mesa estaba en otra sala, sale de ella: lo que haga ya es de la sala de la copia.
+      if (liveRoom.isChair && String(liveRoom.roomId || '').toLowerCase() !== cid) {
+        liveRoom.destroy();
+        localStorage.removeItem(SALA_EN_VIVO);
+        setConnectionStatus('disconnected');
+        setConnectedPeers([]);
+        setRole('none');
+      }
       setSalaRapidaInfo(salaRapida(cid));
       setRoomId(cid.toUpperCase());
     };

@@ -45,13 +45,13 @@ const FAQ_ITEMS = [
     id: 'instalacion-cuenta',
     categoria: 'Uso',
     pregunta: '¿Necesito instalar programas o registrar una cuenta?',
-    respuesta: 'No. Funciona de manera inmediata desde cualquier navegador web moderno (Chrome, Firefox, Safari, Edge) en computadoras, tablets o smartphones. Puedes conectar tu cuenta de Google para sincronizar el Drive y no tener que mover los archivos manualmente.'
+    respuesta: 'No. Funciona de manera inmediata desde cualquier navegador web moderno (Chrome, Firefox, Safari, Edge) en computadoras, tablets o smartphones. Si quieres guardar tus comités en el servidor, crea una cuenta en la nube (solo nombre y contraseña).'
   },
   {
     id: 'persistencia-datos',
     categoria: 'Datos',
     pregunta: '¿Se guardan mis configuraciones si cierro el navegador?',
-    respuesta: 'Sí. Todo el progreso de la sesión (oradores, votaciones, quorum y notas) se guarda automáticamente de forma local en tu navegador (LocalStorage). También puedes exportar e importar tu configuración completa en archivos JSON o Excel. Si conectas tu Google Drive, se guardará y cargará desde este.'
+    respuesta: 'Sí. Todo el progreso de la sesión (oradores, votaciones, quorum y notas) se guarda automáticamente de forma local en tu navegador (LocalStorage). También puedes exportar e importar tu configuración completa en archivos JSON o Excel. Con una cuenta en la nube, también se guarda en el servidor de OpenMUN.'
   },
   {
     id: 'importar-paises',

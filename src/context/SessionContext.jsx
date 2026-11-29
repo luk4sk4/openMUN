@@ -23,7 +23,11 @@ import { getFlagEmoji } from '../utils/flags';
 import { parsearResolucion, etiquetasResolucion } from '../utils/resolutionUtils';
 import { reduceDebate, relojEn, SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
 import { luaxAccess } from '../services/luaxAccess';
-import { olvidarSalasRapidas } from '../services/luaxRealtime';
+import { olvidarSalasRapidas, salaRapida, recordarSalaRapida } from '../services/luaxRealtime';
+import liveRoom from '../services/liveRoom';
+
+// Esta Mesa está en la sala en vivo de su comité: el servidor guarda cada cambio.
+const mesaEnSala = () => liveRoom.isChair && Boolean(liveRoom.socket);
 
 const SessionContext = createContext();
 
@@ -286,6 +290,8 @@ export const SessionProvider = ({ children }) => {
     return (typeof window !== 'undefined' ? localStorage.getItem('openmun_cloud_active_comite') : '') || '';
   });
   const isInitialCloudSyncRef = useRef(false);
+  // Lo que devolvió el último envío al servidor de una sesión cargada (true, null o el error).
+  const ultimaPublicacionRef = useRef(null);
 
   // Mantener referencias actualizadas para lectura en callbacks
   const stateRef = useRef({
@@ -1622,7 +1628,14 @@ export const SessionProvider = ({ children }) => {
       notasOradores: notasOradoresExport,
       ajustesHistorico: ajustesHistoricoExport,
       roomSettings: roomSettingsExport,
-      config: configExport
+      config: configExport,
+      // Claves de la sala rápida de este comité (si es uno sin conferencia): con ellas la Mesa vuelve a
+      // entrar en su sala desde otro ordenador al cargar esta copia.
+      ...(() => {
+        const cid = (localStorage.getItem('openmun_current_comite_id') || '').toLowerCase();
+        const claves = cid ? salaRapida(cid) : null;
+        return claves ? { salaRapida: { comiteId: cid, conferenceId: claves.conferenceId, orgPin: claves.orgPin, chairPin: claves.chairPin, creadaEn: claves.creadaEn } } : {};
+      })()
     };
   }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion, notasOradores]);
 
@@ -1724,6 +1737,13 @@ export const SessionProvider = ({ children }) => {
       const data = await cargarComite(comiteId);
       if (!data) throw new Error(t('ui.noDataFoundForThisCommittee'));
       const ok = cargarSesionJSON(data);
+      // En la sala en vivo, la copia reemplaza la sala para todos: se espera al servidor y se dice si no llegó.
+      const publicada = await ultimaPublicacionRef.current;
+      ultimaPublicacionRef.current = null;
+      if (publicada instanceof Error) {
+        setCloudSyncStatus('error');
+        throw new Error(t('ui.importNotPublished'));
+      }
       if (ok) {
         if (comiteName) {
           setCloudActiveComiteName(comiteName);
@@ -1752,6 +1772,16 @@ export const SessionProvider = ({ children }) => {
     }
   };
 
+  // Al abrir una sala rápida con una cuenta en la nube, se guarda una copia en seguida: así la cuenta
+  // tiene las claves de la sala y la Mesa puede volver a entrar desde otro ordenador.
+  const guardarComiteCloudRef = useRef(null);
+  guardarComiteCloudRef.current = guardarComiteCloud;
+  useEffect(() => liveRoom.subscribe(event => {
+    if (event !== 'quick_room' || !obtenerCuentaActiva()) return;
+    // Tras el aviso, cuando las claves ya están guardadas en este navegador.
+    setTimeout(() => guardarComiteCloudRef.current?.().catch(err => console.warn('[Nube] Copia de la sala rápida:', err)), 0);
+  }), []);
+
   // Cargar comités guardados al montar si ya está autenticado
   useEffect(() => {
     if (isCloudLinked) {
@@ -1773,9 +1803,11 @@ export const SessionProvider = ({ children }) => {
     return () => window.removeEventListener(CLOUD_SIGNED_OUT_EVENT, ended);
   }, []);
 
-  // AUTO-GUARDADO CONTINUO EN LA NUBE (Debounce de 2.5s)
+  // AUTOGUARDADO EN LA NUBE: solo fuera de la sala en vivo. En la sala, el servidor ya guarda cada
+  // cambio, y la nube guarda copias cuando la Mesa pulsa «Guardar copia».
   useEffect(() => {
     if (!isCloudLinked || !obtenerCuentaActiva()) return;
+    if (mesaEnSala()) return;
 
     // Saltar el primer ciclo de renderizado para no disparar guardado antes de hidratar
     if (!isInitialCloudSyncRef.current) {
@@ -2012,7 +2044,20 @@ export const SessionProvider = ({ children }) => {
         enmiendasSesion: resolucionImportada,
         roomSettings: roomSettingsData
       };
-      publicarEstadoComite(Object.fromEntries(Object.entries(importado).filter(([, valor]) => valor !== undefined && valor !== null)));
+      // Una copia con las claves de su sala rápida: este navegador las recuerda. Fuera de esa sala, la
+      // Mesa vuelve a ella con «Entrar en la sala» (la sala sigue en el servidor y es más reciente que
+      // la copia), así que no se publica. Dentro de esa misma sala, la copia la reemplaza como siempre.
+      const claves = sesionData.salaRapida;
+      const enEsaSala = mesaEnSala() && String(claves?.comiteId || '').toLowerCase() === (localStorage.getItem('openmun_current_comite_id') || '').toLowerCase();
+      if (claves && recordarSalaRapida(claves.comiteId, claves) && !enEsaSala) {
+        localStorage.setItem('openmun_current_comite_id', claves.comiteId.toLowerCase());
+        localStorage.setItem('openmun_current_conf_id', claves.conferenceId);
+        localStorage.setItem('openmun_last_room_id', claves.comiteId.toUpperCase());
+        window.dispatchEvent(new CustomEvent('openmun_quick_room_restored', { detail: { comiteId: claves.comiteId } }));
+        ultimaPublicacionRef.current = null;
+        return true;
+      }
+      ultimaPublicacionRef.current = publicarEstadoComite(Object.fromEntries(Object.entries(importado).filter(([, valor]) => valor !== undefined && valor !== null)));
 
       return true;
     } catch (err) {

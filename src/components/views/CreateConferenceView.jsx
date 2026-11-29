@@ -19,7 +19,6 @@ import conferenceService from '../../services/conferenceService';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import AccessibilityModal from '../modals/AccessibilityModal';
 import ConsoleNavbar from '../dashboard/ConsoleNavbar';
-import { LUAX_API_URL } from '../../services/luaxAccess';
 
 const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreated }) => {
   const { t } = useTranslation();
@@ -83,7 +82,7 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
       return;
     }
     // El PIN de organización abre toda la conferencia: el servidor pide al menos 8 caracteres.
-    if (LUAX_API_URL && pinAdmin.trim().length < 8) {
+    if (pinAdmin.trim().length < 8) {
       setErrorMsg(t('ui.orgPinTooShort'));
       return;
     }
@@ -565,20 +564,14 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                   <label
                     htmlFor="conf-email-input"
                     className="openmun-field-label"
-                    data-tooltip={t(
-                      'ui.receiveAutomaticBackupsAndAdministrativeNotifications',
-                      'Recibe copias de seguridad automáticas (archive) y notificaciones administrativas de tu conferencia.'
-                    )}
+                    data-tooltip={t('conferences.emailInputTooltipNoMail')}
                     data-tooltip-align="left"
                   >
                     <span>{t('ui.secretariatEmailAddressOptional', 'Correo Electrónico de Secretaría (Opcional)')}</span>
                     <HelpCircle size={13} className="openmun-field-label-icon" />
                   </label>
                   <div
-                    data-tooltip={LUAX_API_URL ? t('conferences.emailInputTooltipNoMail') : t(
-                      'conferences.emailInputTooltip',
-                      'Opcional: correo donde recibirás el archivo de respaldo antes de que expire la conferencia.'
-                    )}
+                    data-tooltip={t('conferences.emailInputTooltipNoMail')}
                     data-tooltip-align="left"
                   >
                     <input
@@ -641,8 +634,8 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                         required
                         value={pinAdmin}
                         onChange={(e) => setPinAdmin(e.target.value)}
-                        minLength={LUAX_API_URL ? 8 : undefined}
-                        aria-describedby={LUAX_API_URL ? 'conf-admin-pin-help' : undefined}
+                        minLength={8}
+                        aria-describedby="conf-admin-pin-help"
                         placeholder={t('ui.eGSecret2026', 'ej. secret2026')}
                         className="openmun-input"
                         style={{
@@ -678,7 +671,7 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                       {mostrarPinAdmin ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   </div>
-                  {LUAX_API_URL && (
+                  {(
                     <span id="conf-admin-pin-help" style={{ fontSize: '0.72rem', color: 'var(--muted-text)' }}>
                       {t('ui.orgPinMinHelp')}
                     </span>

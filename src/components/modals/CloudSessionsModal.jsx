@@ -19,10 +19,14 @@ import {
   Save
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { useLiveRoomOptional } from '../../context/LiveRoomContext';
 import ConfirmModal from './ConfirmModal';
 
 const CloudSessionsModal = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
+  // En la sala en vivo guarda el servidor: la nube no se guarda sola y cargar una copia reemplaza la
+  // sala para todos.
+  const enSala = Boolean(useLiveRoomOptional()?.chairInRoom);
   const {
     isCloudLinked,
     cloudSignedOutName,
@@ -114,7 +118,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
       title: t('ui.loadCommitteeFromTheCloud'),
       message: t('ui.thisWillDownloadAndApplyAllDataFromTheSelected'),
       highlightText: comite.name,
-      submessage: t('ui.currentDebateDataInThisBrowserWillBeReplacedWith'),
+      submessage: enSala ? t('cloud.loadReplacesRoom') : t('ui.currentDebateDataInThisBrowserWillBeReplacedWith'),
       confirmText: t('ui.loadCommittee'),
       cancelText: i18n.t('ui.cancel'),
       type: 'load',
@@ -562,7 +566,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                         ? t('ui.savingChanges')
                         : cloudSyncStatus === 'error'
                           ? t('ui.errorSaving')
-                          : t('ui.autosaveActive')}
+                          : enSala ? t('cloud.roomSavesItself') : t('ui.autosaveActive')}
                     </span>
                   </div>
                   {cloudActiveComiteName && (

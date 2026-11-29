@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
+import { useLiveRoomOptional } from '../../context/LiveRoomContext';
 import { navigateTo } from '../../utils/router';
 import conferenceService from '../../services/conferenceService';
 
@@ -48,6 +49,8 @@ const SessionMenuDropdown = ({
   const [quickSaveOpen, setQuickSaveOpen] = useState(false);
   const [quickSaveName, setQuickSaveName] = useState('');
   const [cloudLoading, setCloudLoading] = useState(false);
+  // En la sala en vivo guarda el servidor; la nube guarda copias solo al pulsar.
+  const enSala = Boolean(useLiveRoomOptional()?.chairInRoom);
 
   // Cerrar al pulsar tecla Escape
   useEffect(() => {
@@ -405,7 +408,7 @@ const SessionMenuDropdown = ({
                     ? t('ui.saving')
                     : cloudSyncStatus === 'error'
                       ? t('ui.error')
-                      : t('ui.synced')}
+                      : enSala ? t('cloud.roomSavesShort') : t('ui.synced')}
                 </span>
               )}
             </div>
@@ -594,7 +597,7 @@ const SessionMenuDropdown = ({
                     }}
                   >
                     <Save size={15} style={{ color: 'var(--muted-text)', flexShrink: 0 }} />
-                    <span>{t('ui.saveCurrentSessionToTheCloud')}</span>
+                    <span>{enSala ? t('cloud.saveCopy') : t('ui.saveCurrentSessionToTheCloud')}</span>
                   </button>
                 ) : (
                   <div style={{

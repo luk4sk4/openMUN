@@ -55,7 +55,7 @@ import ConsoleNavbar from '../dashboard/ConsoleNavbar';
 import AccessibilityModal from '../modals/AccessibilityModal';
 import conferenceService from '../../services/conferenceService';
 import ConferenceBanner from '../common/ConferenceBanner';
-import { useP2P } from '../../context/P2PContext';
+import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useSession } from '../../context/SessionContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import {
@@ -75,7 +75,6 @@ import AccesoOrganizacionPin from '../conference/AccesoOrganizacionPin';
 import { luaxAccess } from '../../services/luaxAccess.js';
 import MatrizPaises from '../widgets/MatrizPaises';
 
-const usesLuaxSessions = conferenceService.usesLuaxSessions;
 // The checklist is open to the organization and to conference-wide staff (a staff profile without a committee).
 const hasLuaxChecklist = id => conferenceService.hasLuaxOrganization(id) || Boolean(luaxAccess?.hasConferenceStaff(id));
 
@@ -84,7 +83,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   const confirm = useConfirm();
   const { isLight: contextIsLight, toggleThemeMode, isAccessOpen, setIsAccessOpen } = useAccessibility();
   const isLight = propIsLight !== undefined ? propIsLight : contextIsLight;
-  const { setViewMode, joinRoom } = useP2P();
+  const { setViewMode, joinRoom } = useLiveRoom();
   const {
     setNombreComite,
     aplicarEstadoExterno,
@@ -106,15 +105,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
 
   // Estados de la conferencia
   const [confIdInput, setConfIdInput] = useState(initialConfId);
-  const [pinAccesoInput, setPinAccesoInput] = useState(() => {
-    if (usesLuaxSessions) return '';
-    if (initialConfId) {
-      try {
-        return localStorage.getItem(`openmun_conf_pin_${initialConfId.toLowerCase().trim()}`) || '';
-      } catch (e) { return ''; }
-    }
-    return '';
-  });
+  const [pinAccesoInput, setPinAccesoInput] = useState('');
   const [mostrarPinAcceso, setMostrarPinAcceso] = useState(false);
   const [conferencia, setConferencia] = useState(null);
   const [comites, setComites] = useState([]);
@@ -131,27 +122,11 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     return 'VER_COMITES';
   });
 
-  // Estados de Admin / Secretaría (Auto-recuperado de localStorage si ya fue ingresado)
-  const [adminPinInput, setAdminPinInput] = useState(() => {
-    if (usesLuaxSessions) return '';
-    if (initialConfId) {
-      try {
-        return localStorage.getItem(`openmun_conf_admin_pin_${initialConfId.toLowerCase().trim()}`) || '';
-      } catch (e) { return ''; }
-    }
-    return '';
-  });
+  // Estados de Admin / Secretaría
+  const [adminPinInput, setAdminPinInput] = useState('');
   const [mostrarAdminPin, setMostrarAdminPin] = useState(false);
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(() => {
-    if (usesLuaxSessions) return conferenceService.hasLuaxOrganization(initialConfId.toLowerCase().trim());
-    if (initialConfId) {
-      try {
-        const saved = localStorage.getItem(`openmun_conf_admin_pin_${initialConfId.toLowerCase().trim()}`);
-        return Boolean(saved);
-      } catch (e) { return false; }
-    }
-    return false;
-  });
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(() =>
+    conferenceService.hasLuaxOrganization(initialConfId.toLowerCase().trim()));
   const [resumenData, setResumenData] = useState([]);
 
   // Estados de Configuración General de Conferencia (PATCH /api/conferencias/:id)
@@ -164,7 +139,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   const [confNuevoPinAdmin, setConfNuevoPinAdmin] = useState('');
   const [mostrarConfNuevoPin, setMostrarConfNuevoPin] = useState(false);
   const [confPinAdminActual, setConfPinAdminActual] = useState('');
-  const [mostrarConfPinActual, setMostrarConfPinActual] = useState(false);
   const [confPinDocentesInput, setConfPinDocentesInput] = useState(() => {
     if (initialConfId) {
       try {
@@ -225,44 +199,13 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   const [filtroComiteChecklist, setFiltroComiteChecklist] = useState('TODOS');
   const checklistAction = useRef(false);
   const checklistVersion = useRef(0);
-  const [checklistStaff, setChecklistStaff] = useState(() => {
-    if (usesLuaxSessions) return [];
-    try {
-      const saved = localStorage.getItem('openmun_staff_panel_checklist');
-      if (saved) return JSON.parse(saved);
-      return [];
-    } catch {
-      return [];
-    }
-  });
+  const [checklistStaff, setChecklistStaff] = useState([]);
 
   useEffect(() => {
     if (!conferencia?.id) return;
-    if (usesLuaxSessions) {
-      checklistVersion.current++;
-      setChecklistStaff([]);
-      return;
-    }
-    try {
-      const saved = localStorage.getItem(`openmun_staff_panel_checklist_${conferencia.id}`);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setChecklistStaff(parsed);
-        }
-      }
-    } catch (e) { }
+    checklistVersion.current++;
+    setChecklistStaff([]);
   }, [conferencia?.id]);
-
-  useEffect(() => {
-    if (usesLuaxSessions) return;
-    try {
-      if (conferencia?.id) {
-        localStorage.setItem(`openmun_staff_panel_checklist_${conferencia.id}`, JSON.stringify(checklistStaff));
-      }
-      localStorage.setItem('openmun_staff_panel_checklist', JSON.stringify(checklistStaff));
-    } catch (e) { }
-  }, [checklistStaff, conferencia?.id]);
 
   // Modal para PIN de mesa directiva
   const [comiteSeleccionado, setComiteSeleccionado] = useState(null);
@@ -273,29 +216,22 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   const [comiteEnEdicion, setComiteEnEdicion] = useState(null);
   const [secretariaWidgetTab, setSecretariaWidgetTab] = useState('AGENDA'); // 'AGENDA' | 'IMPORTAR' | 'MATRIZ' | 'AJUSTES'
   const [comiteEditorPinMesa, setComiteEditorPinMesa] = useState('');
-  const comiteEditorTienePin = Boolean(comiteEditorPinMesa?.trim() || (usesLuaxSessions && comiteEditorPinMesa !== null && comiteEnEdicion?.requierePinMesa));
+  const comiteEditorTienePin = Boolean(comiteEditorPinMesa?.trim() || (comiteEditorPinMesa !== null && comiteEnEdicion?.requierePinMesa));
   const [mostrarComiteEditorPinMesa, setMostrarComiteEditorPinMesa] = useState(false);
   const [comiteEditorTipoSesion, setComiteEditorTipoSesion] = useState('formal');
   const [guardandoComite, setGuardandoComite] = useState(false);
   const [guardadoFeedback, setGuardadoFeedback] = useState(null);
 
-  // Cargar conferencia inicial (con auto-recuperación de PINs)
+  // Cargar conferencia inicial
   const cargarConferencia = useCallback(async (id, pin = '') => {
     if (!id || !id.trim()) return;
     const cleanId = id.trim().toLowerCase();
-    const effectivePin = pin || (!usesLuaxSessions && localStorage.getItem(`openmun_conf_pin_${cleanId}`)) || '';
     setLoading(true);
     setErrorMsg(null);
     try {
-      const active = conferenceService.obtenerSesionActiva();
-      const res = await conferenceService.accederConferencia(cleanId, effectivePin);
+      const res = await conferenceService.accederConferencia(cleanId, pin || '');
       if (res && res.id) {
-        if (effectivePin && !usesLuaxSessions) {
-          try {
-            localStorage.setItem(`openmun_conf_pin_${cleanId}`, effectivePin);
-          } catch (e) {}
-        }
-        const emailAdmin = res.email_admin || res.email || (!usesLuaxSessions && active?.id === res.id ? active.email_admin : null) || null;
+        const emailAdmin = res.email_admin || res.email || null;
         setConferencia({
           id: res.id,
           nombre: res.nombre,
@@ -305,54 +241,20 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         if (emailAdmin) {
           setConfEmailAdminInput(emailAdmin);
         }
-        let initialComites = Array.isArray(res.comites) ? res.comites : [];
-        if (!usesLuaxSessions) try {
-          const localConfComites = localStorage.getItem(`openmun_conf_comites_${res.id}`);
-          if (localConfComites) {
-            const parsedLocal = JSON.parse(localConfComites);
-            if (Array.isArray(parsedLocal) && parsedLocal.length > 0) {
-              if (initialComites.length > 0) {
-                const serverIds = new Set(initialComites.map(c => c.id));
-                const map = new Map(initialComites.map(c => [c.id, c]));
-                parsedLocal.forEach(lc => {
-                  if (lc && lc.id && serverIds.has(lc.id)) {
-                    map.set(lc.id, { ...lc, ...(map.get(lc.id) || {}) });
-                  }
-                });
-                initialComites = Array.from(map.values());
-              } else {
-                initialComites = parsedLocal;
-              }
-            }
-          }
-          localStorage.setItem(`openmun_conf_comites_${res.id}`, JSON.stringify(initialComites));
-        } catch (e) { }
+        setComites(Array.isArray(res.comites) ? res.comites : []);
 
-        setComites(initialComites);
-
-        // Auto-autenticar sesión de Secretaría si ya existe el PIN guardado
-        const savedAdminPin = usesLuaxSessions ? '' : localStorage.getItem(`openmun_conf_admin_pin_${res.id}`) ||
-          (active?.id === res.id ? active?.pin_admin : '') || '';
-
-        if (savedAdminPin) {
-          setAdminPinInput(savedAdminPin);
-          setConfPinAdminActual(savedAdminPin);
-          setIsAdminAuthenticated(true);
-        } else {
-          setIsAdminAuthenticated(usesLuaxSessions && conferenceService.hasLuaxOrganization(res.id));
-          setAdminPinInput('');
-        }
+        // La sesión de Secretaría la conoce el servidor
+        setIsAdminAuthenticated(conferenceService.hasLuaxOrganization(res.id));
+        setAdminPinInput('');
 
         conferenceService.guardarSesionActiva({
           id: res.id,
           nombre: res.nombre,
-          email_admin: emailAdmin,
-          ...(savedAdminPin ? { pin_admin: savedAdminPin } : {}),
-          ...(!usesLuaxSessions && effectivePin ? { pin_acceso: effectivePin } : {})
+          email_admin: emailAdmin
         });
       }
     } catch (err) {
-      setProfileOnlyConfId(usesLuaxSessions && err.status === 403 ? cleanId : '');
+      setProfileOnlyConfId(err.status === 403 ? cleanId : '');
       if (err.status === 401) {
         setErrorMsg(t('ui.thisConferenceRequiresAnAccessPinOrThePinEntered'));
       } else {
@@ -376,26 +278,10 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       const active = conferenceService.obtenerSesionActiva();
       if (active?.id) {
         setConfIdInput(active.id);
-        const savedPin = usesLuaxSessions ? '' : localStorage.getItem(`openmun_conf_pin_${active.id.toLowerCase()}`) || active.pin_acceso || '';
-        if (savedPin) setPinAccesoInput(savedPin);
-        cargarConferencia(active.id, savedPin);
+        cargarConferencia(active.id);
       }
     }
   }, [initialConfId, cargarConferencia]);
-
-  // Auto-autenticar Secretaría al cambiar de pestaña si ya hay un PIN registrado
-  useEffect(() => {
-    if (usesLuaxSessions) return;
-    if (activeMainTab === 'SECRETARIA' && conferencia?.id && !isAdminAuthenticated) {
-      const savedAdminPin = localStorage.getItem(`openmun_conf_admin_pin_${conferencia.id.toLowerCase()}`) ||
-        (conferenceService.obtenerSesionActiva()?.id === conferencia.id.toLowerCase() ? conferenceService.obtenerSesionActiva()?.pin_admin : '');
-      if (savedAdminPin) {
-        setAdminPinInput(savedAdminPin);
-        setConfPinAdminActual(savedAdminPin);
-        setIsAdminAuthenticated(true);
-      }
-    }
-  }, [activeMainTab, conferencia?.id, isAdminAuthenticated]);
 
   // Una sesión que el servidor ya no acepta (caducó o se cerró) se explica una vez; no es una
   // caída de internet, así que no dispara el aviso de red.
@@ -425,11 +311,11 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       const [resResult, avisosResult, checklistResult] = await Promise.allSettled([
         conferenceService.obtenerResumen(conferencia.id),
         conferenceService.obtenerAvisos(conferencia.id, null, 'secretaria', null, true),
-        !usesLuaxSessions || hasLuaxChecklist(conferencia.id)
+        hasLuaxChecklist(conferencia.id)
           ? conferenceService.obtenerChecklist(conferencia.id) : null
       ]);
 
-      if (usesLuaxSessions && version === checklistVersion.current &&
+      if (version === checklistVersion.current &&
           !conferenceService.hasLuaxOrganization(conferencia.id)) {
         if (adminRef.current) avisarSesionCaducada('org');
         setIsAdminAuthenticated(false);
@@ -441,42 +327,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         if (Array.isArray(res.comites)) {
           setResumenData(res.comites);
 
-          setComites(prevComites => {
-            if (usesLuaxSessions) return res.comites;
-            const map = new Map();
-            try {
-              const localSaved = localStorage.getItem(`openmun_conf_comites_${conferencia.id}`);
-              if (localSaved) {
-                const parsed = JSON.parse(localSaved);
-                if (Array.isArray(parsed)) {
-                  parsed.forEach(lc => {
-                    if (lc && lc.id) map.set(lc.id, lc);
-                  });
-                }
-              }
-            } catch (e) { }
-
-            res.comites.forEach(rc => {
-              if (rc && rc.id) {
-                const prev = map.get(rc.id) || {};
-                map.set(rc.id, {
-                  ...prev,
-                  ...rc,
-                  id: rc.id,
-                  nombre: rc.nombre || prev.nombre || rc.id,
-                  pin_mesa: rc.pin_mesa !== undefined ? rc.pin_mesa : prev.pin_mesa,
-                  requierePinMesa: rc.requierePinMesa !== undefined ? rc.requierePinMesa : (rc.pin_mesa ? true : prev.requierePinMesa),
-                  datos_json: rc.datos_json || prev.datos_json || {}
-                });
-              }
-            });
-            const serverIds = new Set(res.comites.map(c => c.id));
-            const list = Array.from(map.values()).filter(c => serverIds.has(c.id));
-            try {
-              localStorage.setItem(`openmun_conf_comites_${conferencia.id}`, JSON.stringify(list));
-            } catch (e) { }
-            return list;
-          });
+          setComites(res.comites);
         }
         if (res.email_admin !== undefined && res.email_admin !== null) {
           setConferencia(prev => prev ? { ...prev, email_admin: res.email_admin } : prev);
@@ -489,7 +340,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       }
 
       if (checklistResult.status === 'fulfilled' && Array.isArray(checklistResult.value?.checklist) &&
-          (!usesLuaxSessions || (version === checklistVersion.current && hasLuaxChecklist(conferencia.id)))) {
+          version === checklistVersion.current && hasLuaxChecklist(conferencia.id)) {
         setChecklistStaff(checklistResult.value.checklist);
       }
 
@@ -603,72 +454,18 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     const titulo = nuevaTareaStaff.trim();
     const asignado_a = nuevaTareaAsignado.trim() || null;
     const comite_id = nuevaTareaComiteId && nuevaTareaComiteId !== 'GLOBAL' ? nuevaTareaComiteId : null;
-    if (usesLuaxSessions) {
-      if (await runLuaxChecklistAction(id => conferenceService.crearTareaChecklist(id, { comite_id, titulo, asignado_a }))) {
-        setNuevaTareaStaff(value => value.trim() === titulo ? '' : value);
-      }
-      return;
-    }
-
-    const tempId = `c_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-    const tempItem = {
-      id: tempId,
-      conferencia_id: conferencia?.id,
-      comite_id,
-      titulo,
-      completado: 0,
-      asignado_a,
-      creado_en: new Date().toISOString()
-    };
-
-    setChecklistStaff(prev => [tempItem, ...(prev || [])]);
-    setNuevaTareaStaff('');
-
-    if (conferencia?.id) {
-      try {
-        const res = await conferenceService.crearTareaChecklist(conferencia.id, {
-          comite_id,
-          titulo,
-          asignado_a
-        });
-        if (res?.id) {
-          setChecklistStaff(prev => (prev || []).map(item => item.id === tempId ? { ...item, id: res.id } : item));
-        }
-      } catch (err) {
-        console.warn('Error al guardar tarea de checklist en servidor:', err);
-      }
+    if (await runLuaxChecklistAction(id => conferenceService.crearTareaChecklist(id, { comite_id, titulo, asignado_a }))) {
+      setNuevaTareaStaff(value => value.trim() === titulo ? '' : value);
     }
   };
 
   const handleToggleTareaChecklist = async (task) => {
     const nuevoCompletado = !Boolean(task.completado || task.done);
-    if (usesLuaxSessions) {
-      await runLuaxChecklistAction(id => conferenceService.toggleTareaChecklist(task.id, nuevoCompletado, id));
-      return;
-    }
-    setChecklistStaff(prev =>
-      (prev || []).map(i => i.id === task.id ? { ...i, completado: nuevoCompletado ? 1 : 0, done: nuevoCompletado } : i)
-    );
-
-    try {
-      await conferenceService.toggleTareaChecklist(task.id, nuevoCompletado);
-    } catch (err) {
-      console.warn('Error al alternar tarea en servidor:', err);
-    }
+    await runLuaxChecklistAction(id => conferenceService.toggleTareaChecklist(task.id, nuevoCompletado, id));
   };
 
   const handleEliminarTareaChecklist = async (tareaId) => {
-    if (usesLuaxSessions) {
-      await runLuaxChecklistAction(id => conferenceService.eliminarTareaChecklist(tareaId, id));
-      return;
-    }
-    setChecklistStaff(prev => (prev || []).filter(i => i.id !== tareaId));
-
-    try {
-      await conferenceService.eliminarTareaChecklist(tareaId);
-    } catch (err) {
-      console.warn('Error al eliminar tarea de checklist en servidor:', err);
-    }
+    await runLuaxChecklistAction(id => conferenceService.eliminarTareaChecklist(tareaId, id));
   };
 
   const handleEliminarTareasCompletadas = async () => {
@@ -687,25 +484,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     });
     if (!ok) return;
 
-    if (usesLuaxSessions) {
-      await runLuaxChecklistAction(id => conferenceService.eliminarTareasCompletadas(id, comiteFiltro));
-      return;
-    }
-    setChecklistStaff(prev => (prev || []).filter(i => {
-      const isDone = Boolean(i.completado || i.done);
-      if (!isDone) return true;
-      if (comiteFiltro === 'GLOBAL') return Boolean(i.comite_id && i.comite_id !== 'GLOBAL');
-      if (comiteFiltro) return i.comite_id !== comiteFiltro;
-      return false;
-    }));
-
-    if (conferencia?.id) {
-      try {
-        await conferenceService.eliminarTareasCompletadas(conferencia.id, comiteFiltro);
-      } catch (err) {
-        console.warn('Error al purgar tareas completadas en servidor:', err);
-      }
-    }
+    await runLuaxChecklistAction(id => conferenceService.eliminarTareasCompletadas(id, comiteFiltro));
   };
 
   const checklistFiltrada = useMemo(() => {
@@ -743,8 +522,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         email_admin: conferencia.email_admin || null
       };
 
-      const exportCommittees = usesLuaxSessions
-        ? await Promise.all((comites || []).map(c => conferenceService.obtenerComite(c.id))) : (comites || []);
+      const exportCommittees = await Promise.all((comites || []).map(c => conferenceService.obtenerComite(c.id)));
       const comitesData = await Promise.all(exportCommittees.map(async c => {
         let comiteState = c.datos_json;
         if (!comiteState || Object.keys(comiteState).length === 0) {
@@ -760,7 +538,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
           tipo_sesion: c.tipo_sesion || 'formal',
           topico_actual: c.topico_actual || '',
           datos_json: comiteState || {},
-          ...(usesLuaxSessions && { mensajes: await conferenceService.exportarHistorialComite(conferencia.id, c.id) })
+          mensajes: await conferenceService.exportarHistorialComite(conferencia.id, c.id)
         };
       }));
 
@@ -1133,10 +911,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     try {
       await conferenceService.verificarAdmin(conferencia.id, adminPinInput.trim());
       setIsAdminAuthenticated(true);
-      if (usesLuaxSessions) setAdminPinInput('');
-      else try {
-        localStorage.setItem(`openmun_conf_admin_pin_${conferencia.id.toLowerCase()}`, adminPinInput.trim());
-      } catch (err) {}
+      setAdminPinInput('');
       fetchResumen();
     } catch (err) {
       setErrorMsg(err.message || t('ui.incorrectOrganizerPin'));
@@ -1153,15 +928,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     // Con el servidor, la sesión de organización ya autoriza el cambio: no se pide el PIN actual (quien
     // entró con su código personal no lo conoce).
     const pinActual = confPinAdminActual.trim() || adminPinInput.trim();
-    if (!pinActual && !usesLuaxSessions) {
-      setConfSettingsFeedback({
-        type: 'error',
-        text: t('ui.enterTheCurrentSecretariatPinToAuthorizeChanges')
-      });
-      return;
-    }
 
-    if (usesLuaxSessions && confNuevoPinAdmin.trim() && confNuevoPinAdmin.trim().length < 8) {
+    if (confNuevoPinAdmin.trim() && confNuevoPinAdmin.trim().length < 8) {
       setConfSettingsFeedback({ type: 'error', text: t('ui.orgPinTooShort') });
       return;
     }
@@ -1250,11 +1018,11 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     // organización, que se quedaría en el portátil de la Mesa, y la Mesa no podría volver a entrar
     // cuando caducara su sesión. Si se deja vacío, se genera uno.
     let pinMesaNuevo = nuevoPinMesa.trim();
-    if (usesLuaxSessions && pinMesaNuevo && pinMesaNuevo.length < 6) {
+    if (pinMesaNuevo && pinMesaNuevo.length < 6) {
       alert(t('ui.chairPinTooShort'));
       return;
     }
-    const pinGenerado = usesLuaxSessions && !pinMesaNuevo;
+    const pinGenerado = !pinMesaNuevo;
     if (pinGenerado) {
       pinMesaNuevo = Array.from(crypto.getRandomValues(new Uint32Array(6)), n => String(n % 10)).join('');
     }
@@ -1290,7 +1058,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       const nuevoComiteObj = {
         id: res?.comiteId || customId,
         nombre: cleanNom,
-        pin_mesa: usesLuaxSessions ? null : (pinMesaNuevo || null),
+        pin_mesa: null,
         requierePinMesa: Boolean(pinMesaNuevo),
         datos_json: initialComiteState,
         tipo_sesion: 'formal'
@@ -1470,13 +1238,11 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
 
   // Abrir editor integral de Secretaría para un comité (aislado e independiente)
   const handleAbrirEditorComite = async (comite) => {
-    if (usesLuaxSessions) {
-      try {
-        comite = await conferenceService.obtenerComite(comite.id, conferencia.id);
-      } catch (err) {
-        alert(t('ui.errorLoadingCommittee') + ': ' + err.message);
-        return;
-      }
+    try {
+      comite = await conferenceService.obtenerComite(comite.id, conferencia.id);
+    } catch (err) {
+      alert(t('ui.errorLoadingCommittee') + ': ' + err.message);
+      return;
     }
 
     // Asegurar que ninguna mesa activa sincronice datos en segundo plano mientras estamos en Secretaría
@@ -1485,38 +1251,13 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     setComiteEnEdicion(comite);
     setSecretariaWidgetTab('AGENDA');
     setGuardadoFeedback(null);
-    setComiteEditorPinMesa(usesLuaxSessions ? '' : (comite.pin_mesa || ''));
+    setComiteEditorPinMesa('');
     setComiteEditorTipoSesion(comite.tipo_sesion || 'formal');
 
     // Cargar datos aislados estrictos de este comité
     let datos = comite.datos_json;
     if (typeof datos === 'string') {
       try { datos = JSON.parse(datos); } catch (e) { datos = null; }
-    }
-    
-    // Si no tiene datos completos o están vacíos, pedir directamente al servidor remoto
-    if (!usesLuaxSessions && (!datos || Object.keys(datos).length === 0 || (!datos.paises && !datos.agendaSesion))) {
-      try {
-        const remoto = await conferenceService.obtenerComite(comite.id);
-        if (remoto?.datos_json) {
-          let parsedRemoto = remoto.datos_json;
-          if (typeof parsedRemoto === 'string') {
-            try { parsedRemoto = JSON.parse(parsedRemoto); } catch (e) {}
-          }
-          if (parsedRemoto && Object.keys(parsedRemoto).length > 0) {
-            datos = parsedRemoto;
-          }
-        }
-      } catch (e) {
-        console.warn('Error al obtener comité remoto para edición:', e);
-      }
-    }
-
-    if (!usesLuaxSessions && (!datos || Object.keys(datos).length === 0)) {
-      try {
-        const localSaved = localStorage.getItem(`openmun_comite_data_${comite.id}`);
-        if (localSaved) datos = JSON.parse(localSaved);
-      } catch (e) { }
     }
 
     establecerEstadoComiteCompleto(datos || {
@@ -1531,7 +1272,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   };
 
   // Datos del comité tal como los tiene el editor (lo que se guardaría).
-  const datosDelEditor = (prevDatos, nombreActualizado, tipoSesionActualizado, pinMesaActualizado) => {
+  const datosDelEditor = (prevDatos, nombreActualizado, tipoSesionActualizado) => {
     return {
       ...prevDatos,
       comision: nombreActualizado,
@@ -1568,7 +1309,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       roomSettings: prevDatos.roomSettings || null,
       config: prevDatos.config || null,
       tipoSesion: tipoSesionActualizado,
-      pin_mesa: usesLuaxSessions ? undefined : pinMesaActualizado
+      pin_mesa: undefined
     };
   };
 
@@ -1589,19 +1330,19 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       baseEditorRef.current = null;
       return;
     }
-    if (!usesLuaxSessions || baseEditorRef.current?.id === comiteEnEdicion.id) return;
+    if (baseEditorRef.current?.id === comiteEnEdicion.id) return;
     const prevDatos = datosAbiertos(comiteEnEdicion);
     baseEditorRef.current = {
       id: comiteEnEdicion.id,
-      datos: datosDelEditor(prevDatos, (nombreComite || comiteEnEdicion.nombre || '').trim(), comiteEditorTipoSesion || tipoSesion || 'formal', undefined)
+      datos: datosDelEditor(prevDatos, (nombreComite || comiteEnEdicion.nombre || '').trim(), comiteEditorTipoSesion || tipoSesion || 'formal')
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [comiteEnEdicion?.id, usesLuaxSessions]);
+  }, [comiteEnEdicion?.id]);
 
   // Guardar cambios del comité en Base de Datos
   const handleGuardarCambiosComite = async () => {
     if (!comiteEnEdicion || !conferencia?.id) return;
-    if (usesLuaxSessions && comiteEditorPinMesa?.trim() && comiteEditorPinMesa.trim().length < 6) {
+    if (comiteEditorPinMesa?.trim() && comiteEditorPinMesa.trim().length < 6) {
       alert(t('ui.chairPinTooShort'));
       return false;
     }
@@ -1609,13 +1350,13 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     setGuardadoFeedback(null);
     try {
       const nombreActualizado = (nombreComite || comiteEnEdicion.nombre || '').trim();
-      const pinMesaActualizado = comiteEditorPinMesa?.trim() || (usesLuaxSessions && comiteEditorPinMesa !== null ? undefined : null);
+      const pinMesaActualizado = comiteEditorPinMesa?.trim() || (comiteEditorPinMesa !== null ? undefined : null);
       const tipoSesionActualizado = comiteEditorTipoSesion || tipoSesion || 'formal';
 
       const prevDatos = datosAbiertos(comiteEnEdicion);
-      const estadoActual = datosDelEditor(prevDatos, nombreActualizado, tipoSesionActualizado, pinMesaActualizado);
+      const estadoActual = datosDelEditor(prevDatos, nombreActualizado, tipoSesionActualizado);
       const base = baseEditorRef.current?.id === comiteEnEdicion.id ? baseEditorRef.current.datos : null;
-      const datosCambiados = usesLuaxSessions && base
+      const datosCambiados = base
         ? Object.fromEntries(Object.entries(estadoActual).filter(([clave, valor]) =>
             clave !== 'pin_mesa' && JSON.stringify(valor ?? null) !== JSON.stringify(base[clave] ?? null)))
         : estadoActual;
@@ -1625,25 +1366,17 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         pin_mesa: pinMesaActualizado,
         ...(Object.keys(datosCambiados).length ? { datos_json: datosCambiados } : {})
       };
-      if (usesLuaxSessions) {
-        await conferenceService.actualizarComite(comiteEnEdicion.id, {
-          ...cambios,
-          tipo_sesion: tipoSesionActualizado
-        }, conferencia.id);
-        setComiteEditorPinMesa(current => current === comiteEditorPinMesa ? '' : current);
-        baseEditorRef.current = { id: comiteEnEdicion.id, datos: estadoActual };
-      } else {
-        await conferenceService.crearOActualizarComite(conferencia.id, { id: comiteEnEdicion.id, ...cambios });
-      }
+      await conferenceService.actualizarComite(comiteEnEdicion.id, {
+        ...cambios,
+        tipo_sesion: tipoSesionActualizado
+      }, conferencia.id);
+      setComiteEditorPinMesa(current => current === comiteEditorPinMesa ? '' : current);
+      baseEditorRef.current = { id: comiteEnEdicion.id, datos: estadoActual };
 
       // Guardar también localmente para este comité
       try {
         localStorage.setItem(`openmun_comite_data_${comiteEnEdicion.id}`, JSON.stringify(estadoActual));
-        if (!usesLuaxSessions && pinMesaActualizado) {
-          localStorage.setItem(`openmun_comite_pin_${comiteEnEdicion.id}`, pinMesaActualizado);
-        } else {
-          localStorage.removeItem(`openmun_comite_pin_${comiteEnEdicion.id}`);
-        }
+        localStorage.removeItem(`openmun_comite_pin_${comiteEnEdicion.id}`);
       } catch (e) { }
 
       // Actualizar en el estado local de comites y persistir
@@ -1703,17 +1436,12 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   // Entrar a Comité como Mesa Directiva (Chair) - Carga JSON aislado y entra
   const handleEntrarComoMesa = async (comite) => {
     if (comite.requierePinMesa) {
-      if (usesLuaxSessions && conferenceService.hasLuaxChair(comite.id)) {
+      if (conferenceService.hasLuaxChair(comite.id)) {
         await ejecutarEntradaMesa(comite);
         return;
       }
-      const savedPin = usesLuaxSessions ? '' : localStorage.getItem(`openmun_comite_pin_${comite.id}`);
-      if (savedPin && (!comite.pin_mesa || savedPin === comite.pin_mesa)) {
-        await ejecutarEntradaMesa(comite, savedPin);
-        return;
-      }
       setComiteSeleccionado(comite);
-      setPinMesaInput(savedPin || '');
+      setPinMesaInput('');
       setPinMesaError(null);
       return;
     }
@@ -1723,28 +1451,15 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   const ejecutarEntradaMesa = async (comite, pin = '') => {
     setLoading(true);
     try {
-      if (usesLuaxSessions) {
-        if (!conferenceService.hasLuaxChair(comite.id)) {
-          if (comite.requierePinMesa) await conferenceService.verificarPinMesa(comite.id, pin);
-          else await conferenceService.enterLuaxChairWithoutPin(conferencia.id, comite.id);
-        }
-      } else if (comite.requierePinMesa) {
-        if (!pin || !pin.trim()) {
-          throw new Error(t('ui.enterTheChairPinToAccessThisCommittee'));
-        }
-        await conferenceService.verificarPinMesa(comite.id, pin, comite.pin_mesa);
-        try {
-          localStorage.setItem(`openmun_comite_pin_${comite.id}`, pin.trim());
-        } catch (e) {}
+      if (!conferenceService.hasLuaxChair(comite.id)) {
+        if (comite.requierePinMesa) await conferenceService.verificarPinMesa(comite.id, pin);
+        else await conferenceService.enterLuaxChairWithoutPin(conferencia.id, comite.id);
       }
 
       const prevComiteId = localStorage.getItem('openmun_current_comite_id') || localStorage.getItem('openmun_last_room_id');
       if (prevComiteId && prevComiteId !== comite.id) {
         SESSION_STORAGE_KEYS.forEach(k => {
-          // No borrar el PIN que acabamos de guardar
-          if (k !== `openmun_comite_pin_${comite.id}`) {
-            try { localStorage.removeItem(k); } catch (e) {}
-          }
+          try { localStorage.removeItem(k); } catch (e) {}
         });
         window.dispatchEvent(new Event('storage'));
         window.dispatchEvent(new CustomEvent('openmun_session_cleared'));
@@ -1835,10 +1550,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     localStorage.setItem('openmun_current_conf_id', conferencia.id);
     localStorage.setItem('openmun_user_role', 'staff');
     localStorage.setItem('openmun_last_room_id', comite.id);
-    if (!usesLuaxSessions) {
-      setViewMode('staff');
-      return;
-    }
     // Con el servidor la consola de Staff tiene que estar en la sala para ver el comité en vivo y
     // enviar notas y avisos: la organización abre la sesión de Staff sin contraseña; el Staff de toda
     // la conferencia entra con la suya. Sin ninguna, se pide la contraseña de Staff del comité.
@@ -2370,7 +2081,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
           <button type="button" onClick={() => cargarConferencia(conferencia.id)} title={t('conferences.sync', 'Sincronizar')}>
             <RefreshCw size={16} /><span>{t('conferences.sync', 'Sincronizar')}</span>
           </button>
-          {(!usesLuaxSessions || isAdminAuthenticated) && <button type="button" onClick={handleExportarConferenciaJSON} title={t('conferences.exportDatabase')}>
+          {isAdminAuthenticated && <button type="button" onClick={handleExportarConferenciaJSON} title={t('conferences.exportDatabase')}>
             <Download size={16} /><span>{t('conferences.exportDatabase')}</span>
           </button>}
           <button type="button" onClick={() => { conferenceService.limpiarSesionActiva(); setConferencia(null); }} title={t('conferences.switchConference', 'Cambiar Conferencia')}>
@@ -3475,10 +3186,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         setConfPinAdminActual('');
                         if (conferencia?.id) {
                           conferenceService.lockLuaxOrganization(conferencia.id);
-                          if (usesLuaxSessions) {
-                            checklistVersion.current++;
-                            setChecklistStaff([]);
-                          }
+                          checklistVersion.current++;
+                          setChecklistStaff([]);
                           try {
                             localStorage.removeItem(`openmun_conf_admin_pin_${conferencia.id.toLowerCase()}`);
                           } catch (e) {}
@@ -3527,7 +3236,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 }}>
                   {[
                     { id: 'COMITES', label: t('ui.committees', 'Comités y Salas'), icon: Layers, badge: listaComitesConsolidada.length },
-                    ...(usesLuaxSessions ? [{ id: 'PERFILES', label: t('profiles.tabLabel'), icon: IdCard }] : []),
+                    { id: 'PERFILES', label: t('profiles.tabLabel'), icon: IdCard },
                     { id: 'AVISOS', label: t('avisos.navTitle', 'Centro de Avisos'), icon: Megaphone, badge: avisosActivos.length },
                     { id: 'CONFIG', label: t('ui.generalSettings', 'Configuración General'), icon: Settings },
                     { id: 'BACKUP', label: t('ui.backupTab', 'Copia de Seguridad'), icon: Database }
@@ -3574,7 +3283,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   })}
                 </div>
 
-                {usesLuaxSessions && secretariaSubTab === 'PERFILES' && (
+                {secretariaSubTab === 'PERFILES' && (
                   <PerfilesTab conferenceId={conferencia.id} conferenceName={conferencia.nombre} />
                 )}
 
@@ -3668,7 +3377,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           type="text"
                           value={nuevoPinMesa}
                           onChange={(e) => setNuevoPinMesa(e.target.value)}
-                          placeholder={usesLuaxSessions ? t('ui.chairPinAutoGenerated') : t('ui.chairPinOptional')}
+                          placeholder={t('ui.chairPinAutoGenerated')}
                           style={{
                             flex: 1,
                             minWidth: '160px',
@@ -4509,56 +4218,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         gap: '1rem',
                         marginTop: '0.5rem'
                       }}>
-                        <div style={{ flex: 1, minWidth: 'min(100%, 240px)', display: usesLuaxSessions ? 'none' : undefined }}>
-                          <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '700', marginBottom: '0.35rem', color: 'var(--text-color)' }}>
-                            {t('ui.currentSecretariatPinRequiredAuthorization')}
-                          </label>
-                          <div style={{ position: 'relative' }}>
-                            <input
-                              type={mostrarConfPinActual ? 'text' : 'password'}
-                              required={!usesLuaxSessions}
-                              value={confPinAdminActual}
-                              onChange={(e) => setConfPinAdminActual(e.target.value)}
-                              placeholder={t('ui.currentSecretariatPin')}
-                              style={{
-                                width: '100%',
-                                padding: '0.6rem 2.5rem 0.6rem 2.2rem',
-                                borderRadius: 'var(--border-radius, 6px)',
-                                border: `1px solid ${borderCol}`,
-                                backgroundColor: bgCard,
-                                color: 'var(--text-color)',
-                                fontSize: '0.9rem'
-                              }}
-                            />
-                            <Shield
-                              size={15}
-                              style={{
-                                position: 'absolute',
-                                left: '10px',
-                                top: '50%',
-                                transform: 'translateY(-50%)',
-                                color: 'var(--accent-color)'
-                              }}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setMostrarConfPinActual(!mostrarConfPinActual)}
-                              style={{
-                                position: 'absolute',
-                                right: '10px',
-                                top: '50%',
-                                transform: 'translateY(-50%)',
-                                background: 'transparent',
-                                border: 'none',
-                                color: textMuted,
-                                cursor: 'pointer'
-                              }}
-                            >
-                              {mostrarConfPinActual ? <EyeOff size={15} /> : <Eye size={15} />}
-                            </button>
-                          </div>
-                        </div>
-
                         <button
                           type="submit"
                           disabled={guardandoConfSettings}
@@ -5105,27 +4764,25 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 <Sliders size={16} /> {t('ui.chairPinSettings')}
               </button>
 
-              {usesLuaxSessions && (
-                <button
-                  onClick={() => setSecretariaWidgetTab('DOCUMENTOS')}
-                  style={{
-                    padding: '0.6rem 1.15rem',
-                    borderRadius: 'var(--border-radius, 6px)',
-                    backgroundColor: secretariaWidgetTab === 'DOCUMENTOS' ? 'var(--accent-soft)' : 'transparent',
-                    color: secretariaWidgetTab === 'DOCUMENTOS' ? 'var(--accent-color)' : textMuted,
-                    border: secretariaWidgetTab === 'DOCUMENTOS' ? '1px solid var(--accent-color)' : '1px solid transparent',
-                    fontWeight: '800',
-                    fontSize: '0.88rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.45rem',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <FolderOpen size={16} /> {t('documents.tab')}
-                </button>
-              )}
+              <button
+                onClick={() => setSecretariaWidgetTab('DOCUMENTOS')}
+                style={{
+                  padding: '0.6rem 1.15rem',
+                  borderRadius: 'var(--border-radius, 6px)',
+                  backgroundColor: secretariaWidgetTab === 'DOCUMENTOS' ? 'var(--accent-soft)' : 'transparent',
+                  color: secretariaWidgetTab === 'DOCUMENTOS' ? 'var(--accent-color)' : textMuted,
+                  border: secretariaWidgetTab === 'DOCUMENTOS' ? '1px solid var(--accent-color)' : '1px solid transparent',
+                  fontWeight: '800',
+                  fontSize: '0.88rem',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                <FolderOpen size={16} /> {t('documents.tab')}
+              </button>
             </div>
 
             {/* Contenedor Ampliado del Widget Activo */}
@@ -5171,7 +4828,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                             type={mostrarComiteEditorPinMesa ? 'text' : 'password'}
                             value={comiteEditorPinMesa ?? ''}
                             onChange={(e) => setComiteEditorPinMesa(e.target.value)}
-                            placeholder={usesLuaxSessions && comiteEditorTienePin ? t('ui.chairPin') : t('ui.leaveBlankForAccessWithoutAPin')}
+                            placeholder={comiteEditorTienePin ? t('ui.chairPin') : t('ui.leaveBlankForAccessWithoutAPin')}
                             style={{
                               width: '100%',
                               padding: '0.75rem 2.5rem 0.75rem 2.4rem',

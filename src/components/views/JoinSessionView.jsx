@@ -21,7 +21,7 @@ import {
   Gavel
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useP2P } from '../../context/P2PContext';
+import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import AccessibilityModal from '../modals/AccessibilityModal';
 import OpenMunLogo from '../common/OpenMunLogo';
@@ -30,7 +30,7 @@ import PersonalCodeSignIn from '../conference/PersonalCodeSignIn';
 
 const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
   const { t } = useTranslation();
-  const { joinRoom, startHosting, connectionStatus, error, roomId: defaultRoomId } = useP2P();
+  const { joinRoom, enterRoomAsChair, connectionStatus, error, roomId: defaultRoomId } = useLiveRoom();
   const entrarComoMesa = useEntrarComoMesa();
   const [errorMesa, setErrorMesa] = useState(null);
   const errorVisible = errorMesa || error;
@@ -75,7 +75,7 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
         await luaxAccess.verifyChair(committeeId, passwordInput.trim());
         const sesion = luaxAccess.socketSession(committeeId, null, 'chair');
         await entrarComoMesa({ committeeId, conferenceId: sesion.conferenceId });
-        await startHosting();
+        await enterRoomAsChair();
       } catch (err) {
         setErrorMesa([400, 401, 403, 404].includes(err?.status) ? t('views.join.chairPinWrong') : mensajeErrorServidor(err, t, 'join'));
       }

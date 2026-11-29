@@ -79,7 +79,7 @@ export function createGateway(baseUrl, { connect = io, timeout = 15000, dispatch
     return result.data;
   }
 
-  // A view of the shared connection limited to one committee. peerService treats it as its
+  // A view of the shared connection limited to one committee. the live room treats it as its
   // socket: disconnect() leaves the committee instead of closing the connection.
   function channel(session, committeeId) {
     const { socket } = open(session);

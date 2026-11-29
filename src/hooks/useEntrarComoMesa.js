@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { luaxAccess } from '../services/luaxAccess.js';
-import { useP2P } from '../context/P2PContext';
+import { useLiveRoom } from '../context/LiveRoomContext';
 import { useSession } from '../context/SessionContext';
 import { useToast } from '../context/ToastContext';
 import { SESSION_STORAGE_KEYS } from '../utils/sessionValidator';
@@ -18,7 +18,7 @@ export const limpiarParametrosDeEntrada = () => {
 // Mesa): carga el comité y lleva al panel de Mesa. Los mismos pasos que desde la conferencia.
 export function useEntrarComoMesa() {
   const { t } = useTranslation();
-  const { setViewMode } = useP2P();
+  const { setViewMode } = useLiveRoom();
   const { establecerEstadoComiteCompleto, cambiarTipoSesion } = useSession();
   const { addToast } = useToast();
 

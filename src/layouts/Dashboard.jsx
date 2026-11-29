@@ -25,7 +25,7 @@ import WidgetGridBoard from '../components/dashboard/WidgetGridBoard';
 
 // Contextos
 import { useSession } from '../context/SessionContext';
-import { useP2P } from '../context/P2PContext';
+import { useLiveRoom } from '../context/LiveRoomContext';
 import { useAccessibility } from '../context/AccessibilityContext';
 import conferenceService from '../services/conferenceService';
 import DocumentosModal from '../components/documentos/DocumentosModal';
@@ -37,7 +37,7 @@ import { LUAX_API_URL } from '../services/luaxAccess';
 import { validateSessionJSON } from '../utils/sessionValidator';
 import { TAB_CONFIG, getDashboardTabs, updateDocumentTitleForTab } from '../utils/dashboardTabs';
 import { useFullscreen } from '../hooks/useFullscreen';
-import { useDashboardP2P } from '../hooks/useDashboardP2P';
+import { useLiveRoomState } from '../hooks/useLiveRoomState';
 import { useGridLayout } from '../hooks/useGridLayout';
 import { useGlobalHotkeys } from '../hooks/useGlobalHotkeys';
 
@@ -68,7 +68,7 @@ const Dashboard = () => {
 
   // Contextos globales
   const session = useSession();
-  const p2p = useP2P();
+  const liveRoom = useLiveRoom();
   const {
     config,
     setConfig,
@@ -88,7 +88,7 @@ const Dashboard = () => {
   });
 
   // Borradores de «Resoluciones» que la Mesa abre en el controlador de enmiendas
-  const salaDocumentos = comiteDeLaSala(p2p.roomId);
+  const salaDocumentos = comiteDeLaSala(liveRoom.roomId);
   const resolucionesComite = useResolucionesComite({ listar: false });
   const abrirResolucionEnControlador = async (doc) => {
     if (!(await resolucionesComite.abrir(doc, { lanzar: true }))) return;
@@ -101,7 +101,7 @@ const Dashboard = () => {
   const { isMaximized, toggleMaximize, fullscreenMode, setFullscreenMode } = useFullscreen();
 
   // Hook de sincronización y handlers P2P
-  useDashboardP2P({ session, p2p });
+  useLiveRoomState({ session, liveRoom });
 
   // Hook de cuadrícula de widgets (Drag & Drop, Resize, Toggles, Dimensiones)
   const {
@@ -249,9 +249,9 @@ const Dashboard = () => {
           setConfig={setConfig}
         />
         <LiveSessionModal
-          isOpen={p2p.isLiveModalOpen}
-          onClose={p2p.closeLiveModal}
-          initialTab={p2p.liveModalTab}
+          isOpen={liveRoom.isLiveModalOpen}
+          onClose={liveRoom.closeLiveModal}
+          initialTab={liveRoom.liveModalTab}
           isLight={isLight}
         />
         <CloudSessionsModal
@@ -268,7 +268,7 @@ const Dashboard = () => {
           activeTab={activeTab}
           isModular={isModular}
           setActiveTab={setActiveTab}
-          openLiveModal={p2p.openLiveModal}
+          openLiveModal={liveRoom.openLiveModal}
           openExportModal={() => setIsExportModalOpen(true)}
           openAccessModal={() => setIsAccessOpen(true)}
           openQuickAddCountry={() => setIsQuickCountryOpen(true)}
@@ -279,7 +279,7 @@ const Dashboard = () => {
           onClose={() => setIsAvisosModalOpen(false)}
           isLight={isLight}
           currentRole="chair"
-          currentComiteId={(typeof window !== 'undefined' ? localStorage.getItem('openmun_current_comite_id') : null) || p2p.roomId || null}
+          currentComiteId={(typeof window !== 'undefined' ? localStorage.getItem('openmun_current_comite_id') : null) || liveRoom.roomId || null}
           currentComiteNombre={session.nombreComite}
           conferenciaId={(typeof window !== 'undefined' ? localStorage.getItem('openmun_current_conf_id') : null) || conferenceService.obtenerSesionActiva()?.id || null}
         />
@@ -350,14 +350,14 @@ const Dashboard = () => {
             openQuickAddCountry={() => setIsQuickCountryOpen(true)}
             openAvisosModal={() => setIsAvisosModalOpen(true)}
             openDocumentosModal={LUAX_API_URL ? () => setIsDocumentosOpen(true) : undefined}
-            openLiveModal={p2p.openLiveModal}
-            connectionStatus={p2p.connectionStatus}
-            connectedPeers={p2p.connectedPeers}
-            speakingRequests={p2p.speakingRequests}
-            enmiendasPropuestas={p2p.enmiendasPropuestas}
-            roomSettings={p2p.roomSettings}
-            roomId={p2p.roomId}
-            unreadNotesCount={p2p.unreadNotesCount}
+            openLiveModal={liveRoom.openLiveModal}
+            chairInRoom={liveRoom.chairInRoom}
+            connectedPeers={liveRoom.connectedPeers}
+            speakingRequests={liveRoom.speakingRequests}
+            enmiendasPropuestas={liveRoom.enmiendasPropuestas}
+            roomSettings={liveRoom.roomSettings}
+            roomId={liveRoom.roomId}
+            unreadNotesCount={liveRoom.unreadNotesCount}
             sessionMenuOpen={sessionMenuOpen}
             setSessionMenuOpen={setSessionMenuOpen}
             fileInputRef={fileInputRef}
@@ -390,7 +390,7 @@ const Dashboard = () => {
         <main style={{ flex: 1, padding: '1rem', overflowY: 'auto' }}>
           <HomePage
             onNavigateToComienzo={() => setActiveTab('COMIENZO')}
-            onNavigateToJoin={() => p2p.setViewMode && p2p.setViewMode('join')}
+            onNavigateToJoin={() => liveRoom.setViewMode && liveRoom.setViewMode('join')}
             isLight={isLight}
           />
         </main>

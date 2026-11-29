@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { X, Sliders, Info, Zap, Hand, Lock, Mail, FileText, Vote, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useP2P } from '../../context/P2PContext';
+import { useLiveRoom } from '../../context/LiveRoomContext';
 
 /**
  * SecretariatSettingsModal
@@ -15,10 +15,10 @@ const SecretariatSettingsModal = ({
   updateRoomSettings: propUpdate
 }) => {
   const { t } = useTranslation();
-  const p2p = useP2P();
+  const liveRoom = useLiveRoom();
 
-  const roomSettings = propSettings || p2p.roomSettings || {};
-  const updateRoomSettings = propUpdate || p2p.updateRoomSettings;
+  const roomSettings = propSettings || liveRoom.roomSettings || {};
+  const updateRoomSettings = propUpdate || liveRoom.updateRoomSettings;
 
   // Cerrar con Escape
   useEffect(() => {

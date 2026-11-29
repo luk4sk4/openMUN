@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useEffect, useRef, Suspense } from 'react';
 import { SessionProvider } from './context/SessionContext';
-import { P2PProvider, useP2P } from './context/P2PContext';
+import { LiveRoomProvider, useLiveRoom } from './context/LiveRoomContext';
 import { AccessibilityProvider, useAccessibility } from './context/AccessibilityContext';
 import { ConfirmProvider } from './context/ConfirmContext';
 import { ToastProvider } from './context/ToastContext';
@@ -37,7 +37,7 @@ const AdminPage = lazyWithRetry(() => import('./components/pages/AdminPage'), 'A
 
 function AppContent() {
   const { t } = useTranslation();
-  const { viewMode, setViewMode, joinRoom } = useP2P();
+  const { viewMode, setViewMode, joinRoom } = useLiveRoom();
   const { isLight } = useAccessibility();
   const { route, navigateTo } = useRouter();
   const [conferenceParams, setConferenceParams] = React.useState({ confId: '', mode: 'explore' });
@@ -114,18 +114,10 @@ function AppContent() {
         setViewMode('conference');
       } else if (mode === 'create-conference' || mode === 'crear-conferencia') {
         setViewMode('create-conference');
-      } else if (isLocal && mode === 'secretariat') {
-        // Conexión automática por BroadcastChannel para pantalla secreta local
-        joinRoom({
-          targetRole: 'secretariat',
-          isLocalBroadcast: true
-        });
-      } else if (isLocal && mode === 'staff') {
-        // Conexión automática por BroadcastChannel para consola de staff local
-        joinRoom({
-          targetRole: 'staff',
-          isLocalBroadcast: true
-        });
+      } else if (isLocal && (mode === 'secretariat' || mode === 'staff')) {
+        // Pestaña de Secretaría o Staff abierta por la Mesa desde «Sala en vivo»: entra por el
+        // servidor en el comité de la Mesa con la contraseña que esta guardó en el navegador.
+        joinRoom({ targetRole: mode, sameBrowser: true });
       } else if (mode === 'delegate') {
         const savedRoom = params.get('room') || (typeof window !== 'undefined' ? localStorage.getItem('openmun_last_room_id') : '');
         const savedCountry = typeof window !== 'undefined' ? (localStorage.getItem('openmun_last_country') || '') : '';
@@ -261,9 +253,9 @@ function App() {
         <ConfirmProvider>
           <ToastProvider>
             <SessionProvider>
-              <P2PProvider>
+              <LiveRoomProvider>
                 <AppContent />
-              </P2PProvider>
+              </LiveRoomProvider>
             </SessionProvider>
           </ToastProvider>
         </ConfirmProvider>

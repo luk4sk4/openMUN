@@ -48,7 +48,7 @@ import SpeakerNotesPanel from '../common/SpeakerNotesPanel';
 import SecretariatDebateTimer from '../common/SecretariatDebateTimer';
 import { getCurrentSpeaker } from '../../utils/speakerNotes';
 import { getFlagEmoji } from '../../utils/flags';
-import { useP2P } from '../../context/P2PContext';
+import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useSession } from '../../context/SessionContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import AccessibilityModal from '../modals/AccessibilityModal';
@@ -111,7 +111,6 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
   const {
     roomId,
     notes,
-    setNotes,
     connectedPeers,
     remoteSessionState,
     leaveRoom,
@@ -124,13 +123,13 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
     approveSpeakingRequest,
     rejectSpeakingRequest,
     respondToPointWithNote,
-    kickPeer,
-    registerSessionHandlers,
+    kick,
+    setStateReceiver,
     announcements = [],
     broadcastAnnouncement,
     deleteAnnouncement,
     setViewMode
-  } = useP2P();
+  } = useLiveRoom();
 
   // Estados y gestión de retorno / volver atrás
   const [volverMenuOpen, setVolverMenuOpen] = useState(false);
@@ -193,13 +192,11 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
 
   const [respuestasPuntos, setRespuestasPuntos] = useState({});
 
-  // Registrar sincronización bidireccional inmediata con el motor P2P / Host
+  // Cada estado del comité que manda el servidor se aplica a lo que muestra esta pestaña.
   useEffect(() => {
-    registerSessionHandlers({
-      onSyncState: (state, meta) => aplicarEstadoExterno(state, meta),
-      onSessionAction: (accion, payload) => ejecutarAccion(accion, payload)
-    });
-  }, [registerSessionHandlers, aplicarEstadoExterno, ejecutarAccion]);
+    setStateReceiver((state, meta) => aplicarEstadoExterno(state, meta));
+    return () => setStateReceiver(null);
+  }, [setStateReceiver, aplicarEstadoExterno]);
 
   // Sincronizar remoteSessionState con SessionContext si ya existe al montar o actualizarse
   useEffect(() => {
@@ -2037,7 +2034,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                             type: 'danger'
                           });
                           if (ok) {
-                            kickPeer(peer.peerId);
+                            kick(peer.peerId);
                           }
                         }}
                         style={{

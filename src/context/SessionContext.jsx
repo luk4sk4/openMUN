@@ -22,17 +22,15 @@ import { validateSessionJSON, normalizarDatosComite, SESSION_STORAGE_KEYS } from
 import { getFlagEmoji } from '../utils/flags';
 import { parsearResolucion, etiquetasResolucion } from '../utils/resolutionUtils';
 import { reduceDebate, relojEn, SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
-import { LUAX_API_URL, luaxAccess } from '../services/luaxAccess';
+import { luaxAccess } from '../services/luaxAccess';
 import { olvidarSalasRapidas } from '../services/luaxRealtime';
 
 const SessionContext = createContext();
 
 const PAISES_INICIALES = [];
-const SESSION_SYNC_CHANNEL_NAME = 'openmun_session_sync';
 
-// Con el servidor LUAX, el servidor es el único canal: cada pestaña habla con él y nada se
-// sincroniza entre pestañas por su cuenta (BroadcastChannel, eventos de localStorage).
-const servidorLuax = Boolean(LUAX_API_URL);
+// El servidor es el único canal: cada pestaña habla con él y nada se sincroniza entre pestañas
+// por su cuenta.
 
 // Claves del estado de debate que aplican las reglas compartidas con el servidor (reduceDebate).
 const CLAVES_DEBATE = ['tipoSesion', 'paises', 'oradoresCola', 'oradoresCaucus', 'registroIntervenciones', 'mociones',
@@ -78,8 +76,6 @@ export const SessionProvider = ({ children }) => {
   const { t } = useTranslation();
   const [confirmarSesion, setConfirmarSesion] = useState(false);
   const confirmarSesionRef = useRef(null);
-  const tabInstanceId = useRef(`tab_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`).current;
-  const broadcastChannelRef = useRef(null);
 
   const [tipoSesion, setTipoSesionState] = useState(() => {
     return localStorage.getItem('openmun_tipo_sesion') || 'formal';
@@ -372,30 +368,13 @@ export const SessionProvider = ({ children }) => {
     localStorage.setItem('sesion_activa.json', JSON.stringify(sesionDataCompleta));
   }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion]);
 
-  // EMITIR ACCIONES A CANALES LOCALES Y EVENTOS DOM PARA P2P
+  // Cada acción del debate hecha aquí va a la sala en vivo (LiveRoomContext la envía al servidor,
+  // que la aplica para todos). Sin sala en vivo, se queda en este navegador.
   const emitirAccion = useCallback((accion, payload, id) => {
-    // 1. Canal local BroadcastChannel (sincroniza entre pestañas del mismo navegador)
-    if (broadcastChannelRef.current) {
-      try {
-        broadcastChannelRef.current.postMessage({
-          type: 'SESSION_ACTION',
-          accion,
-          payload,
-          senderTab: tabInstanceId,
-          timestamp: Date.now()
-        });
-      } catch (err) {
-        console.warn('Error publicando en BroadcastChannel:', err);
-      }
-    }
-
-    // 2. Evento DOM: P2PContext lo envía al servidor, que aplica la acción para toda la sala
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('openmun_session_action', {
-        detail: { action: accion, payload, id, timestamp: Date.now() }
-      }));
-    }
-  }, [tabInstanceId]);
+    window.dispatchEvent(new CustomEvent('openmun_session_action', {
+      detail: { action: accion, payload, id, timestamp: Date.now() }
+    }));
+  }, []);
 
   // ESTADO DEL DEBATE: el servidor aplica cada cambio con las mismas reglas (reduceDebate). Esta
   // copia lo muestra al instante y se corrige con lo que el servidor confirma.
@@ -429,7 +408,7 @@ export const SessionProvider = ({ children }) => {
     }
   }, []);
 
-  // Aplica una acción aquí y, si emitir, la envía (al servidor, a otras pestañas o al Host).
+  // Aplica una acción aquí y, si emitir, la envía a la sala en vivo.
   const despachar = useCallback((type, payload = {}, emitir = true) => {
     const accion = { type, payload, id: nuevoIdAccion(), at: Date.now() };
     const previo = debateDe(stateRef.current);
@@ -486,7 +465,7 @@ export const SessionProvider = ({ children }) => {
   // Envía al servidor una sesión importada. Devuelve null si no hace falta (sin servidor o fuera de
   // una Mesa), true si la sala la tiene y el error si la rechazó.
   const publicarEstadoComite = useCallback(async (datos) => {
-    if (!conferenceService.usesLuaxSessions || localStorage.getItem('openmun_mesa_activa') !== 'true') return null;
+    if (localStorage.getItem('openmun_mesa_activa') !== 'true') return null;
     const comiteId = localStorage.getItem('openmun_current_comite_id');
     if (!comiteId || !datos) return null;
     try {
@@ -684,30 +663,15 @@ export const SessionProvider = ({ children }) => {
         // Guardar snapshot local indexado por id de comité
         localStorage.setItem(`openmun_comite_data_${comiteId}`, JSON.stringify(sesionData));
 
-        // Actualizar datos y estado del comité en la Base de Datos (PATCH /api/comites/:id)
-        // NOTA: No enviamos 'nombre' en el autoguardado periódico para evitar sobreescritura accidental de nombres de comités
-        try {
-          // Con el servidor, el debate (listas, votos, mociones, registro de intervenciones) ya lo
-          // guarda él al aplicar cada cambio: la copia periódica lleva solo lo que el servidor no
-          // conoce. Una pestaña desfasada no puede así pisar la sala.
-          const copia = conferenceService.usesLuaxSessions
-            ? { notasOradores: sesionData.notasOradores, ajustesHistorico: sesionData.ajustesHistorico }
-            : sesionData;
-          await conferenceService.actualizarComite(comiteId, {
-            tipo_sesion: currentTipo,
-            topico_actual: currentAgenda?.topico || currentAgenda?.tema || undefined,
-            datos_json: copia,
-            backupOnly: true
-          });
-        } catch (errPatch) {
-          if (conferenceService.usesLuaxSessions) throw errPatch;
-          // Si el comité no existiera aún en BD, crearlo vía POST
-          await conferenceService.crearOActualizarComite(confId, {
-            id: comiteId,
-            nombre: currentNombre || undefined,
-            datos_json: sesionData
-          });
-        }
+        // El debate (listas, votos, mociones, registro de intervenciones) lo guarda el servidor al
+        // aplicar cada cambio: la copia periódica lleva solo lo que el servidor no conoce de la Mesa.
+        // Una pestaña desfasada no puede así pisar la sala.
+        await conferenceService.actualizarComite(comiteId, {
+          tipo_sesion: currentTipo,
+          topico_actual: currentAgenda?.topico || currentAgenda?.tema || undefined,
+          datos_json: { notasOradores: sesionData.notasOradores, ajustesHistorico: sesionData.ajustesHistorico },
+          backupOnly: true
+        });
 
         console.log(`[openMUN] Sincronización periódica de comité ${comiteId} a BD completada.`);
       } catch (err) {
@@ -1134,7 +1098,6 @@ export const SessionProvider = ({ children }) => {
       try {
         localStorage.setItem('openmun_reloj_debate', JSON.stringify(next));
         localStorage.setItem('openmun_cronometros', JSON.stringify(next));
-        localStorage.setItem('openmun_timer_signal', JSON.stringify(signalDetail));
       } catch { /* ignore */ }
 
       window.dispatchEvent(new CustomEvent('openmun_timer_signal', { detail: signalDetail }));
@@ -1299,11 +1262,6 @@ export const SessionProvider = ({ children }) => {
   // Aprobar la propuesta de una delegación la pasa a las enmiendas una sola vez, aunque dos Mesas
   // la aprueben a la vez.
   const aceptarPropuestaEnmienda = useCallback((id, enmiendaData = {}, emitir = true) => {
-    // Sin servidor las propuestas viven solo en la Mesa: se añade la enmienda con el id de la propuesta.
-    if (!servidorLuax) {
-      despachar('agregarEnmiendaResolucion', { enmiendaData: { ...enmiendaData, id } }, emitir);
-      return;
-    }
     despachar('aceptarPropuestaEnmienda', { id, enmiendaData }, emitir);
   }, [despachar]);
 
@@ -1501,74 +1459,15 @@ export const SessionProvider = ({ children }) => {
     return () => window.removeEventListener('openmun_session_action_failed', alRechazar);
   }, [aplicarEstadoExterno]);
 
-  // ─────────────────────────────────────────────────────────────
-  // INICIALIZACIÓN DE BROADCASTCHANNEL Y LISTENERS MULTIVENTANA
-  // ─────────────────────────────────────────────────────────────
+  // Lo que es solo de este navegador: las notas de oradores (otra pestaña de esta Mesa) y el
+  // vaciado de la sesión al cambiar de sala. El debate y el reloj llegan del servidor.
   useEffect(() => {
-    if (!servidorLuax && typeof window !== 'undefined' && 'BroadcastChannel' in window) {
-      try {
-        const bc = new BroadcastChannel(SESSION_SYNC_CHANNEL_NAME);
-        broadcastChannelRef.current = bc;
-
-        bc.onmessage = (event) => {
-          const data = event.data;
-          if (!data || data.senderTab === tabInstanceId) return;
-
-          if (data.type === 'SESSION_ACTION') {
-            ejecutarAccion(data.accion, data.payload);
-          } else if (data.type === 'SESSION_SYNC') {
-            aplicarEstadoExterno(data.state);
-          } else if (data.type === 'RELOJ_DEBATE_ACTION') {
-            controlarRelojDebate(data.comando, data.payload, false);
-          }
-        };
-      } catch (err) {
-        console.warn('BroadcastChannel local no disponible:', err);
-      }
-    }
-
-    // Escuchar eventos storage de otras pestañas. Con el servidor LUAX, el estado del debate y el
-    // reloj solo llegan del servidor; aquí queda lo que es solo de este navegador (notas de oradores).
     const handleStorage = (e) => {
-      if (!e.key || !e.newValue) return;
+      if (e.key !== 'openmun_notas_oradores' || !e.newValue) return;
       try {
-        if (e.key === 'openmun_notas_oradores') setNotasOradoresState(JSON.parse(e.newValue));
-        if (servidorLuax) return;
-        if (e.key === 'openmun_paises') setPaisesState(JSON.parse(e.newValue));
-        if (e.key === 'openmun_oradores') setOradoresColaState(JSON.parse(e.newValue));
-        if (e.key === 'openmun_oradores_caucus') setOradoresCaucusState(JSON.parse(e.newValue));
-        if (e.key === 'openmun_intervenciones') setRegistroIntervencionesState(JSON.parse(e.newValue));
-        if (e.key === 'openmun_mociones') setMocionesState(JSON.parse(e.newValue));
-        if (e.key === 'openmun_historico_mociones') setHistoricoMocionesState(JSON.parse(e.newValue));
-        if (e.key === 'openmun_caucus') setCaucusActivoState(JSON.parse(e.newValue));
-        if (e.key === 'openmun_votacion') setVotacionSesionState(JSON.parse(e.newValue));
-        if (e.key === 'openmun_agenda') setAgendaSesionState(JSON.parse(e.newValue));
-        if (e.key === 'openmun_comite') setNombreComiteState(e.newValue);
-        if (e.key === 'openmun_reloj_debate') {
-          const parsed = JSON.parse(e.newValue);
-          if (parsed) setRelojDebateState(parsed);
-        }
-        if (e.key === 'openmun_timer_signal') {
-          const parsed = JSON.parse(e.newValue);
-          if (parsed && typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('openmun_timer_signal', { detail: parsed }));
-          }
-        }
+        setNotasOradoresState(JSON.parse(e.newValue));
       } catch (err) {
-        console.error('Error rehidratando desde storage event:', err);
-      }
-    };
-
-    // Escuchar eventos DOM de sincronización externa
-    const handleExternalSync = (e) => {
-      if (e.detail) {
-        aplicarEstadoExterno(e.detail);
-      }
-    };
-
-    const handleExternalAction = (e) => {
-      if (e.detail?.action) {
-        ejecutarAccion(e.detail.action, e.detail.payload);
+        console.error('Error leyendo las notas de oradores de otra pestaña:', err);
       }
     };
 
@@ -1614,21 +1513,12 @@ export const SessionProvider = ({ children }) => {
     };
 
     window.addEventListener('storage', handleStorage);
-    window.addEventListener('openmun_session_sync_external', handleExternalSync);
-    window.addEventListener('openmun_execute_action_external', handleExternalAction);
     window.addEventListener('openmun_session_cleared', handleSessionCleared);
-
     return () => {
-      if (broadcastChannelRef.current) {
-        try { broadcastChannelRef.current.close(); } catch (e) { }
-        broadcastChannelRef.current = null;
-      }
       window.removeEventListener('storage', handleStorage);
-      window.removeEventListener('openmun_session_sync_external', handleExternalSync);
-      window.removeEventListener('openmun_execute_action_external', handleExternalAction);
       window.removeEventListener('openmun_session_cleared', handleSessionCleared);
     };
-  }, [ejecutarAccion, aplicarEstadoExterno, tabInstanceId]);
+  }, []);
 
   // 1. GENERAR SNAPSHOT sesion_activa.json OPTIMIZADO
   const generarSnapshotSesion = useCallback(() => {

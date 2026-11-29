@@ -28,7 +28,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
-import { useP2P } from '../../context/P2PContext';
+import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useToast } from '../../context/ToastContext';
 import { useTranslation } from 'react-i18next';
@@ -138,7 +138,7 @@ const ControladorEnmiendas = () => {
   const {
     enmiendasPropuestas = [],
     eliminarEnmiendaPropuesta
-  } = useP2P() || {};
+  } = useLiveRoom() || {};
 
   const {
     tituloProyecto = i18n.t('ui.draftResolutionARes791'),

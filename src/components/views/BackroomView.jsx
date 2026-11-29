@@ -18,29 +18,24 @@ import {
   Sliders,
   Tv,
   Flame,
-  Key,
   Volume2,
   Download,
   Trash2,
   Check,
-  Eye,
-  EyeOff,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useP2P } from '../../context/P2PContext';
+import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useToast } from '../../context/ToastContext';
 import AccessibilityModal from '../modals/AccessibilityModal';
 import ConsoleNavbar from '../dashboard/ConsoleNavbar';
 import OpenMunLogo from '../common/OpenMunLogo';
 import LanguageSelector from '../common/LanguageSelector';
-import peerService from '../../services/peerService';
 import GestorCrisis from '../widgets/GestorCrisis';
 import TeleNoticiasCrisis from '../widgets/TeleNoticiasCrisis';
 import MensajeriaComite from '../messaging/MensajeriaComite';
 import { playBreakingNewsAlert, playEmergencyPulse } from '../../utils/audioAlerts';
 import { getFlagEmoji } from '../../utils/flags';
-import { LUAX_API_URL } from '../../services/luaxAccess';
 
 const BackroomView = ({ isLight: propIsLight, onExit }) => {
   const { t } = useTranslation();
@@ -56,17 +51,13 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
     sendNote,
     remoteSessionState,
     leaveRoom,
-    backroomPassword,
-    setBackroomPassword,
     roomSettings,
     updateRoomSettings
-  } = useP2P();
+  } = useLiveRoom();
 
   const [activeTab, setActiveTab] = useState('CRISIS'); // 'CRISIS' | 'TV_PREVIEW' | 'DELEGADOS' | 'CHAIR' | 'AJUSTES'
   
   // Ajustes de Backroom
-  const [nuevaPassBackroom, setNuevaPassBackroom] = useState(backroomPassword || 'crisis123');
-  const [mostrarPass, setMostrarPass] = useState(false);
   const [feedbackAjustes, setFeedbackAjustes] = useState(null);
 
   const state = remoteSessionState || {};
@@ -86,16 +77,6 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
   };
 
 
-
-  const handleGuardarPassBackroom = (e) => {
-    e.preventDefault();
-    if (!nuevaPassBackroom.trim()) return;
-    if (setBackroomPassword) {
-      setBackroomPassword(nuevaPassBackroom.trim());
-    }
-    localStorage.setItem('openmun_backroom_pass', nuevaPassBackroom.trim());
-    showToast(t('ui.backroomPasswordUpdated'));
-  };
 
   const backroomTabs = [
     { id: 'CRISIS', label: t('views.backroom.tabCrisis', 'Gestor de Crisis'), icon: Flame },
@@ -200,69 +181,10 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
                 </p>
               </div>
 
-              {/* Contraseña de Backroom: con el servidor la fija la Mesa en «Ajustes y Permisos»; el formulario
-                  local solo existe sin servidor, donde es la de este navegador. */}
-              {LUAX_API_URL ? (
-                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--muted-text)', lineHeight: 1.5 }}>
-                  {t('views.backroom.passwordByChair')}
-                </p>
-              ) : (
-              <form onSubmit={handleGuardarPassBackroom} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <label style={{ fontSize: '0.76rem', fontWeight: '700', color: 'var(--muted-text)', textTransform: 'uppercase' }}>
-                  {t('ui.backroomAccessPassword')}
-                </label>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <div style={{
-                    flex: 1,
-                    display: 'flex',
-                    alignItems: 'center',
-                    backgroundColor: 'var(--card-header-bg)',
-                    border: '1px solid var(--border-color)',
-                    borderRadius: '8px',
-                    padding: '0 10px'
-                  }}>
-                    <Key size={15} color="var(--muted-text)" />
-                    <input
-                      type={mostrarPass ? "text" : "password"}
-                      value={nuevaPassBackroom}
-                      onChange={e => setNuevaPassBackroom(e.target.value)}
-                      style={{
-                        flex: 1,
-                        background: 'transparent',
-                        border: 'none',
-                        color: 'var(--text-color)',
-                        padding: '0.65rem',
-                        fontSize: '0.85rem',
-                        outline: 'none',
-                        fontFamily: 'monospace'
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setMostrarPass(!mostrarPass)}
-                      style={{ background: 'transparent', border: 'none', color: 'var(--muted-text)', cursor: 'pointer' }}
-                    >
-                      {mostrarPass ? <EyeOff size={15} /> : <Eye size={15} />}
-                    </button>
-                  </div>
-                  <button
-                    type="submit"
-                    style={{
-                      backgroundColor: '#f97316',
-                      color: '#ffffff',
-                      border: 'none',
-                      borderRadius: '8px',
-                      padding: '0 16px',
-                      fontWeight: '700',
-                      fontSize: '0.82rem',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    {t('ui.savePassword')}
-                  </button>
-                </div>
-              </form>
-              )}
+              {/* La contraseña de Backroom la fija la Mesa en «Sala en vivo → Ajustes y permisos». */}
+              <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--muted-text)', lineHeight: 1.5 }}>
+                {t('views.backroom.passwordByChair')}
+              </p>
 
               {/* Prueba de Sonido de Alarma */}
               <div style={{

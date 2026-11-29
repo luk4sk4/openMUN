@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertCircle, KeyRound, LogIn } from 'lucide-react';
 import { luaxAccess } from '../../services/luaxAccess.js';
 import conferenceService from '../../services/conferenceService';
-import { useP2P } from '../../context/P2PContext';
+import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useEntrarComoMesa, limpiarParametrosDeEntrada } from '../../hooks/useEntrarComoMesa';
 import { isCompleteProfileCode } from '../../utils/profileCodes';
 import './Perfiles.css';
@@ -23,7 +23,7 @@ const rememberConference = conferenceId => {
 // this form sends the person to the screen for that role.
 const PersonalCodeSignIn = () => {
   const { t } = useTranslation();
-  const { joinRoom } = useP2P();
+  const { joinRoom } = useLiveRoom();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);

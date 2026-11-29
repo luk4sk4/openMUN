@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { WifiOff, AlertCircle, LogIn } from 'lucide-react';
-import { useP2P } from '../../context/P2PContext';
+import { useLiveRoom } from '../../context/LiveRoomContext';
 
 // Debajo de la barra superior, para no tapar la navegación mientras se muestra.
 const barra = {
@@ -31,10 +31,10 @@ const texto = { margin: '0.2rem 0 0', fontSize: '0.8rem', lineHeight: 1.45, colo
 // con la explicación cuando su sesión termina, así que aquí solo aparece el aviso de la Mesa.
 export default function AvisoConexion() {
   const { t } = useTranslation();
-  const { connectionStatus, role, sesionTerminada, startHosting } = useP2P();
+  const { connectionStatus, role, sesionTerminada, enterRoomAsChair } = useLiveRoom();
   const [entrando, setEntrando] = useState(false);
 
-  if (sesionTerminada?.mesa && connectionStatus !== 'host_active') {
+  if (sesionTerminada?.mesa && connectionStatus !== 'connected') {
     return (
       <div role="alert" style={{ ...barra, backgroundColor: 'var(--panel-color)' }}>
         <AlertCircle size={18} aria-hidden="true" style={{ color: 'var(--danger-color)', flexShrink: 0, marginTop: '1px' }} />
@@ -47,7 +47,7 @@ export default function AvisoConexion() {
           disabled={entrando}
           onClick={async () => {
             setEntrando(true);
-            await startHosting();
+            await enterRoomAsChair();
             setEntrando(false);
           }}
           style={{

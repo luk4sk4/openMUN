@@ -7,7 +7,7 @@ import { applyOps } from '../../backend/luax/src/shared/debate.mjs';
 // small operations per revision ({ from, revision, steps: [[revision, ops]], ids }) merged into
 // the full state the views expect.
 
-// Messages the server now produces itself from its state; nothing to send.
+// Messages only the server produces, from its own state; a browser never sends them.
 const serverOwned = new Set(['SYNC_STATE', 'DELTA_STATE', 'PEER_LIST_UPDATED', 'AUTH_RESULT', 'NOTE_RECEIVED',
   'SPEAKING_PROCESSED', 'SPEAKING_REQUESTS_UPDATED', 'ROOM_SETTINGS_UPDATED', 'AMENDMENTS_PROPOSALS_UPDATED']);
 // Actions sent while the connection is down wait here, in order, and go out once it is back.
@@ -65,7 +65,7 @@ export function applyState(service, data) {
 
 // ── Sala rápida: un comité sin conferencia ───────────────────────────────────────────────────
 // Una Mesa que abre una sala en vivo sin conferencia crea, en el servidor, una conferencia con
-// ese único comité. Sus claves se guardan en este navegador y se muestran en «Sesión en Vivo»:
+// ese único comité. Sus claves se guardan en este navegador y se muestran en «Sala en vivo»:
 //   PIN de Mesa: para que otras Mesas entren («Unirse a una sala» → Mesa) y para volver a
 //     entrar cuando la sesión caduca (8 h).
 //   Código y PIN de organización: para abrir el panel de la conferencia (perfiles, avisos…).
@@ -98,7 +98,7 @@ export function salaRapida(cid) {
 function guardarSalaRapida(cid, datos) {
   try {
     localStorage.setItem(SALAS_RAPIDAS, JSON.stringify({ ...salasGuardadas(), [cid]: { ...datos, usadaEn: Date.now() } }));
-  } catch { /* sin almacenamiento: las claves siguen a la vista en «Sesión en Vivo» */ }
+  } catch { /* sin almacenamiento: las claves siguen a la vista en «Sala en vivo» */ }
 }
 
 export function olvidarSalasRapidas() {
@@ -118,7 +118,7 @@ async function crearSalaRapida(service, cid) {
   } catch (error) {
     if (error.status !== 409) throw error;
     // Otra conferencia ya usa ese nombre: se prueba con uno distinto. Si vuelve el 409, el código de
-    // sala (el comité) ya existe y P2PContext propone uno nuevo.
+    // sala (el comité) ya existe y LiveRoomContext propone uno nuevo.
     conferenceId = conferenceId + '-' + aleatorio(5).toLowerCase();
     await luaxAccess.registerConference({ id: conferenceId, nombre, pin_admin: orgPin, comite });
   }
@@ -134,7 +134,7 @@ async function crearSalaRapida(service, cid) {
 export async function connectLuax(service, { password, ...options } = {}) {
   const cid = service.roomId.toLowerCase();
   let conferenceId = localStorage.getItem('openmun_current_conf_id');
-  if (service.isHost) {
+  if (service.isChair) {
     if (!luaxAccess.hasChair(cid)) {
       const rapida = salaRapida(cid);
       if (conferenceId && luaxAccess.hasOrganization(conferenceId)) {
@@ -247,10 +247,9 @@ export async function connectLuax(service, { password, ...options } = {}) {
         // A personal profile arrives with its delegation already assigned.
         receive({ type: 'SELECT_COUNTRY_RESULT', payload: { success: true, country: result.country, notes: result.notes } });
       }
-      if (service.isHost) {
-        publish(null);
-        service.emit('host_ready', { roomId: service.roomId, roomSettings: service.roomSettings });
-      } else service.emit('connected', { ...result, sessionState: localView(service) });
+      // Everyone, the Mesa too, enters the same way and starts from the server's state.
+      service.emit('connected', { ...result, role: service.role, roomId: service.roomId, roomSettings: service.roomSettings,
+        sessionState: localView(service) });
       void flushOutbox(service);
       return result;
     } finally {
@@ -274,7 +273,8 @@ export async function connectLuax(service, { password, ...options } = {}) {
     });
   joinedOnce = true;
   service.socketId = channel.id;
-  return service.isHost ? service.roomId : result;
+  service.luaxResync = () => resync().then(() => publish(null));
+  return result;
 }
 
 async function flushOutbox(service) {
@@ -311,7 +311,6 @@ export async function sendLuax(service, message) {
     return false;
   }
   try {
-    if (message.type === 'KICK') message = { type: 'KICK_PEER', payload: { peerId: message.targetSocketId } };
     if (message.type === 'REVIEW_NOTE') {
       const note = service.latestNotes.find(note => note.id === message.payload.id);
       message = { ...message, payload: { mensajeId: note?.serverId, status: message.payload.status } };

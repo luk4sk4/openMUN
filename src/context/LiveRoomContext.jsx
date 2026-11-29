@@ -1,0 +1,737 @@
+import i18n from '../languages/index.js';
+import { useTranslation } from 'react-i18next';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import liveRoom, { MSG_TYPES, generateRoomCode, DEFAULT_ROOM_SETTINGS, noteSenderRole } from '../services/liveRoom';
+import { limpiarDatosSesionPrevia } from '../utils/sessionValidator';
+import { registrarAvisoPropio } from '../utils/announcementHelpers';
+import { luaxAccess } from '../services/luaxAccess';
+import { salaRapida } from '../services/luaxRealtime';
+import { SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
+import { mensajeErrorServidor } from '../utils/mensajesServidor';
+
+// La sala en vivo, para toda la interfaz.
+//
+// El servidor guarda el comité y aplica cada cambio. Cada persona (Mesa, Secretaría, Staff,
+// Backroom, delegación) tiene una conexión con él: envía acciones y recibe el resultado, también el
+// de lo que ella misma envió. Ningún navegador guarda la sala de otros ni les reenvía nada.
+
+const LiveRoomContext = createContext();
+
+const accionesServidor = new Set(SESSION_ACTIONS);
+
+// Contraseñas de Secretaría, Staff y Backroom: cada navegador de Mesa genera las suyas al azar. Las de
+// serie de versiones antiguas ('secreto123'…) eran públicas y se descartan.
+const PASSWORDS_PUBLICAS = { openmun_secret_pass: 'secreto123', openmun_backroom_pass: 'crisis123', openmun_staff_pass: 'staff123' };
+export const generarPassword = () =>
+  Array.from(crypto.getRandomValues(new Uint32Array(8)), n => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
+const passwordInicial = clave => {
+  const guardada = typeof window !== 'undefined' ? localStorage.getItem(clave) : null;
+  return guardada && guardada !== PASSWORDS_PUBLICAS[clave] ? guardada : generarPassword();
+};
+const comiteActual = () => (typeof window !== 'undefined' ? localStorage.getItem('openmun_current_comite_id') || '' : '').toLowerCase();
+// El comité en cuya sala está este navegador como Mesa (para volver a entrar al recargar).
+const SALA_EN_VIVO = 'openmun_sala_en_vivo';
+
+const paisValido = c => typeof c === 'string' && Boolean(c.trim()) && c.trim() !== 'null' && c.trim() !== 'undefined';
+
+// Una nota que escribió esta misma persona (no cuenta como nueva ni se avisa).
+const esPropia = (nota, role, country) => noteSenderRole(nota) === role &&
+  (role !== 'delegate' || String(nota?.from || '').trim().toUpperCase() === String(country || '').trim().toUpperCase());
+
+export const LiveRoomProvider = ({ children }) => {
+  const { t } = useTranslation();
+  const [viewMode, setViewMode] = useState(() => {
+    // Enlaces directos: ?room=… o ?mode=…
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const mode = params.get('mode');
+      const mismoNavegador = params.get('local') === 'true';
+      if (mode && ['delegate', 'secretariat', 'backroom', 'staff', 'join'].includes(mode)) {
+        // Secretaría y Staff necesitan su contraseña, salvo en la pestaña que abre la Mesa.
+        if ((mode === 'secretariat' || mode === 'staff') && !mismoNavegador) return 'join';
+        return mode;
+      }
+      if (params.get('room')) return 'join';
+    }
+    return 'chair';
+  });
+
+  const [role, setRole] = useState('none'); // 'chair' | 'delegate' | 'secretariat' | 'backroom' | 'staff' | 'none'
+  const [connectionStatus, setConnectionStatus] = useState('disconnected'); // 'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'error'
+  const [error, setError] = useState(null);
+  // La sesión de la sala terminó (caducó, la Mesa u organización la cerró, cambió un PIN o
+  // contraseña): { mesa: true } mientras la Mesa sigue en su panel sin llegar a la sala.
+  const [sesionTerminada, setSesionTerminada] = useState(null);
+  const connectionStatusRef = useRef(connectionStatus);
+  useEffect(() => { connectionStatusRef.current = connectionStatus; }, [connectionStatus]);
+  const [roomId, setRoomId] = useState(() => {
+    if (typeof window === 'undefined') return generateRoomCode();
+    const urlRoom = new URLSearchParams(window.location.search).get('room');
+    const prevRoom = localStorage.getItem('openmun_last_room_id');
+    if (urlRoom && prevRoom && urlRoom.trim().toUpperCase() !== prevRoom.trim().toUpperCase()) limpiarDatosSesionPrevia();
+    return urlRoom || prevRoom || generateRoomCode();
+  });
+
+  const [clientCountry, setClientCountry] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    const saved = localStorage.getItem('openmun_last_country');
+    return paisValido(saved) ? saved.trim() : '';
+  });
+
+  const [secretPassword, setSecretPassword] = useState(() => passwordInicial('openmun_secret_pass'));
+  const [backroomPassword, setBackroomPassword] = useState(() => passwordInicial('openmun_backroom_pass'));
+  const [staffPassword, setStaffPassword] = useState(() => passwordInicial('openmun_staff_pass'));
+  // Roles cuya contraseña en la sala fijó otra Mesa: las de este navegador no están en uso.
+  const [passwordsAjenas, setPasswordsAjenas] = useState([]);
+  // Claves de la sala rápida que creó este navegador (comité sin conferencia), o null.
+  const [salaRapidaInfo, setSalaRapidaInfo] = useState(() => salaRapida(comiteActual()));
+
+  const [roomSettings, setRoomSettings] = useState(() => {
+    try {
+      const saved = localStorage.getItem('openmun_room_settings');
+      return saved ? { ...DEFAULT_ROOM_SETTINGS, ...JSON.parse(saved) } : { ...DEFAULT_ROOM_SETTINGS };
+    } catch {
+      return { ...DEFAULT_ROOM_SETTINGS };
+    }
+  });
+
+  const [connectedPeers, setConnectedPeers] = useState([]);
+  // Notas de la sala: las que el servidor le manda a esta persona. La Mesa guarda una copia en este
+  // navegador para exportarla con su sesión.
+  const [notes, setNotes] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('openmun_notes') || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [announcements, setAnnouncements] = useState([]);
+  const [unreadNotesCount, setUnreadNotesCount] = useState(0);
+  const [speakingRequests, setSpeakingRequests] = useState([]);
+  const [enmiendasPropuestas, setEnmiendasPropuestas] = useState([]);
+  const [remoteSessionState, setRemoteSessionState] = useState(null);
+  const [isLiveModalOpen, setIsLiveModalOpen] = useState(false);
+  const [liveModalTab, setLiveModalTab] = useState('SALA');
+
+  useEffect(() => {
+    if (role === 'chair' || role === 'none') localStorage.setItem('openmun_notes', JSON.stringify(notes));
+  }, [notes, role]);
+
+  const roleRef = useRef(role);
+  const countryRef = useRef(clientCountry);
+  useEffect(() => { roleRef.current = role; countryRef.current = clientCountry; }, [role, clientCountry]);
+
+  // Una sesión importada trae sus ajustes de sala, contraseñas y notas.
+  useEffect(() => {
+    const handleSessionImported = () => {
+      try {
+        const savedSettings = localStorage.getItem('openmun_room_settings');
+        if (savedSettings) setRoomSettings({ ...DEFAULT_ROOM_SETTINGS, ...JSON.parse(savedSettings) });
+        const savedSecret = localStorage.getItem('openmun_secret_pass');
+        if (savedSecret) setSecretPassword(savedSecret);
+        const savedBackroom = localStorage.getItem('openmun_backroom_pass');
+        if (savedBackroom) setBackroomPassword(savedBackroom);
+        const savedNotes = JSON.parse(localStorage.getItem('openmun_notes') || 'null');
+        if (Array.isArray(savedNotes)) setNotes(savedNotes);
+      } catch (e) {
+        console.error('Error al aplicar la sesión importada a la sala en vivo:', e);
+      }
+    };
+    window.addEventListener('openmun_session_imported', handleSessionImported);
+    return () => window.removeEventListener('openmun_session_imported', handleSessionImported);
+  }, []);
+
+  // Quien muestra el debate (SessionContext) recibe aquí cada estado del servidor.
+  const stateReceiverRef = useRef(null);
+  const setStateReceiver = useCallback(receiver => { stateReceiverRef.current = receiver; }, []);
+  const entregarEstado = useCallback((state, meta) => {
+    setRemoteSessionState(state);
+    if (Array.isArray(state?.enmiendasPropuestas)) setEnmiendasPropuestas(state.enmiendasPropuestas);
+    if (state?.speakingRequests) setSpeakingRequests(state.speakingRequests);
+    if (state?.roomSettings) setRoomSettings(prev => ({ ...prev, ...state.roomSettings }));
+    stateReceiverRef.current?.(state, meta);
+  }, []);
+
+  // Solicitudes y propuestas ya vistas, para avisar a la Mesa y a la Secretaría solo de las nuevas.
+  const vistosRef = useRef({ solicitudes: null, propuestas: null });
+
+  const lastNotificationRef = useRef({ text: '', timestamp: 0 });
+  const addNotification = useCallback((text, type = 'info') => {
+    if (!text) return;
+    const now = Date.now();
+    if (lastNotificationRef.current.text === text && (now - lastNotificationRef.current.timestamp) < 4000) return;
+    lastNotificationRef.current = { text, timestamp: now };
+    window.dispatchEvent(new CustomEvent('openmun_toast', {
+      detail: { message: text, type: ['error', 'warning', 'success'].includes(type) ? type : 'info' }
+    }));
+  }, []);
+
+  const tipoSolicitud = useCallback(speechType => speechType === 'POINT' ? t('liveRoom.requestTypes.point')
+    : speechType === 'MOTION' || speechType === 'POINT_MOTION' ? t('liveRoom.requestTypes.motion')
+      : speechType === 'CAUCUS' ? t('liveRoom.requestTypes.caucus') : t('liveRoom.requestTypes.gsl'), [t]);
+
+  // ─────────────────────────────────────────────────────────────
+  // LO QUE LLEGA DEL SERVIDOR
+  // ─────────────────────────────────────────────────────────────
+  useEffect(() => {
+    const unsubscribe = liveRoom.subscribe((event, data) => {
+      if (event === 'notes_replaced') setNotes(data);
+      if (event === 'announcements_replaced') setAnnouncements(data);
+      if (event === 'quick_room') setSalaRapidaInfo({ ...data });
+      if (event === 'role_passwords') setPasswordsAjenas(data.kept || []);
+
+      if (event === 'connected') {
+        const volvio = connectionStatusRef.current === 'reconnecting';
+        setConnectionStatus('connected');
+        setRole(data.role);
+        setError(null);
+        setSesionTerminada(null);
+        if (data.role === 'chair') {
+          const sala = String(data.roomId || '');
+          setRoomId(sala);
+          setSalaRapidaInfo(salaRapida(sala.toLowerCase()));
+          localStorage.setItem('openmun_last_room_id', sala);
+          // Si se recarga la página, este navegador vuelve a entrar en la sala solo (ver más abajo).
+          localStorage.setItem(SALA_EN_VIVO, sala.toLowerCase());
+        }
+        if (paisValido(data.country)) {
+          const pais = data.country.trim();
+          setClientCountry(pais);
+          localStorage.setItem('openmun_last_country', pais);
+        } else if (data.role === 'delegate') {
+          // Sin delegación asignada: se pide la que esta persona tenía en esta sala.
+          const sala = liveRoom.roomId || localStorage.getItem('openmun_last_room_id') || '';
+          const guardado = (sala && localStorage.getItem(`openmun_country_${sala}`)) || localStorage.getItem('openmun_last_country');
+          if (paisValido(guardado)) {
+            setClientCountry(guardado.trim());
+            liveRoom.selectCountry(guardado.trim());
+          } else setClientCountry('');
+        }
+        if (data.sessionState) entregarEstado(data.sessionState, { servidor: true });
+        if (Array.isArray(data.connectedPeers)) setConnectedPeers(data.connectedPeers);
+        if (data.roomSettings) setRoomSettings(prev => ({ ...prev, ...data.roomSettings }));
+        if (data.speakingRequests) setSpeakingRequests(data.speakingRequests);
+        addNotification(volvio ? t('connection.restored')
+          : data.role === 'chair' ? t('ui.liveRoomStartedSuccessfully', { v0: data.roomId })
+            : data.country ? t('ui.connectedToTheRoomAs', { v0: data.country })
+              : t('connection.connectedAs', { v0: t(`connection.roles.${data.role}`, { defaultValue: data.role }) }), 'success');
+      }
+
+      if (event === 'connection_lost') setConnectionStatus('reconnecting');
+
+      // El servidor cerró la sesión de esta sala. Quien participa vuelve a la pantalla de entrada con
+      // la explicación; la Mesa sigue en su panel con un aviso fijo y el botón «Volver a entrar».
+      if (event === 'session_ended') {
+        const eraMesa = liveRoom.isChair;
+        localStorage.removeItem(SALA_EN_VIVO);
+        liveRoom.destroy();
+        setConnectionStatus('disconnected');
+        setConnectedPeers([]);
+        setSesionTerminada({ mesa: eraMesa });
+        if (!eraMesa) {
+          setRole('none');
+          setViewMode('join');
+          setError(t('connection.sessionEndedParticipant'));
+        }
+        addNotification(eraMesa ? t('connection.sessionEndedChair') : t('connection.sessionEndedParticipant'), 'warning');
+        return;
+      }
+
+      if (event === 'error') {
+        const errorMsg = typeof data === 'string' ? data : mensajeErrorServidor(data, t);
+        // Los errores de transporte mientras la conexión se reintenta no son un fallo nuevo.
+        if (/websocket|xhr poll|connect_error/i.test(errorMsg)) {
+          setConnectionStatus('reconnecting');
+          return;
+        }
+        setError(errorMsg);
+        if (!liveRoom.socket?.connected) setConnectionStatus('error');
+        addNotification(errorMsg, 'error');
+      }
+
+      if (event === 'peer_list_updated') setConnectedPeers(data);
+
+      if (event !== 'message') return;
+      const message = data;
+      if (message.type === MSG_TYPES.SELECT_COUNTRY_RESULT) {
+        if (message.payload?.success) {
+          const pais = message.payload.country;
+          if (pais) {
+            setClientCountry(pais);
+            localStorage.setItem('openmun_last_country', pais);
+          }
+          addNotification(t('ui.assignedDelegation', { v0: pais }), 'success');
+        } else {
+          addNotification(message.payload?.message || t('ui.errorSelectingCountry'), 'error');
+        }
+      } else if (message.type === MSG_TYPES.SYNC_STATE) {
+        entregarEstado(message.payload, message.servidor ? { servidor: true, applied: message.applied } : undefined);
+        if (['chair', 'secretariat'].includes(liveRoom.role)) {
+          // Avisar a quien modera de las solicitudes y propuestas nuevas.
+          const vistos = vistosRef.current;
+          const solicitudes = message.payload?.speakingRequests || [];
+          const propuestas = message.payload?.enmiendasPropuestas || [];
+          if (vistos.solicitudes) {
+            for (const req of solicitudes.filter(r => !vistos.solicitudes.has(r.id))) {
+              addNotification(t('ui.requestedASpeakingTurn', { v0: req.country, v1: tipoSolicitud(req.speechType) }), 'info');
+            }
+            for (const prop of propuestas.filter(a => !vistos.propuestas.has(a.id))) {
+              addNotification(t('liveRoom.newAmendmentProposal', { v0: prop.paisProponente }), 'info');
+            }
+          }
+          vistos.solicitudes = new Set(solicitudes.map(r => r.id));
+          vistos.propuestas = new Set(propuestas.map(a => a.id));
+        }
+      } else if (message.type === MSG_TYPES.ROOM_SETTINGS_UPDATED) {
+        setRoomSettings(prev => ({ ...prev, ...message.payload }));
+        addNotification(t('ui.roomSettingsAndPermissionsUpdated'), 'info');
+      } else if (message.type === MSG_TYPES.SPEAKING_PROCESSED) {
+        // El servidor responde con el resultado (modo); el texto se elige aquí, en el idioma de cada persona.
+        const { success, mode, speechType, message: msgText } = message.payload || {};
+        const textoPorModo = mode === 'disabled'
+          ? (speechType === 'CAUCUS' ? t('ui.theChairHasClosedModeratedCaucusRequests')
+            : speechType === 'GSL' ? t('ui.theChairHasClosedSpeakersListRequests') : t('ui.theChairHasDisabledMotionSubmissions'))
+          : mode === 'direct' ? (speechType === 'CAUCUS' ? t('ui.youHaveJoinedTheCaucusList') : t('ui.youHaveJoinedTheSpeakersList'))
+            : mode === 'amendment' ? t('ui.amendmentSentToTheChairForReview')
+              : mode === 'point' ? t('liveRoom.pointSent')
+                : mode === 'approval' ? t('liveRoom.requestSentForApproval') : null;
+        addNotification(msgText || textoPorModo || (success ? t('ui.requestProcessed') : t('ui.couldNotProcess')), success ? 'success' : 'warning');
+      } else if (message.type === MSG_TYPES.NOTE_RECEIVED) {
+        const nota = message.payload;
+        setNotes(prev => prev.some(n => n.id === nota.id)
+          ? prev.map(n => n.id === nota.id ? { ...n, ...nota } : n)
+          : [nota, ...prev]);
+        if (nota?.type !== 'speaker_annotation' && !esPropia(nota, roleRef.current, countryRef.current)) {
+          setUnreadNotesCount(prev => prev + 1);
+          addNotification(t('ui.newNoteFrom', { v0: nota.from }), 'info');
+        }
+      } else if (message.type === MSG_TYPES.BROADCAST_ANNOUNCEMENT) {
+        setAnnouncements(prev => [message.payload, ...prev.filter(a => a.id !== message.payload.id)]);
+        addNotification(t('liveRoom.newAnnouncement', { v0: message.payload.title }), 'info');
+      } else if (message.type === MSG_TYPES.DELETE_ANNOUNCEMENT) {
+        setAnnouncements(prev => prev.filter(a => a.id !== message.payload?.id));
+      } else if (message.type === MSG_TYPES.CRISIS_ALERT) {
+        addNotification(t('liveRoom.crisisAlert', { v0: message.payload?.title || t('ui.officialAnnouncement2') }), 'error');
+      }
+    });
+    return unsubscribe;
+  }, [addNotification, entregarEstado, tipoSolicitud, t]);
+
+  // Contraseñas y ajustes de esta Mesa: se guardan para la próxima vez que abra la sala.
+  useEffect(() => {
+    localStorage.setItem('openmun_secret_pass', secretPassword);
+    localStorage.setItem('openmun_backroom_pass', backroomPassword);
+    localStorage.setItem('openmun_staff_pass', staffPassword);
+  }, [secretPassword, backroomPassword, staffPassword]);
+
+  useEffect(() => {
+    localStorage.setItem('openmun_room_settings', JSON.stringify(roomSettings));
+  }, [roomSettings]);
+
+  const enSala = ['connected', 'reconnecting'].includes(connectionStatus);
+  // Esta Mesa está en la sala en vivo de su comité.
+  const chairInRoom = role === 'chair' && enSala;
+
+  // Lo enviado sin conexión no llega: se dice claramente.
+  const avisarNoEnviado = useCallback(() => {
+    if (!liveRoom.socket?.connected) addNotification(t('connection.errors.notSent'), 'error');
+  }, [addNotification, t]);
+
+  // ─────────────────────────────────────────────────────────────
+  // ACCIONES
+  // ─────────────────────────────────────────────────────────────
+  // En la sala, los ajustes los guarda el servidor para todos; fuera, quedan aquí para cuando se abra.
+  const updateRoomSettings = useCallback(async (newSettings) => {
+    const merged = { ...roomSettings, ...newSettings };
+    setRoomSettings(merged);
+    if (enSala && (role === 'secretariat' || role === 'chair')) {
+      const enviado = await liveRoom.updateRoomSettings(merged);
+      addNotification(enviado ? t('ui.roomSettingsSaved') : t('connection.settingsNotSaved'), enviado ? 'success' : 'error');
+      return Boolean(enviado);
+    }
+    addNotification(t('liveRoom.settingsSavedForLater'), 'success');
+    return true;
+  }, [roomSettings, enSala, role, addNotification, t]);
+
+  // Aplica en la sala las contraseñas que se ven en «Ajustes y permisos». Quien entró con una
+  // contraseña que cambia tiene que volver a entrar con la nueva.
+  const aplicarPasswordsRoles = useCallback(async () => {
+    const cid = comiteActual();
+    if (!luaxAccess || !cid) return false;
+    try {
+      const result = await luaxAccess.configureParticipants(cid, localStorage.getItem('openmun_current_conf_id'), {
+        secretariat: secretPassword, staff: staffPassword, backroom: backroomPassword
+      });
+      setPasswordsAjenas([]);
+      addNotification(result?.updated?.length ? t('liveSession.passwordsApplied') : t('liveSession.passwordsAlreadyInUse'), 'success');
+      return true;
+    } catch (err) {
+      addNotification(mensajeErrorServidor(err, t), 'error');
+      return false;
+    }
+  }, [secretPassword, staffPassword, backroomPassword, addNotification, t]);
+
+  // La Mesa entra en la sala en vivo de su comité (y la crea si es un comité sin conferencia).
+  const enterRoomAsChair = useCallback(async () => {
+    setConnectionStatus('connecting');
+    setError(null);
+    try {
+      await liveRoom.enterAsChair({
+        roomId: roomId || generateRoomCode(),
+        roomSettings,
+        passwords: { secretariat: secretPassword, staff: staffPassword, backroom: backroomPassword }
+      });
+      setSesionTerminada(null);
+      return true;
+    } catch (err) {
+      // Un código de sala que ya existe (otra sala rápida): se propone uno nuevo para el siguiente intento.
+      const codigoOcupado = err?.status === 409 && /código de sala ya está en uso/i.test(err?.message || '');
+      if (codigoOcupado) {
+        const nuevo = generateRoomCode();
+        setRoomId(nuevo);
+        localStorage.setItem('openmun_last_room_id', nuevo);
+      }
+      const mensaje = codigoOcupado ? t('connection.roomCodeTaken') : mensajeErrorServidor(err, t, 'chair');
+      setError(mensaje);
+      setConnectionStatus('error');
+      addNotification(`${t('connection.startFailed')}: ${mensaje}`, 'error');
+      return false;
+    }
+  }, [roomId, secretPassword, backroomPassword, staffPassword, roomSettings, addNotification, t]);
+
+  // Sale solo esta Mesa: la sala sigue abierta para las delegaciones y las demás Mesas.
+  const leaveRoomAsChair = useCallback(() => {
+    liveRoom.destroy();
+    localStorage.removeItem(SALA_EN_VIVO);
+    setConnectionStatus('disconnected');
+    setConnectedPeers([]);
+    setRole('none');
+    addNotification(t('liveSession.leftRoom'), 'info');
+  }, [addNotification, t]);
+
+  // Una Mesa que recarga la página con la sala en vivo vuelve a entrar sola: así lo que haga después
+  // llega a la sala.
+  const reentradaRef = useRef(false);
+  useEffect(() => {
+    if (!luaxAccess || reentradaRef.current) return;
+    reentradaRef.current = true;
+    const cid = comiteActual();
+    if (localStorage.getItem(SALA_EN_VIVO) !== cid || !cid || localStorage.getItem('openmun_mesa_activa') !== 'true') return;
+    if (!luaxAccess.hasChair(cid) && !salaRapida(cid)) return;
+    enterRoomAsChair();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const joinRoom = useCallback(async ({ targetRoomId, targetRole, password, country, sameBrowser = false }) => {
+    setConnectionStatus('connecting');
+    setError(null);
+    try {
+      const sala = (targetRoomId || roomId || '').trim();
+      const anterior = localStorage.getItem('openmun_last_room_id');
+      // Otra sala: lo de la anterior se borra antes de entrar.
+      if (anterior && sala && anterior.trim().toUpperCase() !== sala.toUpperCase()) {
+        limpiarDatosSesionPrevia();
+        setNotes([]);
+        setAnnouncements([]);
+        setSpeakingRequests([]);
+        setEnmiendasPropuestas([]);
+        setRemoteSessionState(null);
+        window.dispatchEvent(new CustomEvent('openmun_session_cleared'));
+      }
+
+      // La delegación de esta persona en esta sala, si ya tenía una.
+      let pais = '';
+      if (targetRole === 'delegate') {
+        if (paisValido(country)) pais = country.trim();
+        else {
+          const guardado = localStorage.getItem(`openmun_country_${sala}`) || localStorage.getItem('openmun_last_country');
+          if (paisValido(guardado)) pais = guardado.trim();
+        }
+      }
+
+      await liveRoom.join({ roomId: sala, role: targetRole, password, country: pais || null, sameBrowser });
+
+      if (sala) {
+        localStorage.setItem('openmun_last_room_id', sala);
+        if (!sameBrowser) {
+          localStorage.setItem('openmun_current_comite_id', liveRoom.luaxSession?.committeeId || sala);
+          localStorage.setItem('openmun_user_role', targetRole);
+        }
+        setRoomId(sala);
+      }
+      setRole(targetRole);
+      setViewMode(targetRole);
+      if (!sameBrowser && sala) {
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set('mode', targetRole);
+          url.searchParams.set('room', sala);
+          window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+        } catch { /* URL sin cambiar */ }
+      }
+      if (targetRole === 'delegate' && pais) {
+        setClientCountry(pais);
+        localStorage.setItem('openmun_last_country', pais);
+        if (sala) localStorage.setItem(`openmun_country_${sala}`, pais);
+      } else setClientCountry('');
+      setSesionTerminada(null);
+      return true;
+    } catch (err) {
+      setError(mensajeErrorServidor(err, t, 'join'));
+      setConnectionStatus('error');
+      return false;
+    }
+  }, [roomId, t]);
+
+  const selectCountry = useCallback((countryName) => {
+    if (!countryName?.trim()) return Promise.resolve({ success: false, message: t('ui.invalidCountry') });
+    const cleanName = countryName.trim();
+    return new Promise((resolve) => {
+      let resolved = false;
+      const terminar = resultado => {
+        if (resolved) return;
+        resolved = true;
+        unsubscribe();
+        resolve(resultado);
+      };
+      const unsubscribe = liveRoom.subscribe((event, data) => {
+        if (event !== 'message' || data?.type !== MSG_TYPES.SELECT_COUNTRY_RESULT) return;
+        if (!data.payload?.success) return terminar({ success: false, message: data.payload?.message || t('ui.errorSelectingCountry') });
+        const asignado = (data.payload.country || cleanName).trim();
+        setClientCountry(asignado);
+        localStorage.setItem('openmun_last_country', asignado);
+        const sala = liveRoom.roomId || localStorage.getItem('openmun_last_room_id');
+        if (sala) localStorage.setItem(`openmun_country_${sala}`, asignado);
+        terminar({ success: true, country: asignado });
+      });
+      Promise.resolve(liveRoom.selectCountry(cleanName)).then(enviado => {
+        if (!enviado) terminar({ success: false, message: t('connection.errors.notSent') });
+      });
+      setTimeout(() => terminar({ success: false, message: t('ui.countrySelectionTimedOut') }), 8000);
+    });
+  }, [t]);
+
+  const resetCountrySelection = useCallback(() => {
+    setClientCountry('');
+    localStorage.removeItem('openmun_last_country');
+    const sala = liveRoom.roomId || localStorage.getItem('openmun_last_room_id');
+    if (sala) localStorage.removeItem(`openmun_country_${sala}`);
+    liveRoom.releaseCountry();
+  }, []);
+
+  const leaveRoom = useCallback(() => {
+    const sala = liveRoom.roomId || localStorage.getItem('openmun_last_room_id');
+    liveRoom.releaseCountry();
+    liveRoom.destroy();
+    setConnectionStatus('disconnected');
+    setRole('none');
+    setClientCountry('');
+    setViewMode('join');
+    setNotes([]);
+    setAnnouncements([]);
+    setSpeakingRequests([]);
+    setEnmiendasPropuestas([]);
+    setRemoteSessionState(null);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('mode');
+      url.searchParams.delete('room');
+      window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+    } catch { /* URL sin cambiar */ }
+    localStorage.removeItem('openmun_last_country');
+    localStorage.removeItem('openmun_user_role');
+    if (sala) localStorage.removeItem(`openmun_country_${sala}`);
+  }, []);
+
+  // La nota aparece en la bandeja cuando el servidor la guarda (llega como NOTE_RECEIVED).
+  const sendNote = useCallback(async (to, text, type = 'general') => {
+    const enviada = await liveRoom.sendNote(to, text, type);
+    if (!enviada) avisarNoEnviado();
+    return Boolean(enviada);
+  }, [avisarNoEnviado]);
+
+  const reviewNote = useCallback((id, status) => liveRoom.reviewNote(id, status), []);
+
+  const broadcastAnnouncement = useCallback(async (annData) => {
+    const ann = {
+      id: annData.id || `ann-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      title: annData.title || t('ui.officialAnnouncement2'),
+      text: annData.text || '',
+      priority: annData.priority || 'general',
+      timestamp: Date.now(),
+      target: annData.target || 'ALL'
+    };
+    const sent = await liveRoom.broadcastAnnouncement(ann);
+    if (!sent) {
+      avisarNoEnviado();
+      return false;
+    }
+    registrarAvisoPropio(ann.id);
+    addNotification(t('ui.announcementIssuedSuccessfully'), 'success');
+    return true;
+  }, [addNotification, avisarNoEnviado, t]);
+
+  const deleteAnnouncement = useCallback(async (id) => {
+    const removed = await liveRoom.deleteAnnouncement(id);
+    if (!removed) {
+      avisarNoEnviado();
+      return false;
+    }
+    setAnnouncements(prev => prev.filter(a => a.id !== id));
+    addNotification(t('ui.announcementWithdrawn'), 'info');
+    return true;
+  }, [addNotification, avisarNoEnviado, t]);
+
+  // Alerta de crisis para toda la sala (Mesa o Backroom). true si llegó; false sin sala en vivo.
+  const broadcastCrisisAlert = useCallback(async (alerta) => {
+    if (!enSala || !['chair', 'backroom'].includes(role)) return false;
+    const enviada = await liveRoom.broadcastCrisisAlert(alerta);
+    if (!enviada) avisarNoEnviado();
+    return Boolean(enviada);
+  }, [enSala, role, avisarNoEnviado]);
+
+  // true solo si el servidor recibió la solicitud.
+  const requestSpeaking = useCallback(async (speechType, details = {}) => {
+    const enviado = await liveRoom.requestSpeaking(speechType, details);
+    if (!enviado) avisarNoEnviado();
+    return Boolean(enviado);
+  }, [avisarNoEnviado]);
+
+  // Aprobar o rechazar lo aplica el servidor; sale de la bandeja cuando lo confirma.
+  const approveSpeakingRequest = useCallback(async (req) => {
+    const enviado = await liveRoom.processSpeakingRequest(req.id, 'accept', req);
+    if (!enviado) return avisarNoEnviado();
+    setSpeakingRequests(prev => prev.filter(r => r.id !== req.id));
+    addNotification(t('ui.approvalSentFor', { v0: req.country }), 'info');
+  }, [addNotification, avisarNoEnviado, t]);
+
+  const rejectSpeakingRequest = useCallback(async (reqId) => {
+    const enviado = await liveRoom.processSpeakingRequest(reqId, 'reject');
+    if (!enviado) return avisarNoEnviado();
+    setSpeakingRequests(prev => prev.filter(r => r.id !== reqId));
+    addNotification(t('ui.requestRejected'), 'info');
+  }, [addNotification, avisarNoEnviado, t]);
+
+  // El punto sale de la bandeja solo cuando la nota de respuesta llegó al servidor.
+  const respondToPointWithNote = useCallback(async (pointReq, noteText) => {
+    if (!pointReq || !noteText) return false;
+    if (!await sendNote(pointReq.country, noteText, 'urgente')) return false;
+    await liveRoom.processSpeakingRequest(pointReq.id, 'reject');
+    setSpeakingRequests(prev => prev.filter(r => r.id !== pointReq.id));
+    addNotification(t('ui.replySentToByNote', { v0: pointReq.country }), 'success');
+    return true;
+  }, [sendNote, addNotification, t]);
+
+  // Vuelve a pedir al servidor el estado completo del comité.
+  const requestFullSync = useCallback(async () => {
+    const hecho = await liveRoom.resync();
+    addNotification(hecho ? t('liveRoom.synced') : t('connection.errors.notSent'), hecho ? 'success' : 'error');
+  }, [addNotification, t]);
+
+  // Devuelve true solo si el servidor registró el voto. Sin conexión lo dice claramente: el voto
+  // NO cuenta y hay que votar de nuevo.
+  const castVote = useCallback(async (voteOption) => {
+    if (role !== 'delegate') return false;
+    if (!liveRoom.connected) {
+      addNotification(t('connection.voteNotSent'), 'error');
+      return false;
+    }
+    const ronda = liveRoom.latestSessionState?.votacionSesion?.ronda;
+    const enviado = await liveRoom.castVote(clientCountry, voteOption, typeof ronda === 'string' ? ronda : undefined);
+    if (enviado) addNotification(t('connection.voteRegistered', { v0: t({ favor: 'voting.inFavor', contra: 'voting.against', abstencion: 'voting.abstention', pasar: 'voting.pass', favor_derechos: 'voting.inFavorWithRights', contra_derechos: 'voting.againstWithRights' }[voteOption] || 'voting.vote') }), 'success');
+    else if (!liveRoom.socket?.connected) addNotification(t('connection.voteNotSent'), 'error');
+    return Boolean(enviado);
+  }, [role, clientCountry, addNotification, t]);
+
+  // Desconecta a alguien de la sala (Mesa, Secretaría u organización).
+  const kick = useCallback(async (peerId) => {
+    if (!await liveRoom.kick(peerId)) avisarNoEnviado();
+  }, [avisarNoEnviado]);
+
+  const markNotesAsRead = useCallback(() => setUnreadNotesCount(0), []);
+
+  // Las acciones del debate que se hacen en esta pestaña (SessionContext) van al servidor, que las
+  // aplica para toda la sala. El cronómetro y lo que no es de la sala se quedan aquí.
+  useEffect(() => {
+    const handleAction = (e) => {
+      const action = e.detail?.action;
+      if (action && accionesServidor.has(action) && liveRoom.socket) liveRoom.sendSessionAction(action, e.detail.payload, e.detail.id);
+    };
+    window.addEventListener('openmun_session_action', handleAction);
+    return () => window.removeEventListener('openmun_session_action', handleAction);
+  }, []);
+
+  // Una delegación solo ve «enviada» cuando el servidor la recibió.
+  const submitAmendment = useCallback(async (amendmentData) => {
+    const formatted = {
+      ...amendmentData,
+      paisProponente: amendmentData.paisProponente || clientCountry || 'Delegación',
+      timestamp: Date.now()
+    };
+    if (role === 'delegate') {
+      const enviado = connectionStatus === 'connected' && await liveRoom.submitAmendment(formatted);
+      addNotification(enviado ? t('ui.amendmentProposalSentToTheChair') : t('connection.errors.notSent'), enviado ? 'success' : 'error');
+      return Boolean(enviado);
+    }
+    // Una Mesa sin sala en vivo apunta la propuesta en su bandeja.
+    setEnmiendasPropuestas(prev => [formatted, ...prev]);
+    addNotification(t('ui.amendmentRegisteredInTheProposalInbox'), 'info');
+    return true;
+  }, [connectionStatus, role, clientCountry, addNotification, t]);
+
+  const eliminarEnmiendaPropuesta = useCallback((propId) => {
+    setEnmiendasPropuestas(prev => prev.filter(p => p.id !== propId));
+    if (enSala) liveRoom.sendSessionAction('eliminar_propuesta_enmienda', { id: propId });
+  }, [enSala]);
+
+  const openLiveModal = useCallback((tab = 'SALA') => {
+    if (tab && typeof tab === 'string') setLiveModalTab(tab);
+    setIsLiveModalOpen(true);
+  }, []);
+  const closeLiveModal = useCallback(() => setIsLiveModalOpen(false), []);
+
+  const contextValue = useMemo(() => ({
+    viewMode, setViewMode, role, connectionStatus, chairInRoom, error, roomId, setRoomId,
+    clientCountry, setClientCountry,
+    secretPassword, setSecretPassword, backroomPassword, setBackroomPassword, staffPassword, setStaffPassword,
+    passwordsAjenas, aplicarPasswordsRoles, salaRapidaInfo, sesionTerminada,
+    announcements, broadcastAnnouncement, deleteAnnouncement,
+    roomSettings, updateRoomSettings,
+    connectedPeers, kick,
+    notes, unreadNotesCount, markNotesAsRead, sendNote, reviewNote,
+    speakingRequests, approveSpeakingRequest, rejectSpeakingRequest, respondToPointWithNote, requestSpeaking,
+    enmiendasPropuestas, submitAmendment, eliminarEnmiendaPropuesta,
+    castVote, remoteSessionState, requestFullSync, setStateReceiver,
+    isLiveModalOpen, liveModalTab, setLiveModalTab, openLiveModal, closeLiveModal,
+    enterRoomAsChair, leaveRoomAsChair, joinRoom, leaveRoom, selectCountry, resetCountrySelection,
+    broadcastCrisisAlert
+  }), [
+    viewMode, role, connectionStatus, chairInRoom, error, roomId,
+    clientCountry,
+    secretPassword, backroomPassword, staffPassword,
+    passwordsAjenas, aplicarPasswordsRoles, salaRapidaInfo, sesionTerminada,
+    announcements, broadcastAnnouncement, deleteAnnouncement,
+    roomSettings, updateRoomSettings,
+    connectedPeers, kick,
+    notes, unreadNotesCount, markNotesAsRead, sendNote, reviewNote,
+    speakingRequests, approveSpeakingRequest, rejectSpeakingRequest, respondToPointWithNote, requestSpeaking,
+    enmiendasPropuestas, submitAmendment, eliminarEnmiendaPropuesta,
+    castVote, remoteSessionState, requestFullSync, setStateReceiver,
+    isLiveModalOpen, liveModalTab, openLiveModal, closeLiveModal,
+    enterRoomAsChair, leaveRoomAsChair, joinRoom, leaveRoom, selectCountry, resetCountrySelection,
+    broadcastCrisisAlert
+  ]);
+
+  return <LiveRoomContext.Provider value={contextValue}>{children}</LiveRoomContext.Provider>;
+};
+
+// Para piezas que también se muestran fuera de la sala (sin LiveRoomProvider): undefined en vez de error.
+export const useLiveRoomOptional = () => useContext(LiveRoomContext);
+
+export const useLiveRoom = () => {
+  const context = useContext(LiveRoomContext);
+  if (!context) throw new Error(i18n.t('liveRoom.providerMissing'));
+  return context;
+};
+
+export default LiveRoomContext;

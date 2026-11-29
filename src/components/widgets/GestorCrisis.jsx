@@ -41,7 +41,7 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
-import { useP2POpcional } from '../../context/P2PContext';
+import { useLiveRoomOptional } from '../../context/LiveRoomContext';
 import { useToast } from '../../context/ToastContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useTranslation } from 'react-i18next';
@@ -143,7 +143,7 @@ const GestorCrisis = () => {
   const { isLight } = useAccessibility();
   const { addToast } = useToast();
   const { paises } = useSession();
-  const { broadcastCrisisAlert, connectionStatus } = useP2POpcional() || {};
+  const { broadcastCrisisAlert, connectionStatus } = useLiveRoomOptional() || {};
   const fileInputRef = useRef(null);
   const jsonFileInputRef = useRef(null);
 
@@ -614,7 +614,7 @@ const GestorCrisis = () => {
     setFormPaises([]);
     setModalNuevoEvento(false);
     if (enviada || !formEmitirAlerta) showToast(t('ui.crisisAlertIssuedAndPinnedLive'));
-    else if (!['host_active', 'connected'].includes(connectionStatus)) showToast(t('crisis.alertLocalOnly'));
+    else if (!['connected', 'reconnecting'].includes(connectionStatus)) showToast(t('crisis.alertLocalOnly'));
   };
 
   // Cargar plantilla predefinida

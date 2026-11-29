@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useId } from 'react';
-import { Radio, Moon, Sun, Maximize2, Eye, Search, Megaphone, LayoutGrid, ToggleLeft, ToggleRight, Menu, Building2, MessageSquare, Layers, FolderOpen } from 'lucide-react';
+import { Radio, Moon, Sun, Maximize2, Eye, Search, Megaphone, LayoutGrid, ToggleLeft, ToggleRight, Menu, Building2, MessageSquare, FolderOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import OpenMunLogo from '../common/OpenMunLogo';
 import LanguageSelector from '../common/LanguageSelector';
@@ -30,9 +30,9 @@ const DashboardNavbar = ({
   openCommandPalette,
   openAvisosModal,
   openDocumentosModal,
-  // Props P2P
+  // Sala en vivo
   openLiveModal,
-  connectionStatus,
+  chairInRoom = false,
   connectedPeers,
   speakingRequests = [],
   enmiendasPropuestas = [],
@@ -58,7 +58,6 @@ const DashboardNavbar = ({
 
 
 
-  const isLiveActive = connectionStatus === 'host_active';
   const totalSolicitudes = (speakingRequests?.length || 0) + (enmiendasPropuestas?.length || 0);
 
   // Cerrar el panel al cambiar de pestaña
@@ -186,10 +185,11 @@ const DashboardNavbar = ({
           </button>}
         </div>
         <div className="dashboard-toolbar-actions dashboard-session-actions">
-          <button onClick={() => { setIsToolsOpen(false); openLiveModal(); }} className={isLiveActive ? 'is-live' : ''}
-            title={isLiveActive ? `${roomSettings?.privacyMode === 'hidden' ? t('liveSession.live', 'En vivo') : roomId || ''} · ${connectedPeers?.length || 0} conectados` : t('liveSession.title', 'Sesión en vivo')}>
-            <Radio size={16} /><span>{t('liveSession.live', 'En vivo')}{isLiveActive ? ` (${connectedPeers?.length || 0})` : ''}</span>
-            {speakingRequests?.length > 0 && <span className="dashboard-notification-dot" />}
+          <button onClick={() => { setIsToolsOpen(false); openLiveModal(); }} className={chairInRoom ? 'is-live' : ''}
+            title={chairInRoom
+              ? t('liveSession.navTooltipLive', { room: roomSettings?.privacyMode === 'hidden' ? t('liveSession.live') : roomId || '', count: connectedPeers?.length || 0 })
+              : t('liveSession.navTooltipOff')}>
+            <Radio size={16} /><span>{t('liveSession.live')}{chairInRoom ? ` (${connectedPeers?.length || 0})` : ''}</span>
           </button>
           {openDocumentosModal && (
             <button onClick={() => { setIsToolsOpen(false); openDocumentosModal(); }} title={t('documents.modalSubtitle')}>
@@ -209,17 +209,6 @@ const DashboardNavbar = ({
           >
             <MessageSquare size={16} /><span>{t('header.requests', 'Solicitudes')}</span>
             {totalSolicitudes > 0 && <b className="dashboard-unread">{totalSolicitudes}</b>}
-          </button>
-          <button
-            onClick={() => {
-              setIsToolsOpen(false);
-              if (typeof window !== 'undefined') {
-                window.open(`${window.location.origin}${window.location.pathname}?mode=secretariat&local=true`, '_blank');
-              }
-            }}
-            title={t('header.localSecretariatTooltip', 'Abrir Secretaría Local en una nueva pestaña (segunda pantalla o pajes)')}
-          >
-            <Layers size={16} /><span>{t('header.localSecretariat', 'Secretaría Local')}</span>
           </button>
           <SessionMenuDropdown
             placement="sidebar"

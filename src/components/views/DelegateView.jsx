@@ -1,5 +1,5 @@
 import SeleccionEnmienda from '../widgets/enmiendas/SeleccionEnmienda';
-import { canReceiveNote } from '../../services/peerService.js';
+import { canReceiveNote } from '../../services/liveRoom.js';
 import i18n from '../../languages/index.js';
 import React, { useState, useMemo, useEffect } from 'react';
 import { 
@@ -59,7 +59,7 @@ import CountryFlag from '../common/CountryFlag';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
 import { getFlagEmoji } from '../../utils/flags';
-import { useP2P } from '../../context/P2PContext';
+import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import AccessibilityModal from '../modals/AccessibilityModal';
 import ConsoleNavbar from '../dashboard/ConsoleNavbar';
@@ -102,7 +102,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     announcements = [],
     deleteAnnouncement,
     error: errorConexion
-  } = useP2P();
+  } = useLiveRoom();
   // Sin sala: la vuelta automática falló (sesión caducada, PIN de la sala…) o se cortó la sesión.
   const fueraDeLaSala = connectionStatus === 'error' || (connectionStatus === 'disconnected' && Boolean(errorConexion));
 

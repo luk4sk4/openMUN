@@ -2,24 +2,22 @@ import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '../../context/ToastContext';
 import { useSession } from '../../context/SessionContext';
-import { useP2P } from '../../context/P2PContext';
-import peerService from '../../services/peerService';
+import { useLiveRoom } from '../../context/LiveRoomContext';
 import conferenceService from '../../services/conferenceService';
 
 const TOAST_OFFLINE_ID = 'openmun_network_offline_alert';
 
 /**
  * NetworkCrashMonitor
- * Monitorea el estado de la conexión a internet. Si el usuario utiliza funciones
- * que requieren red (Conferencia, Sesión en Vivo con delegados) y la red se cae,
- * muestra un toast interactivo contextual advirtiendo que la app seguirá funcionando offline
- * y ofreciendo descargar el archivo de respaldo.
+ * Vigila la conexión a internet. Si quien usa una conferencia o la sala en vivo se queda sin red,
+ * avisa de qué pasa con lo que hace (la sala sigue en el servidor) y ofrece descargar una copia.
+ * La barra fija de AvisoConexion dice además cuándo se recupera la conexión con el servidor.
  */
 export const NetworkCrashMonitor = () => {
   const { t } = useTranslation();
   const { addToast, removeToast } = useToast();
   const { descargarSesionJSON } = useSession();
-  const { viewMode, connectionStatus, connectedPeers, roomId, role } = useP2P();
+  const { viewMode, connectionStatus, role } = useLiveRoom();
 
   // 1. Participando o moderando una conferencia
   const inConference = Boolean(
@@ -36,15 +34,8 @@ export const NetworkCrashMonitor = () => {
     ))
   );
 
-  // 2. Sesión en vivo activa (con delegados conectados, como host, en sala o reconectando)
-  const hasLive = Boolean(
-    connectionStatus === 'host_active' ||
-    connectionStatus === 'connected' ||
-    connectionStatus === 'reconnecting' ||
-    (Array.isArray(connectedPeers) && connectedPeers.length > 0) ||
-    Boolean(roomId && role && role !== 'none') ||
-    Boolean(peerService && (peerService.isHost || peerService.socket || peerService.roomId))
-  );
+  // 2. En la sala en vivo (o reconectando con ella)
+  const hasLive = ['connected', 'reconnecting'].includes(connectionStatus);
 
   // El usuario requiere red si utiliza alguna de estas características
   const needsNetwork = inConference || hasLive;
@@ -113,19 +104,7 @@ export const NetworkCrashMonitor = () => {
       }
 
       if (current.hasLive) {
-        messageParts.push(
-          t('toast.networkCrashLive', 'Conexión con los delegados caída')
-        );
-      }
-
-      // Añadir la recomendación de descargar archivo si tiene sesión en vivo activa
-      if (current.hasLive) {
-        messageParts.push(
-          t(
-            'toast.networkCrashDrive',
-            'Para guardar la sesión sin conexión y moverla a otro ordenador, descarga el archivo'
-          )
-        );
+        messageParts.push(t('toast.networkCrashLive'));
       }
 
       // Si no usa conferencia ni sala en vivo, mostrar mensaje tranquilizador

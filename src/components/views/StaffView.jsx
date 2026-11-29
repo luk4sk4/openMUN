@@ -1,4 +1,4 @@
-import peerService, { canReceiveNote } from '../../services/peerService.js';
+import { canReceiveNote } from '../../services/liveRoom.js';
 import i18n from '../../languages/index.js';
 import React, { useState, useEffect } from 'react';
 import { 
@@ -45,7 +45,7 @@ import {
   Timer
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useP2P } from '../../context/P2PContext';
+import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useSession } from '../../context/SessionContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useToast } from '../../context/ToastContext';
@@ -115,9 +115,9 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
     broadcastAnnouncement,
     deleteAnnouncement,
     connectedPeers,
-    registerSessionHandlers,
+    setStateReceiver,
     setViewMode
-  } = useP2P();
+  } = useLiveRoom();
 
   // Estados y gestión de retorno / volver atrás
   const [volverMenuOpen, setVolverMenuOpen] = useState(false);
@@ -178,15 +178,11 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
     }
   };
 
-  // Sincronización bidireccional inmediata con motor P2P / Host
+  // Cada estado del comité que manda el servidor se aplica a lo que muestra esta pestaña.
   useEffect(() => {
-    if (registerSessionHandlers) {
-      registerSessionHandlers({
-        onSyncState: (state, meta) => aplicarEstadoExterno?.(state, meta),
-        onSessionAction: (accion, payload) => ejecutarAccion?.(accion, payload)
-      });
-    }
-  }, [registerSessionHandlers, aplicarEstadoExterno, ejecutarAccion]);
+    setStateReceiver((state, meta) => aplicarEstadoExterno?.(state, meta));
+    return () => setStateReceiver(null);
+  }, [setStateReceiver, aplicarEstadoExterno]);
 
   const [activeTab, setActiveTab] = useState('AVISOS_COMITE'); // 'AVISOS_COMITE' | 'MENSAJERIA_COMITE' | 'COMUNICACION_CONF' | 'MONITOR_SALA'
 
@@ -341,7 +337,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
   const totalPaises = paises.length;
   const presentesCount = paises.filter(p => p.estatus === 'Presente' || p.estatus === 'Presente y Votando').length;
 
-  const notasStaff = notes.filter(note => canReceiveNote(note, 'staff', null, peerService.clientId));
+  const notasStaff = notes.filter(note => canReceiveNote(note, 'staff', null));
 
   const notasFiltradas = notasStaff.filter(n => {
     if (filtroNotas === 'RECIBIDAS') return !n.isOutgoing && n.fromRole !== 'staff';

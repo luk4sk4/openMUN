@@ -11,7 +11,7 @@ import {
   Bell
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useP2P } from '../../context/P2PContext';
+import { useLiveRoom } from '../../context/LiveRoomContext';
 import MensajeriaComite from './MensajeriaComite';
 import MensajeriaConferencia from './MensajeriaConferencia';
 
@@ -27,7 +27,7 @@ const CentroMensajeriaModal = ({
   comites = []
 }) => {
   const { t } = useTranslation();
-  const p2p = useP2P();
+  const liveRoom = useLiveRoom();
 
   const [activeTab, setActiveTab] = useState(initialTab);
 
@@ -51,8 +51,8 @@ const CentroMensajeriaModal = ({
 
   if (!isOpen) return null;
 
-  const isLiveActive = p2p.connectionStatus === 'host_active';
-  const effectiveRole = currentRole || p2p.role || 'chair';
+  const isLiveActive = ['connected', 'reconnecting'].includes(liveRoom.connectionStatus);
+  const effectiveRole = currentRole || liveRoom.role || 'chair';
 
   return (
     <div style={{
@@ -128,7 +128,7 @@ const CentroMensajeriaModal = ({
                   color: isLiveActive ? 'var(--success-color)' : 'var(--muted-text)',
                   border: `1px solid ${isLiveActive ? 'var(--success-color)' : 'var(--border-color)'}`
                 }}>
-                  {isLiveActive ? t('ui.room2', { v0: p2p.roomId }) : t('ui.localOffline')}
+                  {isLiveActive ? t('ui.room2', { v0: liveRoom.roomId }) : t('ui.localOffline')}
                 </span>
               </div>
               <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--muted-text)', marginTop: '2px' }}>
@@ -188,7 +188,7 @@ const CentroMensajeriaModal = ({
           >
             <MessageSquare size={16} />
             <span>{t('ui.committeeMessagingNotesPages')}</span>
-            {p2p.unreadNotesCount > 0 && (
+            {liveRoom.unreadNotesCount > 0 && (
               <span style={{
                 backgroundColor: 'var(--danger-color)',
                 color: 'var(--btn-text)',
@@ -199,7 +199,7 @@ const CentroMensajeriaModal = ({
                 marginLeft: '4px',
                 fontVariantNumeric: 'tabular-nums'
               }}>
-                {p2p.unreadNotesCount}
+                {liveRoom.unreadNotesCount}
               </span>
             )}
           </button>

@@ -29,8 +29,7 @@ import {
   FileSpreadsheet,
   FileText,
   Megaphone,
-  MessageSquare,
-  Layers
+  MessageSquare
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAccessibility } from '../../context/AccessibilityContext';
@@ -254,8 +253,8 @@ const CommandPaletteModal = ({
       {
         id: 'session-live',
         category: i18n.t('ui.session'),
-        title: t('header.liveSession', 'Sesión en Vivo / Conectar Sala'),
-        desc: t('palette.liveDesc', 'Sincronizar con delegados y pantalla de proyección P2P'),
+        title: t('header.liveSession'),
+        desc: t('palette.liveDesc'),
         icon: Radio,
         shortcut: '',
         action: () => openLiveModal?.()
@@ -270,23 +269,10 @@ const CommandPaletteModal = ({
         action: () => openLiveModal?.('SOLICITUDES')
       },
       {
-        id: 'session-secretariat-local',
-        category: i18n.t('ui.session'),
-        title: t('header.localSecretariat', 'Secretaría Local'),
-        desc: t('header.localSecretariatTooltip', 'Abrir Secretaría Local en una nueva pestaña (segunda pantalla o pajes)'),
-        icon: Layers,
-        shortcut: '',
-        action: () => {
-          if (typeof window !== 'undefined') {
-            window.open(`${window.location.origin}${window.location.pathname}?mode=secretariat&local=true`, '_blank');
-          }
-        }
-      },
-      {
         id: 'session-export',
         category: i18n.t('ui.session'),
         title: t('header.exportSession', 'Exportar / Guardar Sesión'),
-        desc: t('palette.exportDesc', 'Descargar respaldo en JSON o sincronizar con Drive'),
+        desc: t('palette.exportDesc'),
         icon: Download,
         shortcut: '',
         action: () => openExportModal?.()

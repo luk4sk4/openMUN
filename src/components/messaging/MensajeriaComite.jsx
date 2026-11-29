@@ -1,4 +1,4 @@
-import peerService, { canReceiveNote } from '../../services/peerService.js';
+import { canReceiveNote } from '../../services/liveRoom.js';
 import i18n from '../../languages/index.js';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
@@ -26,7 +26,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useP2P } from '../../context/P2PContext';
+import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useSession } from '../../context/SessionContext';
 import CountryFlag from '../common/CountryFlag';
 import { getFlagEmoji } from '../../utils/flags';
@@ -113,16 +113,16 @@ const MensajeriaComite = ({
   onNoteSent
 }) => {
   const { t } = useTranslation();
-  const p2p = useP2P();
+  const liveRoom = useLiveRoom();
   const session = useSession();
 
   // Rol efectivo y país
-  const effectiveRole = propRole || p2p.role || 'chair';
-  const effectiveCountry = propCountry || p2p.clientCountry || '';
-  const settings = p2p.roomSettings || {};
+  const effectiveRole = propRole || liveRoom.role || 'chair';
+  const effectiveCountry = propCountry || liveRoom.clientCountry || '';
+  const settings = liveRoom.roomSettings || {};
 
   // Lista de países del comité
-  const rawPaises = propPaises || session.paises || p2p.remoteSessionState?.paises || [];
+  const rawPaises = propPaises || session.paises || liveRoom.remoteSessionState?.paises || [];
   const listaPaises = useMemo(() => {
     return rawPaises.map(p => {
       if (typeof p === 'string') return { id: p, nombre: p, bandera: null };
@@ -135,9 +135,9 @@ const MensajeriaComite = ({
   }, [rawPaises]);
 
   // Lista de notas desde el contexto P2P
-  const notes = p2p.notes || [];
-  const sendNote = p2p.sendNote;
-  const markNotesAsRead = p2p.markNotesAsRead;
+  const notes = liveRoom.notes || [];
+  const sendNote = liveRoom.sendNote;
+  const markNotesAsRead = liveRoom.markNotesAsRead;
 
   // Estados del Redactor
   const [destinatario, setDestinatario] = useState(() => {
@@ -187,7 +187,7 @@ const MensajeriaComite = ({
   }, [notes.length, markNotesAsRead]);
 
   const notasRol = useMemo(
-    () => notes.filter(note => canReceiveNote(note, effectiveRole, effectiveCountry, peerService.clientId)),
+    () => notes.filter(note => canReceiveNote(note, effectiveRole, effectiveCountry)),
     [notes, effectiveRole, effectiveCountry]
   );
 
@@ -297,12 +297,12 @@ const MensajeriaComite = ({
       const hora = new Date(n.timestamp || Date.now()).toLocaleTimeString();
       return t('ui.fromTo', { v0: hora, v1: (n.type || 'GENERAL').toUpperCase(), v2: n.from, v3: n.to, v4: n.text });
     });
-    const contenido = t('ui.openmunNotesAndMessagingLogCommitteeTotalNotesDate', { v0: currentComiteNombre || p2p.roomId || 'Sala', v1: notasRol.length, v2: new Date().toLocaleString() }) + lines.join('\n\n');
+    const contenido = t('ui.openmunNotesAndMessagingLogCommitteeTotalNotesDate', { v0: currentComiteNombre || liveRoom.roomId || 'Sala', v1: notasRol.length, v2: new Date().toLocaleString() }) + lines.join('\n\n');
     const blob = new Blob([contenido], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `notas_comite_${p2p.roomId || 'sesion'}.txt`;
+    a.download = `notas_comite_${liveRoom.roomId || 'sesion'}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -351,7 +351,7 @@ const MensajeriaComite = ({
                   {t('messaging.committeeTitle', 'Mensajería de Sala & Notas Diplomáticas')}
                 </h3>
                 {(() => {
-                  const enSala = ['host_active', 'connected'].includes(p2p.connectionStatus);
+                  const enSala = ['connected', 'reconnecting'].includes(liveRoom.connectionStatus);
                   return (
                     <span style={{
                       fontSize: '0.68rem',
@@ -693,7 +693,7 @@ const MensajeriaComite = ({
                   <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: '800' }}>
                     {t('messaging.inboxTitle', 'Buzón de Notas')} ({notasFiltradas.length})
                   </h4>
-                  {p2p.unreadNotesCount > 0 && (
+                  {liveRoom.unreadNotesCount > 0 && (
                     <span style={{
                       backgroundColor: 'var(--danger-color)',
                       color: '#ffffff',
@@ -702,7 +702,7 @@ const MensajeriaComite = ({
                       padding: '0.1rem 0.45rem',
                       borderRadius: '100px'
                     }}>
-                      +{p2p.unreadNotesCount} {t('ui.new')}
+                      +{liveRoom.unreadNotesCount} {t('ui.new')}
                     </span>
                   )}
                 </div>
@@ -873,8 +873,8 @@ const MensajeriaComite = ({
                       )}
                       {effectiveRole === 'staff' && nota.status === 'pending' && (
                         <div className="note-review-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                          <button type="button" onClick={() => p2p.reviewNote(nota.id, 'approved')} style={{ background: 'var(--btn-bg)', color: 'var(--btn-text)', border: '1px solid var(--border-color)', borderRadius: 'var(--border-radius, 6px)', padding: '8px 12px', cursor: 'pointer' }}>{t('ui.approveAndDeliver')}</button>
-                          <button type="button" onClick={() => p2p.reviewNote(nota.id, 'rejected')} style={{ background: 'transparent', color: 'var(--danger-color)', border: '1px solid var(--border-color)', borderRadius: 'var(--border-radius, 6px)', padding: '8px 12px', cursor: 'pointer' }}>{t('ui.reject')}</button>
+                          <button type="button" onClick={() => liveRoom.reviewNote(nota.id, 'approved')} style={{ background: 'var(--btn-bg)', color: 'var(--btn-text)', border: '1px solid var(--border-color)', borderRadius: 'var(--border-radius, 6px)', padding: '8px 12px', cursor: 'pointer' }}>{t('ui.approveAndDeliver')}</button>
+                          <button type="button" onClick={() => liveRoom.reviewNote(nota.id, 'rejected')} style={{ background: 'transparent', color: 'var(--danger-color)', border: '1px solid var(--border-color)', borderRadius: 'var(--border-radius, 6px)', padding: '8px 12px', cursor: 'pointer' }}>{t('ui.reject')}</button>
                         </div>
                       )}
                       {/* Cabecera de la nota */}

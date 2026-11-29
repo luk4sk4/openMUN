@@ -19,7 +19,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
-import { useP2P } from '../../context/P2PContext';
+import { useLiveRoom } from '../../context/LiveRoomContext';
 import { normalizeSpeakerNote, calculateSpeakerScoreStats } from '../../utils/speakerNotes';
 import CountryFlag from '../common/CountryFlag';
 import GraficosParticipacion from '../dashboard/GraficosParticipacion';
@@ -91,8 +91,8 @@ const HistoricoDelegaciones = () => {
 
   let p2pNotes = [];
   try {
-    const p2p = useP2P();
-    if (p2p?.notes) p2pNotes = p2p.notes;
+    const liveRoom = useLiveRoom();
+    if (liveRoom?.notes) p2pNotes = liveRoom.notes;
   } catch (e) {
     p2pNotes = [];
   }
@@ -143,7 +143,7 @@ const HistoricoDelegaciones = () => {
     localStorage.setItem('openmun_historico_tiempo_extra', JSON.stringify(tiempoExtra));
   }, [tiempoExtra]);
 
-  // Consolidar todas las notas de oradores provenientes de useP2P, SessionContext y localStorage
+  // Consolidar todas las notas de oradores provenientes de useLiveRoom, SessionContext y localStorage
   const todasLasNotas = useMemo(() => {
     const rawList = [];
     if (Array.isArray(p2pNotes) && p2pNotes.length > 0) rawList.push(...p2pNotes);

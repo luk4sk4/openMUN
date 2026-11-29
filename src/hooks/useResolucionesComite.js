@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../context/SessionContext';
-import { useP2P } from '../context/P2PContext';
+import { useLiveRoom } from '../context/LiveRoomContext';
 import { useConfirm } from '../context/ConfirmContext';
 import { mensajeErrorServidor } from '../utils/mensajesServidor';
 import { extraerTextoDeArchivo, generarResolucionDocx } from '../utils/documentHandlers';
@@ -23,7 +23,7 @@ export default function useResolucionesComite({ listar = true } = {}) {
   const { t } = useTranslation();
   const confirm = useConfirm();
   const { enmiendasSesion, setEnmiendasSesion } = useSession();
-  const { roomId } = useP2P() || {};
+  const { roomId } = useLiveRoom() || {};
   const { comiteId, conferenciaId } = comiteDeLaSala(roomId);
   const disponible = documentosDisponibles() && Boolean(comiteId);
   const [resoluciones, setResoluciones] = useState([]);

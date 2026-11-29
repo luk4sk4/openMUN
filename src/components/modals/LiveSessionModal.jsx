@@ -44,7 +44,7 @@ import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
 import { LUAX_API_URL } from '../../services/luaxAccess';
 import CountryFlag from '../common/CountryFlag';
-import { useP2P } from '../../context/P2PContext';
+import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useSession } from '../../context/SessionContext';
 import MensajeriaComite from '../messaging/MensajeriaComite';
 import ClavesSalaRapida from './ClavesSalaRapida';
@@ -65,9 +65,10 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
     roomSettings,
     updateRoomSettings,
     connectedPeers,
-    startHosting,
-    stopHosting,
-    kickPeer,
+    enterRoomAsChair,
+    leaveRoomAsChair,
+    kick,
+    chairInRoom,
     speakingRequests,
     approveSpeakingRequest,
     rejectSpeakingRequest,
@@ -78,7 +79,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
     salaRapidaInfo,
     passwordsAjenas = [],
     aplicarPasswordsRoles
-  } = useP2P();
+  } = useLiveRoom();
   const [aplicandoPasswords, setAplicandoPasswords] = useState(false);
   const nombresRol = { secretariat: t('views.secretariat.badge'), staff: t('conferences.issuerStaff'), backroom: t('views.backroom.badge') };
   const abrirPanelOrganizacion = () => {
@@ -121,7 +122,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
 
   if (!isOpen) return null;
 
-  const isHostActive = connectionStatus === 'host_active';
+  const isHostActive = chairInRoom;
   const isConnecting = connectionStatus === 'connecting';
 
   // Generar URL completa para que los delegados entren con un solo clic o escaneando QR
@@ -506,7 +507,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
                           cancelText: t('common.cancel', 'Cancelar'),
                           type: 'warning'
                         })) return;
-                        stopHosting();
+                        leaveRoomAsChair();
                       }}
                       style={{
                         backgroundColor: 'var(--danger-color)',
@@ -528,7 +529,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
                   ) : (
                     <button
                       disabled={isConnecting}
-                      onClick={() => startHosting(roomId, secretPassword, backroomPassword, roomSettings, staffPassword)}
+                      onClick={() => enterRoomAsChair()}
                       style={{
                         backgroundColor: 'var(--btn-bg)',
                         color: 'var(--btn-text)',
@@ -1693,7 +1694,7 @@ const LiveSessionModal = ({ isOpen, onClose, isLight, initialTab }) => {
                               type: 'danger'
                             });
                             if (ok) {
-                              kickPeer(peer.peerId);
+                              kick(peer.peerId);
                             }
                           }}
                           style={{

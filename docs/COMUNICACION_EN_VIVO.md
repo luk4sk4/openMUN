@@ -1,6 +1,6 @@
 # Cómo se comunica OpenMUN en vivo
 
-Guía para cualquier persona del equipo: organización, Mesas, Secretaría y desarrollo. Describe el backend nuevo (`backend/luax`, activo cuando el frontend se construye con `VITE_LUAX_API_URL`).
+Guía para cualquier persona del equipo: organización, Mesas, Secretaría y desarrollo. Describe el único modelo que hay: el backend de `backend/luax`. El frontend necesita `VITE_LUAX_API_URL` (en desarrollo, `node backend/luax/scripts/dev.js` y `VITE_LUAX_API_URL=http://127.0.0.1:3005`).
 
 ## En una frase
 
@@ -24,7 +24,7 @@ flowchart LR
 
 No hay otro camino con el backend nuevo:
 
-- Las pestañas de un mismo navegador **no** se sincronizan entre ellas. Cada pestaña habla con el servidor, también la «Secretaría Local» y el «Staff Local».
+- Las pestañas de un mismo navegador **no** se sincronizan entre ellas. Cada pestaña habla con el servidor, también la de Secretaría o Staff que la Mesa abre desde «Sala en vivo → Abrir otro rol en este navegador».
 - Las Mesas **no** se reenvían nada entre sí, ni a las delegaciones.
 - HTTP solo se usa para iniciar sesión y para descargar o restaurar el historial de un comité.
 
@@ -73,7 +73,7 @@ La sala sigue funcionando. Las delegaciones pueden votar, pedir la palabra y pro
 
 El servidor cierra una sesión cuando caduca, cuando la Mesa o la organización desconecta a alguien, o cuando cambia el código, PIN o contraseña con el que entró. Quien participa vuelve a la pantalla de entrada con la explicación. Una Mesa sigue en su panel con un aviso fijo («lo que hagas ya no llega a la sala») y el botón **Volver a entrar**.
 
-Una Mesa que recarga la página con la sala en vivo vuelve a entrar sola. «Salir de la sala» saca solo a esa Mesa: las delegaciones siguen conectadas y pueden votar y pedir la palabra. Para cerrarles el paso al final de la jornada, desactiva solicitudes y votación en «Ajustes y Permisos».
+Una Mesa que recarga la página con la sala en vivo vuelve a entrar sola, también en una sala rápida. «Salir de la sala» saca solo a esa Mesa: las delegaciones siguen conectadas y pueden votar y pedir la palabra. Para cerrarles el paso al final de la jornada, desactiva solicitudes y votación en «Ajustes y permisos».
 
 ## El cronómetro
 
@@ -97,11 +97,27 @@ Hay **un solo cronómetro por comité**, compartido por todas las Mesas y la Sec
 | Staff | Todo lo público, sin cambiarlo: las listas, el caucus y el tipo de sesión los llevan la Mesa y la Secretaría | Las notas de delegaciones pendientes, para aprobarlas o rechazarlas |
 | Delegación | Todo lo público (listas, votación, cronómetro, enmiendas, solicitudes) | — |
 
-**Notas entre personas:** cada persona recibe las que escribe y las dirigidas a ella: a su rol, a su delegación o a toda la sala. Las notas de las delegaciones pasan antes por Staff, salvo que la Mesa lo desactive. Hasta que Staff las aprueba, solo las ven quien las escribió y Staff.
+## Mensajería: notas y avisos
+
+En «Mensajería» todos los roles ven lo mismo: **Notas** y **Avisos**.
+
+**Notas** (dentro de un comité): cada persona recibe las que escribe y las dirigidas a ella: a su rol, a su delegación o a toda la sala. Si la Mesa activa «Aprobación de Staff», las notas de las delegaciones esperan a que Staff las apruebe; hasta entonces solo las ven quien las escribió y Staff.
+
+**Avisos:** hay un solo tipo. Los envían la organización, la Mesa, la Secretaría y Staff, y van a:
+
+| Destino | Código |
+|---|---|
+| Toda la conferencia | `GLOBAL` |
+| La organización | `SECRETARIA` (es el rol de organización, no la Secretaría de un comité) |
+| Todas las Mesas o todo el Staff | `CHAIRS_ALL`, `STAFF_ALL` |
+| Todo un comité | `<id del comité>` |
+| Un rol de un comité | `CHAIR_<id>`, `SECRETARIA_COMITE_<id>`, `STAFF_COMITE_<id>`, `BACKROOM_<id>`, `DELEGADOS_<id>` |
+
+Quien está en un comité solo puede enviar a su comité o a destinos de toda la conferencia. Retiran un aviso la organización, quien lo envió y la Mesa del comité al que iba. El servidor manda cada aviso solo a quien puede verlo y la pantalla lo añade al momento: no se vuelven a pedir cada pocos segundos. Los antiguos «avisos de sala» son ahora avisos a un comité.
 
 Las contraseñas, los PIN y las notas privadas de la Mesa no salen nunca del servidor hacia las delegaciones.
 
-**Alertas de crisis:** la Mesa y Backroom las envían a toda la sala desde el gestor de crisis; fuera de la sala en vivo, la alerta queda solo en ese navegador y la pantalla lo dice.
+**Alertas de crisis:** la Mesa y Backroom las envían a toda la sala desde el gestor de crisis. En cada pantalla de la sala quedan fijadas como evento de crisis: las muestran el banner, el noticiero y el gestor de crisis. Fuera de la sala en vivo, la alerta queda solo en ese navegador y la pantalla lo dice.
 
 ## Qué avisos manda el servidor
 
@@ -109,12 +125,12 @@ Las contraseñas, los PIN y las notas privadas de la Mesa no salen nunca del ser
 |---|---|---|
 | Respuesta a `rpc` | El resultado de lo que pidió esa persona | Solo a quien lo pidió |
 | `luax-state` | Los cambios del estado del comité. Con mucha actividad, los cambios del último segundo van juntos en un solo aviso | A quien está en el comité |
-| `luax-message` | Notas, avisos de sala, quién entra y sale | Solo a quien puede verlo |
+| `luax-message` | Notas, alertas de crisis, quién entra y sale | Solo a quien puede verlo |
 | `conf-event` | Avisos de conferencia, checklist, cambios de comités y perfiles | Según el rol y el comité |
 
 ## Un comité sin conferencia (sala rápida)
 
-Una Mesa puede abrir una sala en vivo sin haber creado una conferencia: prepara el comité en su navegador y pulsa «Iniciar Sala en Vivo». Su navegador crea en el servidor una conferencia con ese único comité y entra como Mesa. En «Sesión en Vivo», bajo el código de sala, aparecen las **claves de esta sala**. Solo ese navegador las conoce, así que conviene apuntarlas:
+Una Mesa puede abrir una sala en vivo sin haber creado una conferencia: prepara el comité en su navegador y, en «Sala en vivo», pulsa «Entrar en la sala». Su navegador crea en el servidor una conferencia con ese único comité y entra como Mesa. En «Sala en vivo» aparecen las **claves de esta sala**. Las guarda ese navegador y, si la Mesa tiene una cuenta en la nube, también cada copia que guarda (ver «Guardar la sesión online»); conviene apuntarlas igualmente:
 
 | Clave | Para qué sirve |
 |---|---|
@@ -125,7 +141,7 @@ Quién entra y cómo:
 
 - **Delegaciones:** con el código de sala (o el QR), sin contraseña. Eligen su delegación.
 - **Otras Mesas:** con el código de sala y el PIN de Mesa. Todas trabajan a la vez, como en una conferencia.
-- **Secretaría, Staff y Backroom:** con el código de sala y su contraseña, que aparece en «Sesión en Vivo → Ajustes y Permisos».
+- **Secretaría, Staff y Backroom:** con el código de sala y su contraseña, que aparece en «Sala en vivo → Ajustes y permisos».
 - **Todo el debate** funciona igual que en una conferencia: listas, votación, mociones, enmiendas, notas, avisos de sala y cronómetro.
 
 El código de sala son 6 caracteres al azar (`MUN-` y seis letras o cifras): no se puede adivinar probando. Conferencia y comité se crean juntos en el servidor; si el código ya existiera, la Mesa recibe uno nuevo. Las claves se olvidan en ese navegador 30 días después de su último uso, o al pulsar «Eliminar sesión».
@@ -153,16 +169,20 @@ Cuánto duran: la guía, los documentos de posición, sus correcciones y la reso
 
 - Cada navegador de Mesa genera sus propias contraseñas al azar. Ya no hay contraseñas de serie que cualquiera pudiera adivinar.
 - Al iniciar la sala, la Mesa solo fija las contraseñas que el comité **aún no tiene**. Una segunda Mesa no cambia las de la primera ni expulsa a quien ya entró. Si las suyas no son las que están en uso, su panel lo avisa.
-- Para cambiarlas a propósito: escribe las nuevas en «Ajustes y Permisos» y pulsa **Aplicar contraseñas**. Quien entró con una contraseña anterior tendrá que volver a entrar con la nueva.
+- Para cambiarlas a propósito: escribe las nuevas en «Ajustes y permisos» y pulsa **Aplicar contraseñas**. Quien entró con una contraseña anterior tendrá que volver a entrar con la nueva.
 
-## Lo que no es comunicación en vivo
+## Guardar la sesión online
 
-- **Copia en la nube.** Si la Mesa entra en una cuenta de nube (un nombre y una contraseña, aparte de la conferencia), guarda copias de su sesión en el servidor de OpenMUN. Usa la misma conexión, pero no interviene en la sala en vivo ni recibe nada de ella.
-- **Importar una sesión** desde un archivo o desde la nube sí reemplaza el estado del comité en el servidor, para toda la sala.
+Hay dos sitios online, y no se pisan:
 
-## Modo antiguo
+- **La sala en vivo** (comité de una conferencia o sala rápida): el servidor guarda cada cambio al aplicarlo. Mientras la Mesa está en la sala no hace falta nada más.
+- **La cuenta en la nube** (un nombre y una contraseña, aparte de cualquier conferencia): copias con nombre de la sesión de la Mesa.
+  - **Sin sala en vivo**, la copia se guarda sola unos segundos después de cada cambio: es lo único que guarda online un comité que solo está en el navegador.
+  - **En la sala en vivo**, no se guarda sola (ya guarda el servidor): «Guardar copia» guarda una cuando la Mesa quiere.
+  - Al abrir una sala rápida con la cuenta conectada se guarda una copia en seguida. Las copias de un comité con sala rápida llevan sus claves: al cargar una en otro ordenador, la Mesa vuelve a su sala (que sigue en el servidor) con «Entrar en la sala».
+  - Cargar una copia estando en la sala **reemplaza la sala para todos**: el aviso lo dice, y si el servidor no la recibe la pantalla lo indica.
 
-Mientras el sitio público siga usando el backend anterior (`api.openmun.app`), el frontend conserva el modo antiguo. En ese modo, la Mesa es quien guarda el estado y lo reenvía, y la Secretaría Local se comunica por el propio navegador. Ese modo solo se usa si el frontend se construye **sin** `VITE_LUAX_API_URL`. Se puede retirar después del cambio al backend nuevo.
+Fuera de esto, la sesión se guarda en el navegador (`localStorage`) y se puede descargar o cargar como archivo. La organización descarga toda la conferencia en «Copia de seguridad». OpenMUN no envía correos ni se conecta con Google Drive.
 
 ## Para desarrollo: dónde está cada cosa
 
@@ -172,7 +192,9 @@ Mientras el sitio público siga usando el backend anterior (`api.openmun.app`), 
 | Aplicar acciones, guardar y repartir cambios | [`backend/luax/src/realtime/debate.js`](../backend/luax/src/realtime/debate.js) |
 | Comandos de comité (votos, solicitudes, notas…) | [`backend/luax/src/realtime/handlers/committee.js`](../backend/luax/src/realtime/handlers/committee.js) |
 | Quién puede hacer qué | [`backend/luax/src/services/policy.js`](../backend/luax/src/services/policy.js) |
-| Conexión del navegador | [`src/services/luaxGateway.js`](../src/services/luaxGateway.js), [`src/services/luaxRealtime.js`](../src/services/luaxRealtime.js) |
+| Conexión del navegador | [`src/services/luaxGateway.js`](../src/services/luaxGateway.js), [`src/services/luaxRealtime.js`](../src/services/luaxRealtime.js), [`src/services/liveRoom.js`](../src/services/liveRoom.js) |
+| Sala en vivo en la interfaz | [`src/context/LiveRoomContext.jsx`](../src/context/LiveRoomContext.jsx), [`src/components/modals/LiveRoomModal.jsx`](../src/components/modals/LiveRoomModal.jsx), [`src/components/live/`](../src/components/live/) |
+| Avisos | [`backend/luax/src/realtime/handlers/notices.js`](../backend/luax/src/realtime/handlers/notices.js), [`src/services/avisos.js`](../src/services/avisos.js) |
 | Estado del debate en la interfaz | [`src/context/SessionContext.jsx`](../src/context/SessionContext.jsx) |
 
 Pruebas: `npm test` en `backend/luax` comprueba cada acción para cada rol y que dos Mesas trabajan a la vez. `npm run test:load` conecta a 5.192 personas a la vez y comprueba que todas terminan viendo exactamente el mismo estado que el servidor.

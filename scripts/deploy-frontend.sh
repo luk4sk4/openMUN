@@ -7,9 +7,8 @@
 # Each deploy goes to /var/www/<site>.release-<sha7>; the site path is a symlink swapped in one
 # step (ln -sfnT), the newest 5 releases are kept, and the script prints the rollback command.
 #
-# Build settings: .env.production (tracked, public) plus the untracked .env.production.local with
-# VITE_GOOGLE_CLIENT_ID (Google Drive backups; the Cloudflare build of 2026-11-28 had none). Never
-# printed.
+# Build settings: .env.production (tracked, public), plus an optional untracked
+# .env.production.local. Never printed.
 #
 # SSH host and key come from ../LUAX.bat (next to the main checkout); override them with
 # LUAX_SSH_HOST=user@host and LUAX_SSH_KEY=/path/to/key.
@@ -71,10 +70,6 @@ remote() { ssh -i "$ssh_key" -o BatchMode=yes -o ConnectTimeout=20 "$ssh_host" "
 
 # --- Build ---------------------------------------------------------------------------------------
 sha=$(git rev-parse --short=7 HEAD)
-if [ ! -f .env.production.local ]; then
-  # The Cloudflare build of 2026-11-28 had no Google client ID either, so this matches production.
-  echo "Note: no .env.production.local; Google Drive backups stay off in this build (no VITE_GOOGLE_CLIENT_ID)." >&2
-fi
 
 echo "Building $target ($sha) for https://$host with API $api"
 # Environment variables win over every .env file in Vite.

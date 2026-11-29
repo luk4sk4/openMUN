@@ -53,6 +53,11 @@ import BuzonPropuestasModal from './enmiendas/BuzonPropuestasModal';
 import VistaConsolidadaOficial from './enmiendas/VistaConsolidadaOficial';
 import useResolucionesComite, { resolucionSeAbre } from '../../hooks/useResolucionesComite';
 
+const fechaBorrador = (doc) => {
+  const d = new Date(doc.actualizadoEn || doc.subidoEn);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(i18n.language || undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
+
 // Borradores de la sección «Resoluciones» de Documentos, para abrir uno en el controlador.
 function BorradoresResoluciones({ sync, t }) {
   if (!sync.disponible) return null;
@@ -79,6 +84,7 @@ function BorradoresResoluciones({ sync, t }) {
               <div style={{ fontSize: '0.78rem', fontWeight: '700', color: 'var(--text-color)', overflowWrap: 'anywhere' }}>{doc.titulo || doc.nombre}</div>
               <div style={{ fontSize: '0.68rem', color: 'var(--muted-text)', display: 'flex', gap: '0.35rem', flexWrap: 'wrap', alignItems: 'center' }}>
                 <span>{doc.pais || t('documents.resolutions.byChair')}</span>
+                {fechaBorrador(doc) && <span>· {fechaBorrador(doc)}</span>}
                 {doc.estado === 'aprobada' && (
                   <span style={{ color: 'var(--success-color)', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
                     <CheckCircle2 size={11} aria-hidden="true" /> {t('documents.status.approvedResolution')}

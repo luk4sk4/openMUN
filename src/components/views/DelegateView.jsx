@@ -49,7 +49,8 @@ import {
   Users,
   RotateCcw,
   Hourglass,
-  BarChart2
+  BarChart2,
+  PencilLine
 } from 'lucide-react';
 import { BotonesConDerechos } from '../widgets/VotosConDerechos';
 import CountryFlag from '../common/CountryFlag';
@@ -132,6 +133,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const [pedirMocionOpen, setPedirMocionOpen] = useState(false);
   const [tipoMocion, setTipoMocion] = useState('Caucus Moderado');
   const [varianteConsultaMocion, setVarianteConsultaMocion] = useState('Estándar');
+  // Moción personalizada: la delegación le pone nombre y elige si lleva tiempo o solo se vota.
+  const [nombrePersonalizadaMocion, setNombrePersonalizadaMocion] = useState('');
+  const [formatoPersonalizadaMocion, setFormatoPersonalizadaMocion] = useState('votacion'); // 'votacion' | 'tiempo' | 'turnos'
   const [posicionProponenteMocion, setPosicionProponenteMocion] = useState('Primero');
   const [temaMocion, setTemaMocion] = useState('');
   const [tiempoTotalMinMocion, setTiempoTotalMinMocion] = useState(10);
@@ -315,6 +319,11 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const esConsultaMocion = tipoMocion === 'Consulta General';
   const esNoModeradoMocion = tipoMocion === 'Caucus No Moderado';
   const esTourMocion = tipoMocion === 'Tour de Table';
+  const esPersonalizadaMocion = tipoMocion === 'Personalizada';
+  const muestraTiempoTotalMocion = !esTourMocion && !(esPersonalizadaMocion && formatoPersonalizadaMocion === 'votacion');
+  const muestraTiempoOradorMocion = esModeradoMocion || esTourMocion || (esPersonalizadaMocion && formatoPersonalizadaMocion === 'turnos');
+  const puedeEnviarMocion = Boolean(clientCountry)
+    && (esPersonalizadaMocion ? Boolean(nombrePersonalizadaMocion.trim()) : Boolean(temaMocion.trim()));
 
   const intervencionesEstimadasMocion = useMemo(() => {
     if (!esModeradoMocion || !tiempoOradorSegMocion || tiempoOradorSegMocion <= 0) return 0;
@@ -361,13 +370,29 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
       activeBg: 'rgba(245, 158, 11, 0.15)',
       activeBorder: '#f59e0b',
       textColor: '#fcd34d'
+    },
+    {
+      id: 'Personalizada',
+      nombre: t('motions.customMotion', 'Moción personalizada'),
+      icon: PencilLine,
+      color: 'var(--accent-color)',
+      activeBg: 'var(--accent-soft)',
+      activeBorder: 'var(--accent-color)',
+      textColor: 'var(--accent-color)',
+      personalizada: true
     }
+  ];
+
+  const formatosPersonalizadaMocion = [
+    { id: 'votacion', label: t('motions.customFormatVoteOnly', 'Solo votación') },
+    { id: 'tiempo', label: t('motions.customFormatTotalTime', 'Tiempo total') },
+    { id: 'turnos', label: t('motions.customFormatSpeakers', 'Con turnos') }
   ];
 
   const handleEnviarMocion = async (e) => {
     e.preventDefault();
     if (!settings.allowMotions) return;
-    if (!clientCountry || !temaMocion.trim()) return;
+    if (!puedeEnviarMocion) return;
 
     let totalSeg = Number(tiempoTotalMinMocion) * 60;
     let oradorSeg = Number(tiempoOradorSegMocion);
@@ -375,20 +400,27 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
       oradorSeg = 0;
     } else if (tipoMocion === 'Tour de Table') {
       totalSeg = 0;
+    } else if (esPersonalizadaMocion) {
+      if (formatoPersonalizadaMocion === 'votacion') totalSeg = 0;
+      if (formatoPersonalizadaMocion !== 'turnos') oradorSeg = 0;
     }
+    const nombrePersonalizada = nombrePersonalizadaMocion.trim();
 
     const enviada = await requestSpeaking('MOTION', {
       country: clientCountry,
-      tipo: tipoMocion === 'Consulta General' ? `Consulta General (${varianteConsultaMocion})` : tipoMocion,
+      tipo: esPersonalizadaMocion ? nombrePersonalizada
+        : tipoMocion === 'Consulta General' ? `Consulta General (${varianteConsultaMocion})` : tipoMocion,
       varianteConsulta: tipoMocion === 'Consulta General' ? varianteConsultaMocion : '',
       posicionProponente: posicionProponenteMocion,
-      tema: temaMocion.trim(),
+      tema: temaMocion.trim() || nombrePersonalizada,
       tiempoTotal: totalSeg,
-      tiempoOrador: oradorSeg
+      tiempoOrador: oradorSeg,
+      ...(esPersonalizadaMocion && { personalizada: true })
     });
     if (!enviada) return;
     setPedirMocionOpen(false);
     setTemaMocion('');
+    setNombrePersonalizadaMocion('');
     setSolicitudMocionHecha(true);
     setTimeout(() => setSolicitudMocionHecha(false), 5000);
   };
@@ -2561,7 +2593,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 </label>
                 <div style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(2, 1fr)',
+                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
                   gap: '0.45rem'
                 }}>
                   {tiposMocionConfig.map(tItem => {
@@ -2583,9 +2615,13 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                             setVarianteConsultaMocion('Estándar');
                           } else if (tItem.id === 'Tour de Table') {
                             setTiempoOradorSegMocion(45);
+                          } else if (tItem.id === 'Personalizada') {
+                            setFormatoPersonalizadaMocion('votacion');
                           }
                         }}
+                        aria-pressed={isSelected}
                         style={{
+                          gridColumn: tItem.personalizada ? '1 / -1' : undefined,
                           padding: '0.55rem 0.65rem',
                           display: 'flex',
                           alignItems: 'center',
@@ -2596,7 +2632,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           border: isSelected ? `1.5px solid ${tItem.activeBorder}` : '1px solid var(--border-color, rgba(255, 255, 255, 0.1))',
                           borderRadius: '8px',
                           color: isSelected ? tItem.textColor : 'var(--text-color)',
-                          boxShadow: isSelected ? `0 0 12px ${tItem.color}30` : 'none',
+                          boxShadow: isSelected && !tItem.personalizada ? `0 0 12px ${tItem.color}30` : 'none',
                           transition: 'all 0.15s ease',
                           outline: 'none'
                         }}
@@ -2634,6 +2670,75 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   })}
                 </div>
               </div>
+
+              {/* Moción personalizada: nombre y formato */}
+              {esPersonalizadaMocion && (
+                <div style={{
+                  backgroundColor: 'var(--card-header-bg)',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: 'var(--border-radius, 6px)',
+                  padding: '0.5rem 0.65rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.45rem'
+                }}>
+                  <label htmlFor="delegado-mocion-personalizada-nombre" style={{ fontSize: '0.7rem', fontWeight: '700', color: 'var(--muted-text)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                    <PencilLine size={12} style={{ color: 'var(--accent-color)' }} aria-hidden="true" />
+                    <span>{t('motions.customName', 'Nombre de la moción *')}</span>
+                  </label>
+                  <input
+                    id="delegado-mocion-personalizada-nombre"
+                    type="text"
+                    autoFocus
+                    maxLength={80}
+                    placeholder={t('motions.customNamePlaceholder', 'Ej. Suspender la sesión')}
+                    value={nombrePersonalizadaMocion}
+                    onChange={e => setNombrePersonalizadaMocion(e.target.value)}
+                    required
+                    style={{
+                      width: '100%',
+                      padding: '0.48rem 0.65rem',
+                      backgroundColor: 'var(--input-bg)',
+                      border: '1px solid var(--border-color)',
+                      color: 'var(--text-color)',
+                      borderRadius: 'var(--border-radius, 6px)',
+                      fontSize: '0.82rem',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                  <div role="group" aria-label={t('motions.customFormat', 'Formato')} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.35rem' }}>
+                    {formatosPersonalizadaMocion.map(f => {
+                      const activo = formatoPersonalizadaMocion === f.id;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          aria-pressed={activo}
+                          onClick={() => setFormatoPersonalizadaMocion(f.id)}
+                          style={{
+                            padding: '0.35rem 0.4rem',
+                            backgroundColor: activo ? 'var(--accent-soft)' : 'var(--input-bg)',
+                            color: activo ? 'var(--accent-color)' : 'var(--text-color)',
+                            border: activo ? '1px solid var(--accent-color)' : '1px solid var(--border-color)',
+                            borderRadius: '4px',
+                            fontSize: '0.72rem',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                            textAlign: 'center'
+                          }}
+                        >
+                          {f.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {formatoPersonalizadaMocion === 'votacion' && (
+                    <p style={{ margin: 0, fontSize: '0.7rem', color: 'var(--muted-text)' }}>
+                      {t('motions.customVoteOnlyHint', 'Al aprobarla queda registrada; no abre debate ni cronómetro.')}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* 2. País Proponente (Fijo a la propia Delegación) */}
               <div>
@@ -2690,7 +2795,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   placeholder={t('motions.topicPlaceholder', 'Ej. Estrategias de cooperación económica...')}
                   value={temaMocion}
                   onChange={e => setTemaMocion(e.target.value)}
-                  required
+                  required={!esPersonalizadaMocion}
                   style={{
                     width: '100%',
                     padding: '0.48rem 0.65rem',
@@ -2817,9 +2922,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               )}
 
               {/* 4. Configuración de Tiempos y Presets */}
-              <div className="openmun-grid-2col" style={{ display: 'grid', gridTemplateColumns: (!esTourMocion && esModeradoMocion) ? '1fr 1fr' : '1fr', gap: '0.5rem' }}>
+              <div className="openmun-grid-2col" style={{ display: 'grid', gridTemplateColumns: (muestraTiempoTotalMocion && muestraTiempoOradorMocion) ? '1fr 1fr' : '1fr', gap: '0.5rem' }}>
                 {/* Tiempo Total (excepto Tour de Table) */}
-                {!esTourMocion && (
+                {muestraTiempoTotalMocion && (
                   <div style={{
                     backgroundColor: 'rgba(255, 255, 255, 0.02)',
                     border: '1px solid rgba(255, 255, 255, 0.08)',
@@ -2934,7 +3039,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 )}
 
                 {/* Tiempo por Orador (para Caucus Moderado o Tour de Table) */}
-                {(esModeradoMocion || esTourMocion) && (
+                {muestraTiempoOradorMocion && (
                   <div style={{
                     backgroundColor: 'rgba(255, 255, 255, 0.02)',
                     border: '1px solid rgba(255, 255, 255, 0.08)',
@@ -3093,11 +3198,11 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
                 <button
                   type="submit"
-                  disabled={!clientCountry || !temaMocion.trim()}
+                  disabled={!puedeEnviarMocion}
                   style={{
                     flex: 2,
                     padding: '0.5rem 0.85rem',
-                    background: (!clientCountry || !temaMocion.trim())
+                    background: !puedeEnviarMocion
                       ? 'rgba(255, 255, 255, 0.1)'
                       : 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
                     color: '#ffffff',
@@ -3106,13 +3211,13 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     fontSize: '0.82rem',
                     fontWeight: '800',
                     letterSpacing: '0.02em',
-                    cursor: (!clientCountry || !temaMocion.trim()) ? 'not-allowed' : 'pointer',
-                    opacity: (!clientCountry || !temaMocion.trim()) ? 0.5 : 1,
+                    cursor: !puedeEnviarMocion ? 'not-allowed' : 'pointer',
+                    opacity: !puedeEnviarMocion ? 0.5 : 1,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '0.35rem',
-                    boxShadow: (!clientCountry || !temaMocion.trim()) ? 'none' : '0 3px 10px rgba(37, 99, 235, 0.35)',
+                    boxShadow: !puedeEnviarMocion ? 'none' : '0 3px 10px rgba(37, 99, 235, 0.35)',
                     transition: 'all 0.15s ease'
                   }}
                 >

@@ -508,7 +508,8 @@ function procesarSolicitud(state, payload, id, at) {
       tema: details.tema || 'Tema de Debate',
       tiempoTotal: details.tiempoTotal || 0,
       tiempoOrador: details.tiempoOrador || 0,
-      bandera: pais?.bandera || req.bandera || UN_FLAG
+      bandera: pais?.bandera || req.bandera || UN_FLAG,
+      ...(details.personalizada === true && { personalizada: true })
     }, id, at);
   }
   return next;

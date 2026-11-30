@@ -17,11 +17,13 @@ import {
   Table,
   Loader2,
   Users,
+  NotebookPen,
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { normalizeSpeakerNote, calculateSpeakerScoreStats } from '../../utils/speakerNotes';
 import CountryFlag from '../common/CountryFlag';
+import ConfirmModal from '../modals/ConfirmModal';
 import GraficosParticipacion from '../dashboard/GraficosParticipacion';
 import { exportCommitteeReportPdf } from '../../utils/committeeReportGenerator';
 import { useTranslation } from 'react-i18next';
@@ -105,6 +107,7 @@ const HistoricoDelegaciones = () => {
   const [filtroEquipo, setFiltroEquipo] = useState('TODOS');
   const [vistaModo, setVistaModo] = useState('tabla'); // 'tabla' | 'graficos'
   const [exportandoPdf, setExportandoPdf] = useState(false);
+  const [paisNotasAbierto, setPaisNotasAbierto] = useState(null); // nombre del país cuyas notas se ven
 
   // Ajustes manuales persistentes por país y por día (o global)
   const [discursosExtras, setDiscursosExtras] = useState(() => {
@@ -378,6 +381,11 @@ const HistoricoDelegaciones = () => {
       const mediaNotas = statsNotas.average;
       const cantidadNotas = statsNotas.count;
 
+      // Todas las notas (numéricas y de texto) sobre el país, las más recientes primero
+      const notasPais = notasFiltradas
+        .filter(n => n.pais.toLowerCase().trim() === nombreNorm)
+        .sort((a, b) => b.timestamp - a.timestamp);
+
       const statsNotasGlobal = diaSeleccionado !== 'TODOS' ? calculateSpeakerScoreStats(todasLasNotas, p.nombre) : null;
       const mediaNotasGlobal = statsNotasGlobal?.average ?? null;
 
@@ -405,10 +413,15 @@ const HistoricoDelegaciones = () => {
         mocionesAprobadas: mocAprobadas,
         mediaNotas,
         mediaNotasGlobal,
-        cantidadNotas
+        cantidadNotas,
+        notasPais
       };
     });
   }, [paises, intervencionesFiltradas, mocionesFiltradas, enmiendasFiltradas, registroIntervenciones, tiempoExtra, preguntasExtras, discursosExtras, notasFiltradas, todasLasNotas, diaSeleccionado, sesionSeleccionada]);
+
+  const notasDelPaisAbierto = paisNotasAbierto !== null
+    ? (datosPaises.find(p => p.nombre === paisNotasAbierto)?.notasPais || [])
+    : null;
 
   // Cómputo global de todo el comité para las métricas de cabecera
   const estadisticasGenerales = useMemo(() => {
@@ -1298,9 +1311,17 @@ const HistoricoDelegaciones = () => {
                           </div>
                         </td>
 
-                        {/* Nota Media (Evaluación de Chairs) */}
+                        {/* Nota Media (Evaluación de Chairs): pulsando se ven todas las notas sobre el país */}
                         <td style={{ padding: '0.35rem 0.25rem', textAlign: 'center' }}>
-                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1px' }}>
+                          <button
+                            type="button"
+                            className="historico-notas-btn"
+                            disabled={p.notasPais.length === 0}
+                            onClick={() => setPaisNotasAbierto(p.nombre)}
+                            aria-label={p.notasPais.length > 0 ? t('history.viewNotesFor', { count: p.notasPais.length, country: p.nombre }) : undefined}
+                            title={p.notasPais.length > 0 ? t('history.viewNotesFor', { count: p.notasPais.length, country: p.nombre }) : undefined}
+                            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1px', width: '100%', background: 'transparent', border: '1px solid transparent', borderRadius: 'var(--border-radius, 6px)', padding: '2px 0', color: 'inherit', font: 'inherit', cursor: p.notasPais.length > 0 ? 'pointer' : 'default' }}
+                          >
                             {p.mediaNotas !== null ? (
                               <>
                                 <span style={{
@@ -1315,7 +1336,7 @@ const HistoricoDelegaciones = () => {
                                 }}>
                                   {p.mediaNotas.toFixed(1)}
                                 </span>
-                                <span style={{ fontSize: '0.6rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums' }}>
+                                <span style={{ fontSize: '0.6rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums', textDecoration: 'underline', textUnderlineOffset: '2px' }}>
                                   {p.cantidadNotas} {p.cantidadNotas === 1 ? t('history.noteSingular', 'nota') : t('history.notesPlural', 'notas')}
                                 </span>
                                 {diaSeleccionado !== 'TODOS' && p.mediaNotasGlobal !== null && (
@@ -1324,6 +1345,10 @@ const HistoricoDelegaciones = () => {
                                   </span>
                                 )}
                               </>
+                            ) : p.notasPais.length > 0 ? (
+                              <span style={{ fontSize: '0.66rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums', textDecoration: 'underline', textUnderlineOffset: '2px' }}>
+                                {p.notasPais.length} {p.notasPais.length === 1 ? t('history.noteSingular', 'nota') : t('history.notesPlural', 'notas')}
+                              </span>
                             ) : (
                               <span style={{
                                 fontSize: '0.74rem',
@@ -1334,7 +1359,7 @@ const HistoricoDelegaciones = () => {
                                 -
                               </span>
                             )}
-                          </div>
+                          </button>
                         </td>
 
                         {/* Cuota de participación (%) */}
@@ -1370,6 +1395,35 @@ const HistoricoDelegaciones = () => {
           </div>
         </>
       )}
+
+      <ConfirmModal
+        isOpen={notasDelPaisAbierto !== null}
+        isAlert
+        icon={NotebookPen}
+        title={t('history.notesAbout', { country: paisNotasAbierto })}
+        message={notasDelPaisAbierto && (
+          <ul style={{ listStyle: 'none', margin: '0.5rem 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: 'min(60vh, 420px)', overflowY: 'auto' }}>
+            {notasDelPaisAbierto.map(nota => (
+              <li key={nota.id} style={{ border: '1px solid var(--subborder-color)', borderRadius: 'var(--border-radius, 6px)', padding: '0.5rem 0.65rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  {nota.nota !== null && (
+                    <strong style={{ fontSize: '0.85rem', color: 'var(--text-color)', fontVariantNumeric: 'tabular-nums' }}>{nota.nota}/10</strong>
+                  )}
+                  <span style={{ fontSize: '0.7rem', color: 'var(--muted-text)' }}>
+                    {[nota.modalidad, nota.tema, new Date(nota.timestamp).toLocaleString(i18n.resolvedLanguage, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), nota.autor].filter(Boolean).join(' · ')}
+                  </span>
+                </div>
+                <p style={{ margin: 0, fontSize: '0.8rem', color: nota.texto ? 'var(--text-color)' : 'var(--muted-text)', fontStyle: nota.texto ? 'normal' : 'italic', whiteSpace: 'pre-wrap', wordBreak: 'break-word', lineHeight: 1.45 }}>
+                  {nota.texto || t('history.scoreOnly', 'Solo nota numérica')}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+        confirmText={t('common.close', 'Cerrar')}
+        onConfirm={() => setPaisNotasAbierto(null)}
+        onClose={() => setPaisNotasAbierto(null)}
+      />
     </div>
   );
 };

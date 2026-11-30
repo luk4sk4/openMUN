@@ -2126,3 +2126,7 @@ body.light-theme .dashboard-fixed-grid > .fixed-panel,
   font-size: min(clamp(6.8rem, min(14.5vw, 24vh), 12rem), calc(145cqi / var(--timer-characters)));
   white-space: nowrap;
 }
+
+/* Histórico: la nota media abre todas las notas del país */
+.historico-notas-btn:not(:disabled):hover { border-color: var(--border-color) !important; }
+.historico-notas-btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }

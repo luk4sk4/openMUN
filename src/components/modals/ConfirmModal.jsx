@@ -24,7 +24,8 @@ const ConfirmModal = ({
   cancelText,
   type = 'info', // 'info' | 'load' | 'danger' | 'warning'
   isAlert = false,
-  loading = false
+  loading = false,
+  icon = null
 }) => {
   const { t } = useTranslation();
   const confirmBtnRef = useRef(null);
@@ -102,7 +103,8 @@ const ConfirmModal = ({
     btnText: 'var(--btn-text, #ffffff)'
   };
 
-  const { Icon, bg, border, color, btnBg, btnText } = iconConfig;
+  const { bg, border, color, btnBg, btnText } = iconConfig;
+  const Icon = icon || iconConfig.Icon;
 
   return (
     <div

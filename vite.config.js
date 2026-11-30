@@ -61,7 +61,12 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff,woff2}'],
         // Flags (270 files), the OpenDyslexic font (~1 MB) and the pdf.js worker are cached when first used.
-        globIgnores: ['flags/**', 'assets/opendyslexic-*'],
+        // Inter: only the Latin woff2 files are precached; other scripts and the old .woff format
+        // download only on the rare browser or page that needs them.
+        globIgnores: [
+          'flags/**', 'assets/opendyslexic-*',
+          'assets/inter-*.woff', 'assets/inter-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*'
+        ],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: '/index.html',
         // /admin/trafico/ is the server's visit-count report (Nginx, password-protected), not the app.

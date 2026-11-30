@@ -11,6 +11,7 @@
     "check:matchday": "node scripts/matchday-check.mjs"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.0",
     "@fontsource/opendyslexic": "^5.3.0",
     "docx": "^9.7.1",
     "flag-icons": "^7.6.0",

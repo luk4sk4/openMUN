@@ -183,7 +183,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
   // Avisos de la conferencia: la misma lista que lee la pestaña de avisos (sin sondeos).
   const confIdAvisos = (confActiva?.id || confIdActiva || '').toLowerCase() || null;
   const comiteIdAvisos = currentComiteId ? String(currentComiteId).toLowerCase() : null;
-  const { avisos: avisosConferencia } = useAvisos({ conferenciaId: confIdAvisos, comiteId: comiteIdAvisos });
+  const { avisos: avisosConferencia } = useAvisos({ conferenciaId: confIdAvisos, comiteId: comiteIdAvisos, rol: 'staff' });
   const avisosIgnorados = useAvisosIgnorados();
   const avisosPendientes = avisosConferencia.filter(a => !avisosIgnorados.includes(String(a.id))).length;
 

@@ -127,24 +127,25 @@ export const conferenceService = {
   },
 
   // ── 3. AVISOS ──
-  // comiteSesion: el comité de la pantalla que envía (su sesión firma el aviso); null para la
-  // organización. Sin darlo, el comité actual de este navegador.
-  async crearAviso(conferenciaId, { comite_id, tipo, mensaje }, comiteSesion = localStorage.getItem('openmun_current_comite_id')) {
+  // comiteSesion: el comité de la pantalla que envía; null para la organización. Sin darlo, el
+  // comité actual de este navegador. rol: el de esa pantalla, cuya sesión firma el aviso (una
+  // pestaña puede tener a la vez la sesión de Mesa y la de Staff).
+  async crearAviso(conferenciaId, { comite_id, tipo, mensaje }, comiteSesion = localStorage.getItem('openmun_current_comite_id'), rol = null) {
     return servidor().createNotice(sanitizeId(conferenciaId), comiteSesion, {
       comite_id: comite_id ? sanitizeString(comite_id, 64) : null,
       tipo: tipo ? sanitizeString(tipo, 32) : 'info',
       mensaje: sanitizeString(mensaje, 8000)
-    });
+    }, rol);
   },
 
-  async obtenerAvisos(conferenciaId, comiteId = null, _role = null, _comiteNombre = null, todos = false) {
-    return servidor().getNotices(sanitizeId(conferenciaId), comiteId, todos);
+  async obtenerAvisos(conferenciaId, comiteId = null, rol = null, _comiteNombre = null, todos = false) {
+    return servidor().getNotices(sanitizeId(conferenciaId), comiteId, todos, rol);
   },
 
-  async desactivarAviso(avisoId, conferenciaId = null, comiteSesion = localStorage.getItem('openmun_current_comite_id')) {
+  async desactivarAviso(avisoId, conferenciaId = null, comiteSesion = localStorage.getItem('openmun_current_comite_id'), rol = null) {
     const cleanAvisoId = sanitizeDatabaseId(avisoId) || sanitizeString(avisoId, 64);
     const cleanConfId = conferenciaId ? sanitizeId(conferenciaId) : this.obtenerSesionActiva()?.id;
-    return servidor().deactivateNotice(cleanConfId, comiteSesion, cleanAvisoId);
+    return servidor().deactivateNotice(cleanConfId, comiteSesion, cleanAvisoId, rol);
   },
 
   // ── 4. CHECKLIST DE STAFF ──

@@ -139,10 +139,15 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
   };
   const staffScope = id => current(key('org', id)) ? key('org', id)
     : [...sessions.entries()].find(([scope, session]) => scope.startsWith('staff:') && session.conferenceId === id && current(scope))?.[0] || key('org', id);
-  // Notices go out with the session of the screen that sends them: a committee's (Mesa, Staff,
-  // Secretaría…) when a committee is given, the organization's or the conference's otherwise.
-  const noticeScope = (id, committee) => committee && current(committeeScope(committee, id)) ? committeeScope(committee, id)
-    : conferenceScope(id);
+  // Notices go out with the session of the screen that sends them: that role's in the committee when
+  // the tab has it (a Staff tab the Mesa opened also holds the Mesa's session, and a Staff notice must
+  // not be signed by the Mesa), else any of the committee, else the organization's or the conference's.
+  const committeeRoles = { chair: 'chair', mesa: 'chair', staff: 'staff', secretariat: 'secretariat', backroom: 'backroom', delegate: 'delegate' };
+  const noticeScope = (id, committee, role) => {
+    const own = committee && Object.hasOwn(committeeRoles, role) ? key(committeeRoles[role], committee) : null;
+    if (own && current(own)) return own;
+    return committee && current(committeeScope(committee, id)) ? committeeScope(committee, id) : conferenceScope(id);
+  };
   const getSummary = id => call(conferenceScope(id), 'conference.summary');
 
   // Committee documents travel as files over HTTP (like history backups); listing, reviewing and
@@ -201,9 +206,9 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
       if (generation !== start || !validSession(data) || typeof data.role !== 'string') throw unauthorized();
       return remember(data, data.committeeId ?? data.conferenceId);
     },
-    getNotices: (id, committee, all) => call(noticeScope(id, committee), 'notices.list', { todos: Boolean(all) }),
-    createNotice: (id, committee, body) => call(noticeScope(id, committee), 'notices.create', body).then(done),
-    deactivateNotice: (id, committee, notice) => call(noticeScope(id, committee), 'notices.archive', { id: String(notice) }).then(done),
+    getNotices: (id, committee, all, role) => call(noticeScope(id, committee, role), 'notices.list', { todos: Boolean(all) }),
+    createNotice: (id, committee, body, role) => call(noticeScope(id, committee, role), 'notices.create', body).then(done),
+    deactivateNotice: (id, committee, notice, role) => call(noticeScope(id, committee, role), 'notices.archive', { id: String(notice) }).then(done),
     async registerConference(body) {
       await authenticate('/conferencias/registro', body, 'org', { conferenceId: body.id });
       return getSummary(body.id);

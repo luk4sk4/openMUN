@@ -10,19 +10,20 @@ import conferenceService from './conferenceService';
 // openmun_aviso_desactivado). Sin sondeos: todas las pantallas leen esta misma lista.
 
 const listas = new Map(); // clave → { avisos, cargando, error, oyentes:Set, cargada }
-const clave = (conferenciaId, comiteId, todos) => `${conferenciaId || ''}|${comiteId || ''}|${todos ? 1 : 0}`;
+// rol: el de la pantalla, cuya sesión pide la lista (una pestaña puede tener la de Mesa y la de Staff).
+const clave = (conferenciaId, comiteId, todos, rol) => `${conferenciaId || ''}|${comiteId || ''}|${todos ? 1 : 0}|${rol || ''}`;
 
 function avisar(entrada) {
   for (const oyente of entrada.oyentes) oyente({ avisos: entrada.avisos, cargando: entrada.cargando, error: entrada.error });
 }
 
-async function cargar(k, conferenciaId, comiteId, todos) {
+async function cargar(k, conferenciaId, comiteId, todos, rol) {
   const entrada = listas.get(k);
   if (!entrada || !conferenciaId) return;
   entrada.cargando = true;
   avisar(entrada);
   try {
-    const res = await conferenceService.obtenerAvisos(conferenciaId, comiteId, null, null, todos);
+    const res = await conferenceService.obtenerAvisos(conferenciaId, comiteId, rol, null, todos);
     entrada.avisos = Array.isArray(res?.avisos) ? res.avisos : [];
     entrada.error = null;
   } catch (err) {
@@ -50,7 +51,7 @@ if (typeof window !== 'undefined') {
     if (!id) return;
     for (const [k, entrada] of listas) {
       if (!k.startsWith(`${e.detail.conferencia_id}|`)) continue;
-      const todos = k.endsWith('|1');
+      const todos = k.split('|')[2] === '1';
       entrada.avisos = todos
         ? entrada.avisos.map(a => String(a.id) === id ? { ...a, activo: false } : a)
         : entrada.avisos.filter(a => String(a.id) !== id);
@@ -62,16 +63,16 @@ if (typeof window !== 'undefined') {
     if (document.visibilityState !== 'visible') return;
     for (const [k, entrada] of listas) {
       if (!entrada.oyentes.size) continue;
-      const [conf, comite, todos] = k.split('|');
-      cargar(k, conf, comite || null, todos === '1');
+      const [conf, comite, todos, rol] = k.split('|');
+      cargar(k, conf, comite || null, todos === '1', rol || null);
     }
   });
 }
 
 // Lista de avisos de una conferencia (y, si se da, del comité de esta persona). todos: también los
 // retirados (para la organización).
-export function useAvisos({ conferenciaId, comiteId = null, todos = false } = {}) {
-  const k = clave(conferenciaId, comiteId, todos);
+export function useAvisos({ conferenciaId, comiteId = null, todos = false, rol = null } = {}) {
+  const k = clave(conferenciaId, comiteId, todos, rol);
   const [estado, setEstado] = useState(() => {
     const entrada = listas.get(k);
     return { avisos: entrada?.avisos || [], cargando: !entrada?.cargada, error: entrada?.error || null };
@@ -89,11 +90,11 @@ export function useAvisos({ conferenciaId, comiteId = null, todos = false } = {}
     }
     entrada.oyentes.add(setEstado);
     setEstado({ avisos: entrada.avisos, cargando: !entrada.cargada, error: entrada.error });
-    if (!entrada.cargada && !entrada.cargando) cargar(k, conferenciaId, comiteId, todos);
+    if (!entrada.cargada && !entrada.cargando) cargar(k, conferenciaId, comiteId, todos, rol);
     return () => { entrada.oyentes.delete(setEstado); };
-  }, [k, conferenciaId, comiteId, todos]);
+  }, [k, conferenciaId, comiteId, todos, rol]);
 
-  const recargar = useCallback(() => cargar(k, conferenciaId, comiteId, todos), [k, conferenciaId, comiteId, todos]);
+  const recargar = useCallback(() => cargar(k, conferenciaId, comiteId, todos, rol), [k, conferenciaId, comiteId, todos, rol]);
   return { ...estado, recargar };
 }
 

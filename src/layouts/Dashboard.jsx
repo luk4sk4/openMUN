@@ -14,6 +14,7 @@ const WidgetSidebar = lazyWithRetry(() => import('../components/panels/WidgetSid
 
 
 import PermanentCrisisBanner from '../components/common/PermanentCrisisBanner';
+import ConferenceBanner from '../components/common/ConferenceBanner';
 import LibreWidgetBanner from '../components/common/LibreWidgetBanner';
 import { useToast } from '../context/ToastContext';
 import HomePage from '../components/pages/HomePage';
@@ -371,6 +372,14 @@ const Dashboard = () => {
 
           {/* Banner Permanente de Alerta de Crisis Activa */}
           <PermanentCrisisBanner isLight={isLight} />
+
+          {/* Avisos para esta Mesa (de Staff, Secretaría, la organización…), como en las demás pantallas */}
+          {LUAX_API_URL && (
+            <ConferenceBanner
+              role="chair"
+              comiteId={(typeof window !== 'undefined' ? localStorage.getItem('openmun_current_comite_id') : null) || liveRoom.roomId || null}
+            />
+          )}
 
           {/* Banner Informativo de pestaña libre */}
           {isModular && activeTab === 'LIBRE' && showLibreBanner && (

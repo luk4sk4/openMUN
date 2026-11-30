@@ -89,6 +89,28 @@ test('a personal code signs in with the role, committee and delegation the serve
   assert.equal(gateway.calls.at(-1).token, 'delegate-token');
 });
 
+test('a tab with a Mesa and a Staff session sends, reads and withdraws notices with the screen\'s role', async () => {
+  // The Mesa opens Staff in another tab of its browser: that tab keeps both sessions.
+  const fetch = async (url, options) => {
+    const role = JSON.parse(options.body).role || 'chair';
+    return Response.json({ token: role + '-token', expiresAt: 100, conferenceId: 'alpha', committeeId: 'alpha-one', role });
+  };
+  const gateway = fakeGateway(() => ({ avisos: [] }));
+  const client = createLuaxAccess('https://luax.test', fetch, () => 10, gateway);
+  await client.verifyChair('alpha-one', '0056');
+  await client.accessParticipant('alpha-one', 'staff', 'secret', 'alpha');
+  await client.createNotice('alpha', 'alpha-one', { comite_id: 'CHAIR_alpha-one', mensaje: 'Hi' }, 'staff');
+  assert.equal(gateway.calls.at(-1).token, 'staff-token', 'a Staff notice is signed by Staff, not by the Mesa');
+  await client.getNotices('alpha', 'alpha-one', false, 'staff');
+  assert.equal(gateway.calls.at(-1).token, 'staff-token');
+  await client.deactivateNotice('alpha', 'alpha-one', '7', 'staff');
+  assert.equal(gateway.calls.at(-1).token, 'staff-token');
+  await client.getNotices('alpha', 'alpha-one', false, 'mesa');
+  assert.equal(gateway.calls.at(-1).token, 'chair-token');
+  await client.getNotices('alpha', 'alpha-one', false, 'backroom');
+  assert.equal(gateway.calls.at(-1).token, 'chair-token', 'without a session of that role, any of the committee');
+});
+
 test('organization profiles manage people and a conference-wide staff profile reaches the checklist', async () => {
   const fetch = async (url, options) => {
     const body = JSON.parse(options.body);

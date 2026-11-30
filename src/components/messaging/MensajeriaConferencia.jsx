@@ -147,7 +147,9 @@ const MensajeriaConferencia = ({
   }, [cleanConfId, tieneComitesProp]);
   const listaComites = tieneComitesProp ? propComites : comitesCargados;
 
-  const { avisos, cargando, recargar } = useAvisos({ conferenciaId: cleanConfId, comiteId: effectiveComiteId, todos });
+  // La sesión del rol de esta pantalla pide, firma y retira los avisos (no otra de la misma pestaña).
+  const rolSesion = esOrganizacion ? null : propRole;
+  const { avisos, cargando, recargar } = useAvisos({ conferenciaId: cleanConfId, comiteId: effectiveComiteId, todos, rol: rolSesion });
   const descartados = useAvisosIgnorados();
   const [mostrarIgnorados, setMostrarIgnorados] = useState(false);
 
@@ -220,7 +222,7 @@ const MensajeriaConferencia = ({
         comite_id: destino === 'GLOBAL' ? null : destino,
         tipo,
         mensaje: mensaje.trim()
-      }, effectiveComiteId || null);
+      }, effectiveComiteId || null, rolSesion);
       const nuevoAviso = resAviso?.aviso || null;
       const nuevoId = nuevoAviso?.id ?? resAviso?.id;
       if (nuevoId) registrarAvisoPropio(nuevoId);
@@ -251,7 +253,7 @@ const MensajeriaConferencia = ({
     });
     if (!ok) return;
     try {
-      await conferenceService.desactivarAviso(aviso.id, cleanConfId, effectiveComiteId || null);
+      await conferenceService.desactivarAviso(aviso.id, cleanConfId, effectiveComiteId || null, rolSesion);
       // La Mesa no siempre recibe el aviso de retirada (p. ej. si iba al Staff de su comité).
       window.dispatchEvent(new CustomEvent('openmun_aviso_desactivado', { detail: { id: aviso.id, conferencia_id: aviso.conferencia_id } }));
     } catch (err) {

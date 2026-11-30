@@ -49,7 +49,7 @@ const ConferenceBanner = ({
   }, [conferenceId, tieneComitesProp]);
   const comites = tieneComitesProp ? propComites : comitesCargados;
 
-  const { avisos } = useAvisos({ conferenciaId: conferenceId, comiteId: effectiveComiteId });
+  const { avisos } = useAvisos({ conferenciaId: conferenceId, comiteId: effectiveComiteId, rol: effectiveRole });
 
   // El servidor ya decide quién lee cada aviso; aquí solo se quitan los descartados.
   const ignorados = new Set(descartados);
@@ -71,7 +71,7 @@ const ConferenceBanner = ({
     });
     if (!ok) return;
     try {
-      await conferenceService.desactivarAviso(aviso.id, conferenceId, effectiveComiteId);
+      await conferenceService.desactivarAviso(aviso.id, conferenceId, effectiveComiteId, effectiveRole);
       window.dispatchEvent(new CustomEvent('openmun_aviso_desactivado', { detail: { id: aviso.id, conferencia_id: aviso.conferencia_id } }));
     } catch (err) {
       confirm.alert(t('avisos.deleteNoticeError') + (err?.message || ''));

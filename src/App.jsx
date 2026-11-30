@@ -58,6 +58,14 @@ function AppContent() {
     return () => window.removeEventListener('openmun_navigate_view', handleNavigateView);
   }, [setViewMode]);
 
+  // index.html says canonical "/"; the pages in sitemap.xml with their own content point to themselves.
+  useEffect(() => {
+    const link = document.querySelector('link[rel="canonical"]');
+    if (!link) return;
+    const own = { privacy: '/privacy', terms: '/terms', 'create-conference': '/create-conference' };
+    link.href = 'https://openmun.app' + (own[route] || '/');
+  }, [route]);
+
   useEffect(() => {
     if (route === 'privacy') return;
     if (route === 'terms') return;

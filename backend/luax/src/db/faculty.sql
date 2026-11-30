@@ -2,9 +2,9 @@
 -- A delegation profile may name its team (school or institution). A faculty profile belongs to no
 -- committee and always names its team: its personal code opens that team's performance and nothing
 -- else of the conference beyond what an observer reads.
--- Rollback to schema 9 (backend stopped): DELETE FROM perfiles WHERE rol='faculty'; then drop the
--- checks added here, restore the three checks of profiles.sql, DROP the column equipo and
--- DELETE FROM openmun_schema_versions WHERE version=10 before starting the previous release.
+-- Rollback to schema 9 (backend stopped): DELETE FROM openmun_schema_versions WHERE version=10 and
+-- start the previous release. It never writes the column nor the new role, and the checks here
+-- accept everything the old ones did; a faculty session it loads is refused every action.
 ALTER TABLE perfiles ADD COLUMN equipo text CHECK (equipo IS NULL OR length(equipo) BETWEEN 1 AND 128);
 
 -- The role checks of migration 6 were created without names; drop them by what they test.

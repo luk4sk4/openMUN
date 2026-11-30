@@ -306,12 +306,12 @@
         "respuesta": "Yes, absolutely. OpenMUN is free software under the GNU AGPLv3 license. It contains no paywalls, premium tiers, or advertisements. All source code is publicly accessible on GitHub to be audited, used, or modified by any committee or institution."
       },
       "p2p-sync": {
-        "pregunta": "How does live synchronization work (Dais, Delegates, Secretariat)?",
-        "respuesta": "OpenMUN uses an encrypted WebSocket connection to our server. The Chair shares a room code or a QR code. The server keeps each committee's state (timer, speakers, motions and votes) and sends it in real time to every device, so the room keeps working even if a Chair's tab closes. Notices and messages are deleted after a month and conferences after a year without activity."
+        "pregunta": "How does live synchronization work (Chair, Delegates and Secretariat)?",
+        "respuesta": "The Chair chooses in the top bar whether to work Local (only in their browser) or Online. Online, OpenMUN uses an encrypted WebSocket connection to our server: the Chair shares a room code or QR code, and each person joins with that code or their personal code. The server keeps each committee's state (timer, speakers, motions, and votes) and sends it to every device in real time, so the room keeps working even if a Chair's tab is closed. Notices and messages are deleted after a month and conferences after a year without activity."
       },
       "instalacion-cuenta": {
-        "pregunta": "Do I need to install software or create an account?",
-        "respuesta": "No. It runs immediately in any modern web browser (Chrome, Firefox, Safari, Edge) on computers, tablets and phones. To keep your committees on the server, create a cloud account (just a name and a password)."
+        "pregunta": "Do I need to install software or register an account?",
+        "respuesta": "No. It works right away from any modern web browser (Chrome, Firefox, Safari, Edge) on computers, tablets, or phones. To enter a room, the room code or your personal code is enough. If you want to save copies of your committees on the server, create a cloud account (just a name and password)."
       },
       "persistencia-datos": {
         "pregunta": "Are my settings saved if I close the browser?",
@@ -327,7 +327,7 @@
       },
       "como-funcionan-conferencias": {
         "pregunta": "How do conferences work?",
-        "respuesta": "When you create a conference, its data (committees, debates, profiles and uploaded documents) is saved in our private database; only your organization and we have access. Announcements and messages are deleted one month after they are sent. The whole conference, with its committees and documents, is kept for one year after its last activity: any change starts the year again. We do not send copies by email; you can download the conference copy whenever you like from its panel."
+        "respuesta": "When you create a conference, its data (committees, debates, profiles, and uploaded documents) is stored in our private database; only your organization and we have access. Notices and messages are deleted one month after they are sent, and resolution drafts that are not approved one month after their last change. The whole conference, with its committees and documents, is kept for one year after its last activity: any change restarts the year. Each conference has up to 2 GB for documents. We do not email copies; you can download the conference copy whenever you want from its panel."
       },
       "donar": {
         "pregunta": "How is OpenMUN funded and maintained?",
@@ -336,6 +336,18 @@
       "colaborar": {
         "pregunta": "How can I contribute, suggest improvements, or report bugs?",
         "respuesta": "You can open an issue or Pull Request on our GitHub repository, or write directly to contacto@openmun.app. Every contribution and suggestion is warmly welcomed."
+      },
+      "servidor-propio": {
+        "pregunta": "Where is my data stored? Do you use Google or other services?",
+        "respuesta": "On OpenMUN's own server, with its own database. We do not use Google, Cloudflare, Supabase, or other cloud services to store or serve committees; even the fonts are served by OpenMUN. Passwords, PINs, and codes are stored transformed with a hash function, never in plain text, and there are no tracking cookies or ads."
+      },
+      "capacidad": {
+        "pregunta": "How many people can be connected at once?",
+        "respuesta": "The server has been tested with more than 5,000 people connected at once across two conferences, following the debate and voting live. If you are organizing a very large conference, write to us first at contacto@openmun.app."
+      },
+      "faculty": {
+        "pregunta": "What can a faculty advisor see?",
+        "respuesta": "The organization can set the team (school or institution) of each delegation and create faculty profiles for each team. With their personal code, a faculty advisor sees their team's performance and the same as a conference observer, without being able to act in the committees."
       }
     },
     "openSourceBadge": "Open Source & Free",
@@ -1467,36 +1479,48 @@
     "subtitle": "OpenMUN has been designed from its origin under the principle of Privacy by Design and by Default. Our commitment is absolute transparency and minimum data processing strictly necessary for the platform to operate.",
     "noCookiesTitle": "Free of Advertising & Tracking Cookies Guarantee",
     "noCookiesHeading": "We Do NOT Use Advertising or Tracking Cookies",
-    "noCookiesDescription": "At OpenMUN we do NOT use tracking cookies, third-party cookies, or advertising pixels. We do not build user profiles or monetize your information under any circumstances.",
+    "noCookiesDescription": "At OpenMUN we do NOT use tracking cookies, third-party cookies, or advertising pixels. We do not build user profiles or monetize your information under any circumstances. To keep you signed in we use the tab's own storage, not cookies.",
     "sec1Title": "1. Data Storage and Processing",
-    "sec1Intro": "OpenMUN operates through two modes depending on the feature you use:",
-    "sec1LocalTitle": "Local Sessions (Individual Committee):",
-    "sec1LocalDesc": "If you run a standard committee without central synchronization, data (committee names, delegate rosters, motions, timers, and interface preferences) is stored exclusively locally in your browser via LocalStorage. This data is never sent to our servers and can be deleted by clearing your browser storage.",
-    "sec1ConfTitle": "Synchronized Multi-Committee Conferences:",
-    "sec1ConfDesc": "If you create or manage a synchronized conference with multiple committees, the conference structure, debate states, participant rosters and the documents uploaded to each committee (study guides, position papers and resolutions) are processed and stored in a secure database on our server to enable real-time synchronization and active room persistence. All of it is kept for one year after the conference's last activity and then deleted.",
-    "sec2Title": "2. Contact Email",
+    "sec1Intro": "OpenMUN keeps data in one place or another depending on how you use it:",
+    "sec1LocalTitle": "In your browser (Local mode):",
+    "sec1LocalDesc": "While the Chair works in Local mode, without joining a live room, the committee's data (name, delegation roster, speakers, motions, votes, timers, and interface preferences) is stored only in your browser via LocalStorage and is not sent to our server. You can export it as a .json file and delete it by clearing your browser storage.",
+    "sec1ConfTitle": "Live rooms and conferences (Online mode):",
+    "sec1ConfDesc": "When the Chair joins a live room or someone creates a conference, our server stores in its database the structure of the conference and its committees, the debate state and the log of what happens in the session (speakers, motions, and each delegation's votes), the profiles the organization adds (name, role, delegation or country and, if given, the team or school, also for faculty advisors), notes and notices, and the documents uploaded to each committee (study guides, position papers, and resolutions). A live room opened without a conference creates on the server a conference with that single committee.",
+    "sec1CloudTitle": "Cloud account (optional):",
+    "sec1CloudDesc": "If you create an account to save copies of the Chair's session, we store the account name, the password transformed with a hash function (never in plain text), and the copies you save. You can delete each copy from the account itself.",
+    "secRetTitle": "2. How Long We Keep Data",
+    "secRetIntro": "The server deletes data on its own, without you having to ask, after these periods:",
+    "secRetMessages": "Notes and notices: one month after they are sent.",
+    "secRetDrafts": "Resolution drafts that are not approved: one month after their last change.",
+    "secRetConferences": "Conferences and live rooms, with their committees, profiles, documents, and approved resolutions: one year after their last change. Any change restarts the year.",
+    "secRetCloud": "Cloud account copies: one year after they were last saved. The account is deleted once it has had no copies and no changes for a year.",
+    "secRetSessions": "Sign-in sessions: they expire 8 hours after they were last used.",
+    "secRetLogs": "Anonymized visit log: 14 days (see section 6).",
+    "sec2Title": "3. Contact Email",
     "sec2Intro": "If you voluntarily provide an email address when creating the conference:",
     "sec2Finalidad": "Purpose: it is kept as the conference organization's contact. OpenMUN does not send backup copies by email.",
-    "sec2BaseJuridica": "Legal basis: Explicit consent when requesting the dispatch of said file.",
+    "sec2BaseJuridica": "Legal basis: your consent, when you provide it voluntarily.",
     "sec2Conservacion": "Retention: it is kept with the conference (up to one year after its last activity) and is not used for marketing purposes, newsletters, or shared with third parties.",
     "sec2Terceros": "Third-party providers: it is not shared with email providers or any third party.",
-    "sec3Title": "3. Real-Time Connections (Secure WebSockets)",
-    "sec3Desc": "Live synchronization features (such as Delegate, Secretariat, or Backroom mode) use secure WebSockets (wss://). Debate event communication is transmitted encrypted in transit between connected clients and the sync server.",
-    "sec4Title": "4. Complete Absence of Google Services and Third-Party Integrations",
-    "sec4Desc": "OpenMUN is a completely independent and autonomous platform. We do not use Google services, APIs, libraries, authentication systems, or cloud storage (such as Google Drive or Google Identity). No committee, delegate, or debate data is collected, synced, or shared with Google servers or other external technology providers.",
-    "sec4IndependenceTitle": "4.1 Independence from Third-Party Providers",
+    "sec3Title": "4. Sign-In and Real-Time Connections",
+    "sec3Desc": "To enter a room or conference you identify yourself with a personal code, a PIN, or a password. The server stores codes, PINs, and passwords transformed with a hash function, never in plain text. On entering you get a session kept only in that browser tab (it is not a cookie): reloading the page keeps it and closing the tab ends it. All communication is encrypted in transit (HTTPS and secure WebSockets, wss://) between your device and our server. To stop brute-force attacks, the server counts sign-in attempts per IP address for one minute, in memory only, without storing them.",
+    "sec4Title": "5. Our Own Server, without Google or Other Third Parties",
+    "sec4Desc": "OpenMUN runs on its own server with its own database. We do not use Google services, APIs, authentication systems, or cloud storage (such as Google Drive, Google Identity, Google OAuth, or Google Fonts: fonts are served by OpenMUN), nor intermediaries such as Cloudflare or Supabase. No committee, delegation, or debate data is collected, processed, or shared with Google or other external technology providers.",
+    "sec4IndependenceTitle": "5.1 Independence from Third-Party Providers",
     "sec4IndependenceDesc": "OpenMUN does not require Google accounts or external credentials to function. The platform operates autonomously without third-party cloud service dependencies or ties to proprietary tech stacks.",
-    "sec4StorageTitle": "4.2 Local Backups and Data Sovereignty",
-    "sec4StorageDesc": "Debate session backups are managed by the user by downloading open files (.json) to their own device. Conferences, live rooms and the documents uploaded to them are kept on our own server, not on third-party cloud services, for one year after their last activity.",
-    "sec4NoTransferTitle": "4.3 Zero Data Transfer",
+    "sec4StorageTitle": "5.2 Local Backups and Data Sovereignty",
+    "sec4StorageDesc": "Debate session backups are managed by the user by downloading open files (.json) to their own device. Conferences, live rooms, the documents uploaded to them, and cloud account copies are kept on our own server, not on third-party cloud services, for the periods in section 2.",
+    "sec4NoTransferTitle": "5.3 Zero Data Transfer",
     "sec4NoTransferDesc": "We do not sell, disclose, or transfer any data to Google, data brokers, or advertising platforms under any circumstances. Your data is never used for personalized advertising or for training Artificial Intelligence models.",
-    "sec5Title": "5. Visit Metrics (Server Logs)",
+    "sec4ExternalTitle": "5.4 External Images and Links",
+    "sec4ExternalDesc": "If you or your Chair add an image through a link to another website (for example in the crisis manager, whose sample images come from Unsplash), your browser downloads it from that website, which can see your IP address. Links to GitHub, the donations page, or other websites only open if you click them.",
+    "sec5Title": "6. Visit Metrics (Server Logs)",
     "sec5Desc": "To know how many visits OpenMUN receives, our server records each request with a shortened IP address (its last block removed, so it does not identify a person), the date and time, the page requested without parameters, the domain you came from, and the browser type. The log is deleted after 14 days and is only used to count visits per day. We use no cookies, persistent identifiers, or third-party analytics services.",
-    "sec6Title": "6. Your Rights (GDPR / Data Protection Regulations)",
-    "sec6Desc": "You have the right to access, rectify, restrict, or request the deletion of data stored on our servers (including conference removal or email log deletion). To exercise these rights, contact us at contacto@openmun.app.",
-    "sec7Title": "7. Open Source and Transparency",
+    "sec6Title": "7. Your Rights (GDPR / Data Protection Regulations)",
+    "sec6Desc": "You have the right to access, rectify, restrict, or request the deletion of the data we keep on our server (including deleting conferences, profiles, the contact email, or your cloud account). You can delete cloud account copies yourself from the account. If an organization has added your profile to its conference, you can ask that organization or us to correct or delete it. To exercise these rights, write to contacto@openmun.app.",
+    "sec7Title": "8. Open Source and Transparency",
     "sec7Desc": "OpenMUN is an independent Free Software project. Anyone can audit the public source code on our GitHub repository to verify technical operation and strict respect for privacy.",
-    "sec8Title": "8. Contact",
+    "sec8Title": "9. Contact",
     "sec8Desc": "If you have questions regarding this policy or the technical handling of data, reach us at contacto@openmun.app."
   },
   "terms": {
@@ -1521,12 +1545,18 @@
     "sec2LinkText": "Read official GNU AGPLv3 License terms (GNU Affero General Public License)",
     "sec2RepoLinkText": "Explore official open source repository on GitHub",
     "sec3Title": "3. Data Management, Synchronization, and Backups",
-    "sec3LocalTitle": "Local Sessions:",
+    "sec3LocalTitle": "Committees in your browser (Local):",
     "sec3LocalDesc": "The user is solely responsible for custody of data held in browser local storage (LocalStorage) or downloaded backup files (.json). OpenMUN does not use third-party cloud storage services such as Google Drive. Clearing browser cache or data will delete local sessions not previously exported.",
-    "sec3ConfTitle": "Server Conferences:",
-    "sec3ConfDesc": "In conferences synchronized through the server, OpenMUN facilitates concurrency between committees, keeps the conference with its committees and documents for one year after its last activity and lets you export it. Nonetheless, OpenMUN is a live debate support tool and does not constitute an indefinite storage service; exporting the session file (.json) at the end of each session or debate is strongly recommended.",
+    "sec3ConfTitle": "Live rooms and conferences on the server (Online):",
+    "sec3ConfDesc": "In live rooms and conferences, the OpenMUN server keeps everyone up to date, keeps the conference with its committees and documents for one year after its last change, and lets you export it. Notes and notices are deleted after a month, as are unapproved resolution drafts one month after their last change, and each conference has up to 2 GB for documents. OpenMUN is a tool to support live debate, not an indefinite storage service, so we recommend exporting the session file (.json) at the end of each day or debate.",
+    "sec3CloudTitle": "Cloud account:",
+    "sec3CloudDesc": "The cloud account keeps named copies of the Chair's session. Keep the password safe: it cannot be recovered if you lose it. Each copy is deleted one year after it was last saved.",
+    "sec3AccessTitle": "Codes, PINs, and passwords:",
+    "sec3AccessDesc": "Whoever creates a room or a conference is responsible for giving its codes, PINs, and passwords only to those who need them and for changing them if they leak. Changing a code, PIN, or password closes the sessions opened with it.",
+    "sec3ProfilesTitle": "Participant data and documents:",
+    "sec3ProfilesDesc": "The organization that adds profiles (names, delegations, teams or schools, and faculty advisors) or uploads documents is responsible for having permission to do so and for not uploading content that infringes the rights of others. If minors take part, the organization or school is responsible for obtaining the necessary authorization.",
     "sec4Title": "4. Acceptable Use",
-    "sec4Desc": "The user agrees not to use server infrastructure, WebSockets, or the conference database to execute denial of service attacks, unauthorized flood requests, malicious code injection, or any unlawful activity that harms service availability for other committees.",
+    "sec4Desc": "Users agree not to use the server infrastructure, WebSockets, or the conference database to carry out denial-of-service attacks, unauthorized load, malicious code injection, attempts to enter other people's rooms or conferences by guessing codes, or any activity that is unlawful or harms the availability of the service for other committees.",
     "sec5Title": "5. Disclaimer of Warranties and Liability",
     "sec5Desc": "The software is provided \"AS IS\", without warranties of any kind regarding uninterrupted availability, error-free operation, or fitness for a particular purpose. OpenMUN is not liable for potential data loss caused by local network failures, user connectivity issues, or third-party infrastructure outages.",
     "sec6Title": "6. Modifications to Terms",

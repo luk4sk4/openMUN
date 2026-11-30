@@ -89,7 +89,7 @@ export default function TermsConditionsPage({ isLight: propIsLight, onBack }) {
             </li>
             <li>
               <strong>{t('terms.sec2AgplNetworkPrefix', 'Copyleft en red (Obligación de reciprocidad): ')}</strong>
-              {t('terms.sec2AgplNetwork', 'Si modificas el código de OpenMUN y ejecutas la versión modificada en un servidor para prestar servicios o permitir el acceso a terceros a través de una red (internet o red local), estás legalmente obligado a poner el código fuente completo modificado a disposición de todos los usuarios de la red bajo los mismos términos de la licencia GNU AGPLv3.')}
+              {t('terms.sec2AgplNetwork', 'Si modificas el código de OpenMUN y ejecutas la versión modificada en un servidor para prestar servicios o permitir el acceso a terceros a través de una red (internet o red local), estás legalmente obligado a poner el código fuente completo correspondiente a disposición de todos los usuarios de la red bajo los mismos términos de la licencia GNU AGPLv3.')}
             </li>
             <li>
               <strong>{t('terms.sec2AgplNoticesPrefix', 'Conservación de avisos y autoría: ')}</strong>
@@ -126,7 +126,7 @@ export default function TermsConditionsPage({ isLight: propIsLight, onBack }) {
         <section className="openmun-legal-section">
           <h2>{t('terms.sec3Title', '3. Gestión de Datos, Sincronización y Copias de Seguridad')}</h2>
 
-          <h3>{t('terms.sec3LocalTitle', 'Sesiones Locales:')}</h3>
+          <h3>{t('terms.sec3LocalTitle', 'Comités en tu navegador (Local):')}</h3>
           <p>
             {t(
               'terms.sec3LocalDesc',
@@ -134,13 +134,22 @@ export default function TermsConditionsPage({ isLight: propIsLight, onBack }) {
             )}
           </p>
 
-          <h3>{t('terms.sec3ConfTitle', 'Conferencias en Servidor:')}</h3>
+          <h3>{t('terms.sec3ConfTitle', 'Salas en vivo y conferencias en el servidor (Online):')}</h3>
           <p>
             {t(
               'terms.sec3ConfDesc',
-              'En las conferencias sincronizadas a través del servidor, OpenMUN facilita la concurrencia entre comités y proporciona mecanismos de exportación (incluido el envío del archivo por correo electrónico). No obstante, OpenMUN es una herramienta de soporte al debate en vivo y no constituye un servicio de almacenamiento en la nube indefinido, por lo que se recomienda exportar el archivo de la sesión (.json) al término de cada jornada o debate.'
+              'En las salas en vivo y en las conferencias, el servidor de OpenMUN mantiene a todos al día, conserva la conferencia con sus comités y documentos durante un año desde su último cambio y permite exportarla. Las notas y los avisos se borran al mes, igual que los borradores de resolución sin aprobar un mes después de su último cambio, y cada conferencia dispone de hasta 2 GB para documentos. OpenMUN es una herramienta de soporte al debate en vivo y no un servicio de almacenamiento indefinido, por lo que se recomienda exportar el archivo de la sesión (.json) al término de cada jornada o debate.'
             )}
           </p>
+
+          <h3>{t('terms.sec3CloudTitle')}</h3>
+          <p>{t('terms.sec3CloudDesc')}</p>
+
+          <h3>{t('terms.sec3AccessTitle')}</h3>
+          <p>{t('terms.sec3AccessDesc')}</p>
+
+          <h3>{t('terms.sec3ProfilesTitle')}</h3>
+          <p>{t('terms.sec3ProfilesDesc')}</p>
         </section>
 
         <section className="openmun-legal-section">
@@ -148,7 +157,7 @@ export default function TermsConditionsPage({ isLight: propIsLight, onBack }) {
           <p>
             {t(
               'terms.sec4Desc',
-              'El usuario se compromete a no utilizar la infraestructura del servidor, los WebSockets ni la base de datos de conferencias para realizar ataques de denegación de servicio, saturación no autorizada, inyección de código malicioso o cualquier actividad contraria a la ley o que perjudique la disponibilidad del servicio para otros comités.'
+              'El usuario se compromete a no utilizar la infraestructura del servidor, los WebSockets ni la base de datos de conferencias para realizar ataques de denegación de servicio, saturación no autorizada, inyección de código malicioso, intentos de entrar en salas o conferencias ajenas probando códigos, o cualquier actividad contraria a la ley o que perjudique la disponibilidad del servicio para otros comités.'
             )}
           </p>
         </section>

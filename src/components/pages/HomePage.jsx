@@ -39,37 +39,55 @@ const FAQ_ITEMS = [
     id: 'p2p-sync',
     categoria: 'Tecnología',
     pregunta: '¿Cómo funciona la sincronización en vivo (Mesa, Delegados y Secretaría)?',
-    respuesta: 'OpenMUN usa una conexión WebSocket cifrada con nuestro servidor. La Mesa comparte un código de sala o un código QR. El servidor guarda el estado de cada comité (cronómetro, oradores, mociones y votos) y lo reparte en tiempo real a todos los dispositivos, así que la sala sigue funcionando aunque se cierre la pestaña de una Mesa. Los avisos y mensajes se borran al mes y las conferencias tras un año sin actividad.'
+    respuesta: 'La Mesa elige en la barra superior si trabaja en Local (solo en su navegador) u Online. En Online, OpenMUN usa una conexión WebSocket cifrada con nuestro servidor: la Mesa comparte un código de sala o un código QR, y cada persona entra con ese código o con su código personal. El servidor guarda el estado de cada comité (cronómetro, oradores, mociones y votos) y lo reparte en tiempo real a todos los dispositivos, así que la sala sigue funcionando aunque se cierre la pestaña de una Mesa. Los avisos y mensajes se borran al mes y las conferencias tras un año sin actividad.'
   },
   {
     id: 'instalacion-cuenta',
     categoria: 'Uso',
     pregunta: '¿Necesito instalar programas o registrar una cuenta?',
-    respuesta: 'No. Funciona de manera inmediata desde cualquier navegador web moderno (Chrome, Firefox, Safari, Edge) en computadoras, tablets o smartphones. Si quieres guardar tus comités en el servidor, crea una cuenta en la nube (solo nombre y contraseña).'
+    respuesta: 'No. Funciona de manera inmediata desde cualquier navegador web moderno (Chrome, Firefox, Safari, Edge) en ordenadores, tablets o móviles. Para entrar en una sala basta con el código de sala o tu código personal. Si quieres guardar copias de tus comités en el servidor, crea una cuenta en la nube (solo nombre y contraseña).'
   },
   {
     id: 'persistencia-datos',
     categoria: 'Datos',
     pregunta: '¿Se guardan mis configuraciones si cierro el navegador?',
-    respuesta: 'Sí. Todo el progreso de la sesión (oradores, votaciones, quorum y notas) se guarda automáticamente de forma local en tu navegador (LocalStorage). También puedes exportar e importar tu configuración completa en archivos JSON o Excel. Con una cuenta en la nube, también se guarda en el servidor de OpenMUN.'
+    respuesta: 'Sí. Todo el progreso de la sesión (oradores, votaciones, quorum y notas) se guarda automáticamente en tu navegador. También puedes exportar e importar tu configuración en archivos JSON o Excel. Con una cuenta en la nube, también se guarda en el servidor de OpenMUN; y Online, el servidor guarda cada cambio.'
+  },
+  {
+    id: 'servidor-propio',
+    categoria: 'Datos',
+    pregunta: '¿Dónde se guardan mis datos? ¿Usáis Google u otros servicios?',
+    respuesta: 'En el servidor propio de OpenMUN, con su propia base de datos. No usamos Google, Cloudflare, Supabase ni otros servicios en la nube para guardar ni servir comités; hasta las fuentes de letra se sirven desde OpenMUN. Las contraseñas, PIN y códigos se guardan transformados con una función de hash, nunca en claro, y no hay cookies de seguimiento ni publicidad.'
   },
   {
     id: 'importar-paises',
     categoria: 'Comité',
     pregunta: '¿Cómo puedo importar mi lista de países o delegaciones?',
-    respuesta: 'En la pestaña "Comienzo" o mediante el widget de "Importar Países", puedes cargar archivos Excel (.xlsx/.xls) o pegar una lista en formato de texto. El sistema genera automáticamente la matriz de países y el quorum de la sesión. Para tener banderas personalizadas puedes usar imágenes, emojis o SVG. Si son de países actuales, nosotros te cubrimos automáticamente.'
+    respuesta: 'En la pestaña \'Comienzo\' o mediante el widget de \'Importar Países\', puedes cargar archivos Excel (.xlsx/.xls) o pegar una lista en formato de texto. El sistema genera automáticamente la matriz de países y el quorum de la sesión. Para tener banderas personalizadas puedes usar imágenes, emojis o SVG. Si son de países actuales, nosotros te cubrimos automáticamente.'
+  },
+  {
+    id: 'faculty',
+    categoria: 'Comité',
+    pregunta: '¿Qué puede ver un faculty advisor?',
+    respuesta: 'La organización puede indicar el equipo (colegio o institución) de cada delegación y crear perfiles de faculty para cada equipo. Con su código personal, el faculty ve el rendimiento de su equipo y lo mismo que un observador de la conferencia, sin poder intervenir en los comités.'
   },
   {
     id: 'modo-offline',
     categoria: 'Tecnología',
     pregunta: '¿Puedo usar OpenMUN sin conexión a internet (offline)?',
-    respuesta: 'Sí. Una vez cargada la página, las herramientas de la Mesa (cronómetros, GSL, mociones, votaciones) funcionan 100% sin conexión a internet. Para proyectar en segunda pantalla offline, puedes abrir la vista de Secretaría en una ventana adicional. Perderás la función de conectarte con Backroom y delegaciones, además de la sincronización con conferencias.'
+    respuesta: 'Sí. Una vez cargada la página, las herramientas de la Mesa (cronómetros, GSL, mociones, votaciones) funcionan sin conexión y se guardan en tu navegador. El modo Online (delegaciones, Secretaría, Staff, Backroom y conferencias) necesita conexión con el servidor: si se corta, la Mesa sigue trabajando y lo que haga se envía cuando vuelve la conexión.'
   },
   {
     id: 'como-funcionan-conferencias',
     categoria: 'Tecnología',
     pregunta: '¿Cómo funcionan las conferencias?',
-    respuesta: 'Cuando creas una conferencia, sus datos (comités, debates, perfiles y documentos subidos) se guardan en nuestra base de datos privada; solo tu organización y nosotros tenemos acceso. Los avisos y mensajes se borran un mes después de enviarse. La conferencia completa, con sus comités y documentos, se conserva un año desde su última actividad: cualquier cambio vuelve a contar el año. No enviamos copias por correo; puedes descargar la copia de la conferencia cuando quieras desde su panel.'
+    respuesta: 'Cuando creas una conferencia, sus datos (comités, debates, perfiles y documentos subidos) se guardan en nuestra base de datos privada; solo tu organización y nosotros tenemos acceso. Los avisos y mensajes se borran un mes después de enviarse, y los borradores de resolución que no se aprueban, un mes después de su último cambio. La conferencia completa, con sus comités y documentos, se conserva un año desde su última actividad: cualquier cambio vuelve a contar el año. Cada conferencia tiene hasta 2 GB para documentos. No enviamos copias por correo; puedes descargar la copia de la conferencia cuando quieras desde su panel.'
+  },
+  {
+    id: 'capacidad',
+    categoria: 'Tecnología',
+    pregunta: '¿Cuántas personas pueden conectarse a la vez?',
+    respuesta: 'El servidor está probado con más de 5.000 personas conectadas a la vez en dos conferencias, siguiendo el debate y votando en directo. Si vas a organizar una conferencia muy grande, escríbenos antes a contacto@openmun.app.'
   },
   {
     id: 'donar',
@@ -640,7 +658,7 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
               />
               <input
                 type="text"
-                placeholder={t('home.faqSearchPlaceholder', 'Buscar en preguntas frecuentes (ej. P2P, Excel, offline...)')}
+                placeholder={t('home.faqSearchPlaceholder', 'Buscar en preguntas frecuentes (ej. en vivo, Excel, offline...)')}
                 value={busquedaFaq}
                 onChange={(e) => setBusquedaFaq(e.target.value)}
                 style={{

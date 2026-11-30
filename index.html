@@ -6,8 +6,8 @@
     <title>OpenMUN — Software Libre para Modelos de Naciones Unidas</title>
     
     <!-- SEO & Metadata Primarios -->
-    <meta name="description" content="Plataforma libre, gratuita y serverless para Modelos de Naciones Unidas. Control de oradores, debates y votaciones P2P en tiempo real. ¡Pruébala gratis!" />
-    <meta name="keywords" content="OpenMUN, Modelo de Naciones Unidas, Modelo de Naciones Unidas online, MUN software, software mesa directiva MUN, debate MUN, cronometro MUN, lista de oradores GSL, votacion MUN, P2P WebRTC, software libre MUN, Model United Nations software" />
+    <meta name="description" content="Plataforma libre y gratuita para Modelos de Naciones Unidas (MUN): oradores, cronómetros, mociones y votaciones en tiempo real para Mesa, Secretaría y delegaciones. Sin publicidad ni rastreo." />
+    <meta name="keywords" content="OpenMUN, Modelo de Naciones Unidas, Modelo de Naciones Unidas online, MUN software, software mesa directiva MUN, debate MUN, cronometro MUN, lista de oradores GSL, votacion MUN, conferencia MUN online, software libre MUN, Model United Nations software" />
     <meta name="author" content="OpenMUN Team" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <link rel="canonical" href="https://openmun.app/" />
@@ -29,7 +29,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://openmun.app/" />
     <meta property="og:title" content="OpenMUN — Software Libre para Modelos de Naciones Unidas" />
-    <meta property="og:description" content="Plataforma libre, gratuita y serverless para Modelos de Naciones Unidas (MUN). Gestión de oradores, cronómetros y votaciones P2P en tiempo real." />
+    <meta property="og:description" content="Plataforma libre y gratuita para Modelos de Naciones Unidas (MUN). Oradores, cronómetros, mociones y votaciones en tiempo real, en un servidor propio sin publicidad ni rastreo." />
     <meta property="og:image" content="https://openmun.app/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -43,7 +43,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://openmun.app/" />
     <meta name="twitter:title" content="OpenMUN — Software Libre para Modelos de Naciones Unidas" />
-    <meta name="twitter:description" content="Plataforma libre, gratuita y serverless para Modelos de Naciones Unidas (MUN). Gestión de oradores, cronómetros y votaciones P2P en tiempo real." />
+    <meta name="twitter:description" content="Plataforma libre y gratuita para Modelos de Naciones Unidas (MUN). Oradores, cronómetros, mociones y votaciones en tiempo real, en un servidor propio sin publicidad ni rastreo." />
     <meta name="twitter:image" content="https://openmun.app/og-image.png" />
     <meta name="twitter:image:alt" content="OpenMUN Logo y Plataforma MUN" />
 
@@ -87,7 +87,7 @@
           "name": "OpenMUN",
           "alternateName": ["openMUN", "Open MUN", "OpenMUN App"],
           "url": "https://openmun.app",
-          "description": "Plataforma web libre, gratuita y serverless en tiempo real para la gestión y proyección de comités de Modelos de Naciones Unidas (MUN).",
+          "description": "Plataforma web libre y gratuita para llevar en tiempo real comités y conferencias de Modelos de Naciones Unidas (MUN): Mesa, Secretaría, Staff, Backroom, delegaciones y faculty.",
           "applicationCategory": "EducationalApplication",
           "operatingSystem": "All",
           "license": "https://www.gnu.org/licenses/agpl-3.0.html",
@@ -160,6 +160,7 @@
       .om-grid h3 { margin: 0 0 4px; font-size: 1rem; font-weight: 650; line-height: 1.4; }
       .om-grid p { margin: 0; font-size: 0.95rem; color: var(--om-muted); }
 
+      .om-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .om-panel { background: var(--om-panel); border: 1px solid var(--om-border); border-radius: var(--om-radius); padding: 24px; }
       .om-panel .om-grid li { border-top: 0; padding-top: 0; }
 
@@ -173,7 +174,7 @@
         .om-wrap { padding: 0 16px; }
         .om-hero { padding: 40px 0 32px; }
         .om-section { padding: 32px 0; }
-        .om-grid { grid-template-columns: 1fr; gap: 24px; }
+        .om-grid, .om-grid-2 { grid-template-columns: 1fr; gap: 24px; }
         .om-panel { padding: 16px; }
       }
     </style>
@@ -198,7 +199,7 @@
               <p class="om-kicker">Software libre y gratuito</p>
               <h1>La plataforma abierta para Modelos de Naciones Unidas</h1>
               <p class="om-lead">
-                OpenMUN ayuda a estudiantes, docentes y colegios a llevar simulaciones de Naciones Unidas (MUN). La Mesa modera el debate, gestiona oradores, cronometra caucuses y abre votaciones; las delegaciones lo siguen en directo desde su dispositivo. Sin cuenta y sin coste.
+                OpenMUN ayuda a estudiantes, docentes y colegios a llevar simulaciones de Naciones Unidas (MUN). La Mesa modera el debate, gestiona oradores, cronometra caucuses y abre votaciones; la Secretaría, el Staff y las delegaciones lo siguen en directo desde su dispositivo. Sin coste y sin necesidad de cuenta.
               </p>
               <p class="om-loading" role="status"><span class="om-spinner" aria-hidden="true"></span>Cargando OpenMUN…</p>
             </div>
@@ -207,7 +208,7 @@
           <section class="om-section" aria-labelledby="om-features">
             <div class="om-wrap">
               <h2 id="om-features">Todo lo que necesita un comité</h2>
-              <p>Herramientas pensadas para la Mesa de Presidencia, la Secretaría y las delegaciones.</p>
+              <p>Herramientas pensadas para la Mesa de Presidencia, la Secretaría, el Staff, el Backroom, las delegaciones y los faculty advisors.</p>
               <ul class="om-grid">
                 <li>
                   <h3>Lista general de oradores</h3>
@@ -226,8 +227,20 @@
                   <p>Registro ordenado de mociones, votaciones de procedimiento y de fondo, y mapa de votos para proyectar.</p>
                 </li>
                 <li>
-                  <h3>Conferencias en directo</h3>
-                  <p>Mesa, Secretaría, proyectores y delegaciones conectados en tiempo real por una conexión cifrada.</p>
+                  <h3>Sala en vivo</h3>
+                  <p>El servidor guarda el estado del comité y lo reparte a todos por una conexión cifrada. Si la Mesa pierde la conexión, sigue trabajando y lo envía al volver.</p>
+                </li>
+                <li>
+                  <h3>Conferencias con varios comités</h3>
+                  <p>Panel de organización con perfiles y códigos personales, avisos, checklist de Staff y equipos con su faculty advisor.</p>
+                </li>
+                <li>
+                  <h3>Notas y avisos</h3>
+                  <p>Notas dentro del comité, con aprobación de Staff si la Mesa la activa, y avisos de la organización, en una bandeja para cada rol.</p>
+                </li>
+                <li>
+                  <h3>Documentos del comité</h3>
+                  <p>Guías de estudio, documentos de posición con correcciones de la Mesa y borradores de resolución con enmiendas.</p>
                 </li>
                 <li>
                   <h3>Accesible y adaptable</h3>
@@ -240,16 +253,20 @@
           <section class="om-section" aria-labelledby="om-privacy">
             <div class="om-wrap">
               <h2 id="om-privacy">Tus datos, solo para tu comité</h2>
-              <p>OpenMUN es independiente: no usa servicios de Google ni de otras grandes tecnológicas para guardar o procesar comités.</p>
+              <p>OpenMUN funciona en un servidor propio: no usa Google, Cloudflare ni otras grandes tecnológicas para guardar, procesar o servir comités.</p>
               <div class="om-panel">
-                <ul class="om-grid">
+                <ul class="om-grid om-grid-2">
                   <li>
-                    <h3>Comités individuales</h3>
-                    <p>Se guardan solo en tu navegador. Puedes exportarlos en un archivo JSON y borrarlos cuando quieras.</p>
+                    <h3>Comités en tu navegador</h3>
+                    <p>Sin conexión, el comité se guarda solo en tu navegador. Puedes exportarlo en un archivo JSON y borrarlo cuando quieras.</p>
                   </li>
                   <li>
-                    <h3>Conferencias sincronizadas</h3>
-                    <p>Pasan por el servidor propio de OpenMUN para mantener a todos al día, y se borran un año después del último cambio.</p>
+                    <h3>Salas y conferencias</h3>
+                    <p>Se guardan en el servidor de OpenMUN y se borran un año después de su último cambio. Avisos y mensajes, al mes.</p>
+                  </li>
+                  <li>
+                    <h3>Cuenta en la nube opcional</h3>
+                    <p>Solo un nombre y una contraseña, que nunca se guarda en claro. Cada copia se borra un año después de guardarla por última vez.</p>
                   </li>
                   <li>
                     <h3>Sin rastreo ni publicidad</h3>

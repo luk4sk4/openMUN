@@ -64,7 +64,7 @@ export default function PrivacyPolicyPage({ isLight: propIsLight, onBack }) {
             <p>
               {t(
                 'privacy.noCookiesDescription',
-                'En OpenMUN NO utilizamos cookies de seguimiento, ni cookies de terceros, ni píxeles publicitarios. No creamos perfiles de usuario ni comercializamos tu información bajo ninguna circunstancia.'
+                'En OpenMUN NO utilizamos cookies de seguimiento, ni cookies de terceros, ni píxeles publicitarios. No creamos perfiles de usuario ni comercializamos tu información bajo ninguna circunstancia. Para mantener tu sesión abierta usamos el almacenamiento de la propia pestaña, no cookies.'
               )}
             </p>
           </div>
@@ -72,61 +72,77 @@ export default function PrivacyPolicyPage({ isLight: propIsLight, onBack }) {
 
         <section className="openmun-legal-section">
           <h2>{t('privacy.sec1Title', '1. Almacenamiento y Tratamiento de Datos')}</h2>
-          <p>{t('privacy.sec1Intro', 'OpenMUN funciona mediante dos modalidades según la función que utilices:')}</p>
+          <p>{t('privacy.sec1Intro', 'OpenMUN guarda los datos en un sitio u otro según cómo lo uses:')}</p>
 
-          <h3>{t('privacy.sec1LocalTitle', 'Sesiones Locales (Comité Individual):')}</h3>
+          <h3>{t('privacy.sec1LocalTitle', 'En tu navegador (modo Local):')}</h3>
           <p>
             {t(
               'privacy.sec1LocalDesc',
-              'Si gestionas un comité estándar sin sincronización central, los datos (nombres de comités, listas de delegados, mociones, cronómetros y preferencias de interfaz) se almacenan exclusivamente de forma local en tu navegador mediante LocalStorage. Estos datos nunca se envían a nuestros servidores y puedes eliminarlos limpiando el almacenamiento de tu navegador.'
+              'Mientras la Mesa trabaja en Local, sin entrar en una sala en vivo, los datos del comité (nombre, lista de delegaciones, oradores, mociones, votaciones, cronómetros y preferencias de interfaz) se guardan solo en tu navegador mediante LocalStorage y no se envían a nuestro servidor. Puedes exportarlos en un archivo .json y borrarlos limpiando el almacenamiento del navegador.'
             )}
           </p>
 
-          <h3>{t('privacy.sec1ConfTitle', 'Conferencias Multi-Comité Sincronizadas:')}</h3>
+          <h3>{t('privacy.sec1ConfTitle', 'Salas en vivo y conferencias (modo Online):')}</h3>
           <p>
             {t(
               'privacy.sec1ConfDesc',
-              'Si creas o gestionas una conferencia sincronizada con múltiples comités, la estructura de la conferencia, los estados de los debates y las listas de participantes se procesan y almacenan en una base de datos segura en nuestro servidor para permitir la sincronización en tiempo real y la persistencia de las salas activas.'
+              'Cuando la Mesa entra en una sala en vivo o alguien crea una conferencia, nuestro servidor guarda en su base de datos la estructura de la conferencia y de sus comités, el estado del debate y el registro de lo que se hace en la sesión (oradores, mociones y votos de cada delegación), los perfiles que añada la organización (nombre, rol, delegación o país y, si se indica, el equipo o centro educativo, también para los faculty advisors), las notas y los avisos, y los documentos subidos a cada comité (guías de estudio, documentos de posición y resoluciones). Una sala en vivo abierta sin conferencia crea en el servidor una conferencia con ese único comité.'
             )}
           </p>
+
+          <h3>{t('privacy.sec1CloudTitle')}</h3>
+          <p>{t('privacy.sec1CloudDesc')}</p>
         </section>
 
         <section className="openmun-legal-section">
-          <h2>{t('privacy.sec2Title', '2. Tratamiento de Correo Electrónico (Copia de Respaldo)')}</h2>
-          <p>
-            {t(
-              'privacy.sec2Intro',
-              'Si decides voluntariamente proporcionar tu dirección de correo electrónico para recibir el archivo de respaldo de tu conferencia:'
-            )}
-          </p>
+          <h2>{t('privacy.secRetTitle')}</h2>
+          <p>{t('privacy.secRetIntro')}</p>
           <ul className="openmun-legal-list">
-            <li>{t('privacy.sec2Finalidad', 'Finalidad: Utilizaremos tu email únicamente para remitirte el archivo exportado de tu conferencia o comité.')}</li>
-            <li>{t('privacy.sec2BaseJuridica', 'Base jurídica: El consentimiento explícito al solicitar el envío de dicho archivo.')}</li>
-            <li>{t('privacy.sec2Conservacion', 'Conservación: Tu dirección de correo se utiliza de forma transitoria para procesar el envío y no se emplea para fines comerciales, boletines (newsletters) ni cesión a terceros.')}</li>
-            <li>{t('privacy.sec2Terceros', 'Terceros proveedores: Para la entrega del correo electrónico podemos apoyarnos en servicios de infraestructura de correo transaccional que cumplen con las normativas europeas de protección de datos.')}</li>
+            <li>{t('privacy.secRetMessages')}</li>
+            <li>{t('privacy.secRetDrafts')}</li>
+            <li>{t('privacy.secRetConferences')}</li>
+            <li>{t('privacy.secRetCloud')}</li>
+            <li>{t('privacy.secRetSessions')}</li>
+            <li>{t('privacy.secRetLogs')}</li>
           </ul>
         </section>
 
         <section className="openmun-legal-section">
-          <h2>{t('privacy.sec3Title', '3. Conexiones en Tiempo Real (WebSockets Seguros)')}</h2>
+          <h2>{t('privacy.sec2Title', '3. Correo Electrónico de Contacto')}</h2>
+          <p>
+            {t(
+              'privacy.sec2Intro',
+              'Si decides voluntariamente indicar un correo electrónico al crear la conferencia:'
+            )}
+          </p>
+          <ul className="openmun-legal-list">
+            <li>{t('privacy.sec2Finalidad', 'Finalidad: se guarda como contacto de la organización de la conferencia. OpenMUN no envía copias de respaldo por correo.')}</li>
+            <li>{t('privacy.sec2BaseJuridica', 'Base jurídica: tu consentimiento, al indicarlo voluntariamente.')}</li>
+            <li>{t('privacy.sec2Conservacion', 'Conservación: se conserva con la conferencia (hasta un año desde su última actividad) y no se emplea para fines comerciales, boletines (newsletters) ni cesión a terceros.')}</li>
+            <li>{t('privacy.sec2Terceros', 'Terceros proveedores: no se comparte con proveedores de correo ni con terceros.')}</li>
+          </ul>
+        </section>
+
+        <section className="openmun-legal-section">
+          <h2>{t('privacy.sec3Title', '4. Acceso y Conexiones en Tiempo Real')}</h2>
           <p>
             {t(
               'privacy.sec3Desc',
-              'Las funciones de sincronización en vivo (como el modo Delegado, Secretaría o Backroom) utilizan WebSockets seguros (wss://). La comunicación de eventos de debate se transmite de forma cifrada en tránsito entre los clientes conectados y el servidor de sincronización.'
+              'Para entrar en una sala o conferencia te identificas con un código personal, un PIN o una contraseña. El servidor guarda los códigos, PIN y contraseñas transformados con una función de hash, nunca en claro. Al entrar recibes una sesión que se guarda solo en esa pestaña del navegador (no es una cookie): recargar la página la conserva y cerrar la pestaña la termina. Toda la comunicación va cifrada en tránsito (HTTPS y WebSockets seguros, wss://) entre tu dispositivo y nuestro servidor. Para frenar ataques de fuerza bruta, el servidor cuenta durante un minuto, solo en memoria, los intentos de acceso de cada dirección IP, sin guardarlos.'
             )}
           </p>
         </section>
 
         <section className="openmun-legal-section">
-          <h2>{t('privacy.sec4Title', '4. Ausencia Total de Servicios e Integración con Google')}</h2>
+          <h2>{t('privacy.sec4Title', '5. Servidor Propio, sin Google ni Otros Terceros')}</h2>
           <p>
             {t(
               'privacy.sec4Desc',
-              'OpenMUN es una plataforma totalmente independiente y autónoma. No utilizamos servicios, APIs, librerías, sistemas de autenticación ni almacenamiento en la nube de Google (como Google Drive, Google Identity o Google OAuth). Ningún dato de los comités, delegados o debates es recopilado, procesado ni compartido con servidores de Google ni de otros proveedores tecnológicos externos.'
+              'OpenMUN funciona en un servidor propio con su propia base de datos. No utilizamos servicios, APIs, sistemas de autenticación ni almacenamiento en la nube de Google (como Google Drive, Google Identity, Google OAuth o Google Fonts: las fuentes de letra se sirven desde OpenMUN), ni intermediarios como Cloudflare o Supabase. Ningún dato de los comités, delegaciones o debates se recopila, procesa ni comparte con Google ni con otros proveedores tecnológicos externos.'
             )}
           </p>
 
-          <h3>{t('privacy.sec4IndependenceTitle', '4.1 Autonomía e Independencia de Terceros')}</h3>
+          <h3>{t('privacy.sec4IndependenceTitle', '5.1 Autonomía e Independencia de Terceros')}</h3>
           <p>
             {t(
               'privacy.sec4IndependenceDesc',
@@ -134,25 +150,28 @@ export default function PrivacyPolicyPage({ isLight: propIsLight, onBack }) {
             )}
           </p>
 
-          <h3>{t('privacy.sec4StorageTitle', '4.2 Respaldos Locales y Soberanía de Datos')}</h3>
+          <h3>{t('privacy.sec4StorageTitle', '5.2 Respaldos Locales y Soberanía de Datos')}</h3>
           <p>
             {t(
               'privacy.sec4StorageDesc',
-              'Todas las copias de seguridad de las sesiones de debate se gestionan de forma soberana por el usuario mediante la descarga directa de archivos abiertos (.json) a su propio dispositivo o almacenamiento local del navegador (LocalStorage). OpenMUN no almacena ni respalda sesiones en servicios en la nube de terceros.'
+              'Las copias de seguridad de las sesiones de debate las gestiona el usuario descargando archivos abiertos (.json) a su propio dispositivo. Las conferencias, las salas en vivo, los documentos subidos a ellas y las copias de la cuenta en la nube se guardan en nuestro propio servidor, no en servicios en la nube de terceros, durante los plazos de la sección 2.'
             )}
           </p>
 
-          <h3>{t('privacy.sec4NoTransferTitle', '4.3 Cero Cesión o Transferencia de Datos')}</h3>
+          <h3>{t('privacy.sec4NoTransferTitle', '5.3 Cero Cesión o Transferencia de Datos')}</h3>
           <p>
             {t(
               'privacy.sec4NoTransferDesc',
               'No cedemos, no comercializamos ni transferimos información de ningún tipo a Google, empresas de intermediación de datos ni plataformas publicitarias bajo ninguna circunstancia. Tus datos nunca se emplean para publicidad dirigida ni para el entrenamiento de modelos de Inteligencia Artificial.'
             )}
           </p>
+
+          <h3>{t('privacy.sec4ExternalTitle')}</h3>
+          <p>{t('privacy.sec4ExternalDesc')}</p>
         </section>
 
         <section className="openmun-legal-section">
-          <h2>{t('privacy.sec5Title', '5. Métricas de Visitas (Registros del Servidor)')}</h2>
+          <h2>{t('privacy.sec5Title', '6. Métricas de Visitas (Registros del Servidor)')}</h2>
           <p>
             {t(
               'privacy.sec5Desc',
@@ -162,17 +181,17 @@ export default function PrivacyPolicyPage({ isLight: propIsLight, onBack }) {
         </section>
 
         <section className="openmun-legal-section">
-          <h2>{t('privacy.sec6Title', '6. Tus Derechos (RGPD / Normativa de Protección de Datos)')}</h2>
+          <h2>{t('privacy.sec6Title', '7. Tus Derechos (RGPD / Normativa de Protección de Datos)')}</h2>
           <p>
             {t(
               'privacy.sec6Desc',
-              'Tienes derecho a acceder, rectificar, limitar o solicitar la supresión de los datos que conserves en nuestros servidores (incluida la eliminación de conferencias o el registro de correo). Para ejercer estos derechos, ponte en contacto en contacto@openmun.app.'
+              'Tienes derecho a acceder, rectificar, limitar o solicitar la supresión de los datos que conservemos en nuestro servidor (incluida la eliminación de conferencias, perfiles, del correo de contacto o de tu cuenta en la nube). Las copias de la cuenta en la nube puedes borrarlas tú mismo desde ella. Si una organización ha añadido tu perfil a su conferencia, puedes pedir a esa organización o a nosotros que lo corrija o lo borre. Para ejercer estos derechos, escríbenos a contacto@openmun.app.'
             )}
           </p>
         </section>
 
         <section className="openmun-legal-section">
-          <h2>{t('privacy.sec7Title', '7. Código Abierto y Transparencia')}</h2>
+          <h2>{t('privacy.sec7Title', '8. Código Abierto y Transparencia')}</h2>
           <p>
             {t(
               'privacy.sec7Desc',
@@ -182,7 +201,7 @@ export default function PrivacyPolicyPage({ isLight: propIsLight, onBack }) {
         </section>
 
         <section className="openmun-legal-section">
-          <h2>{t('privacy.sec8Title', '8. Contacto')}</h2>
+          <h2>{t('privacy.sec8Title', '9. Contacto')}</h2>
           <p>
             {t(
               'privacy.sec8Desc',

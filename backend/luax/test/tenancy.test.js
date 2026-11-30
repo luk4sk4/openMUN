@@ -14,7 +14,7 @@ const record = (where, value) => seen.push({ where, value });
 
 // B's content carries this marker; ids carry 'tenantb'. Neither may ever reach A.
 const MARK = 'ZETA';
-const ROLES = ['org', 'staff', 'chair', 'secretariat', 'backroom', 'delegate', 'observer', 'cloud'];
+const ROLES = ['org', 'staff', 'chair', 'secretariat', 'backroom', 'delegate', 'observer', 'faculty', 'cloud'];
 
 function tracked(client, label) {
   const rpc = client.rpc;
@@ -45,16 +45,17 @@ async function seedConference(server, tag) {
   const org = tracked(await server.connect(tokens.org), tag + ':seed');
   for (const cid of committeeIds) {
     await org.ok('committee.create', { id: cid, nombre: mark + 'Committee ' + cid, pin_mesa: tag + '-chair-pin',
-      datos_json: { paises: [{ nombre: land }, { nombre: 'France' }], roomSettings: { allowLiveVoting: true }, notes: [mark + 'chair note'] } });
+      datos_json: { paises: [{ nombre: land, equipo: 'Shared School' }, { nombre: 'France' }], roomSettings: { allowLiveVoting: true }, notes: [mark + 'chair note'] } });
   }
   const { perfiles } = await org.ok('profiles.import', { perfiles: [
     { rol: 'staff', nombre: mark + 'Staff' },
     { rol: 'chair', nombre: mark + 'Chair', comiteId: committeeIds[0] },
     { rol: 'secretariat', nombre: mark + 'Secretariat', comiteId: committeeIds[0] },
     { rol: 'backroom', nombre: mark + 'Backroom', comiteId: committeeIds[0] },
-    { rol: 'delegate', nombre: mark + 'Delegate', comiteId: committeeIds[0], pais: land }
+    { rol: 'delegate', nombre: mark + 'Delegate', comiteId: committeeIds[0], pais: land, equipo: 'Shared School' },
+    { rol: 'faculty', nombre: mark + 'Faculty', equipo: 'Shared School' }
   ] });
-  for (const [index, role] of ['staff', 'chair', 'secretariat', 'backroom', 'delegate'].entries()) {
+  for (const [index, role] of ['staff', 'chair', 'secretariat', 'backroom', 'delegate', 'faculty'].entries()) {
     tokens[role] = (await post('/acceso', { codigo: perfiles[index].codigo })).data.token;
   }
   tokens.observer = (await post('/conferencias/' + conferenceId + '/acceso', { role: 'observer', pin: tag + '-access-pin' })).data.token;
@@ -130,6 +131,8 @@ function crossProbes(A, B) {
     'profiles.update': [{ id: B.profileId, nombre: 'Hijacked' }],
     'profiles.revoke': [{ id: B.profileId }],
     'profiles.rotate': [{ id: B.profileId }],
+    // Both conferences have a team of the same name: A reads only its own delegations.
+    'teams.performance': [{}, { equipo: 'Shared School' }, { comiteId: b1, confId: B.conferenceId }],
     'documents.list': [{ comiteId: b1 }],
     'documents.review': [{ comiteId: b1, id: B.paperId, estado: 'aprobado' }, { comiteId: a1, id: B.paperId, estado: 'aprobado' }],
     'documents.delete': [{ comiteId: b1, id: B.documentId }, { comiteId: a1, id: B.documentId }],
@@ -206,7 +209,7 @@ test('every action with conference A credentials and conference B ids is refused
       const client = tracked(await server.connect(A.tokens[role]), 'A:' + role);
       open.push(client);
       // Inside its own committee where the role may enter, so commands with B's ids reach their handler.
-      if (!['observer', 'cloud'].includes(role)) await client.ok('committee.join', { comiteId: A.committeeIds[0] });
+      if (!['observer', 'faculty', 'cloud'].includes(role)) await client.ok('committee.join', { comiteId: A.committeeIds[0] });
       for (const action of order) {
         const payloads = action === 'committee.command' ? commandProbes(A, B) : probes[action];
         for (const payload of payloads) {
@@ -264,7 +267,7 @@ test('no push received by conference A carries conference B ids', { timeout: 120
     for (const role of ROLES) {
       listeners[role] = await server.connect(A.tokens[role]);
       open.push(listeners[role]);
-      if (!['observer', 'cloud'].includes(role)) await listeners[role].ok('committee.join', { comiteId: A.committeeIds[0] });
+      if (!['observer', 'faculty', 'cloud'].includes(role)) await listeners[role].ok('committee.join', { comiteId: A.committeeIds[0] });
     }
     const b = {};
     for (const role of ROLES) {

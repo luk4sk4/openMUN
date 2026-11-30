@@ -8,6 +8,7 @@ const { createChecklistHandlers } = require('./handlers/checklist');
 const { createProfileHandlers } = require('./handlers/profiles');
 const { createDocumentHandlers } = require('./handlers/documents');
 const { createCloudHandlers } = require('./handlers/cloud');
+const { createTeamHandlers } = require('./handlers/teams');
 const { createDebate } = require('./debate');
 
 function createBucket(rate, burst, now = Date.now) {
@@ -33,7 +34,7 @@ function createGateway({ io, db, sessions, live, pepper, accepting, documents, l
   const deps = { io, db, sessions, live, pepper, socketsOf, debate, documents };
   const committee = createCommitteeHandlers(deps);
   const handlers = { ...createConferenceHandlers(deps), ...createNoticeHandlers(deps), ...createChecklistHandlers(deps),
-    ...createProfileHandlers(deps), ...createDocumentHandlers(deps), ...createCloudHandlers(deps), ...committee };
+    ...createProfileHandlers(deps), ...createDocumentHandlers(deps), ...createCloudHandlers(deps), ...createTeamHandlers(deps), ...committee };
   for (const action of Object.keys(actions)) {
     if (typeof handlers[action] !== 'function') throw new Error('Missing realtime handler: ' + action);
   }

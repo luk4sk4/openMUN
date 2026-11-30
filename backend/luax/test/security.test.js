@@ -8,21 +8,22 @@ const { startServer, settle } = require('./support/harness');
 const { samples, upload, download } = require('./support/documents');
 
 const PEOPLE = ['orgPin', 'orgProfile', 'globalStaff', 'staffA1', 'staffA2', 'chairA1', 'chairPinA1', 'chairA2',
-  'secA1', 'backA1', 'delFrance', 'delSpain', 'delPeru', 'delPinA1', 'observer', 'betaOrg'];
+  'secA1', 'backA1', 'delFrance', 'delSpain', 'delPeru', 'delPinA1', 'observer', 'facultyBlue', 'betaOrg'];
 
 // Committee each identity may use, and one it must never reach.
 const HOME = { orgPin: 'a1', orgProfile: 'a1', globalStaff: 'a2', staffA1: 'a1', staffA2: 'a2', chairA1: 'a1',
   chairPinA1: 'a1', chairA2: 'a2', secA1: 'a1', backA1: 'a1', delFrance: 'a1', delSpain: 'a1', delPeru: 'a2',
-  delPinA1: 'a1', observer: 'a1', betaOrg: 'b1' };
+  delPinA1: 'a1', observer: 'a1', facultyBlue: 'a1', betaOrg: 'b1' };
 const AWAY = { orgPin: 'b1', orgProfile: 'b1', globalStaff: 'b1', staffA1: 'a2', staffA2: 'a1', chairA1: 'a2',
   chairPinA1: 'a2', chairA2: 'a1', secA1: 'a2', backA1: 'a2', delFrance: 'a2', delSpain: 'a2', delPeru: 'a1',
-  delPinA1: 'a2', observer: 'a2', betaOrg: 'a1' };
+  delPinA1: 'a2', observer: 'a2', facultyBlue: 'a2', betaOrg: 'a1' };
 
 const ORG = ['orgPin', 'orgProfile', 'betaOrg'];
 const STAFF = ['globalStaff', 'staffA1', 'staffA2'];
 const CHAIRS = ['chairA1', 'chairPinA1', 'chairA2'];
 const DELEGATES = ['delFrance', 'delSpain', 'delPeru', 'delPinA1'];
-const MEMBERS = PEOPLE.filter(name => name !== 'observer');
+// Observers and faculty advisors belong to no committee and never enter one.
+const MEMBERS = PEOPLE.filter(name => name !== 'observer' && name !== 'facultyBlue');
 
 // Who may perform each action on their own conference / home committee.
 const EXPECTED = {
@@ -53,6 +54,7 @@ const EXPECTED = {
   'profiles.update': ORG,
   'profiles.revoke': ORG,
   'profiles.rotate': ORG,
+  'teams.performance': [...ORG, 'facultyBlue'],
   // Listing reaches any committee of one's own conference and shows only what one may read there.
   'documents.list': PEOPLE,
   'documents.review': [...ORG, ...CHAIRS, 'secA1'],
@@ -95,6 +97,7 @@ const PROBES = {
   'profiles.update': () => ({ id: randomUUID(), nombre: 'Nobody' }),
   'profiles.revoke': () => ({ id: randomUUID() }),
   'profiles.rotate': () => ({ id: randomUUID() }),
+  'teams.performance': () => ({}),
   'documents.list': name => ({ comiteId: HOME[name] }),
   'documents.review': name => ({ comiteId: HOME[name], id: randomUUID(), estado: 'aprobada' }),
   'documents.delete': name => ({ comiteId: HOME[name], id: randomUUID() }),
@@ -135,10 +138,11 @@ async function world(options) {
     { rol: 'backroom', nombre: 'Backroom A1', comiteId: 'a1' },
     { rol: 'delegate', nombre: 'Delegate France', comiteId: 'a1', pais: 'France' },
     { rol: 'delegate', nombre: 'Delegate Spain', comiteId: 'a1', pais: 'Spain' },
-    { rol: 'delegate', nombre: 'Delegate Peru', comiteId: 'a2', pais: 'Peru' }
+    { rol: 'delegate', nombre: 'Delegate Peru', comiteId: 'a2', pais: 'Peru' },
+    { rol: 'faculty', nombre: 'Faculty Blue', equipo: 'Blue' }
   ] });
   const names = ['orgProfile', 'globalStaff', 'staffA1', 'staffA2', 'chairA1', 'chairA2', 'secA1', 'backA1',
-    'delFrance', 'delSpain', 'delPeru'];
+    'delFrance', 'delSpain', 'delPeru', 'facultyBlue'];
   const codes = Object.fromEntries(names.map((name, index) => [name, perfiles[index].codigo]));
   const profileIds = Object.fromEntries(names.map((name, index) => [name, perfiles[index].id]));
   for (const name of names) {
@@ -681,7 +685,7 @@ test('committee documents reach exactly the people allowed to upload, read, revi
       globalStaff: MEMBERS_VIEW, staffA1: MEMBERS_VIEW, backA1: MEMBERS_VIEW,
       delFrance: [...MEMBERS_VIEW, papers.France, correction.id], delSpain: [...MEMBERS_VIEW, papers.Spain],
       delPinA1: [...MEMBERS_VIEW, papers.Italy],
-      staffA2: GUIDE, chairA2: GUIDE, delPeru: GUIDE, observer: GUIDE, betaOrg: []
+      staffA2: GUIDE, chairA2: GUIDE, delPeru: GUIDE, observer: GUIDE, facultyBlue: GUIDE, betaOrg: []
     };
     for (const name of PEOPLE) {
       if (name === 'betaOrg') assert.equal((await c[name].rpc('documents.list', { comiteId: 'a1' })).status, 403);

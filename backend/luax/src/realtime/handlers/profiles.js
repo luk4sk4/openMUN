@@ -1,9 +1,11 @@
 const { field, id, uuid, httpError, generateCode, codeDigest } = require('../../services/auth');
 const { rooms } = require('../rooms');
 
-const profileRoles = ['org', 'staff', 'chair', 'secretariat', 'backroom', 'delegate'];
+const profileRoles = ['org', 'staff', 'chair', 'secretariat', 'backroom', 'delegate', 'faculty'];
 const maxImport = 1000;
 
+// A faculty advisor belongs to no committee and always names a team; only delegations and faculty
+// carry a team, and only delegations a country.
 function profileInput(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw httpError(400, 'Perfil inválido');
   const rol = value.rol;
@@ -11,15 +13,19 @@ function profileInput(value) {
   const nombre = field(value.nombre, 128);
   const comiteId = value.comiteId == null || value.comiteId === '' ? null : id(value.comiteId);
   const pais = value.pais == null || value.pais === '' ? null : field(value.pais, 128);
+  const equipo = value.equipo == null || value.equipo === '' ? null : field(value.equipo, 128);
   if (rol === 'org' && comiteId) throw httpError(400, 'La organización no pertenece a un comité');
-  if (!['org', 'staff'].includes(rol) && !comiteId) throw httpError(400, 'Este rol necesita un comité');
+  if (rol === 'faculty' && comiteId) throw httpError(400, 'El faculty no pertenece a un comité');
+  if (!['org', 'staff', 'faculty'].includes(rol) && !comiteId) throw httpError(400, 'Este rol necesita un comité');
   if (rol !== 'delegate' && pais) throw httpError(400, 'Solo las delegaciones tienen país');
-  return { rol, nombre, comite_id: comiteId, pais };
+  if (!['delegate', 'faculty'].includes(rol) && equipo) throw httpError(400, 'Solo las delegaciones y el faculty tienen equipo');
+  if (rol === 'faculty' && !equipo) throw httpError(400, 'El faculty necesita un equipo');
+  return { rol, nombre, comite_id: comiteId, pais, equipo };
 }
 
 function profileView(row) {
   return { id: row.id, rol: row.rol, nombre: row.nombre, comiteId: row.comite_id, pais: row.pais,
-    revocado: Boolean(row.revocado_en), creadoEn: row.creado_en };
+    equipo: row.equipo ?? null, revocado: Boolean(row.revocado_en), creadoEn: row.creado_en };
 }
 
 function createProfileHandlers({ io, db, sessions, live, pepper }) {
@@ -42,9 +48,9 @@ function createProfileHandlers({ io, db, sessions, live, pepper }) {
       codes.set(digest, code);
       return { ...input, codigo_hmac: digest };
     });
-    const result = await db.query(`INSERT INTO perfiles(conferencia_id,comite_id,rol,nombre,pais,codigo_hmac)
-      SELECT $1,p.comite_id,p.rol,p.nombre,p.pais,p.codigo_hmac
-      FROM jsonb_to_recordset($2::jsonb) AS p(comite_id text,rol text,nombre text,pais text,codigo_hmac text)
+    const result = await db.query(`INSERT INTO perfiles(conferencia_id,comite_id,rol,nombre,pais,equipo,codigo_hmac)
+      SELECT $1,p.comite_id,p.rol,p.nombre,p.pais,p.equipo,p.codigo_hmac
+      FROM jsonb_to_recordset($2::jsonb) AS p(comite_id text,rol text,nombre text,pais text,equipo text,codigo_hmac text)
       RETURNING *`, [actor.conferenceId, JSON.stringify(rows)]);
     await live.refreshProfiles(new Set(inputs.map(input => input.comite_id)));
     changed(actor);
@@ -78,17 +84,20 @@ function createProfileHandlers({ io, db, sessions, live, pepper }) {
     },
 
     // Changing role, committee or delegation signs the person out so the new scope applies at once.
+    // A team change does not: the team view reads the profile's team on every request.
     async 'profiles.update'({ actor, payload }) {
       const before = await current(actor, payload.id);
       const next = profileInput({
         rol: payload.rol ?? before.rol,
         nombre: payload.nombre ?? before.nombre,
         comiteId: payload.comiteId !== undefined ? payload.comiteId : before.comite_id,
-        pais: payload.pais !== undefined ? payload.pais : before.pais
+        pais: payload.pais !== undefined ? payload.pais : before.pais,
+        equipo: payload.equipo !== undefined ? payload.equipo : before.equipo
       });
       await requireCommittees(actor, [next]);
-      const row = (await db.query(`UPDATE perfiles SET rol=$3,nombre=$4,comite_id=$5,pais=$6
-        WHERE id=$1 AND conferencia_id=$2 RETURNING *`, [before.id, actor.conferenceId, next.rol, next.nombre, next.comite_id, next.pais])).rows[0];
+      const row = (await db.query(`UPDATE perfiles SET rol=$3,nombre=$4,comite_id=$5,pais=$6,equipo=$7
+        WHERE id=$1 AND conferencia_id=$2 RETURNING *`, [before.id, actor.conferenceId, next.rol, next.nombre, next.comite_id, next.pais,
+        next.equipo])).rows[0];
       if (before.rol !== row.rol || before.comite_id !== row.comite_id || before.pais !== row.pais) {
         await sessions.revoke({ profileId: row.id });
       }

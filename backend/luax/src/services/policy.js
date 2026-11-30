@@ -9,7 +9,9 @@
 
 const { SESSION_ACTIONS } = require('../shared/debate.mjs');
 
-const ALL = ['org', 'staff', 'chair', 'secretariat', 'backroom', 'delegate', 'observer'];
+// faculty: a team's faculty advisor (a profile with no committee). It reads what an observer reads,
+// plus its own team's performance (teams.performance), and joins no committee.
+const ALL = ['org', 'staff', 'chair', 'secretariat', 'backroom', 'delegate', 'observer', 'faculty'];
 const MEMBERS = ['org', 'staff', 'chair', 'secretariat', 'backroom', 'delegate'];
 const NOTICE_SENDERS = ['org', 'staff', 'chair', 'secretariat'];
 const PRIVILEGED = ['org', 'chair', 'secretariat'];
@@ -43,6 +45,8 @@ const actions = Object.freeze({
   'profiles.update': { roles: ['org'] },
   'profiles.revoke': { roles: ['org'] },
   'profiles.rotate': { roles: ['org'] },
+  // The Faculty Advisor view: a faculty session always gets its own team (handlers/teams.js).
+  'teams.performance': { roles: ['org', 'faculty'] },
   // Committee documents (files go up and down over HTTP, src/routes/documents.js). Each document's
   // own rule (src/services/documents.js and handlers/documents.js) applies on top of these roles.
   'documents.list': { roles: ALL, committee: 'conference' },

@@ -12,7 +12,7 @@ const { samples, upload } = require('./support/documents');
 const { actions, commands, sessionActions } = require('../src/services/policy');
 
 const RUNS = Number(process.env.FUZZ_RUNS || 25);
-const ROLES = ['org', 'staff', 'chair', 'secretariat', 'backroom', 'delegate', 'observer', 'cloud'];
+const ROLES = ['org', 'staff', 'chair', 'secretariat', 'backroom', 'delegate', 'observer', 'faculty', 'cloud'];
 const ANSWER_WITHIN = 15_000;
 
 // The values that broke servers before: prototype keys, huge and deep values, odd numbers.
@@ -70,7 +70,8 @@ async function world(server) {
   const { perfiles } = await org.ok('profiles.import', { perfiles: [
     { rol: 'org', nombre: 'Org' }, { rol: 'staff', nombre: 'Staff' }, { rol: 'chair', nombre: 'Chair', comiteId: 'f1' },
     { rol: 'secretariat', nombre: 'Sec', comiteId: 'f1' }, { rol: 'backroom', nombre: 'Back', comiteId: 'f1' },
-    { rol: 'delegate', nombre: 'France', comiteId: 'f1', pais: 'France' }, { rol: 'delegate', nombre: 'Spare', comiteId: 'f1', pais: 'Spain' }
+    { rol: 'delegate', nombre: 'France', comiteId: 'f1', pais: 'France' }, { rol: 'delegate', nombre: 'Spare', comiteId: 'f1', pais: 'Spain' },
+    { rol: 'faculty', nombre: 'Faculty', equipo: 'Fuzz School' }
   ] });
   // How each role signs in again after a legitimate sign-out (cloud.signOut, a kick).
   const signIn = {
@@ -78,6 +79,7 @@ async function world(server) {
     chair: () => post('/acceso', { codigo: perfiles[2].codigo }), secretariat: () => post('/acceso', { codigo: perfiles[3].codigo }),
     backroom: () => post('/acceso', { codigo: perfiles[4].codigo }), delegate: () => post('/acceso', { codigo: perfiles[5].codigo }),
     observer: () => post('/conferencias/fuzz/acceso', { role: 'observer', pin: 'fuzz-access' }),
+    faculty: () => post('/acceso', { codigo: perfiles[7].codigo }),
     cloud: () => post('/nube/acceso', { nombre: 'Fuzz Cloud', password: 'fuzz-cloud-password' })
   };
   await post('/nube/registro', { nombre: 'Fuzz Cloud', password: 'fuzz-cloud-password' });
@@ -89,7 +91,7 @@ async function world(server) {
     const session = await signIn[role]();
     assert.ok(session.status < 300, role + ' signs in again: ' + session.status);
     const client = await server.connect(session.data.token, { record: false });
-    if (!['observer', 'cloud'].includes(role)) await client.ok('committee.join', { comiteId: 'f1' });
+    if (!['observer', 'faculty', 'cloud'].includes(role)) await client.ok('committee.join', { comiteId: 'f1' });
     w.clients[role] = client;
     return client;
   };
@@ -143,6 +145,7 @@ const ACTION_BASE = w => ({
   'profiles.update': { id: w.spareProfileId, nombre: 'Spare', rol: 'delegate', comiteId: 'f1', pais: 'Spain' },
   'profiles.revoke': { id: w.spareProfileId },
   'profiles.rotate': { id: w.spareProfileId },
+  'teams.performance': { equipo: 'Fuzz School' },
   'documents.list': { comiteId: 'f1' },
   'documents.review': { comiteId: 'f1', id: w.paperId, estado: 'revisado', comentario: 'Comment' },
   'documents.delete': { comiteId: 'f1', id: w.draftId },

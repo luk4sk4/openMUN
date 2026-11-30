@@ -211,7 +211,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
   // Avisos de la conferencia: la misma lista que lee la pestaña de avisos (sin sondeos).
   const { avisos: avisosConferencia } = useAvisos({
     conferenciaId: (confActiva?.id || confIdActiva || '').toLowerCase() || null,
-    comiteId: currentComiteId ? String(currentComiteId).toLowerCase() : null
+    comiteId: currentComiteId ? String(currentComiteId).toLowerCase() : null,
+    rol: 'secretariat'
   });
   const avisosIgnorados = useAvisosIgnorados();
   const avisosPendientes = avisosConferencia.filter(a => !avisosIgnorados.includes(String(a.id))).length;

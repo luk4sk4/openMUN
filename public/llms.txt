@@ -1,23 +1,32 @@
 # OpenMUN
 
-> OpenMUN is a free, open-source, serverless web application for Model United Nations (MUN) simulations and academic debate committees.
+> OpenMUN is a free, open-source (GNU AGPLv3) web application for Model United Nations (MUN) committees and conferences. It runs on OpenMUN's own server, with no ads, no tracking cookies and no Google, Cloudflare or Supabase services.
 
-OpenMUN enables Chairs, Secretariats, and Delegates to moderate committee debates in real time without paper or backend servers. It runs entirely in the browser using client-side state, WebRTC/WebSocket synchronization, and optional Google Drive cloud backup.
+The Chair works Local (everything stays in the browser and works offline) or Online. Online, OpenMUN's server keeps each committee's state (speakers, timers, motions and votes) and sends it in real time over an encrypted WebSocket connection to the Chair, Secretariat, Staff, Backroom, delegations and faculty advisors. If the Chair's connection drops, the Chair keeps working and the changes are sent when it returns. The server has been load-tested with more than 5,000 people connected at once.
 
 ## Key Capabilities
-- General Speakers List (GSL): Order management, speaker countdowns, yields, and real-time speaking queues.
-- Dynamic Debate Timers: Moderated and unmoderated caucus timers with visual and audio chime alerts.
-- Roll Call & Quorum: Attendance matrix tracking Present and Present & Voting delegations with automatic simple and 2/3 majority calculations.
-- Motions & Amendments: Formal caucus motions, amendment proposal mailboxes, and substantive/procedural voting boards with veto tracking.
-- Multi-Role Live Sync: Peer-to-peer and WebSocket synchronization between Chair consoles, Secretariat oversight, and Delegate live projection screens.
-- Privacy & Offline-First: 0 tracking cookies, 100% local storage persistence, AGPLv3 licensed.
+- General Speakers List (GSL): speaker order, speaking time, yields and a queue visible to the whole room.
+- Debate Timers: moderated and unmoderated caucus timers with visual and optional sound alerts.
+- Roll Call & Quorum: attendance by country with automatic simple majority, two-thirds and veto calculations.
+- Motions & Voting: motion board (including custom motions), procedural and substantive votes, and a vote map for projection.
+- Live Rooms: a Chair can open a live room without creating a conference; delegations join with a room code, a QR code or a personal code.
+- Conferences: an organization panel with several committees, personal codes per profile, notices, a Staff checklist, and teams with their faculty advisors.
+- Notes & Notices: notes inside each committee (optionally approved by Staff) and organization notices, one inbox per role.
+- Committee Documents: study guides, position papers with Chair corrections, and resolution drafts with amendments.
+- Cloud Account (optional): named copies of the Chair's session, with just a name and a password.
+- Accessibility: light and dark themes, dyslexia font, text scaling, color-blindness filters.
+
+## Data and Privacy
+- Local committees stay in the browser and can be exported as JSON.
+- Notes and notices are deleted after one month; unapproved resolution drafts one month after their last change.
+- Conferences and live rooms are deleted one year after their last change; cloud copies one year after their last save.
+- Passwords, PINs and codes are stored hashed. Sign-in sessions live in the browser tab, not in cookies, and expire 8 hours after their last use.
+- Visit counts come from an anonymized server log (shortened IP address) kept for 14 days.
 
 ## Core URLs
 - [Application Home](https://openmun.app/)
-- [Chair Console](https://openmun.app/?mode=chair)
-- [Secretariat Monitor](https://openmun.app/?mode=secretariat)
-- [Delegate Live Screen](https://openmun.app/?mode=delegate)
-- [Join Session](https://openmun.app/?mode=join)
+- [Join a Room](https://openmun.app/?mode=join)
+- [Create a Conference](https://openmun.app/create-conference)
 - [Privacy Policy](https://openmun.app/privacy)
 - [Terms & Conditions](https://openmun.app/terms)
 - [GitHub Repository](https://github.com/luk4sk4/OPENMUN)

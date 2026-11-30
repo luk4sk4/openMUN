@@ -247,19 +247,19 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
     ? state.paises
     : (sessionPaises?.length > 0 ? sessionPaises : (state.paises || []));
 
+  // Registra lo que habló el orador con el reloj compartido y pasa al siguiente con el reloj reiniciado.
   const handleAvanzarOradorCaucus = () => {
-    avanzarOradorCaucus();
-    if (controlarRelojDebate) {
-      const tiempoOrador = caucusActivo?.tiempoOrador || 60;
-      controlarRelojDebate('sync', {
-        source: 'secretariat',
-        signal: 'next_speaker',
-        tiempoOradorSeg: tiempoOrador,
-        limiteOradorSeg: tiempoOrador,
-        corriendo: false,
-        modo: 'CAUCUS'
-      });
+    if (!controlarRelojDebate) {
+      avanzarOradorCaucus();
+      return;
     }
+    const tiempoOrador = caucusActivo?.tiempoOrador || 60;
+    controlarRelojDebate('next_speaker', {
+      source: 'secretariat',
+      tiempoOradorSeg: tiempoOrador,
+      limiteOradorSeg: tiempoOrador,
+      modo: 'CAUCUS'
+    });
   };
 
   const handleReordenarGSL = (fromIndex, toIndex) => {

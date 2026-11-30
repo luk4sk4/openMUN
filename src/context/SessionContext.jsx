@@ -1031,10 +1031,9 @@ export const SessionProvider = ({ children }) => {
       // Lo que cambia listas o sesiones de debate se despacha por su cuenta. Aplicado desde otra
       // pestaña (emitir false), esos cambios llegan por separado.
       const modo = payload.modo || (stateRef.current.caucusActivo?.activo ? 'CAUCUS' : 'GSL');
+      // Lo hablado sale del reloj compartido tal como está ahora: el payload de 'next_speaker' trae
+      // los valores con los que arranca el siguiente orador, no los del que termina.
       const base = { ...relojEn({ ...previo, modo }, Date.now()) };
-      for (const campo of ['segundosRestantes', 'tiempoInicial', 'tiempoOradorSeg', 'limiteOradorSeg']) {
-        if (payload[campo] !== undefined) base[campo] = payload[campo];
-      }
       if (comando === 'next_speaker') {
         if (modo === 'CAUCUS') {
           const oradorActual = stateRef.current.oradoresCaucus?.[0];

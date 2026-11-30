@@ -58,6 +58,21 @@
 }
 
 .perfiles-field { display: flex; flex-direction: column; min-width: 0; }
+
+/* A field label with a small control on the same line (the team and its Faculty checkbox). */
+.perfiles-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.perfiles-label-row .perfiles-label { margin-bottom: 0; }
+.perfiles-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--text-color);
+  cursor: pointer;
+}
+.perfiles-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent-color); cursor: pointer; }
+.perfiles-check input:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .perfiles-field-hint { margin-top: 4px; font-size: 0.76rem; color: var(--muted-text); line-height: 1.4; }
 
 .perfiles-input,
@@ -177,7 +192,7 @@
 /* Create form */
 .perfiles-create-grid {
   display: grid;
-  grid-template-columns: minmax(160px, 1.4fr) minmax(130px, 1fr) minmax(150px, 1.2fr) minmax(140px, 1fr) auto;
+  grid-template-columns: minmax(150px, 1.4fr) minmax(120px, 1fr) minmax(140px, 1.1fr) minmax(120px, 1fr) minmax(150px, 1.1fr) auto;
   gap: 12px;
   align-items: end;
 }
@@ -227,7 +242,7 @@
 
 .perfiles-row {
   display: grid;
-  grid-template-columns: minmax(140px, 1.6fr) minmax(100px, 1fr) minmax(120px, 1.2fr) minmax(100px, 1fr) 104px 240px;
+  grid-template-columns: minmax(140px, 1.6fr) minmax(100px, 1fr) minmax(120px, 1.2fr) minmax(100px, 1fr) minmax(100px, 1fr) 104px 240px;
   gap: 12px;
   align-items: center;
   padding: 10px 4px;
@@ -257,7 +272,7 @@
 
 .perfiles-edit-grid {
   display: grid;
-  grid-template-columns: minmax(160px, 1.4fr) minmax(150px, 1.2fr) minmax(140px, 1fr);
+  grid-template-columns: minmax(160px, 1.4fr) minmax(150px, 1.2fr) minmax(140px, 1fr) minmax(140px, 1fr);
   gap: 12px;
 }
 
@@ -372,7 +387,13 @@
 .perfiles-divider::before,
 .perfiles-divider::after { content: ''; flex: 1; height: 1px; background: var(--subborder-color); }
 
-/* Below this width the six columns no longer fit: rows become stacked cards with labelled fields. */
+/* Below this width the seven columns no longer fit: rows become stacked cards with labelled fields. */
+@media (max-width: 1180px) {
+  .perfiles-create-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .perfiles-create-grid > :last-child { grid-column: 3; }
+  .perfiles-edit-grid { grid-template-columns: 1fr 1fr; }
+}
+
 @media (max-width: 1000px) {
   .perfiles-row,
   .perfiles-preview .perfiles-row { grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 12px 4px; }

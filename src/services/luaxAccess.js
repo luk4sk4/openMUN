@@ -125,8 +125,10 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
 
   const conferencePath = id => '/conferencias/' + encodeURIComponent(id);
   const committeePath = id => '/comites/' + encodeURIComponent(id);
+  // A faculty advisor's profile session reads the conference like an observer (summary, notices).
   const conferenceScope = id => current(key('org', id)) ? key('org', id)
-    : current(key('staff', id)) ? key('staff', id) : key('observer', id);
+    : current(key('staff', id)) ? key('staff', id)
+      : current(key('faculty', id)) ? key('faculty', id) : key('observer', id);
   const committeeScope = (id, conferenceId) => {
     const member = [...sessions.keys()].find(scope => !scope.startsWith('org:') && !scope.startsWith('observer:') && scope.endsWith(':' + id) && current(scope));
     if (member) return member;
@@ -221,6 +223,16 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
     updateProfile: (id, profile) => call(key('org', id), 'profiles.update', profile),
     revokeProfile: (id, profileId) => call(key('org', id), 'profiles.revoke', { id: profileId }),
     rotateProfile: (id, profileId) => call(key('org', id), 'profiles.rotate', { id: profileId }),
+    // Team performance: the organization sees every delegation (or the team it names); a faculty
+    // advisor's code always gets its own team, whatever it asks for.
+    getTeamPerformance: (id, team) => call(current(key('org', id)) ? key('org', id) : key('faculty', id), 'teams.performance',
+      team ? { equipo: team } : {}),
+    facultySession: id => current(key('faculty', id)),
+    signOutFaculty(id) {
+      const session = sessions.get(key('faculty', id));
+      forget(key('faculty', id));
+      if (session) gateway.close(session.token);
+    },
     socketSession: (id, conferenceId, role) => role ? roleSession(role, id, conferenceId) : current(committeeScope(id, conferenceId)),
     async accessConference(id, pin) {
       if (pin || !current(conferenceScope(id))) {

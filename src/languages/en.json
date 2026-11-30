@@ -3603,6 +3603,7 @@
       "committee": "Committee",
       "country": "Country / delegation",
       "code": "Code",
+      "team": "Team",
       "status": "Status"
     },
     "roles": {
@@ -3611,7 +3612,8 @@
       "secretariat": "Secretariat",
       "backroom": "Backroom",
       "staff": "Staff",
-      "org": "Organization"
+      "org": "Organization",
+      "faculty": "Faculty"
     },
     "roleHelp": {
       "delegate": "Joins their committee with the delegation already assigned. Without a country, they choose it when they join.",
@@ -3619,13 +3621,17 @@
       "secretariat": "Opens the secretariat screen of their committee.",
       "backroom": "Opens the backroom console of their committee.",
       "staff": "With a committee, opens that committee’s staff console. Without one, works for the whole conference (notices and checklist).",
-      "org": "Opens this conference’s organization panel, as the organization PIN does."
+      "org": "Opens this conference’s organization panel, as the organization PIN does.",
+      "faculty": "Faculty advisor of their team: their code opens that team’s performance directly, with no password. They join no committee."
     },
     "wholeConference": "Whole conference",
     "noCommitteeForOrg": "No committee",
     "chooseCommittee": "Choose a committee",
     "countryPlaceholder": "e.g. France",
     "countryOnlyDelegates": "Delegates only",
+    "teamPlaceholder": "e.g. St Paul’s School",
+    "teamOnlyDelegates": "Delegates and faculty only",
+    "facultyCheck": "Faculty",
     "namePlaceholder": "Full name",
     "addTitle": "Add profiles",
     "modeSingle": "One by one",
@@ -3635,7 +3641,7 @@
     "noCommittees": "This conference has no committees yet. Create them under “Committees and Rooms” to add delegates, chairs, secretariat or backroom.",
     "listTitle": "Conference profiles",
     "listCount": "Profiles: {{total}} · revoked: {{revoked}}",
-    "searchPlaceholder": "Name or country",
+    "searchPlaceholder": "Name, country or team",
     "filters": {
       "allCommittees": "All committees",
       "noCommittee": "No committee (whole conference)",
@@ -3682,6 +3688,10 @@
       "committeeRequired": "This role needs a committee.",
       "countryNotAllowed": "Only delegates have a country.",
       "countryLength": "The country is longer than 128 characters.",
+      "facultyCommittee": "Faculty do not belong to a committee.",
+      "teamRequired": "Enter this faculty’s team.",
+      "teamNotAllowed": "Only delegates and faculty have a team.",
+      "teamLength": "The team is longer than 128 characters.",
       "sessionExpired": "The organization session has expired. Sign in again with the organization PIN.",
       "generic": "The operation could not be completed."
     },
@@ -3690,13 +3700,13 @@
       "duplicateCountry": "Another row assigns the same country in this committee."
     },
     "import": {
-      "help": "Upload a CSV or Excel file, or paste the rows. The first row holds the headers: role, name, committee and country (Spanish rol, nombre, comite and pais also work).",
+      "help": "Upload a CSV or Excel file, or paste the rows. The first row holds the headers: role, name, committee, country and, optionally, team (Spanish rol, nombre, comite, pais and equipo also work).",
       "formatTitle": "Expected format",
-      "formatHelp": "Roles: delegate, chair, secretariat, backroom, staff and org (Spanish names also work). The committee can be its id or its name. Leave the committee empty for conference staff and for the organization. Only delegates have a country.",
+      "formatHelp": "Roles: delegate, chair, secretariat, backroom, staff and org (Spanish names also work). The committee can be its id or its name. Leave the committee empty for conference staff and for the organization. Only delegates have a country. Delegates may have a team; faculty (or teacher) always have a team and no committee.",
       "chooseFile": "Choose file",
       "template": "Download template",
       "pasteLabel": "Or paste the rows",
-      "pastePlaceholder": "role,name,committee,country",
+      "pastePlaceholder": "role,name,committee,country,team",
       "preview": "Check rows",
       "reading": "Reading the file...",
       "readError": "The file could not be read. Use CSV, TSV or Excel with a header row.",
@@ -3721,6 +3731,10 @@
       "name": "name",
       "committee": "committee",
       "country": "country",
+      "team": "team",
+      "teamName": "St Paul’s School",
+      "facultyRole": "faculty",
+      "facultyName": "Martha Lyon",
       "delegateRole": "delegate",
       "delegateName": "Ann Smith",
       "delegateCountry": "France",
@@ -3744,6 +3758,11 @@
       "network": "No connection to the server. Check the network and try again.",
       "or": "or join with the room code"
     }
+  },
+  "teams": {
+    "loading": "Loading your team's performance...",
+    "loadError": "The team performance could not be loaded.",
+    "noDelegations": "This team has no delegations yet: the organization assigns them in each delegation's profile or in each committee's country list."
   },
   "connection": {
     "reconnectingTitle": "No connection to the server. Retrying…",

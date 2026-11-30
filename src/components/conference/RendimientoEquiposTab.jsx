@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Users,
@@ -42,6 +42,7 @@ import {
 import CountryFlag from '../common/CountryFlag';
 import { normalizarDatosComite } from '../../utils/sessionValidator';
 import conferenceService from '../../services/conferenceService';
+import { luaxAccess } from '../../services/luaxAccess.js';
 
 // Formatear segundos a texto legible
 function formatTiempo(segundos = 0) {
@@ -142,11 +143,39 @@ const RendimientoEquiposTab = ({
   const { t } = useTranslation();
   const confId = conferencia?.id ? String(conferencia.id).toLowerCase().trim() : '';
 
+  // ── 0. DATOS DEL SERVIDOR ──
+  // With the OpenMUN server the figures come from it (teams.performance): the organization sees
+  // every delegation, and a faculty advisor's personal code opens its own team, with no PIN.
+  const facultyProfile = Boolean(luaxAccess && confId && luaxAccess.facultySession(confId));
+  const usesServer = Boolean(luaxAccess && confId && (facultyProfile || (isAdmin && luaxAccess.hasOrganization(confId))));
+  const [serverTeams, setServerTeams] = useState(null);
+  const [serverError, setServerError] = useState(null);
+  const loadServerTeams = useCallback(async () => {
+    if (!usesServer) return;
+    try {
+      setServerTeams(await luaxAccess.getTeamPerformance(confId));
+      setServerError(null);
+    } catch (error) {
+      setServerError(error?.message || t('teams.loadError'));
+    }
+  }, [usesServer, confId, t]);
+  useEffect(() => { loadServerTeams(); }, [loadServerTeams]);
+
+  // A faculty's team is one group, however each delegation spelled it.
+  const fuenteComites = useMemo(() => {
+    if (!serverTeams) return listaComites;
+    if (!facultyProfile || !serverTeams.equipo) return serverTeams.comites;
+    return serverTeams.comites.map(comite => ({
+      ...comite,
+      datos_json: { ...comite.datos_json, paises: comite.datos_json.paises.map(pais => ({ ...pais, equipo: serverTeams.equipo })) }
+    }));
+  }, [serverTeams, listaComites, facultyProfile]);
+
   // ── 1. EXTRACCIÓN Y AGREGACIÓN DE DATOS DE RENDIMIENTO ──
   const datosEquipos = useMemo(() => {
     const mapaEquipos = new Map();
 
-    listaComites.forEach(comite => {
+    fuenteComites.forEach(comite => {
       if (!comite) return;
       const cleanNom = comite.nombre || comite.id || 'Comité';
 
@@ -272,7 +301,7 @@ const RendimientoEquiposTab = ({
         ? Math.round(((eq.asistencia.presente + eq.asistencia.presenteVotando) / eq.miembros.length) * 100)
         : 0
     }));
-  }, [listaComites]);
+  }, [fuenteComites]);
 
   // Lista única de nombres de equipos ordenados
   const nombresEquipos = useMemo(() => {
@@ -282,7 +311,7 @@ const RendimientoEquiposTab = ({
   // ── 2. ESTADO DE AUTENTICACIÓN Y ROLES ──
   // Rol: 'ORGANIZACION' (ve todos los equipos) | 'FACULTY' (solo ve su equipo)
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    if (isAdmin) return true;
+    if (isAdmin || facultyProfile) return true;
     if (!confId) return false;
     try {
       const auth = localStorage.getItem(`openmun_conf_faculty_auth_${confId}`) ||
@@ -295,6 +324,7 @@ const RendimientoEquiposTab = ({
 
   const [authRole, setAuthRole] = useState(() => {
     if (isAdmin) return 'ORGANIZACION';
+    if (facultyProfile) return 'FACULTY';
     if (!confId) return null;
     try {
       const saved = localStorage.getItem(`openmun_conf_equipos_role_${confId}`) ||
@@ -320,6 +350,7 @@ const RendimientoEquiposTab = ({
   // Vista activa: 'ORGANIZACION' (todos los equipos) | 'FACULTY' (solo su equipo)
   const [viewMode, setViewMode] = useState(() => {
     if (isAdmin) return 'ORGANIZACION';
+    if (facultyProfile) return 'FACULTY';
     try {
       const savedRole = localStorage.getItem(`openmun_conf_equipos_role_${confId}`);
       return savedRole === 'ORGANIZACION' ? 'ORGANIZACION' : 'FACULTY';
@@ -531,10 +562,10 @@ const RendimientoEquiposTab = ({
 
   // Refresco manual de datos
   const handleManualRefresh = async () => {
-    if (!onRefresh || isRefreshing) return;
+    if ((!onRefresh && !usesServer) || isRefreshing) return;
     setIsRefreshing(true);
     try {
-      await onRefresh();
+      await Promise.all([onRefresh?.(), loadServerTeams()]);
     } catch (e) {
       console.warn('Error al refrescar datos de comités:', e);
     } finally {
@@ -544,14 +575,15 @@ const RendimientoEquiposTab = ({
 
   // Auto-refresco en segundo plano cada 20s cuando está autenticado
   useEffect(() => {
-    if (!isAuthenticated || !onRefresh) return;
+    if (!isAuthenticated || (!onRefresh && !usesServer)) return;
     const interval = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-        onRefresh();
+        onRefresh?.();
+        loadServerTeams();
       }
     }, 20000);
     return () => clearInterval(interval);
-  }, [isAuthenticated, onRefresh]);
+  }, [isAuthenticated, onRefresh, usesServer, loadServerTeams]);
 
   // ── PROCESAMIENTO DE AUTENTICACIÓN ──
   const handleAuthSubmit = async (e) => {
@@ -653,6 +685,11 @@ const RendimientoEquiposTab = ({
   };
 
   const handleCerrarSesion = () => {
+    // A faculty's personal-code session ends on this device too.
+    if (facultyProfile) {
+      luaxAccess.signOutFaculty(confId);
+      setServerTeams(null);
+    }
     setIsAuthenticated(false);
     setAuthRole(null);
     setFacultyTeam('');
@@ -719,7 +756,7 @@ const RendimientoEquiposTab = ({
   // ── DATOS FILTRADOS: VISTA FACULTY ADVISOR (SOLO SU EQUIPO) ──
   const nombreEquipoActualFaculty = authRole === 'ORGANIZACION'
     ? (previewTeam || nombresEquipos[0] || '')
-    : facultyTeam;
+    : facultyProfile ? serverTeams?.equipo || '' : facultyTeam;
 
   const equipoActualFaculty = useMemo(() => {
     if (!nombreEquipoActualFaculty) return null;
@@ -2041,8 +2078,20 @@ const RendimientoEquiposTab = ({
           </span>
         </div>
 
-        {/* Si el equipo no tiene delegaciones aún */}
-        {!equipoActualFaculty ? (
+        {serverError && (
+          <div role="alert" style={{
+            display: 'flex', alignItems: 'flex-start', gap: '0.5rem', padding: '0.75rem 1rem',
+            border: '1px solid var(--danger-color)', backgroundColor: 'var(--danger-soft)',
+            borderRadius: 'var(--border-radius, 6px)', color: 'var(--text-color)', fontSize: '0.84rem'
+          }}>
+            <AlertCircle size={16} aria-hidden="true" style={{ color: 'var(--danger-color)', flexShrink: 0, marginTop: 1 }} />
+            <span>{t('teams.loadError')} {serverError}</span>
+          </div>
+        )}
+
+        {facultyProfile && !serverTeams && !serverError ? (
+          <p role="status" style={{ margin: 0, fontSize: '0.88rem', color: textMuted }}>{t('teams.loading')}</p>
+        ) : !equipoActualFaculty ? (
           <div style={{
             padding: '3.5rem 1.5rem',
             textAlign: 'center',
@@ -2055,7 +2104,7 @@ const RendimientoEquiposTab = ({
               No se encontraron delegaciones para "{nombreEquipoActualFaculty}"
             </h3>
             <p style={{ fontSize: '0.85rem', color: textMuted, margin: 0, maxWidth: '460px', marginLeft: 'auto', marginRight: 'auto' }}>
-              La mesa directiva o secretaría aún no ha asignado delegaciones a este equipo en la Matriz de Países de los comités.
+              {t('teams.noDelegations')}
             </p>
           </div>
         ) : (

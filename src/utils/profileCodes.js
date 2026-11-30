@@ -1,15 +1,21 @@
 // Helpers for individual profiles (personal sign-in codes) on the OpenMUN server.
 // Pure functions: the profile manager and the join screen share them, and tests run them in Node.
 
-export const PROFILE_ROLES = ['delegate', 'chair', 'secretariat', 'backroom', 'staff', 'org'];
+// faculty: a team's faculty advisor. The form sets it with a checkbox next to the team, not in the
+// role list (FORM_ROLES); lists and filters show it like any other role.
+export const PROFILE_ROLES = ['delegate', 'chair', 'secretariat', 'backroom', 'staff', 'org', 'faculty'];
+export const FORM_ROLES = PROFILE_ROLES.filter(role => role !== 'faculty');
 export const MAX_PROFILES_PER_IMPORT = 1000;
 const MAX_TEXT = 128;
 
-// The server's rules: the organization has no committee; staff without a committee works for the
-// whole conference; every other role needs a committee; only delegates have a country.
+// The server's rules: the organization and faculty have no committee; staff without a committee
+// works for the whole conference; every other role needs a committee; only delegates have a
+// country; only delegates and faculty have a team, which faculty must have.
 export const roleNeedsCommittee = role => ['chair', 'secretariat', 'backroom', 'delegate'].includes(role);
-export const roleAllowsCommittee = role => role !== 'org';
+export const roleAllowsCommittee = role => role !== 'org' && role !== 'faculty';
 export const roleAllowsCountry = role => role === 'delegate';
+export const roleAllowsTeam = role => role === 'delegate' || role === 'faculty';
+export const roleNeedsTeam = role => role === 'faculty';
 
 // Codes look like XXXX-XXXX-XXXX; case and dashes do not matter.
 export const normalizeProfileCode = value => String(value ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '');
@@ -25,6 +31,8 @@ const ROLE_ALIASES = {
   secretariat: 'secretariat', secretaria: 'secretariat', secretariado: 'secretariat',
   backroom: 'backroom',
   staff: 'staff',
+  faculty: 'faculty', facultyadvisor: 'faculty', advisor: 'faculty', profesor: 'faculty', profesora: 'faculty',
+  profesorado: 'faculty', docente: 'faculty', tutor: 'faculty', tutora: 'faculty', teacher: 'faculty',
   org: 'org', organizacion: 'org', organization: 'org', organisation: 'org', organizer: 'org', organizador: 'org', organizadora: 'org'
 };
 
@@ -34,7 +42,8 @@ const HEADER_ALIASES = {
   rol: 'role', role: 'role', tipo: 'role',
   nombre: 'name', name: 'name', persona: 'name', nombrecompleto: 'name', fullname: 'name',
   comite: 'committee', committee: 'committee', comiteid: 'committee', committeeid: 'committee',
-  pais: 'country', country: 'country', delegacion: 'country', delegation: 'country'
+  pais: 'country', country: 'country', delegacion: 'country', delegation: 'country',
+  equipo: 'team', team: 'team', colegio: 'team', escuela: 'team', school: 'team', institucion: 'team', institution: 'team'
 };
 
 const cellText = cell => (cell == null ? '' : String(cell).trim());
@@ -68,7 +77,7 @@ export function committeeMatcher(committees = []) {
 }
 
 // Validates one profile. countries: Map(committeeId -> Set of simplified country names), optional.
-export function validateProfile({ role, name, committeeId, country }, { committeeKnown = true, countries } = {}) {
+export function validateProfile({ role, name, committeeId, country, team = '' }, { committeeKnown = true, countries } = {}) {
   const errors = [];
   const warnings = [];
   if (!role) errors.push('role');
@@ -76,6 +85,7 @@ export function validateProfile({ role, name, committeeId, country }, { committe
   else if (name.length > MAX_TEXT) errors.push('nameLength');
   if (!committeeKnown) errors.push('committee');
   else if (role === 'org' && committeeId) errors.push('orgCommittee');
+  else if (role === 'faculty' && committeeId) errors.push('facultyCommittee');
   else if (role && roleNeedsCommittee(role) && !committeeId) errors.push('committeeRequired');
   if (country) {
     if (role && !roleAllowsCountry(role)) errors.push('countryNotAllowed');
@@ -83,6 +93,10 @@ export function validateProfile({ role, name, committeeId, country }, { committe
     else if (role === 'delegate' && committeeId && countries?.get(committeeId)?.size &&
         !countries.get(committeeId).has(simplify(country))) warnings.push('countryUnknown');
   }
+  if (team) {
+    if (role && !roleAllowsTeam(role)) errors.push('teamNotAllowed');
+    else if (team.length > MAX_TEXT) errors.push('teamLength');
+  } else if (role && roleNeedsTeam(role)) errors.push('teamRequired');
   return { errors, warnings };
 }
 
@@ -102,7 +116,7 @@ export function parseProfileRows(matrix, committees = [], { countries } = {}) {
     const committeeText = read('committee');
     const committee = committeeText ? findCommittee(committeeText) : null;
     const role = roleFromText(roleText);
-    const profile = { role, name: read('name'), committeeId: committee?.id || null, country: read('country') };
+    const profile = { role, name: read('name'), committeeId: committee?.id || null, country: read('country'), team: read('team') };
     const { errors, warnings } = validateProfile(profile, { committeeKnown: !committeeText || Boolean(committee), countries });
     if (!errors.length && role === 'delegate' && profile.country && profile.committeeId) {
       const key = profile.committeeId + '\n' + simplify(profile.country);
@@ -121,7 +135,8 @@ export function parseProfileRows(matrix, committees = [], { countries } = {}) {
         rol: role,
         nombre: profile.name,
         comiteId: roleAllowsCommittee(role) ? profile.committeeId : null,
-        pais: roleAllowsCountry(role) && profile.country ? profile.country : null
+        pais: roleAllowsCountry(role) && profile.country ? profile.country : null,
+        equipo: roleAllowsTeam(role) && profile.team ? profile.team : null
       }
     });
   });

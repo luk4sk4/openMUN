@@ -31,7 +31,9 @@ test('role names in Spanish and English map to server roles', () => {
   assert.equal(roleFromText('Organización'), 'org');
   assert.equal(roleFromText('STAFF'), 'staff');
   assert.equal(roleFromText('backroom'), 'backroom');
-  assert.equal(roleFromText('profesor'), null);
+  assert.equal(roleFromText('Profesora'), 'faculty');
+  assert.equal(roleFromText('Faculty Advisor'), 'faculty');
+  assert.equal(roleFromText('tesorero'), null);
 });
 
 test('rows are validated with the server rules and committees match by id or name', () => {
@@ -44,17 +46,17 @@ test('rows are validated with the server rules and committees match by id or nam
     ['presidencia', 'Pablo', '', ''],
     ['staff', 'Iván', 'cs', 'Chile'],
     ['delegado', 'Sara', 'Comité inexistente', 'Chile'],
-    ['profesor', 'Teo', 'ag', ''],
+    ['tesorero', 'Teo', 'ag', ''],
     ['', '', '', ''],
     ['delegado', '', 'ag', 'Chile'],
     ['delegado', 'Rosa', 'ag', 'francia']
   ], committees);
   assert.deepEqual(missing, []);
   assert.equal(rows.length, 10);
-  assert.deepEqual(rows[0].input, { rol: 'delegate', nombre: 'Ana', comiteId: 'ag', pais: 'Francia' });
+  assert.deepEqual(rows[0].input, { rol: 'delegate', nombre: 'Ana', comiteId: 'ag', pais: 'Francia', equipo: null });
   assert.equal(rows[0].line, 2);
-  assert.deepEqual(rows[1].input, { rol: 'chair', nombre: 'Luis', comiteId: 'cs', pais: null });
-  assert.deepEqual(rows[2].input, { rol: 'staff', nombre: 'Eva', comiteId: null, pais: null });
+  assert.deepEqual(rows[1].input, { rol: 'chair', nombre: 'Luis', comiteId: 'cs', pais: null, equipo: null });
+  assert.deepEqual(rows[2].input, { rol: 'staff', nombre: 'Eva', comiteId: null, pais: null, equipo: null });
   assert.deepEqual(rows[3].errors, ['orgCommittee']);
   assert.deepEqual(rows[4].errors, ['committeeRequired']);
   assert.deepEqual(rows[5].errors, ['countryNotAllowed']);
@@ -63,6 +65,23 @@ test('rows are validated with the server rules and committees match by id or nam
   assert.deepEqual(rows[8].errors, ['name']);
   assert.equal(rows[8].line, 11);
   assert.deepEqual(rows[9].warnings, ['duplicateCountry']);
+});
+
+test('teams go to delegations and faculty, and a faculty needs one and no committee', () => {
+  const { rows } = parseProfileRows([
+    ['rol', 'nombre', 'comite', 'pais', 'equipo'],
+    ['delegado', 'Ana', 'ag', 'Francia', 'Colegio Azul'],
+    ['profesora', 'Marta', '', '', 'Colegio Azul'],
+    ['faculty', 'Sin equipo', '', '', ''],
+    ['faculty advisor', 'Con comité', 'ag', '', 'Colegio Azul'],
+    ['mesa', 'Luis', 'ag', '', 'Colegio Azul']
+  ], committees);
+  assert.deepEqual(rows[0].input, { rol: 'delegate', nombre: 'Ana', comiteId: 'ag', pais: 'Francia', equipo: 'Colegio Azul' });
+  assert.deepEqual(rows[1].input, { rol: 'faculty', nombre: 'Marta', comiteId: null, pais: null, equipo: 'Colegio Azul' });
+  assert.deepEqual(rows[2].errors, ['teamRequired']);
+  assert.deepEqual(rows[3].errors, ['facultyCommittee']);
+  assert.deepEqual(rows[4].errors, ['teamNotAllowed']);
+  assert.equal(parseProfileRows([['role', 'name', 'school'], ['teacher', 'Tom', 'Blue']], committees).rows[0].input.equipo, 'Blue');
 });
 
 test('English headers work and missing columns are reported', () => {

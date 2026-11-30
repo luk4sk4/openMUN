@@ -71,8 +71,9 @@ const PerfilesCodigosPanel = ({ codes, conferenceName, describe, onDismiss }) =>
     }
   };
 
-  const header = [t('profiles.fields.name'), t('profiles.fields.role'), t('profiles.fields.committee'), t('profiles.fields.country'), t('profiles.fields.code')];
-  const table = rows.map(row => [row.nombre, row.role, row.committee, row.country, row.codigo]);
+  const header = [t('profiles.fields.name'), t('profiles.fields.role'), t('profiles.fields.committee'), t('profiles.fields.country'),
+    t('profiles.fields.team'), t('profiles.fields.code')];
+  const table = rows.map(row => [row.nombre, row.role, row.committee, row.country, row.team, row.codigo]);
 
   const handleDownload = () => {
     const url = URL.createObjectURL(new Blob([buildCsv(header, table)], { type: 'text/csv;charset=utf-8' }));
@@ -146,7 +147,7 @@ const PerfilesCodigosPanel = ({ codes, conferenceName, describe, onDismiss }) =>
           <div className="perfiles-code-row" key={row.id}>
             <div className="perfiles-cell">
               <div className="perfiles-cell-name">{row.nombre}</div>
-              <div className="perfiles-cell-muted">{[row.role, row.committee, row.country].filter(Boolean).join(' · ')}</div>
+              <div className="perfiles-cell-muted">{[row.role, row.committee, row.country, row.team].filter(Boolean).join(' · ')}</div>
             </div>
             <span className="perfiles-code">{row.codigo}</span>
             <span aria-live="polite" className="perfiles-status perfiles-status-ok">
@@ -173,7 +174,7 @@ const PerfilesCodigosPanel = ({ codes, conferenceName, describe, onDismiss }) =>
             {rows.map(row => (
               <div className="perfiles-print-card" key={row.id}>
                 <strong>{row.nombre}</strong>
-                <span>{[row.role, row.committee, row.country].filter(Boolean).join(' · ')}</span>
+                <span>{[row.role, row.committee, row.country, row.team].filter(Boolean).join(' · ')}</span>
                 <QRCodeSVG value={row.codigo} size={104} level="M" marginSize={1} title={row.codigo} />
                 <span className="perfiles-print-code">{row.codigo}</span>
               </div>

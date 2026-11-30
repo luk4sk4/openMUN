@@ -55,6 +55,8 @@ const PersonalCodeSignIn = () => {
       rememberConference(session.conferenceId);
       if (session.role === 'org') openConference(session.conferenceId, 'admin');
       else if (session.role === 'staff' && !session.committeeId) openConference(session.conferenceId, 'staff');
+      // A faculty advisor goes straight to their team's performance, with no PIN.
+      else if (session.role === 'faculty') openConference(session.conferenceId, 'equipos');
       else if (session.role === 'chair') await enterChair(session);
       else {
         // Committee roles reuse the profile session; a delegate arrives with its delegation.

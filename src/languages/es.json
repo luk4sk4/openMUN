@@ -3603,6 +3603,7 @@
       "committee": "Comité",
       "country": "País / delegación",
       "code": "Código",
+      "team": "Equipo",
       "status": "Estado"
     },
     "roles": {
@@ -3611,7 +3612,8 @@
       "secretariat": "Secretaría",
       "backroom": "Backroom",
       "staff": "Staff",
-      "org": "Organización"
+      "org": "Organización",
+      "faculty": "Faculty"
     },
     "roleHelp": {
       "delegate": "Entra en su comité con la delegación ya asignada. Si no indicas país, la elegirá al entrar.",
@@ -3619,13 +3621,17 @@
       "secretariat": "Entra en la pantalla de secretaría de su comité.",
       "backroom": "Entra en la consola de backroom de su comité.",
       "staff": "Con comité, entra en la consola de staff de ese comité. Sin comité, trabaja para toda la conferencia (avisos y checklist).",
-      "org": "Entra en el panel de organización de esta conferencia, igual que con el PIN de organización."
+      "org": "Entra en el panel de organización de esta conferencia, igual que con el PIN de organización.",
+      "faculty": "Faculty advisor de su equipo: su código abre directamente el rendimiento de ese equipo, sin contraseña. No entra en ningún comité."
     },
     "wholeConference": "Toda la conferencia",
     "noCommitteeForOrg": "Sin comité",
     "chooseCommittee": "Elige un comité",
     "countryPlaceholder": "Ej.: Francia",
     "countryOnlyDelegates": "Solo delegaciones",
+    "teamPlaceholder": "Ej.: Colegio San Pablo",
+    "teamOnlyDelegates": "Solo delegaciones y faculty",
+    "facultyCheck": "Faculty",
     "namePlaceholder": "Nombre y apellidos",
     "addTitle": "Añadir perfiles",
     "modeSingle": "Uno a uno",
@@ -3635,7 +3641,7 @@
     "noCommittees": "Esta conferencia aún no tiene comités. Créalos en «Comités y Salas» para añadir delegaciones, Mesa, secretaría o backroom.",
     "listTitle": "Perfiles de la conferencia",
     "listCount": "Perfiles: {{total}} · revocados: {{revoked}}",
-    "searchPlaceholder": "Nombre o país",
+    "searchPlaceholder": "Nombre, país o equipo",
     "filters": {
       "allCommittees": "Todos los comités",
       "noCommittee": "Sin comité (toda la conferencia)",
@@ -3682,6 +3688,10 @@
       "committeeRequired": "Este rol necesita un comité.",
       "countryNotAllowed": "Solo las delegaciones tienen país.",
       "countryLength": "El país supera 128 caracteres.",
+      "facultyCommittee": "El faculty no pertenece a ningún comité.",
+      "teamRequired": "Indica el equipo de este faculty.",
+      "teamNotAllowed": "Solo las delegaciones y el faculty tienen equipo.",
+      "teamLength": "El equipo supera 128 caracteres.",
       "sessionExpired": "La sesión de organización ha caducado. Vuelve a entrar con el PIN de organización.",
       "generic": "No se pudo completar la operación."
     },
@@ -3690,13 +3700,13 @@
       "duplicateCountry": "Otra fila asigna el mismo país en este comité."
     },
     "import": {
-      "help": "Sube un archivo CSV o Excel, o pega las filas. La primera fila son los encabezados: rol, nombre, comite y pais (también en inglés: role, name, committee, country).",
+      "help": "Sube un archivo CSV o Excel, o pega las filas. La primera fila son los encabezados: rol, nombre, comite, pais y, si quieres, equipo (también en inglés: role, name, committee, country, team).",
       "formatTitle": "Formato esperado",
-      "formatHelp": "Roles: delegado, mesa o presidencia, secretaria, backroom, staff y organizacion. El comité puede ser su identificador o su nombre. Deja el comité vacío para staff de toda la conferencia y para la organización. Solo las delegaciones llevan país.",
+      "formatHelp": "Roles: delegado, mesa o presidencia, secretaria, backroom, staff y organizacion. El comité puede ser su identificador o su nombre. Deja el comité vacío para staff de toda la conferencia y para la organización. Solo las delegaciones llevan país. Las delegaciones pueden llevar equipo; el faculty (o profesor/a) lleva siempre equipo y ningún comité.",
       "chooseFile": "Elegir archivo",
       "template": "Descargar plantilla",
       "pasteLabel": "O pega las filas",
-      "pastePlaceholder": "rol,nombre,comite,pais",
+      "pastePlaceholder": "rol,nombre,comite,pais,equipo",
       "preview": "Revisar filas",
       "reading": "Leyendo el archivo...",
       "readError": "No se pudo leer el archivo. Usa CSV, TSV o Excel con una fila de encabezados.",
@@ -3721,6 +3731,10 @@
       "name": "nombre",
       "committee": "comite",
       "country": "pais",
+      "team": "equipo",
+      "teamName": "Colegio San Pablo",
+      "facultyRole": "faculty",
+      "facultyName": "Marta León",
       "delegateRole": "delegado",
       "delegateName": "Ana Pérez",
       "delegateCountry": "Francia",
@@ -3744,6 +3758,11 @@
       "network": "No hay conexión con el servidor. Comprueba la red e inténtalo de nuevo.",
       "or": "o entra con el código de sala"
     }
+  },
+  "teams": {
+    "loading": "Cargando el rendimiento de tu equipo...",
+    "loadError": "No se pudo cargar el rendimiento del equipo.",
+    "noDelegations": "Todavía no hay delegaciones de este equipo: la organización las asigna en los perfiles de cada delegación o en la lista de países de cada comité."
   },
   "connection": {
     "reconnectingTitle": "Sin conexión con el servidor. Reintentando…",

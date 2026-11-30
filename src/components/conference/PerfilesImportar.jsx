@@ -86,10 +86,11 @@ const PerfilesImportar = ({ committees, countries, loadCountries, roleLabel, onI
   const templateRows = () => {
     const committee = committees.find(c => c.id)?.id || t('profiles.template.committeeId');
     return [
-      [t('profiles.template.role'), t('profiles.template.name'), t('profiles.template.committee'), t('profiles.template.country')],
-      [t('profiles.template.delegateRole'), t('profiles.template.delegateName'), committee, t('profiles.template.delegateCountry')],
-      [t('profiles.template.chairRole'), t('profiles.template.chairName'), committee, ''],
-      [t('profiles.template.staffRole'), t('profiles.template.staffName'), '', '']
+      [t('profiles.template.role'), t('profiles.template.name'), t('profiles.template.committee'), t('profiles.template.country'), t('profiles.template.team')],
+      [t('profiles.template.delegateRole'), t('profiles.template.delegateName'), committee, t('profiles.template.delegateCountry'), t('profiles.template.teamName')],
+      [t('profiles.template.facultyRole'), t('profiles.template.facultyName'), '', '', t('profiles.template.teamName')],
+      [t('profiles.template.chairRole'), t('profiles.template.chairName'), committee, '', ''],
+      [t('profiles.template.staffRole'), t('profiles.template.staffName'), '', '', '']
     ];
   };
 
@@ -187,7 +188,7 @@ const PerfilesImportar = ({ committees, countries, loadCountries, roleLabel, onI
                 <span role="columnheader">{t('profiles.fields.name')}</span>
                 <span role="columnheader">{t('profiles.fields.role')}</span>
                 <span role="columnheader">{t('profiles.fields.committee')}</span>
-                <span role="columnheader">{t('profiles.fields.country')}</span>
+                <span role="columnheader">{t('profiles.fields.country')} · {t('profiles.fields.team')}</span>
                 <span role="columnheader">{t('profiles.import.check')}</span>
               </div>
               {parsed.rows.slice(0, visible).map(row => {
@@ -208,7 +209,7 @@ const PerfilesImportar = ({ committees, countries, loadCountries, roleLabel, onI
                     </span>
                     <span className="perfiles-cell" role="cell">
                       <span className="perfiles-cell-label">{t('profiles.fields.country')}</span>
-                      {row.country || '—'}
+                      {[row.country, row.team].filter(Boolean).join(' · ') || '—'}
                     </span>
                     <span className="perfiles-cell perfiles-cell-issues" role="cell">
                       {issues.length === 0 ? (

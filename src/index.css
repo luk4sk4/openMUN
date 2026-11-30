@@ -1093,6 +1093,11 @@ body.density-projector .selector-tipo-enmienda-del button {
   .dashboard-tab-indicator { transition: none !important; }
   .dashboard-tab-pane-transition { animation: none !important; }
 }
+/* Con ancho suficiente, las pestañas se centran en la pantalla (laterales de igual anchura);
+   por debajo, la barra sigue alineando la marca a la izquierda y los controles a la derecha. */
+@media (min-width: 1440px) {
+  .dashboard-toolbar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+}
 .dashboard-toolbar-right { justify-self: end; display: flex; align-items: center; gap: 10px; flex-shrink: 0; border-left: 1px solid var(--border-color); padding-left: 14px; }
 .dashboard-modulation { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; border: 0; background: transparent; color: var(--muted-text); padding: 6px 0; font: inherit; font-size: .75rem; cursor: pointer; }
 .dashboard-modulation[aria-checked="true"] { color: var(--accent-color); }

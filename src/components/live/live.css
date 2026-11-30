@@ -279,3 +279,27 @@
   .live-qr { justify-self: start; }
   .live-status { padding: 12px; }
 }
+
+/* Peticiones de turno dentro de una cola del monitor de debate (Secretaría) */
+.live-inline-requests {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px dashed var(--accent-color);
+  border-radius: var(--border-radius, 6px);
+}
+.live-inline-requests-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 750;
+  color: var(--accent-color);
+}
+.live-inline-requests-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.live-inline-request { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.live-inline-request .live-item-who { font-size: 0.84rem; }
+.live-inline-request-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-inline-request-actions { display: flex; gap: 6px; flex-shrink: 0; }

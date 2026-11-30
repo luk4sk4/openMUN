@@ -43,6 +43,7 @@ import { getCurrentSpeaker } from '../../utils/speakerNotes';
 import { getFlagEmoji } from '../../utils/flags';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import RequestsPanel from '../live/RequestsPanel';
+import TurnRequestsInline from '../live/TurnRequestsInline';
 import ConnectedPeersPanel from '../live/ConnectedPeersPanel';
 import { useSession } from '../../context/SessionContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
@@ -587,6 +588,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                       </button>
                     </div>
 
+                    <TurnRequestsInline speechType="GSL" />
+
                     {oradoresGSL.length === 0 ? (
                       <div style={{ textAlign: 'center', padding: '1.5rem 1rem', color: 'var(--muted-text)', fontSize: '0.82rem' }}>
                         {t('ui.gslListEmpty')}
@@ -824,6 +827,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
                         {t('ui.topic2')} <strong>{caucusActivo.tema}</strong>
                       </div>
                     )}
+
+                    <TurnRequestsInline speechType="CAUCUS" />
 
                     {oradoresCaucus.length === 0 ? (
                       <div style={{ textAlign: 'center', padding: '1.5rem 1rem', color: 'var(--muted-text)', fontSize: '0.82rem' }}>

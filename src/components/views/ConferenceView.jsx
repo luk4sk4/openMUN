@@ -76,7 +76,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   const confirm = useConfirm();
   const { isLight: contextIsLight, toggleThemeMode, isAccessOpen, setIsAccessOpen } = useAccessibility();
   const isLight = propIsLight !== undefined ? propIsLight : contextIsLight;
-  const { setViewMode, joinRoom } = useLiveRoom();
+  const { setViewMode, joinRoom, enterRoomAsChair } = useLiveRoom();
   const {
     setNombreComite,
     aplicarEstadoExterno,
@@ -1385,6 +1385,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       } else {
         setViewMode('chair');
       }
+      // Un comité de una conferencia se modera Online: la Mesa entra en su sala en vivo al llegar al
+      // panel, como cuando entra con el código de sala y el PIN. Si falla, lo avisa y queda en Local.
+      enterRoomAsChair();
     } catch (err) {
       setPinMesaError(err.message || t('ui.incorrectChairPin2'));
     } finally {

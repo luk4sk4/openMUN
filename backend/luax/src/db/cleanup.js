@@ -3,6 +3,11 @@ async function cleanup(db) {
     DELETE FROM mensajes
     WHERE (creado_en AT TIME ZONE 'UTC') + INTERVAL '1 month' <= statement_timestamp() AT TIME ZONE 'UTC'
   `);
+  // A delegation's reply to a crisis event is a message: it goes a calendar month after it was sent.
+  const crisisReplies = await db.query(`
+    DELETE FROM crisis_respuestas
+    WHERE (creado_en AT TIME ZONE 'UTC') + INTERVAL '1 month' <= statement_timestamp() AT TIME ZONE 'UTC'
+  `);
   const conferences = await db.query(`
     DELETE FROM conferencias
     WHERE (COALESCE(ultimo_cambio, creado_en) AT TIME ZONE 'UTC') + INTERVAL '1 year'
@@ -26,7 +31,7 @@ async function cleanup(db) {
       AND NOT EXISTS (SELECT 1 FROM comites_nube k WHERE k.cuenta_id = c.id)
   `);
   return {
-    messages: messages.rowCount, conferences: conferences.rowCount, drafts: drafts.rowCount,
+    messages: messages.rowCount, crisisReplies: crisisReplies.rowCount, conferences: conferences.rowCount, drafts: drafts.rowCount,
     cloudSaves: cloudSaves.rowCount, cloudAccounts: cloudAccounts.rowCount,
   };
 }

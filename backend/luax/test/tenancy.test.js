@@ -283,7 +283,7 @@ test('no push received by conference A carries conference B ids', { timeout: 120
     await command('delegate', 'SEND_NOTE', { id: 'b-note-2', to: 'France', text: MARK + ' note 2' });
     await command('chair', 'SEND_NOTE', { id: 'b-note-3', to: 'TODOS', text: MARK + ' note to all' });
     await b.chair.ok('notices.create', { comite_id: b1, mensaje: MARK + ' announcement 2' });
-    await command('backroom', 'CRISIS_ALERT', { title: MARK + ' crisis' });
+    await command('backroom', 'CRISIS_PUBLISH', { item: { title: MARK + ' crisis', severity: 'ultima', topic: 'militar', scope: 'sala' } });
     await command('delegate', 'REQUEST_SPEAKING', { speechType: 'GSL' });
     await command('chair', 'UPDATE_ROOM_SETTINGS', { allowDelegateNotes: true });
     await command('chair', 'SESSION_ACTION', { action: 'setNombreComite', payload: { nombreComite: MARK + ' renamed' } });

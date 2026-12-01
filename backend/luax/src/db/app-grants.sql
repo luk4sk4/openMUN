@@ -18,3 +18,6 @@ GRANT SELECT, INSERT, DELETE ON cuentas_nube, comites_nube TO openmun_app;
 GRANT UPDATE (password_hash,ultimo_cambio) ON cuentas_nube TO openmun_app;
 GRANT UPDATE (datos,tamano,actualizado_en) ON comites_nube TO openmun_app;
 GRANT SELECT, INSERT, DELETE ON acciones_debate TO openmun_app;
+GRANT SELECT, INSERT, DELETE ON comites_crisis, crisis_respuestas, crisis_imagenes TO openmun_app;
+GRANT UPDATE (estado,actualizado_en) ON comites_crisis TO openmun_app;
+GRANT USAGE ON SEQUENCE crisis_respuestas_id_seq TO openmun_app;

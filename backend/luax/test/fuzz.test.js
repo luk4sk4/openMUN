@@ -168,7 +168,19 @@ const COMMAND_BASE = w => ({
   CAST_VOTE: { vote: 'favor' },
   REQUEST_SPEAKING: { speechType: 'GSL', details: { tema: 'x' } },
   SUBMIT_AMENDMENT: { texto: 'Amendment', articulo: 1, tipo: 'modificar' },
-  CRISIS_ALERT: { title: 'Crisis', message: 'Now' }
+  CRISIS_STATE: {},
+  CRISIS_PUBLISH: { item: { title: 'Crisis', severity: 'ultima', topic: 'militar', source: 'Gabinete', text: 'Now', scope: 'sala', countries: ['France'] } },
+  CRISIS_PREPARE: { item: { title: 'Crisis', severity: 'ultima', topic: 'militar', source: 'Gabinete', text: 'Now', scope: 'sala', countries: ['France'] }, when: 600 },
+  CRISIS_DISCARD: { id: 'pr-x' },
+  CRISIS_UPDATE: { id: 'ev-x', status: 'resuelto' },
+  CRISIS_PROJECT: { id: null },
+  CRISIS_REMOVE: { id: 'ev-x' },
+  CRISIS_RESTORE: { event: { id: 'ev-r', ...{ title: 'Crisis', severity: 'ultima', topic: 'militar', source: 'Gabinete', text: 'Now', scope: 'sala', countries: ['France'] }, at: 500, status: 'activo' } },
+  CRISIS_CLOCK: { running: true, speed: 10, jump: 15 },
+  CRISIS_SETTINGS: { channel: 'Canal' },
+  CRISIS_IMPORT: { events: [{ titulo: 'Viejo', categoria: 'MILITAR', horaSimulada: 'Día 1 · 08:30 hrs' }] },
+  CRISIS_ACK: { ids: ['ev-x'] },
+  CRISIS_REPLY: { id: 'ev-x', text: 'Respuesta' }
 });
 // Last: what may delete records the other properties use.
 const LAST = ['committee.delete', 'conference.update', 'profiles.revoke', 'cloud.delete', 'cloud.signOut'];

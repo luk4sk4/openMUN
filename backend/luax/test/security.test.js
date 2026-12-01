@@ -219,6 +219,7 @@ test('commands inside a committee follow the role table, for every chair alike',
       assert.equal('writer' in joined, false, name);
     }
     const PRIVILEGED_A1 = ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1', 'secA1'];
+    const CRISIS_A1 = [...PRIVILEGED_A1, 'backA1'];
     const commandTable = {
       REQUEST_FULL_SYNC: [{ }, inside],
       SELECT_COUNTRY: [{ country: 'Italy' }, ['delPinA1']],
@@ -230,7 +231,19 @@ test('commands inside a committee follow the role table, for every chair alike',
       CAST_VOTE: [{ vote: 'favor' }, ['delFrance', 'delSpain', 'delPinA1']],
       REQUEST_SPEAKING: [{ speechType: 'GSL' }, ['delFrance', 'delSpain', 'delPinA1']],
       SUBMIT_AMENDMENT: [{ textoPropuesto: 'probe' }, ['delFrance', 'delSpain', 'delPinA1']],
-      CRISIS_ALERT: [{ title: 'probe' }, ['chairA1', 'chairPinA1', 'backA1']],
+      CRISIS_STATE: [{}, inside],
+      CRISIS_PUBLISH: [{ item: { title: 'probe', severity: 'aviso', topic: 'politico', scope: 'sala' } }, CRISIS_A1],
+      CRISIS_PREPARE: [{ item: { title: 'probe', severity: 'aviso', topic: 'politico', scope: 'sala' } }, CRISIS_A1],
+      CRISIS_DISCARD: [{ id: 'pr-none' }, CRISIS_A1],
+      CRISIS_UPDATE: [{ id: 'ev-none', status: 'resuelto' }, CRISIS_A1],
+      CRISIS_PROJECT: [{ id: null }, CRISIS_A1],
+      CRISIS_REMOVE: [{ id: 'ev-none' }, CRISIS_A1],
+      CRISIS_RESTORE: [{ event: { id: 'ev-restored', ...{ title: 'probe', severity: 'aviso', topic: 'politico', scope: 'sala' }, at: 10 } }, CRISIS_A1],
+      CRISIS_CLOCK: [{ running: false }, CRISIS_A1],
+      CRISIS_SETTINGS: [{ channel: 'Canal' }, CRISIS_A1],
+      CRISIS_IMPORT: [{ events: [] }, CRISIS_A1],
+      CRISIS_ACK: [{ ids: [] }, ['delFrance', 'delSpain', 'delPinA1']],
+      CRISIS_REPLY: [{ id: 'ev-none', text: 'x' }, ['delFrance', 'delSpain', 'delPinA1']],
       RELEASE_COUNTRY: [{}, ['delPinA1']]
     };
     for (const [type, [payload, allowed]] of Object.entries(commandTable)) {
@@ -603,26 +616,6 @@ test('a second chair starting the room keeps the role passwords already set', { 
   }
 });
 
-
-test('the Backroom reaches the whole room with a crisis alert from its own device', { timeout: 60_000 }, async () => {
-  const w = await world();
-  const c = w.clients;
-  try {
-    for (const name of ['backA1', 'delFrance', 'chairA1', 'staffA1']) await c[name].ok('committee.join', { comiteId: 'a1' });
-    await c.delPeru.ok('committee.join', { comiteId: 'a2' });
-    await c.backA1.ok('committee.command', { comiteId: 'a1', type: 'CRISIS_ALERT', payload: { title: 'Ataque en la frontera', senderRole: 'chair' } });
-    for (const name of ['delFrance', 'chairA1', 'staffA1', 'backA1']) {
-      const alert = await c[name].waitFor(e => e.event === 'luax-message' && e.data.type === 'CRISIS_ALERT');
-      assert.equal(alert.data.payload.title, 'Ataque en la frontera', name);
-      assert.equal(alert.data.payload.senderRole, 'backroom', 'the sender cannot pass for a chair');
-    }
-    await settle();
-    assert.equal(c.delPeru.pushes('luax-message', 'CRISIS_ALERT').length, 0, 'other committees hear nothing');
-    assert.equal((await c.delFrance.rpc('committee.command', { comiteId: 'a1', type: 'CRISIS_ALERT', payload: { title: 'x' } })).status, 403);
-  } finally {
-    await w.close();
-  }
-});
 
 test('committee documents reach exactly the people allowed to upload, read, review and delete them', { timeout: 120_000 }, async () => {
   const w = await world();

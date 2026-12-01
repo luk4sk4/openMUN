@@ -10,6 +10,7 @@ const { createDocumentHandlers } = require('./handlers/documents');
 const { createCloudHandlers } = require('./handlers/cloud');
 const { createTeamHandlers } = require('./handlers/teams');
 const { createDebate } = require('./debate');
+const { createCrisis } = require('./crisis');
 
 function createBucket(rate, burst, now = Date.now) {
   let tokens = burst;
@@ -31,7 +32,8 @@ function createGateway({ io, db, sessions, live, pepper, accepting, documents, l
   const bySession = new Map();
   const socketsOf = digest => bySession.get(digest) ?? new Set();
   const debate = createDebate({ io, live });
-  const deps = { io, db, sessions, live, pepper, socketsOf, debate, documents };
+  const crisis = createCrisis({ io, db, live });
+  const deps = { io, db, sessions, live, pepper, socketsOf, debate, documents, crisis };
   const committee = createCommitteeHandlers(deps);
   const handlers = { ...createConferenceHandlers(deps), ...createNoticeHandlers(deps), ...createChecklistHandlers(deps),
     ...createProfileHandlers(deps), ...createDocumentHandlers(deps), ...createCloudHandlers(deps), ...createTeamHandlers(deps), ...committee };
@@ -167,6 +169,7 @@ function createGateway({ io, db, sessions, live, pepper, accepting, documents, l
   });
 
   return {
+    crisis,
     async drain() {
       await Promise.allSettled([...pending]);
     },

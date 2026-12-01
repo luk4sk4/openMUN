@@ -53,7 +53,7 @@ function liveRooms(cid, member) {
 const messageColumns = 'conferencia_id,comite_id,emisor_rol,emisor_id,destino_tipo,destino_rol,destino_id,contenido,estado,client_id,tipo_aviso';
 const messageKey = row => [row.comite_id, row.emisor_rol, row.emisor_id, row.client_id].join('|');
 
-function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) {
+function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, crisis }) {
   const noteView = row => ({ ...JSON.parse(row.contenido), id: row.client_id, serverId: row.id, status: statusView[row.estado] });
   const send = (target, cid, type, payload) => target.emit('luax-message', { comiteId: cid, type, payload });
 
@@ -290,6 +290,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
       const privileged = actor.role === 'chair' || actor.role === 'org';
       const privateRow = privileged
         ? (await db.query('SELECT private_state FROM comites WHERE id=$1', [cid])).rows[0] : null;
+      await crisis.load(entry);
       // Nothing below awaits: membership and the returned state belong to one instant.
       const current = sessions.byDigest(digest);
       if (!socket.connected || !current || live.peek(cid) !== entry) throw httpError(401, 'Sesión no disponible');
@@ -322,7 +323,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
         ...(countryMessage && { countryMessage }),
         sessionState: privateRow ? { ...chairState(privateRow.private_state, state), ...entry.private } : state,
         roomSettings: state.roomSettings || {}, speakingRequests: state.speakingRequests || [],
-        connectedPeers: live.peers(entry), notes };
+        connectedPeers: live.peers(entry), notes, crisis: crisis.view(entry, current.role, country) };
     },
 
     'committee.leave'(ctx) {
@@ -372,11 +373,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate }) 
         io.sockets.sockets.get(payload.peerId)?.disconnect(true);
         return {};
       }
-      if (type === 'CRISIS_ALERT') {
-        // The room is told who issued it (a chair or the Backroom), whatever the payload claims.
-        send(io.to(rooms.live(cid)), cid, type, { ...payload, senderRole: actor.role, timestamp: Date.now() });
-        return {};
-      }
+      if (crisis.has(type)) return crisis.run(type, entry, member, actor, payload);
 
       // Everything else changes the debate: the server applies it, whoever sends it. The room sees the
       // change at once; the sender's answer waits until the action is in the debate log, so an

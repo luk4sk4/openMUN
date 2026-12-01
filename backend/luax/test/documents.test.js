@@ -304,7 +304,7 @@ test('documents count as activity; drafts expire after a month and the approved 
     await r.clients.chair.ok('documents.review', { comiteId: 'k1', id: approved.id, estado: 'aprobada' });
     await db.query(`UPDATE documentos SET actualizado_en=now() - interval '1 month' - interval '1 hour' WHERE id IN ($1,$2)`, [draft.id, approved.id]);
     await db.query(`UPDATE conferencias SET ultimo_cambio=now() - interval '6 months'`);
-    assert.deepEqual(await cleanup(db), { messages: 0, conferences: 0, drafts: 1, cloudSaves: 0, cloudAccounts: 0 });
+    assert.deepEqual(await cleanup(db), { messages: 0, crisisReplies: 0, conferences: 0, drafts: 1, cloudSaves: 0, cloudAccounts: 0 });
     assert.deepEqual((await r.list()).map(doc => doc.titulo).sort(), ['Aprobada', 'Borrador reciente']);
     const after = (await db.query('SELECT ultimo_cambio FROM conferencias')).rows[0].ultimo_cambio;
     assert.ok(Date.now() - new Date(after).getTime() > 100 * 24 * 3600 * 1000, 'expiring drafts is not activity');

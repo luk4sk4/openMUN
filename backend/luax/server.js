@@ -12,6 +12,7 @@ const { createGateway } = require('./src/realtime/gateway');
 const { createLive, createPersistence } = require('./src/realtime/live');
 const { createDocuments, documentSettings } = require('./src/services/documents');
 const { documentRoutes } = require('./src/routes/documents');
+const { crisisRoutes } = require('./src/routes/crisis');
 const { adminRoutes } = require('./src/routes/admin');
 const { createServerStats } = require('./src/services/serverStats');
 
@@ -71,6 +72,7 @@ function createServer(db, env = process.env, options = {}) {
   app.use(cors(corsOptions));
   // Before the JSON parser: an upload's body is the file itself, streamed to disk.
   app.use('/api', documentRoutes(db, sessions, documents, live));
+  app.use('/api', crisisRoutes(db, sessions, () => gateway.crisis));
   app.use(express.json({ limit: '1mb' }));
   app.get('/readyz', async (_req, res) => {
     try {

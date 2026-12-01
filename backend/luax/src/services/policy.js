@@ -15,6 +15,8 @@ const ALL = ['org', 'staff', 'chair', 'secretariat', 'backroom', 'delegate', 'ob
 const MEMBERS = ['org', 'staff', 'chair', 'secretariat', 'backroom', 'delegate'];
 const NOTICE_SENDERS = ['org', 'staff', 'chair', 'secretariat'];
 const PRIVILEGED = ['org', 'chair', 'secretariat'];
+// Who runs a committee's crisis room (src/realtime/crisis.js).
+const CRISIS_MANAGERS = ['org', 'chair', 'secretariat', 'backroom'];
 
 const actions = Object.freeze({
   'conference.summary': { roles: ALL },
@@ -77,8 +79,22 @@ const commands = Object.freeze({
   CAST_VOTE: { roles: ['delegate'], country: true },
   REQUEST_SPEAKING: { roles: ['delegate'], country: true },
   SUBMIT_AMENDMENT: { roles: ['delegate'], country: true },
-  // The Backroom runs the crisis on its own device and must reach the room without a chair relaying.
-  CRISIS_ALERT: { roles: ['chair', 'backroom'] }
+  // The crisis room (src/realtime/crisis.js). The Backroom runs it from its own device, without a
+  // chair relaying; everyone in the room reads what reaches them; a delegation acknowledges and
+  // answers the events that reach it.
+  CRISIS_STATE: { roles: MEMBERS },
+  CRISIS_PUBLISH: { roles: CRISIS_MANAGERS },
+  CRISIS_PREPARE: { roles: CRISIS_MANAGERS },
+  CRISIS_DISCARD: { roles: CRISIS_MANAGERS },
+  CRISIS_UPDATE: { roles: CRISIS_MANAGERS },
+  CRISIS_PROJECT: { roles: CRISIS_MANAGERS },
+  CRISIS_REMOVE: { roles: CRISIS_MANAGERS },
+  CRISIS_RESTORE: { roles: CRISIS_MANAGERS },
+  CRISIS_CLOCK: { roles: CRISIS_MANAGERS },
+  CRISIS_SETTINGS: { roles: CRISIS_MANAGERS },
+  CRISIS_IMPORT: { roles: CRISIS_MANAGERS },
+  CRISIS_ACK: { roles: ['delegate'], country: true },
+  CRISIS_REPLY: { roles: ['delegate'], country: true }
 });
 
 // SESSION_ACTION names: the debate actions of the shared rules.
@@ -86,4 +102,4 @@ const sessionActions = new Set(SESSION_ACTIONS);
 
 const has = (table, key) => typeof key === 'string' && Object.hasOwn(table, key);
 
-module.exports = { actions, commands, sessionActions, has, ALL, MEMBERS, PRIVILEGED };
+module.exports = { actions, commands, sessionActions, has, ALL, MEMBERS, PRIVILEGED, CRISIS_MANAGERS };

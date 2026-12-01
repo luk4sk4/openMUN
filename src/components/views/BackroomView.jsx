@@ -34,7 +34,8 @@ import LanguageSelector from '../common/LanguageSelector';
 import GestorCrisis from '../widgets/GestorCrisis';
 import TeleNoticiasCrisis from '../widgets/TeleNoticiasCrisis';
 import MensajeriaComite from '../messaging/MensajeriaComite';
-import { playBreakingNewsAlert, playEmergencyPulse } from '../../utils/audioAlerts';
+import { playSeverity } from '../crisis/CrisisBanner';
+import '../crisis/crisis.css';
 import { getFlagEmoji } from '../../utils/flags';
 
 const BackroomView = ({ isLight: propIsLight, onExit }) => {
@@ -122,14 +123,14 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
         {/* PESTAÑA: GESTOR DE CRISIS COMPLETO */}
         {activeTab === 'CRISIS' && (
           <div style={{
-            maxWidth: '1200px',
+            maxWidth: '1280px',
             margin: '0 auto',
-            height: 'calc(100vh - 160px)',
+            height: 'calc(100dvh - 160px)',
+            minHeight: '520px',
             backgroundColor: 'var(--panel-color)',
-            borderRadius: '16px',
+            borderRadius: 'var(--border-radius, 6px)',
             border: '1px solid var(--border-color)',
-            overflow: 'hidden',
-            boxShadow: '0 8px 30px rgba(0,0,0,0.35)'
+            overflow: 'hidden'
           }}>
             <GestorCrisis />
           </div>
@@ -146,14 +147,14 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
             gap: '10px'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ fontSize: '0.9rem', fontWeight: '800', color: '#60a5fa', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ fontSize: '0.9rem', fontWeight: '650', color: 'var(--text-color)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Tv size={16} /> {t('ui.liveNewsPreviewMainScreen')}
               </div>
               <div style={{ fontSize: '0.75rem', color: 'var(--muted-text)' }}>
                 {t('ui.eventsIssuedFromTheCrisisManagerAreAutomaticallyProjectedHere')}
               </div>
             </div>
-            <div style={{ flex: 1, borderRadius: '16px', overflow: 'hidden', border: '1px solid var(--border-color)' }}>
+            <div style={{ flex: 1, minHeight: '320px', borderRadius: 'var(--border-radius, 6px)', overflow: 'hidden', border: '1px solid var(--border-color)' }}>
               <TeleNoticiasCrisis />
             </div>
           </div>
@@ -190,8 +191,9 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
               <div style={{
                 backgroundColor: 'var(--card-header-bg)',
                 border: '1px solid var(--border-color)',
-                borderRadius: '10px',
+                borderRadius: 'var(--border-radius, 6px)',
                 padding: '12px 14px',
+                flexWrap: 'wrap',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -205,44 +207,12 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
                     {t('ui.checkTheEmergencySirenVolumeBeforeBroadcastingToTheRoom')}
                   </div>
                 </div>
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  <button
-                    type="button"
-                    onClick={() => playBreakingNewsAlert(0.45)}
-                    style={{
-                      backgroundColor: 'rgba(59, 130, 246, 0.2)',
-                      color: '#60a5fa',
-                      border: '1px solid rgba(59, 130, 246, 0.4)',
-                      borderRadius: '6px',
-                      padding: '6px 10px',
-                      fontSize: '0.75rem',
-                      fontWeight: '700',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px'
-                    }}
-                  >
-                    <Volume2 size={13} /> {t('ui.newsTone')}
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                  <button type="button" className="crisis-btn crisis-btn--small" onClick={() => playSeverity('ultima')}>
+                    <Volume2 size={13} aria-hidden="true" /> {t('crisisRoom.severity.ultima')}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => playEmergencyPulse(0.45)}
-                    style={{
-                      backgroundColor: 'rgba(239, 68, 68, 0.2)',
-                      color: '#f87171',
-                      border: '1px solid rgba(239, 68, 68, 0.4)',
-                      borderRadius: '6px',
-                      padding: '6px 10px',
-                      fontSize: '0.75rem',
-                      fontWeight: '700',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px'
-                    }}
-                  >
-                    <Volume2 size={13} /> {t('ui.tacticalSiren')}
+                  <button type="button" className="crisis-btn crisis-btn--small" onClick={() => playSeverity('importante')}>
+                    <Volume2 size={13} aria-hidden="true" /> {t('crisisRoom.severity.importante')}
                   </button>
                 </div>
               </div>

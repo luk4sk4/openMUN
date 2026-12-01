@@ -50,7 +50,8 @@ import {
   RotateCcw,
   Hourglass,
   BarChart2,
-  PencilLine
+  PencilLine,
+  Siren
 } from 'lucide-react';
 import { BotonesConDerechos } from '../widgets/VotosConDerechos';
 import CountryFlag from '../common/CountryFlag';
@@ -71,6 +72,9 @@ import conferenceService from '../../services/conferenceService';
 import { enmiendaLista, parsearResolucion } from '../../utils/resolutionUtils';
 import { LUAX_API_URL } from '../../services/luaxAccess';
 import DocumentosComite from '../documentos/DocumentosComite';
+import CrisisBanner from '../crisis/CrisisBanner';
+import DelegateCrisisPanel from '../crisis/DelegateCrisisPanel';
+import { useCrisis } from '../crisis/useCrisis';
 
 // Parser inteligente de resolución para la vista de delegado (utiliza el motor unificado de resolutionUtils)
 const parsearResolucionTexto = parsearResolucion;
@@ -504,12 +508,16 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   };
 
   const misNotas = notes.filter(note => canReceiveNote(note, 'delegate', clientCountry));
+  // The crisis tab appears once the room has crisis events for this delegation.
+  const crisis = useCrisis();
+  const crisisSinResponder = crisis.events.filter(event => event.status === 'activo' && !crisis.received.includes(event.id)).length;
 
   const delegateTabs = [
     { id: 'DEBATE', label: t('views.delegate.debateTab', 'Debate en Vivo'), icon: Mic },
     { id: 'ENMIENDAS', label: t('views.delegate.amendments', 'Enmiendas'), icon: FileText },
     { id: 'NOTAS', label: t('views.delegate.notesTab', 'Mensajes'), icon: MessageSquare, badge: misNotas.length },
     { id: 'AVISOS', label: t('views.staff.announcementsTab', 'Avisos'), icon: Megaphone, badge: avisosPendientes },
+    ...(crisis.events.length ? [{ id: 'CRISIS', label: t('crisisRoom.delegate.tab'), icon: Siren, badge: crisisSinResponder }] : []),
     ...(LUAX_API_URL ? [{ id: 'DOCUMENTOS', label: t('documents.tab'), icon: FolderOpen }] : [])
   ];
 
@@ -970,6 +978,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
       {delegateNavbar}
 
       <ConferenceBanner isLight={isLight} role="delegate" comiteId={roomId} />
+      <CrisisBanner />
 
       {/* ── Cuerpo Principal del Delegado ── */}
       <main className="openmun-main-content" style={{ padding: '1.25rem 1.5rem', flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1.25rem', maxWidth: '1300px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
@@ -2503,6 +2512,14 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
             rol="delegate"
             pais={clientCountry || null}
           />
+        )}
+
+        {activeTab === 'CRISIS' && (
+          <section aria-labelledby="crisis-delegate-head" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxWidth: '780px', width: '100%', margin: '0 auto' }}>
+            <h2 id="crisis-delegate-head" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 650 }}>{t('crisisRoom.delegate.title')}</h2>
+            <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted-text)' }}>{t('crisisRoom.delegate.intro')}</p>
+            <DelegateCrisisPanel />
+          </section>
         )}
 
         {activeTab === 'AVISOS' && (

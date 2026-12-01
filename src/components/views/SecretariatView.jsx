@@ -412,14 +412,14 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
         {/* ═══════════════════════════════════════════════════════ */}
         {activeTab === 'CRISIS' && (
           <div style={{
-            maxWidth: '1200px',
+            maxWidth: '1280px',
             margin: '0 auto',
-            height: 'calc(100vh - 160px)',
+            height: 'calc(100dvh - 160px)',
+            minHeight: '520px',
             backgroundColor: 'var(--panel-color)',
-            borderRadius: '16px',
+            borderRadius: 'var(--border-radius, 6px)',
             border: '1px solid var(--border-color)',
-            overflow: 'hidden',
-            boxShadow: '0 8px 30px rgba(0,0,0,0.35)'
+            overflow: 'hidden'
           }}>
             <GestorCrisis />
           </div>

@@ -117,7 +117,7 @@ Quien está en un comité solo puede enviar a su comité o a destinos de toda la
 
 Las contraseñas, los PIN y las notas privadas de la Mesa no salen nunca del servidor hacia las delegaciones.
 
-**Alertas de crisis:** la Mesa y Backroom las envían a toda la sala desde el gestor de crisis. En cada pantalla de la sala quedan fijadas como evento de crisis: las muestran el banner, el noticiero y el gestor de crisis. Fuera de la sala en vivo, la alerta queda solo en ese navegador y la pantalla lo dice.
+**Sala de crisis:** el servidor guarda la crisis de cada comité: los sucesos, los que están preparados o programados, el reloj simulado y lo que está en pantalla. La llevan la Mesa, la Secretaría y el Backroom, cada uno desde su dispositivo, y todos ven lo mismo y la misma hora. Cada suceso va a toda la sala (banner, noticiero y pestaña Crisis de las delegaciones) o solo a las delegaciones implicadas, que lo ven marcado como privado y pueden responder al gabinete. El gabinete ve cuántas delegaciones lo han recibido. Los sucesos programados salen solos a su hora, aunque nadie del Backroom esté conectado. Quien entra tarde ve todo lo anterior. Sin sala en vivo, la Mesa puede llevar la crisis en su navegador y, al abrir la sala, pasar esos sucesos a ella.
 
 ## Qué avisos manda el servidor
 
@@ -125,7 +125,7 @@ Las contraseñas, los PIN y las notas privadas de la Mesa no salen nunca del ser
 |---|---|---|
 | Respuesta a `rpc` | El resultado de lo que pidió esa persona | Solo a quien lo pidió |
 | `luax-state` | Los cambios del estado del comité. Con mucha actividad, los cambios del último segundo van juntos en un solo aviso | A quien está en el comité |
-| `luax-message` | Notas, alertas de crisis, quién entra y sale | Solo a quien puede verlo |
+| `luax-message` | Notas, cambios de la sala de crisis, quién entra y sale | Solo a quien puede verlo |
 | `conf-event` | Avisos de conferencia, checklist, cambios de comités y perfiles | Según el rol y el comité |
 
 ## Un comité sin conferencia (sala rápida)

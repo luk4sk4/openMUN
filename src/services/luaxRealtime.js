@@ -1,5 +1,6 @@
 import { luaxAccess } from './luaxAccess.js';
 import { applyOps } from '../../backend/luax/src/shared/debate.mjs';
+import { crisisStore } from './crisisStore.js';
 
 // Live committee connection over the session's gateway socket. The server holds the committee's
 // debate state and applies every change: chairs, secretariat and organization send actions,
@@ -192,12 +193,19 @@ export async function connectLuax(service, { password, ...options } = {}) {
       service.peerMetadata.set(message.payload.peerId, message.payload);
       return service.emit('peer_list_updated', [...service.peerMetadata.values()]);
     }
+    if (message.type === 'CRISIS') {
+      if (early) return early.push(() => { crisisStore.patch(message.payload); service.emit('message', message); });
+      crisisStore.patch(message.payload);
+    }
     if (message.type === 'NOTE_RECEIVED') {
       service.latestNotes = [message.payload, ...service.latestNotes.filter(note => note.id !== message.payload.id)];
     }
     if (message.type === 'SELECT_COUNTRY_RESULT') {
       if (message.payload.success) {
         service.clientCountry = message.payload.country;
+        // Another delegation sees other events: the crisis is read again for it.
+        channel.rpc('committee.command', { type: 'CRISIS_STATE', payload: {} })
+          .then(view => crisisStore.joined(service, view), () => crisisStore.countryChanged(message.payload.country));
         service.latestNotes = message.payload.notes || [];
         service.emit('notes_replaced', service.latestNotes);
       } else if (message.payload.country === null) service.clientCountry = null;
@@ -228,6 +236,7 @@ export async function connectLuax(service, { password, ...options } = {}) {
   let joinedOnce = false;
   channel.on('disconnect', reason => {
     service.luaxJoined = false;
+    crisisStore.connection();
     service.emit(reason === 'io server disconnect' ? 'session_ended' : 'connection_lost', {});
   });
   channel.on('connect_error', error => {
@@ -246,6 +255,7 @@ export async function connectLuax(service, { password, ...options } = {}) {
       service.latestSpeakingRequests = result.speakingRequests;
       service.roomSettings = { ...service.roomSettings, ...result.roomSettings };
       setPeers(service, result.connectedPeers || []);
+      crisisStore.joined(service, result.crisis);
       for (const apply of early) apply();
       early = null;
       service.emit('notes_replaced', result.notes);

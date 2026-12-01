@@ -1,4 +1,5 @@
 import { connectLuax, sendLuax } from './luaxRealtime.js';
+import { crisisStore } from './crisisStore.js';
 import { DEFAULT_ROOM_SETTINGS } from '../../backend/luax/src/shared/debate.mjs';
 
 // La sala en vivo de un comité, vista desde este navegador.
@@ -62,7 +63,6 @@ export const MSG_TYPES = {
   SEND_NOTE: 'SEND_NOTE',
   NOTE_RECEIVED: 'NOTE_RECEIVED',
   REVIEW_NOTE: 'REVIEW_NOTE',
-  CRISIS_ALERT: 'CRISIS_ALERT',
   CAST_VOTE: 'CAST_VOTE',
   SUBMIT_AMENDMENT: 'SUBMIT_AMENDMENT',
   KICK_PEER: 'KICK_PEER'
@@ -231,10 +231,6 @@ class LiveRoom {
     return this.send(MSG_TYPES.SESSION_ACTION, { action, payload, ...(id && { id }), timestamp: Date.now() });
   }
 
-  broadcastCrisisAlert(alert) {
-    return this.send(MSG_TYPES.CRISIS_ALERT, alert);
-  }
-
   // Desconecta a alguien de la sala: el servidor cierra su sesión.
   kick(peerId) {
     return this.send(MSG_TYPES.KICK_PEER, { peerId });
@@ -242,6 +238,7 @@ class LiveRoom {
 
   // Sale de la sala en este navegador. La sala sigue abierta para los demás.
   destroy() {
+    if (this.roomId) crisisStore.left();
     this.luaxJoined = false;
     this.luaxOutbox = [];
     this.luaxResync = null;

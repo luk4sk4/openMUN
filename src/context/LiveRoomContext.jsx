@@ -33,34 +33,6 @@ const SALA_EN_VIVO = 'openmun_sala_en_vivo';
 
 const paisValido = c => typeof c === 'string' && Boolean(c.trim()) && c.trim() !== 'null' && c.trim() !== 'undefined';
 
-// Una alerta de crisis de la sala se guarda como evento de crisis fijado en este navegador: así la
-// ven el banner permanente, el noticiero y el gestor de crisis de cada pantalla, no solo un aviso
-// emergente. Devuelve false si ya estaba (la alerta propia, que el servidor también devuelve).
-function guardarAlertaCrisis(alerta) {
-  try {
-    const eventos = JSON.parse(localStorage.getItem('openmun_crisis_eventos') || '[]');
-    const id = typeof alerta?.id === 'string' && alerta.id ? alerta.id : `alerta_${alerta?.timestamp || Date.now()}`;
-    if (!Array.isArray(eventos) || eventos.some(e => e?.id === id)) return false;
-    const evento = {
-      id,
-      titulo: String(alerta.title || '').slice(0, 300),
-      categoria: alerta.categoria || 'POLITICA',
-      fuente: alerta.fuente || '',
-      descripcion: String(alerta.text || '').slice(0, 4000),
-      imagen: null,
-      horaSimulada: alerta.horaSimulada || '',
-      horaReal: new Date(alerta.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      paisesInvolucrados: Array.isArray(alerta.paisesInvolucrados) ? alerta.paisesInvolucrados : [],
-      estado: 'Activo',
-      fijadoComoBanner: true
-    };
-    localStorage.setItem('openmun_crisis_eventos', JSON.stringify([evento, ...eventos.map(e => ({ ...e, fijadoComoBanner: false }))]));
-    window.dispatchEvent(new CustomEvent('openmun_crisis_update', { detail: { sourceId: 'sala', tipo: 'eventos' } }));
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 
 export const LiveRoomProvider = ({ children }) => {
@@ -346,10 +318,10 @@ export const LiveRoomProvider = ({ children }) => {
           setUnreadNotesCount(prev => prev + 1);
           addNotification(t('ui.newNoteFrom', { v0: nota.from }), 'info');
         }
-      } else if (message.type === MSG_TYPES.CRISIS_ALERT) {
-        if (guardarAlertaCrisis(message.payload)) {
-          addNotification(t('liveRoom.crisisAlert', { v0: message.payload?.title || t('ui.officialAnnouncement2') }), 'error');
-        }
+      } else if (message.type === 'CRISIS') {
+        // A new event the room did not have: one notice, in each person's language.
+        const nuevo = (message.payload?.events || []).find(event => event.status === 'activo' && Date.now() - (event.issuedAt || 0) < 15000);
+        if (nuevo && roleRef.current !== 'backroom') addNotification(t('liveRoom.crisisAlert', { v0: nuevo.title }), nuevo.severity === 'aviso' ? 'info' : 'error');
       }
     });
     return unsubscribe;
@@ -591,14 +563,6 @@ export const LiveRoomProvider = ({ children }) => {
 
   const reviewNote = useCallback((id, status) => liveRoom.reviewNote(id, status), []);
 
-  // Alerta de crisis para toda la sala (Mesa o Backroom). true si llegó; false sin sala en vivo.
-  const broadcastCrisisAlert = useCallback(async (alerta) => {
-    if (!enSala || !['chair', 'backroom'].includes(role)) return false;
-    const enviada = await liveRoom.broadcastCrisisAlert(alerta);
-    if (!enviada) avisarNoEnviado();
-    return Boolean(enviada);
-  }, [enSala, role, avisarNoEnviado]);
-
   // true solo si el servidor recibió la solicitud.
   const requestSpeaking = useCallback(async (speechType, details = {}) => {
     const enviado = await liveRoom.requestSpeaking(speechType, details);
@@ -712,7 +676,6 @@ export const LiveRoomProvider = ({ children }) => {
     castVote, remoteSessionState, requestFullSync, setStateReceiver,
     isLiveModalOpen, liveModalTab, setLiveModalTab, openLiveModal, closeLiveModal,
     enterRoomAsChair, leaveRoomAsChair, joinRoom, leaveRoom, selectCountry, resetCountrySelection,
-    broadcastCrisisAlert
   }), [
     viewMode, role, connectionStatus, chairInRoom, error, roomId,
     clientCountry,
@@ -726,7 +689,6 @@ export const LiveRoomProvider = ({ children }) => {
     castVote, remoteSessionState, requestFullSync, setStateReceiver,
     isLiveModalOpen, liveModalTab, openLiveModal, closeLiveModal,
     enterRoomAsChair, leaveRoomAsChair, joinRoom, leaveRoom, selectCountry, resetCountrySelection,
-    broadcastCrisisAlert
   ]);
 
   return <LiveRoomContext.Provider value={contextValue}>{children}</LiveRoomContext.Provider>;

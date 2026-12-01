@@ -538,7 +538,7 @@ function createCrisis({ io, db, live }) {
         const at = Number.isFinite(raw.at) ? raw.at : legacyMinutes(raw.horaSimulada);
         added.push({ id, ...fields, at: Math.min(maxMinutes, Math.max(0, Math.floor(at ?? clockMinutes(crisis.clock)))),
           issuedAt: Number.isFinite(raw.issuedAt) ? raw.issuedAt : Date.now() - added.length,
-          status: raw.status === 'resuelto' || raw.estado === 'Resuelto' ? 'resuelto' : 'activo', by: actor.role });
+          status: raw.status === 'resuelto' || raw.estado === 'Resuelto' ? 'resuelto' : 'activo', by: actor.role, imported: true });
       }
       if (!added.length) return { added: 0 };
       crisis.events = [...crisis.events, ...added].sort((a, b) => (b.issuedAt ?? 0) - (a.issuedAt ?? 0));

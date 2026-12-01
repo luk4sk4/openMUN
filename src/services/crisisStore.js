@@ -268,10 +268,8 @@ function createCrisisStore() {
   };
 
   // ── Live room ───────────────────────────────────────────────────────────────────────────────
-  function mirrorLocal() {
-    // A Mesa's browser keeps a copy of the room's crisis: it goes on working if the room closes.
-    if (room?.manager) saveLocal(state);
-  }
+  // The room's crisis is never written over this browser's own: that copy stays for working
+  // without a room, and its events can be brought into the room (importLocal).
 
   function upsert(list, items) {
     const byId = new Map(items.map(item => [item.id, item]));
@@ -318,7 +316,6 @@ function createCrisisStore() {
         state = { clock: normalizeClock(view.clock), channel: view.channel || DEFAULT_CHANNEL, events: view.events || [],
           prepared: view.prepared || [], onAir: view.onAir ?? null, receipts: view.receipts || {}, replies: view.replies || [],
           received: view.received || [] };
-        mirrorLocal();
       }
       publish();
     },
@@ -334,7 +331,6 @@ function createCrisisStore() {
       if (change.receipts) next.receipts = { ...state.receipts, ...change.receipts };
       if (change.replies) next.replies = [...state.replies.filter(reply => !change.replies.some(other => other.id === reply.id)), ...change.replies];
       state = next;
-      mirrorLocal();
       publish();
     },
     countryChanged(country) {
@@ -381,10 +377,12 @@ function createCrisisStore() {
       const fresh = ids.filter(id => !state.received.includes(id));
       if (!fresh.length) return;
       state = { ...state, received: [...state.received, ...fresh] };
+      publish();
       try {
         await command('CRISIS_ACK', { ids: fresh });
       } catch {
         state = { ...state, received: state.received.filter(id => !fresh.includes(id)) };
+        publish();
       }
     },
     reply: (id, text) => command('CRISIS_REPLY', { id, text }),

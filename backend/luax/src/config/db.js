@@ -12,7 +12,10 @@ function databaseConfig(env = process.env) {
     database: env.DB_NAME,
     max: 20,
     idleTimeoutMillis: 30_000,
-    connectionTimeoutMillis: 2000,
+    // How long a request may wait for one of the 20 connections. When thousands sign in at once
+    // the queue can pass 2 s (a 5,192-person load test on LUAX got 500s that way, December 2026);
+    // the app's client waits 15 s, so waiting up to 10 s answers late instead of failing.
+    connectionTimeoutMillis: 10_000,
     statement_timeout: 5000
   };
 }

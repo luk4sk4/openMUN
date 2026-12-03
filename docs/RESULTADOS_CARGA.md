@@ -229,7 +229,7 @@ La prueba no depende de ninguna release: apunta a `https://pruebasapi.openmun.ap
 
 ## Optimización de diciembre de 2026
 
-Rama `perf/server-capacity`, 3 de diciembre. Medido en local: PC del responsable (Node 24, 20 hilos), servidor en su propio proceso y PGlite en su propio hilo, con la prueba por defecto (5.192 personas en una conferencia de 23 comités, ventana de actividad de 10 s). Antes y después en la misma máquina y con el mismo comando. **Falta repetirlo en LUAX** (Node 20 en un Neoverse-N1, con Nginx y PostgreSQL reales).
+Rama `perf/server-capacity`, 3 de diciembre. Primero se midió en local: PC del responsable (Node 24, 20 hilos), servidor en su propio proceso y PGlite en su propio hilo, con la prueba por defecto (5.192 personas en una conferencia de 23 comités, ventana de actividad de 10 s). Antes y después en la misma máquina y con el mismo comando. Después se repitió en LUAX: ver «Resultado en LUAX» más abajo.
 
 ### Dónde se iba el tiempo
 
@@ -271,8 +271,41 @@ Las dos versiones pasan la prueba completa: 0 pérdidas, 0 duplicados y 0 fugas.
 
 Con todo a la vez (`LOAD_ACTIVITY_WINDOW_MS=0`), las dos versiones fallan el límite de votar (unos 2 s de p95) con el bucle de eventos ocupado solo al 24 %. En local, ahí el freno es PGlite, de un solo hilo, que escribe el registro de acciones y las notas. En LUAX, con PostgreSQL real, la ejecución de noviembre mostró lo contrario: el freno era la CPU de Node.
 
+### Resultado en LUAX
+
+Mismo día, contra `pruebasapi.openmun.app`. «Antes» es la release de producción de ese momento (`8bfb9f4`, Node 20.20.2). «Después» es esta rama en Node 24.14.0, instalado junto al Node del sistema (ver el README del backend). El generador corrió en el PC del responsable, a través de Nginx y TLS, como un usuario real.
+
+**Dos conferencias, 2.140 personas (`npm run test:load:twoconf`).** Las dos versiones pasan.
+
+| Medida | Antes | Después |
+| --- | --- | --- |
+| CPU del proceso, media / pico | 72,6 % / 96,3 % | 59,9 % / 64,5 % |
+| Bucle de eventos, p99 | 164 ms | 51 ms |
+| Votar, p95 | 248 ms | 124 ms |
+| El voto llega a cada pantalla, p95 | 568 ms | 538 ms |
+| Enviar nota, p95 | 257 ms | 640 ms |
+
+La respuesta a enviar una nota empeora en la cola (la mediana mejora, de 113 a 50 ms). Lo más probable es que cada respuesta espere detrás del envío agrupado de 250 ms, que ahora es más grande. Sigue dentro del límite; queda anotado para mirarlo.
+
+**Una conferencia, 5.192 personas (`npm run test:load`).** Las dos versiones fallan, pero por motivos distintos.
+
+| Medida | Antes | Después | Después + espera de 10 s en la base de datos |
+| --- | --- | --- | --- |
+| Votar, p95 | 13,8 s | 5,0 / 6,1 s | 4,5 s |
+| El estado llega a cada pantalla, p95 | 6,5 s | 8,7 / 11,5 s | 10,0 s |
+| Desconectados por ping | 92 | 2 / 3 | 2 |
+| Errores 500 del servidor | 0 | 0 / 32 | 0 |
+| Bucle de eventos, p99 | 513 ms | 323 / 542 ms | 202 ms |
+| Peticiones esperando conexión a PostgreSQL, pico | 159 | 0 / 137 | 46 |
+
+Lo que se aprendió de estas ejecuciones:
+
+- **Nginx rechazaba la entrada en masa.** Con `burst=2500`, 2.017 de las 5.192 entradas recibieron 429, porque todo el generador sale de una sola dirección, como un colegio. Las dos versiones se midieron después con `burst=6000` (`deploy/api.nginx.conf`, `deploy/pruebasapi.nginx.conf`).
+- **La base de datos fallaba a los 2 s.** En la segunda ejecución de «después», 32 operaciones (`committee.get`, `notices.list`, `checklist.list`…) dieron 500. Esperaban más de 2 s por una de las 20 conexiones, y el cliente `pg` se rendía. La app espera 15 s una respuesta, así que ahora la petición espera hasta 10 s (`src/config/db.js`). En la ejecución siguiente: 0 errores del servidor, con un pico de 46 peticiones en cola.
+- **El freno ya no es Node, es la máquina.** Durante la actividad, `top` en LUAX muestra los dos núcleos llenos (0,5 % libre): Nginx usa 60–85 % de un núcleo (TLS y reenvío de websockets), Node 55–80 % y PostgreSQL 25–40 %. Node solo usó un 17 % de media. Antes, el bucle de Node llegaba a 513 ms y se caían 92 personas; ahora, 2. Las esperas de varios segundos vienen de la máquina entera y de la red del generador, que sale por la conexión doméstica con CGNAT.
+- **Generar la carga dentro de LUAX no vale para 5.192.** El generador se come los dos núcleos y el servidor recibe 0,44 núcleos. Para 2.140 sí sirvió: antes falla (entrada p95 2,2 s, votar 478 ms, bucle p99 168 ms) y después pasa (votar 100 ms, bucle p99 45 ms). Node 24 frente a Node 20, mismo código: entrar al comité 254 ms frente a 350, votar 91 ms frente a 100.
+
 ### Lo que queda
 
-- **Medir en LUAX.** Con un 35–40 % menos de CPU por actividad, los ~2.300 de la ventana de 10 s deberían acercarse a 3.500. Es una estimación: no está medido.
-- **Node 20 en LUAX.** El servidor usa Node 20.20.2, que dejó de tener soporte en abril de 2026, aunque el README del backend pide 22.12 o posterior. Node 22 o 24 traen un V8 más rápido y parches de seguridad.
-- **Un solo núcleo.** Lo que queda es sobre todo enviar el estado a cada pantalla, y eso no se puede evitar sin enviar menos. Para pasar de un núcleo hay que repartir los comités entre procesos. LUAX tiene 2 OCPU, compartidas con Nginx y PostgreSQL, así que ese reparto solo compensa con más núcleos.
+- **Más gente a la vez necesita más máquina.** Con 5.192 personas actuando en los mismos 10 s, LUAX (2 OCPU) llena los dos núcleos entre Nginx, Node y PostgreSQL. Repartir los comités entre varios procesos de Node no ayuda ahí: no quedan núcleos libres. Compensa si LUAX pasa a 4 OCPU o más. Cambiar el tamaño de la máquina es decisión del responsable.
+- **Repartida en un minuto**, la prueba de noviembre ya pasaba con 5.192 en Node 20 con el código anterior. No se ha repetido con esta rama.

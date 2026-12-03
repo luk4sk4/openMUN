@@ -225,4 +225,54 @@ La prueba no depende de ninguna release: apunta a `https://pruebasapi.openmun.ap
 
 ## Hallazgos para el backend
 
-- **`notices.list` recorre todos los mensajes de la conferencia.** Filtra por `tipo_aviso`, pero el único índice de `mensajes` es `(conferencia_id, destino_tipo, destino_rol, destino_id, creado_en)`. Las notas de los delegados viven en la misma tabla, así que cada consulta de avisos lee todas las notas de la conferencia, y su coste crece con la sesión. En la ronda local con PGlite fue la consulta más cara: 160 ms de media. Arreglo propuesto, fuera de esta rama: un índice parcial `ON mensajes(conferencia_id, creado_en DESC, id DESC) WHERE tipo_aviso IS NOT NULL`.
+- **`notices.list` recorre todos los mensajes de la conferencia.** Filtra por `tipo_aviso`, pero el único índice de `mensajes` es `(conferencia_id, destino_tipo, destino_rol, destino_id, creado_en)`. Las notas de los delegados viven en la misma tabla, así que cada consulta de avisos lee todas las notas de la conferencia, y su coste crece con la sesión. En la ronda local con PGlite fue la consulta más cara: 160 ms de media. Arreglo propuesto, fuera de esta rama: un índice parcial `ON mensajes(conferencia_id, creado_en DESC, id DESC) WHERE tipo_aviso IS NOT NULL`. **Hecho en diciembre (esquema 13), ver abajo.**
+
+## Optimización de diciembre de 2026
+
+Rama `perf/server-capacity`, 3 de diciembre. Medido en local: PC del responsable (Node 24, 20 hilos), servidor en su propio proceso y PGlite en su propio hilo, con la prueba por defecto (5.192 personas en una conferencia de 23 comités, ventana de actividad de 10 s). Antes y después en la misma máquina y con el mismo comando. **Falta repetirlo en LUAX** (Node 20 en un Neoverse-N1, con Nginx y PostgreSQL reales).
+
+### Dónde se iba el tiempo
+
+El perfil de CPU del servidor durante la ventana de actividad (`LOAD_PROFILE_DIR`) daba esto:
+
+- **43 %** en `writev`: una llamada al sistema por cada mensaje y cada destinatario.
+- Alrededor del 20 % en la lógica de OpenMUN. Casi todo era aplicar votos, porque cada voto volvía a limpiar y comparar el objeto entero de votos de la sala.
+- El resto, en Socket.IO y engine.io: preparar, encolar y leer los mensajes.
+
+Contando las escrituras de la ventana, el 69 % eran **notas** (206.000 de 298.000), por delante del estado del debate (67.000). El motivo: las 20 personas de staff de conferencia siguen los 23 comités, y las notas para moderar se agrupaban cada 50 ms y por comité. Cada una recibía hasta unos 900 mensajes por segundo. Además, cuando varios mensajes esperaban en la cola de una conexión, engine.io los enviaba con una escritura por mensaje.
+
+### Cambios
+
+| Cambio | Dónde | Efecto |
+| --- | --- | --- |
+| Lo que espera en la cola de una conexión sale en una sola escritura | `src/realtime/transport.js` | En la prueba, 50 mensajes seguidos pasan de 50 escrituras a 1–3 (`test/transport.test.js`) |
+| Codificar sin buscar binarios | `src/realtime/transport.js` | El servidor nunca envía binarios; los paquetes quedan idénticos |
+| Notas agrupadas cada 250 ms (antes 50), la primera tras un rato de calma al momento | `handlers/committee.js` | Las escrituras de notas bajan de 206.000 a 51.000 |
+| Las notas para varios roles se reparten por sala de rol | `handlers/committee.js` | El staff recibe un solo mensaje por ventana, con las pendientes y las aprobadas juntas |
+| Presencia agrupada cada 250 ms (antes 100) | `handlers/committee.js` | Avisos de presencia durante la llegada: de 50.900 escrituras a 17.400 |
+| Limpiar y comparar solo lo que cambió | `services/committeeState.js`, `realtime/debate.js`, `shared/debate.mjs` | Un voto ya no limpia dos veces los votos de toda la sala; una prueba de propiedades comprueba que el resultado es idéntico |
+| Índice parcial de avisos (esquema 13) | `src/db/notices-index.sql` | Con 100.000 notas en la conferencia, leer los avisos pasa de 12 ms a 1,3 ms |
+
+Si una nota cambia de estado mientras su copia anterior espera en la ventana, esa copia sale antes. Así nadie ve el estado nuevo antes que el viejo.
+
+### Resultado en local
+
+| Medida (ventana de actividad) | Antes | Después |
+| --- | --- | --- |
+| Escrituras a sockets | 298.000 | 142.000 |
+| Tiempo de CPU del hilo principal (perfil) | 6,0 s | 3,7 s |
+| Bucle de eventos ocupado (4 ejecuciones de cada) | 52–58 % | 35–43 % |
+| CPU del proceso, con PGlite | 1,06 núcleos | 0,62–0,74 núcleos |
+| Llegada (5.192 entradas): segundos con el servidor ocupado | ~7 s | ~5 s |
+| Votar, p95 | 77 ms | 33–61 ms |
+| El estado llega a cada pantalla, p95 | 938 ms | 894–969 ms (es la espera de agrupación de 1 s, a propósito) |
+
+Las dos versiones pasan la prueba completa: 0 pérdidas, 0 duplicados y 0 fugas. El preset de dos conferencias (2.140 personas, comités de 105) mejora menos (bucle del 20 % al 16 %), porque la ganancia crece con el tamaño de las salas y con el staff que sigue todos los comités.
+
+Con todo a la vez (`LOAD_ACTIVITY_WINDOW_MS=0`), las dos versiones fallan el límite de votar (unos 2 s de p95) con el bucle de eventos ocupado solo al 24 %. En local, ahí el freno es PGlite, de un solo hilo, que escribe el registro de acciones y las notas. En LUAX, con PostgreSQL real, la ejecución de noviembre mostró lo contrario: el freno era la CPU de Node.
+
+### Lo que queda
+
+- **Medir en LUAX.** Con un 35–40 % menos de CPU por actividad, los ~2.300 de la ventana de 10 s deberían acercarse a 3.500. Es una estimación: no está medido.
+- **Node 20 en LUAX.** El servidor usa Node 20.20.2, que dejó de tener soporte en abril de 2026, aunque el README del backend pide 22.12 o posterior. Node 22 o 24 traen un V8 más rápido y parches de seguridad.
+- **Un solo núcleo.** Lo que queda es sobre todo enviar el estado a cada pantalla, y eso no se puede evitar sin enviar menos. Para pasar de un núcleo hay que repartir los comités entre procesos. LUAX tiene 2 OCPU, compartidas con Nginx y PostgreSQL, así que ese reparto solo compensa con más núcleos.

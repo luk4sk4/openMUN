@@ -141,6 +141,17 @@ El servidor guarda la crisis de cada comité ([`src/realtime/crisis.js`](src/rea
 
 **Despliegue y vuelta atrás.** La migración 11 solo añade las tres tablas (con `ON DELETE CASCADE` desde `comites`) y `app-grants.sql` les da permiso; hay que aplicar ambos antes de arrancar la release (`/readyz` exige el esquema 11). Para volver a una release del esquema 10, con el backend parado: `DELETE FROM openmun_schema_versions WHERE version=11` y arrancar la release anterior, que ignora las tablas (su gestor de crisis vuelve a guardar en cada navegador). Las tablas se pueden borrar cuando ya no haga falta volver.
 
+## Rendimiento bajo carga (esquema 13)
+
+Con miles de personas, el servidor pasa la mayor parte del tiempo escribiendo en los sockets: una llamada al sistema por mensaje y destinatario. Lo que reduce ese trabajo, medido en [RESULTADOS_CARGA.md](../../docs/RESULTADOS_CARGA.md) («Optimización de diciembre de 2026»):
+
+- **Transporte** ([`src/realtime/transport.js`](src/realtime/transport.js)). Los mensajes que esperan en la cola de una conexión salen en una sola escritura, y los paquetes se codifican como texto sin buscar binarios (el servidor nunca los envía; imágenes y documentos van por HTTP). Los navegadores no notan nada: mismos bytes, mismo orden.
+- **Notas y presencia agrupadas cada 250 ms** ([`handlers/committee.js`](src/realtime/handlers/committee.js)). El staff de conferencia modera todos los comités y recibía un mensaje por comité cada 50 ms. La primera nota tras un rato tranquilo sale al momento; las notas para varios roles se reparten por sala de rol, así que cada persona recibe un solo mensaje por ventana; y si una nota cambia de estado mientras su copia anterior espera, esa copia sale antes.
+- **Cada acción cuesta lo que cambia** ([`committeeState.js`](src/services/committeeState.js), [`debate.js`](src/realtime/debate.js)). La limpieza del estado reutiliza las partes que la acción no tocó, que ya estaban limpias, en vez de limpiar de nuevo todos los votos con cada voto.
+- **Índice de avisos (migración 13, [`notices-index.sql`](src/db/notices-index.sql)).** `notices.list` ya no recorre todas las notas de la conferencia.
+
+**Despliegue y vuelta atrás del esquema 13.** La migración solo crea un índice, que no necesita permisos nuevos; `/readyz` exige el esquema 13. Para volver a una release del esquema 12: `DELETE FROM openmun_schema_versions WHERE version=13` y arrancar la release anterior. El índice puede quedarse.
+
 ## Verificación
 
 - `npm test`: pruebas unitarias, la [matriz de seguridad](test/security.test.js) (cada acción para cada rol y alcance, fugas en envíos, revocación, modo solo perfiles, reinicio, quién sube, ve, revisa y borra cada documento, y que las cuentas de nube solo alcanzan sus guardados), las [pruebas de la nube](test/cloud.test.js) y de la [importación de Supabase](test/import-supabase.test.js), las [pruebas de documentos](test/documents.test.js) (sustitución, límites, tipos, cuotas, descargas, retención y barrido) y el ensayo de PostgreSQL con el rol `openmun_app` sin DDL. Usan PostgreSQL real compilado a WASM (PGlite), sin Docker.

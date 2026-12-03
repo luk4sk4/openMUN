@@ -71,3 +71,20 @@ test('committee note rooms deliver to exactly the members that may read the note
     }
   }
 });
+
+// Migration 13: reading a conference's notices goes through their own index, not every note.
+test('notices are read through their own index', async () => {
+  require('./support/harness');
+  const { createTestDatabase } = require('./support/database');
+  const db = await createTestDatabase();
+  try {
+    const index = (await db.query(`SELECT indexdef FROM pg_indexes WHERE indexname='mensajes_avisos'`)).rows[0];
+    assert.match(index?.indexdef ?? '', /\(conferencia_id, creado_en DESC, id DESC\) WHERE \(tipo_aviso IS NOT NULL\)/);
+    await db.query('SET enable_seqscan = off');
+    const plan = (await db.query(`EXPLAIN SELECT * FROM mensajes WHERE conferencia_id='c' AND tipo_aviso IS NOT NULL
+      AND tipo_aviso <> 'room_announcement' ORDER BY creado_en DESC,id DESC LIMIT 1000`)).rows.map(row => row['QUERY PLAN']).join('\n');
+    assert.match(plan, /mensajes_avisos/);
+  } finally {
+    await db.end();
+  }
+});

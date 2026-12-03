@@ -11,7 +11,15 @@ const { rooms } = require('./rooms');
 const chairOnly = new Set(CHAIR_ONLY_KEYS);
 // Roles that also receive the speech log and the motion history.
 const privileged = ['chair', 'org'];
-const isPublicKey = key => typeof key === 'string' && !chairOnly.has(key) && Object.hasOwn(publicState({ [key]: null }), key);
+const publicKeyCache = new Map();
+const isPublicKey = key => {
+  if (typeof key !== 'string' || chairOnly.has(key)) return false;
+  if (!publicKeyCache.has(key)) {
+    if (publicKeyCache.size >= 1000) publicKeyCache.clear();
+    publicKeyCache.set(key, Object.hasOwn(publicState({ [key]: null }), key));
+  }
+  return publicKeyCache.get(key);
+};
 
 // Pushes for one committee are grouped: the first change after a quiet moment goes out at once,
 // later ones travel together after a pause that grows with the room (4 ms per member, 50 ms to
@@ -81,7 +89,8 @@ function step(entry, action, revision = entry.revision + 1) {
   // Only what reaches the room is sanitized and compared, so a vote costs one small operation.
   // Sizes are checked on the whole state, from the stored size of each key.
   const sizes = entry.sizes ??= { state: measure(entry.state), private: measure(entry.private) };
-  const cleanPublic = publicState(changedPublic, { limit: false });
+  // Against the clean state in memory: what the action did not touch is not cleaned again.
+  const cleanPublic = publicState(changedPublic, { limit: false }, entry.state);
   // The public state never grows past the limit: the action is refused before anything changes,
   // and the chairs can shorten lists to go on. A state already over it (an old import) still
   // takes every action that does not make it bigger.
@@ -89,7 +98,7 @@ function step(entry, action, revision = entry.revision + 1) {
   const after = bytesWith(sizes.state, publicSizes);
   if (after > stateLimit && after > totalBytes(sizes.state)) throw tooLarge();
   const cleanPrivate = Object.keys(changedPrivate).length
-    ? fitLogs(entry, sizes.private, privateState(changedPrivate, { limit: false })) : {};
+    ? fitLogs(entry, sizes.private, privateState(changedPrivate, { limit: false }, entry.private)) : {};
   const ops = [...diffOps(entry.state, cleanPublic, Object.keys(cleanPublic)),
     ...diffOps(entry.private, cleanPrivate, Object.keys(cleanPrivate))];
   if (!ops.length) return { changed: false, revision: entry.revision };

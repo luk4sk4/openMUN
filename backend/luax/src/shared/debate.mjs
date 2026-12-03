@@ -817,9 +817,11 @@ function diffInto(ops, path, prev, next) {
   if (isObject(prev) && isObject(next) && path.length < OPS_DEPTH) {
     for (const key of Object.keys(prev)) if (!Object.hasOwn(next, key) || next[key] === undefined) ops.push([[...path, key]]);
     for (const key of Object.keys(next)) {
-      if (next[key] === undefined) continue;
-      if (!Object.hasOwn(prev, key) || prev[key] === undefined) ops.push([[...path, key], next[key]]);
-      else diffInto(ops, [...path, key], prev[key], next[key]);
+      const value = next[key];
+      // Untouched branches keep their identity: skipped without building their path.
+      if (value === undefined || (value === prev[key] && Object.hasOwn(prev, key))) continue;
+      if (!Object.hasOwn(prev, key) || prev[key] === undefined) ops.push([[...path, key], value]);
+      else diffInto(ops, [...path, key], prev[key], value);
     }
     return;
   }

@@ -8,16 +8,29 @@ const backupKeys = new Set(['ajustesHistorico']);
 const secretKey = /(?:pin|password|passwd|secret|token|credential|^__proto__$|^constructor$|^prototype$)/i;
 const privateKey = /^(notes|openmun_notes|notas|speakerNotes|notasOradores|registroIntervenciones|historicoMociones|config|email|correo|telefono)$/i;
 
-function cleanJson(value, publicOnly = false, depth = 0) {
+// previous: what this same value was cleaned into last time (same publicOnly), or undefined. The
+// debate rules change state without touching the parts they keep, so an object found again is the
+// one already cleaned and is kept as it is: a vote costs what it changed, not the whole state.
+function cleanJson(value, publicOnly = false, depth = 0, previous) {
   if (depth > 24) throw httpError(400, 'Estado demasiado profundo');
   if (value == null || typeof value === 'boolean') return value;
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (typeof value === 'string' && !value.includes('\0')) return value;
-  if (Array.isArray(value)) return value.map(item => cleanJson(item, publicOnly, depth + 1));
+  if (value === previous && typeof value === 'object') return value;
+  if (Array.isArray(value)) {
+    const known = Array.isArray(previous) && previous.length ? new Set(previous) : null;
+    return value.map(item => known?.has(item) ? item : cleanJson(item, publicOnly, depth + 1));
+  }
   if (typeof value !== 'object') throw httpError(400, 'Estado inválido');
-  return Object.fromEntries(Object.entries(value)
-    .filter(([key]) => !secretKey.test(key) && !(publicOnly && privateKey.test(key)))
-    .map(([key, item]) => [key, cleanJson(item, publicOnly, depth + 1)]));
+  const before = previous && typeof previous === 'object' && !Array.isArray(previous) ? previous : null;
+  const entries = [];
+  for (const [key, item] of Object.entries(value)) {
+    // A key the previous clean copy holds already passed the filter.
+    const known = before !== null && Object.hasOwn(before, key);
+    if (!known && (secretKey.test(key) || (publicOnly && privateKey.test(key)))) continue;
+    entries.push([key, cleanJson(item, publicOnly, depth + 1, known ? before[key] : undefined)]);
+  }
+  return Object.fromEntries(entries);
 }
 
 // A committee's public state and its chair-only part are each kept under this size, so pushes,
@@ -28,20 +41,40 @@ const tooLarge = () => httpError(413, 'Los datos del comité superarían el máx
 
 // limit: false reads state the server stored itself, which was validated when it was written. A
 // stored state is never refused for its size, so it can always be loaded back.
-function privateState(value, { limit = stateLimit } = {}) {
+function checkState(value, limit) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw httpError(400, 'Estado inválido');
-  // Before measuring it: JSON.stringify overflows on input nested thousands of levels deep.
+  if (!limit) return;
+  // Before measuring it: JSON.stringify overflows on input nested thousands of levels deep. Without
+  // a measure, cleanJson refuses anything deeper than 24 levels itself, without overflowing.
   if (!withinDepth(value)) throw httpError(400, 'Estado demasiado profundo');
-  if (limit && Buffer.byteLength(JSON.stringify(value)) > limit) throw tooLarge();
-  return cleanJson(value);
+  if (Buffer.byteLength(JSON.stringify(value)) > limit) throw tooLarge();
 }
 
-function publicState(value, options) {
-  const state = cleanJson(Object.fromEntries(Object.entries(privateState(value, options)).filter(([key]) => publicKeys.has(key))), true);
+// previous (optional): the clean private state this value updates, see cleanJson.
+function privateState(value, { limit = stateLimit } = {}, previous) {
+  checkState(value, limit);
+  return cleanJson(value, false, 0, previous);
+}
+
+// previous (optional): the clean public state this value updates (a committee's state in memory,
+// realtime/debate.js), so only what changed is cleaned again. Only public keys are kept, and one
+// public-only pass over them cleans them as the two passes without previous do.
+function publicState(value, { limit = stateLimit } = {}, previous) {
+  const pick = source => Object.fromEntries(Object.entries(source).filter(([key]) => publicKeys.has(key)));
+  let state;
+  if (previous === undefined) state = cleanJson(pick(privateState(value, { limit })), true);
+  else {
+    checkState(value, limit);
+    state = cleanJson(pick(value), true, 0, previous);
+  }
   for (const name of ['paises', 'oradoresCola', 'oradoresCaucus']) {
     if (state[name] == null) continue;
     if (!Array.isArray(state[name]) || state[name].length > 1000) throw httpError(400, 'Lista inválida');
+    // Items kept from the previous state were already reduced to these fields.
+    const known = previous && Array.isArray(previous[name]) ? new Set(previous[name]) : null;
+    if (known && state[name] === previous[name]) continue;
     state[name] = state[name].map(item => {
+      if (known?.has(item)) return item;
       if (typeof item === 'string') return { nombre: item };
       if (!item || typeof item !== 'object' || Array.isArray(item)) throw httpError(400, 'Delegación inválida');
       return Object.fromEntries(Object.entries(item).filter(([key]) => ['id', 'nombre', 'bandera', 'flag', 'estatus', 'veto', 'tieneVeto', 'discursos', 'discursosDados', 'mediaNotas'].includes(key)));

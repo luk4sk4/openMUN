@@ -14,8 +14,11 @@ const actionIdPattern = /^[A-Za-z0-9_.:-]{1,64}$/;
 // A chair's browser names its actions, so its own copy and the server's give new items the same id;
 // the push echoes that id so the browser knows its change was applied.
 const clientActionId = value => typeof value === 'string' && actionIdPattern.test(value) ? value : null;
-const presenceWindow = 100;
-const pushWindow = 50;
+// Who entered or left goes to the whole room at most every presenceWindow ms: while a venue
+// arrives, each window costs one write per member, so a wider one means fewer writes.
+const presenceWindow = 250;
+// Notes for moderators and recipients go out together every pushWindow ms at most (see coalesce).
+const pushWindow = 250;
 // How long a delegation stays with a device that disconnected (see holdCountry).
 const holdTime = 5 * 60 * 1000;
 const takenCountryMessage = 'Esa delegación ya está conectada en otro dispositivo. Si es el tuyo, pide a la Mesa que lo desconecte.';
@@ -93,24 +96,44 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
   });
 
   // Notes reach dozens of moderators and chairs; in a burst (every delegate writing at once) they
-  // are grouped per committee and recipient rooms for up to pushWindow ms and sent as one 'BATCH'
-  // message, in order. The same people receive the same notes, in a fraction of the messages.
+  // are grouped per committee and recipient rooms and sent as one 'BATCH' message, in order. The
+  // first note after a quiet moment goes out at once (in the same tick as any written with it);
+  // later ones wait until pushWindow ms after the previous delivery. Conference-wide staff moderate
+  // every committee, so each of them gets one message per committee and window instead of one per
+  // note: at 50 ms they were most of what the server wrote under load (docs/RESULTADOS_CARGA.md).
   const pending = new Map();
+  // Notes waiting in any group: a note that changes again (approved right after being sent) first
+  // sends what is waiting, so nobody receives its new status before its old one.
+  const waitingNotes = new Set();
   let pendingTimer = null;
+  let lastPush = 0;
   function flushPushes() {
+    clearTimeout(pendingTimer);
     pendingTimer = null;
+    lastPush = Date.now();
     for (const { names, cid, items } of pending.values()) {
       if (items.length === 1) send(io.to(names), cid, items[0].type, items[0].payload);
       else send(io.to(names), cid, 'BATCH', items);
     }
     pending.clear();
+    waitingNotes.clear();
   }
   function coalesce(cid, names, type, payload) {
-    const key = cid + '\n' + [...names].sort().join('\n');
-    let group = pending.get(key);
-    if (!group) pending.set(key, group = { names, cid, items: [] });
-    group.items.push({ type, payload });
-    pendingTimer ??= setTimeout(flushPushes, pushWindow);
+    const noteKey = cid + '\n' + payload.serverId;
+    if (waitingNotes.has(noteKey)) flushPushes();
+    waitingNotes.add(noteKey);
+    // Each member is in exactly one role room of the committee, so notes for several roles (a note
+    // to the chairs once approved also goes to the moderators) join each role's group: the
+    // moderators get pending and approved notes in one message.
+    const rolePrefix = rooms.live(cid) + '|r|';
+    const groups = names.every(name => name.startsWith(rolePrefix)) ? names.map(name => [name]) : [names];
+    for (const group of groups) {
+      const key = cid + '\n' + [...group].sort().join('\n');
+      let entry = pending.get(key);
+      if (!entry) pending.set(key, entry = { names: group, cid, items: [] });
+      entry.items.push({ type, payload });
+    }
+    pendingTimer ??= setTimeout(flushPushes, Math.max(0, lastPush + pushWindow - Date.now()));
   }
 
   // The sender's own copy goes out at once; everyone else's copy is grouped.

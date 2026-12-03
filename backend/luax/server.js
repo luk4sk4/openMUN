@@ -15,6 +15,9 @@ const { documentRoutes } = require('./src/routes/documents');
 const { crisisRoutes } = require('./src/routes/crisis');
 const { adminRoutes } = require('./src/routes/admin');
 const { createServerStats } = require('./src/services/serverStats');
+const { corkQueuedFrames, textParser } = require('./src/realtime/transport');
+
+corkQueuedFrames();
 
 function createServer(db, env = process.env, options = {}) {
   const host = env.HOST || '127.0.0.1';
@@ -103,6 +106,8 @@ function createServer(db, env = process.env, options = {}) {
     cors: corsOptions,
     allowRequest: (req, callback) => callback(null, accepting && originAllowed(req.headers.origin)),
     perMessageDeflate: false,
+    // Text-only encoding: see src/realtime/transport.js.
+    parser: textParser,
     // Above the 1 MB state limit on purpose: a message over this size makes Socket.IO cut the
     // connection without a word, while a state import of up to 1 MB plus its envelope, or an older
     // browser's autosave that still sends the whole state, must reach the server to be stored or

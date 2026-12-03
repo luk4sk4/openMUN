@@ -150,6 +150,8 @@ Con miles de personas, el servidor pasa la mayor parte del tiempo escribiendo en
 - **Cada acción cuesta lo que cambia** ([`committeeState.js`](src/services/committeeState.js), [`debate.js`](src/realtime/debate.js)). La limpieza del estado reutiliza las partes que la acción no tocó, que ya estaban limpias, en vez de limpiar de nuevo todos los votos con cada voto.
 - **Índice de avisos (migración 13, [`notices-index.sql`](src/db/notices-index.sql)).** `notices.list` ya no recorre todas las notas de la conferencia.
 
+**Node en LUAX.** El Node del sistema es el 20, sin soporte desde abril de 2026. Las releases corren con Node 24 LTS, instalado aparte en `/home/ubuntu/node/node-v24.14.0-linux-arm64` (tarball oficial, suma SHA-256 comprobada). Se elige al arrancar PM2: `OPENMUN_NODE=/home/ubuntu/node/node-v24.14.0-linux-arm64/bin/node pm2 start ecosystem.config.js` y después `pm2 save`. Para pruebas: `pm2 start server.js --name openmun-pruebas-api --interpreter <esa ruta>`. Para volver a Node 20, basta arrancar sin esa variable (o sin `--interpreter`).
+
 **Despliegue y vuelta atrás del esquema 13.** La migración solo crea un índice, que no necesita permisos nuevos; `/readyz` exige el esquema 13. Para volver a una release del esquema 12: `DELETE FROM openmun_schema_versions WHERE version=13` y arrancar la release anterior. El índice puede quedarse.
 
 ## Verificación

@@ -148,6 +148,7 @@ const ACTION_BASE = w => ({
   'teams.performance': { equipo: 'Fuzz School' },
   'documents.list': { comiteId: 'f1' },
   'documents.review': { comiteId: 'f1', id: w.paperId, estado: 'revisado', comentario: 'Comment' },
+  'documents.visibility': { comiteId: 'f1', id: w.paperId, publico: true },
   'documents.delete': { comiteId: 'f1', id: w.draftId },
   'cloud.list': {},
   'cloud.load': { id: w.saveId },

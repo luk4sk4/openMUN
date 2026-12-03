@@ -4,7 +4,8 @@
 // committee: the payload names a committee (comiteId). Committee-bound sessions may only use their
 //   own committee; organization and conference-wide staff may use any committee of their conference.
 //   'conference': any committee of the session's own conference; the handler shows only what the
-//   session may see there (documents.list: every session reads a committee's study guide).
+//   session may see there (documents.list: every session reads the conference's rules through any
+//   committee; the rest depends on the document, see canSee in src/services/documents.js).
 // joined: the socket must have entered that committee with committee.join first.
 
 const { SESSION_ACTIONS } = require('../shared/debate.mjs');
@@ -53,6 +54,8 @@ const actions = Object.freeze({
   // own rule (src/services/documents.js and handlers/documents.js) applies on top of these roles.
   'documents.list': { roles: ALL, committee: 'conference' },
   'documents.review': { roles: PRIVILEGED, committee: true },
+  // Public or private: study guides and position papers.
+  'documents.visibility': { roles: PRIVILEGED, committee: true },
   'documents.delete': { roles: ['org', 'chair', 'secretariat', 'delegate'], committee: true },
   // Cloud saves of a Mesa's session (handlers/cloud.js). Only a cloud account's session reaches them,
   // always on its own account, and such a session reaches nothing else.

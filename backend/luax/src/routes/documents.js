@@ -2,31 +2,52 @@ const fsp = require('node:fs/promises');
 const { pipeline } = require('node:stream/promises');
 const { Router } = require('express');
 const { httpError, id, isGlobal } = require('../services/auth');
-const { TYPES, normalize } = require('../services/documents');
+const { TYPES, GUIDE_LIMIT, normalize } = require('../services/documents');
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const draftLimit = 10;
+const STAFF = ['org', 'chair', 'secretariat'];
 
 // Who may upload each kind (the committee scope is checked first: a committee session reaches only
-// its own committee; the organization reaches every committee of its conference).
+// its own committee; the organization reaches every committee of its conference). A position paper
+// sent by the organization or the committee's Mesa is its correction: it replaces the delegation's file.
 const uploaders = {
-  guia: { roles: ['org', 'chair', 'secretariat'], denied: 'Solo la organización y la Mesa y la Secretaría del comité pueden subir la guía de estudio.' },
-  posicion: { roles: ['delegate'], denied: 'Solo las delegaciones envían su documento de posición.' },
-  correccion: { roles: ['org', 'chair', 'secretariat'], denied: 'Solo la organización y la Mesa y la Secretaría del comité pueden subir correcciones.' },
+  guia: { roles: STAFF, denied: 'Solo la organización y la Mesa y la Secretaría del comité pueden subir guías de estudio.' },
+  posicion: { roles: ['delegate', ...STAFF],
+    denied: 'Solo las delegaciones envían su documento de posición, y la Mesa o la organización su corrección.' },
+  correccion: { roles: STAFF, denied: 'Solo la organización y la Mesa y la Secretaría del comité pueden subir correcciones.' },
   resolucion: { roles: ['delegate', 'chair', 'secretariat', 'org'],
-    denied: 'Solo las delegaciones, la Mesa, la Secretaría y la organización pueden subir borradores de resolución.' }
+    denied: 'Solo las delegaciones, la Mesa, la Secretaría y la organización pueden subir borradores de resolución.' },
+  normas: { roles: ['org'], denied: 'Solo la organización sube las normas de la conferencia.' },
+  normas_comite: { roles: ['org', 'chair'], denied: 'Solo la organización y la Mesa del comité pueden subir sus normas especiales.' }
 };
 
-// Columns a replacement writes (guide, position paper, correction): a new file and a new version.
+// Columns a replacement writes (position paper, rules): a new file and a new version.
 const replaced = `archivo=EXCLUDED.archivo, nombre_archivo=EXCLUDED.nombre_archivo, mime=EXCLUDED.mime,
   tamano=EXCLUDED.tamano, sha256=EXCLUDED.sha256, titulo=COALESCE(EXCLUDED.titulo, documentos.titulo),
   version=documentos.version+1, subido_por_rol=EXCLUDED.subido_por_rol, subido_por=EXCLUDED.subido_por,
   subido_en=now(), actualizado_en=now()`;
-const inserted = 'conferencia_id,comite_id,tipo,pais,titulo,archivo,nombre_archivo,mime,tamano,sha256,estado,subido_por_rol,subido_por';
+const inserted = 'conferencia_id,comite_id,tipo,pais,titulo,archivo,nombre_archivo,mime,tamano,sha256,estado,subido_por_rol,subido_por,publico';
+// What a new upload of each kind replaces (guides and drafts are always added). A paper's new version
+// waits for review again and keeps its visibility, last comment and feedback.
+const conflicts = {
+  posicion: `ON CONFLICT (comite_id, lower(pais)) WHERE tipo='posicion' DO UPDATE SET ${replaced}, estado='pendiente'`,
+  normas_comite: `ON CONFLICT (comite_id) WHERE tipo='normas_comite' DO UPDATE SET ${replaced}`,
+  normas: `ON CONFLICT (conferencia_id) WHERE tipo='normas' DO UPDATE SET ${replaced}`
+};
 
-// HTTP for committee documents: the file itself goes up and down here (Bearer session); listing,
-// review and deletion go through the realtime gateway. Mounted before the JSON body parser: an
-// upload's body is the raw file, streamed to disk.
+// 'publico' in the query: 1/true or 0/false; null when absent.
+function visibility(value) {
+  if (value === undefined || value === '') return null;
+  if (value === '1' || value === 'true') return true;
+  if (value === '0' || value === 'false') return false;
+  throw httpError(400, 'Indica si el documento es público o privado.');
+}
+
+// HTTP for documents: the file itself goes up and down here (Bearer session); listing, review,
+// visibility and deletion go through the realtime gateway. Mounted before the JSON body parser: an
+// upload's body is the raw file, streamed to disk. The conference's rules (tipo=normas) go up through
+// any committee of the conference and belong to no committee.
 function documentRoutes(db, sessions, documents, live) {
   const router = Router();
   const bearer = req => /^Bearer (\S+)$/.exec(req.get('authorization') || '')?.[1];
@@ -76,9 +97,13 @@ function documentRoutes(db, sessions, documents, live) {
       throw httpError(403, 'No tienes acceso a este comité.');
     }
     documents.budget(sessions.digestOf(bearer(req)));
-    const tipo = req.query.tipo;
+    let tipo = req.query.tipo;
     if (typeof tipo !== 'string' || !TYPES.includes(tipo)) throw httpError(400, 'Tipo de documento inválido.');
     if (!uploaders[tipo].roles.includes(actor.role)) throw httpError(403, uploaders[tipo].denied);
+    if (tipo === 'correccion') tipo = 'posicion';
+    // The Mesa's (or the organization's) corrected file for a delegation's position paper.
+    const correcting = tipo === 'posicion' && actor.role !== 'delegate';
+    const kind = correcting ? 'correccion' : tipo;
 
     // The delegation: a delegate's own (never the one in the query), or the one a correction is for.
     let pais = null;
@@ -88,7 +113,7 @@ function documentRoutes(db, sessions, documents, live) {
           : 'Elige primero tu delegación para enviar un borrador de resolución.');
       }
       pais = await delegationOf(cid, actor);
-    } else if (tipo === 'correccion') {
+    } else if (correcting) {
       const value = req.query.pais;
       if (typeof value !== 'string' || !value.trim() || value.length > 128) {
         throw httpError(400, 'Indica a qué delegación corresponde la corrección.');
@@ -96,32 +121,40 @@ function documentRoutes(db, sessions, documents, live) {
       pais = value.trim();
     }
     const titulo = title(req.query.titulo, tipo === 'resolucion');
-    const limit = documents.limits[tipo];
+    // A guide starts public unless the query says otherwise. Everything else starts private; a
+    // paper's new version keeps the visibility the Mesa chose.
+    const publico = tipo === 'guia' ? visibility(req.query.publico) ?? true : false;
+    const limit = documents.limits[kind];
     const tooLarge = () => httpError(413, `El archivo pesa más de ${documents.sizeLabel(limit)}, el máximo para ` +
-      `${documents.kind(tipo)}. Reduce su tamaño (por ejemplo, exportándolo de nuevo a PDF) y vuelve a subirlo.`);
+      `${documents.kind(kind)}. Reduce su tamaño (por ejemplo, exportándolo de nuevo a PDF) y vuelve a subirlo.`);
     const declared = Number(req.get('content-length'));
     if (declared > limit) throw tooLarge();
 
     // What this upload replaces, and the checks that depend on earlier documents. They run once
     // before receiving the file (to answer at once) and again, alone, right before storing it.
     async function previous() {
-      if (tipo === 'resolucion') return null;
-      const result = await db.query(`SELECT id,archivo,tamano FROM documentos WHERE comite_id=$1 AND tipo=$2
-        AND ($3::text IS NULL OR lower(pais)=lower($3::text))`, [cid, tipo, pais]);
-      return result.rows[0] ?? null;
+      const query = {
+        posicion: [`SELECT id,archivo,tamano FROM documentos WHERE comite_id=$1 AND tipo='posicion' AND lower(pais)=lower($2::text)`, [cid, pais]],
+        normas_comite: [`SELECT id,archivo,tamano FROM documentos WHERE comite_id=$1 AND tipo='normas_comite'`, [cid]],
+        normas: [`SELECT id,archivo,tamano FROM documentos WHERE conferencia_id=$1 AND tipo='normas'`, [conference]]
+      }[tipo];
+      return query ? (await db.query(...query)).rows[0] ?? null : null;
     }
     async function check(size) {
-      if (tipo === 'correccion') {
-        const paper = await db.query(`SELECT 1 FROM documentos WHERE comite_id=$1 AND tipo='posicion' AND lower(pais)=lower($2)`, [cid, pais]);
-        if (!paper.rows.length) throw httpError(404, 'Esta delegación aún no ha enviado su documento de posición.');
-      }
+      const old = await previous();
+      if (correcting && !old) throw httpError(404, 'Esta delegación aún no ha enviado su documento de posición.');
       if (tipo === 'resolucion') {
         const drafts = await db.query(`SELECT count(*)::int AS n FROM documentos WHERE comite_id=$1 AND tipo='resolucion' AND estado='borrador'`, [cid]);
         if (drafts.rows[0].n >= draftLimit) {
           throw httpError(409, `Este comité ya tiene ${draftLimit} borradores de resolución. Borra alguno antes de subir otro.`);
         }
       }
-      const old = await previous();
+      if (tipo === 'guia') {
+        const guides = await db.query(`SELECT count(*)::int AS n FROM documentos WHERE comite_id=$1 AND tipo='guia'`, [cid]);
+        if (guides.rows[0].n >= GUIDE_LIMIT) {
+          throw httpError(409, `Este comité ya tiene ${GUIDE_LIMIT} guías de estudio. Borra alguna antes de subir otra.`);
+        }
+      }
       await documents.checkSpace(conference, size, Number(old?.tamano ?? 0));
       return old;
     }
@@ -135,38 +168,32 @@ function documentRoutes(db, sessions, documents, live) {
       if (!format) throw httpError(415, 'Solo se admiten PDF, Word (.docx, .doc) u OpenDocument (.odt).');
       // Without a usable name the file is named after what it is.
       const named = typeof req.query.nombre === 'string' && req.query.nombre.trim() ? req.query.nombre
-        : { guia: 'Guía de estudio', posicion: 'Posición ' + pais, correccion: 'Corrección ' + pais, resolucion: titulo }[tipo];
+        : { guia: titulo || 'Guía de estudio', posicion: 'Posición ' + pais, resolucion: titulo,
+          normas: 'Normas de la conferencia', normas_comite: 'Normas especiales' }[tipo];
       const file = { nombre: documents.cleanName(named, format), mime: documents.format(format).mime };
       ({ row, old } = await documents.locked(conference, async () => {
         const replacing = await check(received.size);
         const key = await documents.store(conference, received);
-        const values = [cid, pais, titulo, key, file.nombre, file.mime, received.size, received.sha256, actor.role, actor.userId];
         try {
           let result;
-          if (tipo === 'correccion') {
-            // The paper is marked reviewed in the same statement that stores its correction.
-            result = await db.query(`WITH paper AS (
-                UPDATE documentos SET estado='revisado', actualizado_en=now()
-                WHERE comite_id=$1 AND tipo='posicion' AND lower(pais)=lower($2::text) RETURNING conferencia_id,comite_id,pais)
-              INSERT INTO documentos(${inserted})
-              SELECT conferencia_id,comite_id,'correccion',pais,$3::text,$4::text,$5::text,$6::text,$7::bigint,$8::text,NULL,$9::text,$10::text FROM paper
-              ON CONFLICT (comite_id, lower(pais)) WHERE tipo='correccion' DO UPDATE SET ${replaced}
-              RETURNING *`, values);
+          if (correcting) {
+            // The corrected file becomes the paper's new version, reviewed; its comment stays.
+            result = await db.query(`UPDATE documentos SET archivo=$3, nombre_archivo=$4, mime=$5, tamano=$6::bigint, sha256=$7,
+                version=version+1, estado='revisado', subido_por_rol=$8, subido_por=$9, subido_en=now(), actualizado_en=now()
+              WHERE comite_id=$1 AND tipo='posicion' AND lower(pais)=lower($2::text) RETURNING *`,
+            [cid, pais, key, file.nombre, file.mime, received.size, received.sha256, actor.role, actor.userId]);
           } else {
-            const estado = { guia: null, posicion: 'pendiente', resolucion: 'borrador' }[tipo];
-            const conflict = {
-              guia: `ON CONFLICT (comite_id) WHERE tipo='guia' DO UPDATE SET ${replaced}`,
-              // A new version waits for review again; the last comment and correction stay visible.
-              posicion: `ON CONFLICT (comite_id, lower(pais)) WHERE tipo='posicion' DO UPDATE SET ${replaced}, estado='pendiente'`,
-              resolucion: ''
-            }[tipo];
+            const estado = { posicion: 'pendiente', resolucion: 'borrador' }[tipo] ?? null;
             result = await db.query(`INSERT INTO documentos(${inserted})
-              SELECT conferencia_id,id,$11::text,$2::text,$3::text,$4::text,$5::text,$6::text,$7::bigint,$8::text,$12::text,$9::text,$10::text
-              FROM comites WHERE id=$1
-              ${conflict} RETURNING *`, [...values, tipo, estado]);
+              SELECT conferencia_id, CASE WHEN $3::text='normas' THEN NULL ELSE id END, $3::text, $4::text, $5::text, $6::text,
+                $7::text, $8::text, $9::bigint, $10::text, $11::text, $12::text, $13::text, $14::boolean
+              FROM comites WHERE id=$2 AND conferencia_id=$1
+              ${conflicts[tipo] ?? ''} RETURNING *`,
+            [conference, cid, tipo, pais, titulo, key, file.nombre, file.mime, received.size, received.sha256, estado,
+              actor.role, actor.userId, publico]);
           }
           if (!result.rows[0]) {
-            throw tipo === 'correccion' ? httpError(404, 'Esta delegación aún no ha enviado su documento de posición.')
+            throw correcting ? httpError(404, 'Esta delegación aún no ha enviado su documento de posición.')
               : httpError(404, 'Comité no encontrado');
           }
           return { row: result.rows[0], old: replacing };
@@ -180,7 +207,7 @@ function documentRoutes(db, sessions, documents, live) {
       await documents.remove(received.file);
     }
     if (old && old.archivo !== row.archivo) await documents.remove(documents.fileOf(conference, old.archivo));
-    documents.changed(conference, cid);
+    documents.changed(conference, tipo === 'normas' ? null : cid);
     res.status(201).set('Cache-Control', 'no-store').json({ documento: documents.view(row) });
   });
 

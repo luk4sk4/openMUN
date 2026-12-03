@@ -85,42 +85,55 @@ test('file types come from the bytes, names are cleaned and kept with the right 
   }
 });
 
-test('a guide and a position paper are replaced in place, with a new version, and the old file goes', { timeout: 60_000 }, async () => {
+test('guides add up to ten; a paper and its Mesa correction share one file, each upload a new version', { timeout: 60_000 }, async () => {
   const r = await room();
   try {
     const first = await r.send('org', { tipo: 'guia', nombre: 'Guía v1.pdf', titulo: 'Guía de estudio' });
-    assert.equal(first.status, 201);
+    assert.deepEqual([first.status, first.data.documento.publico], [201, true], 'a guide starts public');
     const content = samples.pdf(2000);
-    const second = await r.send('chair', { tipo: 'guia', nombre: 'Guía v2.pdf' }, content);
+    const second = await r.send('chair', { tipo: 'guia', nombre: 'Anexo.pdf', publico: '0' }, content);
     assert.equal(second.status, 201);
-    assert.equal(second.data.documento.id, first.data.documento.id, 'the same document');
+    assert.notEqual(second.data.documento.id, first.data.documento.id, 'a second guide is another document');
     assert.deepEqual([second.data.documento.version, second.data.documento.titulo, second.data.documento.nombre,
-      second.data.documento.subidoPorRol], [2, 'Guía de estudio', 'Guía v2.pdf', 'chair']);
-    assert.equal(filesIn(path.join(r.dir, 'conf')).length, 1, 'only the newest file stays on disk');
-    const fetched = await r.fetch('spain', first.data.documento.id);
-    assert.ok(fetched.body.equals(content));
+      second.data.documento.subidoPorRol, second.data.documento.publico], [1, null, 'Anexo.pdf', 'chair', false]);
+    const untitled = await r.send('chair', { tipo: 'guia', titulo: 'Temas' });
+    assert.equal(untitled.data.documento.nombre, 'Temas.pdf', 'a guide sent without a name is named after its title');
+    assert.equal((await r.send('chair', { tipo: 'guia', publico: 'quizá' })).status, 400);
+    for (let n = 3; n < 10; n++) assert.equal((await r.send('chair', { tipo: 'guia' })).status, 201);
+    assert.deepEqual(await r.send('org', { tipo: 'guia' }),
+      { status: 409, data: { error: 'Este comité ya tiene 10 guías de estudio. Borra alguna antes de subir otra.' } });
+    assert.equal(filesIn(path.join(r.dir, 'conf')).length, 10);
+    assert.equal((await r.list('spain')).filter(doc => doc.tipo === 'guia').length, 9, 'the private guide stays with the Mesa');
+    assert.equal((await r.fetch('spain', second.data.documento.id)).status, 404);
+    assert.ok((await r.fetch('chair', second.data.documento.id)).body.equals(content));
 
-    // France sends a paper (the query cannot file it under another delegation); the chair corrects it.
+    // France sends a paper (the query cannot file it under another delegation); the chair corrects it
+    // by sending the corrected file, which replaces France's: one file per delegation.
     const paper = await r.send('france', { tipo: 'posicion', nombre: 'posicion.docx', pais: 'Spain' }, samples.docx());
-    assert.deepEqual([paper.status, paper.data.documento.pais, paper.data.documento.estado], [201, 'France', 'pendiente']);
+    assert.deepEqual([paper.status, paper.data.documento.pais, paper.data.documento.estado, paper.data.documento.publico],
+      [201, 'France', 'pendiente', false]);
     await r.clients.chair.ok('documents.review', { comiteId: 'k1', id: paper.data.documento.id, comentario: 'Cita fuentes.' });
-    const correction = await r.send('chair', { tipo: 'correccion', pais: 'FRANCE', nombre: 'correccion.pdf' });
+    const before = filesIn(path.join(r.dir, 'conf')).length;
+    const corrected = samples.pdf(3000);
+    const correction = await r.send('chair', { tipo: 'correccion', pais: 'FRANCE', nombre: 'corregido.pdf' }, corrected);
     assert.equal(correction.status, 201);
-    assert.equal(correction.data.documento.pais, 'France');
-    let mine = await r.list('france');
-    assert.deepEqual(mine.filter(doc => doc.tipo === 'posicion').map(doc => [doc.estado, doc.comentario]), [['revisado', 'Cita fuentes.']],
-      'a correction marks the paper reviewed');
+    assert.deepEqual([correction.data.documento.id, correction.data.documento.tipo, correction.data.documento.pais,
+      correction.data.documento.version, correction.data.documento.estado, correction.data.documento.comentario,
+      correction.data.documento.nombre, correction.data.documento.subidoPorRol],
+    [paper.data.documento.id, 'posicion', 'France', 2, 'revisado', 'Cita fuentes.', 'corregido.pdf', 'chair']);
+    assert.equal(filesIn(path.join(r.dir, 'conf')).length, before, 'the corrected file replaced the delegation\'s');
+    assert.ok((await r.fetch('france', paper.data.documento.id)).body.equals(corrected), 'France downloads the corrected file');
+    // tipo=posicion with a delegation does the same for the organization and the Mesa.
+    const byOrg = await r.send('org', { tipo: 'posicion', pais: 'France' }, samples.odt());
+    assert.deepEqual([byOrg.data.documento.id, byOrg.data.documento.version], [paper.data.documento.id, 3]);
 
-    // The new version overwrites the paper and waits for review; the feedback stays visible.
-    const again = await r.send('france', { tipo: 'posicion', nombre: 'posicion v2.odt' }, samples.odt());
+    // The delegation's new version overwrites it and waits for review; the feedback stays visible.
+    const again = await r.send('france', { tipo: 'posicion', nombre: 'posicion v4.odt' }, samples.odt());
     assert.equal(again.data.documento.id, paper.data.documento.id);
     assert.deepEqual([again.data.documento.version, again.data.documento.estado, again.data.documento.comentario,
-      again.data.documento.mime], [2, 'pendiente', 'Cita fuentes.', 'application/vnd.oasis.opendocument.text']);
-    mine = await r.list('france');
-    assert.equal(mine.find(doc => doc.tipo === 'correccion').id, correction.data.documento.id, 'the last correction stays');
-    const corrected = await r.send('chair', { tipo: 'correccion', pais: 'France' });
-    assert.deepEqual([corrected.data.documento.id, corrected.data.documento.version], [correction.data.documento.id, 2]);
-    assert.equal(filesIn(path.join(r.dir, 'conf')).length, 3, 'guide, paper and correction: one file each');
+      again.data.documento.mime], [4, 'pendiente', 'Cita fuentes.', 'application/vnd.oasis.opendocument.text']);
+    assert.deepEqual((await r.list('france')).filter(doc => doc.tipo === 'posicion').map(doc => doc.id), [paper.data.documento.id]);
+    assert.equal(filesIn(path.join(r.dir, 'conf')).length, before);
     assert.equal(filesIn(path.join(r.dir, '.tmp')).length, 0, 'no temporary file is left behind');
 
     // A correction needs a paper; a delegation can only send while it is on the committee's list.
@@ -129,6 +142,7 @@ test('a guide and a position paper are replaced in place, with a new version, an
     await r.clients.spain.ok('documents.delete', { comiteId: 'k1', id: unnamed.data.documento.id });
     const missing = await r.send('chair', { tipo: 'correccion', pais: 'Spain' });
     assert.deepEqual([missing.status, missing.data.error], [404, 'Esta delegación aún no ha enviado su documento de posición.']);
+    assert.equal((await r.send('org', { tipo: 'posicion', pais: 'Spain' })).status, 404, 'nor the Mesa sends a paper for one');
     assert.equal((await r.send('chair', { tipo: 'correccion' })).status, 400);
     await r.clients.org.ok('committee.update', { comiteId: 'k1', datos_json: { paises: [{ nombre: 'France' }] } });
     const removed = await r.send('spain', { tipo: 'posicion' });
@@ -215,7 +229,10 @@ test('sizes, types and empty files are refused with a reason, and nothing stays 
     assert.equal(filesIn(path.join(r.dir, 'conf')).length, 2);
     // The organization reads the limits it works with.
     const listed = await r.clients.org.ok('documents.list', { comiteId: 'k1' });
-    assert.deepEqual(listed.limites, { guia: 25 * 1024 * 1024, posicion: limit, correccion: 10 * 1024 * 1024, resolucion: 5 * 1024 * 1024 });
+    assert.deepEqual(listed.limites, { guia: 25 * 1024 * 1024, posicion: limit, correccion: 10 * 1024 * 1024, resolucion: 5 * 1024 * 1024,
+      normas: 25 * 1024 * 1024, normas_comite: 25 * 1024 * 1024 });
+    // The Mesa's correction of a paper has the correction's limit.
+    assert.equal((await r.send('chair', { tipo: 'correccion', pais: 'France' }, samples.pdf(limit * 3))).status, 201);
   } finally {
     await r.close();
   }
@@ -230,11 +247,12 @@ test('a conference quota, the free-space floor and the upload budget refuse with
     const over = await r.send('france', { tipo: 'posicion' }, samples.pdf(30_000));
     assert.deepEqual(over, { status: 507, data: { error: 'Esta conferencia ha llegado a su espacio para documentos (51 KB). ' +
       'Borra documentos antiguos o pide más espacio.' } });
-    // A replacement counts only what it adds.
-    assert.equal((await r.send('chair', { tipo: 'guia' }, samples.pdf(quota - 100))).status, 201);
+    assert.equal((await r.send('france', { tipo: 'posicion' }, samples.pdf(quota - 30_000 - 100))).status, 201);
     const { cuota } = await r.clients.chair.ok('documents.list', { comiteId: 'k1' });
     assert.deepEqual(cuota, { usado: quota - 100, total: quota });
-    assert.equal((await r.send('chair', { tipo: 'guia' }, samples.pdf(1000))).status, 201);
+    // A replacement counts only what it adds.
+    assert.equal((await r.send('france', { tipo: 'posicion' }, samples.pdf(quota - 30_000))).status, 201);
+    assert.equal((await r.send('chair', { tipo: 'correccion', pais: 'France' }, samples.pdf(1000))).status, 201);
 
     free = 1024 ** 3;
     const full = await r.send('france', { tipo: 'posicion' }, samples.pdf(1000));
@@ -253,10 +271,10 @@ test('a conference quota, the free-space floor and the upload budget refuse with
 
   const burst = await room();
   try {
-    for (let n = 0; n < 30; n++) assert.equal((await burst.send('chair', { tipo: 'guia' }, samples.pdf(100))).status, 201);
-    const refused = await burst.send('chair', { tipo: 'guia' }, samples.pdf(100));
+    for (let n = 0; n < 30; n++) assert.equal((await burst.send('france', { tipo: 'posicion' }, samples.pdf(100))).status, 201);
+    const refused = await burst.send('france', { tipo: 'posicion' }, samples.pdf(100));
     assert.deepEqual(refused, { status: 429, data: { error: 'Has subido demasiados documentos en poco tiempo. Espera un minuto y vuelve a intentarlo.' } });
-    assert.equal((await burst.send('org', { tipo: 'guia' }, samples.pdf(100))).status, 201, 'the budget is per session');
+    assert.equal((await burst.send('spain', { tipo: 'posicion' }, samples.pdf(100))).status, 201, 'the budget is per session');
   } finally {
     await burst.close();
   }
@@ -356,6 +374,115 @@ test('the sweep deletes files no row names, never a recent upload, and frees del
     assert.equal(fs.existsSync(folder), false, 'the empty conference folder is removed too');
   } finally {
     await r.close();
+  }
+});
+
+test('the Mesa and the organization make guides and position papers public or private', { timeout: 60_000 }, async () => {
+  const r = await room();
+  try {
+    const guide = (await r.send('chair', { tipo: 'guia', publico: 'false' })).data.documento;
+    const france = (await r.send('france', { tipo: 'posicion' })).data.documento;
+    const spain = (await r.send('spain', { tipo: 'posicion' })).data.documento;
+    const ids = async who => (await r.list(who)).map(doc => doc.id).sort();
+    assert.deepEqual(await ids('spain'), [spain.id], 'a private guide and another delegation\'s private paper stay hidden');
+    const shown = await r.clients.chair.ok('documents.visibility', { comiteId: 'k1', id: guide.id, publico: true });
+    assert.deepEqual([shown.cambiados, shown.documentos[0].publico], [1, true]);
+    assert.deepEqual(await ids('spain'), [guide.id, spain.id].sort());
+    // France's paper made public: Spain reads it, by list and download alike.
+    await r.clients.org.ok('documents.visibility', { comiteId: 'k1', id: france.id, publico: true });
+    assert.deepEqual(await ids('spain'), [guide.id, spain.id, france.id].sort());
+    assert.equal((await r.fetch('spain', france.id)).status, 200);
+    assert.equal((await r.send('france', { tipo: 'posicion' })).data.documento.publico, true, 'a new version keeps its visibility');
+    // Every paper of the committee at once; only the ones that change count.
+    assert.equal((await r.clients.chair.ok('documents.visibility', { comiteId: 'k1', tipo: 'posicion', publico: true })).cambiados, 1);
+    assert.equal((await r.fetch('france', spain.id)).status, 200);
+    assert.equal((await r.clients.chair.ok('documents.visibility', { comiteId: 'k1', tipo: 'posicion', publico: false })).cambiados, 2);
+    assert.deepEqual(await ids('spain'), [guide.id, spain.id].sort());
+    assert.equal((await r.fetch('spain', france.id)).status, 404);
+    assert.equal((await r.fetch('france', france.id)).status, 200, 'a delegation always reads its own paper');
+    // Delegations never decide; only guides and papers have a visibility, and it is a boolean.
+    assert.equal((await r.clients.france.rpc('documents.visibility', { comiteId: 'k1', id: france.id, publico: true })).status, 403);
+    const draft = (await r.send('france', { tipo: 'resolucion', titulo: 'P' })).data.documento;
+    assert.equal((await r.clients.chair.rpc('documents.visibility', { comiteId: 'k1', id: draft.id, publico: true })).status, 400);
+    assert.equal((await r.clients.chair.rpc('documents.visibility', { comiteId: 'k1', id: guide.id, publico: 'sí' })).status, 400);
+    assert.equal((await r.clients.chair.rpc('documents.visibility', { comiteId: 'k1', id: guide.id })).status, 400);
+  } finally {
+    await r.close();
+  }
+});
+
+test('the conference rules reach the whole conference; special rules reach their committee only', { timeout: 60_000 }, async () => {
+  const r = await room();
+  try {
+    const { perfiles } = await r.clients.org.ok('profiles.import', { perfiles: [{ rol: 'delegate', nombre: 'Peru', comiteId: 'k2', pais: 'Peru' }] });
+    r.tokens.peru = (await r.server.post('/acceso', { codigo: perfiles[0].codigo })).data.token;
+    r.clients.peru = await r.server.connect(r.tokens.peru);
+    const inK2 = async who => (await r.clients[who].ok('documents.list', { comiteId: 'k2' })).documentos;
+    // Only the organization uploads the conference's rules, through any committee; a new upload replaces them.
+    assert.equal((await r.send('chair', { tipo: 'normas' })).status, 403);
+    assert.equal((await r.send('france', { tipo: 'normas' })).status, 403);
+    const rules = (await r.send('org', { tipo: 'normas' })).data.documento;
+    assert.deepEqual([rules.tipo, rules.nombre, rules.version], ['normas', 'Normas de la conferencia.pdf', 1]);
+    const again = (await upload(r.server.base, r.tokens.org, 'k2', { tipo: 'normas', nombre: 'Reglamento.pdf' }, samples.pdf())).data.documento;
+    assert.deepEqual([again.id, again.version, again.nombre], [rules.id, 2, 'Reglamento.pdf']);
+    for (const who of ['org', 'chair', 'france', 'spain']) assert.ok((await r.list(who)).some(doc => doc.id === rules.id), who);
+    assert.deepEqual((await inK2('peru')).map(doc => doc.id), [rules.id]);
+    assert.equal((await r.fetch('france', rules.id)).status, 200);
+
+    // Special rules: the organization or the committee's chair, one file per committee, read by that committee.
+    assert.equal((await r.send('france', { tipo: 'normas_comite' })).status, 403);
+    const special = (await r.send('chair', { tipo: 'normas_comite' })).data.documento;
+    assert.equal(special.nombre, 'Normas especiales.pdf');
+    const replaced = (await r.send('org', { tipo: 'normas_comite', nombre: 'Crisis.pdf' })).data.documento;
+    assert.deepEqual([replaced.id, replaced.version, replaced.nombre], [special.id, 2, 'Crisis.pdf']);
+    assert.ok((await r.list('spain')).some(doc => doc.id === special.id));
+    assert.equal((await download(r.server.base, r.tokens.peru, special.id)).status, 404, 'another committee does not read them');
+    assert.deepEqual((await inK2('peru')).map(doc => doc.tipo), ['normas']);
+    assert.equal(filesIn(path.join(r.dir, 'conf')).length, 2, 'one file each');
+
+    // Deletion: special rules by the chair or the organization; the conference's rules by the organization.
+    assert.equal((await r.clients.france.rpc('documents.delete', { comiteId: 'k1', id: special.id })).status, 403);
+    assert.equal((await r.clients.chair.rpc('documents.delete', { comiteId: 'k1', id: rules.id })).status, 403);
+    await r.clients.chair.ok('documents.delete', { comiteId: 'k1', id: special.id });
+    await r.clients.org.ok('documents.delete', { comiteId: 'k2', id: rules.id });
+    assert.deepEqual(await r.list('spain'), []);
+    assert.equal(filesIn(path.join(r.dir, 'conf')).length, 0);
+  } finally {
+    await r.close();
+  }
+});
+
+test('schema 12 makes each correction its paper\'s newest version and keeps existing guides public', { timeout: 60_000 }, async () => {
+  const { createTestDatabase } = require('./support/database');
+  const { migrate } = require('../src/db/migrate');
+  const db = await createTestDatabase({ upTo: 11 });
+  const pin = 'scrypt:' + '0'.repeat(32) + ':' + '0'.repeat(64);
+  const file = n => `0000000${n}-0000-4000-8000-000000000000`;
+  const row = (tipo, pais, archivo, extra = '') => db.query(`INSERT INTO documentos(conferencia_id,comite_id,tipo,pais,archivo,nombre_archivo,
+      mime,tamano,sha256,estado,comentario,subido_por_rol,subido_por,version${extra ? ',subido_en' : ''})
+    VALUES('conf','k1',$1,$2,$3,$4,'application/pdf',10,$5,$6,$7,$8,'u',$9${extra ? ",now() + interval '1 minute'" : ''}) RETURNING id`,
+  [tipo, pais, archivo, tipo + '.pdf', 'a'.repeat(64), { posicion: 'pendiente' }[tipo] ?? null,
+    tipo === 'posicion' ? 'Cita fuentes' : null, tipo === 'correccion' ? 'chair' : 'delegate', tipo === 'posicion' ? 2 : 1]);
+  try {
+    await db.query(`INSERT INTO conferencias(id,nombre,pin_admin) VALUES('conf','Conf',$1)`, [pin]);
+    await db.query(`INSERT INTO comites(id,conferencia_id,nombre) VALUES('k1','conf','K1')`);
+    const guide = (await row('guia', null, file(1))).rows[0].id;
+    const corrected = (await row('posicion', 'France', file(2))).rows[0].id;
+    const alone = (await row('posicion', 'Spain', file(3))).rows[0].id;
+    await row('correccion', 'france', file(4), 'later');
+    await migrate(db);
+    const after = Object.fromEntries((await db.query('SELECT * FROM documentos')).rows.map(doc => [doc.id, doc]));
+    assert.deepEqual(Object.keys(after).sort(), [guide, corrected, alone].sort(), 'no correction row is left');
+    assert.equal(after[guide].publico, true);
+    assert.deepEqual([after[corrected].archivo, after[corrected].nombre_archivo, after[corrected].version, after[corrected].estado,
+      after[corrected].comentario, after[corrected].subido_por_rol, after[corrected].publico],
+    [file(4), 'correccion.pdf', 3, 'revisado', 'Cita fuentes', 'chair', false]);
+    assert.deepEqual([after[alone].archivo, after[alone].version, after[alone].estado], [file(3), 2, 'pendiente']);
+    // A second guide and the rules fit the new shape; a correction no longer does.
+    await row('guia', null, file(5));
+    await assert.rejects(row('correccion', 'Spain', file(6)));
+  } finally {
+    await db.end();
   }
 });
 

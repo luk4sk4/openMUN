@@ -58,6 +58,7 @@ const EXPECTED = {
   // Listing reaches any committee of one's own conference and shows only what one may read there.
   'documents.list': PEOPLE,
   'documents.review': [...ORG, ...CHAIRS, 'secA1'],
+  'documents.visibility': [...ORG, ...CHAIRS, 'secA1'],
   'documents.delete': [...ORG, ...CHAIRS, 'secA1', ...DELEGATES],
   // Cloud saves belong to cloud accounts: no conference session reaches them (and a cloud session
   // reaches nothing of a conference, see 'a cloud account reaches only its own saves…').
@@ -100,6 +101,7 @@ const PROBES = {
   'teams.performance': () => ({}),
   'documents.list': name => ({ comiteId: HOME[name] }),
   'documents.review': name => ({ comiteId: HOME[name], id: randomUUID(), estado: 'aprobada' }),
+  'documents.visibility': name => ({ comiteId: HOME[name], id: randomUUID(), publico: true }),
   'documents.delete': name => ({ comiteId: HOME[name], id: randomUUID() }),
   'cloud.list': () => ({}),
   'cloud.load': () => ({ id: randomUUID() }),
@@ -110,7 +112,7 @@ const PROBES = {
 
 const COMMITTEE_ACTIONS = ['committee.get', 'committee.update', 'committee.delete', 'committee.credentials',
   'committee.session', 'committee.join', 'committee.leave', 'committee.command', 'speakerNotes.create', 'speakerNotes.list',
-  'documents.review', 'documents.delete'];
+  'documents.review', 'documents.visibility', 'documents.delete'];
 
 const permitted = result => result.ok || ![401, 403].includes(result.status);
 
@@ -633,11 +635,15 @@ test('committee documents reach exactly the people allowed to upload, read, revi
       guia: ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1', 'secA1'],
       posicion: ['delFrance', 'delSpain', 'delPinA1'],
       correccion: ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1', 'secA1'],
-      resolucion: ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1', 'secA1', 'delFrance', 'delSpain', 'delPinA1']
+      resolucion: ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1', 'secA1', 'delFrance', 'delSpain', 'delPinA1'],
+      normas: ['orgPin', 'orgProfile'],
+      normas_comite: ['orgPin', 'orgProfile', 'chairA1', 'chairPinA1']
     };
     const ids = {};
     for (const [tipo, allowed] of Object.entries(UPLOAD)) {
       for (const name of [...PEOPLE.filter(name => !allowed.includes(name)), ...allowed]) {
+        // A paper sent by the Mesa or the organization is a correction (tried under correccion).
+        if (tipo === 'posicion' && UPLOAD.correccion.includes(name)) continue;
         // A delegation's paper is always its own, whatever the query names.
         const query = { tipo, nombre: name + '.pdf', titulo: tipo === 'resolucion' ? 'Draft by ' + name : undefined,
           pais: tipo === 'correccion' ? 'france' : tipo === 'posicion' ? 'Spain' : undefined };
@@ -654,12 +660,22 @@ test('committee documents reach exactly the people allowed to upload, read, revi
     const all = await listedBy('chairA1');
     const papers = Object.fromEntries(all.filter(doc => doc.tipo === 'posicion').map(doc => [doc.pais, doc.id]));
     assert.deepEqual(Object.keys(papers).sort(), ['France', 'Italy', 'Spain'], 'each paper is filed under its sender\'s delegation');
-    const guide = all.find(doc => doc.tipo === 'guia');
-    assert.equal(guide.version, 5, 'each guide upload replaces the previous one');
-    const correction = all.find(doc => doc.tipo === 'correccion');
-    assert.deepEqual([correction.pais, correction.version], ['France', 5]);
+    const guides = all.filter(doc => doc.tipo === 'guia').map(doc => doc.id);
+    assert.equal(guides.length, UPLOAD.guia.length, 'each guide upload adds a guide');
+    const guide = { id: guides[1] };
+    const corrected = all.find(doc => doc.tipo === 'posicion' && doc.pais === 'France');
+    assert.deepEqual([corrected.version, corrected.estado, corrected.subidoPorRol], [1 + UPLOAD.correccion.length, 'revisado', 'secretariat'],
+      'each correction replaces the delegation\'s file');
+    assert.equal(all.filter(doc => doc.tipo === 'correccion').length, 0);
     const resolutions = all.filter(doc => doc.tipo === 'resolucion').map(doc => doc.id);
     assert.equal(resolutions.length, UPLOAD.resolucion.length);
+    const rules = all.find(doc => doc.tipo === 'normas');
+    const special = all.find(doc => doc.tipo === 'normas_comite');
+    assert.deepEqual([rules.version, special.version], [UPLOAD.normas.length, UPLOAD.normas_comite.length], 'one file each, replaced');
+
+    // The Mesa hides one guide and publishes Spain's paper.
+    await c.chairA1.ok('documents.visibility', { comiteId: 'a1', id: guides[0], publico: false });
+    await c.secA1.ok('documents.visibility', { comiteId: 'a1', id: papers.Spain, publico: true });
 
     // Committee a2 has its own guide, paper and draft.
     const a2Guide = (await send('chairA2', 'a2', { tipo: 'guia' })).data.documento.id;
@@ -669,16 +685,17 @@ test('committee documents reach exactly the people allowed to upload, read, revi
     assert.equal((await send('orgPin', 'b1', { tipo: 'guia' })).status, 403, 'nor the organization to another conference');
 
     // What each person reads in committee a1, by list and by download alike.
-    const GUIDE = [guide.id];
-    const PAPERS = [papers.France, papers.Spain, papers.Italy, correction.id];
-    const EVERYTHING = [...GUIDE, ...resolutions, ...PAPERS];
-    const MEMBERS_VIEW = [...GUIDE, ...resolutions];
+    // The conference's rules: everyone. The committee (members and conference-wide staff): public
+    // guides and papers, resolutions and special rules. The Mesa and the organization: everything.
+    // A delegation: also its own paper.
+    const RULES = [rules.id];
+    const EVERYTHING = [...guides, ...resolutions, papers.France, papers.Spain, papers.Italy, special.id, ...RULES];
+    const COMMITTEE = [...guides.slice(1), ...resolutions, papers.Spain, special.id, ...RULES];
     const SEES = {
       orgPin: EVERYTHING, orgProfile: EVERYTHING, chairA1: EVERYTHING, chairPinA1: EVERYTHING, secA1: EVERYTHING,
-      globalStaff: MEMBERS_VIEW, staffA1: MEMBERS_VIEW, backA1: MEMBERS_VIEW,
-      delFrance: [...MEMBERS_VIEW, papers.France, correction.id], delSpain: [...MEMBERS_VIEW, papers.Spain],
-      delPinA1: [...MEMBERS_VIEW, papers.Italy],
-      staffA2: GUIDE, chairA2: GUIDE, delPeru: GUIDE, observer: GUIDE, facultyBlue: GUIDE, betaOrg: []
+      globalStaff: COMMITTEE, staffA1: COMMITTEE, backA1: COMMITTEE,
+      delFrance: [...COMMITTEE, papers.France], delSpain: COMMITTEE, delPinA1: [...COMMITTEE, papers.Italy],
+      staffA2: RULES, chairA2: RULES, delPeru: RULES, observer: RULES, facultyBlue: RULES, betaOrg: []
     };
     for (const name of PEOPLE) {
       if (name === 'betaOrg') assert.equal((await c[name].rpc('documents.list', { comiteId: 'a1' })).status, 403);
@@ -688,7 +705,7 @@ test('committee documents reach exactly the people allowed to upload, read, revi
         assert.equal(result.status, SEES[name].includes(docId) ? 200 : 404, `${name} downloading ${docId}`);
       }
     }
-    const A2_READERS = [[a2Guide, PEOPLE.filter(name => name !== 'betaOrg')],
+    const A2_READERS = [[a2Guide, ['orgPin', 'orgProfile', 'globalStaff', 'staffA2', 'chairA2', 'delPeru']],
       [a2Paper, ['orgPin', 'orgProfile', 'chairA2', 'delPeru']],
       [a2Draft, ['orgPin', 'orgProfile', 'globalStaff', 'staffA2', 'chairA2', 'delPeru']]];
     for (const [docId, readers] of A2_READERS) {
@@ -732,16 +749,29 @@ test('committee documents reach exactly the people allowed to upload, read, revi
     assert.equal((await c.delFrance.rpc('documents.delete', { comiteId: 'a1', id: franceDraft })).status, 403, 'an approved resolution stays');
     await c.delSpain.ok('documents.delete', { comiteId: 'a1', id: ids['resolucion:delSpain'] });
     await c.delFrance.ok('documents.delete', { comiteId: 'a1', id: papers.France });
-    assert.deepEqual((await listedBy('chairA1')).filter(doc => doc.pais === 'France' && doc.tipo !== 'resolucion'), [],
-      'the paper\'s correction goes with it');
+    assert.deepEqual((await listedBy('chairA1')).filter(doc => doc.pais === 'France' && doc.tipo !== 'resolucion'), []);
     await c.chairPinA1.ok('documents.delete', { comiteId: 'a1', id: franceDraft });
     await c.orgProfile.ok('documents.delete', { comiteId: 'a1', id: guide.id });
+    // Special rules: the organization or the committee's chair. The conference's rules: the organization,
+    // through any committee of its conference.
+    for (const name of ['secA1', 'staffA1', 'globalStaff', 'delSpain', 'chairA2']) {
+      assert.equal((await c[name].rpc('documents.delete', { comiteId: HOME[name], id: special.id })).status,
+        name === 'chairA2' ? 404 : 403, name);
+    }
+    await c.chairPinA1.ok('documents.delete', { comiteId: 'a1', id: special.id });
+    for (const name of ['chairA1', 'secA1', 'globalStaff', 'chairA2', 'delPeru', 'betaOrg']) {
+      assert.equal((await c[name].rpc('documents.delete', { comiteId: HOME[name], id: rules.id })).status,
+        name === 'betaOrg' ? 404 : 403, name);
+    }
+    await c.orgPin.ok('documents.delete', { comiteId: 'a2', id: rules.id });
 
-    // Changes are announced to the committee's audience only.
+    // A committee's changes are announced to its audience; the conference's rules, to the conference.
     await settle();
-    const told = Object.keys(c).filter(name => c[name].pushes('conf-event', 'documents.changed').some(event => event.data.comiteId === 'a1'));
-    assert.deepEqual(told.sort(), ['backA1', 'chairA1', 'chairPinA1', 'delFrance', 'delPinA1', 'delSpain', 'globalStaff', 'observer',
+    const told = comiteId => Object.keys(c).filter(name => c[name].pushes('conf-event', 'documents.changed')
+      .some(event => event.data.comiteId === comiteId)).sort();
+    assert.deepEqual(told('a1'), ['backA1', 'chairA1', 'chairPinA1', 'delFrance', 'delPinA1', 'delSpain', 'globalStaff',
       'orgPin', 'orgProfile', 'secA1', 'staffA1']);
+    assert.deepEqual(told(null), PEOPLE.filter(name => name !== 'betaOrg').sort());
   } finally {
     await w.close();
   }

@@ -4,7 +4,8 @@ const path = require('node:path');
 const { Pool, databaseConfig } = require('../config/db');
 const { hashPin } = require('../services/auth');
 
-async function migrate(pool) {
+// upTo stops after that version (tests use it to build an older schema and then migrate it).
+async function migrate(pool, { upTo = Infinity } = {}) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -12,13 +13,14 @@ async function migrate(pool) {
     await client.query('CREATE TABLE IF NOT EXISTS openmun_schema_versions (version integer PRIMARY KEY)');
     const result = await client.query('SELECT version FROM openmun_schema_versions');
     const applied = new Set(result.rows.map(row => row.version));
-    if ([...applied].some(version => ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(version))) throw new Error('Unknown schema version');
-    if (!applied.has(1)) {
+    const due = version => !applied.has(version) && version <= upTo;
+    if ([...applied].some(version => ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(version))) throw new Error('Unknown schema version');
+    if (due(1)) {
       const sql = await fs.readFile(path.join(__dirname, 'schema.sql'), 'utf8');
       await client.query(sql);
       await client.query('INSERT INTO openmun_schema_versions VALUES (1)');
     }
-    if (!applied.has(2)) {
+    if (due(2)) {
       if (Buffer.byteLength(process.env.PIN_PEPPER || '') < 32) throw new Error('PIN_PEPPER must be at least 32 bytes');
       await client.query(`
         ALTER TABLE conferencias ALTER COLUMN pin_admin TYPE text, ALTER COLUMN pin_acceso TYPE text;
@@ -45,15 +47,15 @@ async function migrate(pool) {
         INSERT INTO openmun_schema_versions VALUES (2);
       `);
     }
-    if (!applied.has(3)) {
+    if (due(3)) {
       await client.query(await fs.readFile(path.join(__dirname, 'retention.sql'), 'utf8'));
       await client.query('INSERT INTO openmun_schema_versions VALUES (3)');
     }
-    if (!applied.has(4)) {
+    if (due(4)) {
       await client.query(await fs.readFile(path.join(__dirname, 'compatibility.sql'), 'utf8'));
       await client.query('INSERT INTO openmun_schema_versions VALUES (4)');
     }
-    if (!applied.has(5)) {
+    if (due(5)) {
       await client.query(`
         ALTER TABLE mensajes ADD COLUMN backup_id uuid NOT NULL DEFAULT gen_random_uuid();
         CREATE UNIQUE INDEX mensajes_comite_backup_id ON mensajes(comite_id,backup_id) WHERE comite_id IS NOT NULL;
@@ -62,29 +64,33 @@ async function migrate(pool) {
         INSERT INTO openmun_schema_versions VALUES (5);
       `);
     }
-    if (!applied.has(6)) {
+    if (due(6)) {
       await client.query(await fs.readFile(path.join(__dirname, 'profiles.sql'), 'utf8'));
       await client.query('INSERT INTO openmun_schema_versions VALUES (6)');
     }
-    if (!applied.has(7)) {
+    if (due(7)) {
       await client.query(await fs.readFile(path.join(__dirname, 'documents.sql'), 'utf8'));
       await client.query('INSERT INTO openmun_schema_versions VALUES (7)');
     }
-    if (!applied.has(8)) {
+    if (due(8)) {
       await client.query(await fs.readFile(path.join(__dirname, 'cloud.sql'), 'utf8'));
       await client.query('INSERT INTO openmun_schema_versions VALUES (8)');
     }
-    if (!applied.has(9)) {
+    if (due(9)) {
       await client.query(await fs.readFile(path.join(__dirname, 'debate-log.sql'), 'utf8'));
       await client.query('INSERT INTO openmun_schema_versions VALUES (9)');
     }
-    if (!applied.has(10)) {
+    if (due(10)) {
       await client.query(await fs.readFile(path.join(__dirname, 'faculty.sql'), 'utf8'));
       await client.query('INSERT INTO openmun_schema_versions VALUES (10)');
     }
-    if (!applied.has(11)) {
+    if (due(11)) {
       await client.query(await fs.readFile(path.join(__dirname, 'crisis.sql'), 'utf8'));
       await client.query('INSERT INTO openmun_schema_versions VALUES (11)');
+    }
+    if (due(12)) {
+      await client.query(await fs.readFile(path.join(__dirname, 'document-visibility.sql'), 'utf8'));
+      await client.query('INSERT INTO openmun_schema_versions VALUES (12)');
     }
     await client.query('COMMIT');
   } catch (error) {

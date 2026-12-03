@@ -5,31 +5,33 @@ const { rooms } = require('../rooms');
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const reviewStates = { posicion: ['pendiente', 'revisado', 'aprobado'], resolucion: ['borrador', 'aprobada'] };
 const unavailable = () => httpError(404, 'Documento no disponible.');
+const STAFF = ['org', 'chair', 'secretariat'];
 
-// Listing, review and deletion of committee documents (the files go up and down over HTTP, see
-// src/routes/documents.js). Who sees what is decided in src/services/documents.js (canSee).
+// Listing, review, visibility and deletion of documents (the files go up and down over HTTP, see
+// src/routes/documents.js). Who sees what is decided in src/services/documents.js (canSee). Every
+// committee list also carries the conference's rules (tipo 'normas', no committee), and those are
+// reached and deleted through any committee of the conference.
 function createDocumentHandlers({ io, db, documents }) {
-  // The committee's audience, as for 'committees.changed': its members, conference-wide staff and
-  // the organization, and observers (who may read its study guide).
-  documents.onChange = (conferenceId, committeeId) => io.to([rooms.member(conferenceId, committeeId), rooms.global(conferenceId),
-    rooms.conferenceRole(conferenceId, 'observer')]).emit('conf-event', { type: 'documents.changed', data: { comiteId: committeeId } });
+  // A committee's documents go to its members and to the organization and conference-wide staff;
+  // the conference's rules to everyone in the conference.
+  documents.onChange = (conferenceId, committeeId) => io.to(committeeId == null ? rooms.conference(conferenceId)
+    : [rooms.member(conferenceId, committeeId), rooms.global(conferenceId)])
+    .emit('conf-event', { type: 'documents.changed', data: { comiteId: committeeId ?? null } });
 
   async function visible({ actor, payload, committeeId }) {
     if (typeof payload.id !== 'string' || !uuidPattern.test(payload.id)) throw unavailable();
-    const row = (await db.query('SELECT * FROM documentos WHERE id=$1 AND comite_id=$2', [payload.id, committeeId])).rows[0];
+    const row = (await db.query(`SELECT * FROM documentos WHERE id=$1 AND conferencia_id=$3
+      AND (comite_id=$2 OR (tipo='normas' AND comite_id IS NULL))`, [payload.id, committeeId, actor.conferenceId])).rows[0];
     if (!row || !documents.canSee(actor, row)) throw unavailable();
     return row;
   }
 
   return {
     async 'documents.list'({ actor, committeeId }) {
-      const filter = documents.visibleFilter(actor, committeeId);
-      const result = await db.query(`SELECT * FROM documentos WHERE comite_id=$1 AND conferencia_id=$2 AND (tipo='guia'
-          OR (tipo='resolucion' AND $3::boolean)
-          OR (tipo IN ('posicion','correccion') AND ($4::boolean OR lower(pais)=lower($5::text))))
-        ORDER BY subido_en,id`, [committeeId, actor.conferenceId, filter.resolutions, filter.papers, filter.country]);
-      const quota = actor.role === 'org' || actor.role === 'chair' || actor.role === 'secretariat'
-        ? { usado: await documents.used(actor.conferenceId), total: documents.quota } : null;
+      const result = await db.query(`SELECT * FROM documentos WHERE conferencia_id=$2
+          AND (comite_id=$1 OR (tipo='normas' AND comite_id IS NULL))
+        ORDER BY subido_en,id`, [committeeId, actor.conferenceId]);
+      const quota = STAFF.includes(actor.role) ? { usado: await documents.used(actor.conferenceId), total: documents.quota } : null;
       return { documentos: result.rows.filter(row => documents.canSee(actor, row)).map(documents.view),
         limites: { ...documents.limits }, cuota: quota };
     },
@@ -69,34 +71,61 @@ function createDocumentHandlers({ io, db, documents }) {
       return { documento: documents.view(updated) };
     },
 
-    // guia and correccion: organization or the committee's Mesa. posicion: also its own delegation,
-    // and its correction goes with it. resolucion: organization or Mesa, or the delegation that
-    // uploaded it while it is still a draft.
+    // Public or private, for a study guide or a position paper ({ id, publico }), or for every
+    // position paper of the committee at once ({ tipo: 'posicion', publico }). The organization and
+    // the committee's Mesa decide (the policy table admits no one else).
+    async 'documents.visibility'(ctx) {
+      const { actor, payload, committeeId } = ctx;
+      if (typeof payload.publico !== 'boolean') throw httpError(400, 'Indica si el documento es público o privado.');
+      let result;
+      if (payload.id === undefined && payload.tipo === 'posicion') {
+        result = await db.query(`UPDATE documentos SET publico=$2, actualizado_en=now()
+          WHERE comite_id=$1 AND tipo='posicion' AND publico<>$2 RETURNING *`, [committeeId, payload.publico]);
+      } else {
+        const row = await visible(ctx);
+        if (row.tipo !== 'guia' && row.tipo !== 'posicion') {
+          throw httpError(400, 'Solo las guías de estudio y los documentos de posición pueden ser públicos o privados.');
+        }
+        result = await db.query('UPDATE documentos SET publico=$3, actualizado_en=now() WHERE id=$1 AND comite_id=$2 RETURNING *',
+          [row.id, committeeId, payload.publico]);
+        if (!result.rows[0]) throw unavailable();
+      }
+      if (result.rows.length) documents.changed(actor.conferenceId, committeeId);
+      return { cambiados: result.rows.length, documentos: result.rows.map(documents.view) };
+    },
+
+    // guia: organization or the committee's Mesa. normas_comite: organization or chair. normas:
+    // organization. posicion: also its own delegation. resolucion: organization or Mesa, or the
+    // delegation that uploaded it while it is still a draft.
     async 'documents.delete'(ctx) {
       const { actor, committeeId } = ctx;
       const row = await visible(ctx);
-      const staff = actor.role === 'org' || actor.role === 'chair' || actor.role === 'secretariat';
+      const staff = STAFF.includes(actor.role);
       const own = actor.role === 'delegate' && actor.committeeId === committeeId && actor.country != null &&
         normalize(actor.country) === normalize(row.pais);
       if (row.tipo === 'resolucion' && !staff && own && row.subido_por_rol === 'delegate' && row.estado !== 'borrador') {
         throw httpError(403, 'Esta resolución está aprobada: solo la Mesa o la organización pueden borrarla.');
       }
-      const allowed = staff || (own && (row.tipo === 'posicion' || (row.tipo === 'resolucion' && row.subido_por_rol === 'delegate')));
+      const allowed = {
+        normas: actor.role === 'org',
+        normas_comite: actor.role === 'org' || actor.role === 'chair',
+        guia: staff,
+        posicion: staff || own,
+        resolucion: staff || (own && row.subido_por_rol === 'delegate')
+      }[row.tipo];
       if (!allowed) throw httpError(403, 'No puedes borrar este documento.');
       const removed = await documents.locked(actor.conferenceId, () => db.query(`WITH removed AS (
-          DELETE FROM documentos WHERE comite_id=$1
-            AND (id=$2 OR ($3::boolean AND tipo='correccion' AND lower(pais)=lower($4::text)))
-            AND ($5::boolean OR estado='borrador')
+          DELETE FROM documentos WHERE id=$1 AND ($2::boolean OR estado='borrador')
           RETURNING id,conferencia_id,archivo),
         touched AS (UPDATE conferencias SET ultimo_cambio=now() WHERE id IN (SELECT conferencia_id FROM removed))
         SELECT id,conferencia_id,archivo FROM removed`,
-      [committeeId, row.id, row.tipo === 'posicion', row.pais, staff || row.tipo !== 'resolucion']));
-      if (!removed.rows.some(item => item.id === row.id)) {
+      [row.id, staff || row.tipo !== 'resolucion']));
+      if (!removed.rows.length) {
         throw row.tipo === 'resolucion' && !staff
           ? httpError(403, 'Esta resolución está aprobada: solo la Mesa o la organización pueden borrarla.') : unavailable();
       }
       for (const item of removed.rows) await documents.remove(documents.fileOf(item.conferencia_id, item.archivo));
-      documents.changed(actor.conferenceId, committeeId);
+      documents.changed(actor.conferenceId, row.tipo === 'normas' ? null : committeeId);
       return {};
     }
   };

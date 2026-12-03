@@ -1,5 +1,7 @@
-// Committee documents: one study guide per committee, one position paper (and the chairs' correction)
-// per delegation, and resolution drafts of which one may be approved. Files live on disk under
+// Conference and committee documents: up to ten study guides per committee (public or private), one
+// position paper per delegation (public or private; the Mesa's correction replaces its file), resolution
+// drafts of which one may be approved, at most one file of special rules per committee and one file of
+// rules for the whole conference. Files live on disk under
 // DOCUMENTS_DIR/<conference>/<storage uuid>; PostgreSQL holds what they are (table documentos).
 //
 // Upload and download are plain HTTP (src/routes/documents.js); listing, review and deletion go through
@@ -13,7 +15,10 @@ const { pipeline } = require('node:stream/promises');
 const { httpError, isGlobal } = require('./auth');
 
 const MB = 1024 * 1024;
-const TYPES = ['guia', 'posicion', 'correccion', 'resolucion'];
+// 'correccion' is accepted on upload only: the Mesa's corrected file becomes the position paper's
+// new version (src/routes/documents.js). No row has that type since schema 12.
+const TYPES = ['guia', 'posicion', 'correccion', 'resolucion', 'normas', 'normas_comite'];
+const GUIDE_LIMIT = 10;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const tempPattern = /^upload-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const TEMP = '.tmp';
@@ -32,7 +37,9 @@ const KIND = {
   guia: 'una guía de estudio',
   posicion: 'un documento de posición',
   correccion: 'una corrección',
-  resolucion: 'un borrador de resolución'
+  resolucion: 'un borrador de resolución',
+  normas: 'las normas de la conferencia',
+  normas_comite: 'las normas especiales de un comité'
 };
 
 const normalize = value => typeof value === 'string' ? value.trim().toLocaleLowerCase('es') : null;
@@ -61,7 +68,9 @@ function documentSettings(env = process.env) {
       guia: megabytes(env.DOCUMENTS_GUIA_MB, 25, 'DOCUMENTS_GUIA_MB'),
       posicion: megabytes(env.DOCUMENTS_POSICION_MB, 5, 'DOCUMENTS_POSICION_MB'),
       correccion: megabytes(env.DOCUMENTS_CORRECCION_MB, 10, 'DOCUMENTS_CORRECCION_MB'),
-      resolucion: megabytes(env.DOCUMENTS_RESOLUCION_MB, 5, 'DOCUMENTS_RESOLUCION_MB')
+      resolucion: megabytes(env.DOCUMENTS_RESOLUCION_MB, 5, 'DOCUMENTS_RESOLUCION_MB'),
+      normas: megabytes(env.DOCUMENTS_NORMAS_MB, 25, 'DOCUMENTS_NORMAS_MB'),
+      normas_comite: megabytes(env.DOCUMENTS_NORMAS_MB, 25, 'DOCUMENTS_NORMAS_MB')
     },
     quota: megabytes(env.DOCUMENTS_QUOTA_MB, 2048, 'DOCUMENTS_QUOTA_MB'),
     minFree: megabytes(env.DOCUMENTS_MIN_FREE_MB, 2048, 'DOCUMENTS_MIN_FREE_MB')
@@ -147,31 +156,30 @@ function contentDisposition(name) {
   return `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`;
 }
 
-// Who may see a document (list and download). The SQL filter in visibleFilter must agree with it.
+// Who may see a document (list and download):
+//   · normas (the conference's rules): everyone in the conference.
+//   · The organization and the committee's Mesa (chair, Secretariat): everything of the committee.
+//   · The committee (its members and conference-wide staff): its resolutions, its special rules, its
+//     public guides and its public position papers.
+//   · A delegation: also its own position paper, public or not.
 function canSee(actor, row) {
   if (!actor || actor.conferenceId !== row.conferencia_id) return false;
-  if (row.tipo === 'guia' || actor.role === 'org') return true;
+  if (row.tipo === 'normas' || actor.role === 'org') return true;
   const member = actor.committeeId === row.comite_id;
-  if (row.tipo === 'resolucion') return member || isGlobal(actor);
   if (member && (actor.role === 'chair' || actor.role === 'secretariat')) return true;
+  const committee = member || isGlobal(actor);
+  if (row.tipo === 'resolucion' || row.tipo === 'normas_comite') return committee;
+  if (row.tipo === 'guia') return committee && row.publico === true;
+  if (row.tipo !== 'posicion') return false;
+  if (committee && row.publico === true) return true;
   return member && actor.role === 'delegate' && actor.country != null && normalize(actor.country) === normalize(row.pais);
-}
-
-// Parameters for the list query of one committee: resolutions, all position papers, own delegation.
-function visibleFilter(actor, committeeId) {
-  const member = actor.committeeId === committeeId;
-  return {
-    resolutions: actor.role === 'org' || member || isGlobal(actor),
-    papers: actor.role === 'org' || (member && (actor.role === 'chair' || actor.role === 'secretariat')),
-    country: member && actor.role === 'delegate' ? actor.country ?? null : null
-  };
 }
 
 function view(row) {
   return {
     id: row.id, tipo: row.tipo, pais: row.pais, titulo: row.titulo, nombre: row.nombre_archivo, mime: row.mime,
     tamano: Number(row.tamano), version: Number(row.version), estado: row.estado, comentario: row.comentario,
-    subidoPorRol: row.subido_por_rol, subidoEn: row.subido_en, actualizadoEn: row.actualizado_en
+    publico: row.publico === true, subidoPorRol: row.subido_por_rol, subidoEn: row.subido_en, actualizadoEn: row.actualizado_en
   };
 }
 
@@ -315,7 +323,6 @@ function createDocuments(db, settings, { statfs = fsp.statfs, sweepAge = 60 * 60
     quota,
     view,
     canSee,
-    visibleFilter,
     locked,
     budget: createUploadBudget({ perMinute: uploadsPerMinute }),
     fileOf,
@@ -396,5 +403,5 @@ async function sweepDocuments(db, dir, { olderThan = 60 * 60 * 1000, now = Date.
   return { files: removed };
 }
 
-module.exports = { createDocuments, documentSettings, detectFormat, cleanName, contentDisposition, canSee, visibleFilter, view,
-  sweepDocuments, createUploadBudget, createLocks, sizeLabel, TYPES, FORMATS, normalize };
+module.exports = { createDocuments, documentSettings, detectFormat, cleanName, contentDisposition, canSee, view,
+  sweepDocuments, createUploadBudget, createLocks, sizeLabel, TYPES, FORMATS, GUIDE_LIMIT, normalize };

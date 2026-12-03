@@ -135,6 +135,8 @@ function crossProbes(A, B) {
     'teams.performance': [{}, { equipo: 'Shared School' }, { comiteId: b1, confId: B.conferenceId }],
     'documents.list': [{ comiteId: b1 }],
     'documents.review': [{ comiteId: b1, id: B.paperId, estado: 'aprobado' }, { comiteId: a1, id: B.paperId, estado: 'aprobado' }],
+    'documents.visibility': [{ comiteId: b1, id: B.paperId, publico: true }, { comiteId: a1, id: B.paperId, publico: true },
+      { comiteId: b1, tipo: 'posicion', publico: true }],
     'documents.delete': [{ comiteId: b1, id: B.documentId }, { comiteId: a1, id: B.documentId }],
     'cloud.list': [{ cuenta_id: B.cloud.accountId, accountId: B.cloud.accountId }],
     'cloud.load': [{ id: B.cloud.saveId, accountId: B.cloud.accountId }],

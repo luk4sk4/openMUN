@@ -13,7 +13,7 @@ GRANT UPDATE (rol,nombre,comite_id,pais,equipo,codigo_hmac,revocado_en) ON perfi
 GRANT SELECT, INSERT, DELETE ON sesiones TO openmun_app;
 GRANT UPDATE (pais,expira_en) ON sesiones TO openmun_app;
 GRANT SELECT, INSERT, DELETE ON documentos TO openmun_app;
-GRANT UPDATE (titulo,archivo,nombre_archivo,mime,tamano,sha256,version,estado,comentario,subido_por_rol,subido_por,subido_en,actualizado_en) ON documentos TO openmun_app;
+GRANT UPDATE (titulo,archivo,nombre_archivo,mime,tamano,sha256,version,estado,comentario,publico,subido_por_rol,subido_por,subido_en,actualizado_en) ON documentos TO openmun_app;
 GRANT SELECT, INSERT, DELETE ON cuentas_nube, comites_nube TO openmun_app;
 GRANT UPDATE (password_hash,ultimo_cambio) ON cuentas_nube TO openmun_app;
 GRANT UPDATE (datos,tamano,actualizado_en) ON comites_nube TO openmun_app;

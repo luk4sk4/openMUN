@@ -179,16 +179,22 @@ test('PostgreSQL rehearsal: migrate twice, app role without DDL, profiles, scope
   // approve, download, delete, and the retention cleanup and sweep.
   const guide = await upload(base, org.token, 'one', { tipo: 'guia', nombre: 'Guía.pdf' }, samples.pdf());
   assert.equal(guide.status, 201, JSON.stringify(guide.data));
-  assert.equal((await upload(base, org.token, 'one', { tipo: 'guia' }, samples.pdf())).data.documento.version, 2);
+  const second = await upload(base, org.token, 'one', { tipo: 'guia', publico: '0' }, samples.pdf());
+  assert.deepEqual([second.data.documento.version, second.data.documento.publico], [1, false]);
+  await orgSocket.ok('documents.visibility', { comiteId: 'one', id: second.data.documento.id, publico: true });
   const paper = await upload(base, delegate.token, 'one', { tipo: 'posicion' }, samples.docx());
   assert.deepEqual([paper.status, paper.data.documento.pais], [201, 'Spain']);
-  assert.equal((await upload(base, chair.token, 'one', { tipo: 'correccion', pais: 'spain' }, samples.odt())).status, 201);
+  assert.equal((await upload(base, chair.token, 'one', { tipo: 'correccion', pais: 'spain' }, samples.odt())).data.documento.version, 2);
+  await chairSocket.ok('documents.visibility', { comiteId: 'one', tipo: 'posicion', publico: true });
+  assert.equal((await upload(base, org.token, 'one', { tipo: 'normas' }, samples.pdf())).status, 201);
+  assert.equal((await upload(base, chair.token, 'one', { tipo: 'normas_comite' }, samples.pdf())).status, 201);
   await chairSocket.ok('documents.review', { comiteId: 'one', id: paper.data.documento.id, comentario: 'Revisa la cita 3' });
   const draft = await upload(base, delegate.token, 'one', { tipo: 'resolucion', titulo: 'Proyecto' }, samples.doc());
   await chairSocket.ok('documents.review', { comiteId: 'one', id: draft.data.documento.id, estado: 'aprobada' });
   assert.equal((await download(base, delegate.token, paper.data.documento.id)).status, 200);
   await delegateSocket.ok('documents.delete', { comiteId: 'one', id: paper.data.documento.id });
-  assert.deepEqual((await orgSocket.ok('documents.list', { comiteId: 'one' })).documentos.map(doc => doc.tipo).sort(), ['guia', 'resolucion']);
+  assert.deepEqual((await orgSocket.ok('documents.list', { comiteId: 'one' })).documentos.map(doc => doc.tipo).sort(),
+    ['guia', 'guia', 'normas', 'normas_comite', 'resolucion']);
   assert.equal((await cleanup(app)).drafts, 0);
   assert.deepEqual(await server.documents.sweep(), { files: 0 });
 

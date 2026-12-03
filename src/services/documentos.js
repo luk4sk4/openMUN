@@ -1,9 +1,12 @@
 import { luaxAccess } from './luaxAccess.js';
 
-// Documentos de un comité: la guía de estudio (una por comité), los documentos de posición (uno
-// por delegación, con la corrección de la Mesa) y las resoluciones (borradores; una aprobada).
-// Los archivos viajan por HTTP; listar, revisar y borrar, por la conexión de la sala.
-export const TIPOS_DOCUMENTO = Object.freeze(['guia', 'posicion', 'correccion', 'resolucion']);
+// Documentos de un comité: guías de estudio (hasta diez, públicas o privadas), documentos de
+// posición (uno por delegación, público o privado; la corrección de la Mesa sustituye su archivo),
+// resoluciones (borradores; una aprobada), normas especiales del comité (opcionales) y las normas de
+// toda la conferencia, que llegan con la lista de cualquier comité.
+// Los archivos viajan por HTTP; listar, revisar, cambiar la visibilidad y borrar, por la conexión de la sala.
+export const TIPOS_DOCUMENTO = Object.freeze(['guia', 'posicion', 'correccion', 'resolucion', 'normas', 'normas_comite']);
+export const MAXIMO_GUIAS = 10;
 export const ACEPTA_DOCUMENTOS = '.pdf,.docx,.doc,.odt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text';
 const EXTENSIONES = /\.(pdf|docx|doc|odt)$/i;
 
@@ -12,7 +15,9 @@ export const LIMITES_POR_DEFECTO = Object.freeze({
   guia: 25 * 1024 * 1024,
   posicion: 5 * 1024 * 1024,
   correccion: 10 * 1024 * 1024,
-  resolucion: 5 * 1024 * 1024
+  resolucion: 5 * 1024 * 1024,
+  normas: 25 * 1024 * 1024,
+  normas_comite: 25 * 1024 * 1024
 });
 
 export const documentosDisponibles = () => Boolean(luaxAccess);
@@ -38,6 +43,8 @@ export function problemaArchivo(file, limite, t) {
 export const listarDocumentos = (comiteId, conferenciaId) => luaxAccess.listDocuments(comiteId, conferenciaId);
 export const subirDocumento = (comiteId, conferenciaId, datos) => luaxAccess.uploadDocument(comiteId, conferenciaId, datos);
 export const revisarDocumento = (comiteId, conferenciaId, datos) => luaxAccess.reviewDocument(comiteId, conferenciaId, datos);
+// { id, publico } para una guía o un documento de posición; { tipo: 'posicion', publico } para todos.
+export const cambiarVisibilidad = (comiteId, conferenciaId, datos) => luaxAccess.setDocumentVisibility(comiteId, conferenciaId, datos);
 export const borrarDocumento = (comiteId, conferenciaId, id) => luaxAccess.deleteDocument(comiteId, conferenciaId, id);
 
 // Descarga el archivo con la sesión de la sala y lo guarda con su nombre.

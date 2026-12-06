@@ -31,3 +31,17 @@ Before proposing, modifying, or creating any components, styles, layouts, or UI 
 - **State Colors**: Semantic states (`--success-color`, `--danger-color`, etc.) must always be accompanied by labels, counts, or accessible icons—never color alone.
 - **Surfaces & Borders**: Keep surfaces flat and continuous with `1px` subtle borders (`--border-radius: 6px`). Avoid gratuitous shadows, gradients, or deeply nested containers.
 - **Accessibility & Themes**: Preserve user accessibility settings (dyslexia font, typography scaling). Check both Dark and Light themes. Ensure visible focus rings and responsive scaling down to mobile viewports.
+
+## Verification gate
+
+Before you say a change is done:
+
+1. `npm run verify` exits with code 0. Paste the end of its output. Never disable, skip or loosen a test to make it pass.
+2. If the change is visible, open it in a browser at 1440 px and at 375 px, walk the flow you changed click by click (including the empty and error cases), and check:
+   - no console errors and no failed network requests;
+   - no horizontal overflow: `document.documentElement.scrollWidth <= window.innerWidth`.
+3. Every bug fix comes with a regression test that failed before the fix and passes after it.
+4. Test without real side effects: development or test databases, the provider's test mode, no emails to real people.
+5. For a large change (several files or an architecture decision), end with what changed and why in a few lines, plus one question that checks the owner still understands their own code.
+
+`npm run verify` runs oxlint, the Vite build and the backend suite in `backend/luax/test/`. If you touched the gateway, permissions or realtime code, also run `npm --prefix backend/luax run test:load` (it must keep 5,192 people connected).

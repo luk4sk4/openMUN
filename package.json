@@ -8,7 +8,8 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "check:matchday": "node scripts/matchday-check.mjs"
+    "check:matchday": "node scripts/matchday-check.mjs",
+    "verify": "npm run lint && npm run build && npm --prefix backend/luax test"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",

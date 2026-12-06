@@ -10,9 +10,9 @@ Ningún nombre de OpenMUN pasa ya por el proxy de Cloudflare. Todos tienen un so
 
 | Nombre | Sirve | En LUAX desde |
 | --- | --- | --- |
-| `openmun.app` | Frontend de producción (`/var/www/openmun`, release `beafd12`), en mantenimiento | 28 nov, 14:16 UTC |
+| `openmun.app` | Frontend de producción (`/var/www/openmun`, release `c973195`) | 28 nov, 14:16 UTC |
 | `www.openmun.app` | Redirección 301 a `openmun.app` | 28 nov, 14:11 UTC |
-| `api.openmun.app` | API de producción (PM2 `openmun-backend`, :3005), en mantenimiento | 28 nov, 14:11 UTC |
+| `api.openmun.app` | API de producción (PM2 `openmun-backend`, :3005) | 28 nov, 14:11 UTC |
 | `pruebas.openmun.app` | Frontend de pruebas (`/var/www/openmun-pruebas`) | 28 nov, mañana |
 | `pruebasapi.openmun.app` | API de pruebas (PM2 `openmun-pruebas-api`, :3007) | 28 nov, mañana |
 | `supabase.openmun.app` | Retirado el 29 de noviembre: el sitio de Nginx está desactivado; falta borrar su registro DNS | — |
@@ -26,9 +26,9 @@ A las 14:19 UTC los resolvedores públicos (8.8.8.8, 1.1.1.1 y 9.9.9.9) ya respo
 
 Hacer *push* de `main` ya no publica producción: el Worker de Cloudflare ya no tiene dominio. Producción se publica con `scripts/deploy-frontend.sh production`. El *workflow* `matchday.yml` se pondrá en verde cuando esté en la rama por defecto de GitHub.
 
-**Mantenimiento (28 de noviembre – 5 de diciembre de 2026):** lo gestiona su propia sesión.
-- En el frontend lo activa `src/maintenance.js` (`MAINTENANCE_DEFAULT = true`). `deploy-frontend.sh pruebas` compila con `VITE_MAINTENANCE=false`, así que pruebas sigue usable durante la ventana.
-- En LUAX lo activan dos snippets que los sitios cargan con un comodín: `/etc/nginx/snippets/openmun-mantenimiento-api.conf` (503 en JSON) y `openmun-mantenimiento-web.conf` (página estática). Para quitarlo: borrar los dos snippets, `sudo nginx -t`, recargar, poner `MAINTENANCE_DEFAULT = false` en `src/maintenance.js` y publicar con `scripts/deploy-frontend.sh production`.
+**Mantenimiento (28 de noviembre – 6 de diciembre de 2026, ya levantado):** producción está abierta desde el 6 de diciembre a las 11:59 UTC. Así funciona el interruptor para la próxima vez:
+- En el frontend lo activa `src/maintenance.js` (`MAINTENANCE_DEFAULT = true`; ahora está en `false`). `deploy-frontend.sh pruebas` compila con `VITE_MAINTENANCE=false`, así que pruebas sigue usable durante la ventana.
+- En LUAX lo activan dos snippets que los sitios cargan con un comodín: `/etc/nginx/snippets/openmun-mantenimiento-api.conf` (503 en JSON) y `openmun-mantenimiento-web.conf` (página estática); copias en `/home/ubuntu/openMUN/nginx-backups/mantenimiento.20261206T115929Z/`. Para quitarlo: borrar los dos snippets, `sudo nginx -t`, recargar, poner `MAINTENANCE_DEFAULT = false` en `src/maintenance.js` y publicar con `scripts/deploy-frontend.sh production`.
 
 ## Publicar
 

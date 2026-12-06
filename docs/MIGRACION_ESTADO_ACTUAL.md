@@ -1,6 +1,6 @@
 # Migración de OpenMUN a LUAX: estado actual
 
-Actualizado el 29 de noviembre de 2026 a las 00:05 UTC. Todo OpenMUN corre en LUAX (Oracle Cloud, Madrid, 82.70.73.77), sin el proxy de Cloudflare y sin Supabase. La web y la API están en mantenimiento hasta el 5 de diciembre.
+Actualizado el 6 de diciembre de 2026 a las 12:00 UTC. Todo OpenMUN corre en LUAX (Oracle Cloud, Madrid, 82.70.73.77), sin el proxy de Cloudflare y sin Supabase. El mantenimiento terminó el 6 de diciembre a las 11:59 UTC: la web y la API de producción están abiertas.
 
 Procedimientos detallados: [runbook de la migración](MIGRACION_LUAX.md) y [OpenMUN sin Cloudflare](SIN_CLOUDFLARE.md).
 
@@ -11,9 +11,9 @@ Procedimientos detallados: [runbook de la migración](MIGRACION_LUAX.md) y [Open
 | DNS | Cloudflare, solo DNS | `openmun.app`, `www`, `api`, `pruebas`, `pruebasapi` y `supabase`: un `A 82.70.73.77` cada uno, sin proxy |
 | TLS | Let's Encrypt `openmun` en LUAX | Renueva `certbot.timer`. Solo TLS 1.2 y 1.3 |
 | Nginx | LUAX, [`backend/luax/deploy/`](../backend/luax/deploy/) | 16.384 conexiones por *worker*. Medido: 2.500 *websockets* abiertos a la vez desde fuera |
-| API de producción | `api.openmun.app` → PM2 `openmun-backend`, `releases/final.457d3165f60d`, `127.0.0.1:3005` | Base `openmun`, esquema 9: la nube y el registro de acciones del debate. 8 conferencias y 10 comités, los mismos que tras el corte. Integridad: 0 violaciones |
-| Web de producción | `openmun.app` → `/var/www/openmun.release-457d316` | El mismo código que la API y que pruebas; la nube va a la API de OpenMUN. En mantenimiento |
-| Pruebas | `pruebas.openmun.app` (`release-457d316`) y `pruebasapi` (`pruebas.457d3165f60d`, `:3007`, base `openmun_pruebas_457d3165f60d`) | `main` con la carga y la seguridad integradas: esquema 9 (registro de acciones del debate), sin página de mantenimiento, con la nube en OpenMUN |
+| API de producción | `api.openmun.app` → PM2 `openmun-backend`, `releases/final.ec791da388e5` (Node 24), `127.0.0.1:3005` | Base `openmun`, esquema 13. Abierta desde el 6 de diciembre |
+| Web de producción | `openmun.app` → `/var/www/openmun.release-c973195` | El mismo código que pruebas, sin página de mantenimiento. Anterior: `release-8bfb9f4` |
+| Pruebas | `pruebas.openmun.app` (`release-8bfb9f4`) y `pruebasapi` (`pruebas.ec791da388e5`, `:3007`, base `openmun_pruebas_ec791da388e5`) | La misma versión que producción (esquema 13) |
 | Backend antiguo | `/home/ubuntu/comites`, PM2 `comites-app` | Detenido desde el corte; SQLite congelado |
 | Supabase | Retirado el 29 de noviembre | Sus 8 cuentas eran pruebas: no se importó nada. Sitio `openmun-supabase` desactivado; quedan el registro DNS y el proyecto |
 
@@ -24,7 +24,7 @@ Esquema 9 en producción desde el 28 de noviembre a las 23:48 UTC: un voto o una
 ## Qué falta
 
 1. **Cerrar Supabase** (desde sus paneles): borrar el registro DNS `supabase` en Cloudflare (*DNS → Records*) y pausar o borrar el proyecto de Supabase. No hubo nada que importar: sus 8 cuentas eran pruebas.
-2. **Levantar el mantenimiento** (previsto el 5 de diciembre): borrar `/etc/nginx/snippets/openmun-mantenimiento-{api,web}.conf`, `sudo nginx -t`, recargar, poner `MAINTENANCE_DEFAULT = false` en `src/maintenance.js` y publicar con `scripts/deploy-frontend.sh production`.
+2. **Mantenimiento: hecho** el 6 de diciembre. Los snippets quitados están guardados en `/home/ubuntu/openMUN/nginx-backups/mantenimiento.20261206T115929Z/`; para volver a activarlo, copiarlos a `/etc/nginx/snippets/`, `sudo nginx -t`, recargar, poner `MAINTENANCE_DEFAULT = true` y publicar la web.
 3. **Subir `main` a GitHub** cuando el responsable lo decida. El *workflow* `matchday.yml` solo se ejecuta desde la rama por defecto.
 4. **Retirar lo antiguo** tras un periodo de observación: `comites-app` y `openmun-candidate` en PM2, las releases y bases de pruebas viejas (`openmun_candidatenh8vjgtv`, `openmun_pruebas_4191c3a702ac`, `_6156cc49f917`, `_8fe1a677e9a1`) y `openmun_pre_cutover_20261128t121150z`, guardando antes un `pg_dump`.
 5. **Publicar lo que entró en `main` después de `457d316`:** cambios de otra sesión (permisos de documentos de la Secretaría en `policy.js` y ajustes de interfaz). Pruebas y producción corren `457d3165f60d`. Hay que pasarlo primero por pruebas y después publicar juntas la API y la web de producción.

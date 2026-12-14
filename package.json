@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "check:matchday": "node scripts/matchday-check.mjs",
-    "verify": "npm run lint && npm run build && npm --prefix backend/luax test"
+    "verify": "npm run lint && npm run build && npm --prefix backend/luax test",
+    "test:layout": "node scripts/navbar-layout.test.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",

@@ -1103,9 +1103,12 @@ body.density-projector .selector-tipo-enmienda-del button {
   .dashboard-tab-pane-transition { animation: none !important; }
 }
 /* Con ancho suficiente, las pestañas se centran en la pantalla (laterales de igual anchura);
-   por debajo, la barra sigue alineando la marca a la izquierda y los controles a la derecha. */
+   por debajo, la barra sigue alineando la marca a la izquierda y los controles a la derecha.
+   Cada lateral mide al menos lo que su contenido: si Local | Online y los botones no caben en
+   la mitad que les toca, ese lateral crece y las pestañas se desplazan (o hacen scroll) en vez
+   de quedar debajo del interruptor. */
 @media (min-width: 1440px) {
-  .dashboard-toolbar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .dashboard-toolbar { grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); }
 }
 .dashboard-toolbar-right { justify-self: end; display: flex; align-items: center; gap: 10px; flex-shrink: 0; border-left: 1px solid var(--border-color); padding-left: 14px; }
 .dashboard-modulation { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; border: 0; background: transparent; color: var(--muted-text); padding: 6px 0; font: inherit; font-size: .75rem; cursor: pointer; }

@@ -2,7 +2,7 @@ const { randomUUID } = require('node:crypto');
 const { field, httpError, isGlobal } = require('../../services/auth');
 const { privateState, chairState } = require('../../services/committeeState');
 const { commands, sessionActions, has } = require('../../services/policy');
-const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse } = require('../../shared/debate.mjs');
+const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse, solicitudCorta, enmiendasPendientes, LIMITES_DELEGACION } = require('../../shared/debate.mjs');
 const { createBatcher } = require('../../services/batch');
 const { rooms, senderRooms } = require('../rooms');
 const { peerView, normalize } = require('../live');
@@ -55,6 +55,8 @@ function liveRooms(cid, member) {
 
 const messageColumns = 'conferencia_id,comite_id,emisor_rol,emisor_id,destino_tipo,destino_rol,destino_id,contenido,estado,client_id,tipo_aviso';
 const messageKey = row => [row.comite_id, row.emisor_rol, row.emisor_id, row.client_id].join('|');
+
+const trayFull = () => httpError(409, 'La bandeja de la Mesa está llena. Espera a que atienda lo pendiente y vuelve a enviarlo.');
 
 function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, crisis }) {
   const noteView = row => ({ ...JSON.parse(row.contenido), id: row.client_id, serverId: row.id, status: statusView[row.estado] });
@@ -454,10 +456,20 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
         if (!SPEECHES.includes(payload.speechType)) throw httpError(400, 'Solicitud inválida');
         const processed = speakingOutcome(entry.state, payload.speechType);
         const details = payload.details && typeof payload.details === 'object' && !Array.isArray(payload.details) ? payload.details : {};
-        return confirmed(apply('solicitarPalabra', { country, speechType: payload.speechType, details: { ...details, country } }), { processed });
+        if (!solicitudCorta(details)) throw httpError(400, 'El texto es demasiado largo. Acórtalo y vuelve a enviarlo.');
+        const result = apply('solicitarPalabra', { country, speechType: payload.speechType, details: { ...details, country } });
+        // Unchanged is fine for a delegation already on the list it joins directly; a request that needs the chairs did not fit.
+        if (processed.success && processed.mode !== 'direct' && !result.changed) throw trayFull();
+        return confirmed(result, { processed });
       }
       if (type === 'SUBMIT_AMENDMENT') {
-        return confirmed(apply('proponerEnmienda', { ...payload, country }), { processed: { success: true, mode: 'amendment' } });
+        if (!solicitudCorta(payload)) throw httpError(400, 'El texto es demasiado largo. Acórtalo y vuelve a enviarlo.');
+        if (enmiendasPendientes(entry.state, country) >= LIMITES_DELEGACION.enmiendasPendientes) {
+          throw httpError(409, 'Tu delegación ya tiene demasiadas enmiendas pendientes. Espera a que la Mesa las resuelva.');
+        }
+        const result = apply('proponerEnmienda', { ...payload, country });
+        if (!result.changed) throw trayFull();
+        return confirmed(result, { processed: { success: true, mode: 'amendment' } });
       }
       throw httpError(400, 'Evento no permitido');
     }

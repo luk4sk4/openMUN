@@ -141,3 +141,28 @@ test('a delegation stays with its device for a while and is never held by two de
     await r.close();
   }
 });
+
+test('one delegate cannot fill the room or be told that a lost request was sent', { timeout: 60_000 }, async () => {
+  const r = await room();
+  try {
+    const delegate = await r.delegate();
+    await delegate.ok('committee.join', { comiteId: 'd1' });
+    await delegate.ok('committee.command', { comiteId: 'd1', type: 'SELECT_COUNTRY', payload: { country: 'france' } });
+    for (const [type, payload] of [['SUBMIT_AMENDMENT', { textoPropuesto: 'x'.repeat(10_001) }], ['SUBMIT_AMENDMENT', { articuloNumero: 'x'.repeat(1_001) }],
+      ['SUBMIT_AMENDMENT', { rangoTexto: { texto: 'x'.repeat(10_001) } }], ['REQUEST_SPEAKING', { speechType: 'MOTION', details: { tema: 'x'.repeat(1_001) } }],
+      ['REQUEST_SPEAKING', { speechType: 'POINT', details: { deep: { deeper: { x: 1 } } } }]]) {
+      const refused = await r.command(delegate, type, payload);
+      assert.deepEqual([refused.status, refused.error], [400, 'El texto es demasiado largo. Acórtalo y vuelve a enviarlo.'], type);
+    }
+    for (let n = 1; n <= 10; n++) assert.ok((await r.command(delegate, 'SUBMIT_AMENDMENT', { textoPropuesto: 'Clause ' + n })).ok);
+    const eleventh = await r.command(delegate, 'SUBMIT_AMENDMENT', { textoPropuesto: 'one more' });
+    assert.deepEqual([eleventh.status, /demasiadas enmiendas pendientes/.test(eleventh.error)], [409, true]);
+    const pending = (await r.state()).enmiendasPropuestas;
+    assert.equal(pending.length, 10);
+    // Once the chairs clear one, the delegation can send another.
+    await r.act('eliminar_propuesta_enmienda', { id: pending[0].id });
+    assert.ok((await r.command(delegate, 'SUBMIT_AMENDMENT', { textoPropuesto: 'one more' })).ok);
+  } finally {
+    await r.close();
+  }
+});

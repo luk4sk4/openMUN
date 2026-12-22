@@ -526,6 +526,23 @@ function cambiarArticulos(state, payload, cambiar) {
   return set(state, { enmiendasSesion: { ...sesion, articulos: next, textoResolucion: reconstruirTextoResolucion(next, payload.etiquetas) } });
 }
 
+// What one delegation may send to the chairs' tray, so none can fill the committee's state (1 MB for
+// the whole room) or bury the others' requests.
+export const LIMITES_DELEGACION = Object.freeze({ enmiendasPendientes: 10, textoLargo: 10000, texto: 1000 });
+const TEXTOS_LARGOS = new Set(['textoOriginal', 'textoPropuesto', 'justificacion', 'texto', 'question', 'pregunta', 'mensaje']);
+
+// Is everything in a delegate's request a short, flat value? One level of nesting (the text range).
+export function solicitudCorta(datos, nivel = 0) {
+  const claves = Object.keys(object(datos));
+  return claves.length <= 30 && claves.every(clave => {
+    const valor = datos[clave];
+    if (typeof valor === 'string') return valor.length <= (TEXTOS_LARGOS.has(clave) ? LIMITES_DELEGACION.textoLargo : LIMITES_DELEGACION.texto);
+    if (valor === null || typeof valor !== 'object') return true;
+    return nivel === 0 && !Array.isArray(valor) && solicitudCorta(valor, 1);
+  });
+}
+export const enmiendasPendientes = (state, pais) => list(state?.enmiendasPropuestas).filter(e => e?.paisProponente === pais).length;
+
 const amendmentFields = ['tipo', 'articuloId', 'articuloNumero', 'textoOriginal', 'textoPropuesto', 'justificacion'];
 
 function nuevaEnmienda(data, id, at) {
@@ -595,7 +612,7 @@ function proponerEnmienda(state, payload, id, at) {
   for (const key of amendmentFields) propuesta[key] = payload[key] ?? (key === 'tipo' ? 'modificacion' : key === 'articuloId' ? null : '');
   if (payload.rangoTexto != null) propuesta.rangoTexto = payload.rangoTexto;
   const propuestas = list(state.enmiendasPropuestas);
-  if (propuestas.length >= MAX_REQUESTS) return state;
+  if (propuestas.length >= MAX_REQUESTS || enmiendasPendientes(state, payload.country) >= LIMITES_DELEGACION.enmiendasPendientes) return state;
   return set(state, { enmiendasPropuestas: [propuesta, ...propuestas] });
 }
 

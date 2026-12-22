@@ -367,6 +367,9 @@ test('a full request tray keeps the oldest requests and refuses the new one', ()
     enmiendasPropuestas: Array.from({ length: 300 }, (_, i) => ({ id: 'p' + i })) });
   assert.equal(run('solicitarPalabra', { country: 'Chile', speechType: 'GSL' }, full), full);
   assert.equal(run('proponerEnmienda', { country: 'Chile', textoPropuesto: 'x' }, full), full);
+  const own = deepFreeze({ ...base(), enmiendasPropuestas: Array.from({ length: 10 }, (_, i) => ({ id: 'p' + i, paisProponente: 'Chile' })) });
+  assert.equal(run('proponerEnmienda', { country: 'Chile', textoPropuesto: 'x' }, own), own, 'one delegation has at most ten pending');
+  assert.equal(run('proponerEnmienda', { country: 'España', textoPropuesto: 'x' }, own).enmiendasPropuestas.length, 11);
 });
 
 test('a vote cast before the chairs reset the vote does not land in the new one', () => {

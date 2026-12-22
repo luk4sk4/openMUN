@@ -177,6 +177,9 @@
     "lightMode": "Switch to Light Mode"
   },
   "toast": {
+    "newVersionTitle": "There is a new version of OpenMUN",
+    "newVersionMessage": "Reload when you finish what you are writing.",
+    "newVersionReload": "Reload",
     "sessionLoadedTitle": "Session Loaded Successfully!",
     "sessionLoadedDesc": "All session data has been processed and restored correctly.",
     "invalidJsonSyntaxTitle": "JSON Syntax Error",

@@ -1,19 +1,61 @@
-import { StrictMode } from 'react'
+import { StrictMode, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import './languages'
+import { RefreshCw } from 'lucide-react'
+import i18n from './languages'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App.jsx'
 import { MAINTENANCE } from './maintenance'
 import { getNormalizedRoute } from './utils/router'
+import { crearVersionNueva, seguirEscritura } from './utils/versionNueva'
 import { AccessibilityProvider } from './context/AccessibilityContext'
 import MaintenancePage from './components/pages/MaintenancePage.jsx'
 
+// During maintenance (src/maintenance.js) only the owner's /admin panel opens the app; every other
+// address shows the maintenance notice. The service worker below still registers, so browsers
+// holding an older build update to this one.
+const showMaintenance = MAINTENANCE && getNormalizedRoute() !== 'admin';
+
+// A new version never reloads a page someone is using (src/utils/versionNueva.js).
+const isWriting = seguirEscritura(document);
+let acceptedVersion = false;
+const reload = () => window.location.reload();
+const newVersion = crearVersionNueva({
+  // With registerType 'prompt' the new service worker is still waiting: updateSW() lets it in and
+  // onNeedReload comes next. With 'autoUpdate' it is already in and only the page is missing.
+  recargar: loadNewVersion,
+  avisar() {
+    if (showMaintenance) return loadNewVersion(); // nothing to lose on that page
+    window.dispatchEvent(new CustomEvent('openmun_toast', { detail: {
+      id: 'openmun_new_version',
+      type: 'info',
+      title: i18n.t('toast.newVersionTitle'),
+      message: i18n.t('toast.newVersionMessage'),
+      duration: 0,
+      action: { label: i18n.t('toast.newVersionReload'), icon: createElement(RefreshCw, { size: 13, 'aria-hidden': true }), onClick: loadNewVersion }
+    } }));
+  },
+  oculta: () => document.visibilityState === 'hidden',
+  // A timer in its own floating window closes with the page.
+  ocupada: () => isWriting() || Boolean(window.documentPictureInPicture?.window),
+  alOcultarse: listener => document.addEventListener('visibilitychange', listener)
+});
+let waiting = false;
+function loadNewVersion() {
+  acceptedVersion = true;
+  if (waiting) updateSW(); else reload();
+}
+
 // Register Service Worker for offline capability
-registerSW({
+const updateSW = registerSW({
   immediate: true,
   onNeedRefresh() {
-    console.log('[OpenMUN PWA] New version available');
+    waiting = true;
+    newVersion();
+  },
+  onNeedReload() {
+    waiting = false;
+    if (acceptedVersion) reload(); else newVersion();
   },
   onOfflineReady() {
     console.log('[OpenMUN PWA] App ready to work offline');
@@ -31,6 +73,12 @@ window.addEventListener('vite:preloadError', (event) => {
     return;
   }
 
+  // The piece belongs to an older version. What is being written is worth more than the piece.
+  if (isWriting()) {
+    newVersion();
+    return;
+  }
+
   console.warn('[OpenMUN] Detected chunk preload error, refreshing application...', event);
   const lastReload = parseInt(sessionStorage.getItem('openmun_last_preload_reload') || '0', 10);
   const now = Date.now();
@@ -39,11 +87,6 @@ window.addEventListener('vite:preloadError', (event) => {
     window.location.reload();
   }
 });
-
-// During maintenance (src/maintenance.js) only the owner's /admin panel opens the app; every other
-// address shows the maintenance notice. The service worker above still registers, so browsers
-// holding an older build update to this one.
-const showMaintenance = MAINTENANCE && getNormalizedRoute() !== 'admin';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

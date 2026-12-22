@@ -177,6 +177,9 @@
     "stateVoting": "Votando"
   },
   "toast": {
+    "newVersionTitle": "Hay una versión nueva de OpenMUN",
+    "newVersionMessage": "Recarga cuando termines lo que estás escribiendo.",
+    "newVersionReload": "Recargar",
     "sessionLoadedTitle": "¡Sesión Cargada con Éxito!",
     "sessionLoadedDesc": "Todos los datos de la sesión han sido procesados y restaurados correctamente.",
     "invalidJsonSyntaxTitle": "Error de Sintaxis JSON",

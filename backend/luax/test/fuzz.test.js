@@ -48,7 +48,9 @@ const DEBATE_KEYS = ['ajustes', 'articulo', 'articuloId', 'articulos', 'bandera'
 const plausible = fc.oneof(fc.constantFrom('France', 'Spain', 'Italy', 'fr', 0, 1, 2, 60, 'favor', 'GSL', 'formal'),
   fc.integer({ min: -3, max: 5 }), fc.string({ maxLength: 8 }));
 const debatePayload = fc.oneof(
-  fc.dictionary(fc.constantFrom(...DEBATE_KEYS), fc.oneof({ weight: 3, arbitrary: plausible }, hostile), { maxKeys: 5 }),
+  fc.dictionary(fc.constantFrom(...DEBATE_KEYS), fc.oneof({ weight: 3, arbitrary: plausible }, hostile), { maxKeys: 5 })
+    // Two of the 1 MB values pass the 2 MB a message may carry, and the server cuts that connection by design.
+    .filter(body => Object.values(body).filter(value => value === MEGA).length < 2),
   anything, protoArb);
 
 // A real request's shape with one field replaced by a hostile value, or added under a hostile key.

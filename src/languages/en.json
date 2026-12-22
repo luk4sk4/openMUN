@@ -96,6 +96,7 @@
   "header": {
     "tools": "Committee tools",
     "toggleTools": "Toggle committee tools",
+    "pendingItems": "{{count}} pending",
     "widgets": "Widgets",
     "widgetsTooltip": "Open Widget Manager",
     "loadSession": "Load Session",
@@ -814,6 +815,7 @@
     "alertLocalOnly": "Alert pinned only in this browser: you are Local, so it did not reach the Chair or the delegations."
   },
   "voting": {
+    "voteOf": "Vote of {{v0}}",
     "stateApproved": "Passed",
     "stateRejected": "Rejected",
     "stateInProgress": "In progress",
@@ -1571,6 +1573,7 @@
     "closeUnsavedMessage": "{{reason}} If you close now, what you changed in this committee is lost.",
     "closeUnsavedConfirm": "Close without saving",
     "closeUnsavedCancel": "Keep editing",
+    "chairWithoutPin": "This committee has no Chair PIN: only the organization can open it. Sign in under “Organization Panel” or ask for a PIN to be set.",
     "dropFailed": "No delegations were found in “{{file}}”. Use an Excel, CSV or JSON file with the list of countries.",
     "importReplaceTitle": "Replace committees",
     "importReplaceMessage": "This conference already has: {{list}}. Replace their content (delegations, agenda and records) with the file's? This cannot be undone.",

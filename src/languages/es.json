@@ -96,6 +96,7 @@
   "header": {
     "tools": "Herramientas del comité",
     "toggleTools": "Abrir o cerrar herramientas del comité",
+    "pendingItems": "{{count}} pendientes",
     "widgets": "Widgets",
     "widgetsTooltip": "Abrir Gestor de Widgets",
     "loadSession": "Cargar Sesión",
@@ -814,6 +815,7 @@
     "alertLocalOnly": "Alerta fijada solo en este navegador: estás en Local, así que no ha llegado a la Mesa ni a las delegaciones."
   },
   "voting": {
+    "voteOf": "Voto de {{v0}}",
     "stateApproved": "Aprobada",
     "stateRejected": "Rechazada",
     "stateInProgress": "En curso",
@@ -1571,6 +1573,7 @@
     "closeUnsavedMessage": "{{reason}} Si cierras ahora, lo que has cambiado en este comité se pierde.",
     "closeUnsavedConfirm": "Cerrar sin guardar",
     "closeUnsavedCancel": "Seguir editando",
+    "chairWithoutPin": "Este comité no tiene PIN de Mesa: solo puede abrirlo la organización. Entra en «Panel Organización» o pide que le pongan un PIN.",
     "dropFailed": "No se encontraron delegaciones en «{{file}}». Usa un archivo de Excel, CSV o JSON con la lista de países.",
     "importReplaceTitle": "Reemplazar comités",
     "importReplaceMessage": "Esta conferencia ya tiene: {{list}}. ¿Reemplazar su contenido (delegaciones, agenda y registros) por el del archivo? No se puede deshacer.",

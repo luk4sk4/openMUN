@@ -1,0 +1,90 @@
+// The conference panel in a real page: what the server refuses is said where the person is, and
+// nothing they did is lost in silence.
+//
+//   node scripts/conference-panel.browser.mjs
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { startApp } from './support/app.mjs';
+
+let app;
+before(async () => { app = await startApp(); });
+after(() => app?.close());
+
+const COUNTRIES = ['Chile', 'España', 'Kenia'].map((nombre, i) => ({ id: `p${i}`, nombre, estatus: 'Presente' }));
+
+// A conference made through the page's own service, so its organizer session is in this tab.
+async function panel(mode, { signedIn = true } = {}) {
+  const context = await app.browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'es-ES' });
+  const page = await context.newPage();
+  page.setDefaultTimeout(10_000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('dialog', dialog => { errors.push('native dialog: ' + dialog.message()); dialog.dismiss(); });
+  await page.addInitScript(() => localStorage.setItem('openmun_legal_accepted_v1', 'true'));
+  // Refuse one action of the gateway: refuse.action = 'committee.update'.
+  const refuse = { action: null, calls: [] };
+  await page.routeWebSocket(/socket\.io/, socket => {
+    const server = socket.connectToServer();
+    const refused = new Set();
+    socket.onMessage(message => {
+      const call = /^42(\d+)\["rpc",\{"action":"([\w.]+)"/.exec(String(message));
+      if (call) refuse.calls.push(call[2]);
+      if (call && refuse.action === call[2]) refused.add(call[1]);
+      server.send(message);
+    });
+    server.onMessage(message => {
+      const answer = /^43(\d+)\[/.exec(String(message));
+      socket.send(answer && refused.delete(answer[1])
+        ? `43${answer[1]}[${JSON.stringify({ ok: false, status: 503, error: 'Sin conexión con el servidor' })}]` : message);
+    });
+  });
+  await page.goto(app.url + '/');
+  const id = 'panel-' + Math.random().toString(36).slice(2, 8);
+  await page.evaluate(async ({ id, countries, signedIn, mode }) => {
+    const { default: service } = await import('/src/services/conferenceService.js');
+    await service.crearConferencia({ id, nombre: 'Panel', pin_admin: 'org-pin-123' });
+    await service.verificarAdmin(id, 'org-pin-123');
+    await service.crearOActualizarComite(id, { id: id + '-a', nombre: 'Consejo Uno', datos_json: { nombreComite: 'Consejo Uno', comision: 'Consejo Uno', paises: countries } });
+    await service.crearTareaChecklist(id, { titulo: 'Llevar placas' });
+    if (!signedIn) service.limpiarSesionActiva();
+    window.dispatchEvent(new CustomEvent('openmun_navigate_view', { detail: { view: 'conference', confId: id, mode } }));
+  }, { id, countries: COUNTRIES, signedIn, mode });
+  await page.locator('main').getByText('Consejo Uno').first().waitFor({ state: 'attached' });
+  return { page, errors, refuse, close: () => context.close() };
+}
+
+test('entering as chair a committee without a PIN says why it is not possible', { timeout: 60_000 }, async () => {
+  const { page, errors, close } = await panel('explore', { signedIn: false });
+  try {
+    await page.getByRole('button', { name: 'Entrar como Mesa' }).first().click();
+    await page.getByText('Este comité no tiene PIN de Mesa').waitFor();
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
+test('the committee editor takes a dropped list and can be closed when saving fails', { timeout: 60_000 }, async () => {
+  const { page, errors, refuse, close } = await panel('admin');
+  try {
+    const save = page.getByRole('button', { name: 'Guardar Cambios' });
+    const shut = () => page.locator('button:has(svg.lucide-x):not([role=region] *)').last().click();
+    await page.getByRole('button', { name: 'Gestionar' }).first().click();
+    await save.waitFor();
+    await shut();
+    await save.waitFor({ state: 'detached' });
+    assert.ok(!refuse.calls.includes('committee.update'), 'nothing changed, nothing saved');
+
+    await page.getByRole('button', { name: 'Gestionar' }).first().click();
+    const file = await page.evaluateHandle(() => {
+      const data = new DataTransfer();
+      data.items.add(new File(['Italia\nGrecia\n'], 'paises.csv'));
+      return data;
+    });
+    await save.dispatchEvent('drop', { dataTransfer: file });
+    await page.getByText('Se importaron 2 delegaciones').waitFor();
+    refuse.action = 'committee.update';
+    await shut();
+    await page.getByRole('button', { name: 'Cerrar sin guardar' }).click();
+    await save.waitFor({ state: 'detached' });
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});

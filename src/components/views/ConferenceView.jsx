@@ -1344,7 +1344,11 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       // panel, como cuando entra con el código de sala y el PIN. Si falla, lo avisa y queda en Local.
       enterRoomAsChair();
     } catch (err) {
-      setPinMesaError(err.message || t('ui.incorrectChairPin2'));
+      const motivo = pin && err.status === 401 ? t('ui.incorrectChairPin2')
+        : !pin && err.status === 401 ? t('conferences.chairWithoutPin') : mensajeErrorServidor(err, t);
+      // Sin PIN no hay ventana abierta donde mostrarlo.
+      if (comiteSeleccionado) setPinMesaError(motivo);
+      else addToast({ id: 'openmun_chair_entry', type: 'error', message: motivo, duration: 8000 });
     } finally {
       setLoading(false);
     }
@@ -4322,11 +4326,11 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
             </p>
 
             {pinMesaError && (
-              <div style={{
+              <div role="alert" style={{
                 padding: '0.55rem',
-                borderRadius: '6px',
-                backgroundColor: isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.15)',
-                color: isLight ? '#b91c1c' : '#fca5a5',
+                borderRadius: 'var(--border-radius, 6px)',
+                backgroundColor: 'var(--danger-soft)',
+                color: 'var(--danger-color)',
                 fontSize: '0.8rem',
                 marginBottom: '1rem',
                 fontWeight: '600'

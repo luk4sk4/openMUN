@@ -40,6 +40,7 @@ import {
   CheckCheck
 } from 'lucide-react';
 import CountryFlag from '../common/CountryFlag';
+import { useDialog } from '../../hooks/useDialog';
 import { normalizarDatosComite } from '../../utils/sessionValidator';
 import conferenceService from '../../services/conferenceService';
 import { luaxAccess } from '../../services/luaxAccess.js';
@@ -418,6 +419,7 @@ const RendimientoEquiposTab = ({
 
   // ── ESTADOS PARA GESTIÓN DE CONTRASEÑAS DE FACULTIES (VISTA ORGANIZACIÓN) ──
   const [modalClavesOpen, setModalClavesOpen] = useState(false);
+  const clavesRef = useDialog(modalClavesOpen, () => setModalClavesOpen(false));
   const [tabClavesModal, setTabClavesModal] = useState('GENERAL'); // 'GENERAL' | 'EQUIPOS'
   const [selectedTeamInModal, setSelectedTeamInModal] = useState('');
   const [generalPinInput, setGeneralPinInput] = useState(() => {
@@ -455,16 +457,6 @@ const RendimientoEquiposTab = ({
       setBusquedaEquipoModal(selectedTeamInModal);
     }
   }, [selectedTeamInModal]);
-
-  // Cerrar modal con tecla Escape
-  useEffect(() => {
-    if (!modalClavesOpen) return;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setModalClavesOpen(false);
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [modalClavesOpen]);
 
   // Guardar PIN General de Faculties
   const handleGuardarGeneralPin = () => {
@@ -1142,6 +1134,10 @@ const RendimientoEquiposTab = ({
         }}
       >
         <div
+          ref={clavesRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('teams.performance.passwordsTitle')}
           style={{
             backgroundColor: bgCard,
             border: `1px solid ${borderCol}`,

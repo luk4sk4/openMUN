@@ -44,6 +44,25 @@ export async function restaurarComites(comites, { propios, crear, actualizar, re
   return resultado;
 }
 
+// Avisos y tareas de una copia que el servidor aún no tiene. Importar la misma copia otra vez no añade
+// nada, y dos tareas iguales dentro de la copia siguen siendo dos.
+const mismoTexto = valor => String(valor ?? '').trim();
+const mismoDestino = valor => {
+  const destino = mismoTexto(valor).toLowerCase();
+  return ['global', 'all', 'todos'].includes(destino) ? '' : destino;
+};
+export const claveAviso = a => JSON.stringify([mismoDestino(a.comite_id), mismoTexto(a.tipo) || 'info', mismoTexto(a.mensaje)]);
+export const claveTarea = a => JSON.stringify([mismoDestino(a.comite_id), mismoTexto(a.titulo || a.text), mismoTexto(a.asignado_a)]);
+export function losQueFaltan(deLaCopia, delServidor, clave) {
+  const hay = new Map();
+  for (const item of delServidor) hay.set(clave(item), (hay.get(clave(item)) || 0) + 1);
+  return deLaCopia.filter(item => {
+    const quedan = hay.get(clave(item)) || 0;
+    if (quedan) hay.set(clave(item), quedan - 1);
+    return !quedan;
+  });
+}
+
 // Los comités que se muestran. Los guardados en este navegador completan los datos de los que tiene el
 // servidor; solo aparecen por sí mismos mientras el servidor aún no ha dado su lista (guardados que el
 // servidor nunca aceptó, o que otra persona borró, no son comités).

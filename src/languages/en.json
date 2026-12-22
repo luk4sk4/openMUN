@@ -1586,6 +1586,8 @@
     "importFailed": "“{{name}}” was not restored: {{reason}}",
     "importMessagesFailed": "The messages of “{{name}}” were not restored: {{reason}}",
     "importCodeInUse": "its code is already used by a committee of another conference.",
+    "importOthersKept_one": "{{count}} notice or task was already there and was not repeated.",
+    "importOthersKept_other": "{{count}} notices or tasks were already there and were not repeated.",
     "importOthersFailed_one": "{{count}} notice or task could not be restored.",
     "importOthersFailed_other": "{{count}} notices or tasks could not be restored.",
     "committees": "Committees",

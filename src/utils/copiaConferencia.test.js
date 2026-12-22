@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { restaurarComites, comitesGuardadosVigentes, cambiosDelComite } from './copiaConferencia.js';
+import { restaurarComites, comitesGuardadosVigentes, cambiosDelComite, losQueFaltan, claveAviso, claveTarea } from './copiaConferencia.js';
 
 const fallo = status => Object.assign(new Error('no'), { status });
 const comite = (id, extra) => ({ id, nombre: id.toUpperCase(), tipo_sesion: 'informal', topico_actual: 'Tema', datos: { paises: [] }, ...extra });
@@ -67,4 +67,20 @@ test('closing the committee editor saves only when something changed', () => {
   assert.equal(cambiosDelComite(inicial, inicial, '123456').pin_mesa, '123456');
   assert.equal(cambiosDelComite(inicial, { ...inicial, tipo_sesion: 'informal' }).tipo_sesion, 'informal');
   assert.deepEqual(cambiosDelComite(null, inicial).datos_json, inicial.datos, 'without a starting point everything is sent');
+});
+
+test('importing the same copy again adds no notice or task a second time', () => {
+  const copia = [{ titulo: 'Agua ', comite_id: 'A' }, { text: 'Agua', comite_id: 'a', asignado_a: null }, { titulo: 'Agua', comite_id: null }];
+  const servidor = [];
+  for (const vuelta of [3, 0]) {
+    const faltan = losQueFaltan(copia, servidor, claveTarea);
+    assert.equal(faltan.length, vuelta, 'two equal tasks in the copy stay two');
+    servidor.push(...faltan.map(({ titulo, text, comite_id }, id) => ({ id, titulo: (titulo || text).trim(), comite_id: comite_id?.toLowerCase() ?? null, completado: true })));
+  }
+  servidor.pop();
+  assert.deepEqual(losQueFaltan(copia, servidor, claveTarea), [copia[2]], 'only the one that was deleted comes back');
+
+  const aviso = { comite_id: null, mensaje: 'Comida a las 13:00' };
+  assert.deepEqual(losQueFaltan([aviso], [{ ...aviso, id: 7, tipo: 'info', emisor: 'organizacion', activo: false }], claveAviso), [], 'nor a withdrawn notice');
+  assert.equal(losQueFaltan([aviso], [{ ...aviso, tipo: 'urgente' }, { ...aviso, tipo: 'info', comite_id: 'CHAIR_a' }], claveAviso).length, 1);
 });

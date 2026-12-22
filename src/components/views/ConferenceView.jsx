@@ -60,7 +60,7 @@ import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAvisos } from '../../services/avisos';
 import MensajeriaConferencia from '../messaging/MensajeriaConferencia';
 import { normalizarDatosComite, SESSION_STORAGE_KEYS } from '../../utils/sessionValidator';
-import { restaurarComites, comitesGuardadosVigentes, cambiosDelComite } from '../../utils/copiaConferencia';
+import { restaurarComites, comitesGuardadosVigentes, cambiosDelComite, losQueFaltan, claveAviso, claveTarea } from '../../utils/copiaConferencia';
 import { mensajeErrorServidor } from '../../utils/mensajesServidor';
 import EstablecerAgenda from '../widgets/EstablecerAgenda';
 import ImportarPaises, { parsearXLSX, parsearTexto } from '../widgets/ImportarPaises';
@@ -671,6 +671,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       }
 
       const avisosData = tablas.avisos || parsed.avisos;
+      const checklistData = tablas.checklist || parsed.checklist;
 
       if (!confData && !rawComites && !avisosData) {
         throw new Error(t('ui.theFileDoesNotContainAValidOpenmunConferenceOr'));
@@ -691,51 +692,51 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       });
       const resultado = await importarComites(leidos);
 
-      // 2. Restaurar Avisos
-      let countAvisos = 0;
+      // 2. Avisos y tareas: solo los que la conferencia aún no tiene.
+      const deLaCopia = {
+        avisos: (Array.isArray(avisosData) ? avisosData : []).filter(av => av?.mensaje),
+        tareas: (Array.isArray(checklistData) ? checklistData : []).filter(item => item?.titulo || item?.text)
+      };
+      const faltan = {
+        avisos: deLaCopia.avisos.length ? losQueFaltan(deLaCopia.avisos,
+          (await conferenceService.obtenerAvisos(conferencia.id, null, null, null, true)).avisos, claveAviso) : [],
+        tareas: deLaCopia.tareas.length ? losQueFaltan(deLaCopia.tareas,
+          (await conferenceService.obtenerChecklist(conferencia.id)).checklist, claveTarea) : []
+      };
+      const yaEstaban = deLaCopia.avisos.length + deLaCopia.tareas.length - faltan.avisos.length - faltan.tareas.length;
       let sinRestaurar = 0;
-      if (Array.isArray(avisosData)) {
-        for (const av of avisosData) {
-          if (!av.mensaje) continue;
+      const restaurar = async (lista, guardar) => {
+        let guardados = 0;
+        for (const item of lista) {
           try {
-            await conferenceService.crearAviso(conferencia.id, {
-              comite_id: av.comite_id || null,
-              emisor: av.emisor || 'organizacion',
-              tipo: av.tipo || 'info',
-              mensaje: av.mensaje
-            }, null);
-            countAvisos++;
-          } catch (errAv) {
+            await guardar(item);
+            guardados++;
+          } catch (error) {
             sinRestaurar++;
-            console.warn('Error al restaurar aviso:', errAv);
+            console.warn('Error al restaurar un aviso o una tarea:', error);
           }
         }
-      }
-
-      // 3. Restaurar Checklist
-      const checklistData = tablas.checklist || parsed.checklist;
-      let countChecklist = 0;
-      if (Array.isArray(checklistData)) {
-        for (const item of checklistData) {
-          const titulo = item.titulo || item.text;
-          if (!titulo) continue;
-          try {
-            await conferenceService.crearTareaChecklist(conferencia.id, {
-              comite_id: item.comite_id || null,
-              titulo: titulo,
-              asignado_a: item.asignado_a || null
-            });
-            countChecklist++;
-          } catch (errChk) {
-            sinRestaurar++;
-            console.warn('Error al restaurar tarea de checklist:', errChk);
-          }
-        }
-      }
+        return guardados;
+      };
+      const countAvisos = await restaurar(faltan.avisos, av => conferenceService.crearAviso(conferencia.id, {
+        comite_id: av.comite_id || null,
+        emisor: av.emisor || 'organizacion',
+        tipo: av.tipo || 'info',
+        mensaje: av.mensaje
+      }, null));
+      const countChecklist = await restaurar(faltan.tareas, async item => {
+        const { id } = await conferenceService.crearTareaChecklist(conferencia.id, {
+          comite_id: item.comite_id || null,
+          titulo: item.titulo || item.text,
+          asignado_a: item.asignado_a || null
+        });
+        if (item.completado) await conferenceService.toggleTareaChecklist(id, true, conferencia.id);
+      });
 
       await fetchResumen();
 
       const detalle = detalleImportacion(resultado);
+      if (yaEstaban) detalle.push(t('conferences.importOthersKept', { count: yaEstaban }));
       if (sinRestaurar) detalle.push(t('conferences.importOthersFailed', { count: sinRestaurar }));
       avisarImportacion(resultado.fallidos.length || sinRestaurar ? 'error' : 'success', [
         t('ui.importCompletedRestoredCommitteesAnnouncementsAndChecklistTasksTo', { v0: resultado.restaurados.length, v1: countAvisos, v2: countChecklist }),

@@ -185,3 +185,26 @@ test('a faculty advisor opens their team, and only it, on their own computer', {
     assert.deepEqual(errors, []);
   } finally { await own.close(); await close(); }
 });
+
+test('importing the same copy twice adds its notices and tasks once', { timeout: 60_000 }, async () => {
+  const { page, errors, close } = await panel('admin');
+  try {
+    const copy = JSON.stringify({ conferencia: { id: 'x', nombre: 'Copia' }, avisos: [{ mensaje: 'Comida a las 13:00', tipo: 'info' }],
+      checklist: [{ titulo: 'Agua', completado: true }, { titulo: 'Carteles' }] });
+    await page.getByRole('button', { name: 'Copia de Seguridad' }).first().click();
+    const input = page.locator('input[type="file"][accept*="json"]').last();
+    const drop = () => input.setInputFiles({ name: 'copia.json', mimeType: 'application/json', buffer: Buffer.from(copy) });
+    await drop();
+    await page.getByText('Se restauraron 0 comités, 1 avisos y 2 tareas.').waitFor();
+    await drop();
+    await page.getByText('3 avisos o tareas ya estaban y no se han repetido.').waitFor();
+    const stored = await page.evaluate(async () => {
+      const { default: service } = await import('/src/services/conferenceService.js');
+      const id = service.obtenerSesionActiva().id;
+      return { avisos: (await service.obtenerAvisos(id, null, null, null, true)).avisos.map(a => a.mensaje),
+        tareas: (await service.obtenerChecklist(id)).checklist.map(a => [a.titulo, a.completado]).sort() };
+    });
+    assert.deepEqual(stored, { avisos: ['Comida a las 13:00'], tareas: [['Agua', true], ['Carteles', false], ['Llevar placas', false]] });
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});

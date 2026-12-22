@@ -1567,6 +1567,16 @@
     "sec7Desc": "To resolve doubts or inquiries related to these conditions, you can email contacto@openmun.app."
   },
   "conferences": {
+    "importReplaceTitle": "Replace committees",
+    "importReplaceMessage": "This conference already has: {{list}}. Replace their content (delegations, agenda and records) with the file's? This cannot be undone.",
+    "importReplaceConfirm": "Replace",
+    "importReplaceCancel": "Keep them as they are",
+    "importKept": "Kept as they were: {{list}}.",
+    "importFailed": "“{{name}}” was not restored: {{reason}}",
+    "importMessagesFailed": "The messages of “{{name}}” were not restored: {{reason}}",
+    "importCodeInUse": "its code is already used by a committee of another conference.",
+    "importOthersFailed_one": "{{count}} notice or task could not be restored.",
+    "importOthersFailed_other": "{{count}} notices or tasks could not be restored.",
     "committees": "Committees",
     "staffPanel": "Staff Panel",
     "organizationPanel": "Organization Panel",

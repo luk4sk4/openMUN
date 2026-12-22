@@ -60,6 +60,8 @@ import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAvisos } from '../../services/avisos';
 import MensajeriaConferencia from '../messaging/MensajeriaConferencia';
 import { normalizarDatosComite, SESSION_STORAGE_KEYS } from '../../utils/sessionValidator';
+import { restaurarComites, comitesGuardadosVigentes } from '../../utils/copiaConferencia';
+import { mensajeErrorServidor } from '../../utils/mensajesServidor';
 import EstablecerAgenda from '../widgets/EstablecerAgenda';
 import ImportarPaises, { parsearXLSX, parsearTexto } from '../widgets/ImportarPaises';
 import RendimientoEquiposTab from '../conference/RendimientoEquiposTab';
@@ -121,6 +123,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(() =>
     conferenceService.hasLuaxOrganization(initialConfId.toLowerCase().trim()));
   const [resumenData, setResumenData] = useState([]);
+  const [resumenCargado, setResumenCargado] = useState(null); // id de la conferencia cuyo resumen ya llegó
 
   // Estados de Configuración General de Conferencia (PATCH /api/conferencias/:id)
   const confSettingsInicializadoRef = useRef(false);
@@ -286,8 +289,14 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
 
   // Resumen y checklist desde el servidor (los avisos llegan por useAvisos) (en paralelo, con deduplicación y detección de pestaña activa)
   const isFetchingRef = useRef(false);
+  const repetirResumenRef = useRef(false);
   const fetchResumen = useCallback(async () => {
-    if (!conferencia?.id || isFetchingRef.current) return;
+    if (!conferencia?.id) return;
+    // Si ya hay una lectura en curso, su respuesta puede ser anterior a lo que se acaba de cambiar: se repite.
+    if (isFetchingRef.current) {
+      repetirResumenRef.current = true;
+      return;
+    }
     isFetchingRef.current = true;
     const version = checklistVersion.current;
     try {
@@ -308,8 +317,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         const res = resResult.value;
         if (Array.isArray(res.comites)) {
           setResumenData(res.comites);
-
           setComites(res.comites);
+          setResumenCargado(conferencia.id);
         }
         if (res.email_admin !== undefined && res.email_admin !== null) {
           setConferencia(prev => prev ? { ...prev, email_admin: res.email_admin } : prev);
@@ -337,6 +346,10 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       console.warn('Error al actualizar datos de conferencia:', err);
     } finally {
       isFetchingRef.current = false;
+      if (repetirResumenRef.current) {
+        repetirResumenRef.current = false;
+        fetchResumen();
+      }
     }
   }, [conferencia?.id]);
 
@@ -543,265 +556,208 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     };
   });
 
+  // Lo que pasa al importar se dice como aviso: se puede importar desde varias pestañas o arrastrando.
+  const avisarImportacion = (type, message) =>
+    addToast({ id: 'openmun_conference_import', type, message, duration: type === 'success' ? 6000 : 0 });
+
+  // Guarda en el servidor los comités leídos de un archivo y muestra solo los que aceptó.
+  const importarComites = async (leidos) => {
+    const actuales = (await conferenceService.obtenerResumen(conferencia.id)).comites || [];
+    const resultado = await restaurarComites(leidos, {
+      propios: actuales.map(c => c.id),
+      crear: c => conferenceService.crearOActualizarComite(conferencia.id, c),
+      actualizar: (id, c) => conferenceService.actualizarComite(id, c, conferencia.id),
+      restaurarHistorial: (id, mensajes) => conferenceService.restaurarHistorialComite(conferencia.id, id, mensajes),
+      confirmarReemplazo: nombres => confirm({
+        title: t('conferences.importReplaceTitle'),
+        message: t('conferences.importReplaceMessage', { list: nombres.join(', ') }),
+        confirmText: t('conferences.importReplaceConfirm'),
+        cancelText: t('conferences.importReplaceCancel'),
+        type: 'warning'
+      })
+    });
+    const nuevos = resultado.restaurados.map(c => ({
+      id: c.id,
+      nombre: c.nombre,
+      requierePinMesa: Boolean(c.pin_mesa) || Boolean(actuales.find(a => a.id === c.id)?.requierePinMesa),
+      tipo_sesion: c.tipo_sesion,
+      topico_actual: c.topico_actual,
+      datos_json: c.datos
+    }));
+    for (const c of nuevos) {
+      try { localStorage.setItem(`openmun_comite_data_${c.id}`, JSON.stringify(c.datos_json)); } catch { /* sin espacio */ }
+    }
+    const unir = prev => {
+      const map = new Map((prev || []).map(item => [item.id, item]));
+      nuevos.forEach(c => map.set(c.id, { ...(map.get(c.id) || {}), ...c }));
+      return Array.from(map.values());
+    };
+    setComites(prev => {
+      const list = unir(prev);
+      try { localStorage.setItem(`openmun_conf_comites_${conferencia.id}`, JSON.stringify(list)); } catch { /* sin espacio */ }
+      return list;
+    });
+    setResumenData(unir);
+    return resultado;
+  };
+
+  // Lo que no se restauró, y por qué, en una línea por comité.
+  const detalleImportacion = ({ conservados, fallidos }) => [
+    conservados.length ? t('conferences.importKept', { list: conservados.join(', ') }) : null,
+    ...fallidos.map(({ nombre, error, soloHistorial }) => t(soloHistorial ? 'conferences.importMessagesFailed' : 'conferences.importFailed', {
+      name: nombre,
+      reason: error?.status === 409 && !soloHistorial ? t('conferences.importCodeInUse') : mensajeErrorServidor(error, t)
+    }))
+  ].filter(Boolean);
+
+  // Un comité del archivo, tal como se guarda: { id, nombre, pin_mesa, tipo_sesion, topico_actual, datos, mensajes }
+  const comiteDelArchivo = (c, nombre, datos) => ({
+    id: c.id ? String(c.id).toLowerCase().trim()
+      : `${conferencia.id.toLowerCase()}_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 8)}`,
+    nombre,
+    pin_mesa: c.pin_mesa || datos.pin_mesa || null,
+    tipo_sesion: c.tipo_sesion || c.tipoSesion || datos.tipoSesion || 'formal',
+    topico_actual: c.topico_actual || datos.agendaSesion?.temaActual || '',
+    datos,
+    mensajes: c.mensajes
+  });
+
   // Procesar archivo JSON de conferencia o comité individual (vía selector de archivo o Drag & Drop)
   const procesarArchivoConferenciaJSON = async (file, forceSingleComiteMode = false) => {
     if (!file) return;
     if (file.name && !file.name.toLowerCase().endsWith('.json') && file.type && !file.type.includes('json')) {
-      setConfSettingsFeedback({
-        type: 'error',
-        text: t('ui.pleaseSelectOrDropAValidJsonFile')
-      });
+      avisarImportacion('error', t('ui.pleaseSelectOrDropAValidJsonFile'));
       return;
     }
 
     setImportandoJSON(true);
-    setConfSettingsFeedback(null);
-
-    const reader = new FileReader();
-    reader.onload = async (event) => {
+    try {
+      let raw;
       try {
-        const raw = event.target?.result;
-        if (!raw) throw new Error(t('ui.theFileIsEmpty'));
-        const parsed = JSON.parse(raw);
-
-        // Identificar si es un backup de un solo comité / sesión activa (tipo 'openmun_full_backup' o contiene paises/agendaSesion/datos_json)
-        const isSingleComiteSession = forceSingleComiteMode || (!parsed.tablas && !parsed.conferencias && !parsed.conferencia && (
-          parsed.tipo === 'openmun_full_backup' ||
-          Boolean(parsed.paises && Array.isArray(parsed.paises)) ||
-          Boolean(parsed.agendaSesion) ||
-          Boolean(parsed.oradoresCola) ||
-          Boolean(parsed.comision && !parsed.comites) ||
-          Boolean(parsed.nombreComite && !parsed.comites) ||
-          Boolean(parsed.datos_json && !parsed.comites)
-        ));
-
-        if (isSingleComiteSession) {
-          // ── MODO IMPORTAR UN COMITÉ INDIVIDUAL (DESDE sesion_activa.json O CONTROL DE COMITÉ) ──
-          const cleanNom = (parsed.comision || parsed.nombreComite || parsed.nombre || parsed.datos_json?.comision || parsed.datos_json?.nombreComite || file.name?.replace(/\.json$/i, '').replace(/^sesion_/i, '').replace(/_/g, ' ') || i18n.t('ui.importedCommittee')).trim();
-          const customId = parsed.id ? String(parsed.id).toLowerCase().trim() : `${conferencia.id.toLowerCase()}_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 8)}`;
-
-          const comiteState = normalizarDatosComite(parsed, cleanNom);
-          if (!comiteState) throw new Error(t('ui.couldNotExtractValidCommitteeData'));
-
-          let idFinal = customId;
-          try {
-            const res = await conferenceService.crearOActualizarComite(conferencia.id, {
-              id: customId,
-              nombre: cleanNom,
-              pin_mesa: parsed.pin_mesa || comiteState.pin_mesa || null,
-              datos_json: comiteState
-            });
-            if (res?.comiteId) idFinal = res.comiteId;
-          } catch (e) {
-            if (parsed.mensajes !== undefined && e.status !== 409) throw e;
-            console.warn('Sincronización en servidor omitida o fallida:', e);
-          }
-          if (parsed.mensajes !== undefined) {
-            await conferenceService.restaurarHistorialComite(conferencia.id, idFinal, parsed.mensajes);
-          }
-
-          try {
-            localStorage.setItem(`openmun_comite_data_${idFinal}`, JSON.stringify(comiteState));
-            if (parsed.id && parsed.id !== idFinal) {
-              localStorage.setItem(`openmun_comite_data_${parsed.id}`, JSON.stringify(comiteState));
-            }
-          } catch (e) { }
-
-          const nuevoComiteObj = {
-            id: idFinal,
-            nombre: cleanNom,
-            pin_mesa: parsed.pin_mesa || comiteState.pin_mesa || null,
-            requierePinMesa: Boolean(parsed.pin_mesa || comiteState.pin_mesa),
-            datos_json: comiteState,
-            tipo_sesion: comiteState.tipoSesion || 'formal',
-            topico_actual: comiteState.agendaSesion?.temaActual || ''
-          };
-
-          setComites(prev => {
-            const map = new Map((prev || []).map(item => [item.id, item]));
-            map.set(idFinal, nuevoComiteObj);
-            const list = Array.from(map.values());
-            try {
-              localStorage.setItem(`openmun_conf_comites_${conferencia.id}`, JSON.stringify(list));
-            } catch (e) { }
-            return list;
-          });
-
-          setResumenData(prev => {
-            const map = new Map((prev || []).map(item => [item.id, item]));
-            map.set(idFinal, nuevoComiteObj);
-            return Array.from(map.values());
-          });
-
-          conferenceService.invalidarCache?.(conferencia.id);
-          fetchResumen();
-
-          setConfSettingsFeedback({
-            type: 'success',
-            text: t('ui.committeeAddedSuccessfullyDelegationsAgendaAndModulesLoaded', { v0: cleanNom, v1: comiteState.paises.length })
-          });
-          return;
-        }
-
-        // ── MODO IMPORTAR CONFERENCIA COMPLETA (3 TABLAS BD) ──
-        const tablas = parsed.tablas || parsed;
-        const confData = tablas.conferencias || tablas.conferencia || parsed.conferencia || (parsed.id && parsed.nombre ? parsed : null);
-
-        let rawComites = tablas.comites || parsed.comites || tablas.comite || parsed.comite;
-        if (!rawComites && Array.isArray(parsed)) {
-          rawComites = parsed;
-        } else if (rawComites && typeof rawComites === 'object' && !Array.isArray(rawComites)) {
-          rawComites = Object.values(rawComites);
-        }
-
-        const avisosData = tablas.avisos || parsed.avisos;
-
-        if (!confData && !rawComites && !avisosData) {
-          throw new Error(t('ui.theFileDoesNotContainAValidOpenmunConferenceOr'));
-        }
-
-        // 1. Restaurar Comités (Se importan únicamente los comités en la conferencia actual, preservando los datos de la conferencia actual)
-        let countComites = 0;
-        const comitesRestaurados = [];
-        if (Array.isArray(rawComites)) {
-          for (const c of rawComites) {
-            const nombreComite = (c.nombre || c.comision || c.nombreComite || c.name || '').trim();
-            if (!nombreComite && !c.id) continue;
-
-            const cleanNom = nombreComite || c.id;
-            const comiteId = c.id ? String(c.id).toLowerCase().trim() : `${conferencia.id.toLowerCase()}_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 8)}`;
-
-            const datosComite = normalizarDatosComite(c.datos_json || c.datos || c.state || c, cleanNom) || {
-              comision: cleanNom,
-              nombreComite: cleanNom,
-              paises: [],
-              agendaSesion: {},
-              tipoSesion: c.tipo_sesion || c.tipoSesion || 'formal'
-            };
-
-            let idFinal = comiteId;
-            try {
-              const resComite = await conferenceService.crearOActualizarComite(conferencia.id, {
-                id: comiteId,
-                nombre: cleanNom,
-                pin_mesa: c.pin_mesa || datosComite.pin_mesa || null,
-                datos_json: datosComite
-              });
-              if (resComite?.comiteId) idFinal = resComite.comiteId;
-            } catch (errC) {
-              if (c.mensajes !== undefined && errC.status !== 409) throw errC;
-              console.warn('Error al guardar comité en backend:', cleanNom, errC);
-            }
-            if (c.mensajes !== undefined) {
-              await conferenceService.restaurarHistorialComite(conferencia.id, idFinal, c.mensajes);
-            }
-
-            try {
-              localStorage.setItem(`openmun_comite_data_${idFinal}`, JSON.stringify(datosComite));
-              if (c.id && c.id !== idFinal) {
-                localStorage.setItem(`openmun_comite_data_${c.id}`, JSON.stringify(datosComite));
-              }
-            } catch (e) { }
-
-            comitesRestaurados.push({
-              id: idFinal,
-              nombre: cleanNom,
-              pin_mesa: c.pin_mesa || datosComite.pin_mesa || null,
-              requierePinMesa: Boolean(c.pin_mesa || datosComite.pin_mesa),
-              tipo_sesion: c.tipo_sesion || c.tipoSesion || datosComite?.tipoSesion || 'formal',
-              topico_actual: c.topico_actual || datosComite?.agendaSesion?.temaActual || '',
-              datos_json: datosComite
-            });
-            countComites++;
-          }
-        }
-
-        // 3. Restaurar Avisos
-        let countAvisos = 0;
-        if (Array.isArray(avisosData)) {
-          for (const av of avisosData) {
-            if (!av.mensaje) continue;
-            try {
-              await conferenceService.crearAviso(conferencia.id, {
-                comite_id: av.comite_id || null,
-                emisor: av.emisor || 'organizacion',
-                tipo: av.tipo || 'info',
-                mensaje: av.mensaje
-              }, null);
-              countAvisos++;
-            } catch (errAv) {
-              console.warn('Error al restaurar aviso:', errAv);
-            }
-          }
-        }
-
-        // 4. Restaurar Checklist
-        const checklistData = tablas.checklist || parsed.checklist;
-        let countChecklist = 0;
-        if (Array.isArray(checklistData)) {
-          for (const item of checklistData) {
-            const titulo = item.titulo || item.text;
-            if (!titulo) continue;
-            try {
-              await conferenceService.crearTareaChecklist(conferencia.id, {
-                comite_id: item.comite_id || null,
-                titulo: titulo,
-                asignado_a: item.asignado_a || null
-              });
-              countChecklist++;
-            } catch (errChk) {
-              console.warn('Error al restaurar tarea de checklist:', errChk);
-            }
-          }
-        }
-
-        // 5. Actualizar Estado de Comités en React inmediatamente y persistir
-        if (comitesRestaurados.length > 0) {
-          setComites(prev => {
-            const map = new Map((prev || []).map(item => [item.id, item]));
-            comitesRestaurados.forEach(nc => map.set(nc.id, { ...(map.get(nc.id) || {}), ...nc }));
-            const list = Array.from(map.values());
-            try {
-              localStorage.setItem(`openmun_conf_comites_${conferencia.id}`, JSON.stringify(list));
-            } catch (e) { }
-            return list;
-          });
-          setResumenData(prev => {
-            const map = new Map((prev || []).map(item => [item.id, item]));
-            comitesRestaurados.forEach(nc => map.set(nc.id, { ...(map.get(nc.id) || {}), ...nc }));
-            return Array.from(map.values());
-          });
-        }
-
-        // Invalidar caché y forzar refresco
-        conferenceService.invalidarCache?.(conferencia.id);
-        await fetchResumen();
-
-        setConfSettingsFeedback({
-          type: 'success',
-          text: t('ui.importCompletedRestoredCommitteesAnnouncementsAndChecklistTasksTo', { v0: countComites, v1: countAvisos, v2: countChecklist })
-        });
-      } catch (err) {
-        setConfSettingsFeedback({
-          type: 'error',
-          text: t('ui.errorProcessingJsonFile') + err.message
-        });
-      } finally {
-        setImportandoJSON(false);
-        if (fileInputRef.current) fileInputRef.current.value = '';
-        if (singleComiteFileInputRef.current) singleComiteFileInputRef.current.value = '';
+        raw = await file.text();
+      } catch {
+        avisarImportacion('error', t('ui.errorReadingFileFromDevice'));
+        return;
       }
-    };
+      if (!raw) throw new Error(t('ui.theFileIsEmpty'));
+      const parsed = JSON.parse(raw);
 
-    reader.onerror = () => {
-      setConfSettingsFeedback({
-        type: 'error',
-        text: t('ui.errorReadingFileFromDevice')
+      // Identificar si es un backup de un solo comité / sesión activa (tipo 'openmun_full_backup' o contiene paises/agendaSesion/datos_json)
+      const isSingleComiteSession = forceSingleComiteMode || (!parsed.tablas && !parsed.conferencias && !parsed.conferencia && (
+        parsed.tipo === 'openmun_full_backup' ||
+        Boolean(parsed.paises && Array.isArray(parsed.paises)) ||
+        Boolean(parsed.agendaSesion) ||
+        Boolean(parsed.oradoresCola) ||
+        Boolean(parsed.comision && !parsed.comites) ||
+        Boolean(parsed.nombreComite && !parsed.comites) ||
+        Boolean(parsed.datos_json && !parsed.comites)
+      ));
+
+      if (isSingleComiteSession) {
+        // ── MODO IMPORTAR UN COMITÉ INDIVIDUAL (DESDE sesion_activa.json O CONTROL DE COMITÉ) ──
+        const cleanNom = (parsed.comision || parsed.nombreComite || parsed.nombre || parsed.datos_json?.comision || parsed.datos_json?.nombreComite || file.name?.replace(/\.json$/i, '').replace(/^sesion_/i, '').replace(/_/g, ' ') || i18n.t('ui.importedCommittee')).trim();
+        const comiteState = normalizarDatosComite(parsed, cleanNom);
+        if (!comiteState) throw new Error(t('ui.couldNotExtractValidCommitteeData'));
+
+        const resultado = await importarComites([comiteDelArchivo(parsed, cleanNom, comiteState)]);
+        fetchResumen();
+        const detalle = detalleImportacion(resultado);
+        if (resultado.restaurados.length) {
+          detalle.unshift(t('ui.committeeAddedSuccessfullyDelegationsAgendaAndModulesLoaded', { v0: cleanNom, v1: comiteState.paises.length }));
+        }
+        avisarImportacion(resultado.fallidos.length ? 'error' : resultado.conservados.length ? 'info' : 'success', detalle.join('\n'));
+        return;
+      }
+
+      // ── MODO IMPORTAR CONFERENCIA COMPLETA (3 TABLAS BD) ──
+      const tablas = parsed.tablas || parsed;
+      const confData = tablas.conferencias || tablas.conferencia || parsed.conferencia || (parsed.id && parsed.nombre ? parsed : null);
+
+      let rawComites = tablas.comites || parsed.comites || tablas.comite || parsed.comite;
+      if (!rawComites && Array.isArray(parsed)) {
+        rawComites = parsed;
+      } else if (rawComites && typeof rawComites === 'object' && !Array.isArray(rawComites)) {
+        rawComites = Object.values(rawComites);
+      }
+
+      const avisosData = tablas.avisos || parsed.avisos;
+
+      if (!confData && !rawComites && !avisosData) {
+        throw new Error(t('ui.theFileDoesNotContainAValidOpenmunConferenceOr'));
+      }
+
+      // 1. Restaurar Comités (Se importan únicamente los comités en la conferencia actual, preservando los datos de la conferencia actual)
+      const leidos = (Array.isArray(rawComites) ? rawComites : []).flatMap(c => {
+        const cleanNom = String(c?.nombre || c?.comision || c?.nombreComite || c?.name || c?.id || '').trim();
+        if (!cleanNom) return [];
+        const datosComite = normalizarDatosComite(c.datos_json || c.datos || c.state || c, cleanNom) || {
+          comision: cleanNom,
+          nombreComite: cleanNom,
+          paises: [],
+          agendaSesion: {},
+          tipoSesion: c.tipo_sesion || c.tipoSesion || 'formal'
+        };
+        return [comiteDelArchivo(c, cleanNom, datosComite)];
       });
-      setImportandoJSON(false);
-    };
+      const resultado = await importarComites(leidos);
 
-    reader.readAsText(file);
+      // 2. Restaurar Avisos
+      let countAvisos = 0;
+      let sinRestaurar = 0;
+      if (Array.isArray(avisosData)) {
+        for (const av of avisosData) {
+          if (!av.mensaje) continue;
+          try {
+            await conferenceService.crearAviso(conferencia.id, {
+              comite_id: av.comite_id || null,
+              emisor: av.emisor || 'organizacion',
+              tipo: av.tipo || 'info',
+              mensaje: av.mensaje
+            }, null);
+            countAvisos++;
+          } catch (errAv) {
+            sinRestaurar++;
+            console.warn('Error al restaurar aviso:', errAv);
+          }
+        }
+      }
+
+      // 3. Restaurar Checklist
+      const checklistData = tablas.checklist || parsed.checklist;
+      let countChecklist = 0;
+      if (Array.isArray(checklistData)) {
+        for (const item of checklistData) {
+          const titulo = item.titulo || item.text;
+          if (!titulo) continue;
+          try {
+            await conferenceService.crearTareaChecklist(conferencia.id, {
+              comite_id: item.comite_id || null,
+              titulo: titulo,
+              asignado_a: item.asignado_a || null
+            });
+            countChecklist++;
+          } catch (errChk) {
+            sinRestaurar++;
+            console.warn('Error al restaurar tarea de checklist:', errChk);
+          }
+        }
+      }
+
+      await fetchResumen();
+
+      const detalle = detalleImportacion(resultado);
+      if (sinRestaurar) detalle.push(t('conferences.importOthersFailed', { count: sinRestaurar }));
+      avisarImportacion(resultado.fallidos.length || sinRestaurar ? 'error' : 'success', [
+        t('ui.importCompletedRestoredCommitteesAnnouncementsAndChecklistTasksTo', { v0: resultado.restaurados.length, v1: countAvisos, v2: countChecklist }),
+        ...detalle
+      ].join('\n'));
+    } catch (err) {
+      avisarImportacion('error', t('ui.errorProcessingJsonFile') + mensajeErrorServidor(err, t));
+    } finally {
+      setImportandoJSON(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      if (singleComiteFileInputRef.current) singleComiteFileInputRef.current.value = '';
+    }
   };
 
   // Importar Archivo JSON vía selector de archivo
@@ -1481,15 +1437,12 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       if (conferencia?.id) {
         const localSaved = localStorage.getItem(`openmun_conf_comites_${conferencia.id}`);
         if (localSaved) {
-          const parsed = JSON.parse(localSaved);
-          if (Array.isArray(parsed)) {
-            parsed.forEach(lc => {
-              if (lc && (lc.id || lc.nombre)) {
-                const idKey = String(lc.id || lc.nombre).toLowerCase().trim();
-                comitesMap.set(idKey, { ...lc, id: lc.id || idKey });
-              }
-            });
-          }
+          comitesGuardadosVigentes(JSON.parse(localSaved), [...comites, ...resumenData], resumenCargado === conferencia.id).forEach(lc => {
+            if (lc && (lc.id || lc.nombre)) {
+              const idKey = String(lc.id || lc.nombre).toLowerCase().trim();
+              comitesMap.set(idKey, { ...lc, id: lc.id || idKey });
+            }
+          });
         }
       }
     } catch (e) { }
@@ -1521,7 +1474,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       }
     });
     return Array.from(comitesMap.values());
-  }, [comites, resumenData, conferencia?.id]);
+  }, [comites, resumenData, resumenCargado, conferencia?.id]);
 
   const comitesFiltrados = listaComitesConsolidada.filter(c =>
     c.nombre?.toLowerCase().includes(filtroComite.toLowerCase()) ||

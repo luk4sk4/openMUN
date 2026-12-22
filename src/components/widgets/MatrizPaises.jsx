@@ -711,8 +711,8 @@ const MatrizPaises = () => {
           />
         ) : paisesFiltrados.length === 0 ? (
           <EmptyState
-            title={totalPaises === 0 ? t('countries.noDelegationsLoaded', 'No hay delegaciones cargadas') : t('countries.noMatchFound', 'Sin coincidencias')}
-            description={totalPaises === 0 ? t('countries.importBelow', 'Usa «Añadir países» para empezar.') : t('countries.filterHelp', 'Prueba con otro término de búsqueda o limpia el filtro de estatus.')}
+            title={t('countries.noMatchFound', 'Sin coincidencias')}
+            description={t('countries.filterHelp', 'Prueba con otro término de búsqueda o limpia el filtro de estatus.')}
             compact={true}
           />
         ) : paisesFiltrados.length > 25 ? (

@@ -30,14 +30,19 @@ try {
   assert.ok(empty.includes('Añadir países'));
   assert.ok(empty.includes('<dialog'));
   assert.ok(!empty.includes('Importar Países'), 'Importer is only mounted when opening the modal');
-  assert.ok(empty.includes('attendance-summary'));
-  assert.ok(empty.includes('No hay delegaciones cargadas'));
+  // An empty committee is guided to its two ways to start; the list's tools would do nothing yet.
+  assert.ok(empty.includes('Empieza por las delegaciones'));
+  assert.ok(empty.includes('Elegir una plantilla'));
+  assert.ok(empty.includes('Importar lista o Excel'));
+  assert.ok(!empty.includes('attendance-summary'), 'No filters or counters without delegations');
+  assert.ok(!empty.includes('country-matrix-add'), 'The guide replaces the add button');
   assert.ok(!empty.includes('<details'));
 
   setTestCountries([{ id: 'es', nombre: 'España', bandera: 'es', estatus: 'Presente', veto: false }]);
   const populated = render(MatrizPaises);
   assert.ok(populated.includes('España'));
   assert.ok(populated.includes('attendance-summary'));
+  assert.ok(!populated.includes('Empieza por las delegaciones'));
   assert.ok(!populated.includes('<details'));
   assert.ok(populated.includes('Añadir países'), 'Add button remains available with countries');
   assert.ok(populated.indexOf('country-matrix-add') > populated.indexOf('attendance-row'), 'Add button follows the list');

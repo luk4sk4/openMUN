@@ -68,7 +68,7 @@ export const WidgetSkeleton = ({ widgetId = '', meta = {}, isLight }) => {
       }}>
         {/* Cabecera / Buscador o Input */}
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <Skeleton width="100%" height="2.2rem" borderRadius="6px" isLight={isLight} />
+          <Skeleton width="100%" height="2.2rem" borderRadius="6px" isLight={isLight} style={{ flexShrink: 1 }} />
           <Skeleton variant="button" width="3.5rem" height="2.2rem" isLight={isLight} />
         </div>
 

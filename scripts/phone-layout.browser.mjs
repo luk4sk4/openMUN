@@ -61,3 +61,17 @@ test('the tab bar says there is more, and no tab scrolls the page sideways', { t
   }
   assert.equal(await bar.getAttribute('data-more'), 'start');
 });
+
+test('while a tab loads, its placeholders fit the screen', { timeout: 60_000 }, async () => {
+  const slow = await page.context().newPage();
+  slow.setDefaultTimeout(10_000);
+  await slow.goto(app.url + '/');
+  await slow.locator('.dashboard-tabs-scroll button').first().waitFor();
+  await slow.route(/components\/widgets\/(?!Widget)/, () => {}); // the widgets never arrive
+  for (const name of ['GSL', 'Debate', 'Info']) {
+    await slow.locator('.dashboard-tabs-scroll button', { hasText: name }).click();
+    await slow.locator('.skeleton-base').first().waitFor();
+    assert.ok(await slow.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, name);
+  }
+  await slow.close();
+});

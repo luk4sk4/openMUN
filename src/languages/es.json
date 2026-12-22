@@ -1567,6 +1567,10 @@
     "sec7Desc": "Para resolver dudas o realizar consultas relacionadas con estas condiciones, puedes escribir a contacto@openmun.app."
   },
   "conferences": {
+    "closeUnsavedTitle": "Los cambios no se guardaron",
+    "closeUnsavedMessage": "{{reason}} Si cierras ahora, lo que has cambiado en este comité se pierde.",
+    "closeUnsavedConfirm": "Cerrar sin guardar",
+    "closeUnsavedCancel": "Seguir editando",
     "dropFailed": "No se encontraron delegaciones en «{{file}}». Usa un archivo de Excel, CSV o JSON con la lista de países.",
     "importReplaceTitle": "Reemplazar comités",
     "importReplaceMessage": "Esta conferencia ya tiene: {{list}}. ¿Reemplazar su contenido (delegaciones, agenda y registros) por el del archivo? No se puede deshacer.",

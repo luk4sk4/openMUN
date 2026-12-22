@@ -60,7 +60,7 @@ import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAvisos } from '../../services/avisos';
 import MensajeriaConferencia from '../messaging/MensajeriaConferencia';
 import { normalizarDatosComite, SESSION_STORAGE_KEYS } from '../../utils/sessionValidator';
-import { restaurarComites, comitesGuardadosVigentes } from '../../utils/copiaConferencia';
+import { restaurarComites, comitesGuardadosVigentes, cambiosDelComite } from '../../utils/copiaConferencia';
 import { mensajeErrorServidor } from '../../utils/mensajesServidor';
 import EstablecerAgenda from '../widgets/EstablecerAgenda';
 import ImportarPaises, { parsearXLSX, parsearTexto } from '../widgets/ImportarPaises';
@@ -1146,20 +1146,16 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     }
     if (baseEditorRef.current?.id === comiteEnEdicion.id) return;
     const prevDatos = datosAbiertos(comiteEnEdicion);
-    baseEditorRef.current = {
-      id: comiteEnEdicion.id,
-      datos: datosDelEditor(prevDatos, (nombreComite || comiteEnEdicion.nombre || '').trim(), comiteEditorTipoSesion || tipoSesion || 'formal')
-    };
+    const nombre = (nombreComite || comiteEnEdicion.nombre || '').trim();
+    const tipo = comiteEditorTipoSesion || tipoSesion || 'formal';
+    baseEditorRef.current = { id: comiteEnEdicion.id, nombre, tipo_sesion: tipo, datos: datosDelEditor(prevDatos, nombre, tipo) };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [comiteEnEdicion?.id]);
 
-  // Guardar cambios del comité en Base de Datos
-  const handleGuardarCambiosComite = async () => {
-    if (!comiteEnEdicion || !conferencia?.id) return;
-    if (comiteEditorPinMesa?.trim() && comiteEditorPinMesa.trim().length < 6) {
-      alert(t('ui.chairPinTooShort'));
-      return false;
-    }
+  // Guarda los cambios del comité en el servidor. Devuelve null, o por qué no se pudieron guardar.
+  const guardarCambiosComite = async ({ soloSiCambio = false } = {}) => {
+    if (!comiteEnEdicion || !conferencia?.id) return null;
+    if (comiteEditorPinMesa?.trim() && comiteEditorPinMesa.trim().length < 6) return t('ui.chairPinTooShort');
     setGuardandoComite(true);
     setGuardadoFeedback(null);
     try {
@@ -1169,23 +1165,13 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
 
       const prevDatos = datosAbiertos(comiteEnEdicion);
       const estadoActual = datosDelEditor(prevDatos, nombreActualizado, tipoSesionActualizado);
-      const base = baseEditorRef.current?.id === comiteEnEdicion.id ? baseEditorRef.current.datos : null;
-      const datosCambiados = base
-        ? Object.fromEntries(Object.entries(estadoActual).filter(([clave, valor]) =>
-            clave !== 'pin_mesa' && JSON.stringify(valor ?? null) !== JSON.stringify(base[clave] ?? null)))
-        : estadoActual;
-
-      const cambios = {
-        nombre: nombreActualizado,
-        pin_mesa: pinMesaActualizado,
-        ...(Object.keys(datosCambiados).length ? { datos_json: datosCambiados } : {})
-      };
-      await conferenceService.actualizarComite(comiteEnEdicion.id, {
-        ...cambios,
-        tipo_sesion: tipoSesionActualizado
-      }, conferencia.id);
+      const inicial = baseEditorRef.current?.id === comiteEnEdicion.id ? baseEditorRef.current : null;
+      const actual = { nombre: nombreActualizado, tipo_sesion: tipoSesionActualizado, datos: estadoActual };
+      const cambios = cambiosDelComite(inicial, actual, pinMesaActualizado);
+      if (!cambios && soloSiCambio) return null;
+      if (cambios) await conferenceService.actualizarComite(comiteEnEdicion.id, cambios, conferencia.id);
       setComiteEditorPinMesa(current => current === comiteEditorPinMesa ? '' : current);
-      baseEditorRef.current = { id: comiteEnEdicion.id, datos: estadoActual };
+      baseEditorRef.current = { id: comiteEnEdicion.id, ...actual };
 
       // Guardar también localmente para este comité
       try {
@@ -1232,18 +1218,30 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       setGuardadoFeedback(t('ui.committeeDataSavedSuccessfullyToTheCentralServer'));
       setTimeout(() => setGuardadoFeedback(null), 3000);
       fetchResumen();
-      return true;
+      return null;
     } catch (err) {
-      alert(t('ui.errorSavingCommitteeData') + err.message);
-      return false;
+      return mensajeErrorServidor(err, t);
     } finally {
       setGuardandoComite(false);
     }
   };
 
-  // Cerrar modal de comité guardando también los cambios / archivo
+  const handleGuardarCambiosComite = async () => {
+    const motivo = await guardarCambiosComite();
+    if (motivo) addToast({ id: 'openmun_committee_save', type: 'error', message: t('ui.errorSavingCommitteeData') + motivo, duration: 8000 });
+  };
+
+  // Al cerrar se guarda lo que haya cambiado. Si no se puede guardar, se puede cerrar igualmente.
   const handleCerrarEditorComite = async () => {
-    if (guardandoComite || (comiteEnEdicion && conferencia?.id && !(await handleGuardarCambiosComite()))) return;
+    if (guardandoComite) return;
+    const motivo = await guardarCambiosComite({ soloSiCambio: true });
+    if (motivo && !(await confirm({
+      title: t('conferences.closeUnsavedTitle'),
+      message: t('conferences.closeUnsavedMessage', { reason: motivo }),
+      confirmText: t('conferences.closeUnsavedConfirm'),
+      cancelText: t('conferences.closeUnsavedCancel'),
+      type: 'warning'
+    }))) return;
     setComiteEnEdicion(null);
   };
 
@@ -3686,6 +3684,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
             const files = e.dataTransfer?.files;
             if (files && files.length > 0) {
               setSecretariaWidgetTab('IMPORTAR');
+              setGuardadoFeedback(null);
               const file = files[0];
               try {
                 const ext = file.name ? file.name.split('.').pop().toLowerCase() : '';

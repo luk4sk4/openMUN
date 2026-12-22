@@ -72,8 +72,9 @@ const EnmiendaCard = memo(({
 
   // Simular previsualización de cómo quedaría el texto si se aprueba
   const calcularTextoSimulado = () => {
+    // Ya aplicada: la cláusula ya es el resultado.
+    if (enm.estado === 'aceptada') return articuloTexto;
     if (enm.rangoTexto != null) {
-      if (enm.estado === 'aceptada') return articuloTexto;
       const resultado = aplicarRangoEnmienda(articuloTexto, enm);
       if (resultado === null) return t('ui.amendmentSelectionOutdated');
       return resultado.trim() ? resultado : t('ui.clauseDeletedEntirely');
@@ -83,14 +84,17 @@ const EnmiendaCard = memo(({
       return `${articuloTexto.trim()} ${enm.textoPropuesto.trim()}`;
     }
     if (esSupresion) {
-      if (enm.textoOriginal && articuloTexto.includes(enm.textoOriginal.trim())) {
-        return articuloTexto.replace(enm.textoOriginal.trim(), '').replace(/\s+/g, ' ').trim();
+      if (enm.textoOriginal) {
+        // Sin función, un «$&» del texto se leería como patrón de reemplazo.
+        if (!articuloTexto.includes(enm.textoOriginal.trim())) return t('ui.amendmentSelectionOutdated');
+        return articuloTexto.replace(enm.textoOriginal.trim(), () => '').replace(/\s+/g, ' ').trim();
       }
       return i18n.t('ui.clauseDeletedEntirely');
     }
     if (esModificacion) {
-      if (enm.textoOriginal && articuloTexto.includes(enm.textoOriginal.trim())) {
-        return articuloTexto.replace(enm.textoOriginal.trim(), enm.textoPropuesto.trim());
+      if (enm.textoOriginal) {
+        if (!articuloTexto.includes(enm.textoOriginal.trim())) return t('ui.amendmentSelectionOutdated');
+        return articuloTexto.replace(enm.textoOriginal.trim(), () => enm.textoPropuesto.trim());
       }
       return enm.textoPropuesto.trim();
     }

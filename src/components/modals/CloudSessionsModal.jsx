@@ -532,13 +532,15 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '0.6rem',
                   padding: '0.75rem 1rem',
                   borderRadius: 'var(--border-radius, 6px)',
                   backgroundColor: 'var(--card-header-bg)',
                   border: '1px solid var(--subborder-color)'
                 }}
               >
-                <div>
+                <div style={{ flex: '1 1 200px', minWidth: 0, overflowWrap: 'anywhere' }}>
                   <div style={{ fontSize: '0.68rem', color: 'var(--accent-color)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                     {t('ui.linkedConference')}
                   </div>
@@ -588,7 +590,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                   )}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
                   <button
                     onClick={handleRefresh}
                     disabled={loading}

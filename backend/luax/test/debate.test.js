@@ -3,7 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { reduceDebate, SESSION_ACTIONS, CHAIR_ONLY_KEYS, speakingOutcome, normalizarVoto, diffOps, applyOps,
-  compararMocionesDisruptividad, relojEn, RELOJ_INICIAL, resultadoVotacion, puedeAbstenerse } = require('../src/shared/debate.mjs');
+  compararMocionesDisruptividad, relojEn, RELOJ_INICIAL, resultadoVotacion, puedeAbstenerse, turnoDe } = require('../src/shared/debate.mjs');
 const { sessionActions } = require('../src/services/policy');
 
 const AT = Date.UTC(2026, 10, 27, 10, 0, 0);
@@ -483,6 +483,68 @@ test('the debate clock is one starting point every chair counts down from', () =
   const state = base();
   assert.equal(reduceDebate(state, { type: 'controlarRelojDebate', payload: { comando: 'explode' }, at: AT }), state);
   assert.deepEqual(relojEn(undefined, AT), RELOJ_INICIAL);
+});
+
+test('the general list and the caucus keep their own times', () => {
+  const reloj = (state, comando, payload, at) => reduceDebate(state, { type: 'controlarRelojDebate', payload: { comando, payload }, id: 'c', at });
+  // The general list ran 20 s when the caucus starts: it keeps its 40 s while the caucus counts.
+  let state = reloj(base(), 'start', { modo: 'GSL' }, AT);
+  state = reloj(state, 'start', { modo: 'CAUCUS', limiteOradorSeg: 45, tiempoOradorSeg: 45 }, AT + 20_000);
+  let now = relojEn(state.relojDebateState, AT + 25_000);
+  assert.deepEqual([now.modo, now.segundosRestantes, now.tiempoOradorSeg], ['CAUCUS', 40, 40]);
+  // Touching the stopped clock neither stops the running one nor changes its times.
+  state = reloj(state, 'adjust', { modo: 'GSL', delta: 15 }, AT + 25_000);
+  now = relojEn(state.relojDebateState, AT + 30_000);
+  assert.deepEqual([now.modo, now.corriendo, now.segundosRestantes, now.tiempoOradorSeg], ['CAUCUS', true, 55, 35]);
+  state = reloj(state, 'reset', { modo: 'GSL' }, AT + 30_000);
+  now = relojEn(state.relojDebateState, AT + 30_000);
+  assert.deepEqual([now.corriendo, now.segundosRestantes, now.tiempoOradorSeg], [true, 60, 35]);
+  const caucusReset = reloj(state, 'reset', { modo: 'CAUCUS' }, AT + 30_000).relojDebateState;
+  assert.deepEqual([caucusReset.corriendo, caucusReset.segundosRestantes, caucusReset.tiempoOradorSeg, caucusReset.tiempoTotalSeg], [false, 60, 45, 600]);
+  // The pause button without a mode is for the clock that runs.
+  assert.equal(reloj(state, 'pause', {}, AT + 30_000).relojDebateState.modo, 'CAUCUS');
+  // A preset set from the caucus clock changes the caucus turn only.
+  const preset = reloj(base(), 'set_preset', { modo: 'CAUCUS', segundos: 30 }, AT).relojDebateState;
+  assert.deepEqual([preset.limiteOradorSeg, preset.tiempoOradorSeg, preset.tiempoInicial, preset.segundosRestantes], [30, 30, 60, 60]);
+});
+
+test('approving a motion keeps the general list time that is left, and ending the caucus stops its clock', () => {
+  const started = reduceDebate(base(), { type: 'controlarRelojDebate', payload: { comando: 'start', payload: { modo: 'GSL' } }, id: 'c', at: AT });
+  const active = reduceDebate(started, { type: 'activarMocion', payload: { mocion: base().mociones[0] }, id: 'm', at: AT + 25_000 });
+  assert.equal(active.relojDebateState.segundosRestantes, 35);
+  const running = reduceDebate(active, { type: 'controlarRelojDebate', payload: { comando: 'start', payload: { modo: 'CAUCUS' } }, id: 'c', at: AT + 25_000 });
+  const ended = reduceDebate(running, { type: 'setCaucusActivo', payload: { caucus: { ...running.caucusActivo, activo: false } }, id: 'e', at: AT + 30_000 });
+  assert.deepEqual([ended.relojDebateState.corriendo, ended.relojDebateState.modo, ended.relojDebateState.segundosRestantes], [false, 'GSL', 35]);
+});
+
+test('the log gives each speaker the time they had', () => {
+  const reloj = (state, comando, payload, at) => reduceDebate(state, { type: 'controlarRelojDebate', payload: { comando, payload }, id: 'c', at });
+  let state = reloj(base(), 'start', { modo: 'GSL' }, AT);
+  state = reloj(state, 'adjust', { modo: 'GSL', delta: 15 }, AT + 10_000);
+  assert.deepEqual(turnoDe(state.relojDebateState, AT + 80_000, 'GSL', state.oradoresCola[0]),
+    { tiempoAsignado: 75, tiempoRestante: -5, tiempoHablado: 80, overtime: 5 }, 'the added seconds count as time given');
+  assert.equal(turnoDe(reloj(state, 'next_speaker', { modo: 'GSL' }, AT + 80_000).relojDebateState, AT + 80_000, 'GSL').tiempoAsignado, 60,
+    'and only for that speaker');
+  // France speaks 20 s and yields 40 s to Chile, which speaks 30 s: 50 s in total, not 70.
+  state = reloj(base(), 'start', { modo: 'GSL' }, AT);
+  const turno = turnoDe(state.relojDebateState, AT + 20_000, 'GSL', state.oradoresCola[0]);
+  state = reduceDebate(state, { type: 'cederTiempo', payload: { tipo: 'delegado', destinoPaisName: 'Chile', oradorId: 'o1',
+    segundosRestantes: turno.tiempoRestante, tiempoInicial: turno.tiempoAsignado }, id: 'y', at: AT + 20_000 });
+  assert.deepEqual([state.registroIntervenciones[0].tiempoHablado, state.oradoresCola[0].tiempoCedido], [20, 40]);
+  state = reloj(state, 'sync', { modo: 'GSL', segundosRestantes: 40, corriendo: true }, AT + 20_000);
+  assert.deepEqual(turnoDe(state.relojDebateState, AT + 50_000, 'GSL', state.oradoresCola[0]),
+    { tiempoAsignado: 40, tiempoRestante: 10, tiempoHablado: 30, overtime: 0 });
+});
+
+test('approving a motion marks only that motion, even with another on the same topic', () => {
+  const twins = deepFreeze({ ...base(), historicoMociones: [{ id: 'm2', tema: 'Agua', estado: 'Fallida' }, { id: 'm1', tema: 'Agua', estado: 'Pendiente' }] });
+  assert.deepEqual(run('activarMocion', { mocion: base().mociones[0] }, twins).historicoMociones.map(m => m.estado), ['Fallida', 'Aprobada']);
+});
+
+test('choosing another topic does not reopen the concluded ones', () => {
+  const state = deepFreeze({ ...base(), agendaSesion: { establecida: true, temaActual: 'B', temasPropuestos: [
+    { id: 't1', titulo: 'A', estado: 'Concluido' }, { id: 't2', titulo: 'B', estado: 'En Discusión' }, { id: 't3', titulo: 'C', estado: 'Pendiente' }] } });
+  assert.deepEqual(run('cambiarTemaActual', { nuevoTema: 'C' }, state).agendaSesion.temasPropuestos.map(t => t.estado), ['Concluido', 'Pendiente', 'En Discusión']);
 });
 
 test('activating a motion sets the caucus clock for every chair', () => {

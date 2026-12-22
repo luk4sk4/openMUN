@@ -295,8 +295,11 @@ function agregarMocion(state, mocionData, id, at) {
 // left from that point with their own clock, so nobody needs a message every second.
 // GSL counts down segundosRestantes; a caucus counts down tiempoOradorSeg and tiempoTotalSeg.
 export const RELOJ_INICIAL = Object.freeze({ modo: 'GSL', corriendo: false, segundosRestantes: 60, tiempoInicial: 60,
-  tiempoTotalSeg: 600, tiempoTotalInicial: 600, tiempoOradorSeg: 45, limiteOradorSeg: 45, timestamp: 0 });
-const CAMPOS_RELOJ = ['segundosRestantes', 'tiempoInicial', 'tiempoOradorSeg', 'limiteOradorSeg', 'tiempoTotalSeg'];
+  tiempoTotalSeg: 600, tiempoTotalInicial: 600, tiempoOradorSeg: 45, limiteOradorSeg: 45, ajusteGSL: 0, ajusteOrador: 0, timestamp: 0 });
+// Each mode has its own times; a command changes only those of its mode. ajuste*: the seconds the
+// chair added to (or took from) the current turn, so the log knows how long the speaker really had.
+const CAMPOS_RELOJ = { GSL: ['segundosRestantes', 'tiempoInicial'], CAUCUS: ['tiempoOradorSeg', 'limiteOradorSeg', 'tiempoTotalSeg', 'tiempoTotalInicial'] };
+const COMANDOS_RELOJ = new Set(['start', 'stop', 'pause', 'toggle', 'reset', 'adjust', 'set_time', 'set_preset', 'set_modo', 'next_speaker', 'sync']);
 
 const transcurrido = (reloj, at) => reloj.corriendo && reloj.timestamp > 0 && Number.isFinite(at)
   ? Math.max(0, Math.floor((at - reloj.timestamp) / 1000)) : 0;
@@ -311,62 +314,80 @@ export function relojEn(reloj, at) {
     : { ...r, segundosRestantes: r.segundosRestantes - t };
 }
 
-function controlarReloj(state, comando, payload, at) {
-  const previo = { ...RELOJ_INICIAL, ...object(state.relojDebateState) };
-  const t = transcurrido(previo, at);
-  const next = relojEn(previo, at);
-  // While it keeps running, the starting point moves by whole seconds so no fraction is lost.
-  next.timestamp = previo.corriendo && previo.timestamp > 0 ? previo.timestamp + t * 1000 : at;
-  next.modo = payload.modo === 'GSL' || payload.modo === 'CAUCUS' ? payload.modo : (object(state.caucusActivo).activo ? 'CAUCUS' : 'GSL');
-  for (const campo of CAMPOS_RELOJ) if (seconds(payload[campo]) !== undefined) next[campo] = seconds(payload[campo]);
+// The current turn as the speech log records it. A speaker given somebody's remaining time
+// (tiempoCedido) had that time, not a full turn.
+export function turnoDe(reloj, at, modo, orador) {
+  const r = relojEn(reloj, at);
+  const caucus = modo === 'CAUCUS';
+  const asignado = Math.max(0, number(orador?.tiempoCedido, caucus ? r.limiteOradorSeg : r.tiempoInicial) + (caucus ? r.ajusteOrador : r.ajusteGSL));
+  const restante = caucus ? r.tiempoOradorSeg : r.segundosRestantes;
+  return { tiempoAsignado: asignado, tiempoRestante: restante, tiempoHablado: Math.max(0, asignado - restante), overtime: Math.max(0, -restante) };
+}
 
+function controlarReloj(state, comando, payload, at) {
+  if (!COMANDOS_RELOJ.has(comando)) return state;
+  const previo = { ...RELOJ_INICIAL, ...object(state.relojDebateState) };
+  const next = relojEn(previo, at);
+  // Without a mode, the command is for the clock that is running, or the one the committee is in.
+  const modo = payload.modo === 'GSL' || payload.modo === 'CAUCUS' ? payload.modo
+    : previo.corriendo ? previo.modo : object(state.caucusActivo).activo ? 'CAUCUS' : 'GSL';
+  const caucus = modo === 'CAUCUS';
+  const corria = previo.corriendo && previo.modo === modo;
+  const poner = (restante, ajuste = 0) => {
+    next[caucus ? 'tiempoOradorSeg' : 'segundosRestantes'] = restante;
+    next[caucus ? 'ajusteOrador' : 'ajusteGSL'] = ajuste;
+  };
+  for (const campo of CAMPOS_RELOJ[modo]) if (seconds(payload[campo]) !== undefined) next[campo] = seconds(payload[campo]);
+  const turno = () => (caucus ? next.limiteOradorSeg || number(object(state.caucusActivo).tiempoOrador) || 45 : next.tiempoInicial || 60);
+
+  let corre = corria;
   switch (comando) {
     case 'start':
-      next.corriendo = true;
+      corre = true;
       break;
     case 'stop':
     case 'pause':
-      next.corriendo = false;
+      corre = false;
       break;
     case 'toggle':
-      next.corriendo = !previo.corriendo;
+      corre = !corria;
       break;
     case 'reset':
-      next.corriendo = false;
-      next.segundosRestantes = seconds(payload.tiempoInicial) || next.tiempoInicial || 60;
-      if (next.limiteOradorSeg) next.tiempoOradorSeg = next.limiteOradorSeg;
+      corre = false;
+      poner(turno());
+      if (caucus && seconds(payload.tiempoTotalSeg) === undefined) next.tiempoTotalSeg = next.tiempoTotalInicial;
       break;
     case 'adjust': {
       const delta = seconds(payload.delta) || 0;
-      next.segundosRestantes += delta;
-      next.tiempoOradorSeg += delta;
+      poner((caucus ? next.tiempoOradorSeg : next.segundosRestantes) + delta, (caucus ? next.ajusteOrador : next.ajusteGSL) + delta);
       break;
     }
     case 'set_time':
     case 'set_preset': {
       const nuevos = seconds(payload.segundos) ?? seconds(payload.tiempoInicial) ?? 60;
-      next.corriendo = false;
-      next.tiempoInicial = nuevos;
-      next.segundosRestantes = nuevos;
+      corre = false;
+      next[caucus ? 'limiteOradorSeg' : 'tiempoInicial'] = nuevos;
+      poner(nuevos);
       break;
     }
-    case 'set_modo':
-      break;
     case 'next_speaker':
       // The speaker list moves with pasarSiguienteOrador; here only the clock is reset.
-      next.corriendo = false;
-      if (next.modo === 'CAUCUS') next.tiempoOradorSeg = next.limiteOradorSeg || number(object(state.caucusActivo).tiempoOrador) || 45;
-      else next.segundosRestantes = next.tiempoInicial || 60;
+      corre = false;
+      poner(turno());
       break;
-    case 'sync':
-      if (seconds(payload.tiempoTotalInicial) !== undefined) next.tiempoTotalInicial = seconds(payload.tiempoTotalInicial);
-      if (typeof payload.corriendo === 'boolean') next.corriendo = payload.corriendo;
+    case 'sync': {
+      const restante = seconds(payload[caucus ? 'tiempoOradorSeg' : 'segundosRestantes']);
+      if (restante !== undefined) poner(restante);
+      if (typeof payload.corriendo === 'boolean') corre = payload.corriendo;
       break;
-    default:
-      return state;
+    }
   }
-  // A clock that starts or stops counts from now.
-  if (next.corriendo !== previo.corriendo || !next.corriendo) next.timestamp = at;
+  // While a clock keeps running, its starting point moves by whole seconds so no fraction is lost;
+  // one that starts or stops counts from now.
+  const sigue = previo.timestamp > 0 ? previo.timestamp + transcurrido(previo, at) * 1000 : at;
+  const otroCorre = previo.corriendo && previo.modo !== modo;
+  if (otroCorre && !corre) Object.assign(next, { modo: previo.modo, corriendo: true, timestamp: sigue });
+  else Object.assign(next, { modo, corriendo: corre, timestamp: corre && corria ? sigue : at });
   return set(state, { relojDebateState: next });
 }
 
@@ -375,7 +396,7 @@ function activarMocion(state, mocion, at) {
   const tipo = mocion.tipo;
   const posicion = mocion.posicionProponente || 'Primero';
   const historicoMociones = mapItems(list(state.historicoMociones),
-    m => (m?.id === mocion.id || m?.tema === mocion.tema) && m.estado !== 'Aprobada' ? { ...m, estado: 'Aprobada' } : m);
+    m => (mocion.id != null ? m?.id === mocion.id : m?.tema === mocion.tema) && m.estado !== 'Aprobada' ? { ...m, estado: 'Aprobada' } : m);
   const mociones = without(list(state.mociones), m => m?.id !== mocion.id);
   // A custom motion with no time (to suspend the session, to vote on a draft…) is only approved.
   if (mocion.personalizada && !number(mocion.tiempoTotal) && !number(mocion.tiempoOrador)) {
@@ -410,7 +431,7 @@ function activarMocion(state, mocion, at) {
       timestampActivacion: at
     },
     // Every chair's caucus clock is set for the new motion, stopped.
-    relojDebateState: { ...RELOJ_INICIAL, ...object(state.relojDebateState), modo: 'CAUCUS', corriendo: false, timestamp: at,
+    relojDebateState: { ...relojEn(state.relojDebateState, at), modo: 'CAUCUS', corriendo: false, timestamp: at, ajusteOrador: 0,
       limiteOradorSeg: number(mocion.tiempoOrador) || 60, tiempoOradorSeg: number(mocion.tiempoOrador) || 60,
       tiempoTotalSeg: number(mocion.tiempoTotal) || 600, tiempoTotalInicial: number(mocion.tiempoTotal) || 600 }
   };
@@ -615,7 +636,8 @@ function cederTiempo(state, payload, id, at) {
   if (payload.tipo === 'delegado' && payload.destinoPaisName) {
     const next = intervencion(state, at, actual.nombre, tiempoInicial, tiempoHablado, 0);
     const pais = list(state.paises).find(p => p?.nombre === payload.destinoPaisName) || { nombre: text(payload.destinoPaisName), bandera: UN_FLAG };
-    return set(next, { oradoresCola: [{ id, nombre: pais.nombre, bandera: pais.bandera || UN_FLAG }, ...cola.slice(1).filter(o => o?.nombre !== pais.nombre)] });
+    // tiempoCedido: what the new speaker has, so the log does not count the first speaker's time again.
+    return set(next, { oradoresCola: [{ id, nombre: pais.nombre, bandera: pais.bandera || UN_FLAG, tiempoCedido: Math.max(0, segundosRestantes) }, ...cola.slice(1).filter(o => o?.nombre !== pais.nombre)] });
   }
   return state;
 }
@@ -712,7 +734,12 @@ export function reduceDebate(state, action) {
     case 'moverOradorCaucus':
       return set(current, { oradoresCaucus: moveStep(list(current.oradoresCaucus), p) });
     case 'setCaucusActivo':
-      return isObject(p.caucus) ? set(current, { caucusActivo: p.caucus }) : current;
+      if (!isObject(p.caucus)) return current;
+      // Ending the caucus stops its clock and gives the general list's back.
+      if (p.caucus.activo === false && object(current.relojDebateState).modo === 'CAUCUS') {
+        return { ...current, caucusActivo: p.caucus, relojDebateState: { ...relojEn(current.relojDebateState, at), modo: 'GSL', corriendo: false, timestamp: at } };
+      }
+      return set(current, { caucusActivo: p.caucus });
 
     case 'actualizarSesionesDebate':
       return set(current, { agendaSesion: { ...object(current.agendaSesion), sesionesDebate: normalizarSesionesDebate(p.sesiones),
@@ -727,7 +754,8 @@ export function reduceDebate(state, action) {
       if (typeof p.nuevoTema !== 'string') return current;
       const actual = object(current.agendaSesion);
       return set(current, { agendaSesion: { ...actual, temaActual: p.nuevoTema,
-        temasPropuestos: list(actual.temasPropuestos).map(t => t?.titulo === p.nuevoTema ? { ...t, estado: 'En Discusión' } : { ...t, estado: 'Pendiente' }) } });
+        temasPropuestos: list(actual.temasPropuestos).map(t => t?.titulo === p.nuevoTema ? { ...t, estado: 'En Discusión' }
+          : t?.estado === 'En Discusión' ? { ...t, estado: 'Pendiente' } : t) } }); // concluded topics stay concluded
     }
     case 'irASiguienteTema':
       // Pressed twice (or by two chairs) it moves on once: the topic it was pressed on must still be current.

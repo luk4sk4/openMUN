@@ -136,6 +136,32 @@ export function deepSanitize(val, depth = 0) {
   return cleanObj;
 }
 
+const texto = (valor, max) => sanitizeString(typeof valor === 'number' ? String(valor) : valor, max);
+const TIPOS_SESION = new Set(['formal', 'informal', 'receso', 'votacion']);
+
+// Las delegaciones de una copia, vengan de donde vengan. Las banderas propias son imágenes (base64),
+// así que no se recortan como un texto corto.
+function normalizarPaises(paises, estatusPorDefecto, ajustes) {
+  const extras = ajustes?.discursosExtra || {};
+  return paises.filter(p => p && typeof p === 'object').map((p, idx) => {
+    const id = texto(p.id, 100) || `pais_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`;
+    const dados = [p.discursos, p.discursosDados].map(n => (n === null || n === '' ? NaN : Number(n))).find(Number.isFinite);
+    return {
+      ...p,
+      id,
+      nombre: texto(p.nombre, 200) || texto(p.name, 200) || i18n.t('ui.delegation', { v0: idx + 1 }),
+      bandera: texto(p.bandera, 300000) || texto(p.flag, 300000) || '🌐',
+      veto: Boolean(p.veto ?? p.tieneVeto),
+      estatus: texto(p.estatus, 50) || estatusPorDefecto,
+      equipo: texto(p.equipo, 150) || texto(p.team || p.colegio || p.escuela || p.institucion, 150),
+      delegado: texto(p.delegado, 150) || texto(p.delegate, 150),
+      // La copia guarda el total, con los ajustes a mano dentro; el histórico los vuelve a sumar.
+      discursos: dados === undefined ? undefined : Math.max(0, dados - (Number(extras[`TODOS_${id}`]) || 0)),
+      mediaNotas: Number.isFinite(Number(p.mediaNotas ?? NaN)) ? Number(p.mediaNotas) : undefined
+    };
+  });
+}
+
 export function validateSessionJSON(rawInput) {
   let parsed = null;
 
@@ -275,6 +301,10 @@ export function validateSessionJSON(rawInput) {
   const sanitized = deepSanitize(parsed) || {};
   sanitized.localStorageSnapshot = snapshot;
 
+  // Modo de debate
+  const rawTipo = sanitized.tipoSesion || sanitized.tipo_sesion || snapshot.openmun_tipo_sesion;
+  sanitized.tipoSesion = TIPOS_SESION.has(rawTipo) ? rawTipo : undefined;
+
   // Países
   const rawPaises = sanitized.paises || snapshot.openmun_paises;
   if (rawPaises !== undefined) {
@@ -286,14 +316,7 @@ export function validateSessionJSON(rawInput) {
       };
     }
     // Asegurar que cada país tenga al menos un identificador y nombre válidos
-    sanitized.paises = rawPaises.filter(p => p && typeof p === 'object').map((p, idx) => ({
-      ...p,
-      id: sanitizeString(p.id || `pais_${Date.now()}_${idx}`, 100),
-      nombre: sanitizeString(typeof p.nombre === 'string' ? p.nombre : (p.name || i18n.t('ui.delegation', { v0: idx + 1 })), 200),
-      estatus: sanitizeString(typeof p.estatus === 'string' ? p.estatus : 'Presente', 50),
-      bandera: sanitizeString(typeof p.bandera === 'string' ? p.bandera : (p.flag || '🌐'), 50),
-      tieneVeto: Boolean(p.tieneVeto || p.veto),
-    }));
+    sanitized.paises = normalizarPaises(rawPaises, 'Presente', sanitized.ajustesHistorico || snapshot.openmun_ajustes_historico);
   }
 
   // Oradores
@@ -430,18 +453,6 @@ export function normalizarDatosComite(rawInput, fallbackNombre = '') {
     try { rawPaises = JSON.parse(rawPaises); } catch { rawPaises = []; }
   }
   if (!Array.isArray(rawPaises)) rawPaises = [];
-
-  const paisesNormalizados = rawPaises.filter(p => p && typeof p === 'object').map((p, idx) => ({
-    id: sanitizeString(p.id || `pais_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`, 100),
-    nombre: sanitizeString(typeof p.nombre === 'string' && p.nombre.trim() ? p.nombre.trim() : (p.name || i18n.t('ui.delegation', { v0: idx + 1 })), 200),
-    bandera: sanitizeString(typeof p.bandera === 'string' ? p.bandera : (p.flag || '🌐'), 50),
-    veto: Boolean(p.veto !== undefined ? p.veto : (p.tieneVeto !== undefined ? p.tieneVeto : false)),
-    estatus: sanitizeString(typeof p.estatus === 'string' ? p.estatus : 'Ausente', 50),
-    equipo: sanitizeString(typeof p.equipo === 'string' ? p.equipo.trim() : (p.team || p.colegio || p.escuela || p.institucion || ''), 150),
-    delegado: sanitizeString(typeof p.delegado === 'string' ? p.delegado.trim() : (p.delegate || ''), 150),
-    discursos: Number.isFinite(Number(p.discursos)) ? Math.max(0, Number(p.discursos)) : (Number.isFinite(Number(p.discursosDados)) ? Math.max(0, Number(p.discursosDados)) : undefined),
-    mediaNotas: Number.isFinite(Number(p.mediaNotas)) ? Number(p.mediaNotas) : undefined
-  }));
 
   // 4. Extraer Agenda
   let rawAgenda = inner.agendaSesion || inner.agenda || snapshot.openmun_agenda;
@@ -598,7 +609,7 @@ export function normalizarDatosComite(rawInput, fallbackNombre = '') {
     nombreComite: cleanNombre,
     tipoSesion,
     pin_mesa,
-    paises: paisesNormalizados,
+    paises: normalizarPaises(rawPaises, 'Ausente', ajustesHistorico),
     agendaSesion: agendaNormalizada,
     oradoresCola,
     oradoresCaucus,

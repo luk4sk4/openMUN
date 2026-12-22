@@ -472,8 +472,12 @@ export const SessionProvider = ({ children }) => {
       enmiendas: []
     });
 
+    // Otro comité en pantalla: el autoguardado de la nube no escribe sobre el que estaba abierto.
+    setCloudActiveComiteName('');
+
     // Persistir claves en localStorage para mantener sincronía inmediata
     try {
+      localStorage.removeItem('openmun_cloud_active_comite');
       localStorage.setItem('openmun_comite', comision);
       localStorage.setItem('openmun_paises', JSON.stringify(nuevosPaises));
       localStorage.setItem('openmun_agenda', JSON.stringify(nuevaAgenda));
@@ -1673,6 +1677,13 @@ export const SessionProvider = ({ children }) => {
 
       const snapshot = sesionData.localStorageSnapshot || {};
 
+      // Otra sesión en pantalla: el autoguardado no puede escribirla sobre el comité de la nube que
+      // estaba abierto (cargar desde la nube vuelve a poner el suyo).
+      setCloudActiveComiteName('');
+      localStorage.removeItem('openmun_cloud_active_comite');
+      if (sesionData.tipoSesion) setTipoSesionState(sesionData.tipoSesion);
+      setRelojDebateState(RELOJ_INICIAL);
+
       const paisesData = sesionData.paises || snapshot.openmun_paises;
       if (Array.isArray(paisesData)) {
         setPaisesState(paisesData);
@@ -1825,6 +1836,7 @@ export const SessionProvider = ({ children }) => {
 
       const importado = {
         nombreComite: typeof comiteData === 'string' && comiteData ? comiteData : undefined,
+        tipoSesion: sesionData.tipoSesion,
         paises: paisesData,
         oradoresCola: oradoresColaData,
         oradoresCaucus: oradoresCaucusData,

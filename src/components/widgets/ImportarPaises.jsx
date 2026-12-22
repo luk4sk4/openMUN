@@ -35,6 +35,7 @@ import {
 } from '../../utils/flags';
 import { PLANTILLAS_COMITES as PLANTILLAS_PAISES } from '../../plantillas/comites';
 import { normalizarDatosComite } from '../../utils/sessionValidator';
+import { leerCSV } from '../../utils/csv';
 
 const P5_SET = new Set([
   'estados unidos', 'eeuu', 'usa', 'united states', 'ee.uu.',
@@ -430,29 +431,6 @@ function limpiarLineaTexto(txt) {
     .trim();
 }
 
-function dividirLineaCSV(linea, separador) {
-  if (separador === '\t') {
-    return linea.split('\t').map(c => limpiarLineaTexto(c));
-  }
-  const resultado = [];
-  let actual = '';
-  let dentroComillas = false;
-
-  for (let i = 0; i < linea.length; i++) {
-    const char = linea[i];
-    if (char === '"' || char === "'") {
-      dentroComillas = !dentroComillas;
-    } else if (char === separador && !dentroComillas) {
-      resultado.push(limpiarLineaTexto(actual));
-      actual = '';
-    } else {
-      actual += char;
-    }
-  }
-  resultado.push(limpiarLineaTexto(actual));
-  return resultado;
-}
-
 function parsearTexto(texto) {
   if (!texto || !texto.trim()) return [];
 
@@ -463,7 +441,7 @@ function parsearTexto(texto) {
   const separador = primera.includes('\t') ? '\t' : primera.includes(';') ? ';' : primera.includes(',') ? ',' : null;
 
   if (separador) {
-    const lineasMatriz = lineas.map(l => dividirLineaCSV(l, separador));
+    const lineasMatriz = leerCSV(texto, separador).map(fila => fila.map(limpiarLineaTexto)).filter(fila => fila.some(Boolean));
     if (lineasMatriz.length > 0) {
       const infoCols = detectarColumnasTabla(lineasMatriz);
       if (infoCols.filaInicio > 0) {
@@ -498,8 +476,6 @@ function parsearTexto(texto) {
   return items.map((item, i) => filaAPais(item, i)).filter(Boolean);
 }
 
-const parsearCSV = parsearTexto;
-const parsearTextoPlano = parsearTexto;
 
 function parsearJSON(texto) {
   const data = JSON.parse(texto);

@@ -1739,6 +1739,7 @@
     "noResults": "No countries found"
   },
   "avisos": {
+    "loadFailed": "The notices could not be read.",
     "navTitle": "Announcements Center & Official Notices",
     "title": "Announcements & Notices Center",
     "subtitle": "Bidirectional emission and reception between Daises, Staff and Organization",

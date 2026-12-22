@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import conferenceService from './conferenceService';
+import conferenceService from './conferenceService.js';
 
 // Avisos de la conferencia: el único tipo de aviso que hay. Llegan a toda la conferencia, a un
 // comité o a un rol (en un comité o en todos); el servidor solo manda a cada persona los suyos
@@ -9,7 +9,7 @@ import conferenceService from './conferenceService';
 // servidor empuja por la conexión de la sesión (luaxGateway → openmun_nuevo_aviso y
 // openmun_aviso_desactivado). Sin sondeos: todas las pantallas leen esta misma lista.
 
-const listas = new Map(); // clave → { avisos, cargando, error, oyentes:Set, cargada }
+const listas = new Map(); // clave → { avisos, cargando, error, oyentes:Set, cargada, turno }
 // rol: el de la pantalla, cuya sesión pide la lista (una pestaña puede tener la de Mesa y la de Staff).
 const clave = (conferenciaId, comiteId, todos, rol) => `${conferenciaId || ''}|${comiteId || ''}|${todos ? 1 : 0}|${rol || ''}`;
 
@@ -20,18 +20,32 @@ function avisar(entrada) {
 async function cargar(k, conferenciaId, comiteId, todos, rol) {
   const entrada = listas.get(k);
   if (!entrada || !conferenciaId) return;
+  const turno = entrada.turno = (entrada.turno || 0) + 1; // solo vale la última petición
   entrada.cargando = true;
   avisar(entrada);
+  let avisos = null;
+  let error = null;
   try {
     const res = await conferenceService.obtenerAvisos(conferenciaId, comiteId, rol, null, todos);
-    entrada.avisos = Array.isArray(res?.avisos) ? res.avisos : [];
-    entrada.error = null;
+    avisos = Array.isArray(res?.avisos) ? res.avisos : [];
   } catch (err) {
-    entrada.error = err;
-  } finally {
-    entrada.cargando = false;
+    error = err;
+  }
+  if (entrada.turno !== turno) return;
+  if (avisos) {
+    entrada.avisos = avisos;
     entrada.cargada = true;
-    avisar(entrada);
+  }
+  entrada.error = error;
+  entrada.cargando = false;
+  avisar(entrada);
+}
+
+// Vuelve a pedir las listas que alguna pantalla está mostrando.
+function recargarActivas(cuales = () => true) {
+  for (const [k, entrada] of listas) {
+    const [conf, comite, todos, rol] = k.split('|');
+    if (entrada.oyentes.size && cuales(entrada, conf)) cargar(k, conf, comite || null, todos === '1', rol || null);
   }
 }
 
@@ -58,15 +72,26 @@ if (typeof window !== 'undefined') {
       avisar(entrada);
     }
   });
-  // Al volver a la pestaña (o tras perder la conexión un rato) se vuelve a pedir la lista una vez.
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return;
-    for (const [k, entrada] of listas) {
-      if (!entrada.oyentes.size) continue;
-      const [conf, comite, todos, rol] = k.split('|');
-      cargar(k, conf, comite || null, todos === '1', rol || null);
-    }
-  });
+  // Lo que se envió mientras no había conexión, o con la pestaña dormida, no vuelve a llegar solo.
+  window.addEventListener('openmun_conexion_recuperada', () => recargarActivas());
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') recargarActivas(); });
+  // Una lista que se pidió antes de tener sesión.
+  window.addEventListener('openmun_sesion_abierta', e =>
+    recargarActivas((entrada, conf) => !entrada.cargada && !entrada.cargando && conf === e.detail?.conferenceId));
+}
+
+// Apunta un oyente a una lista y la pide si aún no está. Devuelve cómo dejar de escuchar.
+export function suscribirAvisos({ conferenciaId, comiteId = null, todos = false, rol = null }, oyente) {
+  const k = clave(conferenciaId, comiteId, todos, rol);
+  let entrada = listas.get(k);
+  if (!entrada) {
+    entrada = { avisos: [], cargando: false, error: null, oyentes: new Set(), cargada: false };
+    listas.set(k, entrada);
+  }
+  entrada.oyentes.add(oyente);
+  if (!entrada.cargada && !entrada.cargando) cargar(k, conferenciaId, comiteId, todos, rol);
+  else oyente({ avisos: entrada.avisos, cargando: entrada.cargando, error: entrada.error });
+  return () => { entrada.oyentes.delete(oyente); };
 }
 
 // Lista de avisos de una conferencia (y, si se da, del comité de esta persona). todos: también los
@@ -75,7 +100,7 @@ export function useAvisos({ conferenciaId, comiteId = null, todos = false, rol =
   const k = clave(conferenciaId, comiteId, todos, rol);
   const [estado, setEstado] = useState(() => {
     const entrada = listas.get(k);
-    return { avisos: entrada?.avisos || [], cargando: !entrada?.cargada, error: entrada?.error || null };
+    return { avisos: entrada?.avisos || [], cargando: !entrada?.cargada && !entrada?.error, error: entrada?.error || null };
   });
 
   useEffect(() => {
@@ -83,16 +108,8 @@ export function useAvisos({ conferenciaId, comiteId = null, todos = false, rol =
       setEstado({ avisos: [], cargando: false, error: null });
       return undefined;
     }
-    let entrada = listas.get(k);
-    if (!entrada) {
-      entrada = { avisos: [], cargando: false, error: null, oyentes: new Set(), cargada: false };
-      listas.set(k, entrada);
-    }
-    entrada.oyentes.add(setEstado);
-    setEstado({ avisos: entrada.avisos, cargando: !entrada.cargada, error: entrada.error });
-    if (!entrada.cargada && !entrada.cargando) cargar(k, conferenciaId, comiteId, todos, rol);
-    return () => { entrada.oyentes.delete(setEstado); };
-  }, [k, conferenciaId, comiteId, todos, rol]);
+    return suscribirAvisos({ conferenciaId, comiteId, todos, rol }, setEstado);
+  }, [conferenciaId, comiteId, todos, rol]);
 
   const recargar = useCallback(() => cargar(k, conferenciaId, comiteId, todos, rol), [k, conferenciaId, comiteId, todos, rol]);
   return { ...estado, recargar };

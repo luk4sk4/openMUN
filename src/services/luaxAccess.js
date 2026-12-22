@@ -1,3 +1,4 @@
+import { io } from 'socket.io-client';
 import { createGateway } from './luaxGateway.js';
 
 export const LUAX_API_URL = import.meta.env?.VITE_LUAX_API_URL?.trim().replace(/\/$/, '') || '';
@@ -12,6 +13,23 @@ function tabStorage() {
   }
 }
 
+const announce = (name, detail) => {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(name, { detail }));
+};
+
+// What the server pushed while a connection was down is not sent again, so the lists kept from those
+// pushes have to be asked for once more: this says when a lost connection came back.
+export const connectAnnouncing = (connect = io, back = () => announce('openmun_conexion_recuperada')) => (url, options) => {
+  const socket = connect(url, options);
+  let lost = false;
+  socket.on('disconnect', () => { lost = true; });
+  socket.on('connect', () => {
+    if (lost) back();
+    lost = false;
+  });
+  return socket;
+};
+
 // Sessions and requests for the OpenMUN server. Signing in (PINs, passwords, personal profile
 // codes) and committee history backups use HTTP; every other read and write goes through the
 // realtime gateway on the session's single connection.
@@ -20,7 +38,7 @@ function tabStorage() {
 // (a chair pressing F5 can still start the room, a delegate stays in their delegation); they are
 // never shared with other tabs and disappear when the tab closes. While connected the server
 // renews them, and the new expiry is stored too.
-export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gateway = createGateway(baseUrl), storage = tabStorage()) {
+export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gateway = createGateway(baseUrl, { connect: connectAnnouncing() }), storage = tabStorage()) {
   const origin = new URL(baseUrl);
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname);
   if ((origin.protocol !== 'https:' && !(loopback && origin.protocol === 'http:')) || origin.origin !== baseUrl) {
@@ -93,6 +111,7 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
   function remember(data, scopeId) {
     sessions.set(key(data.role, scopeId), data);
     persist();
+    announce('openmun_sesion_abierta', { conferenceId: data.conferenceId });
     return data;
   }
 

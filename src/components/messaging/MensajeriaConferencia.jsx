@@ -150,7 +150,7 @@ const MensajeriaConferencia = ({
 
   // La sesión del rol de esta pantalla pide, firma y retira los avisos (no otra de la misma pestaña).
   const rolSesion = esOrganizacion ? null : propRole;
-  const { avisos, cargando, recargar } = useAvisos({ conferenciaId: cleanConfId, comiteId: effectiveComiteId, todos, rol: rolSesion });
+  const { avisos, cargando, error: errorAvisos, recargar } = useAvisos({ conferenciaId: cleanConfId, comiteId: effectiveComiteId, todos, rol: rolSesion });
   const descartados = useAvisosIgnorados();
   const [mostrarIgnorados, setMostrarIgnorados] = useState(false);
 
@@ -658,7 +658,28 @@ const MensajeriaConferencia = ({
               overflowY: 'auto',
               paddingRight: '4px'
             }}>
-              {avisosFiltrados.length === 0 ? (
+              {errorAvisos && (
+                <div role="alert" style={{
+                  display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem',
+                  padding: '0.75rem 0.9rem',
+                  backgroundColor: 'var(--danger-soft)',
+                  border: '1px solid var(--danger-color)',
+                  borderRadius: 'var(--border-radius, 6px)',
+                  fontSize: '0.82rem'
+                }}>
+                  <AlertCircle size={16} color="var(--danger-color)" aria-hidden="true" style={{ flexShrink: 0 }} />
+                  <span style={{ flex: '1 1 200px' }}>{t('avisos.loadFailed')} {mensajeErrorServidor(errorAvisos, t)}</span>
+                  <button
+                    type="button"
+                    onClick={recargar}
+                    disabled={cargando}
+                    style={{ ...botonAccion, color: 'var(--text-color)', minHeight: '36px', padding: '0.4rem 0.75rem' }}
+                  >
+                    <RefreshCw size={13} aria-hidden="true" /> {t('connection.retry')}
+                  </button>
+                </div>
+              )}
+              {avisosFiltrados.length === 0 && !errorAvisos ? (
                 <div style={{
                   padding: '3rem 1.5rem',
                   textAlign: 'center',

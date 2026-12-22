@@ -1702,6 +1702,7 @@
     "emailInputTooltipNoMail": "Opcional: correo de contacto de la organización. OpenMUN no envía correos: descarga la copia de la conferencia al final de cada jornada."
   },
   "avisos": {
+    "loadFailed": "No se pudieron leer los avisos.",
     "navTitle": "Centro de Avisos & Comunicados Oficiales",
     "title": "Centro de Avisos & Comunicados",
     "subtitle": "Emisión y recepción bidireccional entre Mesas, Staff y Organización",

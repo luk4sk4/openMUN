@@ -197,10 +197,23 @@ function createCrisis({ io, db, live }) {
     }
   }
 
+  // Images about to be used, or that «Deshacer» may bring back: kept for undoWindow although no event
+  // shows them (see imagesInUse).
+  function keepImage(entry, image) {
+    const now = Date.now();
+    const kept = [...entry.crisisImages ?? []].filter(([, until]) => until > now);
+    entry.crisisImages = new Map(kept).set(image, now + undoWindow);
+  }
+
   async function imageExists(entry, image) {
     if (image == null || image === '') return null;
     if (isPresetImage(image)) return image;
     if (typeof image !== 'string' || !uuidPattern.test(image)) throw httpError(400, 'Imagen inválida.');
+    // Marks the crisis as in use before looking, so the cleanup of unused images does not remove this
+    // one between the check and the moment the event is stored (db/cleanup.js).
+    keepImage(entry, image);
+    await db.query(`INSERT INTO comites_crisis(comite_id,estado) VALUES($1,'{}'::jsonb)
+      ON CONFLICT (comite_id) DO UPDATE SET actualizado_en=now()`, [entry.id]);
     const found = await db.query('SELECT 1 FROM crisis_imagenes WHERE id=$1 AND comite_id=$2', [image, entry.id]);
     if (!found.rowCount) throw httpError(404, 'Esa imagen ya no está en el servidor. Vuelve a subirla.');
     return image;
@@ -364,6 +377,7 @@ function createCrisis({ io, db, live }) {
       const crisis = entry.crisis;
       const prepared = findPrepared(crisis, payload.id);
       crisis.prepared = crisis.prepared.filter(other => other !== prepared);
+      if (prepared.image) keepImage(entry, prepared.image);
       schedule(entry);
       push(entry, { prepared: crisis.prepared });
       await save(entry);
@@ -415,6 +429,7 @@ function createCrisis({ io, db, live }) {
       const receipts = crisis.receipts[event.id] || [];
       delete crisis.receipts[event.id];
       if (crisis.onAir === event.id) crisis.onAir = null;
+      if (event.image) keepImage(entry, event.image);
       push(entry, { removed: [event.id], onAir: crisis.onAir });
       await save(entry);
       if (event.image) forgetLater(entry, event.image);
@@ -577,6 +592,14 @@ function createCrisis({ io, db, live }) {
         : stored((await db.query('SELECT estado FROM comites_crisis WHERE comite_id=$1', [cid])).rows[0]?.estado).events;
       return events.some(event => event.image === image &&
         (event.scope === 'sala' || (actor.role === 'delegate' && reaches(event, actor.country))));
+    },
+    // The images a committee held in memory uses or may bring back, stored or not yet; null when it
+    // is not in memory.
+    imagesInUse(cid) {
+      const entry = live.peek(cid);
+      if (!entry?.crisis) return null;
+      const kept = [...entry.crisisImages ?? []].filter(([, until]) => until > Date.now()).map(([image]) => image);
+      return [...entry.crisis.events, ...entry.crisis.prepared].map(item => item.image).filter(Boolean).concat(kept);
     },
     releaseDue
   };

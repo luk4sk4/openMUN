@@ -3,6 +3,7 @@ const { Router } = express;
 const { httpError, id, isGlobal } = require('../services/auth');
 const { LIMITS } = require('../shared/crisis.mjs');
 const { MANAGERS } = require('../realtime/crisis');
+const { removeUnusedCrisisImages } = require('../db/cleanup');
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -52,9 +53,14 @@ function crisisRoutes(db, sessions, crisis) {
       if (!data.length) throw httpError(400, 'Elige una imagen.');
       const mime = imageType(data);
       if (!mime) throw httpError(415, 'Solo se admiten imágenes JPEG, PNG o WebP.');
-      const result = await db.query(`INSERT INTO crisis_imagenes(comite_id,mime,datos)
+      const insert = () => db.query(`INSERT INTO crisis_imagenes(comite_id,mime,datos)
         SELECT $1::text,$2::text,$3::bytea WHERE (SELECT count(*) FROM crisis_imagenes WHERE comite_id=$1::text) < $4::int
         RETURNING id`, [cid, mime, data, LIMITS.images]);
+      let result = await insert();
+      // Full: the ones nobody published make room now instead of waiting for the hourly cleanup.
+      if (!result.rowCount && await removeUnusedCrisisImages(db, { committeeId: cid, keep: crisis().imagesInUse(cid) })) {
+        result = await insert();
+      }
       if (!result.rowCount) {
         throw httpError(409, `Este comité ya tiene ${LIMITS.images} imágenes de crisis. Borra sucesos con imagen que ya no necesites.`);
       }

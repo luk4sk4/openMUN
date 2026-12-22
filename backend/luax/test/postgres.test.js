@@ -195,7 +195,9 @@ test('PostgreSQL rehearsal: migrate twice, app role without DDL, profiles, scope
   await delegateSocket.ok('documents.delete', { comiteId: 'one', id: paper.data.documento.id });
   assert.deepEqual((await orgSocket.ok('documents.list', { comiteId: 'one' })).documentos.map(doc => doc.tipo).sort(),
     ['guia', 'guia', 'normas', 'normas_comite', 'resolucion']);
-  assert.equal((await cleanup(app)).drafts, 0);
+  const cleaned = await cleanup(app);
+  assert.equal(cleaned.drafts, 0);
+  assert.equal(cleaned.failed, undefined, 'the application role may run every step');
   assert.deepEqual(await server.documents.sweep(), { files: 0 });
 
   // Profiles and durable sessions work with the application role's grants.

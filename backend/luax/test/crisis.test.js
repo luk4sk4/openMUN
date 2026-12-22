@@ -290,3 +290,54 @@ test('crisis images are stored with the committee and read only by who may see t
     await w.close();
   }
 });
+
+test('images uploaded and never published go after an hour; one in use, or that an undo may bring back, stays', { timeout: 60_000 }, async () => {
+  const w = await room();
+  const { base, db } = w.server;
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)]);
+  const send = (name, committee) => fetch(base + '/api/comites/' + committee + '/crisis/imagenes', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + w.tokens[name], 'Content-Type': 'application/octet-stream' }, body: png });
+  const add = async () => (await (await send('backroom', 'c1')).json()).id;
+  const left = async cid => (await db.query('SELECT id FROM crisis_imagenes WHERE comite_id=$1', [cid])).rows.map(row => row.id).sort();
+  const age = () => db.query("UPDATE crisis_imagenes SET creado_en=now() - interval '2 hours'");
+  try {
+    const [published, prepared, undone, unused] = [await add(), await add(), await add(), await add()];
+    await w.command('backroom', 'CRISIS_PUBLISH', { item: event('Con foto', { image: published }) });
+    await w.command('backroom', 'CRISIS_PREPARE', { item: event('Preparado con foto', { image: prepared }) });
+    const { event: removed } = await w.command('backroom', 'CRISIS_PUBLISH', { item: event('Por deshacer', { image: undone }) });
+    await w.command('backroom', 'CRISIS_REMOVE', { id: removed.id });
+    // A committee whose crisis never started, with one abandoned image.
+    await db.query("INSERT INTO crisis_imagenes(comite_id,mime,datos) VALUES('c2','image/png',$1)", [png]);
+    await age();
+    const recent = await add();
+
+    // The crisis is in use: the hourly cleanup leaves its images alone.
+    assert.equal((await cleanup(db)).crisisImages, 1);
+    assert.deepEqual(await left('c2'), []);
+    assert.deepEqual(await left('c1'), [published, prepared, undone, unused, recent].sort());
+
+    // At the limit, a new upload makes room by itself.
+    await db.query(`INSERT INTO crisis_imagenes(comite_id,mime,datos,creado_en)
+      SELECT 'c1','image/png',$1,now() - interval '2 hours' FROM generate_series(1,55)`, [png]);
+    assert.equal((await left('c1')).length, 60);
+    const uploaded = await send('backroom', 'c1');
+    assert.equal(uploaded.status, 201);
+    const added = (await uploaded.json()).id;
+    assert.deepEqual(await left('c1'), [published, prepared, undone, recent, added].sort());
+    await w.command('backroom', 'CRISIS_RESTORE', { event: removed });
+    await w.command('backroom', 'CRISIS_REMOVE', { id: removed.id });
+
+    // Quiet for a while: only what an event or a prepared event shows stays.
+    await age();
+    await db.query("UPDATE comites_crisis SET actualizado_en=now() - interval '10 minutes'");
+    assert.equal((await cleanup(db)).crisisImages, 3);
+    assert.deepEqual(await left('c1'), [published, prepared].sort());
+    assert.equal((await cleanup(db)).crisisImages, 0);
+
+    // With sixty in use or too recent there is still a limit.
+    await db.query("INSERT INTO crisis_imagenes(comite_id,mime,datos) SELECT 'c1','image/png',$1 FROM generate_series(1,58)", [png]);
+    assert.equal((await send('backroom', 'c1')).status, 409);
+  } finally {
+    await w.close();
+  }
+});

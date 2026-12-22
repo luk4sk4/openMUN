@@ -3,7 +3,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 
-const server = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
+const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' });
 try {
   const { getDashboardTabs } = await server.ssrLoadModule('/src/utils/dashboardTabs.js');
   const { FIXED_LAYOUTS } = await server.ssrLoadModule('/src/utils/fixedLayouts.js');
@@ -19,7 +19,7 @@ try {
   assert.equal((header.match(/<button /g) || []).length, 4);
   assert.equal((header.match(/aria-pressed="true"/g) || []).length, 1);
   const readOnlyHeader = renderToStaticMarkup(React.createElement(DashboardSubheader));
-  assert.ok(readOnlyHeader.includes('Sin comité'));
+  assert.ok(readOnlyHeader.includes('Comité no configurado'));
   assert.ok(readOnlyHeader.includes('Agenda no establecida'));
   assert.ok(!readOnlyHeader.includes('<button'));
   const fixedTabs = getDashboardTabs(false);

@@ -1,7 +1,7 @@
 // The chair's top bar at every common width: the committee tabs must never run under the
 // Local | Online switch and the buttons beside it, and the page must not scroll sideways.
 //
-//   node scripts/navbar-layout.test.mjs
+//   node scripts/navbar-layout.browser.mjs
 //
 // Starts the development backend (in-memory database) and Vite on free ports, opens a committee
 // tab in Chromium and measures the bar in Local, then Online («Online · Sin conferencia · 1», the

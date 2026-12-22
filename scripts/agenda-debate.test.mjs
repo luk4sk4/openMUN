@@ -36,7 +36,7 @@ assert.equal(resolverDebateAgenda(rejectedInput, 'b'), rejectedInput);
 assert.equal(resolverDebateAgenda(approved, 'b'), approved, 'Closed votes cannot be applied again');
 
 const server = await createServer({
-  server: { middlewareMode: true }, appType: 'custom',
+  server: { middlewareMode: true, ws: false }, appType: 'custom',
   plugins: [{ name: 'agenda-session-fixture', enforce: 'pre', transform(_code, id) {
     if (id.replaceAll('\\', '/').endsWith('/src/context/SessionContext.jsx')) return `
       let state;
@@ -49,6 +49,7 @@ try {
   await server.ssrLoadModule('/src/languages/index.js');
   const { setTestSession } = await server.ssrLoadModule('/src/context/SessionContext.jsx');
   const { default: Widget } = await server.ssrLoadModule('/src/components/widgets/EstablecerAgenda.jsx');
+  const { default: DebateAgendaModal } = await server.ssrLoadModule('/src/components/modals/DebateAgendaModal.jsx');
   const state = { nombreComite: 'Consejo <Especial>', agendaSesion: agenda, paises: [
     { id: 'es', nombre: 'España', estatus: 'Presente' },
     { id: 'fr', nombre: 'Francia', estatus: 'Ausente' }
@@ -56,20 +57,26 @@ try {
   const render = () => { setTestSession(state); return renderToStaticMarkup(React.createElement(Widget)); };
   const voteMarkup = render();
   assert.ok(voteMarkup.includes('Nombre del comité'));
-  assert.ok(voteMarkup.includes('Puntos de agenda'));
+  assert.ok(voteMarkup.includes('Puntos de la Agenda'));
   assert.ok(voteMarkup.includes('Consejo &lt;Especial&gt;'));
-  assert.ok(voteMarkup.includes('Votación a mano alzada'));
-  state.agendaSesion = { temaActual: '', temasPropuestos: [{ id: 'a', titulo: 'Paz', estado: 'Pendiente', debate: {
-    fase: 'debate', duracion: 60, reloj: { restante: 60, fin: null }, turnoActivo: null, turnos: []
-  } }] };
-  const debateMarkup = render();
+  // The debate itself runs in its own dialog, with the delegations present as speakers.
+  const renderDebate = tema => renderToStaticMarkup(React.createElement(DebateAgendaModal, {
+    isOpen: true, onClose() {}, tema, onActualizarDebate() {},
+    presentes: state.paises.filter(pais => pais.estatus !== 'Ausente')
+  })).replaceAll('<!-- -->', '');
+  assert.ok(renderDebate(agenda.temasPropuestos[1]).includes('Votación a mano alzada'));
+  const abierto = { id: 'a', titulo: 'Paz', estado: 'Pendiente', debate: {
+    fase: 'debate', duracion: 60, reloj: { restante: 60, fin: null }, turnoActivo: 't1',
+    turnos: [{ id: 't1', nombre: 'España', postura: 'favor' }]
+  } };
+  const debateMarkup = renderDebate(abierto);
   assert.ok(debateMarkup.includes('01:00'));
   assert.ok(debateMarkup.includes('España'));
   assert.ok(!debateMarkup.includes('Francia'), 'Absent countries cannot join the speaking list');
   assert.ok(debateMarkup.includes('A favor'));
   assert.ok(debateMarkup.includes('En contra'));
   state.paises = [];
-  assert.ok(render().includes('Marca las delegaciones presentes'));
+  assert.ok(renderDebate({ ...abierto, debate: { ...abierto.debate, turnoActivo: null, turnos: [] } }).includes('Marca las delegaciones presentes'));
   state.agendaSesion = { temasPropuestos: [] };
   assert.ok(render().includes('Sin puntos de agenda asignados'));
   console.log('Agenda debate: majority, ties, invalid counts, topic transitions, timer and rendered states OK');

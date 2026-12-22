@@ -37,14 +37,15 @@ test('both languages contain the same keys, without duplicate sections or lost i
 });
 
 test('literal translation keys exist in both languages and visible Spanish labels use translation', () => {
-  const files = readdirSync(new URL('src/', root), { recursive: true }).filter(path => /\.(jsx|js)$/.test(path) && !path.includes('.test.') && !path.includes('RendimientoEquiposTab'));
+  const files = readdirSync(new URL('src/', root), { recursive: true }).filter(path => /\.(jsx|js)$/.test(path) && !path.includes('.test.') && !path.includes('AdminPage')) // the owner's private panel is Spanish only;
   for (const file of files) {
     const source = read(`src/${file}`);
     const ast = parse(source, { sourceType: 'module', plugins: ['jsx'] });
     walk(ast, node => {
       if (node.type === 'CallExpression' && (node.callee.name === 't' || node.callee.property?.name === 't') && node.arguments[0]?.type === 'StringLiteral') {
         const key = node.arguments[0].value;
-        for (const language of ['es', 'en']) assert.ok(flat[language][key], `${file}: missing ${language} key ${key}`);
+        // i18next picks key_one / key_other when the call passes a count.
+        for (const language of ['es', 'en']) assert.ok(flat[language][key] || (flat[language][`${key}_one`] && flat[language][`${key}_other`]), `${file}: missing ${language} key ${key}`);
       }
       if (node.type === 'JSXText') assert.doesNotMatch(node.value, /[áéíóúñ¿¡]|\b(Guardar|Cancelar|Eliminar|Cerrar|Añadir|Todos|Todas|Pendiente|Rechazar)\b/, `${file}: untranslated JSX text`);
       if (node.type === 'JSXAttribute' && ['title', 'placeholder', 'aria-label', 'alt', 'label'].includes(node.name.name) && node.value?.type === 'StringLiteral') {

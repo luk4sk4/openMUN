@@ -9,8 +9,9 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "check:matchday": "node scripts/matchday-check.mjs",
-    "verify": "npm run lint && npm run build && npm --prefix backend/luax test",
-    "test:layout": "node scripts/navbar-layout.test.mjs"
+    "verify": "node scripts/verify.mjs",
+    "test:web": "node --test \"src/**/*.test.js\" \"scripts/*.test.mjs\" \"scripts/*.test.js\"",
+    "test:browser": "node --test --test-concurrency=2 \"scripts/*.browser.mjs\""
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
@@ -30,6 +31,7 @@
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
+    "@babel/parser": "^7.29.8",
     "@vitejs/plugin-react": "^6.0.4",
     "oxlint": "^1.75.0",
     "playwright": "1.65.1",

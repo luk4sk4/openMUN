@@ -1,0 +1,54 @@
+# The verification gate on every push and pull request: the same four parts as `npm run verify`,
+# each in its own job, plus the browser check of the chair's top bar.
+name: Verify
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  part:
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [lint, 'test:web', build, backend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/luax/package-lock.json
+      - run: npm ci
+      - run: npm --prefix backend/luax ci
+      - run: node scripts/verify.mjs ${{ matrix.part }}
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/luax/package-lock.json
+      - run: npm ci
+      - run: npm --prefix backend/luax ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser

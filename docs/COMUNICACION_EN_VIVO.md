@@ -69,7 +69,13 @@ La sala sigue funcionando. Las delegaciones pueden votar, pedir la palabra y pro
 - Un voto, una solicitud de palabra o una propuesta de enmienda de una delegación **sin conexión no se envían**, y la pantalla lo dice: hay que repetirlo al volver. «Voto registrado» y «Enviada a la Mesa» solo aparecen cuando el servidor lo tiene.
 - Un reinicio del servidor no saca a nadie: las sesiones siguen y cada pantalla vuelve a entrar sola.
 
+### Los profesores (Faculty Advisors)
+
+La organización da acceso a cada profesor en «Equipos / Faculty Advisors» → **Acceso de Faculty**: crea su código personal y copia un mensaje con un enlace. El profesor lo abre en su propio ordenador o móvil, con el código ya escrito, pulsa «Entrar» y ve solo a su equipo. El código se muestra una vez; si se pierde, **Nuevo código** lo cambia y el anterior deja de funcionar. **Quitar acceso** le saca al momento. El enlace lleva el código detrás de `#`, una parte que el navegador no envía al servidor ni deja en sus registros.
+
 ### Cuando una sesión termina
+
+Quien sale a propósito (**Salir** de una sala, bloquear el panel de organización, eliminar la sesión) la termina también en el servidor: nadie puede seguir usándola desde ese ordenador. Si otra pestaña usa la misma sesión, termina al salir de la última.
 
 El servidor cierra una sesión cuando caduca, cuando la Mesa o la organización desconecta a alguien, o cuando cambia el código, PIN o contraseña con el que entró. Quien participa vuelve a la pantalla de entrada con la explicación. Una Mesa sigue en su panel con un aviso fijo («lo que hagas ya no llega a la sala») y el botón **Volver a entrar**.
 

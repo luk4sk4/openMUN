@@ -103,7 +103,7 @@ Aplicar el patrón solo a secuencias de tablas a las que se asignaron IDs explí
 
 ## 4. Respaldo y ensayo en entorno aislado
 
-Trabajar desde una sesión Linux en LUAX con la identidad configurada en `../LUAX.bat`. Los siguientes comandos crean respaldos privados. Verificar capacidad, retención y acceso antes de ejecutarlos. El código de aplicación, archivos de configuración y copias que contengan credenciales requieren el mismo control de acceso. Mantener las copias fuera del repositorio y del directorio público.
+Trabajar desde una sesión Linux en LUAX con la identidad configurada en `../ssh/LUAX.bat`. Los siguientes comandos crean respaldos privados. Verificar capacidad, retención y acceso antes de ejecutarlos. El código de aplicación, archivos de configuración y copias que contengan credenciales requieren el mismo control de acceso. Mantener las copias fuera del repositorio y del directorio público.
 
 ```bash
 set -euo pipefail

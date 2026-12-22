@@ -172,7 +172,8 @@ async function visit({ target, isolated, headed }) {
     }
     await step('delegation join form renders', async () => {
       await page.getByRole('button', { name: /Unirse como Delegaci[oó]n|Join as a Delegation/i }).first().click();
-      await page.getByRole('heading', { name: /Unirse a Sesi[oó]n OpenMUN|Join OpenMUN Session/i }).waitFor({ timeout: 20_000 });
+      // The form itself, not its title: a reworded title is not an outage.
+      await page.locator('.join-form .join-room-input').waitFor({ timeout: 20_000 });
       await settle();
     });
     await step('conference join view renders and reaches the API', async () => {

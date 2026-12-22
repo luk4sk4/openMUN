@@ -1,3 +1,4 @@
+import { prepararMotoresDocumentos } from '../utils/motoresDocumentos';
 import React, { useState, useRef, useEffect, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
@@ -60,6 +61,7 @@ const Dashboard = () => {
   useEffect(() => {
     try { sessionStorage.setItem('openmun_active_tab', activeTab); } catch { /* storage unavailable */ }
   }, [activeTab]);
+  useEffect(() => prepararMotoresDocumentos(), []);
   const [isModular, setIsModular] = useState(false);
   const tabs = getDashboardTabs(isModular);
   const toggleModulation = () => {

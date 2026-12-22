@@ -40,6 +40,11 @@ function noJspdfCdn() {
   }
 }
 
+// Libraries that read or write Word, PDF and Excel files. Each is its own chunk, downloaded when it is
+// first needed; the chair's panel asks for them in advance so they also work offline
+// (src/utils/motoresDocumentos.js). A delegate's phone never downloads them.
+const ENGINES = ['docx', 'jspdf', 'mammoth', 'pdfjs-dist', 'xlsx', 'html2canvas', 'canvg']
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -60,11 +65,12 @@ export default defineConfig({
       manifest: false,
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff,woff2}'],
-        // Flags (270 files), the OpenDyslexic font (~1 MB) and the pdf.js worker are cached when first used.
+        // Flags (270 files), the OpenDyslexic font (~1 MB), the document engines and the pdf.js worker
+        // are cached when first used.
         // Inter: only the Latin woff2 files are precached; other scripts and the old .woff format
         // download only on the rare browser or page that needs them.
         globIgnores: [
-          'flags/**', 'assets/opendyslexic-*',
+          'flags/**', 'assets/opendyslexic-*', 'assets/engine-*',
           'assets/inter-*.woff', 'assets/inter-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*'
         ],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
@@ -73,7 +79,7 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api/, /^\/admin\/trafico(\/|$)/],
         runtimeCaching: [
           {
-            urlPattern: ({ sameOrigin, url }) => sameOrigin && (url.pathname.startsWith('/flags/') || url.pathname.startsWith('/assets/opendyslexic-') || url.pathname.startsWith('/assets/pdf.worker')),
+            urlPattern: ({ sameOrigin, url }) => sameOrigin && (url.pathname.startsWith('/flags/') || url.pathname.startsWith('/assets/opendyslexic-') || url.pathname.startsWith('/assets/engine-') || url.pathname.startsWith('/assets/pdf.worker')),
             handler: 'CacheFirst',
             options: {
               cacheName: 'openmun-static-on-demand',
@@ -113,32 +119,20 @@ export default defineConfig({
     target: 'esnext',
     cssCodeSplit: true,
     chunkSizeWarningLimit: 600,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules')) {
-            if (id.includes('docx') || id.includes('jspdf') || id.includes('mammoth') || id.includes('pdfjs-dist')) {
-              return 'vendor-doc-engine';
-            }
-            if (id.includes('xlsx')) {
-              return 'vendor-excel-engine';
-            }
-            if (id.includes('qrcode.react')) {
-              return 'vendor-qrcode';
-            }
-            if (id.includes('lucide-react')) {
-              return 'vendor-icons';
-            }
-            if (id.includes('i18next') || id.includes('react-i18next')) {
-              return 'vendor-i18n';
-            }
-            if (id.includes('socket.io-client') || id.includes('engine.io-client')) {
-              return 'vendor-socket';
-            }
-            if (id.includes('react') || id.includes('react-dom') || id.includes('scheduler')) {
-              return 'vendor-react-core';
-            }
-          }
+        codeSplitting: {
+          groups: [
+            // React's group is claimed first and takes Vite's dynamic-import helper with it: left to a
+            // document engine, every visitor downloaded that engine just to open the page.
+            { name: 'vendor-react-core', priority: 20, test: /vite[\\/]preload-helper|commonjsHelpers|[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: 'vendor-i18n', priority: 10, test: /[\\/]node_modules[\\/](i18next|react-i18next)[\\/]/ },
+            { name: 'vendor-icons', priority: 10, test: /[\\/]node_modules[\\/]lucide-react[\\/]/ },
+            { name: 'vendor-socket', priority: 10, test: /[\\/]node_modules[\\/](socket\.io-client|engine\.io-client)[\\/]/ },
+            { name: 'vendor-qrcode', priority: 10, test: /[\\/]node_modules[\\/]qrcode\.react[\\/]/ },
+            // An import with ?url is only an address (the pdf.js worker's), not the engine.
+            ...ENGINES.map(engine => ({ name: `engine-${engine}`, priority: 5, test: id => !id.includes('?') && id.split(/[\\/]/).join('/').includes(`/node_modules/${engine}/`) }))
+          ]
         }
       }
     }

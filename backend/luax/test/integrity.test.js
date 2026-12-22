@@ -114,3 +114,19 @@ test('each kind of damage is reported under its own check', { timeout: 60_000 },
     await db.end();
   }
 });
+
+test('every foreign key has an index, so deleting what it points to never reads whole tables', { timeout: 60_000 }, async () => {
+  const { createTestDatabase } = require('./support/database');
+  const db = await createTestDatabase();
+  try {
+    // An index serves when it starts with the key's column; one limited to rows where that column is
+    // not null serves too. Any other condition (one kind of document, say) leaves rows out.
+    const { rows } = await db.query(`SELECT c.conrelid::regclass || '.' || a.attname AS key FROM pg_constraint c
+      JOIN pg_attribute a ON a.attrelid=c.conrelid AND a.attnum=c.conkey[1]
+      WHERE c.contype='f' AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid=c.conrelid AND i.indkey[0]=c.conkey[1]
+        AND (i.indpred IS NULL OR pg_get_expr(i.indpred,i.indrelid) = '(' || a.attname || ' IS NOT NULL)')) ORDER BY 1`);
+    assert.deepEqual(rows.map(row => row.key), []);
+  } finally {
+    await db.end();
+  }
+});

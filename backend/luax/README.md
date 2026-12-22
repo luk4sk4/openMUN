@@ -154,6 +154,13 @@ Con miles de personas, el servidor pasa la mayor parte del tiempo escribiendo en
 
 **Despliegue y vuelta atrás del esquema 13.** La migración solo crea un índice, que no necesita permisos nuevos; `/readyz` exige el esquema 13. Para volver a una release del esquema 12: `DELETE FROM openmun_schema_versions WHERE version=13` y arrancar la release anterior. El índice puede quedarse.
 
+## Índices de claves foráneas y cierre de sesión (esquema 14)
+
+- **Índices (migración 14, [`foreign-key-indexes.sql`](src/db/foreign-key-indexes.sql)).** Cada clave foránea tiene un índice: borrar un comité, un perfil o una cuenta ya no recorre tablas enteras (con 4.800 sesiones abiertas, borrar un comité de 200 delegaciones pasa de unos 80 ms a 5). Una prueba de [`test/integrity.test.js`](test/integrity.test.js) falla si llega una clave nueva sin el suyo.
+- **`session.signOut` (todos los roles).** Salir de una sala, bloquear el panel o cerrar sesión termina la sesión en el servidor: una copia del token deja de servir. Dos pestañas pueden compartir sesión, así que termina cuando sale la última que la usa. Sin conexión no se puede avisar al servidor y la sesión caduca sola.
+
+**Despliegue y vuelta atrás.** La migración solo crea índices, que no necesitan permisos nuevos; `/readyz` exige el esquema 14. Para volver a una release del esquema 13: `DELETE FROM openmun_schema_versions WHERE version=14` y arrancar la release anterior. Los índices pueden quedarse, y un frontend nuevo funciona con un backend anterior (la sesión solo se olvida en el navegador, como antes).
+
 ## Verificación
 
 - `npm test`: pruebas unitarias, la [matriz de seguridad](test/security.test.js) (cada acción para cada rol y alcance, fugas en envíos, revocación, modo solo perfiles, reinicio, quién sube, ve, revisa y borra cada documento, y que las cuentas de nube solo alcanzan sus guardados), las [pruebas de la nube](test/cloud.test.js) y de la [importación de Supabase](test/import-supabase.test.js), las [pruebas de documentos](test/documents.test.js) (sustitución, límites, tipos, cuotas, descargas, retención y barrido) y el ensayo de PostgreSQL con el rol `openmun_app` sin DDL. Usan PostgreSQL real compilado a WASM (PGlite), sin Docker.

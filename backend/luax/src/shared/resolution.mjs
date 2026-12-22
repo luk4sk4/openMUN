@@ -24,40 +24,32 @@ export function normalizarEspacios(str) {
     .trim();
 }
 
-// Replace text inside a clause, tolerating small differences in line breaks, spaces or case.
+// Where the text of an amendment stands in a clause: { inicio, fin }, or null when it is no longer
+// there. Only spaces and line endings may differ; anything else (a similar text, other case, other
+// punctuation) is another text, and the amendment must not be applied to it.
+function buscarTexto(base, original) {
+  const orig = String(original || '').trim();
+  if (!orig) return null;
+  const exacto = base.indexOf(orig);
+  if (exacto !== -1) return { inicio: exacto, fin: exacto + orig.length };
+  const patron = normalizarEspacios(orig).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[ \\t]+').replace(/\n/g, '(?:\\r\\n|\\r|\\n)');
+  const match = new RegExp(patron).exec(base);
+  return match && { inicio: match.index, fin: match.index + match[0].length };
+}
+
+// The clause with that text replaced, or null when the text is no longer there. The new text is
+// joined, never passed to String.replace, which would read "$&" or "$'" in it as a pattern.
+function reemplazar(base, original, propuesto) {
+  const lugar = buscarTexto(base, original);
+  return lugar && base.slice(0, lugar.inicio) + propuesto + base.slice(lugar.fin);
+}
+
+// Replace text inside a clause, tolerating differences in line endings and spaces. A text that is
+// not in the clause leaves it as it was; with no original text, the proposal replaces the clause.
 export function reemplazarTextoConTolerancia(textoBase = '', textoOriginal = '', textoPropuesto = '') {
   if (!textoOriginal || !textoOriginal.trim()) return textoPropuesto;
   const base = String(textoBase || '');
-  const orig = String(textoOriginal || '').trim();
-  const prop = String(textoPropuesto || '').trim();
-
-  if (base.includes(orig)) return base.replace(orig, prop);
-
-  const baseLF = base.replace(/\r\n/g, '\n');
-  const origLF = orig.replace(/\r\n/g, '\n');
-  if (baseLF.includes(origLF)) return baseLF.replace(origLF, prop);
-
-  const baseNorm = normalizarEspacios(base);
-  const origNorm = normalizarEspacios(orig);
-  if (baseNorm === origNorm) return prop;
-
-  if (origNorm.length > 0 && baseNorm.includes(origNorm)) {
-    const palabras = origNorm.split(' ').map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-    if (palabras.length > 0) {
-      try {
-        const regex = new RegExp(palabras.join('\\s+'), 'i');
-        if (regex.test(base)) return base.replace(regex, prop);
-      } catch {
-        // fall through
-      }
-    }
-  }
-
-  if (origNorm.length >= baseNorm.length * 0.75) return prop;
-
-  const origTrimmedPunct = orig.replace(/^[,.;:\s]+|[,.;:\s]+$/g, '');
-  if (origTrimmedPunct && base.includes(origTrimmedPunct)) return base.replace(origTrimmedPunct, prop);
-  return base;
+  return reemplazar(base, textoOriginal, String(textoPropuesto || '').trim()) ?? base;
 }
 
 // An amendment that marks a range of a clause applies only to the exact text it was made on.
@@ -93,35 +85,33 @@ export function aplicarEnmiendaAArticulos(articulos = [], enmienda = {}, { etiqu
 
   const { tipo, articuloId, textoOriginal = '', textoPropuesto = '' } = enmienda;
 
+  const orig = String(textoOriginal || '').trim();
+  const sinTexto = texto => reemplazar(texto, orig, '')?.replace(/\s+/g, ' ').trim() ?? null;
+
   if (articuloId) {
+    // An amendment to a clause that is gone is not applied to another one.
     const index = articulos.findIndex(a => a.id === articuloId);
-    if (index !== -1) {
-      const art = { ...articulos[index] };
-      const textoActual = art.texto || '';
-      if (tipo === 'adicion') {
-        const prop = String(textoPropuesto).trim();
-        if (!prop) return articulos;
-        if (textoOriginal && textoOriginal.trim() && textoActual.includes(textoOriginal.trim())) {
-          art.texto = textoActual.replace(textoOriginal.trim(), `${textoOriginal.trim()} ${prop}`);
-        } else {
-          const sep = textoActual.endsWith('.') || textoActual.endsWith(';') ? ' ' : '. ';
-          art.texto = textoActual ? `${textoActual}${sep}${prop}` : prop;
-        }
-      } else if (tipo === 'supresion') {
-        const orig = textoOriginal.trim();
-        if (orig && normalizarEspacios(orig) !== normalizarEspacios(textoActual)) {
-          art.texto = reemplazarTextoConTolerancia(textoActual, orig, '').replace(/\s+/g, ' ').trim();
-        } else {
-          art.texto = e.suprimida;
-          art.suprimido = true;
-        }
-      } else if (tipo === 'modificacion') {
-        art.texto = reemplazarTextoConTolerancia(textoActual, textoOriginal, textoPropuesto);
-      } else return articulos;
-      if (art.texto === textoActual && !art.suprimido) return articulos;
-      art.modificado = true;
-      return articulos.map((a, i) => i === index ? art : a);
+    if (index === -1) return articulos;
+    const textoActual = articulos[index].texto || '';
+    let texto = null;
+    let suprimido = false;
+    if (tipo === 'adicion') {
+      const prop = String(textoPropuesto).trim();
+      if (!prop) return articulos;
+      const lugar = buscarTexto(textoActual, orig);
+      if (lugar) texto = `${textoActual.slice(0, lugar.fin)} ${prop}${textoActual.slice(lugar.fin)}`;
+      else if (!orig) {
+        const sep = textoActual.endsWith('.') || textoActual.endsWith(';') ? ' ' : '. ';
+        texto = textoActual ? `${textoActual}${sep}${prop}` : prop;
+      }
+    } else if (tipo === 'supresion') {
+      suprimido = !orig || normalizarEspacios(orig) === normalizarEspacios(textoActual);
+      texto = suprimido ? e.suprimida : sinTexto(textoActual);
+    } else if (tipo === 'modificacion') {
+      texto = orig ? reemplazar(textoActual, orig, String(textoPropuesto || '').trim()) : textoPropuesto;
     }
+    if (texto === null || (texto === textoActual && !suprimido)) return articulos;
+    return articulos.map((a, i) => i === index ? { ...a, texto, modificado: true, ...(suprimido && { suprimido }) } : a);
   }
 
   if (tipo === 'adicion') {
@@ -131,16 +121,12 @@ export function aplicarEnmiendaAArticulos(articulos = [], enmienda = {}, { etiqu
     return [...articulos, { id: 'art_' + (nuevoId || num), numero: num, prefijo: etiquetaArticulo(e, num), texto: prop, modificado: true }];
   }
 
-  if ((tipo === 'modificacion' || tipo === 'supresion') && textoOriginal) {
-    const origNorm = normalizarEspacios(textoOriginal);
-    const index = articulos.findIndex(art => art.texto &&
-      (art.texto.includes(textoOriginal.trim()) || normalizarEspacios(art.texto).includes(origNorm)));
+  if ((tipo === 'modificacion' || tipo === 'supresion') && orig) {
+    const index = articulos.findIndex(art => art.texto && buscarTexto(art.texto, orig));
     if (index === -1) return articulos;
-    const art = articulos[index];
-    const texto = tipo === 'supresion'
-      ? reemplazarTextoConTolerancia(art.texto, textoOriginal, '').replace(/\s+/g, ' ').trim()
-      : reemplazarTextoConTolerancia(art.texto, textoOriginal, textoPropuesto);
-    if (texto === art.texto) return articulos;
+    const { texto: textoActual } = articulos[index];
+    const texto = tipo === 'supresion' ? sinTexto(textoActual) : reemplazar(textoActual, orig, String(textoPropuesto || '').trim());
+    if (texto === textoActual) return articulos;
     return articulos.map((a, i) => i === index ? { ...a, texto, modificado: true } : a);
   }
   return articulos;

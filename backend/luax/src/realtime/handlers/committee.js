@@ -2,7 +2,7 @@ const { randomUUID } = require('node:crypto');
 const { field, httpError, isGlobal } = require('../../services/auth');
 const { privateState, chairState } = require('../../services/committeeState');
 const { commands, sessionActions, has } = require('../../services/policy');
-const { VOTES, SPEECHES, speakingOutcome } = require('../../shared/debate.mjs');
+const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse } = require('../../shared/debate.mjs');
 const { createBatcher } = require('../../services/batch');
 const { rooms, senderRooms } = require('../rooms');
 const { peerView, normalize } = require('../live');
@@ -436,6 +436,11 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
         if (entry.state.roomSettings?.allowLiveVoting === false || !VOTES.includes(payload.vote)) throw httpError(400, 'Voto inválido');
         if (normalize(delegation.estatus) === 'ausente') {
           throw httpError(409, 'Tu delegación figura como ausente. Pide a la Mesa que registre tu asistencia para votar.');
+        }
+        if (payload.vote === 'abstencion' && !puedeAbstenerse(delegation, entry.state.votacionSesion)) {
+          throw httpError(409, entry.state.votacionSesion?.tipoVotacion === 'substantive'
+            ? 'Tu delegación está «presente y votando»: no puede abstenerse.'
+            : 'En una votación procedimental no hay abstenciones.');
         }
         // ronda: the vote the browser was showing. A vote meant for one that has since been reset or
         // replaced is refused instead of landing in the new one.

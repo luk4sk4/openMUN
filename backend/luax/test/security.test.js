@@ -563,13 +563,13 @@ test('several chairs run the room at once and delegates vote with no chair conne
     await gone;
     await settle();
     await c.delFrance.ok('committee.command', { comiteId: 'a1', type: 'CAST_VOTE', payload: { vote: 'favor' } });
-    await c.delSpain.ok('committee.command', { comiteId: 'a1', type: 'CAST_VOTE', payload: { vote: 'abstencion' } });
+    await c.delSpain.ok('committee.command', { comiteId: 'a1', type: 'CAST_VOTE', payload: { vote: 'contra' } });
     const request = await c.delSpain.ok('committee.command', { comiteId: 'a1', type: 'REQUEST_SPEAKING', payload: { speechType: 'MOTION', details: { tema: 'Water' } } });
     assert.deepEqual(request.processed, { success: true, mode: 'approval', speechType: 'MOTION' });
     const amendment = await c.delFrance.ok('committee.command', { comiteId: 'a1', type: 'SUBMIT_AMENDMENT', payload: { textoPropuesto: 'Add clause' } });
     assert.equal(amendment.processed.mode, 'amendment');
     shared = await state(c.secA1);
-    assert.deepEqual(shared.votacionSesion.votos, { Italy: 'contra', France: 'favor', Spain: 'abstencion' });
+    assert.deepEqual(shared.votacionSesion.votos, { Italy: 'contra', France: 'favor', Spain: 'contra' });
     assert.equal(shared.speakingRequests[0].country, 'Spain');
     assert.equal(shared.enmiendasPropuestas[0].paisProponente, 'France');
 

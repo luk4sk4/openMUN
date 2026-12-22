@@ -74,7 +74,19 @@ test('a delegation renamed, removed or absent cannot vote, and a stale vote roun
     const stale = await r.command(delegate, 'CAST_VOTE', { vote: 'favor', ronda: 'round-1' });
     assert.deepEqual([stale.status, stale.error], [409, 'La votación cambió mientras votabas. Vota de nuevo en la votación actual.']);
     assert.ok((await r.command(delegate, 'CAST_VOTE', { vote: 'favor', ronda })).ok);
-    assert.ok((await r.command(delegate, 'CAST_VOTE', { vote: 'abstencion' })).ok, 'clients without a round keep working');
+    assert.ok((await r.command(delegate, 'CAST_VOTE', { vote: 'contra' })).ok, 'clients without a round keep working');
+    assert.deepEqual((await r.state()).votacionSesion.votos, { fr: 'contra' });
+
+    // Abstaining: never in a procedural vote, and never for a delegation present and voting.
+    await r.act('configurarVotacion', { ajustes: { tipoVotacion: 'procedural' } });
+    const procedural = await r.command(delegate, 'CAST_VOTE', { vote: 'abstencion' });
+    assert.deepEqual([procedural.status, procedural.error], [409, 'En una votación procedimental no hay abstenciones.']);
+    await r.act('configurarVotacion', { ajustes: { tipoVotacion: 'substantive' } });
+    const voting = await r.command(delegate, 'CAST_VOTE', { vote: 'abstencion' });
+    assert.deepEqual([voting.status, voting.error], [409, 'Tu delegación está «presente y votando»: no puede abstenerse.']);
+    assert.deepEqual((await r.state()).votacionSesion.votos, { fr: 'contra' }, 'a refused abstention leaves the vote as it was');
+    await r.act('cambiarEstatusPais', { id: 'fr', nuevoEstatus: 'Presente' });
+    assert.ok((await r.command(delegate, 'CAST_VOTE', { vote: 'abstencion' })).ok);
     assert.deepEqual((await r.state()).votacionSesion.votos, { fr: 'abstencion' });
   } finally {
     await r.close();

@@ -142,6 +142,41 @@ export function registrarVotoConDerechos(sesion, paisId, voto) {
   return { ...safeSesion, tipoVotacion, votos, derechos };
 }
 
+// The only count of a vote: the widgets, the delegates' panel and the end-of-vote celebration read it.
+// Abstaining exists only in a substantive vote, and only for a delegation present but not voting;
+// a veto counts only there too. The result is decided when nobody is left to vote, or by a veto.
+export const puedeAbstenerse = (pais, sesion) => object(sesion).tipoVotacion === 'substantive' && pais?.estatus !== 'Presente y Votando';
+
+export function resultadoVotacion(paises, sesion) {
+  const { votos: rawVotos, tipoVotacion = 'procedural', tipoMayoria = 'simple', aplicarVeto = true } = object(sesion);
+  const votos = object(rawVotos);
+  const sustantiva = tipoVotacion === 'substantive';
+  const asistentes = list(paises).filter(p => p?.estatus === 'Presente' || p?.estatus === 'Presente y Votando');
+  const vetos = [];
+  let favor = 0, contra = 0, abstencion = 0;
+  for (const p of asistentes) {
+    const voto = votos[p.id ?? p.nombre];
+    if (voto === 'favor' || voto === 'favor_derechos') favor++;
+    else if (voto === 'contra' || voto === 'contra_derechos') {
+      contra++;
+      if (sustantiva && aplicarVeto && p.veto) vetos.push(p);
+    } else if (voto === 'abstencion' && sustantiva) abstencion++;
+  }
+  const total = asistentes.length;
+  const emitidos = favor + contra + abstencion;
+  const pendientes = total - emitidos;
+  const finalizada = total > 0 && pendientes === 0;
+  // Abstentions leave the base of a substantive majority; a procedural one is over the whole room.
+  const base = (sustantiva && total - abstencion) || total;
+  const requeridos = tipoMayoria === 'consensus' || total === 0 ? 0 : tipoMayoria === '2/3' ? Math.ceil(base * 2 / 3) : Math.floor(base / 2) + 1;
+  const superada = finalizada && favor > 0 && (tipoMayoria === 'consensus' ? contra === 0
+    : favor >= requeridos && (tipoMayoria === '2/3' || favor > contra));
+  const vetada = vetos.length > 0;
+  return { favor, contra, abstencion, emitidos, pendientes, asistentes: total, base, requeridos, finalizada, superada, vetada, vetos,
+    aprobada: superada && !vetada,
+    estado: vetada ? 'vetada' : emitidos === 0 ? 'sin_votos' : !finalizada ? 'en_curso' : superada ? 'aprobada' : 'rechazada' };
+}
+
 export function normalizarSesionesDebate(value) {
   if (!Array.isArray(value)) return [];
   return [...new Set(value.filter(n => Number.isSafeInteger(n) && n > 0 && n <= 8640000000000000))].sort((a, b) => a - b);
@@ -200,6 +235,7 @@ function registrarVotoPais(state, countryIdentifier, voto) {
   const targetId = paisObj ? (paisObj.id ?? paisObj.nombre) : countryIdentifier;
   const normalizado = normalizarVoto(voto);
   if ((normalizado === 'favor_derechos' || normalizado === 'contra_derechos') && (!paisObj || paisObj.estatus === 'Ausente')) return state;
+  if (normalizado === 'abstencion' && !puedeAbstenerse(paisObj, state.votacionSesion)) return state;
   return set(state, { votacionSesion: registrarVotoConDerechos(state.votacionSesion, targetId, normalizado) });
 }
 
@@ -601,8 +637,13 @@ export function reduceDebate(state, action) {
     case 'configurarVotacion': {
       const ajustes = object(p.ajustes);
       const prev = object(current.votacionSesion);
+      const siguiente = { ...prev, ...ajustes };
+      // A vote that becomes procedural has no abstentions: those delegations vote again.
+      if (siguiente.tipoVotacion === 'procedural' && Object.values(object(siguiente.votos)).includes('abstencion')) {
+        siguiente.votos = Object.fromEntries(Object.entries(siguiente.votos).filter(([, voto]) => voto !== 'abstencion'));
+      }
       // ronda: changes whenever the votes start again, so a late vote never lands in the next vote.
-      return set(current, { votacionSesion: { ...prev, ...ajustes,
+      return set(current, { votacionSesion: { ...siguiente,
         derechos: ajustes.tipoVotacion === 'procedural' || ajustes.votos ? {} : (ajustes.derechos ?? prev.derechos),
         ronda: ajustes.votos ? id : (prev.ronda ?? null) } });
     }

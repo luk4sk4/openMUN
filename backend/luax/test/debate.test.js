@@ -3,7 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { reduceDebate, SESSION_ACTIONS, CHAIR_ONLY_KEYS, speakingOutcome, normalizarVoto, diffOps, applyOps,
-  compararMocionesDisruptividad, relojEn, RELOJ_INICIAL } = require('../src/shared/debate.mjs');
+  compararMocionesDisruptividad, relojEn, RELOJ_INICIAL, resultadoVotacion, puedeAbstenerse } = require('../src/shared/debate.mjs');
 const { sessionActions } = require('../src/services/policy');
 
 const AT = Date.UTC(2026, 10, 27, 10, 0, 0);
@@ -71,6 +71,44 @@ test('votes from the chair', () => {
   assert.equal(configured.asunto, 'Nueva');
   assert.deepEqual(configured.derechos, {});
   assert.deepEqual(run('resetearVotacion').votacionSesion.votos, {});
+});
+
+test('a vote is counted by one rule: veto and abstention exist only in a substantive vote', () => {
+  const room = ['fr', 'es', 'cl', 'pe'].map(id => ({ id, nombre: id, estatus: 'Presente', veto: id === 'fr' }));
+  const count = (votos, sesion = {}, paises = room) => resultadoVotacion(paises, { tipoVotacion: 'substantive', tipoMayoria: 'simple', aplicarVeto: true, votos, ...sesion });
+  const against = { fr: 'contra', es: 'favor', cl: 'favor', pe: 'favor' };
+  assert.deepEqual([count(against).estado, count(against).vetos.map(p => p.id)], ['vetada', ['fr']]);
+  assert.equal(count(against, { tipoVotacion: 'procedural' }).estado, 'aprobada', 'nobody vetoes a procedural vote');
+  assert.equal(count(against, { aplicarVeto: false }).estado, 'aprobada');
+  assert.equal(count({ fr: 'favor', es: 'favor', cl: 'favor' }).estado, 'en_curso', 'not decided while somebody has not voted');
+  assert.equal(count({}).estado, 'sin_votos');
+  const abstained = count({ fr: 'favor', es: 'favor', cl: 'contra', pe: 'abstencion' });
+  assert.deepEqual([abstained.estado, abstained.base, abstained.requeridos], ['aprobada', 3, 2], 'abstentions leave the base');
+  const procedural = count({ fr: 'favor', es: 'favor', cl: 'favor', pe: 'abstencion' }, { tipoVotacion: 'procedural' });
+  assert.deepEqual([procedural.abstencion, procedural.pendientes, procedural.requeridos], [0, 1, 3]);
+  const tie = { fr: 'favor', es: 'favor', cl: 'contra', pe: 'contra' };
+  assert.equal(count(tie, { aplicarVeto: false }).estado, 'rechazada', 'a tie does not pass');
+  assert.equal(count({ fr: 'favor', es: 'favor', cl: 'favor', pe: 'contra' }, { tipoMayoria: '2/3' }).estado, 'aprobada');
+  assert.equal(count(tie, { tipoMayoria: '2/3' }).estado, 'rechazada');
+  assert.equal(count({ fr: 'favor', es: 'favor', cl: 'favor', pe: 'abstencion' }, { tipoMayoria: 'consensus' }).estado, 'aprobada');
+  assert.equal(count({ fr: 'abstencion', es: 'abstencion', cl: 'abstencion', pe: 'abstencion' }).estado, 'rechazada', 'all abstaining approves nothing');
+  assert.equal(count({ fr: 'contra_derechos', es: 'favor' }).vetada, true);
+  assert.equal(count({ es: 'favor' }, {}, [{ ...room[0], estatus: 'Ausente' }, room[1]]).asistentes, 1);
+  assert.equal(resultadoVotacion(undefined, undefined).estado, 'sin_votos');
+});
+
+test('abstaining is refused where the rules do not allow it', () => {
+  const state = base();
+  assert.equal(run('registrarVotoPais', { countryIdentifier: 'es', voto: 'abstencion' }, state), state, 'present and voting');
+  assert.equal(run('registrarVotoPais', { countryIdentifier: 'fr', voto: 'abstencion' }).votacionSesion.votos.fr, 'abstencion');
+  const procedural = deepFreeze({ ...state, votacionSesion: { ...state.votacionSesion, tipoVotacion: 'procedural' } });
+  assert.equal(run('registrarVotoPais', { countryIdentifier: 'fr', voto: 'abstencion' }, procedural), procedural);
+  assert.equal(run('votoDelegacion', { country: 'Francia', vote: 'abstencion' }, procedural), procedural);
+  assert.equal(puedeAbstenerse(state.paises[0], state.votacionSesion), true);
+  assert.equal(puedeAbstenerse(state.paises[1], state.votacionSesion), false);
+  const abstained = run('registrarVotoPais', { countryIdentifier: 'fr', voto: 'abstencion' });
+  assert.deepEqual(run('configurarVotacion', { ajustes: { tipoVotacion: 'procedural' } }, abstained).votacionSesion.votos, { es: 'favor' },
+    'a vote that becomes procedural loses its abstentions');
 });
 
 test('delegation list', () => {

@@ -3,17 +3,20 @@
 **The Modern, Modular & Real-Time Model United Nations Chairing Platform**
 
 [![React](https://img.shields.io/badge/React-19.x-61DAFB?logo=react&logoColor=black)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-6.x-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
-[![PeerJS](https://img.shields.io/badge/P2P-PeerJS-crimson)](https://peerjs.com/)
+[![Vite](https://img.shields.io/badge/Vite-8.x-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Socket.IO](https://img.shields.io/badge/Socket.IO-4.x-010101?logo=socketdotio&logoColor=white)](https://socket.io/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![i18next](https://img.shields.io/badge/i18n-react--i18next-26A69A?logo=i18next&logoColor=white)](https://react.i18next.com/)
 [![License: GNU AGPLv3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 
-*Una plataforma integral, modular y de latencia cero para mesas directivas (Chairs), delegaciones, secretarías y gabinetes de crisis en Modelos de Naciones Unidas.*
+*Una plataforma integral, modular y en tiempo real para mesas directivas (Chairs), delegaciones, secretarías y gabinetes de crisis en Modelos de Naciones Unidas.*
 
-[Características](#-características-principales) •
+**[Abrir openMUN → openmun.app](https://openmun.app)**
+
+[Características](#características-principales) •
 [Vistas y Roles](#-vistas-y-roles-multidispositivo) •
 [Módulos y Widgets](#-módulos-y-widgets-disponibles) •
-[Sincronización P2P y Nube](#-sincronización-en-tiempo-real-y-nube) •
+[Sincronización y Nube](#-sincronización-en-tiempo-real-y-nube) •
 [Accesibilidad e Idiomas](#-accesibilidad-e-internacionalización) •
 [Instalación](#-instalación-y-despliegue) •
 [Estructura](#-estructura-del-proyecto) •
@@ -50,7 +53,8 @@
   - Gestor de eventos de crisis con publicaciones programadas o inmediatas.
   - Widget de Telenoticias / Noticiero TV (*Breaking News*) y cintillo permanente de noticias.
 - 💾 **Almacenamiento Seguro y Respaldo Local**:
-  - Guardado 100% privado en el almacenamiento local del navegador (LocalStorage).
+  - En modo **Local**, la sesión se guarda solo en el navegador (LocalStorage), sin servidor.
+  - En modo **Online**, el estado de la sala se guarda en el servidor de openMUN (PostgreSQL).
   - Exportación e importación completa en formato JSON y plantillas Excel (`.xlsx`).
 - 🔄 **Salas en vivo**:
   - Se entra con un código QR o el código de la sala; el servidor guarda el estado y todos ven lo mismo.
@@ -105,7 +109,12 @@ El dashboard modular permite organizar el espacio de trabajo con una cuadrícula
 2. Comparte el código **QR** o el **código de la sala** con delegaciones, Secretaría, Staff y Backroom.
 3. Todos los cambios (oradores, cronómetros, votaciones, crisis) llegan al momento. Cómo funciona: [docs/COMUNICACION_EN_VIVO.md](docs/COMUNICACION_EN_VIVO.md).
 
-### 2. Respaldo y Restauración de Sesiones
+### 2. Cómo viajan los datos
+- Todos los dispositivos hablan con un único servidor (Node.js, Express y Socket.IO); no hay conexiones directas entre navegadores.
+- El servidor comprueba los permisos de cada rol, guarda la acción en PostgreSQL y después la reparte a toda la sala.
+- **Guardar en la nube** conserva las sesiones de la Mesa en esa misma base de datos.
+
+### 3. Respaldo y Restauración de Sesiones
 - Guarda copias de seguridad de las sesiones activas descargando el archivo `.json` de debate con un solo clic.
 - Carga sesiones previas desde cualquier equipo importando el archivo sin perder configuraciones ni historiales de comités.
 
@@ -124,15 +133,15 @@ openMUN prioriza la inclusión en el entorno académico y de debate:
 ## 🚀 Instalación y Despliegue
 
 ### Requisitos Previos
-- [Node.js](https://nodejs.org/) (v18 o superior)
+- [Node.js](https://nodejs.org/) (v22.12 o superior)
 - Gestor de paquetes: `npm`, `pnpm` o `yarn`
 
 ### Pasos de Instalación
 
 1. **Clonar el repositorio:**
    ```bash
-   git clone https://github.com/luk4sk4/OPENMUN.git
-   cd OPEN2MUN
+   git clone https://github.com/luk4sk4/openMUN.git
+   cd openMUN
    ```
 
 2. **Instalar dependencias:**
@@ -144,7 +153,7 @@ openMUN prioriza la inclusión en el entorno académico y de debate:
    ```bash
    npm run dev
    ```
-   Abre tu navegador en `http://localhost:5173`.
+   Abre tu navegador en `http://localhost:5173`. Sin servidor, la Mesa funciona en modo Local.
 
 4. **Compilar para producción:**
    ```bash
@@ -156,12 +165,31 @@ openMUN prioriza la inclusión en el entorno académico y de debate:
    npm run preview
    ```
 
+### Con salas en vivo (servidor de desarrollo)
+
+El servidor de `backend/luax` arranca con una base de datos en memoria, así que no hace falta instalar PostgreSQL. Los datos se pierden al cerrarlo.
+
+1. Instala sus dependencias y arráncalo en `http://127.0.0.1:3005`:
+   ```bash
+   npm --prefix backend/luax install
+   node backend/luax/scripts/dev.js
+   ```
+2. Crea un archivo `.env.local` en la raíz con esta línea:
+   ```text
+   VITE_LUAX_API_URL=http://127.0.0.1:3005
+   ```
+3. En otra terminal, ejecuta `npm run dev`.
+
+Para desplegarlo con PostgreSQL, consulta [backend/luax/README.md](backend/luax/README.md).
+
 ---
 
 ## 📂 Estructura del Proyecto
 
 ```text
 openMUN/
+├── backend/luax/           # Servidor: Express, Socket.IO y PostgreSQL
+├── docs/                   # Guías de comunicación en vivo, diseño y despliegue
 ├── public/                 # Recursos públicos, plantillas y assets estáticos
 ├── src/
 │   ├── assets/             # Banderas, iconos y recursos multimedia

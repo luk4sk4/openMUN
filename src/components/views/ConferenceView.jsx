@@ -542,7 +542,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } catch (err) {
-      alert(t('ui.errorExportingFullConferenceJson') + mensajeErrorServidor(err, t));
+      addToast({ type: 'error', message: t('ui.errorExportingFullConferenceJson') + mensajeErrorServidor(err, t) });
     }
   };
 
@@ -933,7 +933,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     // cuando caducara su sesión. Si se deja vacío, se genera uno.
     let pinMesaNuevo = nuevoPinMesa.trim();
     if (pinMesaNuevo && pinMesaNuevo.length < 6) {
-      alert(t('ui.chairPinTooShort'));
+      addToast({ type: 'error', message: t('ui.chairPinTooShort') });
       return;
     }
     const pinGenerado = !pinMesaNuevo;
@@ -990,7 +990,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       setPinMesaGenerado(pinGenerado ? { comite: cleanNom, codigo: nuevoComiteObj.id, pin: pinMesaNuevo } : null);
       fetchResumen();
     } catch (err) {
-      alert(t('ui.errorCreatingCommittee') + mensajeErrorServidor(err, t));
+      addToast({ type: 'error', message: t('ui.errorCreatingCommittee') + mensajeErrorServidor(err, t) });
     } finally {
       setCreandoComite(false);
     }
@@ -1039,7 +1039,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       conferenceService.invalidarCache?.(conferencia?.id);
       await fetchResumen();
     } catch (err) {
-      alert(t('ui.errorDeletingCommittee') + mensajeErrorServidor(err, t));
+      addToast({ type: 'error', message: t('ui.errorDeletingCommittee') + mensajeErrorServidor(err, t) });
     }
   };
 
@@ -1055,7 +1055,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     try {
       comite = await conferenceService.obtenerComite(comite.id, conferencia.id);
     } catch (err) {
-      alert(t('ui.errorLoadingCommittee') + ': ' + mensajeErrorServidor(err, t));
+      addToast({ type: 'error', message: t('ui.errorLoadingCommittee') + ': ' + mensajeErrorServidor(err, t) });
       return;
     }
 

@@ -45,7 +45,7 @@ export class WidgetErrorBoundary extends Component {
 
   handleReloadPage = () => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      alert(i18n.t('ui.youAreCurrentlyOfflineWaitForYourConnectionToReturn'));
+      window.dispatchEvent(new CustomEvent('openmun_toast', { detail: { type: 'error', message: i18n.t('ui.youAreCurrentlyOfflineWaitForYourConnectionToReturn') } }));
       return;
     }
     window.location.reload();

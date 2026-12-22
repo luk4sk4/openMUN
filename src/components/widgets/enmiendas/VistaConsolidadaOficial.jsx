@@ -1,5 +1,6 @@
 import i18n from '../../../languages/index.js';
 import { useTranslation } from 'react-i18next';
+import { useToast } from '../../../context/ToastContext';
 import React, { useState } from 'react';
 import {
   Copy,
@@ -33,6 +34,7 @@ const VistaConsolidadaOficial = ({
   onShowToast
 }) => {
   const { t } = useTranslation();
+  const { addToast } = useToast();
   const [descargando, setDescargando] = useState(null);
   const [copiado, setCopiado] = useState(false);
   const [busqueda, setBusqueda] = useState('');
@@ -71,7 +73,7 @@ const VistaConsolidadaOficial = ({
       if (onShowToast) onShowToast(`Archivo ${formato.toUpperCase()} generado correctamente`);
     } catch (err) {
       console.error('Error al exportar resolución:', err);
-      alert(t('ui.errorGeneratingFile', { v0: formato.toUpperCase(), v1: err.message }));
+      addToast({ type: 'error', message: t('ui.errorGeneratingFile', { v0: formato.toUpperCase(), v1: err.message }) });
     } finally {
       setDescargando(null);
     }

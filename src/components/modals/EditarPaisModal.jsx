@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import CountryFlag from '../common/CountryFlag';
 import { useTranslation } from 'react-i18next';
+import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import {
   procesarImagenBandera,
@@ -43,6 +44,7 @@ const PAISES_POPULARES_ISO = [
 
 const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
   const { t } = useTranslation();
+  const { addToast } = useToast();
   const confirm = useConfirm();
   const [nombre, setNombre] = useState('');
   const [equipo, setEquipo] = useState('');
@@ -115,7 +117,7 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
       setTimeout(() => setMensajeFeedback(''), 3000);
     } catch (err) {
       console.error('Error al subir imagen:', err);
-      alert(t('ui.couldNotProcessTheSelectedImage'));
+      addToast({ type: 'error', message: t('ui.couldNotProcessTheSelectedImage') });
     }
   };
 
@@ -153,7 +155,7 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
   const handleGuardar = (e) => {
     e.preventDefault();
     if (!nombre.trim()) {
-      alert(t('ui.delegationNameCannotBeEmpty'));
+      addToast({ type: 'error', message: t('ui.delegationNameCannotBeEmpty') });
       return;
     }
 

@@ -1,5 +1,6 @@
 import i18n from '../../../languages/index.js';
 import { useTranslation } from 'react-i18next';
+import { useToast } from '../../../context/ToastContext';
 import React, { useState, useEffect } from 'react';
 import {
   Layers,
@@ -29,6 +30,7 @@ const ConfiguradorApartadosModal = ({
   isLight = false
 }) => {
   const { t } = useTranslation();
+  const { addToast } = useToast();
   const [apartados, setApartados] = useState([]);
 
   useEffect(() => {
@@ -127,7 +129,7 @@ const ConfiguradorApartadosModal = ({
 
   const handleGuardarDefinitivo = () => {
     if (apartados.length === 0) {
-      alert(t('ui.defineAtLeastOneSectionToSaveTheResolution'));
+      addToast({ type: 'error', message: t('ui.defineAtLeastOneSectionToSaveTheResolution') });
       return;
     }
 

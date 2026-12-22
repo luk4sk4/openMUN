@@ -1453,7 +1453,7 @@ export const SessionProvider = ({ children }) => {
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error('Error al exportar sesión completa:', err);
-      alert(t('ui.couldNotExportTheSessionCheckYourBrowserPermissionsOr'));
+      window.dispatchEvent(new CustomEvent('openmun_toast', { detail: { type: 'error', message: t('ui.couldNotExportTheSessionCheckYourBrowserPermissionsOr') } }));
     }
   };
 

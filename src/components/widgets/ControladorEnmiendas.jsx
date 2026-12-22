@@ -475,7 +475,7 @@ const ControladorEnmiendas = () => {
       console.error('Error al procesar archivo:', err);
       const msg = err.message || i18n.t('ui.errorProcessingTheSelectedFile');
       setErrorArchivo(msg);
-      alert(t('ui.errorProcessingFile2', { v0: msg }));
+      addToast({ type: 'error', message: t('ui.errorProcessingFile2', { v0: msg }) });
     } finally {
       setCargandoArchivo(false);
     }

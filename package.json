@@ -11,7 +11,7 @@
     "check:matchday": "node scripts/matchday-check.mjs",
     "verify": "node scripts/verify.mjs",
     "test:web": "node --test \"src/**/*.test.js\" \"scripts/*.test.mjs\" \"scripts/*.test.js\"",
-    "test:browser": "node --test --test-concurrency=2 \"scripts/*.browser.mjs\""
+    "test:browser": "node scripts/browser-checks.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",

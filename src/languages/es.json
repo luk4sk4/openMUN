@@ -3601,6 +3601,32 @@
     "staff": "staff",
     "backroom": "backroom"
   },
+  "roomScreen": {
+    "open": "Pantalla de sala",
+    "tooltip": "Abre en otra ventana lo que ve toda la sala: quién habla, el tiempo y la votación. Llévala al proyector.",
+    "windowTitle": "OpenMUN - Pantalla de sala",
+    "blocked": "El navegador ha bloqueado la ventana. Permite las ventanas emergentes de esta página y vuelve a abrirla.",
+    "noSpeaker": "Sin orador",
+    "stopped": "En pausa",
+    "next": "Siguientes",
+    "emptyList": "Nadie más en la lista",
+    "more": "y {{count}} más",
+    "pending": "Pendientes",
+    "needed_one": "Hace falta {{count}} voto a favor",
+    "needed_other": "Hacen falta {{count}} votos a favor",
+    "fullscreen": "Pantalla completa",
+    "result": {
+      "aprobada": "Aprobada",
+      "rechazada": "Rechazada",
+      "vetada": "Vetada"
+    },
+    "gsl": "Lista General de Oradores",
+    "caucus": "Caucus",
+    "yourTurn": "Tienes la palabra",
+    "youAreNext": "Hablas después",
+    "ahead": "Hablan {{count}} antes que tú",
+    "status": "Lo que pasa ahora en la sala"
+  },
   "pageTitles": {
     "createConference": "OpenMUN - Crear Conferencia",
     "conference": "OpenMUN - Conferencia",

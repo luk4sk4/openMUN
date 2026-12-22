@@ -3601,6 +3601,32 @@
     "staff": "Staff",
     "backroom": "Backroom"
   },
+  "roomScreen": {
+    "open": "Room screen",
+    "tooltip": "Opens in another window what the whole room sees: who speaks, the time and the vote. Move it to the projector.",
+    "windowTitle": "OpenMUN - Room screen",
+    "blocked": "The browser blocked the window. Allow pop-ups for this page and open it again.",
+    "noSpeaker": "No speaker",
+    "stopped": "Paused",
+    "next": "Next",
+    "emptyList": "Nobody else on the list",
+    "more": "and {{count}} more",
+    "pending": "Pending",
+    "needed_one": "{{count}} vote in favour needed",
+    "needed_other": "{{count}} votes in favour needed",
+    "fullscreen": "Full screen",
+    "result": {
+      "aprobada": "Adopted",
+      "rechazada": "Rejected",
+      "vetada": "Vetoed"
+    },
+    "gsl": "General Speakers List",
+    "caucus": "Caucus",
+    "yourTurn": "You have the floor",
+    "youAreNext": "You speak next",
+    "ahead": "{{count}} speak before you",
+    "status": "What is happening in the room"
+  },
   "pageTitles": {
     "createConference": "OpenMUN - Create conference",
     "conference": "OpenMUN - Conference",

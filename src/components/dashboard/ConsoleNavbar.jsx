@@ -34,6 +34,7 @@ const ConsoleNavbar = ({
   setBackDropdownOpen,
   backOptions = [],
   sidebarActions,
+  children, // a line of its own under the bar, always in view with it
   onExit,
   exitLabel,
   exitConfirmMessage
@@ -267,6 +268,7 @@ const ConsoleNavbar = ({
           roomId={roomId}
           liveRoom={liveRoom}
         />}
+        {children}
       </header>
 
       {/* Barra lateral desplegable (idéntica a la pestaña principal) */}

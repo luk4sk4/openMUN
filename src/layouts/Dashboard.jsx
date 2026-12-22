@@ -1,7 +1,12 @@
 import { prepararMotoresDocumentos } from '../utils/motoresDocumentos';
 import React, { useState, useRef, useEffect, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
+import { createPortal } from 'react-dom';
+import { useSegundaVentana } from '../hooks/useSegundaVentana';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
+// To drag onto the projector; the button there makes it full screen.
+const crearPantallaSala = () => window.open('', 'openmun_room_screen',
+  `popup,width=${Math.min(1280, window.screen.availWidth)},height=${Math.min(720, window.screen.availHeight)}`);
 
 // Modales y Componentes Comunes (Lazy loaded para agilizar carga inicial)
 const AccessibilityModal = lazyWithRetry(() => import('../components/modals/AccessibilityModal'), 'AccessibilityModal');
@@ -11,6 +16,7 @@ const ExportSessionModal = lazyWithRetry(() => import('../components/modals/Expo
 const CommandPaletteModal = lazyWithRetry(() => import('../components/modals/CommandPaletteModal'), 'CommandPaletteModal');
 const QuickAddCountryModal = lazyWithRetry(() => import('../components/modals/QuickAddCountryModal'), 'QuickAddCountryModal');
 const AvisosModal = lazyWithRetry(() => import('../components/modals/AvisosModal'), 'AvisosModal');
+const RoomScreen = lazyWithRetry(() => import('../components/room/RoomScreen'), 'RoomScreen');
 const WidgetSidebar = lazyWithRetry(() => import('../components/panels/WidgetSidebar'), 'WidgetSidebar');
 
 
@@ -138,6 +144,11 @@ const Dashboard = () => {
     handleApplyTemplate,
     removeWidget
   } = useGridLayout({ activeTab, config, setConfig });
+
+  const pantallaSala = useSegundaVentana(crearPantallaSala, t('roomScreen.windowTitle'));
+  const abrirPantallaSala = async () => {
+    if (!(await pantallaSala.abrir())) addToast({ title: t('roomScreen.open'), message: t('roomScreen.blocked'), type: 'error' });
+  };
 
   // Quorum summary shown in the context bar on every working tab.
   const quorum = React.useMemo(() => {
@@ -294,6 +305,7 @@ const Dashboard = () => {
           isModular={isModular}
           setActiveTab={setActiveTab}
           openLiveModal={liveRoom.openLiveModal}
+          openRoomScreen={abrirPantallaSala}
           openExportModal={() => setIsExportModalOpen(true)}
           openAccessModal={() => setIsAccessOpen(true)}
           openQuickAddCountry={() => setIsQuickCountryOpen(true)}
@@ -336,6 +348,9 @@ const Dashboard = () => {
         />
       </Suspense>
 
+      {pantallaSala.ventana && createPortal(
+        <Suspense fallback={null}><RoomScreen ventana={pantallaSala.ventana.win} /></Suspense>, pantallaSala.ventana.contenedor)}
+
       {/* Menú flotante en pantalla completa */}
       {isMaximized && (
         <FullscreenMenu
@@ -377,6 +392,7 @@ const Dashboard = () => {
             openAvisosModal={() => setIsAvisosModalOpen(true)}
             openDocumentosModal={LUAX_API_URL ? () => setIsDocumentosOpen(true) : undefined}
             openLiveModal={liveRoom.openLiveModal}
+            openRoomScreen={abrirPantallaSala}
             chairInRoom={liveRoom.chairInRoom}
             connectedPeers={liveRoom.connectedPeers}
             speakingRequests={liveRoom.speakingRequests}

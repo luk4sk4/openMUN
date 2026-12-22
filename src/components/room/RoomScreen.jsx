@@ -1,0 +1,91 @@
+import React from 'react';
+import { Maximize2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import CountryFlag from '../common/CountryFlag';
+import { useSession } from '../../context/SessionContext';
+import { useReloj } from '../../hooks/useRelojDebate';
+import { minutosSegundos, resumenSala } from '../../utils/estadoSala';
+import './RoomScreen.css';
+
+const SIGUIENTES = 5;
+
+// What the whole room reads on the projector: who speaks, how long is left and who is next, or the
+// vote. The Mesa keeps its panel in its own window; this one has no controls and follows the state.
+// ventana: the window it is drawn in (Dashboard.jsx opens it).
+export default function RoomScreen({ ventana }) {
+  const { t } = useTranslation();
+  const session = useSession();
+  const sala = resumenSala(session);
+  const reloj = useReloj(sala.reloj, sala.modo, ventana);
+  const caucus = sala.modo === 'CAUCUS';
+  const segundos = caucus ? reloj.tiempoOradorSeg : reloj.segundosRestantes;
+  const estados = { formal: t('header.stateFormal'), informal: t('header.stateInformal'), receso: t('header.stateRecess'), votacion: t('header.stateVoting') };
+  const siguientes = sala.cola.slice(1, 1 + SIGUIENTES);
+  const aviso = segundos < 0 ? 'is-over' : segundos <= 10 ? 'is-ending' : '';
+
+  return (
+    <div className="room-screen">
+      <header className="room-screen-header">
+        <div className="room-screen-title">
+          <h1>{sala.comite || t('header.noCommittee')}</h1>
+          {sala.tema && <p>{sala.tema}</p>}
+        </div>
+        <div className="room-screen-facts">
+          <span>{estados[session.tipoSesion] || estados.formal}</span>
+          {sala.total > 0 && <span><b>{sala.presentes}</b>/{sala.total} {t('flow.quorumPresent')}</span>}
+        </div>
+      </header>
+
+      {sala.escena === 'receso' && <main className="room-screen-main"><p className="room-screen-recess">{t('header.stateRecess')}</p></main>}
+
+      {sala.escena === 'votacion' && (
+        <main className="room-screen-main">
+          <h2 className="room-screen-question">{sala.votacion.asunto}</h2>
+          <dl className="room-screen-votes">
+            {[['favor', t('voting.inFavor'), 'success'], ['contra', t('voting.against'), 'danger'], ['abstencion', t('voting.abstention'), 'warning'], ['pendientes', t('roomScreen.pending'), 'none']]
+              .filter(([clave]) => clave !== 'abstencion' || sala.votacion.conAbstencion).map(([clave, nombre, tono]) => (
+              <div key={clave} className={`is-${tono}`}><dt>{nombre}</dt><dd>{sala.votacion[clave]}</dd></div>
+            ))}
+          </dl>
+          <p className={`room-screen-result is-${sala.votacion.estado}`}>
+            {['aprobada', 'rechazada', 'vetada'].includes(sala.votacion.estado)
+              ? t(`roomScreen.result.${sala.votacion.estado}`)
+              : sala.votacion.requeridos > 0 ? t('roomScreen.needed', { count: sala.votacion.requeridos }) : t('voting.consensus')}
+          </p>
+        </main>
+      )}
+
+      {sala.escena === 'debate' && (
+        <main className="room-screen-main room-screen-debate">
+          <section className="room-screen-turn">
+            <p className="room-screen-mode">{caucus ? (session.caucusActivo?.tipo ? t(`sessionValues.${session.caucusActivo.tipo}`, session.caucusActivo.tipo) : t('sessionValues.Caucus Moderado')) : t('roomScreen.gsl')}</p>
+            {sala.orador ? (
+              <div className="room-screen-speaker">
+                <CountryFlag bandera={sala.orador.bandera} nombre={sala.orador.nombre} width="clamp(64px, 11vw, 200px)" height="clamp(48px, 8.25vw, 150px)" />
+                <h2>{sala.orador.nombre}</h2>
+              </div>
+            ) : <h2 className="room-screen-empty">{t('roomScreen.noSpeaker')}</h2>}
+            <div className={`room-screen-clock ${aviso}`} role="timer">{minutosSegundos(segundos)}</div>
+            <p className="room-screen-clock-note">
+              {segundos < 0 ? t('ui.overtime') : reloj.corriendo ? '' : t('roomScreen.stopped')}
+              {caucus && <span>{t('timers.totalTime')}: <b>{minutosSegundos(reloj.tiempoTotalSeg)}</b></span>}
+            </p>
+          </section>
+          <aside className="room-screen-next">
+            <h3>{t('roomScreen.next')}</h3>
+            {siguientes.length ? (
+              <ol>{siguientes.map((o, i) => (
+                <li key={o.id ?? `${o.nombre}-${i}`}><CountryFlag bandera={o.bandera} nombre={o.nombre} width="clamp(32px, 3.4vw, 60px)" height="clamp(24px, 2.55vw, 45px)" /><span>{o.nombre}</span></li>
+              ))}</ol>
+            ) : <p>{t('roomScreen.emptyList')}</p>}
+            {sala.cola.length > 1 + SIGUIENTES && <p>{t('roomScreen.more', { count: sala.cola.length - 1 - SIGUIENTES })}</p>}
+          </aside>
+        </main>
+      )}
+
+      <button type="button" className="room-screen-full" onClick={() => ventana.document.documentElement.requestFullscreen?.()}>
+        <Maximize2 size={18} aria-hidden="true" />{t('roomScreen.fullscreen')}
+      </button>
+    </div>
+  );
+}

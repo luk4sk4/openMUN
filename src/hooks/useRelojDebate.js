@@ -7,7 +7,12 @@ import { RELOJ_INICIAL, relojEn } from '../../backend/luax/src/shared/debate.mjs
 // reload, a background tab or another chair can never leave a timer showing a time of its own.
 // modo: 'GSL' or 'CAUCUS'; corriendo is true only while that one is counting.
 export function useRelojDebate(modo) {
-  const { relojDebateState } = useSession();
+  return useReloj(useSession().relojDebateState, modo);
+}
+
+// The same for a clock that does not come from this browser's session (a delegate's room). ventana: the
+// window that shows it, since a browser slows down the timers of a page left in the background.
+export function useReloj(relojDebateState, modo, ventana = window) {
   const reloj = relojDebateState || RELOJ_INICIAL;
   const corriendo = Boolean(reloj.corriendo) && (reloj.modo || 'GSL') === modo;
   const [, dibujar] = useState(0);
@@ -19,16 +24,16 @@ export function useRelojDebate(modo) {
       dibujar(n => n + 1);
       // Next drawing right after the shared clock's next whole second.
       const fraccion = (((Date.now() - (reloj.timestamp || 0)) % 1000) + 1000) % 1000;
-      timer = setTimeout(repintar, 1005 - fraccion);
+      timer = ventana.setTimeout(repintar, 1005 - fraccion);
     };
-    const alVolver = () => { if (!document.hidden) { clearTimeout(timer); repintar(); } };
+    const alVolver = () => { if (!ventana.document.hidden) { ventana.clearTimeout(timer); repintar(); } };
     repintar();
-    document.addEventListener('visibilitychange', alVolver);
+    ventana.document.addEventListener('visibilitychange', alVolver);
     return () => {
-      clearTimeout(timer);
-      document.removeEventListener('visibilitychange', alVolver);
+      ventana.clearTimeout(timer);
+      ventana.document.removeEventListener('visibilitychange', alVolver);
     };
-  }, [corriendo, reloj.timestamp]);
+  }, [corriendo, reloj.timestamp, ventana]);
 
   return { ...relojEn(reloj, Date.now()), corriendo };
 }

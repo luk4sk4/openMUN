@@ -29,6 +29,7 @@ import {
   FileSpreadsheet,
   FileText,
   Megaphone,
+  Presentation,
   MessageSquare
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -43,6 +44,7 @@ const CommandPaletteModal = ({
   isModular = false,
   setActiveTab,
   openLiveModal,
+  openRoomScreen,
   openExportModal,
   openAccessModal,
   openQuickAddCountry,
@@ -93,6 +95,14 @@ const CommandPaletteModal = ({
         action: () => {
           openQuickAddCountry?.();
         }
+      },
+      {
+        id: 'room-screen',
+        category: 'Debate',
+        title: t('roomScreen.open'),
+        desc: t('roomScreen.tooltip'),
+        icon: Presentation,
+        action: () => openRoomScreen?.()
       },
       {
         id: 'timer-toggle',
@@ -279,7 +289,7 @@ const CommandPaletteModal = ({
         action: () => openExportModal?.()
       }
     ];
-  }, [t, isModular, setActiveTab, toggleThemeMode, isLight, openAccessModal, openLiveModal, openExportModal]);
+  }, [t, isModular, setActiveTab, toggleThemeMode, isLight, openAccessModal, openLiveModal, openRoomScreen, openExportModal]);
 
   // Filtrar comandos según texto de búsqueda
   const filteredCommands = useMemo(() => {
@@ -311,6 +321,7 @@ const CommandPaletteModal = ({
 
   const executeCommand = (cmd) => {
     onClose();
+    if (cmd.id === 'room-screen') return cmd.action(); // a window opens only straight from the click or key
     setTimeout(() => {
       cmd.action();
     }, 50);

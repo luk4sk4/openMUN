@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useId } from 'react';
-import { Radio, Moon, Sun, Maximize2, Eye, Search, Megaphone, LayoutGrid, ToggleLeft, ToggleRight, Menu, Building2, MessageSquare, FolderOpen } from 'lucide-react';
+import { Radio, Moon, Sun, Maximize2, Eye, Search, Megaphone, LayoutGrid, ToggleLeft, ToggleRight, Menu, Building2, MessageSquare, FolderOpen, Presentation } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import OpenMunLogo from '../common/OpenMunLogo';
 import LanguageSelector from '../common/LanguageSelector';
@@ -34,6 +34,7 @@ const DashboardNavbar = ({
   openDocumentosModal,
   // Sala en vivo
   openLiveModal,
+  openRoomScreen,
   chairInRoom = false,
   connectedPeers,
   speakingRequests = [],
@@ -197,6 +198,11 @@ const DashboardNavbar = ({
               : t('liveSession.navTooltipOff')}>
             <Radio size={16} /><span>{chairInRoom ? `${t('liveRoom.online')} (${connectedPeers?.length || 0})` : t('liveRoom.title')}</span>
           </button>
+          {openRoomScreen && (
+            <button onClick={() => { setIsToolsOpen(false); openRoomScreen(); }} title={t('roomScreen.tooltip')}>
+              <Presentation size={16} /><span>{t('roomScreen.open')}</span>
+            </button>
+          )}
           {openDocumentosModal && (
             <button onClick={() => { setIsToolsOpen(false); openDocumentosModal(); }} title={t('documents.modalSubtitle')}>
               <FolderOpen size={16} /><span>{t('documents.tab')}</span>

@@ -1,0 +1,18 @@
+/* What is happening in the room, on a delegate's device (RoomStatus.jsx). */
+.room-status { box-sizing: border-box; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; min-height: 48px; padding: 8px 24px; border-top: 1px solid var(--border-color); background: var(--panel-color); color: var(--text-color); font-size: .88rem; }
+.room-status.is-mine { background: var(--accent-soft); border-top-color: var(--accent-color); }
+.room-status-mode { color: var(--muted-text); font-weight: 600; }
+.room-status-speaker { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.room-status-speaker strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room-status-time { display: inline-flex; align-items: baseline; gap: 6px; }
+.room-status-time b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.room-status-time b.is-ending { color: var(--warning-color); }
+.room-status-time b.is-over { color: var(--danger-color); }
+.room-status-time small { color: var(--muted-text); }
+.room-status-turn { margin-left: auto; color: var(--accent-color); font-weight: 700; }
+@media (max-width: 768px) {
+  .room-status { padding: 8px 12px; }
+  .room-status-mode { display: none; }
+  .room-status-speaker { flex: 1; }
+  .room-status-turn:not(:empty) { flex: 1 0 100%; margin: 0; }
+}

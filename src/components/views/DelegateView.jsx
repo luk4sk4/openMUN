@@ -54,6 +54,7 @@ import {
   Siren
 } from 'lucide-react';
 import { BotonesConDerechos } from '../widgets/VotosConDerechos';
+import RoomStatus from '../room/RoomStatus';
 import CountryFlag from '../common/CountryFlag';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -557,7 +558,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
       )}
       onExit={() => { leaveRoom(); onExit?.(); }}
       exitConfirmMessage={t('views.delegate.confirmExit', '¿Deseas desconectarte de la sala?')}
-    />
+    >
+      {enSesion && <RoomStatus state={state} pais={clientCountry} />}
+    </ConsoleNavbar>
   );
 
   // Sin sala, o si aún no ha elegido su delegación

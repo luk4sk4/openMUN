@@ -17,6 +17,9 @@ let server;
 let browser;
 let url;
 before(async () => {
+  // What visitors get. The shared runner's dev server leaves 'development' here, and React's
+  // development build weighs 73 KB more.
+  process.env.NODE_ENV = 'production';
   process.env.VITE_MAINTENANCE = 'false';
   await build({ logLevel: 'error', build: { outDir, emptyOutDir: true, reportCompressedSize: false } });
   server = await preview({ logLevel: 'error', build: { outDir }, preview: { port: 0, host: '127.0.0.1' } });

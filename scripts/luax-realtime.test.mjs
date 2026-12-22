@@ -79,3 +79,17 @@ test('the debate clock counts from the browser time even when its clock is off',
   assert.equal(localView(service).relojDebateState, local.relojDebateState, 'the same server clock gives the same local copy');
   assert.equal(localView(service, { a: 1 }).a, 1, 'a state without a clock is unchanged');
 });
+
+test('a refused delegation tells the screen which one the server still confirms', async () => {
+  const events = [];
+  const refuse = status => async () => { throw Object.assign(new Error('Esa delegación ya está conectada en otro dispositivo.'), { status }); };
+  const service = { socket: channel(refuse(409)), luaxJoined: true, clientCountry: 'Chad', luaxCountry: null, emit: (...event) => events.push(event) };
+  assert.equal(await sendLuax(service, { type: 'SELECT_COUNTRY', payload: { country: 'Chad' } }), false);
+  const result = plain(events)[0][1];
+  assert.deepEqual([result.type, result.payload.success, result.payload.country, result.payload.status], ['SELECT_COUNTRY_RESULT', false, null, 409]);
+  assert.equal(service.clientCountry, null);
+  service.socket = channel(refuse(undefined));
+  events.length = 0;
+  await sendLuax(service, { type: 'SELECT_COUNTRY', payload: { country: 'Chad' } });
+  assert.equal('country' in plain(events)[0][1].payload, false, 'without an answer from the server nothing is decided');
+});

@@ -4007,6 +4007,7 @@
       "textTooLong": "El texto es demasiado largo. Acórtalo y vuelve a enviarlo.",
       "delegationTaken": "Esa delegación ya está conectada en otro dispositivo. Si es el tuyo, pide a la Mesa que lo desconecte.",
       "delegationHasProfile": "Esta delegación tiene código personal: entra con él.",
+      "delegationHeld": "Esa delegación se desconectó hace un momento y se guarda 5 minutos para su dispositivo. Si era el tuyo, vuelve a entrar desde él o espera unos minutos.",
       "notSent": "No se pudo enviar: no hay conexión con el servidor. Inténtalo de nuevo cuando vuelva la conexión.",
       "generic": "No se pudo completar la operación. Inténtalo de nuevo.",
       "noServer": "Esta versión de OpenMUN no tiene servidor configurado."

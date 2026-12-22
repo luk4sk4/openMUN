@@ -6,8 +6,9 @@ import { limpiarDatosSesionPrevia } from '../utils/sessionValidator';
 import { luaxAccess } from '../services/luaxAccess';
 import { salaRapida, leaveLuax } from '../services/luaxRealtime';
 import { SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
-import { mensajeErrorServidor } from '../utils/mensajesServidor';
-import { resultadoEnvio } from '../utils/salaEnVivo';
+import {
+  resultadoEnvio, delegacionGuardada, guardarDelegacion, delegacionAlEntrar, delegacionTrasRespuesta, mensajeErrorSala
+} from '../utils/salaEnVivo';
 
 // La sala en vivo, para toda la interfaz.
 //
@@ -31,10 +32,6 @@ const passwordInicial = clave => {
 const comiteActual = () => (typeof window !== 'undefined' ? localStorage.getItem('openmun_current_comite_id') || '' : '').toLowerCase();
 // El comité en cuya sala está este navegador como Mesa (para volver a entrar al recargar).
 const SALA_EN_VIVO = 'openmun_sala_en_vivo';
-
-const paisValido = c => typeof c === 'string' && Boolean(c.trim()) && c.trim() !== 'null' && c.trim() !== 'undefined';
-
-
 
 export const LiveRoomProvider = ({ children }) => {
   const { t } = useTranslation();
@@ -70,11 +67,8 @@ export const LiveRoomProvider = ({ children }) => {
     return urlRoom || prevRoom || generateRoomCode();
   });
 
-  const [clientCountry, setClientCountry] = useState(() => {
-    if (typeof window === 'undefined') return '';
-    const saved = localStorage.getItem('openmun_last_country');
-    return paisValido(saved) ? saved.trim() : '';
-  });
+  // Mientras se entra, la última que confirmó el servidor; en la sala, solo la que él confirma.
+  const [clientCountry, setClientCountry] = useState(() => (typeof window === 'undefined' ? '' : delegacionGuardada(null)));
 
   const [secretPassword, setSecretPassword] = useState(() => passwordInicial('openmun_secret_pass'));
   const [backroomPassword, setBackroomPassword] = useState(() => passwordInicial('openmun_backroom_pass'));
@@ -208,18 +202,14 @@ export const LiveRoomProvider = ({ children }) => {
           // Si se recarga la página, este navegador vuelve a entrar en la sala solo (ver más abajo).
           localStorage.setItem(SALA_EN_VIVO, sala.toLowerCase());
         }
-        if (paisValido(data.country)) {
-          const pais = data.country.trim();
+        if (data.role === 'delegate') {
+          // Solo la delegación que da el servidor. Si no da ninguna, se le pide la que esta persona
+          // tenía en esta sala, y se muestra cuando la confirma.
+          const sala = liveRoom.roomId;
+          const { pais, pedir, olvidar } = delegacionAlEntrar(data, delegacionGuardada(sala));
           setClientCountry(pais);
-          localStorage.setItem('openmun_last_country', pais);
-        } else if (data.role === 'delegate') {
-          // Sin delegación asignada: se pide la que esta persona tenía en esta sala.
-          const sala = liveRoom.roomId || localStorage.getItem('openmun_last_room_id') || '';
-          const guardado = (sala && localStorage.getItem(`openmun_country_${sala}`)) || localStorage.getItem('openmun_last_country');
-          if (paisValido(guardado)) {
-            setClientCountry(guardado.trim());
-            liveRoom.selectCountry(guardado.trim());
-          } else setClientCountry('');
+          if (pais || olvidar) guardarDelegacion(sala, pais);
+          if (pedir) liveRoom.selectCountry(pedir);
         }
         if (data.sessionState) entregarEstado(data.sessionState, { servidor: true });
         if (Array.isArray(data.connectedPeers)) setConnectedPeers(data.connectedPeers);
@@ -252,7 +242,7 @@ export const LiveRoomProvider = ({ children }) => {
       }
 
       if (event === 'error') {
-        const errorMsg = typeof data === 'string' ? data : mensajeErrorServidor(data, t);
+        const errorMsg = typeof data === 'string' ? data : mensajeErrorSala(data, t);
         // Los errores de transporte mientras la conexión se reintenta no son un fallo nuevo.
         if (/websocket|xhr poll|connect_error/i.test(errorMsg)) {
           setConnectionStatus('reconnecting');
@@ -268,16 +258,14 @@ export const LiveRoomProvider = ({ children }) => {
       if (event !== 'message') return;
       const message = data;
       if (message.type === MSG_TYPES.SELECT_COUNTRY_RESULT) {
-        if (message.payload?.success) {
-          const pais = message.payload.country;
-          if (pais) {
-            setClientCountry(pais);
-            localStorage.setItem('openmun_last_country', pais);
-          }
-          addNotification(t('ui.assignedDelegation', { v0: pais }), 'success');
-        } else {
-          addNotification(message.payload?.message || t('ui.errorSelectingCountry'), 'error');
+        const pais = delegacionTrasRespuesta(message.payload);
+        if (pais !== null) {
+          setClientCountry(pais);
+          guardarDelegacion(liveRoom.roomId, pais);
         }
+        if (!message.payload?.success) {
+          addNotification(message.payload?.message ? mensajeErrorSala(message.payload, t) : t('ui.errorSelectingCountry'), 'error');
+        } else if (pais) addNotification(t('ui.assignedDelegation', { v0: pais }), 'success');
       } else if (message.type === MSG_TYPES.SYNC_STATE) {
         entregarEstado(message.payload, message.servidor ? { servidor: true, applied: message.applied } : undefined);
         if (['chair', 'secretariat'].includes(liveRoom.role)) {
@@ -377,7 +365,7 @@ export const LiveRoomProvider = ({ children }) => {
       addNotification(result?.updated?.length ? t('liveSession.passwordsApplied') : t('liveSession.passwordsAlreadyInUse'), 'success');
       return true;
     } catch (err) {
-      addNotification(mensajeErrorServidor(err, t), 'error');
+      addNotification(mensajeErrorSala(err, t), 'error');
       return false;
     }
   }, [secretPassword, staffPassword, backroomPassword, addNotification, t]);
@@ -402,7 +390,7 @@ export const LiveRoomProvider = ({ children }) => {
         setRoomId(nuevo);
         localStorage.setItem('openmun_last_room_id', nuevo);
       }
-      const mensaje = codigoOcupado ? t('connection.roomCodeTaken') : mensajeErrorServidor(err, t, 'chair');
+      const mensaje = codigoOcupado ? t('connection.roomCodeTaken') : mensajeErrorSala(err, t, 'chair');
       setError(mensaje);
       setConnectionStatus('error');
       addNotification(`${t('connection.startFailed')}: ${mensaje}`, 'error');
@@ -456,11 +444,7 @@ export const LiveRoomProvider = ({ children }) => {
       // La delegación de esta persona en esta sala, si ya tenía una.
       let pais = '';
       if (targetRole === 'delegate') {
-        if (paisValido(country)) pais = country.trim();
-        else {
-          const guardado = localStorage.getItem(`openmun_country_${sala}`) || localStorage.getItem('openmun_last_country');
-          if (paisValido(guardado)) pais = guardado.trim();
-        }
+        pais = country?.trim() || delegacionGuardada(sala);
       }
 
       // Al recargar una pestaña que abrió la Mesa, su sesión sigue abierta: no hace falta la contraseña.
@@ -490,16 +474,13 @@ export const LiveRoomProvider = ({ children }) => {
           window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
         } catch { /* URL sin cambiar */ }
       }
-      if (targetRole === 'delegate' && pais) {
-        setClientCountry(pais);
-        localStorage.setItem('openmun_last_country', pais);
-        if (sala) localStorage.setItem(`openmun_country_${sala}`, pais);
-      } else setClientCountry('');
+      // La de una delegación la pone el servidor (evento 'connected').
+      if (targetRole !== 'delegate') setClientCountry('');
       setSesionTerminada(null);
       return true;
     } catch (err) {
       if (entrada !== entradaRef.current) return false;
-      setError(mensajeErrorServidor(err, t, 'join'));
+      setError(mensajeErrorSala(err, t, 'join'));
       setConnectionStatus('error');
       return false;
     }
@@ -518,13 +499,11 @@ export const LiveRoomProvider = ({ children }) => {
       };
       const unsubscribe = liveRoom.subscribe((event, data) => {
         if (event !== 'message' || data?.type !== MSG_TYPES.SELECT_COUNTRY_RESULT) return;
-        if (!data.payload?.success) return terminar({ success: false, message: data.payload?.message || t('ui.errorSelectingCountry') });
-        const asignado = (data.payload.country || cleanName).trim();
-        setClientCountry(asignado);
-        localStorage.setItem('openmun_last_country', asignado);
-        const sala = liveRoom.roomId || localStorage.getItem('openmun_last_room_id');
-        if (sala) localStorage.setItem(`openmun_country_${sala}`, asignado);
-        terminar({ success: true, country: asignado });
+        if (!data.payload?.success) {
+          return terminar({ success: false, message: data.payload?.message ? mensajeErrorSala(data.payload, t) : t('ui.errorSelectingCountry') });
+        }
+        // Sin país es la respuesta a haber soltado el anterior, no a esta petición.
+        if (data.payload.country) terminar({ success: true, country: data.payload.country });
       });
       Promise.resolve(liveRoom.selectCountry(cleanName)).then(enviado => {
         if (!enviado) terminar({ success: false, message: t('connection.errors.notSent') });
@@ -535,9 +514,7 @@ export const LiveRoomProvider = ({ children }) => {
 
   const resetCountrySelection = useCallback(() => {
     setClientCountry('');
-    localStorage.removeItem('openmun_last_country');
-    const sala = liveRoom.roomId || localStorage.getItem('openmun_last_room_id');
-    if (sala) localStorage.removeItem(`openmun_country_${sala}`);
+    guardarDelegacion(liveRoom.roomId || localStorage.getItem('openmun_last_room_id'), '');
     liveRoom.releaseCountry();
   }, []);
 
@@ -562,9 +539,8 @@ export const LiveRoomProvider = ({ children }) => {
       url.searchParams.delete('room');
       window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
     } catch { /* URL sin cambiar */ }
-    localStorage.removeItem('openmun_last_country');
     localStorage.removeItem('openmun_user_role');
-    if (sala) localStorage.removeItem(`openmun_country_${sala}`);
+    guardarDelegacion(sala, '');
   }, []);
 
   // La nota aparece en la bandeja cuando el servidor la guarda (llega como NOTE_RECEIVED).

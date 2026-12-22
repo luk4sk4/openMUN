@@ -143,6 +143,7 @@ async function crearSalaRapida(service, cid) {
 export async function connectLuax(service, { password, ...options } = {}) {
   const cid = service.roomId.toLowerCase();
   service.luaxSession = null;
+  service.luaxCountry = null; // the delegation the server confirmed
   let conferenceId = localStorage.getItem('openmun_current_conf_id');
   if (service.isChair) {
     if (!luaxAccess.hasChair(cid)) {
@@ -204,13 +205,13 @@ export async function connectLuax(service, { password, ...options } = {}) {
     }
     if (message.type === 'SELECT_COUNTRY_RESULT') {
       if (message.payload.success) {
-        service.clientCountry = message.payload.country;
+        service.clientCountry = service.luaxCountry = message.payload.country;
         // Another delegation sees other events: the crisis is read again for it.
         channel.rpc('committee.command', { type: 'CRISIS_STATE', payload: {} })
           .then(view => crisisStore.joined(service, view), () => crisisStore.countryChanged(message.payload.country));
         service.latestNotes = message.payload.notes || [];
         service.emit('notes_replaced', service.latestNotes);
-      } else if (message.payload.country === null) service.clientCountry = null;
+      } else if (message.payload.country === null) service.clientCountry = service.luaxCountry = null;
     }
     service.emit('message', message);
   }
@@ -255,6 +256,7 @@ export async function connectLuax(service, { password, ...options } = {}) {
       service.luaxJoined = true;
       service.latestSessionState = result.sessionState;
       service.latestNotes = result.notes;
+      service.luaxCountry = result.country ?? null;
       service.latestSpeakingRequests = result.speakingRequests;
       service.roomSettings = { ...service.roomSettings, ...result.roomSettings };
       setPeers(service, result.connectedPeers || []);
@@ -333,7 +335,14 @@ async function flushOutbox(service) {
 }
 
 function failed(message, error, service) {
-  if (message.type === 'SELECT_COUNTRY') service.emit('message', { type: 'SELECT_COUNTRY_RESULT', payload: { success: false, message: error.message } });
+  if (message.type === 'SELECT_COUNTRY') {
+    // Refused (taken, held, not in the list): this person keeps only what the server confirmed. A lost
+    // connection decides nothing.
+    const refused = [400, 403, 409].includes(error.status);
+    if (refused) service.clientCountry = service.luaxCountry ?? null;
+    service.emit('message', { type: 'SELECT_COUNTRY_RESULT', payload: { success: false, message: error.message, status: error.status,
+      ...(refused && { country: service.luaxCountry ?? null }) } });
+  }
   if (message.type === 'SESSION_ACTION' && message.payload?.id && typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('openmun_session_action_failed', { detail: { id: message.payload.id, error: error.message } }));
   }

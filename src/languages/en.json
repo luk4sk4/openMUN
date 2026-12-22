@@ -4007,6 +4007,7 @@
       "textTooLong": "The text is too long. Shorten it and send it again.",
       "delegationTaken": "That delegation is already connected on another device. If it is yours, ask the Chair to disconnect it.",
       "delegationHasProfile": "This delegation has a personal code: sign in with it.",
+      "delegationHeld": "That delegation disconnected a moment ago and is kept for its device for 5 minutes. If it was yours, sign in again from that device or wait a few minutes.",
       "notSent": "Could not send: no connection to the server. Try again when the connection is back.",
       "generic": "The operation could not be completed. Try again.",
       "noServer": "This OpenMUN build has no server configured."

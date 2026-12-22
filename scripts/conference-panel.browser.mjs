@@ -117,3 +117,31 @@ test('a delegate picks their delegation with the keyboard', { timeout: 60_000 },
     await page.getByText('Debate en Vivo').first().waitFor();
   } finally { await close(); }
 });
+
+test('a committee that cannot be opened is told in a notice, not in an alert box', { timeout: 60_000 }, async () => {
+  const { page, errors, refuse, close } = await panel('admin');
+  try {
+    refuse.action = 'committee.get';
+    await page.getByRole('button', { name: 'Gestionar' }).first().click();
+    await page.getByRole('region', { name: 'Notificaciones' }).getByText(/Error al cargar el comité: No hay conexión/).first().waitFor();
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
+test('the faculty passwords window takes the focus, closes with Escape and gives it back', { timeout: 60_000 }, async () => {
+  const { page, errors, close } = await panel('admin');
+  try {
+    await page.getByRole('button', { name: /Faculty Advisors/ }).first().click();
+    const button = page.getByRole('button', { name: /Contraseñas/ }).first();
+    await button.click();
+    const dialog = page.getByRole('dialog', { name: 'Contraseñas de Acceso Faculty Advisors' });
+    await dialog.waitFor();
+    assert.ok(await dialog.evaluate(el => el.contains(document.activeElement)));
+    for (let i = 0; i < 12; i++) await page.keyboard.press('Tab');
+    assert.ok(await dialog.evaluate(el => el.contains(document.activeElement)), 'Tab stays inside');
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    assert.ok(await button.evaluate(el => el === document.activeElement));
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});

@@ -7,6 +7,7 @@ import { luaxAccess } from '../services/luaxAccess';
 import { salaRapida, leaveLuax } from '../services/luaxRealtime';
 import { SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
 import { mensajeErrorServidor } from '../utils/mensajesServidor';
+import { resultadoEnvio } from '../utils/salaEnVivo';
 
 // La sala en vivo, para toda la interfaz.
 //
@@ -655,7 +656,10 @@ export const LiveRoomProvider = ({ children }) => {
     };
     if (role === 'delegate') {
       const enviado = connectionStatus === 'connected' && await liveRoom.submitAmendment(formatted);
-      addNotification(enviado ? t('ui.amendmentProposalSentToTheChair') : t('connection.errors.notSent'), enviado ? 'success' : 'error');
+      // Si el servidor la rechazó, su motivo ya salió como aviso (evento 'error').
+      const resultado = resultadoEnvio(enviado, liveRoom.connected);
+      if (resultado === 'enviado') addNotification(t('ui.amendmentProposalSentToTheChair'), 'success');
+      else if (resultado === 'sin-conexion') addNotification(t('connection.errors.notSent'), 'error');
       return Boolean(enviado);
     }
     // Una Mesa sin sala en vivo apunta la propuesta en su bandeja.

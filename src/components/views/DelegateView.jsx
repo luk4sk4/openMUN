@@ -69,6 +69,7 @@ import { useAvisosIgnorados } from '../../utils/announcementHelpers';
 import { useAvisos } from '../../services/avisos';
 import conferenceService from '../../services/conferenceService';
 
+import { motivoSinAbstencion } from '../../utils/salaEnVivo';
 import { enmiendaLista, parsearResolucion } from '../../utils/resolutionUtils';
 import { LUAX_API_URL } from '../../services/luaxAccess';
 import DocumentosComite from '../documentos/DocumentosComite';
@@ -450,6 +451,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const handleEmitirVoto = async (opcion) => {
     if (await castVote(opcion)) setMiVotoEmitido(opcion);
   };
+
+  const sinAbstencion = motivoSinAbstencion(miPaisObj, votacionSesion);
 
   const articuloEnmienda = artIdDel === null
     ? articulosDoc[0]
@@ -1017,7 +1020,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   {votacionSesion.asunto}
                 </div>
 
-                {votacionSesion?.tipoVotacion === 'procedural' && (
+                {sinAbstencion === 'ui.proceduralVoteAbstentionsAreNotAllowed' && (
                   <div style={{ fontSize: '0.75rem', color: 'var(--warning-color)', fontWeight: '600' }}>
                     {t('ui.proceduralVoteAbstentionsAreNotAllowed')}
                   </div>
@@ -1028,7 +1031,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   {[
                     { value: 'favor', label: t('voting.inFavor'), tone: 'success' },
                     { value: 'contra', label: t('voting.against'), tone: 'danger' },
-                    { value: 'abstencion', label: t('voting.abstention'), tone: 'warning', disabled: miPaisObj?.estatus === 'Presente y Votando', title: t('ui.presentAndVotingCannotAbstain2') },
+                    { value: 'abstencion', label: t('voting.abstention'), tone: 'warning', disabled: Boolean(sinAbstencion), title: sinAbstencion && t(sinAbstencion) },
                     { value: 'pasar', label: t('ui.pass'), tone: 'neutral' }
                   ].map(({ value, label, tone, disabled, title }) => (
                     <button

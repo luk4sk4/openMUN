@@ -180,7 +180,10 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
     if (own) return own;
     return committee && current(committeeScope(committee, id)) ? committeeScope(committee, id) : conferenceScope(id);
   };
-  const getSummary = id => call(conferenceScope(id), 'conference.summary');
+  // Whoever entered a committee with its password may read the conference's list of committees too.
+  const summaryScope = id => current(conferenceScope(id)) ? conferenceScope(id)
+    : [...sessions.keys()].find(scope => current(scope)?.conferenceId === id) || conferenceScope(id);
+  const getSummary = id => call(summaryScope(id), 'conference.summary');
 
   // Committee documents travel as files over HTTP (like history backups); listing, reviewing and
   // deleting go through the gateway like everything else.

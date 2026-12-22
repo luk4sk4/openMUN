@@ -115,7 +115,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
     enmiendasPropuestas = [],
     kick,
     setStateReceiver,
-    setViewMode
+    setViewMode,
+    connectionStatus
   } = useLiveRoom();
 
   // Estados y gestión de retorno / volver atrás
@@ -226,7 +227,8 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
         }
       }).catch(() => {});
     }
-  }, [confActiva?.id]);
+  // La pestaña que abre la Mesa pide la lista antes de estar en la sala: se repite al entrar.
+  }, [confActiva?.id, connectionStatus === 'connected']);
 
   const state = remoteSessionState || {};
   const isRemote = Boolean(remoteSessionState);

@@ -142,6 +142,15 @@ async function crearSalaRapida(service, cid) {
   return conferenceId;
 }
 
+// The conference last opened in this browser, when it is not the one of the room being entered, would
+// make its screens ask for the notices and committees of the wrong conference.
+export function forgetOtherConference(conferenceId, storage = localStorage) {
+  try {
+    const active = JSON.parse(storage.getItem('openmun_active_conference') || 'null');
+    if (active?.id && String(active.id).toLowerCase() !== conferenceId) storage.removeItem('openmun_active_conference');
+  } catch { storage.removeItem('openmun_active_conference'); }
+}
+
 export async function connectLuax(service, { password, ...options } = {}) {
   const cid = service.roomId.toLowerCase();
   service.luaxSession = null;
@@ -176,6 +185,7 @@ export async function connectLuax(service, { password, ...options } = {}) {
   service.luaxSession = session;
   luaxAccess.enterScreen(cid, service.role);
   localStorage.setItem('openmun_current_conf_id', session.conferenceId);
+  forgetOtherConference(session.conferenceId);
   localStorage.setItem('openmun_current_comite_id', cid);
   service.luaxRevision = 0;
   service.luaxJoined = false;

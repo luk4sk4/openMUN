@@ -99,7 +99,8 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
     leaveRoom,
     connectedPeers,
     setStateReceiver,
-    setViewMode
+    setViewMode,
+    connectionStatus
   } = useLiveRoom();
 
   // Estados y gestión de retorno / volver atrás
@@ -210,7 +211,8 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
         }
       }).catch(() => {});
     }
-  }, [confActiva?.id]);
+  // La pestaña que abre la Mesa pide la lista antes de estar en la sala: se repite al entrar.
+  }, [confActiva?.id, connectionStatus === 'connected']);
 
   const showToast = (msg, type = 'success') => {
     addToast({ message: msg, type });

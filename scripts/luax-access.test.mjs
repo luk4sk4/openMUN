@@ -276,3 +276,14 @@ test('the role that asks about a committee does not depend on the order the sess
   client.leaveScreen('alpha-one', 'delegate', 'alpha');
   assert.equal(await asks(), 'org');
 });
+
+test('someone who entered with a committee password can read the names of the committees', async () => {
+  const fetch = async (url, options) => Response.json({ token: 'staff-token', expiresAt: 100, conferenceId: 'alpha',
+    committeeId: 'alpha-one', role: JSON.parse(options.body).role });
+  const gateway = fakeGateway(() => ({ comites: [{ id: 'alpha-one', nombre: 'One' }] }));
+  const client = createLuaxAccess('https://luax.test', fetch, () => 10, gateway);
+  await client.accessParticipant('alpha-one', 'staff', 'password', 'alpha');
+  assert.equal((await client.getSummary('alpha')).comites[0].nombre, 'One');
+  assert.equal(gateway.calls.at(-1).token, 'staff-token');
+  await assert.rejects(client.getSummary('beta'), { status: 401 });
+});

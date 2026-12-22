@@ -6,7 +6,7 @@ import { applyOps } from '../backend/luax/src/shared/debate.mjs';
 
 const source = readFileSync(new URL('../src/services/luaxRealtime.js', import.meta.url), 'utf8')
   .replace(/^import .*;\r?\n/gm, '').replace(/^export /gm, '');
-const { sendLuax, applyState, localView, joinUntilDone } = vm.runInNewContext(source + '\n({ sendLuax, applyState, localView, joinUntilDone })',
+const { sendLuax, applyState, localView, joinUntilDone, forgetOtherConference } = vm.runInNewContext(source + '\n({ sendLuax, applyState, localView, joinUntilDone, forgetOtherConference })',
   { setTimeout, clearTimeout, JSON, Map, Set, Object, Math, applyOps });
 
 const channel = rpc => ({ connected: true, rpc });
@@ -119,4 +119,15 @@ test('a request cut by a lost connection is explained as such', async () => {
   const service = { socket, luaxJoined: true, latestNotes: [], emit: (...event) => events.push(event) };
   assert.equal(await sendLuax(service, { type: 'CAST_VOTE', payload: { vote: 'favor' } }), false);
   assert.deepEqual(plain(events), [['error', { error: 'Sin conexión con el servidor', status: 503 }]]);
+});
+
+test('entering a room of another conference forgets the one opened before in this browser', () => {
+  const after = active => {
+    const values = new Map([['openmun_active_conference', active]]);
+    forgetOtherConference('alpha', { getItem: key => values.get(key) ?? null, removeItem: key => values.delete(key) });
+    return values.size;
+  };
+  assert.equal(after('{"id":"beta"}'), 0);
+  assert.equal(after('{"id":"Alpha"}'), 1);
+  assert.equal(after('not json'), 0);
 });

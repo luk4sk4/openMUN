@@ -133,7 +133,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   // Avisos de la conferencia para esta delegación: la misma lista que la pestaña Avisos (sin sondeos).
   const confIdAvisos = String(conferenceService.obtenerSesionActiva()?.id || localStorage.getItem('openmun_current_conf_id') || '').toLowerCase() || null;
   const comiteIdAvisos = roomId ? String(roomId).toLowerCase() : null;
-  const { avisos: avisosConferencia } = useAvisos({ conferenciaId: confIdAvisos, comiteId: comiteIdAvisos });
+  const { avisos: avisosConferencia } = useAvisos({ conferenciaId: confIdAvisos, comiteId: comiteIdAvisos, rol: 'delegate' });
   const avisosIgnorados = useAvisosIgnorados();
   const avisosPendientes = avisosConferencia.filter(a => !avisosIgnorados.includes(String(a.id))).length;
 

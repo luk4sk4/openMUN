@@ -49,7 +49,7 @@ const CommandPaletteModal = ({
 }) => {
   const { t } = useTranslation();
   const { isLight, toggleThemeMode } = useAccessibility();
-  const { oradoresCola, oradoresCaucus, avanzarOradorCaucus, removerOrador, paises } = useSession();
+  const { oradoresCola, oradoresCaucus, avanzarOradorCaucus, removerOrador, paises, controlarRelojDebate } = useSession();
 
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -101,7 +101,7 @@ const CommandPaletteModal = ({
         icon: Play,
         shortcut: 'Espacio',
         action: () => {
-          window.dispatchEvent(new CustomEvent('openmun_hotkey_toggle_timer'));
+          controlarRelojDebate('toggle');
         }
       },
       {
@@ -112,7 +112,7 @@ const CommandPaletteModal = ({
         icon: SkipForward,
         shortcut: 'N',
         action: () => {
-          window.dispatchEvent(new CustomEvent('openmun_hotkey_next_speaker'));
+          controlarRelojDebate('next_speaker');
         }
       },
       {
@@ -123,7 +123,7 @@ const CommandPaletteModal = ({
         icon: RotateCcw,
         shortcut: 'R',
         action: () => {
-          window.dispatchEvent(new CustomEvent('openmun_hotkey_reset_timer'));
+          controlarRelojDebate('reset');
         }
       },
       {
@@ -134,7 +134,7 @@ const CommandPaletteModal = ({
         icon: Plus,
         shortcut: '+15s',
         action: () => {
-          window.dispatchEvent(new CustomEvent('openmun_hotkey_adjust_time', { detail: { delta: 15 } }));
+          controlarRelojDebate('adjust', { delta: 15 });
         }
       },
       {
@@ -145,7 +145,7 @@ const CommandPaletteModal = ({
         icon: Minus,
         shortcut: '-15s',
         action: () => {
-          window.dispatchEvent(new CustomEvent('openmun_hotkey_adjust_time', { detail: { delta: -15 } }));
+          controlarRelojDebate('adjust', { delta: -15 });
         }
       },
       {

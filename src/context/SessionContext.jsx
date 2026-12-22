@@ -21,7 +21,7 @@ import {
 import { validateSessionJSON, normalizarDatosComite, SESSION_STORAGE_KEYS } from '../utils/sessionValidator';
 import { getFlagEmoji } from '../utils/flags';
 import { parsearResolucion, etiquetasResolucion } from '../utils/resolutionUtils';
-import { reduceDebate, relojEn, resultadoVotacion, SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
+import { reduceDebate, RELOJ_INICIAL, resultadoVotacion, SESSION_ACTIONS, turnoDe } from '../../backend/luax/src/shared/debate.mjs';
 import { luaxAccess } from '../services/luaxAccess';
 import { olvidarSalasRapidas, salaRapida, recordarSalaRapida } from '../services/luaxRealtime';
 import liveRoom from '../services/liveRoom';
@@ -38,31 +38,28 @@ const PAISES_INICIALES = [];
 
 // Claves del estado de debate que aplican las reglas compartidas con el servidor (reduceDebate).
 const CLAVES_DEBATE = ['tipoSesion', 'paises', 'oradoresCola', 'oradoresCaucus', 'registroIntervenciones', 'mociones',
-  'historicoMociones', 'caucusActivo', 'votacionSesion', 'agendaSesion', 'nombreComite', 'enmiendasSesion', 'relojGSLState',
-  'relojDebateState'];
+  'historicoMociones', 'caucusActivo', 'votacionSesion', 'agendaSesion', 'nombreComite', 'enmiendasSesion', 'relojDebateState'];
 const CAMPOS_RELOJ = ['modo', 'corriendo', 'segundosRestantes', 'tiempoInicial', 'tiempoTotalSeg', 'tiempoTotalInicial',
-  'tiempoOradorSeg', 'limiteOradorSeg'];
+  'tiempoOradorSeg', 'limiteOradorSeg', 'ajusteGSL', 'ajusteOrador'];
 // El mismo reloj, con el punto de partida a menos de 1,5 s (la confirmación del servidor de un cambio propio).
-const mismoReloj = (a, b) => Boolean(a && b) && CAMPOS_RELOJ.every(campo => a[campo] === b[campo]) &&
+const mismoReloj = (a, b) => Boolean(a && b) && CAMPOS_RELOJ.every(campo => (a[campo] ?? 0) === (b[campo] ?? 0)) &&
   (!b.corriendo || Math.abs((a.timestamp || 0) - (b.timestamp || 0)) < 1500);
-// Avisa a los cronómetros de la página de un reloj que cambió desde otro sitio, con el tiempo que le queda ahora.
-const avisarRelojRemoto = (reloj, caucusActivo) => {
-  if (typeof window === 'undefined') return;
-  const ahora = relojEn(reloj, Date.now());
-  const modo = reloj.modo || (caucusActivo?.activo ? 'CAUCUS' : 'GSL');
-  const detalle = {
-    signal: ahora.corriendo ? 'start' : 'stop',
-    source: 'remote_sync',
-    segundosRestantes: ahora.segundosRestantes,
-    tiempoInicial: ahora.tiempoInicial,
-    tiempoOradorSeg: ahora.tiempoOradorSeg,
-    limiteOradorSeg: ahora.limiteOradorSeg,
-    tiempoTotalSeg: ahora.tiempoTotalSeg,
-    modo,
-    timestamp: Date.now()
-  };
-  window.dispatchEvent(new CustomEvent('openmun_timer_signal', { detail: detalle }));
-  window.dispatchEvent(new CustomEvent('openmun_timer_sync', { detail: { ...ahora, modo, source: 'remote_sync', timestamp: Date.now() } }));
+// Un reloj guardado sigue donde iba, salvo uno que se quedó corriendo en una sesión anterior.
+const relojGuardado = (valor) => {
+  if (!valor || typeof valor !== 'object') return RELOJ_INICIAL;
+  const reloj = { ...RELOJ_INICIAL, ...valor };
+  return reloj.corriendo && !(Date.now() - reloj.timestamp < 6 * 3600000) ? { ...reloj, corriendo: false } : reloj;
+};
+// Guarda un valor en este navegador cuando cambia. Sin espacio o sin permiso (modo privado) la sesión
+// sigue funcionando; solo no se recupera al recargar.
+const useGuardado = (clave, valor) => {
+  useEffect(() => {
+    try {
+      localStorage.setItem(clave, typeof valor === 'string' ? valor : JSON.stringify(valor));
+    } catch (err) {
+      console.warn(`[openMUN] No se pudo guardar ${clave} en este navegador:`, err?.message || err);
+    }
+  }, [clave, valor]);
 };
 const debateDe = estado => Object.fromEntries(CLAVES_DEBATE.map(clave => [clave, estado[clave]]));
 const nuevoIdAccion = () => globalThis.crypto?.randomUUID?.() || `a-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -238,44 +235,12 @@ export const SessionProvider = ({ children }) => {
     return defaultEnmiendas;
   });
 
-  const [relojGSLState, setRelojGSLState] = useState({ segundosRestantes: 60, tiempoInicial: 60, corriendo: false });
+  // El reloj del debate es un punto de partida (valores y hora): relojEn() dice cuánto queda.
   const [relojDebateState, setRelojDebateState] = useState(() => {
-    const defaultReloj = {
-      modo: 'GSL',
-      corriendo: false,
-      segundosRestantes: 60,
-      tiempoInicial: 60,
-      timestamp: Date.now(),
-      tiempoTotalSeg: 600,
-      tiempoTotalInicial: 600,
-      tiempoOradorSeg: 45,
-      limiteOradorSeg: 45
-    };
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem('openmun_reloj_debate');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && typeof parsed === 'object') {
-            if (parsed.corriendo && parsed.timestamp) {
-              const transcurrido = Math.floor((Date.now() - parsed.timestamp) / 1000);
-              parsed.segundosRestantes = (parsed.segundosRestantes ?? 60) - transcurrido;
-              if (parsed.tiempoOradorSeg !== undefined) {
-                parsed.tiempoOradorSeg = parsed.tiempoOradorSeg - transcurrido;
-              }
-              if (parsed.tiempoTotalSeg !== undefined) {
-                parsed.tiempoTotalSeg = Math.max(0, parsed.tiempoTotalSeg - transcurrido);
-              }
-              parsed.timestamp = Date.now();
-            }
-            return { ...defaultReloj, ...parsed };
-          }
-        }
-      } catch { /* ignore */ }
-    }
-    return defaultReloj;
+    try {
+      return relojGuardado(JSON.parse(localStorage.getItem('openmun_reloj_debate')));
+    } catch { return RELOJ_INICIAL; }
   });
-  const [yieldEvento, setYieldEvento] = useState(null);
 
   // Guardado en la nube (servidor de OpenMUN)
   const [cloudAccount, setCloudAccount] = useState(() => obtenerCuentaActiva());
@@ -308,7 +273,6 @@ export const SessionProvider = ({ children }) => {
     nombreComite,
     enmiendasSesion,
     notasOradores,
-    relojGSLState,
     relojDebateState
   });
 
@@ -327,52 +291,25 @@ export const SessionProvider = ({ children }) => {
       nombreComite,
       enmiendasSesion,
       notasOradores,
-      relojGSLState,
       relojDebateState
     };
-  }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion, notasOradores, relojGSLState, relojDebateState]);
+  }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion, notasOradores, relojDebateState]);
 
-  // PERSISTENCIA EN LOCALSTORAGE
-  useEffect(() => {
-    localStorage.setItem('openmun_tipo_sesion', tipoSesion);
-    localStorage.setItem('openmun_paises', JSON.stringify(paises));
-    localStorage.setItem('openmun_oradores', JSON.stringify(oradoresCola));
-    localStorage.setItem('openmun_oradores_caucus', JSON.stringify(oradoresCaucus));
-    localStorage.setItem('openmun_intervenciones', JSON.stringify(registroIntervenciones));
-    localStorage.setItem('openmun_mociones', JSON.stringify(mociones));
-    localStorage.setItem('openmun_historico_mociones', JSON.stringify(historicoMociones));
-    localStorage.setItem('openmun_caucus', JSON.stringify(caucusActivo));
-    localStorage.setItem('openmun_votacion', JSON.stringify(votacionSesion));
-    localStorage.setItem('openmun_agenda', JSON.stringify(agendaSesion));
-    localStorage.setItem('openmun_comite', nombreComite);
-    localStorage.setItem('openmun_enmiendas', JSON.stringify(enmiendasSesion));
-    localStorage.setItem('openmun_reloj_debate', JSON.stringify(relojDebateState));
-
-    const sesionDataCompleta = {
-      version: '2.0',
-      ultimaActualizacion: new Date().toISOString(),
-      comision: nombreComite || 'Asamblea General - openMUN',
-      tipoSesion,
-      paises,
-      oradoresCola,
-      oradoresCaucus,
-      registroIntervenciones,
-      mociones,
-      historicoMociones,
-      caucusActivo,
-      votacionSesion,
-      agendaSesion,
-      proyectoResolucion: {
-        titulo: enmiendasSesion?.tituloProyecto || i18n.t('ui.draftResolutionARes791'),
-        texto: enmiendasSesion?.textoResolucion || '',
-        articulos: enmiendasSesion?.articulos || [],
-        enmiendas: enmiendasSesion?.enmiendas || []
-      },
-      enmiendasSesion
-    };
-
-    localStorage.setItem('sesion_activa.json', JSON.stringify(sesionDataCompleta));
-  }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion]);
+  // PERSISTENCIA EN LOCALSTORAGE: cada parte se guarda cuando cambia ella, no con cada cambio de otra.
+  useGuardado('openmun_tipo_sesion', tipoSesion);
+  useGuardado('openmun_paises', paises);
+  useGuardado('openmun_oradores', oradoresCola);
+  useGuardado('openmun_oradores_caucus', oradoresCaucus);
+  useGuardado('openmun_intervenciones', registroIntervenciones);
+  useGuardado('openmun_mociones', mociones);
+  useGuardado('openmun_historico_mociones', historicoMociones);
+  useGuardado('openmun_caucus', caucusActivo);
+  useGuardado('openmun_votacion', votacionSesion);
+  useGuardado('openmun_agenda', agendaSesion);
+  useGuardado('openmun_comite', nombreComite);
+  useGuardado('openmun_enmiendas', enmiendasSesion);
+  useGuardado('openmun_reloj_debate', relojDebateState);
+  useEffect(() => { localStorage.removeItem('sesion_activa.json'); }, []); // copia de todo lo anterior que ya nadie lee
 
   // Cada acción del debate hecha aquí va a la sala en vivo (LiveRoomContext la envía al servidor,
   // que la aplica para todos). Sin sala en vivo, se queda en este navegador.
@@ -403,7 +340,6 @@ export const SessionProvider = ({ children }) => {
       agendaSesion: setAgendaSesionState,
       nombreComite: setNombreComiteState,
       enmiendasSesion: setEnmiendasSesionState,
-      relojGSLState: setRelojGSLState,
       relojDebateState: setRelojDebateState
     };
     for (const [clave, setter] of Object.entries(setters)) {
@@ -521,6 +457,7 @@ export const SessionProvider = ({ children }) => {
     setHistoricoMocionesState(nuevoHistorico);
     setCaucusActivoState(nuevoCaucus);
     setTipoSesionState(nuevoTipo);
+    setRelojDebateState(relojGuardado(datosComite?.relojDebateState)); // el reloj de la sesión anterior no sigue en esta
     setVotacionSesionState(nuevaVotacion || {
       asunto: i18n.t('ui.draftResolutionMotion'),
       tipoVotacion: 'procedural',
@@ -762,18 +699,13 @@ export const SessionProvider = ({ children }) => {
       setEnmiendasSesionState(nuevoEstado.enmiendasSesion);
       stateRef.current.enmiendasSesion = nuevoEstado.enmiendasSesion;
     }
-    if (nuevoEstado.relojGSLState && typeof nuevoEstado.relojGSLState === 'object') {
-      setRelojGSLState(nuevoEstado.relojGSLState);
-      stateRef.current.relojGSLState = nuevoEstado.relojGSLState;
-    }
     // El reloj del debate: solo cuando otra Mesa o la Secretaría lo cambió (la confirmación de un
-    // cambio propio trae el mismo reloj), los cronómetros de la página se ponen al día.
+    // cambio propio trae el mismo reloj).
     if (nuevoEstado.relojDebateState && typeof nuevoEstado.relojDebateState === 'object' &&
         !mismoReloj(stateRef.current.relojDebateState, nuevoEstado.relojDebateState)) {
       const r = nuevoEstado.relojDebateState;
       setRelojDebateState(r);
       stateRef.current.relojDebateState = r;
-      avisarRelojRemoto(r, nuevoEstado.caucusActivo || stateRef.current.caucusActivo);
     }
   }, []);
 
@@ -902,35 +834,19 @@ export const SessionProvider = ({ children }) => {
     despachar('registrarIntervencion', { oradorNombre, tiempoAsignado, tiempoHablado, overtime }, emitir);
   }, [despachar]);
 
-  // Reloj y Yield
-  const actualizarRelojGSL = useCallback((segundosRestantes, tiempoInicial, corriendo, emitir = false) => {
-    stateRef.current.relojGSLState = { segundosRestantes, tiempoInicial, corriendo };
-    if (emitir) {
-      despachar('actualizarRelojGSL', { segundosRestantes, tiempoInicial, corriendo });
-    }
-  }, [despachar]);
-
+  // Ceder el tiempo. Lo hablado y lo que queda salen del reloj compartido en este momento.
   const cederTiempo = useCallback((tipo, destinoPaisName = '', emitir = true) => {
-    const cola = stateRef.current.oradoresCola || [];
-    if (cola.length === 0) return;
-    const { segundosRestantes, tiempoInicial } = stateRef.current.relojGSLState;
-
-    // El reloj de este navegador viaja con la acción: el servidor no lo sigue segundo a segundo.
+    const orador = stateRef.current.oradoresCola?.[0];
+    if (!orador) return;
+    const { tiempoAsignado, tiempoRestante } = turnoDe(stateRef.current.relojDebateState, Date.now(), 'GSL', orador);
     // oradorId: si dos Mesas ceden a la vez, se cede una sola vez.
-    despachar('cederTiempo', { tipo, destinoPaisName, segundosRestantes, tiempoInicial, oradorId: cola[0]?.id }, emitir);
-    // El reloj compartido sigue la cesión en toda la sala: a la Mesa, se reinicia para el siguiente
-    // orador; a otra delegación, sigue corriendo con el tiempo que quedaba.
-    if (emitir && tipo === 'mesa') controlarRelojRef.current?.('reset', { modo: 'GSL', tiempoInicial });
-    else if (emitir && tipo === 'delegado' && destinoPaisName) controlarRelojRef.current?.('start', { modo: 'GSL' });
-    if (tipo === 'mesa' || tipo === 'preguntas') {
-      setYieldEvento({ tipo, timestamp: Date.now() });
-    } else if (tipo === 'delegado' && destinoPaisName) {
-      setYieldEvento({
-        tipo: 'delegado',
-        destino: destinoPaisName,
-        segundosRestantes,
-        timestamp: Date.now()
-      });
+    despachar('cederTiempo', { tipo, destinoPaisName, segundosRestantes: tiempoRestante, tiempoInicial: tiempoAsignado, oradorId: orador.id }, emitir);
+    if (!emitir) return;
+    // A la Mesa, el reloj se prepara para el siguiente orador; a otra delegación, sigue corriendo
+    // con el tiempo que quedaba. A preguntas, el orador conserva su tiempo.
+    if (tipo === 'mesa') controlarRelojRef.current?.('next_speaker', { modo: 'GSL', soloReloj: true });
+    else if (tipo === 'delegado' && destinoPaisName) {
+      controlarRelojRef.current?.('sync', { modo: 'GSL', segundosRestantes: Math.max(0, tiempoRestante), corriendo: true });
     }
   }, [despachar]);
 
@@ -973,96 +889,31 @@ export const SessionProvider = ({ children }) => {
   // (valores y hora) para que todas las Mesas y la Secretaría vean el mismo tiempo.
   const controlarRelojRef = useRef(null);
   const controlarRelojDebate = useCallback((comando, payload = {}, emitir = true) => {
-    const previo = stateRef.current.relojDebateState || {};
-    if (emitir) {
-      // Lo que cambia listas o sesiones de debate se despacha por su cuenta. Aplicado desde otra
-      // pestaña (emitir false), esos cambios llegan por separado.
-      const modo = payload.modo || (stateRef.current.caucusActivo?.activo ? 'CAUCUS' : 'GSL');
-      // Lo hablado sale del reloj compartido tal como está ahora: el payload de 'next_speaker' trae
-      // los valores con los que arranca el siguiente orador, no los del que termina.
-      const base = { ...relojEn({ ...previo, modo }, Date.now()) };
-      if (comando === 'next_speaker') {
-        if (modo === 'CAUCUS') {
-          const oradorActual = stateRef.current.oradoresCaucus?.[0];
-          const limite = base.limiteOradorSeg || stateRef.current.caucusActivo?.tiempoOrador || 45;
-          const restante = base.tiempoOradorSeg !== undefined ? base.tiempoOradorSeg : limite;
-          if (oradorActual) {
-            // Con el id del orador: si dos Mesas pulsan a la vez, la lista avanza una sola vez.
-            despachar('pasarSiguienteOrador', { modo: 'CAUCUS', oradorId: oradorActual.id, tiempoAsignado: limite,
-              tiempoHablado: Math.max(1, limite - restante), overtime: restante < 0 ? Math.abs(restante) : 0 });
-          }
-        } else {
-          const oradorActual = stateRef.current.oradoresCola?.[0];
-          if (oradorActual) {
-            const tInit = base.tiempoInicial || 60;
-            const restante = base.segundosRestantes;
-            const hablado = restante < 0 ? tInit + Math.abs(restante) : Math.max(1, tInit - restante);
-            despachar('pasarSiguienteOrador', { modo: 'GSL', oradorId: oradorActual.id, tiempoAsignado: tInit,
-              tiempoHablado: hablado, overtime: restante < 0 ? Math.abs(restante) : 0 });
-          }
-        }
-      }
-      const arranca = comando === 'start' || (comando === 'toggle' && !previo.corriendo);
-      const detiene = comando === 'stop' || comando === 'pause' || (comando === 'toggle' && previo.corriendo);
-      if (arranca) iniciarActividadDebate();
-      else if (detiene) registrarActividadDebate();
+    const reloj = () => ({ ...RELOJ_INICIAL, ...stateRef.current.relojDebateState });
+    // Sin modo, la orden es para el reloj que corre o, si no corre ninguno, el del debate en curso.
+    const modo = payload.modo || (reloj().corriendo ? reloj().modo : stateRef.current.caucusActivo?.activo ? 'CAUCUS' : 'GSL');
+    const corre = () => reloj().corriendo && reloj().modo === modo;
+    const aplicar = orden => despachar('controlarRelojDebate', { comando: orden, payload: { ...payload, modo } }, emitir);
+    if (!emitir) return aplicar(comando);
+
+    if (comando === 'start' || (comando === 'toggle' && !corre())) {
+      // Puede preguntar si empieza otra sesión de debate: el reloj arranca con la respuesta.
+      iniciarActividadDebate().then(() => aplicar('start'));
+      return;
     }
-
-    // La regla compartida mueve el reloj aquí y en el servidor, que lo reparte a toda la sala.
-    const next = despachar('controlarRelojDebate', { comando, payload }, emitir).relojDebateState || previo;
-    stateRef.current.relojGSLState = {
-      segundosRestantes: next.segundosRestantes,
-      tiempoInicial: next.tiempoInicial,
-      corriendo: next.corriendo
-    };
-
-    if (typeof window !== 'undefined') {
-      // Los demás cronómetros de esta página siguen el cambio.
-      if (comando === 'start') {
-        window.dispatchEvent(new CustomEvent('openmun_hotkey_toggle_timer', { detail: { action: 'start' } }));
-      } else if (comando === 'stop' || comando === 'pause') {
-        window.dispatchEvent(new CustomEvent('openmun_hotkey_toggle_timer', { detail: { action: 'pause' } }));
-      } else if (comando === 'toggle') {
-        window.dispatchEvent(new CustomEvent('openmun_hotkey_toggle_timer', { detail: { running: next.corriendo } }));
-      } else if (comando === 'reset') {
-        window.dispatchEvent(new CustomEvent('openmun_hotkey_reset_timer'));
-      } else if (comando === 'adjust') {
-        window.dispatchEvent(new CustomEvent('openmun_hotkey_adjust_time', { detail: { delta: payload.delta || 0 } }));
-      } else if (comando === 'next_speaker') {
-        window.dispatchEvent(new CustomEvent('openmun_hotkey_next_speaker'));
+    const corria = corre();
+    if (comando === 'next_speaker' && !payload.soloReloj) {
+      // Registra la intervención y saca al orador una sola vez, aunque dos Mesas pulsen a la vez.
+      const orador = stateRef.current[modo === 'CAUCUS' ? 'oradoresCaucus' : 'oradoresCola']?.[0];
+      if (orador) {
+        const { tiempoAsignado, tiempoHablado, overtime } = turnoDe(reloj(), Date.now(), modo, orador);
+        despachar('pasarSiguienteOrador', { modo, oradorId: orador.id, tiempoAsignado, tiempoHablado, overtime });
       }
-
-      const ahora = Date.now();
-      const signalName = payload.signal || (comando === 'next_speaker' ? 'next_speaker' : (next.corriendo ? 'start' : 'stop'));
-      const signalDetail = {
-        signal: signalName,
-        comando,
-        source: payload.source,
-        segundosRestantes: next.segundosRestantes,
-        tiempoInicial: next.tiempoInicial,
-        tiempoOradorSeg: next.tiempoOradorSeg,
-        limiteOradorSeg: next.limiteOradorSeg,
-        tiempoTotalSeg: next.tiempoTotalSeg,
-        modo: next.modo,
-        timestamp: ahora
-      };
-
-      try {
-        localStorage.setItem('openmun_reloj_debate', JSON.stringify(next));
-        localStorage.setItem('openmun_cronometros', JSON.stringify(next));
-      } catch { /* ignore */ }
-
-      window.dispatchEvent(new CustomEvent('openmun_timer_signal', { detail: signalDetail }));
-      window.dispatchEvent(new CustomEvent('openmun_timer_sync', { detail: { ...next, source: payload.source } }));
     }
+    aplicar(comando === 'toggle' ? 'stop' : comando);
+    if (corria && !corre()) registrarActividadDebate();
   }, [iniciarActividadDebate, registrarActividadDebate, despachar]);
   controlarRelojRef.current = controlarRelojDebate;
-
-  // Siguiente orador desde un cronómetro: registra la intervención y saca al orador una sola vez,
-  // aunque dos Mesas pulsen a la vez (datos: { modo, oradorId, tiempoAsignado, tiempoHablado, overtime }).
-  const pasarSiguienteOrador = useCallback((datos, emitir = true) => {
-    despachar('pasarSiguienteOrador', datos, emitir);
-  }, [despachar]);
 
   // Agenda & Comité
   const establecerAgenda = useCallback((temaActual, temasPropuestos = [], emitir = true) => {
@@ -1359,9 +1210,6 @@ export const SessionProvider = ({ children }) => {
       case 'registrarIntervencion':
         registrarIntervencion(payload.oradorNombre, payload.tiempoAsignado, payload.tiempoHablado, payload.overtime, false);
         break;
-      case 'actualizarRelojGSL':
-        actualizarRelojGSL(payload.segundosRestantes, payload.tiempoInicial, payload.corriendo, false);
-        break;
       case 'controlarRelojDebate':
         controlarRelojDebate(payload.comando, payload.payload, false);
         break;
@@ -1395,7 +1243,7 @@ export const SessionProvider = ({ children }) => {
     vaciarOradoresDebate, ordenarOradoresDebateAlfabetico, reordenarOradoresDebate, moverOradorCaucus,
     setCaucusActivo, establecerAgenda, actualizarSesionesDebate, cambiarTemaActual, irASiguienteTema, setNombreComite, agregarMocion, activarMocion,
     votarMocion, eliminarMocion, reordenarMociones, ordenarMocionesDisruptividad, registrarIntervencion,
-    actualizarRelojGSL, setEnmiendasSesion, guardarResolucionEnmiendas, agregarEnmiendaResolucion,
+    setEnmiendasSesion, guardarResolucionEnmiendas, agregarEnmiendaResolucion,
     resolverEnmiendaResolucion, eliminarEnmiendaResolucion, controlarRelojDebate, despachar
   ]);
 
@@ -1460,8 +1308,7 @@ export const SessionProvider = ({ children }) => {
         enmiendas: []
       });
       setTipoSesionState('formal');
-      setRelojGSLState({ segundosRestantes: 60, tiempoInicial: 60, corriendo: false });
-      setYieldEvento(null);
+      setRelojDebateState(RELOJ_INICIAL);
     };
 
     window.addEventListener('storage', handleStorage);
@@ -2051,8 +1898,7 @@ export const SessionProvider = ({ children }) => {
       enmiendas: []
     });
     setTipoSesionState('formal');
-    setRelojGSLState({ segundosRestantes: 60, tiempoInicial: 60, corriendo: false });
-    setYieldEvento(null);
+    setRelojDebateState(RELOJ_INICIAL);
 
     // 1. Limpiar estado de la cuenta de la nube
     cerrarSesionConferencia().catch((e) => {
@@ -2162,12 +2008,8 @@ export const SessionProvider = ({ children }) => {
     ordenarMocionesDisruptividad,
     caucusActivo,
     setCaucusActivo,
-    relojGSLState,
-    actualizarRelojGSL,
     relojDebateState,
     controlarRelojDebate,
-    pasarSiguienteOrador,
-    yieldEvento,
     votacionSesion,
     registrarVotoPais,
     registrarVotos,
@@ -2258,12 +2100,8 @@ export const SessionProvider = ({ children }) => {
     ordenarMocionesDisruptividad,
     caucusActivo,
     setCaucusActivo,
-    relojGSLState,
-    actualizarRelojGSL,
     relojDebateState,
     controlarRelojDebate,
-    pasarSiguienteOrador,
-    yieldEvento,
     votacionSesion,
     registrarVotoPais,
     registrarVotos,

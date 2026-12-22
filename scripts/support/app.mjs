@@ -1,0 +1,39 @@
+// The app for a browser check: the development backend (in-memory database) and Vite, each on a
+// free port, and Chromium. Source edits made while it runs do not reload the page. Close it when done.
+import { spawn } from 'node:child_process';
+import { createServer as createNetServer } from 'node:net';
+import { createServer } from 'vite';
+import { chromium } from 'playwright';
+
+const freePort = () => new Promise((resolve, reject) => {
+  const probe = createNetServer().once('error', reject).listen(0, '127.0.0.1', () => {
+    const { port } = probe.address();
+    probe.close(() => resolve(port));
+  });
+});
+
+export async function startApp() {
+  const [apiPort, webPort] = [await freePort(), await freePort()];
+  const backend = spawn(process.execPath, ['backend/luax/scripts/dev.js'], {
+    env: { ...process.env, PORT: String(apiPort), ALLOWED_ORIGINS: `http://localhost:${webPort},http://127.0.0.1:${webPort}` },
+    stdio: ['ignore', 'pipe', 'inherit']
+  });
+  await new Promise((resolve, reject) => {
+    backend.once('exit', code => reject(new Error(`Development backend exited with code ${code}`)));
+    backend.stdout.on('data', chunk => { if (String(chunk).includes('development backend on')) resolve(); });
+  });
+  process.env.VITE_MAINTENANCE = 'false';
+  process.env.VITE_LUAX_API_URL = `http://127.0.0.1:${apiPort}`;
+  const server = await createServer({ server: { port: webPort, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
+  await server.listen();
+  const browser = await chromium.launch();
+  return {
+    browser,
+    url: `http://localhost:${webPort}`,
+    async close() {
+      await browser.close();
+      await server.close();
+      backend.kill();
+    }
+  };
+}

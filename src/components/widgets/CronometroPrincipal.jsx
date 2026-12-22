@@ -1,6 +1,6 @@
 import i18n from '../../languages/index.js';
-import { useDebateRunning } from '../../hooks/useDebateRunning';
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useCronometroMesa } from '../../hooks/useRelojDebate';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Play, Pause, RotateCcw, Plus, Minus, Square, Download, Clock, CheckCircle2, ArrowRightLeft, Shield, HelpCircle, SkipForward, AlertTriangle, ChevronUp, ChevronDown, PictureInPicture2, Search, X, Users, Maximize2, Minimize2 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import CountryFlag from '../common/CountryFlag';
@@ -8,7 +8,7 @@ import FloatingPipTimer from '../common/FloatingPipTimer';
 import FullscreenButtonDropdown from '../common/FullscreenButtonDropdown';
 import { usePictureInPictureTimer } from '../../hooks/usePictureInPictureTimer';
 import { useTranslation } from 'react-i18next';
-import { relojEn } from '../../../backend/luax/src/shared/debate.mjs';
+import { turnoDe } from '../../../backend/luax/src/shared/debate.mjs';
 
 const CronometroPrincipal = ({
   isLight,
@@ -18,7 +18,7 @@ const CronometroPrincipal = ({
   toggleMaximize
 }) => {
   const { t } = useTranslation();
-  const { paises, oradoresCola, pasarSiguienteOrador, descargarSesionJSON, actualizarRelojGSL, yieldEvento, cederTiempo, controlarRelojDebate, relojDebateState } = useSession();
+  const { paises, oradoresCola, cederTiempo, controlarRelojDebate } = useSession();
 
   const handleToggleFullscreen = () => {
     if (typeof toggleMaximize === 'function') {
@@ -28,30 +28,13 @@ const CronometroPrincipal = ({
     }
   };
 
-  const [tiempoInicial, setTiempoInicial] = useState(() => relojDebateState?.tiempoInicial || 60);
-  const [inputSegundos, setInputSegundos] = useState(() => relojDebateState?.tiempoInicial || 60);
-  const [segundosRestantes, setSegundosRestantes] = useState(() => {
-    if (typeof relojDebateState?.segundosRestantes === 'number') {
-      if (relojDebateState.corriendo && relojDebateState.timestamp) {
-        const transcurrido = Math.floor((Date.now() - relojDebateState.timestamp) / 1000);
-        return relojDebateState.segundosRestantes - transcurrido;
-      }
-      return relojDebateState.segundosRestantes;
-    }
-    return 60;
-  });
-  const [corriendo, setCorriendo] = useDebateRunning();
-
-  useEffect(() => {
-    if (relojDebateState?.corriendo) {
-      setCorriendo(true, true);
-    }
-  }, []);
-
-  // El reloj compartido de la sala: cada segundo se muestra lo que marca, así una pestaña en segundo
-  // plano o un portátil que se suspendió no cuentan un tiempo propio.
-  const relojRef = useRef(relojDebateState);
-  useEffect(() => { relojRef.current = relojDebateState; }, [relojDebateState]);
+  // El tiempo es el del reloj compartido del comité: este cronómetro solo lo dibuja y le da órdenes.
+  const reloj = useCronometroMesa('GSL');
+  const { tiempoInicial, segundosRestantes, corriendo } = reloj;
+  const { tiempoAsignado } = turnoDe(reloj, reloj.timestamp, 'GSL', oradoresCola[0]);
+  const ordenar = (comando, payload) => controlarRelojDebate(comando, { ...payload, modo: 'GSL' });
+  const [inputSegundos, setInputSegundos] = useState(tiempoInicial);
+  useEffect(() => { setInputSegundos(tiempoInicial); }, [tiempoInicial]);
   const [mensajeGuardado, setMensajeGuardado] = useState(false);
   const [modalYieldOpen, setModalYieldOpen] = useState(false);
   const [delegacionDropdownOpen, setDelegacionDropdownOpen] = useState(false);
@@ -70,222 +53,22 @@ const CronometroPrincipal = ({
     return lista.filter(p => (p.nombre || '').toLowerCase().includes(q));
   }, [paises, oradorActual.nombre, delegacionBusqueda]);
 
-  const timerRef = useRef(null);
-
-  // Sincronizar estado del reloj con SessionContext (sin forzar re-renders masivos del árbol)
-  useEffect(() => {
-    actualizarRelojGSL(segundosRestantes, tiempoInicial, corriendo, false);
-  }, [segundosRestantes, tiempoInicial, corriendo, actualizarRelojGSL]);
-
-  // Reaccionar a eventos de Yield
-  useEffect(() => {
-    if (!yieldEvento) return;
-    if (yieldEvento.tipo === 'mesa') {
-      setCorriendo(false);
-      setSegundosRestantes(tiempoInicial);
-    } else if (yieldEvento.tipo === 'delegado') {
-      if (typeof yieldEvento.segundosRestantes === 'number') {
-        setSegundosRestantes(yieldEvento.segundosRestantes);
-      }
-      setCorriendo(true); // Comienza inmediatamente
-    }
-  }, [yieldEvento, tiempoInicial]);
-
-  useEffect(() => {
-    if (corriendo) {
-      timerRef.current = setInterval(() => {
-        const reloj = relojRef.current;
-        if (reloj?.corriendo && reloj.timestamp && (reloj.modo || 'GSL') === 'GSL') {
-          setSegundosRestantes(relojEn(reloj, Date.now()).segundosRestantes);
-        } else setSegundosRestantes(prev => prev - 1);
-      }, 1000);
-    } else {
-      clearInterval(timerRef.current);
-    }
-    return () => clearInterval(timerRef.current);
-  }, [corriendo]);
-
-  const handleStartPause = () => {
-    const next = !corriendo;
-    setCorriendo(next);
-    if (controlarRelojDebate) {
-      // Sin segundos: el servidor sigue su propio reloj; un cronómetro local desfasado no lo pisa.
-      controlarRelojDebate(next ? 'start' : 'stop', {
-        source: 'main',
-        modo: 'GSL'
-      });
-    }
-  };
-
-  const handleReset = () => {
-    setCorriendo(false);
-    setSegundosRestantes(tiempoInicial);
-    if (controlarRelojDebate) {
-      controlarRelojDebate('reset', {
-        source: 'main',
-        tiempoInicial,
-        segundosRestantes: tiempoInicial,
-        modo: 'GSL'
-      });
-    }
-  };
-
-  const handleAdd5Sec = () => {
-    setSegundosRestantes(prev => prev + 5);
-    if (controlarRelojDebate) {
-      controlarRelojDebate('adjust', { source: 'main', delta: 5, modo: 'GSL' });
-    }
-  };
-
-  const handleSubtract5Sec = () => {
-    setSegundosRestantes(prev => prev - 5);
-    if (controlarRelojDebate) {
-      controlarRelojDebate('adjust', { source: 'main', delta: -5, modo: 'GSL' });
-    }
-  };
-
-  const handleAdd15Sec = () => {
-    setSegundosRestantes(prev => prev + 15);
-    if (controlarRelojDebate) {
-      controlarRelojDebate('adjust', { source: 'main', delta: 15, modo: 'GSL' });
-    }
-  };
-
-  const handleSubtract15Sec = () => {
-    setSegundosRestantes(prev => prev - 15);
-    if (controlarRelojDebate) {
-      controlarRelojDebate('adjust', { source: 'main', delta: -15, modo: 'GSL' });
-    }
-  };
-
-  const handleCambiarPreset = (nuevosSegundos) => {
-    setCorriendo(false);
-    setTiempoInicial(nuevosSegundos);
-    setSegundosRestantes(nuevosSegundos);
-    if (controlarRelojDebate) {
-      controlarRelojDebate('set_preset', {
-        source: 'main',
-        segundos: nuevosSegundos,
-        tiempoInicial: nuevosSegundos,
-        modo: 'GSL'
-      });
-    }
-  };
+  const handleStartPause = () => ordenar(corriendo ? 'stop' : 'start');
+  const handleReset = () => ordenar('reset');
+  const handleAjustar = (delta) => ordenar('adjust', { delta });
+  const handleCambiarPreset = (segundos) => ordenar('set_preset', { segundos });
 
   const handleSiguienteOrador = () => {
-    setCorriendo(false);
-
-    let tiempoHabladoExacto = 0;
-    let overtime = 0;
-    if (segundosRestantes < 0) {
-      overtime = Math.abs(segundosRestantes);
-      tiempoHabladoExacto = tiempoInicial + overtime;
-    } else {
-      tiempoHabladoExacto = tiempoInicial - segundosRestantes;
-    }
-
-    if (oradoresCola.length > 0) {
-      // Registra la intervención y saca al orador una sola vez, aunque otra Mesa pulse a la vez.
-      pasarSiguienteOrador({ modo: 'GSL', oradorId: oradoresCola[0].id, tiempoAsignado: tiempoInicial,
-        tiempoHablado: tiempoHabladoExacto, overtime });
-    }
-
+    ordenar('next_speaker');
+    if (oradoresCola.length === 0) return; // nada que guardar
     setMensajeGuardado(true);
     setTimeout(() => setMensajeGuardado(false), 2500);
-
-    setSegundosRestantes(tiempoInicial);
-    if (controlarRelojDebate) {
-      controlarRelojDebate('sync', {
-        source: 'main',
-        signal: 'next_speaker',
-        segundosRestantes: tiempoInicial,
-        tiempoInicial,
-        corriendo: false,
-        modo: 'GSL'
-      });
-    }
   };
 
   const handleEjecutarYield = (tipo, destino = '') => {
     cederTiempo(tipo, destino);
     setModalYieldOpen(false);
   };
-
-  // Escuchar eventos globales de sincronización de cronómetro y atajos de teclado
-  useEffect(() => {
-    const handleTimerSignal = (e) => {
-      const detail = e.detail;
-      // El reloj de un caucus no mueve el de la lista general.
-      if (!detail || detail.source === 'main' || (detail.modo && detail.modo !== 'GSL')) return;
-
-      const { signal, segundosRestantes: seg, tiempoInicial: init } = detail;
-      const remoto = detail.source === 'remote_sync';
-      if (signal === 'start') {
-        if (typeof seg === 'number') setSegundosRestantes(seg);
-        if (typeof init === 'number') setTiempoInicial(init);
-        setCorriendo(true, remoto);
-      } else if (signal === 'stop' || signal === 'pause') {
-        if (typeof seg === 'number') setSegundosRestantes(seg);
-        setCorriendo(false, remoto);
-      } else if (signal === 'reset' || signal === 'next_speaker') {
-        setCorriendo(false, remoto);
-        const resetSeg = typeof init === 'number' ? init : (typeof seg === 'number' ? seg : tiempoInicial);
-        setSegundosRestantes(resetSeg);
-      } else if (signal === 'adjust') {
-        if (typeof detail.delta === 'number') {
-          setSegundosRestantes(prev => prev + detail.delta);
-        }
-      }
-    };
-
-    const handleToggleHotkey = (e) => {
-      if (e?.detail?.action === 'start') {
-        setCorriendo(true);
-      } else if (e?.detail?.action === 'pause' || e?.detail?.action === 'stop') {
-        setCorriendo(false);
-      } else if (typeof e?.detail?.running === 'boolean') {
-        setCorriendo(e.detail.running);
-      } else if (!e?.detail?.action && typeof e?.detail?.running !== 'boolean') {
-        handleStartPause();
-      }
-    };
-
-    const handleNext = () => handleSiguienteOrador();
-    const handleResetEv = () => handleReset();
-    const handleAdjust = (e) => {
-      const delta = e.detail?.delta || 0;
-      setSegundosRestantes(prev => prev + delta);
-    };
-    const handleSync = (e) => {
-      const state = e.detail;
-      if (!state || state.source === 'main' || (state.modo && state.modo !== 'GSL')) return;
-      if (typeof state.corriendo === 'boolean') {
-        setCorriendo(state.corriendo, state.source === 'remote_sync');
-      }
-      if (typeof state.segundosRestantes === 'number') {
-        setSegundosRestantes(state.segundosRestantes);
-      }
-      if (typeof state.tiempoInicial === 'number') {
-        setTiempoInicial(state.tiempoInicial);
-      }
-    };
-
-    window.addEventListener('openmun_timer_signal', handleTimerSignal);
-    window.addEventListener('openmun_hotkey_toggle_timer', handleToggleHotkey);
-    window.addEventListener('openmun_hotkey_next_speaker', handleNext);
-    window.addEventListener('openmun_hotkey_reset_timer', handleResetEv);
-    window.addEventListener('openmun_hotkey_adjust_time', handleAdjust);
-    window.addEventListener('openmun_timer_sync', handleSync);
-
-    return () => {
-      window.removeEventListener('openmun_timer_signal', handleTimerSignal);
-      window.removeEventListener('openmun_hotkey_toggle_timer', handleToggleHotkey);
-      window.removeEventListener('openmun_hotkey_next_speaker', handleNext);
-      window.removeEventListener('openmun_hotkey_reset_timer', handleResetEv);
-      window.removeEventListener('openmun_hotkey_adjust_time', handleAdjust);
-      window.removeEventListener('openmun_timer_sync', handleSync);
-    };
-  }, [tiempoInicial, segundosRestantes, oradoresCola, pasarSiguienteOrador, handleStartPause, handleReset, handleSiguienteOrador]);
 
   const formatTimeWithNegative = (seg) => {
     const isNegative = seg < 0;
@@ -316,11 +99,12 @@ const CronometroPrincipal = ({
     };
   };
 
+  const puedeCeder = oradoresCola.length > 0 && segundosRestantes > 0; // sin tiempo no hay nada que ceder
   const displayState = getTimerStyle(segundosRestantes, corriendo);
   const tiempoVisible = formatTimeWithNegative(segundosRestantes);
 
-  const progresoPorcentaje = tiempoInicial > 0
-    ? Math.min(100, Math.max(0, ((tiempoInicial - segundosRestantes) / tiempoInicial) * 100))
+  const progresoPorcentaje = tiempoAsignado > 0
+    ? Math.min(100, Math.max(0, ((tiempoAsignado - segundosRestantes) / tiempoAsignado) * 100))
     : 0;
 
   return (
@@ -430,10 +214,7 @@ const CronometroPrincipal = ({
           {[45, 60, 90, 120].map(s => (
             <button
               key={s}
-              onClick={() => {
-                setInputSegundos(s);
-                handleCambiarPreset(s);
-              }}
+              onClick={() => handleCambiarPreset(s)}
               style={{
                 padding: '0.2rem 0.45rem',
                 fontSize: '0.72rem',
@@ -584,7 +365,7 @@ const CronometroPrincipal = ({
                 <span>{t('timers.overtime', 'TIEMPO EXCEDIDO (OVERTIME)')}</span>
               </>
             ) : (
-              `${t('timers.assignedTime', 'Tiempo Asignado')}: ${tiempoInicial}s`
+              `${t('timers.assignedTime', 'Tiempo Asignado')}: ${tiempoAsignado}s`
             )}
           </div>
         </div>
@@ -681,7 +462,7 @@ const CronometroPrincipal = ({
 
         <div style={{ display: 'flex', gap: '0.25rem', alignItems: 'center' }}>
           <button
-            onClick={handleSubtract5Sec}
+            onClick={() => handleAjustar(-5)}
             style={{
               padding: '0.6rem 0.45rem',
               backgroundColor: 'transparent',
@@ -703,7 +484,7 @@ const CronometroPrincipal = ({
           </button>
 
           <button
-            onClick={handleAdd5Sec}
+            onClick={() => handleAjustar(5)}
             style={{
               padding: '0.6rem 0.45rem',
               backgroundColor: 'transparent',
@@ -725,7 +506,7 @@ const CronometroPrincipal = ({
           </button>
 
           <button
-            onClick={handleAdd15Sec}
+            onClick={() => handleAjustar(15)}
             style={{
               padding: '0.6rem 0.45rem',
               backgroundColor: 'transparent',
@@ -749,22 +530,22 @@ const CronometroPrincipal = ({
 
         <button
           onClick={() => setModalYieldOpen(true)}
-          disabled={oradoresCola.length === 0}
+          disabled={!puedeCeder}
           style={{
             flex: '1 1 110px',
             padding: '0.6rem 0.7rem',
             backgroundColor: 'transparent',
-            color: oradoresCola.length > 0 ? 'var(--text-color)' : 'var(--muted-text)',
+            color: puedeCeder ? 'var(--text-color)' : 'var(--muted-text)',
             fontWeight: '600',
             border: '1px solid var(--border-color)',
             borderRadius: '6px',
-            cursor: oradoresCola.length > 0 ? 'pointer' : 'not-allowed',
+            cursor: puedeCeder ? 'pointer' : 'not-allowed',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             gap: '0.4rem',
             fontSize: '0.82rem',
-            opacity: oradoresCola.length > 0 ? 1 : 0.5
+            opacity: puedeCeder ? 1 : 0.5
           }}
           title={t('ui.yieldRemainingTime')}
         >
@@ -1033,12 +814,12 @@ const CronometroPrincipal = ({
         oradorActual={oradorActual}
         tipoDebate="GSL"
         segundosRestantes={segundosRestantes}
-        tiempoInicial={tiempoInicial}
+        tiempoInicial={tiempoAsignado}
         corriendo={corriendo}
         onToggleTimer={handleStartPause}
         onSiguienteOrador={handleSiguienteOrador}
         onResetTimer={handleReset}
-        onAdjustTime={delta => setSegundosRestantes(prev => prev + delta)}
+        onAdjustTime={handleAjustar}
         onClosePip={closePip}
       />
     </div>

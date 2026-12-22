@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import CountryFlag from './CountryFlag';
+import { useRelojDebate } from '../../hooks/useRelojDebate';
+import { turnoDe } from '../../../backend/luax/src/shared/debate.mjs';
 import { playTimerAlarm } from '../../utils/audioAlerts';
 import './SecretariatDebateTimer.css';
 
@@ -24,111 +26,21 @@ export default function SecretariatDebateTimer({
   const { t } = useTranslation();
   const { relojDebateState, controlarRelojDebate } = useSession();
 
-  // Modo de debate: por defecto sigue si el caucus está activo o no, pero el usuario puede alternarlo
+  // Se ve el reloj que corre o, si no corre ninguno, el del debate en curso; quien mira puede cambiar
+  // de uno a otro, y vuelve a seguir la sala cuando la sala cambia de modo.
+  const modoSala = relojDebateState?.corriendo ? relojDebateState.modo : caucusActivo?.activo ? 'CAUCUS' : 'GSL';
   const [modoManual, setModoManual] = useState(null);
-  const esCaucusActivo = Boolean(caucusActivo?.activo);
-  const modoDebate = modoManual || (esCaucusActivo ? 'CAUCUS' : 'GSL');
+  useEffect(() => { setModoManual(null); }, [modoSala]);
+  const modoDebate = modoManual || modoSala;
+  const caucus = modoDebate === 'CAUCUS';
 
-  // Seguir automáticamente el modo del debate cuando el caucus se activa o desactiva
-  useEffect(() => {
-    if (esCaucusActivo) {
-      setModoManual('CAUCUS');
-    } else if (modoManual === 'CAUCUS' && !esCaucusActivo) {
-      setModoManual(null);
-    }
-  }, [esCaucusActivo]);
-
-  // Estado local sincronizado con el cronómetro principal
-  const initialReloj = relojDebateState || {};
-  const [corriendo, setCorriendo] = useState(() => Boolean(initialReloj.corriendo));
-
-  const [tiempoInicial, setTiempoInicial] = useState(() => {
-    if (modoDebate === 'CAUCUS') {
-      return initialReloj.limiteOradorSeg || caucusActivo?.tiempoOrador || 45;
-    }
-    return initialReloj.tiempoInicial || 60;
-  });
-
-  const [segundosRestantes, setSegundosRestantes] = useState(() => {
-    const init = modoDebate === 'CAUCUS' 
-      ? (initialReloj.limiteOradorSeg || caucusActivo?.tiempoOrador || 45) 
-      : (initialReloj.tiempoInicial || 60);
-    const base = modoDebate === 'CAUCUS' 
-      ? (initialReloj.tiempoOradorSeg ?? init) 
-      : (initialReloj.segundosRestantes ?? init);
-
-    if (initialReloj.corriendo && initialReloj.timestamp) {
-      const elapsed = Math.floor((Date.now() - initialReloj.timestamp) / 1000);
-      return base - elapsed;
-    }
-    return base;
-  });
-
-  const [tiempoTotalRestante, setTiempoTotalRestante] = useState(() => {
-    const totalInit = caucusActivo?.tiempoTotal || 600;
-    const base = initialReloj.tiempoTotalSeg ?? totalInit;
-    if (initialReloj.corriendo && initialReloj.timestamp) {
-      const elapsed = Math.floor((Date.now() - initialReloj.timestamp) / 1000);
-      return Math.max(0, base - elapsed);
-    }
-    return base;
-  });
-
-  // Reaccionar a cambios globales en relojDebateState o caucusActivo
-  useEffect(() => {
-    if (!relojDebateState) return;
-    if (typeof relojDebateState.corriendo === 'boolean') {
-      setCorriendo(relojDebateState.corriendo);
-    }
-    const currentModo = relojDebateState.modo || (esCaucusActivo ? 'CAUCUS' : 'GSL');
-    if (currentModo === 'CAUCUS') {
-      const init = relojDebateState.limiteOradorSeg || caucusActivo?.tiempoOrador || 45;
-      setTiempoInicial(init);
-      if (typeof relojDebateState.tiempoOradorSeg === 'number') {
-        if (relojDebateState.corriendo && relojDebateState.timestamp) {
-          const elapsed = Math.floor((Date.now() - relojDebateState.timestamp) / 1000);
-          setSegundosRestantes(relojDebateState.tiempoOradorSeg - elapsed);
-        } else {
-          setSegundosRestantes(relojDebateState.tiempoOradorSeg);
-        }
-      }
-      if (typeof relojDebateState.tiempoTotalSeg === 'number') {
-        if (relojDebateState.corriendo && relojDebateState.timestamp) {
-          const elapsed = Math.floor((Date.now() - relojDebateState.timestamp) / 1000);
-          setTiempoTotalRestante(Math.max(0, relojDebateState.tiempoTotalSeg - elapsed));
-        } else {
-          setTiempoTotalRestante(relojDebateState.tiempoTotalSeg);
-        }
-      }
-    } else {
-      const init = relojDebateState.tiempoInicial || 60;
-      setTiempoInicial(init);
-      if (typeof relojDebateState.segundosRestantes === 'number') {
-        if (relojDebateState.corriendo && relojDebateState.timestamp) {
-          const elapsed = Math.floor((Date.now() - relojDebateState.timestamp) / 1000);
-          setSegundosRestantes(relojDebateState.segundosRestantes - elapsed);
-        } else {
-          setSegundosRestantes(relojDebateState.segundosRestantes);
-        }
-      }
-    }
-  }, [relojDebateState, esCaucusActivo, caucusActivo?.tiempoOrador, caucusActivo?.tiempoTotal]);
-
-  const tiempoTotalInit = caucusActivo?.tiempoTotal || 600;
+  const reloj = useRelojDebate(modoDebate);
+  const { corriendo, tiempoTotalSeg: tiempoTotalRestante } = reloj;
+  const { tiempoAsignado: tiempoInicial, tiempoRestante: segundosRestantes } = turnoDe(reloj, reloj.timestamp, modoDebate,
+    (caucus ? oradoresCaucus : oradoresGSL)?.[0]);
+  const presetActual = caucus ? reloj.limiteOradorSeg : reloj.tiempoInicial;
+  const tiempoTotalInit = reloj.tiempoTotalInicial;
   const alarmPlayedRef = useRef(false);
-
-  // Conteo local por segundo cuando está corriendo
-  useEffect(() => {
-    if (!corriendo) return;
-    const interval = setInterval(() => {
-      setSegundosRestantes(prev => prev - 1);
-      if (modoDebate === 'CAUCUS') {
-        setTiempoTotalRestante(prev => Math.max(0, prev - 1));
-      }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [corriendo, modoDebate]);
 
   // Alerta acústica cuando el contador llega exactamente a 0
   useEffect(() => {
@@ -143,135 +55,12 @@ export default function SecretariatDebateTimer({
     }
   }, [corriendo, segundosRestantes]);
 
-  // Señal 1 (start) y Señal 2 (stop) bidireccionales con el cronómetro principal
-  const handleToggleTimer = () => {
-    const next = !corriendo;
-    setCorriendo(next);
-    if (controlarRelojDebate) {
-      controlarRelojDebate(next ? 'start' : 'stop', {
-        source: 'secretariat',
-        segundosRestantes,
-        tiempoInicial,
-        tiempoOradorSeg: segundosRestantes,
-        limiteOradorSeg: tiempoInicial,
-        tiempoTotalSeg: tiempoTotalRestante,
-        modo: modoDebate
-      });
-    }
-  };
-
-  const handleResetTimer = () => {
-    setCorriendo(false);
-    setSegundosRestantes(tiempoInicial);
-    if (controlarRelojDebate) {
-      controlarRelojDebate('reset', {
-        source: 'secretariat',
-        tiempoInicial,
-        segundosRestantes: tiempoInicial,
-        limiteOradorSeg: tiempoInicial,
-        tiempoOradorSeg: tiempoInicial,
-        modo: modoDebate
-      });
-    }
-  };
-
-  const handleAdjustTime = (delta) => {
-    setSegundosRestantes(prev => prev + delta);
-    if (controlarRelojDebate) {
-      controlarRelojDebate('adjust', { source: 'secretariat', delta, modo: modoDebate });
-    }
-  };
-
-  const handleNextSpeaker = () => {
-    setCorriendo(false);
-    setSegundosRestantes(tiempoInicial);
-    if (controlarRelojDebate) {
-      controlarRelojDebate('next_speaker', {
-        source: 'secretariat',
-        modo: modoDebate,
-        tiempoInicial,
-        segundosRestantes: tiempoInicial,
-        limiteOradorSeg: tiempoInicial,
-        tiempoOradorSeg: tiempoInicial
-      });
-    }
-  };
-
-  const handleSetPreset = (seg) => {
-    setCorriendo(false);
-    setTiempoInicial(seg);
-    setSegundosRestantes(seg);
-    if (controlarRelojDebate) {
-      controlarRelojDebate('set_preset', {
-        source: 'secretariat',
-        segundos: seg,
-        tiempoInicial: seg,
-        limiteOradorSeg: seg,
-        tiempoOradorSeg: seg,
-        modo: modoDebate
-      });
-    }
-  };
-
-  // Receptor de señales sincronizadas desde el cronómetro principal
-  useEffect(() => {
-    const handleTimerSignal = (e) => {
-      const detail = e.detail;
-      if (!detail || detail.source === 'secretariat') return; // ignorar propia señal
-
-      const targetModo = detail.modo || (esCaucusActivo ? 'CAUCUS' : 'GSL');
-      if (detail.modo && (detail.modo === 'CAUCUS' || detail.modo === 'GSL')) {
-        setModoManual(detail.modo);
-      }
-
-      const {
-        signal,
-        segundosRestantes: gslSeg,
-        tiempoInicial: gslInit,
-        tiempoOradorSeg: oradorSeg,
-        limiteOradorSeg: limiteSeg,
-        tiempoTotalSeg: totalSeg
-      } = detail;
-
-      const segToUse = targetModo === 'CAUCUS'
-        ? (typeof oradorSeg === 'number' ? oradorSeg : (typeof limiteSeg === 'number' ? limiteSeg : null))
-        : (typeof gslSeg === 'number' ? gslSeg : (typeof gslInit === 'number' ? gslInit : null));
-
-      const initToUse = targetModo === 'CAUCUS'
-        ? (typeof limiteSeg === 'number' ? limiteSeg : (typeof oradorSeg === 'number' ? oradorSeg : null))
-        : (typeof gslInit === 'number' ? gslInit : null);
-
-      if (typeof totalSeg === 'number') {
-        setTiempoTotalRestante(totalSeg);
-      }
-      if (initToUse !== null) {
-        setTiempoInicial(initToUse);
-      }
-
-      if (signal === 'start') {
-        if (segToUse !== null) setSegundosRestantes(segToUse);
-        setCorriendo(true);
-      } else if (signal === 'stop' || signal === 'pause') {
-        if (segToUse !== null) setSegundosRestantes(segToUse);
-        setCorriendo(false);
-      } else if (signal === 'reset') {
-        setCorriendo(false);
-        const resetSeg = initToUse !== null ? initToUse : tiempoInicial;
-        setSegundosRestantes(resetSeg);
-      } else if (signal === 'next_speaker') {
-        setCorriendo(false);
-        const nextSeg = initToUse !== null ? initToUse : (segToUse !== null ? segToUse : tiempoInicial);
-        setSegundosRestantes(nextSeg);
-      } else if (signal === 'adjust') {
-        if (typeof detail.delta === 'number') {
-          setSegundosRestantes(prev => prev + detail.delta);
-        }
-      }
-    };
-
-    window.addEventListener('openmun_timer_signal', handleTimerSignal);
-    return () => window.removeEventListener('openmun_timer_signal', handleTimerSignal);
-  }, [tiempoInicial, esCaucusActivo]);
+  const ordenar = (comando, payload) => controlarRelojDebate(comando, { ...payload, modo: modoDebate });
+  const handleToggleTimer = () => ordenar(corriendo ? 'stop' : 'start');
+  const handleResetTimer = () => ordenar('reset');
+  const handleAdjustTime = (delta) => ordenar('adjust', { delta });
+  const handleNextSpeaker = () => ordenar('next_speaker');
+  const handleSetPreset = (segundos) => ordenar('set_preset', { segundos });
 
   // Formato mm:ss con soporte de tiempo extra negativo
   const formatTime = (seg) => {
@@ -320,12 +109,7 @@ export default function SecretariatDebateTimer({
           <button
             type="button"
             className={`secretariat-mode-toggle-btn ${modoDebate === 'GSL' ? 'active' : ''}`}
-            onClick={() => {
-              setModoManual('GSL');
-              const init = (relojDebateState && relojDebateState.tiempoInicial) || 60;
-              setTiempoInicial(init);
-              setSegundosRestantes((relojDebateState && relojDebateState.segundosRestantes) ?? init);
-            }}
+            onClick={() => setModoManual('GSL')}
             title={t('tabs.gsl', 'GSL')}
           >
             GSL
@@ -333,12 +117,7 @@ export default function SecretariatDebateTimer({
           <button
             type="button"
             className={`secretariat-mode-toggle-btn ${modoDebate === 'CAUCUS' ? 'active' : ''}`}
-            onClick={() => {
-              setModoManual('CAUCUS');
-              const init = (relojDebateState && relojDebateState.limiteOradorSeg) || caucusActivo?.tiempoOrador || 45;
-              setTiempoInicial(init);
-              setSegundosRestantes((relojDebateState && relojDebateState.tiempoOradorSeg) ?? init);
-            }}
+            onClick={() => setModoManual('CAUCUS')}
             title={t('ui.moderatedCaucus', 'Caucus')}
           >
             Caucus
@@ -447,7 +226,7 @@ export default function SecretariatDebateTimer({
             <button
               key={seg}
               type="button"
-              className={`secretariat-timer-preset-chip ${tiempoInicial === seg ? 'active' : ''}`}
+              className={`secretariat-timer-preset-chip ${presetActual === seg ? 'active' : ''}`}
               onClick={() => handleSetPreset(seg)}
               title={`${seg}s`}
             >

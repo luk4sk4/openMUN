@@ -26,6 +26,7 @@ export const SESSION_STORAGE_KEYS = [
   'openmun_crisis_eventos',
   'openmun_crisis_reloj',
   'openmun_cronometros',
+  'openmun_reloj_debate',
   'openmun_oradores_historial',
   'openmun_cronometro_enmiendas',
   'openmun_mesa_activa',

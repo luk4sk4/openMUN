@@ -23,7 +23,7 @@
 
 ## 📌 Descripción
 
-**openMUN** es una suite moderna para la gestión y proyección en vivo de comités de Model United Nations (MUN). Diseñada para optimizar el flujo de trabajo parlamentario, openMUN combina un sistema de **widgets modulares y arrastrables**, sincronización inalámbrica **Peer-to-Peer (P2P)** y en servidor para proyectores y dispositivos secundarios, soporte para **múltiples idiomas**, simulación de **crisis en tiempo real** y herramientas avanzadas de votación, cronómetros y control de quórum.
+**openMUN** es una suite moderna para la gestión y proyección en vivo de comités de Model United Nations (MUN). Diseñada para optimizar el flujo de trabajo parlamentario, openMUN combina un sistema de **widgets modulares y arrastrables**, salas en vivo en las que cada persona participa desde su dispositivo, una **pantalla de sala** para el proyector, soporte para **múltiples idiomas**, simulación de **crisis en tiempo real** y herramientas avanzadas de votación, cronómetros y control de quórum.
 
 ---
 
@@ -52,9 +52,11 @@
 - 💾 **Almacenamiento Seguro y Respaldo Local**:
   - Guardado 100% privado en el almacenamiento local del navegador (LocalStorage).
   - Exportación e importación completa en formato JSON y plantillas Excel (`.xlsx`).
-- 🔄 **Sincronización P2P en Tiempo Real (PeerJS & WebRTC)**:
-  - Conexión sin servidores intermediarios mediante código QR o ID de sala.
-  - Canales locales ultra rápidos mediante `BroadcastChannel` para configuraciones multipantalla.
+- 🔄 **Salas en vivo**:
+  - Se entra con un código QR o el código de la sala; el servidor guarda el estado y todos ven lo mismo.
+  - Un solo reloj por comité: una recarga, otra pestaña u otra Mesa muestran siempre el mismo tiempo.
+- 📽️ **Pantalla de sala**:
+  - Una segunda ventana para el proyector con quién habla, el tiempo, los siguientes y la votación, mientras la Mesa sigue en su panel.
 - 🌐 **Internacionalización (i18n)**:
   - Soporte completo para múltiples idiomas (Español e Inglés) con conmutación dinámica.
 - ♿ **Accesibilidad Integral**:
@@ -98,11 +100,10 @@ El dashboard modular permite organizar el espacio de trabajo con una cuadrícula
 
 ## 📡 Sincronización en Tiempo Real y Nube
 
-### 1. Sincronización P2P (WebRTC)
-1. En la barra superior, haz clic en **Sesión P2P / Conectar**.
-2. Selecciona si deseas transmitir como **Host (Mesa)** o unirte como **Delegado**, **Secretaría** o **Backroom**.
-3. Escanea el código **QR** o comparte el **ID de Sala**.
-4. Todos los cambios (oradores, cronómetros, votaciones, noticias) se replican instantáneamente.
+### 1. Salas en vivo
+1. En la barra superior, pasa de **Local** a **Online**.
+2. Comparte el código **QR** o el **código de la sala** con delegaciones, Secretaría, Staff y Backroom.
+3. Todos los cambios (oradores, cronómetros, votaciones, crisis) llegan al momento. Cómo funciona: [docs/COMUNICACION_EN_VIVO.md](docs/COMUNICACION_EN_VIVO.md).
 
 ### 2. Respaldo y Restauración de Sesiones
 - Guarda copias de seguridad de las sesiones activas descargando el archivo `.json` de debate con un solo clic.
@@ -166,17 +167,18 @@ openMUN/
 │   ├── assets/             # Banderas, iconos y recursos multimedia
 │   ├── components/
 │   │   ├── common/         # Componentes transversales (Logo, Selector Idioma, Banners)
-│   │   ├── modals/         # Modales (P2P Live, Drive Sync, Accesibilidad, Edición)
+│   │   ├── modals/         # Ventanas (sala en vivo, nube, accesibilidad, edición)
+│   │   ├── room/           # Pantalla de sala y línea de estado de la delegación
 │   │   ├── pages/          # Páginas principales (HomePage, etc.)
 │   │   ├── panels/         # Barras laterales y paneles de configuración
 │   │   ├── views/          # Vistas por rol (Delegate, Secretariat, Backroom, Join)
 │   │   └── widgets/        # Widgets modulares de debate, votación y crisis
 │   ├── config/             # Layouts maestros y configuraciones predeterminadas
-│   ├── context/            # Contextos React (Session, P2P, Accessibility, etc.)
+│   ├── context/            # Contextos React (sesión, sala en vivo, accesibilidad, etc.)
 │   ├── languages/          # Archivos de traducción i18n (es.json, en.json)
 │   ├── layouts/            # Sistema de cuadrícula y layout Dashboard
 │   ├── plantillas/         # Plantillas de importación de comités
-│   ├── services/           # Lógica P2P (PeerJS), almacenamiento y sincronización
+│   ├── services/           # Conexión con el servidor, almacenamiento y sincronización
 │   ├── utils/              # Utilidades de cálculo, quórum y formato
 │   ├── App.jsx             # Enrutador de vistas y punto principal de la app
 │   └── main.jsx            # Entrada de inicialización e i18n

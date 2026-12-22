@@ -230,6 +230,8 @@ Each page lists what was wrong, what this branch changed, and what remains.
 
 ## Next steps, by impact
 
+Done in December 2026: points 1 (the room screen, `src/components/room/RoomScreen.jsx`), 2 (`RoomStatus.jsx`), 3 (`src/hooks/useDialog.js`) and 5 (activating a motion sets the caucus clock with its topic and times). Point 4 is done in the voting widgets only.
+
 1. **Secretaría projection layout.** Large speaker, timer, motion and quorum for the room screen.
 2. **Delegate status line.** Current mode, speaker, timer and "you are #N". It needs the shared state the other branch is consolidating.
 3. **Shared dialog behaviour.** Escape, focus trap and `role="dialog"` through one `Dialog` component instead of per-modal code. `ConfirmModal` and `SecretariatSettingsModal` already handle Escape.

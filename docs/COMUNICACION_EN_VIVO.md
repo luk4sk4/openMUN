@@ -85,6 +85,8 @@ Hay **un solo cronómetro por comité**, compartido por todas las Mesas y la Sec
 - El cronómetro de la lista general (GSL) y el del caucus son independientes: un cambio en uno no mueve el otro.
 - Cada pantalla muestra en todo momento el reloj compartido, no una cuenta propia: una pestaña en segundo plano o un portátil que se suspendió vuelven con el tiempo correcto, e iniciar o pausar no envía los segundos de esa pantalla.
 - Ceder el tiempo mueve el reloj de toda la sala: a la Mesa, se reinicia para el siguiente orador; a otra delegación, sigue corriendo con lo que quedaba.
+- La **pantalla de sala** (menú de herramientas o Ctrl+K) abre otra ventana para el proyector con ese mismo reloj, quién habla, los siguientes y la votación. Es la misma página dibujada en dos ventanas: si se cierra o recarga el panel de la Mesa, se cierra también.
+- Cada **delegación** ve siempre, bajo la barra, quién habla, el tiempo y cuánto falta para su turno.
 - Solo quien pulsa «iniciar» ve la pregunta de «¿nueva sesión de debate?»; las demás Mesas ven el reloj en marcha sin preguntas.
 
 ## Qué ve cada persona
@@ -194,7 +196,11 @@ Fuera de esto, la sesión se guarda en el navegador (`localStorage`) y se puede 
 | Quién puede hacer qué | [`backend/luax/src/services/policy.js`](../backend/luax/src/services/policy.js) |
 | Conexión del navegador | [`src/services/luaxGateway.js`](../src/services/luaxGateway.js), [`src/services/luaxRealtime.js`](../src/services/luaxRealtime.js), [`src/services/liveRoom.js`](../src/services/liveRoom.js) |
 | Sala en vivo en la interfaz | [`src/context/LiveRoomContext.jsx`](../src/context/LiveRoomContext.jsx), [`src/components/modals/LiveRoomModal.jsx`](../src/components/modals/LiveRoomModal.jsx), [`src/components/live/`](../src/components/live/) |
+| Reloj que dibujan todos los cronómetros | [`src/hooks/useRelojDebate.js`](../src/hooks/useRelojDebate.js) |
+| Pantalla de sala y línea de la delegación | [`src/components/room/`](../src/components/room/), [`src/utils/estadoSala.js`](../src/utils/estadoSala.js) |
 | Avisos | [`backend/luax/src/realtime/handlers/notices.js`](../backend/luax/src/realtime/handlers/notices.js), [`src/services/avisos.js`](../src/services/avisos.js) |
 | Estado del debate en la interfaz | [`src/context/SessionContext.jsx`](../src/context/SessionContext.jsx) |
+
+Si la Mesa **cambia el nombre de una delegación**, quien la representa sigue en ella con el nombre nuevo, y con ella sus documentos y su código personal.
 
 Pruebas: `npm test` en `backend/luax` comprueba cada acción para cada rol y que dos Mesas trabajan a la vez. `npm run test:load` conecta a 5.192 personas a la vez y comprueba que todas terminan viendo exactamente el mismo estado que el servidor.

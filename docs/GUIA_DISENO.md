@@ -133,6 +133,10 @@ Reutilizar `EmptyState`, los esqueletos, `ToastNotification` y los límites de e
 
 Usar `lucide-react`, ya instalado. La navegación y las utilidades actuales emplean iconos de `16px`; la escala observada en controles es aproximadamente `13–20px`. Mantener un tamaño coherente dentro de cada grupo y reservar las banderas para identificar delegaciones.
 
+### Ventanas de diálogo
+
+Todas usan [`useDialog`](../src/hooks/useDialog.js): al abrir reciben el foco, el tabulador no sale de ellas, Escape cierra solo la de encima y el foco vuelve a donde estaba. El contenedor lleva `role="dialog"`, `aria-modal="true"` y un nombre (`aria-labelledby` o `aria-label`); con eso los atajos de una tecla dejan de actuar por detrás.
+
 ## 7. Adaptación y accesibilidad
 
 La cuadrícula fija se apila en una columna a `640px` o menos, con separación y margen exterior de `8px`. La agenda apila sus dos lados a `600px` o menos. Son umbrales de componentes distintos y deben respetarse al reutilizarlos.

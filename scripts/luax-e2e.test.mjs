@@ -53,3 +53,37 @@ test('organization, profiles, staff and delegates all work through the gateway c
     await server.close();
   }
 });
+
+test('leaving ends the session on the server, without telling the person their session was cut', { timeout: 60_000 }, async () => {
+  const server = await startServer();
+  const events = [];
+  const access = createLuaxAccess(server.base, fetch, Date.now, createGateway(server.base, { dispatch: name => events.push(name) }));
+  const works = async token => (await fetch(server.base + '/api/comites/room/participantes', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ role: 'delegate' }) })).status < 400;
+  const dead = async token => {
+    for (let attempt = 0; attempt < 100 && await works(token); attempt++) await new Promise(resolve => setTimeout(resolve, 20));
+    return !await works(token);
+  };
+  try {
+    await access.registerConference({ id: 'leave', nombre: 'Leave', pin_admin: 'org-pin-123', pin_acceso: 'access-123' });
+    await access.createCommittee('leave', { id: 'room', nombre: 'Room', pin_mesa: 'chair-pin-123', datos_json: { paises: [{ nombre: 'Chad' }] } });
+    await access.verifyChair('room', 'chair-pin-123');
+    const chair = access.socketSession('room', 'leave', 'chair').token;
+    const org = access.socketSession('room', 'leave').token;
+    assert.ok(await works(chair) && await works(org));
+    access.leaveScreen('room', 'chair', 'leave');
+    assert.ok(await dead(chair), 'the Mesa left');
+    assert.ok(await works(org), 'the organization is still in');
+    access.lockOrganization('leave');
+    assert.ok(await dead(org), 'locked');
+
+    // «Cerrar sesión» leaves everything at once, also a session that never opened its connection.
+    await access.verifyChair('room', 'chair-pin-123');
+    const again = access.socketSession('room', 'leave', 'chair').token;
+    access.clear();
+    assert.ok(await dead(again));
+    assert.deepEqual(events.filter(name => name === 'openmun_sesion_revocada'), []);
+  } finally {
+    await server.close();
+  }
+});

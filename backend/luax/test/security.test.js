@@ -66,7 +66,9 @@ const EXPECTED = {
   'cloud.load': [],
   'cloud.save': [],
   'cloud.delete': [],
-  'cloud.signOut': []
+  'cloud.signOut': [],
+  // Last: it ends the session of whoever may do it.
+  'session.signOut': PEOPLE
 };
 
 // A request that succeeds (or fails only on data, never on permission) when it is allowed.
@@ -107,7 +109,8 @@ const PROBES = {
   'cloud.load': () => ({ id: randomUUID() }),
   'cloud.save': () => ({ nombre: 'Probe', datos: { paises: [] } }),
   'cloud.delete': () => ({ id: randomUUID() }),
-  'cloud.signOut': () => ({})
+  'cloud.signOut': () => ({}),
+  'session.signOut': () => ({})
 };
 
 const COMMITTEE_ACTIONS = ['committee.get', 'committee.update', 'committee.delete', 'committee.credentials',
@@ -176,7 +179,7 @@ async function world(options) {
 test('every action is allowed exactly for the roles and scopes in the specification', { timeout: 120_000 }, async () => {
   const w = await world();
   try {
-    for (const [action, allowed] of Object.entries(EXPECTED)) {
+    const check = async (action, allowed) => {
       // Denied identities first, so destructive probes run after every refusal was checked.
       const order = [...PEOPLE.filter(name => !allowed.includes(name)), ...PEOPLE.filter(name => allowed.includes(name))];
       for (const name of order) {
@@ -184,7 +187,8 @@ test('every action is allowed exactly for the roles and scopes in the specificat
         if (allowed.includes(name)) assert.ok(permitted(result), `${name} should be allowed ${action}: ${JSON.stringify(result)}`);
         else assert.equal(result.status, 403, `${name} must be refused ${action}: ${JSON.stringify(result)}`);
       }
-    }
+    };
+    for (const [action, allowed] of Object.entries(EXPECTED)) if (action !== 'session.signOut') await check(action, allowed);
     // Nobody reaches a committee outside their scope, whatever the action.
     for (const name of PEOPLE) {
       for (const action of COMMITTEE_ACTIONS) {
@@ -204,6 +208,27 @@ test('every action is allowed exactly for the roles and scopes in the specificat
     for (const action of ['committee.claim', 'committee.snapshot']) {
       assert.equal((await w.clients.chairA2.rpc(action, { comiteId: 'a2', revision: 99, patch: {} })).status, 400, action);
     }
+    await check('session.signOut', EXPECTED['session.signOut']);
+  } finally {
+    await w.close();
+  }
+});
+
+test('signing out ends the session on the server, unless another tab still uses it', { timeout: 60_000 }, async () => {
+  const w = await world();
+  try {
+    const { chairPinA1: tab } = w.clients;
+    const otherTab = await w.server.connect(w.tokens.chairPinA1);
+    assert.deepEqual(await tab.ok('session.signOut', {}), { ended: false });
+    tab.close();
+    await settle();
+    await otherTab.ok('committee.get', { comiteId: 'a1' });
+    assert.deepEqual(await otherTab.ok('session.signOut', {}), { ended: true });
+    await settle();
+    assert.equal(otherTab.socket.connected, false, 'its connection closes');
+    await assert.rejects(w.server.connect(w.tokens.chairPinA1), 'a copy of the token opens nothing');
+    assert.equal((await w.server.post('/comites/a1/participantes', { role: 'staff' }, w.tokens.chairPinA1)).status, 401, 'nor over HTTP');
+    await w.clients.chairA1.ok('committee.get', { comiteId: 'a1' });
   } finally {
     await w.close();
   }

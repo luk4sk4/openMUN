@@ -223,12 +223,12 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
     const scope = roleScope(role, id, conferenceId);
     return scope ? current(scope) : null;
   };
-  // Forgets one session in this tab and closes its connection.
-  function drop(scope) {
+  // Forgets one session in this tab at once, and then ends it on the server.
+  function drop(scope, until) {
     const session = sessions.get(scope);
     if (!session) return;
     forget(scope);
-    gateway.close(session.token);
+    Promise.resolve(until).catch(() => {}).then(() => gateway.signOut(session));
   }
   const checklistFilter = committee => committee ? { comite_id: committee } : {};
 
@@ -258,9 +258,7 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
       screens.delete(id);
       const scope = roleScope(role, id, conferenceId);
       const session = scope && sessions.get(scope);
-      if (!session || (keepConference && session.committeeId == null)) return;
-      forget(scope);
-      Promise.resolve(until).catch(() => {}).then(() => gateway.close(session.token));
+      if (session && !(keepConference && session.committeeId == null)) drop(scope, until);
     },
     // Personal profile code: the server decides role, committee and delegation.
     async accessProfile(code) {
@@ -296,11 +294,7 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
     getTeamPerformance: (id, team) => call(current(key('org', id)) ? key('org', id) : key('faculty', id), 'teams.performance',
       team ? { equipo: team } : {}),
     facultySession: id => current(key('faculty', id)),
-    signOutFaculty(id) {
-      const session = sessions.get(key('faculty', id));
-      forget(key('faculty', id));
-      if (session) gateway.close(session.token);
-    },
+    signOutFaculty: id => drop(key('faculty', id)),
     socketSession: (id, conferenceId, role) => role ? roleSession(role, id, conferenceId) : current(committeeScope(id, conferenceId)),
     async accessConference(id, pin) {
       if (pin || !current(conferenceScope(id))) {
@@ -362,12 +356,11 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
     hasChair: id => Boolean(current(key('chair', id))),
     lockOrganization(id) {
       generation++;
-      const session = sessions.get(key('org', id));
-      forget(key('org', id));
-      if (session) gateway.close(session.token);
+      drop(key('org', id));
     },
     clear() {
       generation++;
+      for (const session of sessions.values()) gateway.signOut(session);
       sessions.clear();
       screens.clear();
       persist();

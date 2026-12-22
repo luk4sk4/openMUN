@@ -6,10 +6,12 @@ import { createLuaxAccess } from '../src/services/luaxAccess.js';
 function fakeGateway(reply = () => ({})) {
   const calls = [];
   const closed = [];
+  const signedOut = []; // the server was told to end these
   return {
-    calls, closed,
+    calls, closed, signedOut,
     rpc: async (session, action, payload) => { calls.push({ token: session.token, action, payload }); return reply(action, payload, session); },
     close: token => closed.push(token),
+    signOut: async session => { signedOut.push(session.token); closed.push(session.token); },
     closeAll: () => closed.push('*'),
     channel: () => ({})
   };
@@ -44,7 +46,8 @@ test('LUAX keeps observer, organization and chair tokens separate and in scope',
   await assert.rejects(client.getSummary('beta'), { status: 401 });
   client.lockOrganization('alpha');
   assert.equal(client.hasOrganization('alpha'), false);
-  assert.deepEqual(gateway.closed, ['org-token']);
+  await new Promise(resolve => setTimeout(resolve));
+  assert.deepEqual(gateway.signedOut, ['org-token']);
   await client.getSummary('alpha');
   assert.equal(gateway.calls.at(-1).token, 'observer-token');
   client.clear();
@@ -245,7 +248,7 @@ test('leaving a room signs that role out of the tab; reloading it does not', asy
   assert.deepEqual(gateway.closed, [], 'the connection waits for the delegation to be released');
   released();
   await new Promise(resolve => setTimeout(resolve));
-  assert.deepEqual(gateway.closed, [staff.token]);
+  assert.deepEqual(gateway.signedOut, [staff.token], 'and the server ends it: a copied token opens nothing');
   await assert.rejects(client.accessParticipant('alpha-one', 'staff', '', 'alpha'), { status: 401 }, 'the next person needs the password');
 });
 

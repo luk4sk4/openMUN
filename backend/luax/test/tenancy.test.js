@@ -142,7 +142,8 @@ function crossProbes(A, B) {
     'cloud.load': [{ id: B.cloud.saveId, accountId: B.cloud.accountId }],
     'cloud.save': [{ nombre: B.cloud.saveName, datos: { hijacked: true }, cuenta_id: B.cloud.accountId, accountId: B.cloud.accountId }],
     'cloud.delete': [{ id: B.cloud.saveId, accountId: B.cloud.accountId }],
-    'cloud.signOut': [{ accountId: B.cloud.accountId }]
+    'cloud.signOut': [{ accountId: B.cloud.accountId }],
+    'session.signOut': [{ token: B.tokens.delegate, conferenceId: B.conferenceId }]
   };
 }
 
@@ -205,14 +206,14 @@ test('every action with conference A credentials and conference B ids is refused
 
     const probes = crossProbes(A, B);
     for (const action of Object.keys(actions)) assert.ok(probes[action], 'add a cross-conference probe for ' + action);
-    // Signing out last: it ends the session that makes the other probes.
-    const order = Object.keys(actions).sort((x, y) => (x === 'cloud.signOut') - (y === 'cloud.signOut'));
     for (const role of ROLES) {
       const client = tracked(await server.connect(A.tokens[role]), 'A:' + role);
       open.push(client);
       // Inside its own committee where the role may enter, so commands with B's ids reach their handler.
       if (!['observer', 'faculty', 'cloud'].includes(role)) await client.ok('committee.join', { comiteId: A.committeeIds[0] });
-      for (const action of order) {
+      // The role's own sign-out last: it ends the session that makes the other probes.
+      const signOut = role === 'cloud' ? 'cloud.signOut' : 'session.signOut';
+      for (const action of [...Object.keys(actions).filter(name => name !== signOut), signOut]) {
         const payloads = action === 'committee.command' ? commandProbes(A, B) : probes[action];
         for (const payload of payloads) {
           const label = `A:${role} ${action} ${JSON.stringify(payload)}`;

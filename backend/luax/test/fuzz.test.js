@@ -75,7 +75,7 @@ async function world(server) {
     { rol: 'delegate', nombre: 'France', comiteId: 'f1', pais: 'France' }, { rol: 'delegate', nombre: 'Spare', comiteId: 'f1', pais: 'Spain' },
     { rol: 'faculty', nombre: 'Faculty', equipo: 'Fuzz School' }
   ] });
-  // How each role signs in again after a legitimate sign-out (cloud.signOut, a kick).
+  // How each role signs in again after a legitimate sign-out (a signOut, a kick).
   const signIn = {
     org: () => post('/acceso', { codigo: perfiles[0].codigo }), staff: () => post('/acceso', { codigo: perfiles[1].codigo }),
     chair: () => post('/acceso', { codigo: perfiles[2].codigo }), secretariat: () => post('/acceso', { codigo: perfiles[3].codigo }),
@@ -156,7 +156,8 @@ const ACTION_BASE = w => ({
   'cloud.load': { id: w.saveId },
   'cloud.save': { nombre: 'Save', datos: { paises: [{ nombre: 'France' }] } },
   'cloud.delete': { id: w.saveId },
-  'cloud.signOut': {}
+  'cloud.signOut': {},
+  'session.signOut': {}
 });
 const COMMAND_BASE = w => ({
   REQUEST_FULL_SYNC: {},
@@ -186,7 +187,7 @@ const COMMAND_BASE = w => ({
   CRISIS_REPLY: { id: 'ev-x', text: 'Respuesta' }
 });
 // Last: what may delete records the other properties use.
-const LAST = ['committee.delete', 'conference.update', 'profiles.revoke', 'cloud.delete', 'cloud.signOut'];
+const LAST = ['committee.delete', 'conference.update', 'profiles.revoke', 'cloud.delete', 'cloud.signOut', 'session.signOut'];
 
 const prototypeKeys = () => [Object, Array, Function, String, Number].map(type => Object.getOwnPropertyNames(type.prototype).sort().join(','));
 

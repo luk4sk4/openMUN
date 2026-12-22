@@ -20,6 +20,8 @@ const PRIVILEGED = ['org', 'chair', 'secretariat'];
 const CRISIS_MANAGERS = ['org', 'chair', 'secretariat', 'backroom'];
 
 const actions = Object.freeze({
+  // Leaving on purpose: the token stops working (handlers/session.js).
+  'session.signOut': { roles: ALL },
   'conference.summary': { roles: ALL },
   'conference.update': { roles: ['org'] },
   'committee.create': { roles: ['org'] },

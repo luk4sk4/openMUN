@@ -20,7 +20,7 @@ export function createGateway(baseUrl, { connect = io, timeout = 15000, dispatch
   const sessionListeners = new Set();
   const notify = (type, session) => { for (const listener of sessionListeners) listener(type, session); };
   const ended = session => {
-    if (connections.get(session.token)?.ended) return;
+    if (connections.get(session.token)?.leaving) return; // signing out: nobody needs to be told
     connections.delete(session.token);
     notify('revoked', session);
     dispatch('openmun_sesion_revocada', { conferenceId: session.conferenceId, committeeId: session.committeeId ?? null, role: session.role });
@@ -104,21 +104,36 @@ export function createGateway(baseUrl, { connect = io, timeout = 15000, dispatch
     };
   }
 
+  function close(token) {
+    const entry = connections.get(token);
+    connections.delete(token);
+    entry?.socket.disconnect();
+  }
+
+  // The person leaves: the server ends the session and the connection closes. Without a connection
+  // the server cannot be told, and the session expires there by itself.
+  async function signOut(session) {
+    const entry = open(session);
+    entry.leaving = true;
+    try {
+      await ready(entry.socket);
+      await entry.socket.timeout(timeout).emitWithAck('rpc', { action: 'session.signOut', payload: {} });
+    } catch { /* closed below either way */ }
+    if (connections.get(session.token) === entry) close(session.token);
+  }
+
   return {
     rpc,
     channel,
+    signOut,
     onSession(listener) {
       sessionListeners.add(listener);
       return () => sessionListeners.delete(listener);
     },
-    close(token) {
-      const entry = connections.get(token);
-      connections.delete(token);
-      entry?.socket.disconnect();
-    },
+    close,
+    // Those signing out close by themselves once the server has answered.
     closeAll() {
-      for (const { socket } of connections.values()) socket.disconnect();
-      connections.clear();
+      for (const [token, entry] of connections) if (!entry.leaving) close(token);
     }
   };
 }

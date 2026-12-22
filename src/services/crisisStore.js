@@ -1,3 +1,5 @@
+import i18n from '../languages/index.js';
+import { mensajeErrorServidor } from '../utils/mensajesServidor.js';
 import { LUAX_API_URL } from './luaxAccess.js';
 import {
   SEVERITIES, TOPICS, SCOPES, SPEEDS, LIMITS, DEFAULT_CHANNEL, DEFAULT_CLOCK, LEGACY_CATEGORIES,
@@ -31,7 +33,9 @@ const write = (key, value) => {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* sin almacenamiento */ }
 };
 const newId = prefix => prefix + '-' + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2));
+// Every message is ready to be shown, in the language of the interface.
 const failure = message => Object.assign(new Error(message), { public: true });
+const refused = key => failure(i18n.t('crisisRoom.errors.' + key));
 
 // "Día 2 · 09:15 hrs" (the old format) as simulated minutes.
 function legacyMinutes(value) {
@@ -280,15 +284,15 @@ function createCrisisStore() {
 
   async function command(type, payload = {}) {
     if (!room) {
-      if (!local[type]) throw failure('Esta acción necesita la sala en vivo.');
+      if (!local[type]) throw refused('needsRoom');
       return local[type](payload);
     }
     const channel = room.service.socket;
-    if (!channel?.connected || !room.service.luaxJoined) throw failure('Sin conexión con la sala. Espera a que vuelva y repítelo.');
+    if (!channel?.connected || !room.service.luaxJoined) throw refused('offline');
     try {
       return await channel.rpc('committee.command', { type, payload });
     } catch (error) {
-      throw failure(error.message || 'No se pudo completar la operación.');
+      throw failure(mensajeErrorServidor(error, i18n.t));
     }
   }
 
@@ -411,9 +415,9 @@ function createCrisisStore() {
 
     // An image shrunk in the browser and stored with the committee. Returns its id.
     async uploadImage(file) {
-      if (!room?.service?.luaxSession || !LUAX_API_URL) throw failure('Las imágenes propias necesitan la sala en vivo.');
+      if (!room?.service?.luaxSession || !LUAX_API_URL) throw refused('imageNeedsRoom');
       const blob = await shrink(file);
-      if (blob.size > LIMITS.imageBytes) throw failure('La imagen sigue pesando más de 1 MB después de reducirla. Elige otra.');
+      if (blob.size > LIMITS.imageBytes) throw refused('imageTooBig');
       const cid = room.service.roomId.toLowerCase();
       let response;
       try {
@@ -423,10 +427,10 @@ function createCrisisStore() {
           body: blob
         });
       } catch {
-        throw failure('No se pudo subir la imagen. Comprueba la conexión y vuelve a intentarlo.');
+        throw refused('imageOffline');
       }
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw failure(data?.error || 'No se pudo subir la imagen.');
+      if (!response.ok) throw failure(mensajeErrorServidor({ status: response.status, message: data?.error }, i18n.t));
       return data.id;
     },
     // A URL the page can show: OpenMUN's own pictures directly, uploaded ones read with the session.
@@ -457,7 +461,7 @@ function createCrisisStore() {
 
 // Shrinks a photo to at most 1600 px wide as JPEG, so it travels and stores small.
 async function shrink(file) {
-  if (!file || !file.type?.startsWith('image/')) throw failure('Elige una imagen JPEG, PNG o WebP.');
+  if (!file || !file.type?.startsWith('image/')) throw refused('imageType');
   try {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, 1600 / bitmap.width, 1200 / bitmap.height);

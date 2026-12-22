@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
 import conferenceService from '../../services/conferenceService';
 import { useAvisos } from '../../services/avisos';
+import { mensajeErrorServidor } from '../../utils/mensajesServidor';
 import {
   formatearMensajeAviso,
   obtenerEtiquetaDestino,
@@ -74,7 +75,7 @@ const ConferenceBanner = ({
       await conferenceService.desactivarAviso(aviso.id, conferenceId, effectiveComiteId, effectiveRole);
       window.dispatchEvent(new CustomEvent('openmun_aviso_desactivado', { detail: { id: aviso.id, conferencia_id: aviso.conferencia_id } }));
     } catch (err) {
-      confirm.alert(t('avisos.deleteNoticeError') + (err?.message || ''));
+      confirm.alert(t('avisos.deleteNoticeError') + mensajeErrorServidor(err, t));
     }
   };
 

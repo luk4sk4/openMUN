@@ -33,6 +33,7 @@ import {
   registrarAvisoPropio,
   puedeBorrarAviso
 } from '../../utils/announcementHelpers';
+import { mensajeErrorServidor } from '../../utils/mensajesServidor';
 import { playChimeAlert } from '../../utils/audioAlerts';
 
 /**
@@ -236,7 +237,7 @@ const MensajeriaConferencia = ({
       if (typeof onAvisoEmitido === 'function') onAvisoEmitido(nuevoAviso);
       if (layout === 'tabs') setTabMovil('TABLON');
     } catch (err) {
-      confirm.alert(t('ui.errorIssuingConferenceAnnouncement') + (err?.message || ''));
+      confirm.alert(t('ui.errorIssuingConferenceAnnouncement') + mensajeErrorServidor(err, t));
     } finally {
       setEnviando(false);
     }
@@ -257,7 +258,7 @@ const MensajeriaConferencia = ({
       // La Mesa no siempre recibe el aviso de retirada (p. ej. si iba al Staff de su comité).
       window.dispatchEvent(new CustomEvent('openmun_aviso_desactivado', { detail: { id: aviso.id, conferencia_id: aviso.conferencia_id } }));
     } catch (err) {
-      confirm.alert(t('avisos.deleteNoticeError') + (err?.message || ''));
+      confirm.alert(t('avisos.deleteNoticeError') + mensajeErrorServidor(err, t));
     }
   };
 

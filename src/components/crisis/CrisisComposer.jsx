@@ -7,7 +7,7 @@ import { PRESET_IMAGES } from '../../../backend/luax/src/shared/crisis.mjs';
 import { CrisisBannerContent } from './CrisisBanner';
 import './crisis.css';
 
-const SOURCES = ['Inteligencia del gabinete', 'Ministerio de Asuntos Exteriores', 'Agencia de noticias internacional', 'Mando de defensa'];
+const SOURCES = ['defaultSource', 'sources.foreignMinistry', 'sources.newsAgency', 'sources.defenceCommand'];
 const blank = { title: '', severity: 'ultima', topic: 'militar', source: '', text: '', scope: 'sala', countries: [], image: null };
 
 // The form to write a crisis event: issue it now, schedule it for a simulated time or keep it as a
@@ -156,7 +156,7 @@ export default function CrisisComposer({ open, onClose, editing, paises, now, mo
               </label>
               <label className="crisis-field" htmlFor="crisis-f-source">{t('crisisRoom.composer.source')}
                 <input id="crisis-f-source" list="crisis-sources" value={form.source} maxLength={LIMITS.source} onChange={e => set('source', e.target.value)} />
-                <datalist id="crisis-sources">{SOURCES.map(source => <option key={source} value={source} />)}</datalist>
+                <datalist id="crisis-sources">{SOURCES.map(source => <option key={source} value={t('crisisRoom.' + source)} />)}</datalist>
               </label>
             </div>
             <label className="crisis-field" htmlFor="crisis-f-text">{t('crisisRoom.composer.text')}

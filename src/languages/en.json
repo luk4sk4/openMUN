@@ -2850,6 +2850,7 @@
     "widgetsTemplates": "Widgets & templates",
     "browseAndLoadPredefinedTemplates": "Browse and load predefined templates",
     "thisConferenceRequiresAnAccessPinOrThePinEntered": "This conference requires an access PIN, or the PIN entered is incorrect.",
+    "underDiscussion": "Under discussion",
     "couldNotFindTheConference": "Could not find the conference.",
     "errorExportingFullConferenceJson": "Error exporting full conference JSON: ",
     "incorrectOrganizerPin": "Incorrect organizer PIN.",
@@ -4276,12 +4277,28 @@
     "you": "You"
   },
   "cloud": {
+    "overwrite": "Overwrite",
+    "unknownDate": "Unknown date",
+    "activeConference": "Active conference: {{name}}",
     "loadReplacesRoom": "⚠️ You are Online: the copy will replace the committee for everyone (delegations, chairs and Secretariat).",
     "roomSavesItself": "Online, the server saves",
     "roomSavesShort": "Server saves",
     "saveCopy": "Save a copy to the cloud"
   },
   "crisisRoom": {
+    "errors": {
+      "needsRoom": "This action needs the live room.",
+      "offline": "Not connected to the room. Wait until it is back and try again.",
+      "imageNeedsRoom": "Your own images need the live room.",
+      "imageTooBig": "The image is still over 1 MB after reducing it. Choose another one.",
+      "imageOffline": "The image could not be uploaded. Check the connection and try again.",
+      "imageType": "Choose a JPEG, PNG or WebP image."
+    },
+    "sources": {
+      "foreignMinistry": "Ministry of Foreign Affairs",
+      "newsAgency": "International news agency",
+      "defenceCommand": "Defence command"
+    },
     "title": "Crisis",
     "cabinet": "Crisis cabinet",
     "day": "Day",

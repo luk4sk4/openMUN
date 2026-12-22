@@ -245,7 +245,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       if (err.status === 401) {
         setErrorMsg(t('ui.thisConferenceRequiresAnAccessPinOrThePinEntered'));
       } else {
-        setErrorMsg(err.message || t('ui.couldNotFindTheConference'));
+        setErrorMsg(err.message ? mensajeErrorServidor(err, t, 'join') : t('ui.couldNotFindTheConference'));
       }
     } finally {
       setLoading(false);
@@ -542,7 +542,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } catch (err) {
-      alert(t('ui.errorExportingFullConferenceJson') + err.message);
+      alert(t('ui.errorExportingFullConferenceJson') + mensajeErrorServidor(err, t));
     }
   };
 
@@ -828,7 +828,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       setAdminPinInput('');
       fetchResumen();
     } catch (err) {
-      setErrorMsg(err.message || t('ui.incorrectOrganizerPin'));
+      setErrorMsg(!err.message || err.status === 401 ? t('ui.incorrectOrganizerPin') : mensajeErrorServidor(err, t));
     } finally {
       setLoading(false);
     }
@@ -990,7 +990,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       setPinMesaGenerado(pinGenerado ? { comite: cleanNom, codigo: nuevoComiteObj.id, pin: pinMesaNuevo } : null);
       fetchResumen();
     } catch (err) {
-      alert(t('ui.errorCreatingCommittee') + err.message);
+      alert(t('ui.errorCreatingCommittee') + mensajeErrorServidor(err, t));
     } finally {
       setCreandoComite(false);
     }
@@ -1039,7 +1039,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       conferenceService.invalidarCache?.(conferencia?.id);
       await fetchResumen();
     } catch (err) {
-      alert(t('ui.errorDeletingCommittee') + err.message);
+      alert(t('ui.errorDeletingCommittee') + mensajeErrorServidor(err, t));
     }
   };
 
@@ -1055,7 +1055,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     try {
       comite = await conferenceService.obtenerComite(comite.id, conferencia.id);
     } catch (err) {
-      alert(t('ui.errorLoadingCommittee') + ': ' + err.message);
+      alert(t('ui.errorLoadingCommittee') + ': ' + mensajeErrorServidor(err, t));
       return;
     }
 

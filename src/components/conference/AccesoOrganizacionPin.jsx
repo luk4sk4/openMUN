@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, Shield } from 'lucide-react';
 import conferenceService from '../../services/conferenceService';
+import { mensajeErrorServidor } from '../../utils/mensajesServidor';
 import './Perfiles.css';
 
 // A profile-only conference refuses the observer access the conference screen opens with, but
@@ -22,7 +23,7 @@ const AccesoOrganizacionPin = ({ conferenceId, onAccess }) => {
       setPin('');
       onAccess();
     } catch (failure) {
-      setError(failure?.status === 401 ? t('ui.incorrectOrganizerPin') : failure?.message || t('profiles.errors.generic'));
+      setError(failure?.status === 401 ? t('ui.incorrectOrganizerPin') : failure?.message ? mensajeErrorServidor(failure, t) : t('profiles.errors.generic'));
     } finally {
       setBusy(false);
     }

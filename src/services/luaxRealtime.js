@@ -1,6 +1,8 @@
 import { luaxAccess } from './luaxAccess.js';
 import { applyOps } from '../../backend/luax/src/shared/debate.mjs';
 import { crisisStore } from './crisisStore.js';
+import { mensajeErrorServidor } from '../utils/mensajesServidor.js';
+import i18n from '../languages/index.js';
 
 // Live committee connection over the session's gateway socket. The server holds the committee's
 // debate state and applies every change: chairs, secretariat and organization send actions,
@@ -361,7 +363,7 @@ function failed(message, error, service) {
       ...(refused && { country: service.luaxCountry ?? null }) } });
   }
   if (message.type === 'SESSION_ACTION' && message.payload?.id && typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('openmun_session_action_failed', { detail: { id: message.payload.id, error: error.message } }));
+    window.dispatchEvent(new CustomEvent('openmun_session_action_failed', { detail: { id: message.payload.id, error: mensajeErrorServidor(error, i18n.t) } }));
   }
   service.emit('error', { error: error.message, status: error.status });
   return false;

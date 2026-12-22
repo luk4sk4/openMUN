@@ -5,6 +5,7 @@ import { luaxAccess } from '../../services/luaxAccess.js';
 import conferenceService from '../../services/conferenceService';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useEntrarComoMesa, limpiarParametrosDeEntrada } from '../../hooks/useEntrarComoMesa';
+import { mensajeErrorServidor } from '../../utils/mensajesServidor';
 import { isCompleteProfileCode } from '../../utils/profileCodes';
 import './Perfiles.css';
 
@@ -38,7 +39,7 @@ const PersonalCodeSignIn = () => {
   const messageFor = failure => {
     if (failure?.status === 401 || failure?.status === 400) return t('profiles.signIn.invalid');
     if (failure instanceof TypeError) return t('profiles.signIn.network');
-    return failure?.message || t('profiles.errors.generic');
+    return failure?.message ? mensajeErrorServidor(failure, t) : t('profiles.errors.generic');
   };
 
   const handleSubmit = async event => {

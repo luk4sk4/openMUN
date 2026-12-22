@@ -232,7 +232,7 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
   const isRemote = Boolean(remoteSessionState);
   const nombreComite = (isRemote ? (state.comision || state.nombreComite) : null) || sessionNombreComite || state.comision || state.nombreComite || i18n.t('ui.liveCommittee');
 
-  const temaActual = (isRemote ? (state.agendaSesion?.temaActual || state.caucusActivo?.tema) : null) || sessionAgendaSesion?.temaActual || sessionCaucusActivo?.tema || state.agendaSesion?.temaActual || state.caucusActivo?.tema || 'En Discusión';
+  const temaActual = (isRemote ? (state.agendaSesion?.temaActual || state.caucusActivo?.tema) : null) || sessionAgendaSesion?.temaActual || sessionCaucusActivo?.tema || state.agendaSesion?.temaActual || state.caucusActivo?.tema || t('ui.underDiscussion');
   const oradoresGSL = (isRemote && Array.isArray(state.oradoresCola))
     ? state.oradoresCola
     : (sessionOradoresCola || []);

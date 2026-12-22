@@ -158,7 +158,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
       message: t('ui.thisWillReplaceCloudDataWithTheSessionCurrentlyOn'),
       highlightText: comite.name,
       submessage: t('ui.thePreviousCloudDataForThisCommitteeWillBeUpdated'),
-      confirmText: 'Sobrescribir',
+      confirmText: t('cloud.overwrite'),
       cancelText: i18n.t('ui.cancel'),
       type: 'warning',
       onConfirm: async () => {
@@ -201,7 +201,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
   };
 
   const formatDate = (isoString) => {
-    if (!isoString) return 'Desconocida';
+    if (!isoString) return t('cloud.unknownDate');
     try {
       const d = new Date(isoString);
       return d.toLocaleDateString(undefined, {
@@ -281,7 +281,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
               </h3>
               <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '2px' }}>
                 {isCloudLinked && cloudAccount
-                  ? `Conferencia activa: ${cloudAccount.name}`
+                  ? t('cloud.activeConference', { name: cloudAccount.name })
                   : t('ui.syncAndSaveYourConferenceCommittees')}
               </div>
             </div>

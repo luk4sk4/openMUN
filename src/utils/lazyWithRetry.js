@@ -75,7 +75,9 @@ export function lazyWithRetry(componentImport, componentName = 'component') {
           };
         }
 
-        if (!hasAlreadyReloaded) {
+        // main.jsx refuses the reload while someone is writing or a second window is open; the widget
+        // then shows its error with a button to try again.
+        if (!hasAlreadyReloaded && window.dispatchEvent(new CustomEvent('openmun_missing_chunk', { cancelable: true }))) {
           // Mark that we are attempting an automatic reload for this component
           window.sessionStorage.setItem(reloadKey, 'true');
           

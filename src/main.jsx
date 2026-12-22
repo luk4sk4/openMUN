@@ -8,6 +8,7 @@ import App from './App.jsx'
 import { MAINTENANCE } from './maintenance'
 import { getNormalizedRoute } from './utils/router'
 import { crearVersionNueva, seguirEscritura } from './utils/versionNueva'
+import { hayVentanaAbierta } from './utils/ventana'
 import { AccessibilityProvider } from './context/AccessibilityContext'
 import MaintenancePage from './components/pages/MaintenancePage.jsx'
 
@@ -18,6 +19,8 @@ const showMaintenance = MAINTENANCE && getNormalizedRoute() !== 'admin';
 
 // A new version never reloads a page someone is using (src/utils/versionNueva.js).
 const isWriting = seguirEscritura(document);
+// The floating timer and the room screen on the projector close with the page.
+const isBusy = () => isWriting() || hayVentanaAbierta();
 let acceptedVersion = false;
 const reload = () => window.location.reload();
 const newVersion = crearVersionNueva({
@@ -36,8 +39,7 @@ const newVersion = crearVersionNueva({
     } }));
   },
   oculta: () => document.visibilityState === 'hidden',
-  // A timer in its own floating window closes with the page.
-  ocupada: () => isWriting() || Boolean(window.documentPictureInPicture?.window),
+  ocupada: isBusy,
   alOcultarse: listener => document.addEventListener('visibilitychange', listener)
 });
 let waiting = false;
@@ -74,7 +76,7 @@ window.addEventListener('vite:preloadError', (event) => {
   }
 
   // The piece belongs to an older version. What is being written is worth more than the piece.
-  if (isWriting()) {
+  if (isBusy()) {
     newVersion();
     return;
   }
@@ -86,6 +88,13 @@ window.addEventListener('vite:preloadError', (event) => {
     sessionStorage.setItem('openmun_last_preload_reload', now.toString());
     window.location.reload();
   }
+});
+
+// lazyWithRetry asks before it reloads the page for a missing piece.
+window.addEventListener('openmun_missing_chunk', event => {
+  if (!isBusy()) return;
+  event.preventDefault();
+  newVersion();
 });
 
 createRoot(document.getElementById('root')).render(

@@ -11,6 +11,10 @@ function copiarTema(doc) {
   doc.body.className = document.body.className;
 }
 
+const abiertas = new Set();
+// Reloading the page would close these windows (src/main.jsx asks before it does).
+export const hayVentanaAbierta = () => abiertas.size > 0;
+
 // Returns { contenedor, cerrar }. alCerrar is called once, whoever closes the window.
 export function prepararVentana(win, { titulo, alCerrar }) {
   const doc = win.document;
@@ -34,10 +38,9 @@ export function prepararVentana(win, { titulo, alCerrar }) {
   Object.assign(contenedor.style, { width: '100vw', height: '100vh', boxSizing: 'border-box' });
   doc.body.replaceChildren(contenedor);
 
-  let abierta = true;
+  abiertas.add(win);
   const terminar = () => {
-    if (!abierta) return;
-    abierta = false;
+    if (!abiertas.delete(win)) return;
     tema.disconnect();
     estilos.disconnect();
     window.removeEventListener('pagehide', cerrar);

@@ -65,6 +65,26 @@ test('the room screen shows the speaker, the clock and the vote, and closes with
   } finally { await close(); }
 });
 
+test('a missing piece of the page does not reload it while the room screen is open', { timeout: 60_000 }, async () => {
+  const { context, page, close } = await open({ width: 1440, height: 900 }, { openmun_paises: COUNTRIES });
+  try {
+    await page.locator('.dashboard-tabs-scroll button', { hasText: 'GSL' }).click();
+    const opened = context.waitForEvent('page');
+    await openScreen(page);
+    const screen = await opened;
+    await screen.locator('.room-screen').waitFor();
+    // What a new version does to a page opened before it: its pieces are no longer on the server.
+    await page.route(/components\/widgets\/\w*Crisis/, route => route.abort());
+    let reloads = 0;
+    page.on('load', () => { reloads++; });
+    await page.locator('.dashboard-tabs-scroll button', { hasText: 'Crisis' }).click();
+    await page.getByRole('region', { name: 'Notificaciones' }).getByText(/versión nueva|nueva versión/i).first().waitFor();
+    await page.waitForTimeout(500); // the reload used to come 100 ms later
+    assert.equal(reloads, 0);
+    assert.equal(screen.isClosed(), false, 'the projector keeps its screen');
+  } finally { await close(); }
+});
+
 test('a blocked window is explained', { timeout: 60_000 }, async () => {
   const { page, errors, close } = await open({ width: 1440, height: 900 }, { openmun_paises: COUNTRIES });
   try {

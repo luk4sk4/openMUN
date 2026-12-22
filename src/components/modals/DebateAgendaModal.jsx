@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import CountryFlag from '../common/CountryFlag';
 import { segundosRestantes, resultadoAgenda } from '../../utils/agendaDebate';
 import './DebateAgendaModal.css';
+import { useDialog } from '../../hooks/useDialog';
 
 const DURACIONES_PREESTABLECIDAS = [30, 45, 60, 90, 120];
 
@@ -47,15 +48,7 @@ export const DebateAgendaModal = ({
     return () => clearInterval(interval);
   }, [isOpen, tieneRelojCorriendo]);
 
-  // Cerrar con Escape
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  const dialogRef = useDialog(Boolean(isOpen && tema && debate), onClose);
 
   if (!isOpen || !tema || !debate) return null;
 
@@ -173,7 +166,7 @@ export const DebateAgendaModal = ({
   };
 
   return (
-    <div className="debate-modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="debate-modal-title">
+    <div ref={dialogRef} className="debate-modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="debate-modal-title">
       <div className="debate-modal-container" onClick={e => e.stopPropagation()}>
         {/* Encabezado */}
         <div className="debate-modal-header">

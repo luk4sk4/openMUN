@@ -13,6 +13,7 @@ import RoomSettingsPanel from '../live/RoomSettingsPanel';
 import ConnectedPeersPanel from '../live/ConnectedPeersPanel';
 import RequestsPanel from '../live/RequestsPanel';
 import '../live/live.css';
+import { useDialog } from '../../hooks/useDialog';
 
 // Enlace para entrar: la dirección pública si se configuró (VITE_PUBLIC_APP_URL), para no mostrar
 // direcciones locales en un proyector; si no, esta misma.
@@ -53,16 +54,8 @@ export default function LiveRoomModal({ isOpen, onClose, initialTab }) {
     if (isOpen) setTab(initialTab || liveModalTab || 'SALA');
   }, [isOpen, initialTab, liveModalTab]);
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const alPulsar = e => {
-      if (e.key !== 'Escape') return;
-      if (proyectar) setProyectar(false);
-      else onClose?.();
-    };
-    window.addEventListener('keydown', alPulsar);
-    return () => window.removeEventListener('keydown', alPulsar);
-  }, [isOpen, proyectar, onClose]);
+  const dialogRef = useDialog(isOpen, onClose);
+  const proyeccionRef = useDialog(Boolean(isOpen && proyectar && roomId), () => setProyectar(false));
 
   if (!isOpen) return null;
 
@@ -132,7 +125,7 @@ export default function LiveRoomModal({ isOpen, onClose, initialTab }) {
       position: 'fixed', inset: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center',
       padding: '16px', backgroundColor: 'rgba(0, 0, 0, 0.6)'
     }}>
-      <div className="openmun-mobile-work-dialog" role="dialog" aria-modal="true" aria-labelledby="live-room-title"
+      <div ref={dialogRef} className="openmun-mobile-work-dialog" role="dialog" aria-modal="true" aria-labelledby="live-room-title"
         onClick={e => e.stopPropagation()} style={{
           width: '760px', maxWidth: '100%', maxHeight: '92vh', display: 'flex', flexDirection: 'column', overflow: 'hidden',
           backgroundColor: 'var(--panel-color)', color: 'var(--text-color)', border: '1px solid var(--border-color)',
@@ -301,7 +294,7 @@ export default function LiveRoomModal({ isOpen, onClose, initialTab }) {
       </div>
 
       {proyectar && roomId && (
-        <div className="live-projection" role="dialog" aria-modal="true" aria-label={t('liveRoom.projectQr')} onClick={e => e.stopPropagation()}>
+        <div ref={proyeccionRef} className="live-projection" role="dialog" aria-modal="true" aria-label={t('liveRoom.projectQr')} onClick={e => e.stopPropagation()}>
           <button type="button" className="live-btn live-projection-close" onClick={() => setProyectar(false)}>
             <X size={16} aria-hidden="true" />{t('ui.closeEsc')}
           </button>

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import {
   X,
   Users,
@@ -11,6 +11,7 @@ import {
   Play
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useDialog } from '../../hooks/useDialog';
 
 const stepsData = [
   {
@@ -90,22 +91,13 @@ const FEATURES = [
 const HowToUseModal = ({ isOpen, onClose, onStartModeration }) => {
   const { t } = useTranslation();
 
-  // Escape key handler
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  const dialogRef = useDialog(isOpen, onClose);
 
   if (!isOpen) return null;
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="how-to-use-title"

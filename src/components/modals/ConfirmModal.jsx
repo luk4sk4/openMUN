@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { AlertTriangle, Download, Trash2, HelpCircle, X, Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useDialog } from '../../hooks/useDialog';
 
 /**
  * ConfirmModal
@@ -33,24 +34,14 @@ const ConfirmModal = ({
   useEffect(() => {
     if (!isOpen) return;
 
-    // Manejar tecla Escape para cerrar
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && !loading) {
-        onClose?.();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-
     // Auto-focus en el botón de confirmación
     const timer = setTimeout(() => {
       confirmBtnRef.current?.focus?.();
     }, 50);
 
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      clearTimeout(timer);
-    };
-  }, [isOpen, loading, onClose]);
+    return () => clearTimeout(timer);
+  }, [isOpen]);
+  const dialogRef = useDialog(isOpen, loading ? undefined : onClose);
 
   if (!isOpen) return null;
 
@@ -108,6 +99,7 @@ const ConfirmModal = ({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"

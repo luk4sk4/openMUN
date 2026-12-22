@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X, Type, Eye, Sun, Moon, Flame, Globe, Minimize2, LayoutGrid, Monitor } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAccessibility, defaultDark, defaultLight } from '../../context/AccessibilityContext';
 import LanguageSelector from '../common/LanguageSelector';
+import { useDialog } from '../../hooks/useDialog';
 
 const ToggleSwitch = ({ checked, onChange, ariaLabel, activeColor = 'var(--accent-color)' }) => {
   return (
@@ -62,17 +63,7 @@ const AccessibilityModal = ({
     return saved !== null ? saved === 'true' : true;
   });
 
-  // Cerrar con la tecla Escape
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        onClose?.();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  const dialogRef = useDialog(Boolean(isOpen && config), onClose);
 
   if (!isOpen || !config) return null;
 
@@ -165,6 +156,7 @@ const AccessibilityModal = ({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="accessibility-modal-title"

@@ -1,9 +1,10 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { X, Sliders } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import RoomSettingsPanel from '../live/RoomSettingsPanel';
 import '../live/live.css';
+import { useDialog } from '../../hooks/useDialog';
 
 // Ajustes y permisos de la sala, para la Secretaría: los mismos que la Mesa ve en «Sala en vivo».
 // Los guarda el servidor para todo el comité en cuanto se cambian.
@@ -13,12 +14,7 @@ const SecretariatSettingsModal = ({ isOpen, onClose, roomSettings: propSettings,
   const roomSettings = propSettings || liveRoom.roomSettings || {};
   const updateRoomSettings = propUpdate || liveRoom.updateRoomSettings;
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const alPulsar = e => { if (e.key === 'Escape') onClose?.(); };
-    window.addEventListener('keydown', alPulsar);
-    return () => window.removeEventListener('keydown', alPulsar);
-  }, [isOpen, onClose]);
+  const dialogRef = useDialog(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -27,7 +23,7 @@ const SecretariatSettingsModal = ({ isOpen, onClose, roomSettings: propSettings,
       position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center',
       padding: '16px', backgroundColor: 'rgba(0, 0, 0, 0.6)'
     }}>
-      <div role="dialog" aria-modal="true" aria-labelledby="secretariat-settings-modal-title" onClick={e => e.stopPropagation()} style={{
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="secretariat-settings-modal-title" onClick={e => e.stopPropagation()} style={{
         width: '100%', maxWidth: '600px', maxHeight: '88vh', display: 'flex', flexDirection: 'column', overflow: 'hidden',
         backgroundColor: 'var(--panel-color)', color: 'var(--text-color)', border: '1px solid var(--border-color)',
         borderRadius: '10px', fontFamily: 'var(--font-family)'

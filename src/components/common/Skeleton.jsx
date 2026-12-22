@@ -9,6 +9,7 @@ export const Skeleton = ({
   width,
   height,
   borderRadius,
+  maxWidth,
   animation = 'shimmer', // 'shimmer' | 'pulse' | 'none'
   isLight: propIsLight,
   className = '',
@@ -59,6 +60,8 @@ export const Skeleton = ({
   const combinedStyle = {
     display: 'inline-block',
     width: width || defaultWidth,
+    maxWidth: maxWidth || '100%',
+    boxSizing: 'border-box',
     height: height || defaultHeight,
     borderRadius: borderRadius || defaultRadius,
     backgroundColor: baseBg,

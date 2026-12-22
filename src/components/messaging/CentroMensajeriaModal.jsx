@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import MensajeriaComite from './MensajeriaComite';
 import MensajeriaConferencia from './MensajeriaConferencia';
+import { useDialog } from '../../hooks/useDialog';
 
 const CentroMensajeriaModal = ({
   isOpen,
@@ -27,16 +28,7 @@ const CentroMensajeriaModal = ({
     }
   }, [isOpen, initialTab]);
 
-  // Listener para cerrar con tecla Escape
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  const dialogRef = useDialog(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -59,7 +51,7 @@ const CentroMensajeriaModal = ({
       padding: '1rem',
       animation: 'fadeIn 0.2s ease-out'
     }}>
-      <div className="openmun-mobile-work-dialog" style={{
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={t('ui.messagingAnnouncementsCenter')} className="openmun-mobile-work-dialog" style={{
         backgroundColor: 'var(--panel-color)',
         border: '1px solid var(--border-color)',
         borderRadius: '10px',

@@ -31,6 +31,7 @@ import { BotonesConDerechos, ListaDerechos } from './VotosConDerechos';
 import CountryFlag from '../common/CountryFlag';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '../../context/ToastContext';
+import { useDialog } from '../../hooks/useDialog';
 
 const MiniVotacion = ({ hideHeader = false }) => {
   const { t } = useTranslation();
@@ -54,6 +55,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
   const [modoVista, setModoVista] = useState('manos'); // 'manos' | 'rollcall' | 'lista'
   const [showSettings, setShowSettings] = useState(false);
   const [showExpandedModal, setShowExpandedModal] = useState(false);
+  const expandedRef = useDialog(showExpandedModal, () => setShowExpandedModal(false));
   const [showResultModal, setShowResultModal] = useState(false);
 
   // Estados de Roll Call
@@ -1496,7 +1498,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
           flexDirection: 'column',
           padding: '1rem'
         }}>
-          <div style={{
+          <div ref={expandedRef} role="dialog" aria-modal="true" aria-label={asunto} style={{
             backgroundColor: 'var(--panel-bg)',
             border: '1px solid var(--subborder-color)',
             borderRadius: '10px',

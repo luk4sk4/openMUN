@@ -1,18 +1,14 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { FolderOpen, X } from 'lucide-react';
 import DocumentosComite from './DocumentosComite';
+import { useDialog } from '../../hooks/useDialog';
 
 // Ventana de documentos del comité para la Mesa (desde las herramientas del panel).
 export default function DocumentosModal({ isOpen, onClose, comiteId, conferenciaId, rol = 'chair', paises = [], onAbrirEnControlador = null, documentoEnControlador = null }) {
   const { t } = useTranslation();
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const alPulsar = (e) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', alPulsar);
-    return () => window.removeEventListener('keydown', alPulsar);
-  }, [isOpen, onClose]);
+  const dialogRef = useDialog(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -26,6 +22,7 @@ export default function DocumentosModal({ isOpen, onClose, comiteId, conferencia
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="documentos-modal-titulo"

@@ -3,6 +3,7 @@ import { Search, Plus, Check, Globe, X, UserPlus, Flame, Users } from 'lucide-re
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
 import CountryFlag from '../common/CountryFlag';
+import { useDialog } from '../../hooks/useDialog';
 
 // Normalizar texto para búsqueda sin tildes ni mayúsculas
 function normalizar(texto) {
@@ -120,11 +121,10 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
       if (paisesFiltrados[selectedIndex]) {
         handleToggleCountry(paisesFiltrados[selectedIndex]);
       }
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      onClose();
     }
   };
+
+  const dialogRef = useDialog(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -155,6 +155,10 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
       }}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('palette.quickAddCountry')}
         className="anim-fade-scale"
         style={{
           width: '100%',

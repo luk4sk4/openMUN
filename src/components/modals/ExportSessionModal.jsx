@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Download, FileJson } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
+import { useDialog } from '../../hooks/useDialog';
 
 const ExportSessionModal = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
@@ -15,6 +16,8 @@ const ExportSessionModal = ({ isOpen, onClose }) => {
       setFileName(`sesion_${comiteClean}_${fecha}.json`);
     }
   }, [isOpen, nombreComite]);
+
+  const dialogRef = useDialog(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -41,6 +44,7 @@ const ExportSessionModal = ({ isOpen, onClose }) => {
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="export-modal-title"

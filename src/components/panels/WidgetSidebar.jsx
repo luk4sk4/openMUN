@@ -34,6 +34,7 @@ import { useTranslation } from 'react-i18next';
 import { PRESET_TEMPLATES } from '../../plantillas/widgets';
 import { useToast } from '../../context/ToastContext';
 import { TAB_CONFIG } from '../../utils/dashboardTabs';
+import { useDialog } from '../../hooks/useDialog';
 
 const CATEGORY_LABEL_KEYS = {
   TODOS: 'sidebar.categories.allUpper',
@@ -428,6 +429,8 @@ const WidgetSidebar = ({
     e.target.value = '';
   };
 
+  const dialogRef = useDialog(isOpen, onClose);
+
   if (!isOpen) return null;
 
   return (
@@ -440,6 +443,7 @@ const WidgetSidebar = ({
       
       {/* Sidebar Content Panel */}
       <aside 
+        ref={dialogRef}
         className="widget-sidebar-panel"
         role="dialog"
         aria-modal="true"

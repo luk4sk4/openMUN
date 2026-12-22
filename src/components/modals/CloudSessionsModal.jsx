@@ -21,6 +21,7 @@ import {
 import { useSession } from '../../context/SessionContext';
 import { useLiveRoomOptional } from '../../context/LiveRoomContext';
 import ConfirmModal from './ConfirmModal';
+import { useDialog } from '../../hooks/useDialog';
 
 const CloudSessionsModal = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
@@ -70,6 +71,8 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
       }
     }
   }, [isOpen, isCloudLinked, nombreComite, cloudSignedOutName]);
+
+  const dialogRef = useDialog(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -232,6 +235,10 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cloud-modal-title"
         style={{
           backgroundColor: 'var(--panel-color)',
           border: '1px solid var(--border-color)',
@@ -276,7 +283,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
               <Database size={20} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <h3 id="cloud-modal-title" style={{ margin: 0, fontSize: '1rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 {t('ui.cloudBackup')}
               </h3>
               <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '2px' }}>

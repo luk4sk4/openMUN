@@ -16,6 +16,7 @@ import {
   procesarImagenBandera,
   normalizarBandera
 } from '../../utils/flags';
+import { useDialog } from '../../hooks/useDialog';
 
 const PAISES_POPULARES_ISO = [
   { nombre: 'Naciones Unidas (ONU)', iso: 'un' },
@@ -54,7 +55,7 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
   const [mensajeFeedback, setMensajeFeedback] = useState('');
 
   const fileInputRef = useRef(null);
-  const modalRef = useRef(null);
+  const dialogRef = useDialog(Boolean(isOpen && pais), onClose);
 
   // Cargar datos del país seleccionado al abrir
   useEffect(() => {
@@ -189,7 +190,7 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
       onClick={onClose}
     >
       <div
-        ref={modalRef}
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-country-title"

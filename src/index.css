@@ -628,6 +628,9 @@ input[type="range"]::-moz-range-progress {
 .dashboard-tabs-scroll[data-more="start"] { mask-image: linear-gradient(to right, transparent, #000 36px); }
 .dashboard-tabs-scroll[data-more="both"] { mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
 
+/* A dialog takes focus when it opens (useDialog); the ring belongs to its controls. */
+[role="dialog"]:focus { outline: none; }
+
 .toast-region { position: fixed; top: 1rem; right: 1rem; z-index: 99999; }
 /* On phones the committee tabs and the menu are at the top: notices go at the bottom. */
 @media (max-width: 767px) {

@@ -34,6 +34,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useSession } from '../../context/SessionContext';
+import { useDialog } from '../../hooks/useDialog';
 
 const CommandPaletteModal = ({
   isOpen,
@@ -305,9 +306,6 @@ const CommandPaletteModal = ({
       if (filteredCommands[selectedIndex]) {
         executeCommand(filteredCommands[selectedIndex]);
       }
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      onClose();
     }
   };
 
@@ -317,6 +315,8 @@ const CommandPaletteModal = ({
       cmd.action();
     }, 50);
   };
+
+  const dialogRef = useDialog(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -343,6 +343,10 @@ const CommandPaletteModal = ({
       }}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('palette.buttonTooltip')}
         className="anim-fade-scale"
         style={{
           width: '100%',

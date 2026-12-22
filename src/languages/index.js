@@ -15,8 +15,8 @@ export const AVAILABLE_LANGUAGES = [
 
 // Cada idioma es un archivo aparte: solo se descarga el que se usa.
 const CARGAR = {
-  es: () => import('./es.json', { with: { type: 'json' } }),
-  en: () => import('./en.json', { with: { type: 'json' } }),
+  es: () => import('./es.js'),
+  en: () => import('./en.js'),
 };
 
 const savedLanguage = typeof window !== 'undefined' 

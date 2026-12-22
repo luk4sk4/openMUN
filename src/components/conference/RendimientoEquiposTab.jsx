@@ -1211,6 +1211,27 @@ const RendimientoEquiposTab = ({
             </button>
           </div>
 
+          <div
+            role="note"
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '0.6rem',
+              padding: '0.75rem 1.4rem',
+              backgroundColor: 'var(--warning-soft)',
+              borderBottom: `1px solid ${borderCol}`,
+              fontSize: '0.8rem',
+              lineHeight: 1.45,
+              flexShrink: 0
+            }}
+          >
+            <AlertCircle size={16} color="var(--warning-color)" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
+            <div>
+              <strong style={{ color: 'var(--warning-color)' }}>{t('teams.performance.localOnlyTitle')}</strong>
+              <div>{t('teams.performance.localOnlyHelp', { tab: t('profiles.tabLabel') })}</div>
+            </div>
+          </div>
+
           {/* Banner de Feedback (si existe) */}
           {feedbackClavesModal && (
             <div

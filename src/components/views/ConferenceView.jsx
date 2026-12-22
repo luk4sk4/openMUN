@@ -3505,7 +3505,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                             </button>
                           </div>
                           <span style={{ fontSize: '0.74rem', color: textMuted, marginTop: '0.25rem', display: 'block' }}>
-                            {t('conferences.facultyAdvisorPinDesc', 'Permite a los profesores acompañantes consultar el rendimiento de sus alumnos en la pestaña Equipos sin tener acceso administrativo. Si se deja vacío, se podrá acceder con el PIN de Organización.')}
+                            {t('conferences.facultyAdvisorPinDesc')}
                           </span>
                         </div>
 

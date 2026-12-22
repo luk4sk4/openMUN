@@ -107,6 +107,14 @@ test('a delegate sees who speaks and when their turn comes', { timeout: 60_000 }
     await update([speaker(COUNTRIES[2])]);
     await status.getByText('Tienes la palabra').waitFor();
     assert.ok(await delegate.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
+    for (const name of ['Proponer Moción', 'Levantar Punto']) {
+      const button = delegate.getByRole('button', { name }).first();
+      await button.click();
+      await delegate.getByRole('dialog').waitFor();
+      await delegate.keyboard.press('Escape');
+      await delegate.getByRole('dialog').waitFor({ state: 'detached' });
+      assert.ok(await button.evaluate(el => el === document.activeElement), `focus returns to «${name}»`);
+    }
     assert.deepEqual(errors, []);
     if (process.env.SHOTS) await delegate.screenshot({ path: process.env.SHOTS + '/delegate.png' });
     await delegate.context().close();

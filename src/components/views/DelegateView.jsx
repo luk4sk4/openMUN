@@ -55,6 +55,7 @@ import {
 } from 'lucide-react';
 import { BotonesConDerechos } from '../widgets/VotosConDerechos';
 import RoomStatus from '../room/RoomStatus';
+import { useDialog } from '../../hooks/useDialog';
 import CountryFlag from '../common/CountryFlag';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -153,6 +154,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
   // Estados para Puntos Parlamentarios & POI
   const [pedirPuntoOpen, setPedirPuntoOpen] = useState(false);
+  const mocionRef = useDialog(pedirMocionOpen, () => setPedirMocionOpen(false));
+  const puntoRef = useDialog(pedirPuntoOpen, () => setPedirPuntoOpen(false));
   const [tipoPunto, setTipoPunto] = useState('Punto de Información (POI)');
   const [motivoPunto, setMotivoPunto] = useState('');
   const [solicitudPuntoHecha, setSolicitudPuntoHecha] = useState(false);
@@ -2538,7 +2541,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
           justifyContent: 'center',
           padding: '1rem'
         }}>
-          <div className="openmun-modal-box" style={{
+          <div ref={mocionRef} role="dialog" aria-modal="true" aria-label={t('ui.proposeDebateMotion')} className="openmun-modal-box" style={{
             backgroundColor: 'var(--panel-color)',
             border: '1px solid var(--border-color)',
             borderRadius: '12px',
@@ -3249,7 +3252,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
           justifyContent: 'center',
           padding: '1rem'
         }}>
-          <div className="openmun-modal-box" style={{
+          <div ref={puntoRef} role="dialog" aria-modal="true" aria-label={t('ui.raiseParliamentaryPointPoi')} className="openmun-modal-box" style={{
             backgroundColor: 'var(--panel-color)',
             border: '1px solid var(--border-color)',
             borderRadius: '14px',

@@ -279,6 +279,21 @@ test('a newer snapshot replaces a failing one, settle reports the failure and dr
   await assert.rejects(lostWrite, /not stored before shutdown/);
 });
 
+test('a committee loaded for nobody leaves memory once idle', async () => {
+  const { createLive } = require('../src/realtime/live');
+  const db = { async query(sql) {
+    return { rows: sql.includes('FROM comites WHERE id=$1')
+      ? [{ conferencia_id: 'c', estado_debate: { version: 2, state: {} }, debate_revision: 1, chair_only: {} }] : [] };
+  } };
+  const live = createLive(db, { enqueue: async () => ({}), settle: async () => {}, pending: () => false }, { idle: 30 });
+  const joined = await live.get('joined');
+  live.addMember(joined, 'socket', {});
+  await live.get('empty');
+  await new Promise(resolve => setTimeout(resolve, 150));
+  assert.equal(live.peek('empty'), undefined);
+  assert.equal(live.peek('joined'), joined, 'one with people in it stays');
+});
+
 test('an idle committee stays in memory until its last change is stored', async () => {
   const { createLive } = require('../src/realtime/live');
   let down = false;

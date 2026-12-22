@@ -168,6 +168,9 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math
       console.log('Committee ' + cid + ': ' + replayed + ' logged actions applied again after the stored snapshot');
       store(entry);
     }
+    // Loaded for someone who may never come in (they left while it opened, or an import): it goes
+    // like any other empty committee. Joining stops this timer.
+    unloadLater(entry, idle);
     return entry;
   }
 

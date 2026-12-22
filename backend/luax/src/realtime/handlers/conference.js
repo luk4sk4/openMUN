@@ -100,7 +100,6 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
         updates.pin_mesa = payload.pin_mesa ? await hashPin(newPin(payload.pin_mesa, 'chair'), pepper) : null;
       }
       const updatePublic = payload.datos_json !== undefined && payload.backupOnly !== true;
-      const entry = live.peek(committeeId);
       if (payload.datos_json !== undefined) {
         // A browser's periodic backup (backupOnly) keeps only its private notes and settings: the
         // debate state, the speech log and the motion history are the server's, and a tab saving
@@ -118,24 +117,21 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
         const size = Buffer.byteLength(JSON.stringify(after));
         if (size > stateLimit && size > Buffer.byteLength(JSON.stringify(before))) throw tooLarge();
       };
-      if (updatePublic && entry) {
+      // An import goes through the committee held in memory, loading it when nobody is in it, in order
+      // with the actions around it; the debounced queue stores it. Written to the database instead, it
+      // would be lost to a room opening at that moment with the state it read before.
+      if (updatePublic) {
+        const entry = await live.get(committeeId);
         growsTooLarge(entry.state, { ...entry.state, ...imported });
         growsTooLarge(entry.private, { ...entry.private, ...importedLogs });
-      }
-      // A live committee takes an import in memory, in order with the actions around it; the
-      // debounced queue stores it. Otherwise the stored state is updated directly.
-      if (updatePublic && !entry) {
-        await live.settle(committeeId);
-        const stored = (await db.query(`SELECT estado_debate->'state' AS state FROM comites WHERE id=$1`, [committeeId])).rows[0]?.state || {};
-        growsTooLarge(stored, { ...stored, ...imported });
-        values.push(JSON.stringify(imported));
-        expressions.push(`estado_debate=jsonb_build_object('version',2,'state',COALESCE(estado_debate->'state','{}'::jsonb) || $${values.length}::jsonb)`,
-          'debate_revision=debate_revision+1');
       }
       const result = await db.query(`UPDATE comites SET ${expressions.join(',')} WHERE id=$1 AND conferencia_id=$${values.length + 1}
         RETURNING id`, [...values, actor.conferenceId]);
       if (!result.rows[0]) throw httpError(404, 'Comité no disponible');
-      if (updatePublic && entry && live.peek(committeeId) === entry) {
+      if (updatePublic) {
+        // Loaded again if it left memory meanwhile; nothing awaits between the check and the change.
+        let entry;
+        do entry = await live.get(committeeId); while (live.peek(committeeId) !== entry);
         debate.replace(entry, { ...entry.state, ...imported }, importedLogs);
         // An import is not in the action log: it is acknowledged once its snapshot is stored.
         await live.settle(committeeId);

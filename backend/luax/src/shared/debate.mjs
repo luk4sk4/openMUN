@@ -25,7 +25,7 @@ export const DEFAULT_ROOM_SETTINGS = Object.freeze({
 export const CHAIR_ONLY_KEYS = Object.freeze(['registroIntervenciones', 'historicoMociones']);
 
 // Actions the chairs, the secretariat and the organization send (SESSION_ACTION).
-export const SESSION_ACTIONS = Object.freeze(['cambiarTipoSesion', 'registrarVotoPais', 'configurarVotacion',
+export const SESSION_ACTIONS = Object.freeze(['cambiarTipoSesion', 'registrarVotoPais', 'registrarVotos', 'configurarVotacion',
   'resetearVotacion', 'setPaises', 'cambiarEstatusPais', 'actualizarPais', 'eliminarPais', 'resetearAsistencia',
   'toggleVetoPais', 'ordenarPaisesAlfabetico', 'reordenarPaises', 'agregarOrador', 'removerOrador', 'moverOrador',
   'vaciarOradoresGSL', 'ordenarOradoresGSLAlfabetico', 'reordenarOradoresGSL', 'cederTiempo', 'pasarSiguienteOrador',
@@ -634,6 +634,9 @@ export function reduceDebate(state, action) {
       return set(current, { tipoSesion: text(p.tipo || 'formal').toLowerCase() });
     case 'registrarVotoPais':
       return registrarVotoPais(current, p.countryIdentifier, p.voto);
+    case 'registrarVotos':
+      // Several votes at once ("all in favour"): one change for the room instead of one per delegation.
+      return Object.entries(object(p.votos)).slice(0, MAX_LIST).reduce((state, [pais, voto]) => registrarVotoPais(state, pais, voto), current);
     case 'configurarVotacion': {
       const ajustes = object(p.ajustes);
       const prev = object(current.votacionSesion);

@@ -67,6 +67,7 @@ test('votes from the chair', () => {
   assert.equal(run('registrarVotoPais', { countryIdentifier: 'cl', voto: 'favor_derechos' }, state), state,
     'an absent delegation cannot vote with rights');
   assert.equal(run('registrarVotoPais', { countryIdentifier: 'es', voto: null }).votacionSesion.votos.es, undefined);
+  assert.deepEqual(run('registrarVotos', { votos: { fr: 'contra', es: null } }).votacionSesion.votos, { fr: 'contra' }, 'several votes at once');
   const configured = run('configurarVotacion', { ajustes: { tipoVotacion: 'procedural', asunto: 'Nueva' } }).votacionSesion;
   assert.equal(configured.asunto, 'Nueva');
   assert.deepEqual(configured.derechos, {});

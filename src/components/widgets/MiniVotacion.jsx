@@ -1,5 +1,6 @@
 import i18n from '../../languages/index.js';
 import React, { useState, useMemo } from 'react';
+import { avanzarPaseLista, delegacionParaMano, listaPaseLista, PASE_INICIAL, puedeAbstenerse, resultadoVotacion } from '../../utils/votacion';
 import {
   Vote,
   Settings,
@@ -20,8 +21,6 @@ import {
   Award,
   FileCheck2,
   FileX2,
-  Trophy,
-  PartyPopper,
   Hand,
   Plus,
   ArrowRight
@@ -41,6 +40,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
     paises: rawPaises,
     votacionSesion,
     registrarVotoPais,
+    registrarVotos,
     configurarVotacion,
     resetearVotacion,
     enmiendasSesion,
@@ -57,9 +57,8 @@ const MiniVotacion = ({ hideHeader = false }) => {
   const [showResultModal, setShowResultModal] = useState(false);
 
   // Estados de Roll Call
-  const [indiceRollCall, setIndiceRollCall] = useState(0);
-  const [rondaRollCall, setRondaRollCall] = useState(1); // 1 = Primera Ronda, 2 = Segunda Ronda (Pasados)
-  const [paisesPasados, setPaisesPasados] = useState([]); // IDs de países que pasaron en Ronda 1
+  const [pase, setPase] = useState(PASE_INICIAL);
+  const { indice: indiceRollCall, ronda: rondaRollCall } = pase; // ronda 2: los que pasaron
 
   // Configuración de la votación actual (null-safe)
   const {
@@ -100,75 +99,17 @@ const MiniVotacion = ({ hideHeader = false }) => {
   const totalAsistentes = paisesAsistentes.length;
 
   // Lista de países para la ronda activa de Roll Call
-  const listaRollCall = useMemo(() => {
-    if (rondaRollCall === 1) {
-      return [...paisesAsistentes].sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es', { sensitivity: 'base' }));
-    } else {
-      return paisesAsistentes
-        .filter(p => paisesPasados.includes(p.id))
-        .sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es', { sensitivity: 'base' }));
-    }
-  }, [paisesAsistentes, rondaRollCall, paisesPasados]);
+  const listaRollCall = useMemo(() => listaPaseLista(paisesAsistentes, pase), [paisesAsistentes, pase]);
 
   // Asegurar que el índice esté dentro del rango
   const paisActual = listaRollCall[indiceRollCall] || listaRollCall[0] || null;
 
-  // Conteo de Votos
-  const { favor, contra, abstencion, vetoEjercido, paisesConVeto } = useMemo(() => {
-    let f = 0, c = 0, a = 0;
-    const vetoP = [];
-
-    paisesAsistentes.forEach(p => {
-      const v = votos[p.id];
-      if (v === 'favor') f++;
-      else if (v === 'contra') {
-        c++;
-        if (aplicarVeto && p.veto) vetoP.push(p);
-      } else if (v === 'abstencion') {
-        a++;
-      }
-    });
-
-    return {
-      favor: f,
-      contra: c,
-      abstencion: a,
-      vetoEjercido: vetoP.length > 0,
-      paisesConVeto: vetoP
-    };
-  }, [paisesAsistentes, votos, aplicarVeto]);
-
-  const votosEmitidos = favor + contra + abstencion;
-  const votosPendientes = Math.max(0, totalAsistentes - votosEmitidos);
-  const votosValidos = favor + contra;
-
-  // Cálculo de Requisitos MUN
-  const reqSimple = totalAsistentes > 0 ? Math.floor(totalAsistentes / 2) + 1 : 0;
-  const reqDosTercios = totalAsistentes > 0 ? Math.ceil((totalAsistentes * 2) / 3) : 0;
-
-  let requeridos = 0;
-  let superada = false;
-
-  if (tipoMayoria === 'simple') {
-    requeridos = tipoVotacion === 'substantive' && votosValidos > 0 ? Math.floor(votosValidos / 2) + 1 : reqSimple;
-    superada = favor > contra && favor >= requeridos;
-  } else if (tipoMayoria === '2/3') {
-    requeridos = tipoVotacion === 'substantive' && votosValidos > 0 ? Math.ceil((votosValidos * 2) / 3) : reqDosTercios;
-    superada = favor >= requeridos && favor > 0;
-  } else if (tipoMayoria === 'consensus') {
-    requeridos = totalAsistentes;
-    superada = contra === 0 && favor > 0;
-  }
-
-  const estadoVotacion = vetoEjercido
-    ? 'VETO EJERCIDO'
-    : (votosEmitidos > 0 && superada)
-      ? 'APROBADA'
-      : (votosEmitidos > 0 && contra >= requeridos)
-        ? 'RECHAZADA'
-        : 'EN CURSO';
-
-  const votacionTerminada = totalAsistentes > 0 && (votosPendientes === 0 || estadoVotacion === 'VETO EJERCIDO');
+  // Conteo y dictamen: la misma regla en todos los widgets (resultadoVotacion)
+  const resultado = useMemo(() => resultadoVotacion(paises, votacionSesion), [paises, votacionSesion]);
+  const { favor, contra, abstencion, emitidos: votosEmitidos, requeridos, vetada } = resultado;
+  const estadoVotacion = { vetada: 'VETO EJERCIDO', aprobada: 'APROBADA', rechazada: 'RECHAZADA' }[resultado.estado] || 'EN CURSO';
+  const etiquetaEstado = { vetada: t('ui.vetoExercised'), aprobada: t('voting.stateApproved'), rechazada: t('voting.stateRejected') }[resultado.estado] || t('voting.stateInProgress');
+  const votacionTerminada = resultado.finalizada || vetada;
 
   // Enmienda asociada si existe en el controlador de enmiendas
   const enmiendaAsociada = useMemo(() => {
@@ -183,40 +124,20 @@ const MiniVotacion = ({ hideHeader = false }) => {
   const handleVotarRollCall = (tipoVoto) => {
     if (!paisActual) return;
 
-    if (tipoVoto === 'pasar') {
-      if (!paisesPasados.includes(paisActual.id)) {
-        setPaisesPasados(prev => [...prev, paisActual.id]);
-      }
-    } else {
-      registrarVotoPais(paisActual.id, tipoVoto);
-      if (paisesPasados.includes(paisActual.id)) {
-        setPaisesPasados(prev => prev.filter(id => id !== paisActual.id));
-      }
-    }
-
-    // Avanzar al siguiente país
-    if (indiceRollCall < listaRollCall.length - 1) {
-      setIndiceRollCall(prev => prev + 1);
-    } else if (rondaRollCall === 1 && paisesPasados.length > (tipoVoto === 'pasar' ? 0 : 1)) {
-      // Pasar a ronda 2 si hay países pasados
-      setRondaRollCall(2);
-      setIndiceRollCall(0);
-    } else {
-      // Si concluyó la lista, abrir modal de resultado
-      setShowResultModal(true);
-    }
+    if (tipoVoto !== 'pasar') registrarVotoPais(paisActual.id, tipoVoto);
+    const siguiente = avanzarPaseLista(pase, paisActual.id, tipoVoto, listaRollCall.length);
+    setPase(siguiente);
+    if (siguiente.terminado) setShowResultModal(true);
   };
 
   const handleReset = () => {
     resetearVotacion();
-    setIndiceRollCall(0);
-    setRondaRollCall(1);
-    setPaisesPasados([]);
+    setPase(PASE_INICIAL);
     setShowResultModal(false);
   };
 
   const incrementarVoto = (tipo) => {
-    const candidato = paisesAsistentes.find(p => votos[p.id] !== tipo);
+    const candidato = delegacionParaMano(paisesAsistentes, votacionSesion, tipo);
     if (candidato) registrarVotoPais(candidato.id, tipo);
   };
 
@@ -226,7 +147,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
   };
 
   const votarTodos = (tipo) => {
-    paisesAsistentes.forEach(p => registrarVotoPais(p.id, tipo));
+    registrarVotos(Object.fromEntries(paisesAsistentes.map(p => [p.id, tipo])));
   };
 
   const handleGuardarAjustes = (e) => {
@@ -777,7 +698,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.15rem' }}>
                 <button
-                  onClick={() => setIndiceRollCall(prev => Math.max(0, prev - 1))}
+                  onClick={() => setPase(prev => ({ ...prev, indice: Math.max(0, prev.indice - 1), terminado: false }))}
                   disabled={indiceRollCall === 0}
                   style={{
                     background: 'transparent',
@@ -791,7 +712,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
                   <ChevronLeft size={13} />
                 </button>
                 <button
-                  onClick={() => setIndiceRollCall(prev => Math.min(listaRollCall.length - 1, prev + 1))}
+                  onClick={() => setPase(prev => ({ ...prev, indice: Math.min(listaRollCall.length - 1, prev.indice + 1) }))}
                   disabled={indiceRollCall >= listaRollCall.length - 1}
                   style={{
                     background: 'transparent',
@@ -934,7 +855,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
 
                   <button
                     onClick={() => handleVotarRollCall('abstencion')}
-                    disabled={paisActual.estatus === 'Presente y Votando'}
+                    disabled={!puedeAbstenerse(paisActual, votacionSesion)}
                     title={paisActual.estatus === 'Presente y Votando' ? t('ui.cannotAbstainPresentAndVoting') : t('voting.abstention')}
                     style={{
                       backgroundColor: votos[paisActual.id] === 'abstencion' ? '#ca8a04' : 'rgba(234, 179, 8, 0.15)',
@@ -943,8 +864,8 @@ const MiniVotacion = ({ hideHeader = false }) => {
                       fontWeight: '700',
                       padding: '0.35rem 0.2rem',
                       borderRadius: '4px',
-                      cursor: paisActual.estatus === 'Presente y Votando' ? 'not-allowed' : 'pointer',
-                      opacity: paisActual.estatus === 'Presente y Votando' ? 0.35 : 1,
+                      cursor: !puedeAbstenerse(paisActual, votacionSesion) ? 'not-allowed' : 'pointer',
+                      opacity: !puedeAbstenerse(paisActual, votacionSesion) ? 0.35 : 1,
                       fontSize: '0.7rem',
                       display: 'flex',
                       alignItems: 'center',
@@ -1042,15 +963,15 @@ const MiniVotacion = ({ hideHeader = false }) => {
                     </button>
                     <button
                       onClick={() => registrarVotoPais(p.id, votoActual === 'abstencion' ? null : 'abstencion')}
-                      disabled={p.estatus === 'Presente y Votando'}
+                      disabled={!puedeAbstenerse(p, votacionSesion)}
                       style={{
                         padding: '0.12rem 0.3rem',
                         borderRadius: '3px',
                         border: 'none',
                         backgroundColor: votoActual === 'abstencion' ? '#eab308' : 'rgba(234, 179, 8, 0.15)',
                         color: votoActual === 'abstencion' ? '#fff' : '#eab308',
-                        cursor: p.estatus === 'Presente y Votando' ? 'not-allowed' : 'pointer',
-                        opacity: p.estatus === 'Presente y Votando' ? 0.3 : 1,
+                        cursor: !puedeAbstenerse(p, votacionSesion) ? 'not-allowed' : 'pointer',
+                        opacity: !puedeAbstenerse(p, votacionSesion) ? 0.3 : 1,
                         fontSize: '0.62rem',
                         fontWeight: '700'
                       }}
@@ -1101,9 +1022,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
               type="button"
               onClick={() => {
                 const res = irASiguienteTema();
-                setIndiceRollCall(0);
-                setRondaRollCall(1);
-                setPaisesPasados([]);
+                setPase(PASE_INICIAL);
                 setShowResultModal(false);
                 if (res?.siguienteTema) {
                   const msg = t('voting.nextTopicActivatedDesc', {
@@ -1175,7 +1094,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
             {estadoVotacion === 'APROBADA' && <CheckCircle2 size={11} />}
             {estadoVotacion === 'RECHAZADA' && <XCircle size={11} />}
             {estadoVotacion === 'VETO EJERCIDO' && <ShieldAlert size={11} />}
-            <span>{estadoVotacion}</span>
+            <span>{etiquetaEstado}</span>
           </div>
 
           <button
@@ -1325,9 +1244,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
                 type="button"
                 onClick={() => {
                   const res = irASiguienteTema();
-                  setIndiceRollCall(0);
-                  setRondaRollCall(1);
-                  setPaisesPasados([]);
+                  setPase(PASE_INICIAL);
                   setShowResultModal(false);
                   if (res?.siguienteTema) {
                     const msg = t('voting.nextTopicActivatedDesc', {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { avanzarPaseLista, listaPaseLista, PASE_INICIAL, puedeAbstenerse, resultadoVotacion } from '../../utils/votacion';
 import {
   Vote,
   ZoomIn,
@@ -273,9 +274,8 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
 
   // ─── ESTADO PARA ROLL CALL NOMINAL DE 2 RONDAS ───
   const [modoRollCall, setModoRollCall] = useState(false);
-  const [rondaRollCall, setRondaRollCall] = useState(1);
-  const [indiceRollCall, setIndiceRollCall] = useState(0);
-  const [paisesPasados, setPaisesPasados] = useState([]);
+  const [pase, setPase] = useState(PASE_INICIAL);
+  const { ronda: rondaRollCall, indice: indiceRollCall } = pase;
   const [rollCallFinalizado, setRollCallFinalizado] = useState(false);
 
   // Lista de Países Asistentes
@@ -284,14 +284,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
   }, [paises]);
 
   // Lista de Países para la Ronda de Roll Call Actual
-  const listaPaisesRondaRollCall = useMemo(() => {
-    const todosOrdenados = [...paisesAsistentes].sort((a, b) => (a?.nombre || '').localeCompare(b?.nombre || '', 'es'));
-    if (rondaRollCall === 1) {
-      return todosOrdenados;
-    } else {
-      return todosOrdenados.filter(p => paisesPasados.includes(p.id));
-    }
-  }, [paisesAsistentes, rondaRollCall, paisesPasados]);
+  const listaPaisesRondaRollCall = useMemo(() => listaPaseLista(paisesAsistentes, pase), [paisesAsistentes, pase]);
 
   const paisActualRollCall = (!rollCallFinalizado && listaPaisesRondaRollCall[indiceRollCall]) || null;
 
@@ -323,85 +316,29 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
 
   // Extraer estadísticas y dictamen
   const stats = useMemo(() => {
-    let f = 0, c = 0, a = 0, pendientes = 0;
-    const vetoPaises = [];
-
-    paisesAsistentes.forEach(p => {
-      const v = votos[p.id] || votos[String(p.id)];
-      if (v === 'favor') f++;
-      else if (v === 'contra') {
-        c++;
-        if (aplicarVeto && p.veto) {
-          vetoPaises.push(p);
-        }
-      }
-      else if (v === 'abstencion') a++;
-      else pendientes++;
-    });
-
-    const totalEmitidos = f + c + a;
-    const totalAsistentes = paisesAsistentes.length;
-    const reqSimpleQuorum = totalAsistentes > 0 ? Math.floor(totalAsistentes / 2) + 1 : 0;
-    const reqDosTerciosQuorum = totalAsistentes > 0 ? Math.ceil((totalAsistentes * 2) / 3) : 0;
-
-    const votosValidosSinAbstencion = f + c;
-    const finalizada = pendientes === 0 && totalAsistentes > 0;
-    let superado = false;
-    let requeridos = reqSimpleQuorum;
-    let textoRequerido = '';
-
-    if (tipoMayoria === 'simple') {
-      if (tipoVotacion === 'substantive') {
-        const baseCalculo = finalizada ? votosValidosSinAbstencion : Math.max(0, totalAsistentes - a);
-        requeridos = baseCalculo > 0 ? Math.floor(baseCalculo / 2) + 1 : reqSimpleQuorum;
-        superado = finalizada && f > c && f >= requeridos;
-        textoRequerido = finalizada
-          ? t('ui.votesInFavor501OfValidVotesCast', { v0: requeridos, v1: votosValidosSinAbstencion })
-          : t('ui.votesInFavor501OfDelegations', { v0: requeridos, v1: totalAsistentes });
-      } else {
-        requeridos = reqSimpleQuorum;
-        superado = finalizada && f > c && f >= reqSimpleQuorum;
-        textoRequerido = t('ui.votesInFavor501OfDelegations', { v0: requeridos, v1: totalAsistentes });
-      }
-    } else if (tipoMayoria === '2/3') {
-      if (tipoVotacion === 'substantive') {
-        const baseCalculo = finalizada ? votosValidosSinAbstencion : Math.max(0, totalAsistentes - a);
-        requeridos = baseCalculo > 0 ? Math.ceil((baseCalculo * 2) / 3) : reqDosTerciosQuorum;
-        superado = finalizada && f >= requeridos && f > 0;
-        textoRequerido = finalizada
-          ? t('ui.votesInFavor23OfValidVotesCast', { v0: requeridos, v1: votosValidosSinAbstencion })
-          : t('ui.votesInFavor23OfDelegations', { v0: requeridos, v1: totalAsistentes });
-      } else {
-        requeridos = reqDosTerciosQuorum;
-        superado = finalizada && f >= reqDosTerciosQuorum && f > 0;
-        textoRequerido = t('ui.votesInFavor23OfDelegations', { v0: requeridos, v1: totalAsistentes });
-      }
-    } else if (tipoMayoria === 'consensus') {
-      requeridos = 0;
-      superado = finalizada && c === 0 && f > 0;
-      textoRequerido = t('ui.0VotesAgainst100ConsensusOfDelegations', { v0: totalAsistentes });
+    const r = resultadoVotacion(paises, votacionSesion);
+    const { favor, contra, requeridos, asistentes: totalAsistentes, finalizada, vetada } = r;
+    let textoRequerido;
+    if (tipoMayoria === 'consensus') textoRequerido = t('ui.0VotesAgainst100ConsensusOfDelegations', { v0: totalAsistentes });
+    else {
+      const dosTercios = tipoMayoria === '2/3';
+      const validos = tipoVotacion === 'substantive' && finalizada;
+      textoRequerido = validos
+        ? t(dosTercios ? 'ui.votesInFavor23OfValidVotesCast' : 'ui.votesInFavor501OfValidVotesCast', { v0: requeridos, v1: favor + contra })
+        : t(dosTercios ? 'ui.votesInFavor23OfDelegations' : 'ui.votesInFavor501OfDelegations', { v0: requeridos, v1: totalAsistentes });
     }
-
-    const vetoEjercido = vetoPaises.length > 0;
-    const aprobada = superado && !vetoEjercido;
     return {
-      favor: f,
-      contra: c,
-      abstencion: a,
-      pendientes,
+      ...r,
       totalAsistentes,
-      totalEmitidos,
-      requeridos,
-      reqSimpleQuorum,
-      reqDosTerciosQuorum,
-      superado,
-      finalizada,
-      aprobada,
-      vetoEjercido,
-      paisesVeto: vetoPaises,
+      totalEmitidos: r.emitidos,
+      reqSimpleQuorum: totalAsistentes > 0 ? Math.floor(totalAsistentes / 2) + 1 : 0,
+      reqDosTerciosQuorum: totalAsistentes > 0 ? Math.ceil((totalAsistentes * 2) / 3) : 0,
+      superado: r.superada,
+      vetoEjercido: vetada,
+      paisesVeto: r.vetos,
       textoRequerido
     };
-  }, [paisesAsistentes, votos, tipoMayoria, tipoVotacion, aplicarVeto, t]);
+  }, [paises, votacionSesion, tipoMayoria, tipoVotacion, t]);
 
   // 1. Zoom con la rueda sin desplazar la pestaña
   useEffect(() => {
@@ -457,9 +394,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
   const toggleModoRollCall = () => {
     if (!modoRollCall) {
       setModoRollCall(true);
-      setRondaRollCall(1);
-      setIndiceRollCall(0);
-      setPaisesPasados([]);
+      setPase(PASE_INICIAL);
       setRollCallFinalizado(false);
       setSelectedCountryForVote(null);
     } else {
@@ -471,35 +406,15 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
   const registrarYAvanzarRollCall = (voto) => {
     if (!paisActualRollCall) return;
 
-    let nuevosPasados = paisesPasados;
-    if (voto === 'pasar') {
-      if (!paisesPasados.includes(paisActualRollCall.id)) {
-        nuevosPasados = [...paisesPasados, paisActualRollCall.id];
-        setPaisesPasados(nuevosPasados);
-      }
-    } else {
-      registrarVotoPais(paisActualRollCall.id, voto);
-    }
-
-    if (indiceRollCall < listaPaisesRondaRollCall.length - 1) {
-      setIndiceRollCall(prev => prev + 1);
-    } else {
-      if (rondaRollCall === 1) {
-        if (nuevosPasados.length > 0) {
-          setRondaRollCall(2);
-          setIndiceRollCall(0);
-        } else {
-          setRollCallFinalizado(true);
-        }
-      } else {
-        setRollCallFinalizado(true);
-      }
-    }
+    if (voto !== 'pasar') registrarVotoPais(paisActualRollCall.id, voto);
+    const siguiente = avanzarPaseLista(pase, paisActualRollCall.id, voto, listaPaisesRondaRollCall.length);
+    setPase(siguiente);
+    if (siguiente.terminado) setRollCallFinalizado(true);
   };
 
   const retrocederRollCall = () => {
     if (indiceRollCall > 0) {
-      setIndiceRollCall(prev => prev - 1);
+      setPase(prev => ({ ...prev, indice: prev.indice - 1 }));
     }
   };
 
@@ -1537,15 +1452,15 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                 <button
                   type="button"
                   onClick={() => registrarYAvanzarRollCall('abstencion')}
-                  disabled={paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2}
+                  disabled={!puedeAbstenerse(paisActualRollCall, votacionSesion) || rondaRollCall === 2}
                   style={{
-                    backgroundColor: (paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2) ? 'transparent' : 'var(--warning-solid)',
-                    color: (paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2) ? 'var(--muted-text)' : 'var(--btn-text)',
-                    border: (paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2) ? '1px solid var(--border-color)' : 'none',
-                    opacity: (paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2) ? 0.45 : 1,
+                    backgroundColor: (!puedeAbstenerse(paisActualRollCall, votacionSesion) || rondaRollCall === 2) ? 'transparent' : 'var(--warning-solid)',
+                    color: (!puedeAbstenerse(paisActualRollCall, votacionSesion) || rondaRollCall === 2) ? 'var(--muted-text)' : 'var(--btn-text)',
+                    border: (!puedeAbstenerse(paisActualRollCall, votacionSesion) || rondaRollCall === 2) ? '1px solid var(--border-color)' : 'none',
+                    opacity: (!puedeAbstenerse(paisActualRollCall, votacionSesion) || rondaRollCall === 2) ? 0.45 : 1,
                     fontWeight: '750',
                     borderRadius: 'var(--border-radius)',
-                    cursor: (paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2) ? 'not-allowed' : 'pointer',
+                    cursor: (!puedeAbstenerse(paisActualRollCall, votacionSesion) || rondaRollCall === 2) ? 'not-allowed' : 'pointer',
                     fontSize: '0.75rem',
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -2139,25 +2054,25 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               {/* 3. Abstención (si no es Presente y Votando) */}
               <button
                 type="button"
-                disabled={selectedCountryForVote.countryObj.estatus === 'Presente y Votando'}
+                disabled={!puedeAbstenerse(selectedCountryForVote.countryObj, votacionSesion)}
                 onClick={() => handleSetVote('abstencion')}
                 style={{
                   padding: '0.45rem 0.7rem',
                   borderRadius: 'var(--border-radius)',
                   border: '1px solid var(--warning-color)',
                   backgroundColor: (votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'abstencion' ? 'var(--warning-solid)' : 'var(--input-bg, var(--panel-color))',
-                  color: selectedCountryForVote.countryObj.estatus === 'Presente y Votando' ? 'var(--muted-text)' : ((votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'abstencion' ? 'var(--btn-text)' : 'var(--warning-color)'),
+                  color: !puedeAbstenerse(selectedCountryForVote.countryObj, votacionSesion) ? 'var(--muted-text)' : ((votos[selectedCountryForVote.countryObj.id] || votos[String(selectedCountryForVote.countryObj.id)]) === 'abstencion' ? 'var(--btn-text)' : 'var(--warning-color)'),
                   fontSize: '0.78rem',
                   fontWeight: '750',
-                  cursor: selectedCountryForVote.countryObj.estatus === 'Presente y Votando' ? 'not-allowed' : 'pointer',
-                  opacity: selectedCountryForVote.countryObj.estatus === 'Presente y Votando' ? 0.35 : 1,
+                  cursor: !puedeAbstenerse(selectedCountryForVote.countryObj, votacionSesion) ? 'not-allowed' : 'pointer',
+                  opacity: !puedeAbstenerse(selectedCountryForVote.countryObj, votacionSesion) ? 0.35 : 1,
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.45rem',
                   transition: 'all 0.15s ease'
                 }}
                 title={
-                  selectedCountryForVote.countryObj.estatus === 'Presente y Votando'
+                  !puedeAbstenerse(selectedCountryForVote.countryObj, votacionSesion)
                     ? t('ui.delegationsWithPresentAndVotingStatusCannotAbstain')
                     : t('voting.abstention')
                 }

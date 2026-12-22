@@ -21,7 +21,7 @@ import {
 import { validateSessionJSON, normalizarDatosComite, SESSION_STORAGE_KEYS } from '../utils/sessionValidator';
 import { getFlagEmoji } from '../utils/flags';
 import { parsearResolucion, etiquetasResolucion } from '../utils/resolutionUtils';
-import { reduceDebate, relojEn, SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
+import { reduceDebate, relojEn, resultadoVotacion, SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
 import { luaxAccess } from '../services/luaxAccess';
 import { olvidarSalasRapidas, salaRapida, recordarSalaRapida } from '../services/luaxRealtime';
 import liveRoom from '../services/liveRoom';
@@ -787,6 +787,10 @@ export const SessionProvider = ({ children }) => {
     despachar('registrarVotoPais', { countryIdentifier, voto }, emitir);
   }, [despachar]);
 
+  const registrarVotos = useCallback((votos, emitir = true) => {
+    despachar('registrarVotos', { votos }, emitir);
+  }, [despachar]);
+
   const configurarVotacion = useCallback((ajustes, emitir = true) => {
     despachar('configurarVotacion', { ajustes }, emitir);
   }, [despachar]);
@@ -809,65 +813,8 @@ export const SessionProvider = ({ children }) => {
   }, []);
 
   const estadoFinVotacion = useMemo(() => {
-    const listaPaises = Array.isArray(paises) ? paises : [];
-    const asistentes = listaPaises.filter(p => p.estatus === 'Presente' || p.estatus === 'Presente y Votando');
-    const totalAsistentes = asistentes.length;
-    const votosMap = votacionSesion?.votos || {};
-    const tipoVotacion = votacionSesion?.tipoVotacion || 'procedural';
-    const tipoMayoria = votacionSesion?.tipoMayoria || 'simple';
-    const aplicarVeto = votacionSesion?.aplicarVeto ?? true;
-
-    let aFavor = 0;
-    let enContra = 0;
-    let abstenciones = 0;
-    let votosPendientes = 0;
-    let vetoActivado = false;
-
-    asistentes.forEach(p => {
-      const v = votosMap[p.id];
-      if (v === 'favor' || v === 'favor_derechos') {
-        aFavor++;
-      } else if (v === 'contra' || v === 'contra_derechos') {
-        enContra++;
-        if (tipoVotacion === 'substantive' && aplicarVeto && p.veto) {
-          vetoActivado = true;
-        }
-      } else if (v === 'abstencion' && tipoVotacion !== 'procedural') {
-        abstenciones++;
-      } else {
-        votosPendientes++;
-      }
-    });
-
-    const finalizada = totalAsistentes > 0 && votosPendientes === 0;
-    const votantesActivos = aFavor + enContra;
-
-    let umbralRequerido = 0;
-    if (tipoMayoria === 'simple') {
-      umbralRequerido = votantesActivos > 0 ? Math.floor(votantesActivos / 2) + 1 : 1;
-    } else if (tipoMayoria === '2/3') {
-      umbralRequerido = votantesActivos > 0 ? Math.ceil((votantesActivos * 2) / 3) : 1;
-    } else if (tipoMayoria === 'consensus') {
-      umbralRequerido = totalAsistentes;
-    }
-
-    let estadoVotacion = 'EN CURSO';
-    if (vetoActivado && tipoVotacion === 'substantive' && aplicarVeto) {
-      estadoVotacion = 'RECHAZADA POR VETO';
-    } else if (finalizada) {
-      if (tipoMayoria === 'consensus') {
-        estadoVotacion = enContra === 0 && aFavor > 0 ? 'APROBADA POR CONSENSO' : 'FALLIDA (DISSENSO)';
-      } else if (votantesActivos === 0) {
-        estadoVotacion = 'FALLIDA (SIN VOTOS)';
-      } else if (aFavor >= umbralRequerido && aFavor > enContra) {
-        estadoVotacion = 'APROBADA';
-      } else {
-        estadoVotacion = 'RECHAZADA';
-      }
-    }
-
-    const aprobada = estadoVotacion.includes('APROBADA');
-    return { finalizada, aprobada, estadoVotacion, aFavor, enContra, abstenciones };
+    const { finalizada, aprobada } = resultadoVotacion(paises, votacionSesion);
+    return { finalizada, aprobada };
   }, [paises, votacionSesion]);
 
   const prevVoteFinalizadaRef = useRef(estadoFinVotacion.finalizada);
@@ -2223,6 +2170,7 @@ export const SessionProvider = ({ children }) => {
     yieldEvento,
     votacionSesion,
     registrarVotoPais,
+    registrarVotos,
     configurarVotacion,
     resetearVotacion,
     estadoFinVotacion,
@@ -2318,6 +2266,7 @@ export const SessionProvider = ({ children }) => {
     yieldEvento,
     votacionSesion,
     registrarVotoPais,
+    registrarVotos,
     configurarVotacion,
     resetearVotacion,
     estadoFinVotacion,

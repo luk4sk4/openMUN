@@ -3,6 +3,17 @@
 // persona entiende y que dice qué hacer, en el idioma de la interfaz.
 //   contexto 'join': entrar en una sala con código y contraseña.
 //   contexto 'chair': iniciar la sala como Mesa.
+// Motivos por los que el servidor rechaza lo que envía una delegación.
+const MOTIVOS = [
+  [/votación procedimental no hay abstenciones/i, 'connection.errors.noProceduralAbstention'],
+  [/presente y votando.*no puede abstenerse/i, 'connection.errors.presentAndVoting'],
+  [/figura como ausente/i, 'connection.errors.markedAbsent'],
+  [/votación cambió mientras votabas/i, 'connection.errors.voteChanged'],
+  [/ya no está en la lista del comité/i, 'connection.errors.delegationGone'],
+  [/bandeja de la Mesa está llena/i, 'connection.errors.trayFull'],
+  [/demasiadas (enmiendas|propuestas) pendientes/i, 'connection.errors.tooManyPending'],
+  [/texto es demasiado largo/i, 'connection.errors.textTooLong']
+];
 const SIN_RED = /Failed to fetch|NetworkError|Load failed|Sin conexión con el servidor|timed out|Tiempo de conexión agotado|Servicio no disponible/i;
 
 export function mensajeErrorServidor(error, t, contexto = 'general') {
@@ -10,6 +21,8 @@ export function mensajeErrorServidor(error, t, contexto = 'general') {
   const texto = typeof error === 'string' ? error : (error?.message || error?.error || '');
   if (/Delegación ocupada|ya está conectada en otro dispositivo/i.test(texto)) return t('connection.errors.delegationTaken');
   if (/Delegación asignada a un perfil|tiene código personal/i.test(texto)) return t('connection.errors.delegationHasProfile');
+  const motivo = MOTIVOS.find(([patron]) => patron.test(texto));
+  if (motivo) return t(motivo[1]);
   if (status === 429 || /Demasiados intentos/i.test(texto)) return t('connection.errors.tooMany');
   // El servidor escribe para quien usa la app sus 503 concretos (sesiones llenas, no se pudo guardar).
   if (status === 503 && texto && !SIN_RED.test(texto)) return texto;

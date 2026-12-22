@@ -1,5 +1,6 @@
 import i18n from '../../languages/index.js';
 import React, { useState, useMemo } from 'react';
+import { avanzarPaseLista, listaPaseLista, PASE_INICIAL, puedeAbstenerse, resultadoVotacion } from '../../utils/votacion';
 import {
   Vote,
   Crown,
@@ -52,9 +53,8 @@ const VotacionOficial = () => {
 
   // Estado para Roll Call Nominal de 2 Rondas
   const [modoRollCall, setModoRollCall] = useState(false);
-  const [rondaRollCall, setRondaRollCall] = useState(1); // 1 = Primera Ronda, 2 = Segunda Ronda (Pasados)
-  const [indiceRollCall, setIndiceRollCall] = useState(0);
-  const [paisesPasados, setPaisesPasados] = useState([]); // IDs de países que seleccionaron 'Pasar' en Ronda 1
+  const [pase, setPase] = useState(PASE_INICIAL);
+  const { ronda: rondaRollCall, indice: indiceRollCall } = pase; // ronda 2: solo los que pasaron en la 1
 
   const {
     asunto = i18n.t('ui.draftResolutionMotion'),
@@ -87,73 +87,18 @@ const VotacionOficial = () => {
   const reqDosTerciosQuorum = totalAsistentes > 0 ? Math.ceil((totalAsistentes * 2) / 3) : 0;
   const reqAbsolutaTotal = totalPaises > 0 ? Math.floor(totalPaises / 2) + 1 : 0;
 
-  // Conteo de Votos
-  const { favor, contra, abstencion, vetoEjercido, paisesConVetoEfectuado } = useMemo(() => {
-    let f = 0, c = 0, a = 0;
-    const vetoPaises = [];
-
-    paisesAsistentes.forEach(p => {
-      const v = votos[p.id];
-      if (v === 'favor') f++;
-      else if (v === 'contra') {
-        c++;
-        if (aplicarVeto && p.veto) {
-          vetoPaises.push(p);
-        }
-      }
-      else if (v === 'abstencion') a++;
-    });
-
-    return {
-      favor: f,
-      contra: c,
-      abstencion: a,
-      vetoEjercido: vetoPaises.length > 0,
-      paisesConVetoEfectuado: vetoPaises
-    };
-  }, [paisesAsistentes, votos, aplicarVeto]);
-
-  const votosEmitidos = favor + contra + abstencion;
-  const votosPendientes = Math.max(0, totalAsistentes - votosEmitidos);
-  const finalizada = votosPendientes === 0 && totalAsistentes > 0;
-
-  // Cálculo de Umbral según Tipo de Mayoría y MUN Rules
-  const votosValidosSinAbstencion = favor + contra;
-
-  let requeridos = 0;
-  let pasaSuperaMayoria = false;
+  // Conteo y dictamen: la misma regla en todos los widgets (resultadoVotacion)
+  const resultado = useMemo(() => resultadoVotacion(listaPaises, votacionSesion), [listaPaises, votacionSesion]);
+  const { favor, contra, abstencion, pendientes: votosPendientes, emitidos: votosEmitidos, requeridos, finalizada,
+    vetada: vetoEjercido, vetos: paisesConVetoEfectuado } = resultado;
   let textoRequerido = '';
 
-  if (tipoMayoria === 'simple') {
-    if (tipoVotacion === 'substantive') {
-      const baseCalculo = finalizada ? votosValidosSinAbstencion : Math.max(0, totalAsistentes - abstencion);
-      requeridos = baseCalculo > 0 ? Math.floor(baseCalculo / 2) + 1 : reqSimpleQuorum;
-      pasaSuperaMayoria = finalizada && favor > contra && favor >= requeridos;
-      textoRequerido = finalizada
-        ? t('ui.s501QuorumBase', { v0: requeridos, v1: t('voting.vote', 'voto'), v2: t('voting.inFavor', 'A Favor'), v3: t('common.of', 'de'), v4: votosValidosSinAbstencion, v5: t('voting.validVotes', 'votos válidos emitidos'), v6: reqSimpleQuorum })
-        : `${requeridos} ${t('voting.vote', 'voto')}(s) ${t('voting.inFavor', 'A Favor')} (50% + 1 ${t('common.of', 'de')} ${totalAsistentes} ${t('voting.delegationsInRoom', 'delegaciones en sala')})`;
-    } else {
-      requeridos = reqSimpleQuorum;
-      pasaSuperaMayoria = finalizada && favor > contra && favor >= reqSimpleQuorum;
-      textoRequerido = `${requeridos} ${t('voting.vote', 'voto')}(s) ${t('voting.inFavor', 'A Favor')} (50% + 1 ${t('common.of', 'de')} ${totalAsistentes} ${t('voting.delegationsInRoom', 'delegaciones en sala')})`;
-    }
-  } else if (tipoMayoria === '2/3') {
-    if (tipoVotacion === 'substantive') {
-      const baseCalculo = finalizada ? votosValidosSinAbstencion : Math.max(0, totalAsistentes - abstencion);
-      requeridos = baseCalculo > 0 ? Math.ceil((baseCalculo * 2) / 3) : reqDosTerciosQuorum;
-      pasaSuperaMayoria = finalizada && favor >= requeridos && favor > 0;
-      textoRequerido = finalizada
-        ? t('ui.s23QuorumBase', { v0: requeridos, v1: t('voting.vote', 'voto'), v2: t('voting.inFavor', 'A Favor'), v3: t('common.of', 'de'), v4: votosValidosSinAbstencion, v5: t('voting.validVotes', 'votos válidos emitidos'), v6: reqDosTerciosQuorum })
-        : `${requeridos} ${t('voting.vote', 'voto')}(s) ${t('voting.inFavor', 'A Favor')} (2/3 ${t('common.of', 'de')} ${totalAsistentes} ${t('voting.delegationsInRoom', 'delegaciones en sala')})`;
-    } else {
-      requeridos = reqDosTerciosQuorum;
-      pasaSuperaMayoria = finalizada && favor >= reqDosTerciosQuorum && favor > 0;
-      textoRequerido = `${requeridos} ${t('voting.vote', 'voto')}(s) ${t('voting.inFavor', 'A Favor')} (2/3 ${t('common.of', 'de')} ${totalAsistentes} ${t('voting.delegationsInRoom', 'delegaciones en sala')})`;
-    }
-  } else if (tipoMayoria === 'consensus') {
-    requeridos = 0;
-    pasaSuperaMayoria = finalizada && contra === 0 && favor > 0;
+  if (tipoMayoria === 'consensus') {
     textoRequerido = `0 ${t('voting.votes', 'votos')} ${t('voting.against', 'En Contra')} (100% ${t('voting.consensus', 'Consenso')} ${t('common.of', 'de')} ${totalAsistentes} ${t('voting.delegationsInRoom', 'delegaciones en sala')})`;
+  } else if (tipoVotacion === 'substantive' && finalizada) {
+    textoRequerido = t(tipoMayoria === '2/3' ? 'ui.s23QuorumBase' : 'ui.s501QuorumBase', { v0: requeridos, v1: t('voting.vote', 'voto'), v2: t('voting.inFavor', 'A Favor'), v3: t('common.of', 'de'), v4: favor + contra, v5: t('voting.validVotes', 'votos válidos emitidos'), v6: tipoMayoria === '2/3' ? reqDosTerciosQuorum : reqSimpleQuorum });
+  } else {
+    textoRequerido = `${requeridos} ${t('voting.vote', 'voto')}(s) ${t('voting.inFavor', 'A Favor')} (${tipoMayoria === '2/3' ? '2/3' : '50% + 1'} ${t('common.of', 'de')} ${totalAsistentes} ${t('voting.delegationsInRoom', 'delegaciones en sala')})`;
   }
 
   let estadoVotacion = 'SIN_VOTOS';
@@ -170,7 +115,7 @@ const VotacionOficial = () => {
     const nombresVeto = paisesConVetoEfectuado.map(p => p.nombre).join(', ');
     mensajeDictamen = `${t('voting.vetoedBy', 'REPROBADA POR VETO (Veto ejercido por:')} ${nombresVeto})`;
   } else if (finalizada) {
-    if (pasaSuperaMayoria) {
+    if (resultado.superada) {
       estadoVotacion = 'APROBADA';
       mensajeDictamen = `${t('voting.passedExclamation', '¡APROBADA!')} (${favor} ${t('voting.inFavor', 'A Favor')} vs ${contra} ${t('voting.against', 'En Contra')}${abstencion > 0 ? `, ${abstencion} ${t('voting.abstentions', 'Abstenciones')}` : ''})`;
     } else {
@@ -184,15 +129,7 @@ const VotacionOficial = () => {
   }
 
   // Lista de Países para la Ronda de Roll Call Actual
-  const listaPaisesRondaRollCall = useMemo(() => {
-    const todosOrdenados = [...paisesAsistentes].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-    if (rondaRollCall === 1) {
-      return todosOrdenados;
-    } else {
-      // Ronda 2: Únicamente países que pasaron en Ronda 1 (lista estable)
-      return todosOrdenados.filter(p => paisesPasados.includes(p.id));
-    }
-  }, [paisesAsistentes, rondaRollCall, paisesPasados]);
+  const listaPaisesRondaRollCall = useMemo(() => listaPaseLista(paisesAsistentes, pase), [paisesAsistentes, pase]);
 
   const paisActualRollCall = listaPaisesRondaRollCall[indiceRollCall] || null;
 
@@ -200,9 +137,7 @@ const VotacionOficial = () => {
   const toggleModoRollCall = () => {
     if (!modoRollCall) {
       setModoRollCall(true);
-      setRondaRollCall(1);
-      setIndiceRollCall(0);
-      setPaisesPasados([]);
+      setPase(PASE_INICIAL);
     } else {
       setModoRollCall(false);
     }
@@ -212,33 +147,10 @@ const VotacionOficial = () => {
   const registrarYAvanzarRollCall = (voto) => {
     if (!paisActualRollCall) return;
 
-    let nuevosPasados = paisesPasados;
-    if (voto === 'pasar') {
-      if (!paisesPasados.includes(paisActualRollCall.id)) {
-        nuevosPasados = [...paisesPasados, paisActualRollCall.id];
-        setPaisesPasados(nuevosPasados);
-      }
-    } else {
-      registrarVotoPais(paisActualRollCall.id, voto);
-    }
-
-    // Avanzar dentro de la lista actual
-    if (indiceRollCall < listaPaisesRondaRollCall.length - 1) {
-      setIndiceRollCall(prev => prev + 1);
-    } else {
-      // Final de la ronda actual
-      if (rondaRollCall === 1) {
-        if (nuevosPasados.length > 0) {
-          setRondaRollCall(2);
-          setIndiceRollCall(0);
-        } else {
-          setModoRollCall(false);
-        }
-      } else {
-        // Final de la Ronda 2
-        setModoRollCall(false);
-      }
-    }
+    if (voto !== 'pasar') registrarVotoPais(paisActualRollCall.id, voto);
+    const siguiente = avanzarPaseLista(pase, paisActualRollCall.id, voto, listaPaisesRondaRollCall.length);
+    setPase(siguiente);
+    if (siguiente.terminado) setModoRollCall(false);
   };
 
   // Lista de Países procesada para vista principal
@@ -710,15 +622,15 @@ const VotacionOficial = () => {
                 <button
                   type="button"
                   onClick={() => registrarYAvanzarRollCall('abstencion')}
-                  disabled={paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2}
+                  disabled={!puedeAbstenerse(paisActualRollCall, votacionSesion) || rondaRollCall === 2}
                   style={{
-                    backgroundColor: (paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2) ? 'transparent' : 'var(--warning-solid)',
-                    color: (paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2) ? 'var(--muted-text)' : 'var(--btn-text)',
-                    border: (paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2) ? '1px solid var(--border-color)' : 'none',
-                    opacity: (paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2) ? 0.45 : 1,
+                    backgroundColor: (!puedeAbstenerse(paisActualRollCall, votacionSesion) || rondaRollCall === 2) ? 'transparent' : 'var(--warning-solid)',
+                    color: (!puedeAbstenerse(paisActualRollCall, votacionSesion) || rondaRollCall === 2) ? 'var(--muted-text)' : 'var(--btn-text)',
+                    border: (!puedeAbstenerse(paisActualRollCall, votacionSesion) || rondaRollCall === 2) ? '1px solid var(--border-color)' : 'none',
+                    opacity: (!puedeAbstenerse(paisActualRollCall, votacionSesion) || rondaRollCall === 2) ? 0.45 : 1,
                     fontWeight: '750',
                     borderRadius: 'var(--border-radius)',
-                    cursor: (paisActualRollCall.estatus === 'Presente y Votando' || rondaRollCall === 2) ? 'not-allowed' : 'pointer',
+                    cursor: (!puedeAbstenerse(paisActualRollCall, votacionSesion) || rondaRollCall === 2) ? 'not-allowed' : 'pointer',
                     fontSize: '0.75rem',
                     display: 'inline-flex',
                     alignItems: 'center',

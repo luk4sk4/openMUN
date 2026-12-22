@@ -1,35 +1,26 @@
 import { DASHBOARD_TABS } from '../utils/dashboardTabs';
 import { useEffect } from 'react';
 
-/**
- * Hook para atajos globales de teclado en OpenMUN.
- * Protegido contra interferencias al escribir en inputs, selects o textareas.
- */
+// May a one-key shortcut act now? Not while someone writes, not on a held key (it would advance
+// several speakers), not behind an open dialog, and Space on a focused button presses that button.
+export function atajoPermitido(e, enfocado, dialogoAbierto) {
+  if (e.repeat || dialogoAbierto) return false;
+  const tag = enfocado?.tagName?.toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || enfocado?.isContentEditable) return false;
+  const pulsable = tag === 'button' || tag === 'a' || tag === 'summary' || Boolean(enfocado?.getAttribute?.('role'));
+  return !(e.code === 'Space' && pulsable);
+}
+const DIALOGO = '[aria-modal="true"], dialog[open]';
+
+// Atajos globales de teclado de la Mesa.
 export function useGlobalHotkeys({
   onOpenCommandPalette,
   onOpenQuickAddCountry,
-  onToggleTimer,
-  onNextSpeaker,
-  onResetTimer,
   onSwitchTab,
-  activeTab,
   tabs = DASHBOARD_TABS
 }) {
   useEffect(() => {
-    const isInputElement = (el) => {
-      if (!el) return false;
-      const tag = el.tagName?.toLowerCase();
-      return (
-        tag === 'input' ||
-        tag === 'textarea' ||
-        tag === 'select' ||
-        el.isContentEditable
-      );
-    };
-
     const handleKeyDown = (e) => {
-      const isInput = isInputElement(document.activeElement || e.target);
-
       // 1. Abrir Command Palette (Ctrl+K o Cmd+K) - Funciona incluso dentro de inputs
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -48,10 +39,7 @@ export function useGlobalHotkeys({
         }
       }
 
-      // Si el usuario está escribiendo en un formulario, no ejecutar atajos de un solo caracter
-      if (isInput) {
-        return;
-      }
+      if (!atajoPermitido(e, document.activeElement, document.querySelector(DIALOGO))) return;
 
       // 3.1 Tecla A -> Buscador rápido de país para añadir al debate activo
       if (e.key.toLowerCase() === 'a' && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -63,33 +51,21 @@ export function useGlobalHotkeys({
       // 4. Espacio -> Iniciar / Pausar Cronómetro Activo
       if (e.code === 'Space') {
         e.preventDefault();
-        if (onToggleTimer) {
-          onToggleTimer();
-        } else {
-          window.dispatchEvent(new CustomEvent('openmun_hotkey_toggle_timer'));
-        }
+        window.dispatchEvent(new CustomEvent('openmun_hotkey_toggle_timer'));
         return;
       }
 
       // 5. N -> Siguiente Orador
       if (e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
-        if (onNextSpeaker) {
-          onNextSpeaker();
-        } else {
-          window.dispatchEvent(new CustomEvent('openmun_hotkey_next_speaker'));
-        }
+        window.dispatchEvent(new CustomEvent('openmun_hotkey_next_speaker'));
         return;
       }
 
       // 6. R -> Reiniciar Cronómetro
       if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
-        if (onResetTimer) {
-          onResetTimer();
-        } else {
-          window.dispatchEvent(new CustomEvent('openmun_hotkey_reset_timer'));
-        }
+        window.dispatchEvent(new CustomEvent('openmun_hotkey_reset_timer'));
         return;
       }
 
@@ -113,11 +89,7 @@ export function useGlobalHotkeys({
   }, [
     onOpenCommandPalette,
     onOpenQuickAddCountry,
-    onToggleTimer,
-    onNextSpeaker,
-    onResetTimer,
     onSwitchTab,
-    activeTab,
     tabs
   ]);
 }

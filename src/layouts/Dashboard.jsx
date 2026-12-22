@@ -96,7 +96,6 @@ const Dashboard = () => {
     onOpenCommandPalette: () => setIsCommandPaletteOpen(prev => !prev),
     onOpenQuickAddCountry: () => setIsQuickCountryOpen(prev => !prev),
     onSwitchTab: (tab) => setActiveTab(tab),
-    activeTab,
     tabs
   });
 

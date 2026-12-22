@@ -3,7 +3,7 @@ const { createDebateQueue } = require('../services/debateQueue');
 const { createBatcher } = require('../services/batch');
 const { publicState, privateState } = require('../services/committeeState');
 const { CHAIR_ONLY_KEYS } = require('../shared/debate.mjs');
-const { renamedDelegations, moveDocuments } = require('../services/documents');
+const { renamedDelegations, moveDocuments, moveProfiles } = require('../services/documents');
 const { step } = require('./debate');
 
 const notLogged = () => httpError(503, 'No se pudo confirmar que este cambio quedara guardado. La sala ya lo muestra: ' +
@@ -133,15 +133,18 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math
     return rows.map(() => true);
   });
 
-  // Documents are stored under their delegation's name: when the Mesa renames it, they follow. One
+  // Documents and profiles carry their delegation's name: when the Mesa renames it, they follow. One
   // committee's renames are done in order, retried while the database fails (the committee stays in
   // memory meanwhile) and finished before the server closes. A rename the database refuses for good
-  // (its committee is gone) is dropped: the documents stay under the old name.
+  // (its committee is gone) is dropped: they stay under the old name. The people in the room are told
+  // at once by the listener (onRename, handlers/committee.js).
+  let renameListener = null;
   const documentMoves = createDebateQueue(async (cid, entry) => {
     while (entry.renames.length) {
       const { from, to, moved } = entry.renames[0];
       let count = 0;
       try {
+        if (await moveProfiles(db, cid, from, to)) await loadProfiles(entry);
         count = await moveDocuments(db, cid, from, to);
       } catch (error) {
         if (!/^(22|23(?!505))/.test(error.code)) throw error;
@@ -161,6 +164,10 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math
     const renamed = renamedDelegations(before, entry.state.paises);
     if (!renamed.length) return;
     entry.renames.push(...renamed.map(([from, to]) => ({ from, to, moved })));
+    for (const [from, to] of renamed) {
+      if (entry.profileCountries.delete(normalize(from))) entry.profileCountries.add(normalize(to));
+      renameListener?.(entry, from, to);
+    }
     documentMoves.enqueue(entry.id, entry).catch(error => {
       console.error('Documents of a renamed delegation of committee ' + entry.id + ' not moved:', error.cause?.code || error.code || error.name);
     });
@@ -279,6 +286,7 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math
       store(entry);
     },
     followRenames,
+    onRename: listener => { renameListener = listener; },
     settle: cid => persistence.settle(cid),
     // Another write queue keyed by committee (see createPersistence).
     attach: queue => persistence.attach(queue),

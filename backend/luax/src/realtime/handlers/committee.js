@@ -197,6 +197,26 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
     if (member) send(io.to(rooms.live(entry.id)), entry.id, 'PEER_UPDATED', peerView(socketId, member));
   }
 
+  // The Mesa renamed a delegation: whoever represents it, in the room or away, keeps it under its new
+  // name. Without this they could no longer vote, speak or find their documents.
+  live.onRename((entry, from, to) => {
+    const [before, after] = [normalize(from), normalize(to)];
+    const hold = entry.holds.get(before);
+    if (hold) {
+      entry.holds.delete(before);
+      entry.holds.set(after, hold);
+    }
+    for (const [digest, session] of sessions.delegatesOf(entry.id)) {
+      if (normalize(session.country) !== before) continue;
+      assignCountry(entry, digest, to).then(() => {
+        for (const socket of socketsOf(digest)) {
+          const member = entry.members.get(socket.id);
+          if (member) send(socket, entry.id, 'SELECT_COUNTRY_RESULT', { success: true, country: to, notes: history(entry, member, to) });
+        }
+      }, error => console.error('A delegate of committee ' + entry.id + ' did not follow the new name of its delegation:', error.code || error.message));
+    }
+  });
+
   // The committee's delegation with this name (any case), from an index rebuilt only when the list
   // changes: every vote, note and request of a full room looks one up.
   function delegationNamed(entry, name) {

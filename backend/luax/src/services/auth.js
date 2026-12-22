@@ -284,6 +284,10 @@ function createSessionStore(db, { now = Date.now, lifetime = sessionLifetime, cl
       if (entries.has(digest)) entries.set(digest, next);
       return next;
     },
+    // The delegates of one committee: [digest, session].
+    delegatesOf(committeeId) {
+      return [...entries].filter(([digest, entry]) => entry.role === 'delegate' && entry.committeeId === committeeId && byDigest(digest));
+    },
     // filter keys: conferenceId, committeeId, role, userId, profileId. undefined matches anything,
     // null matches only null, and an array matches any of its values.
     async revoke(filter) {

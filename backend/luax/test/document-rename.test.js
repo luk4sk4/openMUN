@@ -79,6 +79,41 @@ test('a renamed delegation finds its paper and its drafts under the new name', {
   }
 });
 
+test('whoever represents a renamed delegation stays in it, in the room, away or with a personal code', { timeout: 60_000 }, async () => {
+  const r = await room();
+  const extra = [];
+  try {
+    const france = await r.delegate('France');
+    const spain = await r.delegate('Spain');
+    const { perfil } = await r.org.ok('profiles.create', { rol: 'delegate', nombre: 'Ada', comiteId: 'k1', pais: 'Italy' });
+    const paper = await france.send({ tipo: 'posicion' });
+    spain.client.close(); // its phone locks: the delegation is kept for it
+    await settle();
+
+    await r.act('setPaises', { paises: [{ id: 'fr', nombre: 'Francia', estatus: 'Presente' }, { id: 'es', nombre: 'España', estatus: 'Presente' },
+      { id: 'it', nombre: 'Italia', estatus: 'Presente' }] });
+    await settle();
+    const told = france.client.pushes('luax-message').map(m => m.data ?? m).filter(m => m.type === 'SELECT_COUNTRY_RESULT').at(-1);
+    assert.deepEqual([told.payload.success, told.payload.country], [true, 'Francia']);
+    assert.equal((await france.paper()).id, paper.id, 'finds its paper without choosing again');
+    await france.client.ok('committee.command', { comiteId: 'k1', type: 'REQUEST_SPEAKING', payload: { speechType: 'GSL', details: {} } });
+
+    const back = await r.server.connect(spain.token);
+    extra.push(back);
+    assert.equal((await back.ok('committee.join', { comiteId: 'k1' })).country, 'España');
+
+    const signed = await r.server.post('/acceso', { codigo: perfil.codigo });
+    const ada = await r.server.connect(signed.data.token);
+    extra.push(ada);
+    assert.equal((await ada.ok('committee.join', { comiteId: 'k1' })).country, 'Italia');
+    const other = await r.delegate('Francia').then(() => null, error => error);
+    assert.ok(other, 'nobody else can take the renamed delegation');
+  } finally {
+    extra.forEach(client => client.close());
+    await r.close();
+  }
+});
+
 test('a rename never loses a paper: another one under the new name is kept aside, and names in use are respected', { timeout: 60_000 }, async () => {
   const r = await room();
   try {

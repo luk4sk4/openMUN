@@ -396,6 +396,14 @@ async function moveDocuments(db, committeeId, from, to) {
   return rename(moving, to);
 }
 
+// The profiles of a renamed delegation follow it too: their personal code opens the new name.
+async function moveProfiles(db, committeeId, from, to) {
+  if (typeof to !== 'string' || !to.trim() || to.length > 128) return 0;
+  const rows = (await db.query("SELECT id,pais FROM perfiles WHERE comite_id=$1 AND rol='delegate' AND pais IS NOT NULL", [committeeId])).rows;
+  const moving = rows.filter(row => normalize(row.pais) === normalize(from)).map(row => row.id);
+  return moving.length ? (await db.query('UPDATE perfiles SET pais=$2 WHERE id = ANY($1::uuid[])', [moving, to])).rowCount : 0;
+}
+
 // Deletes files no row names: uploads abandoned half-way, files of replaced or deleted documents
 // whose removal failed, and files of committees and conferences that were deleted or expired (their
 // rows cascade). Only files untouched for `olderThan` are considered, so an upload in progress, which
@@ -451,4 +459,4 @@ async function sweepDocuments(db, dir, { olderThan = 60 * 60 * 1000, now = Date.
 }
 
 module.exports = { createDocuments, documentSettings, detectFormat, cleanName, contentDisposition, canSee, view,
-  sweepDocuments, renamedDelegations, moveDocuments, createUploadBudget, createLocks, sizeLabel, TYPES, FORMATS, GUIDE_LIMIT, normalize };
+  sweepDocuments, renamedDelegations, moveDocuments, moveProfiles, createUploadBudget, createLocks, sizeLabel, TYPES, FORMATS, GUIDE_LIMIT, normalize };

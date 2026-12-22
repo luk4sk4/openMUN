@@ -3,6 +3,7 @@ const { createDebateQueue } = require('../services/debateQueue');
 const { createBatcher } = require('../services/batch');
 const { publicState, privateState } = require('../services/committeeState');
 const { CHAIR_ONLY_KEYS } = require('../shared/debate.mjs');
+const { renamedDelegations, moveDocuments } = require('../services/documents');
 const { step } = require('./debate');
 
 const notLogged = () => httpError(503, 'No se pudo confirmar que este cambio quedara guardado. La sala ya lo muestra: ' +
@@ -132,6 +133,39 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math
     return rows.map(() => true);
   });
 
+  // Documents are stored under their delegation's name: when the Mesa renames it, they follow. One
+  // committee's renames are done in order, retried while the database fails (the committee stays in
+  // memory meanwhile) and finished before the server closes. A rename the database refuses for good
+  // (its committee is gone) is dropped: the documents stay under the old name.
+  const documentMoves = createDebateQueue(async (cid, entry) => {
+    while (entry.renames.length) {
+      const { from, to, moved } = entry.renames[0];
+      let count = 0;
+      try {
+        count = await moveDocuments(db, cid, from, to);
+      } catch (error) {
+        if (!/^(22|23(?!505))/.test(error.code)) throw error;
+        console.error('Documents of a renamed delegation of committee ' + cid + ' not moved:', error.code);
+      }
+      entry.renames.shift();
+      if (count) moved?.();
+    }
+  }, 0, undefined, {
+    onRetry: (cid, error, failures) => console.error('Documents of a renamed delegation of committee ' + cid +
+      ' not moved (attempt ' + failures + '), retrying:', error.code || error.name)
+  });
+  persistence.attach?.(documentMoves);
+
+  // before: the committee's list as it was. moved: called once documents changed.
+  function followRenames(entry, before, moved) {
+    const renamed = renamedDelegations(before, entry.state.paises);
+    if (!renamed.length) return;
+    entry.renames.push(...renamed.map(([from, to]) => ({ from, to, moved })));
+    documentMoves.enqueue(entry.id, entry).catch(error => {
+      console.error('Documents of a renamed delegation of committee ' + entry.id + ' not moved:', error.cause?.code || error.code || error.name);
+    });
+  }
+
   // The actions logged after the stored snapshot, applied again in order with the shared rules
   // (realtime/debate.js, step). Nothing is written while replaying, so loading twice, or dying
   // half-way, reaches the same state; the snapshot queued afterwards then covers them.
@@ -140,8 +174,10 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math
       [entry.id, entry.revision]);
     for (const row of result.rows) {
       const revision = Number(row.revision);
+      const { paises } = entry.state;
       try {
         step(entry, row.accion, revision);
+        followRenames(entry, paises);
       } catch (error) {
         console.error('Logged action ' + revision + ' of committee ' + entry.id + ' could not be applied again:', error.message);
       }
@@ -160,7 +196,7 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math
       ...storedState(cid, row), members: new Map(),
       // holds: delegations kept for PIN delegates who just disconnected (handlers/committee.js).
       profileCountries: new Set(), holds: new Map(), idleTimer: null, outbox: null, lastFlush: 0,
-      notes: [], presence: { joined: new Map(), left: new Set(), timer: null } };
+      notes: [], renames: [], presence: { joined: new Map(), left: new Set(), timer: null } };
     const [replayed] = await Promise.all([replay(entry), loadProfiles(entry), loadMessages(entry)]);
     conferences.set(cid, row.conferencia_id);
     committees.set(cid, entry);
@@ -242,6 +278,7 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math
       entry.state = state;
       store(entry);
     },
+    followRenames,
     settle: cid => persistence.settle(cid),
     // Another write queue keyed by committee (see createPersistence).
     attach: queue => persistence.attach(queue),

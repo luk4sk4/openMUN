@@ -192,6 +192,17 @@ test('PostgreSQL rehearsal: migrate twice, app role without DDL, profiles, scope
   const draft = await upload(base, delegate.token, 'one', { tipo: 'resolucion', titulo: 'Proyecto' }, samples.doc());
   await chairSocket.ok('documents.review', { comiteId: 'one', id: draft.data.documento.id, estado: 'aprobada' });
   assert.equal((await download(base, delegate.token, paper.data.documento.id)).status, 200);
+  // A renamed delegation takes its paper and its approved resolution along, and back.
+  await act('setPaises', { paises: [{ id: 'es', nombre: 'Spain' }] });
+  for (const nombre of ['España', 'Spain']) {
+    await act('actualizarPais', { id: 'es', nuevosCampos: { nombre } });
+    let names;
+    for (let attempt = 0; attempt < 100 && names?.join() !== [nombre, nombre].join(); attempt++) {
+      names = (await admin.query("SELECT pais FROM documentos WHERE tipo IN ('posicion','resolucion')")).rows.map(item => item.pais);
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    assert.deepEqual(names, [nombre, nombre]);
+  }
   await delegateSocket.ok('documents.delete', { comiteId: 'one', id: paper.data.documento.id });
   assert.deepEqual((await orgSocket.ok('documents.list', { comiteId: 'one' })).documentos.map(doc => doc.tipo).sort(),
     ['guia', 'guia', 'normas', 'normas_comite', 'resolucion']);

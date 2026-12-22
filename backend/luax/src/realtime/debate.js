@@ -144,6 +144,10 @@ function createDebate({ io, live }) {
     else out.timer = setTimeout(() => flush(entry), wait);
   }
 
+  // Open document lists are told to refresh once a renamed delegation's documents have followed it.
+  const documentsMoved = entry => () => io.to([rooms.member(entry.conferenceId, entry.id), rooms.global(entry.conferenceId)])
+    .emit('conf-event', { type: 'documents.changed', data: { comiteId: entry.id } });
+
   return {
     flush,
 
@@ -157,11 +161,13 @@ function createDebate({ io, live }) {
     // caller acknowledges only after it, so an acknowledged action survives the process dying.
     // The room sees the change at once, as before. echo: the push names the action, for its sender.
     apply(entry, action, { echo = false } = {}) {
+      const { paises } = entry.state;
       const result = step(entry, action);
       if (!result.changed) return { changed: false, revision: entry.revision, stored: null };
       const stored = live.record(entry, result.revision, action);
       live.apply(entry, result.revision, entry.state);
       queue(entry, result.revision, result.ops, echo ? action.id : null);
+      live.followRenames(entry, paises, documentsMoved(entry));
       return { changed: true, revision: result.revision, stored };
     },
 
@@ -171,8 +177,10 @@ function createDebate({ io, live }) {
       flush(entry);
       entry.sizes = null;
       const revision = entry.revision + 1;
+      const { paises } = entry.state;
       if (privatePart) entry.private = { ...entry.private, ...privatePart };
       live.apply(entry, revision, state);
+      live.followRenames(entry, paises, documentsMoved(entry));
       entry.lastFlush = Date.now();
       const at = Date.now();
       io.to(chairRooms(entry.id)).emit('luax-state', { comiteId: entry.id, revision, at, state: { ...state, ...entry.private } });

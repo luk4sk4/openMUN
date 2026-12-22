@@ -349,6 +349,53 @@ function createDocuments(db, settings, { statfs = fsp.statfs, sweepAge = 60 * 60
   };
 }
 
+// The delegations that changed name from one committee list to the next, as [[old, new]]. The same id
+// with a name that is new in the list, while the old one is gone from it: a name that another
+// delegation has, before or after, stays with whoever has it (two names exchanged move nothing).
+function renamedDelegations(before, after) {
+  if (before === after || !Array.isArray(before) || !Array.isArray(after)) return [];
+  const names = list => new Set(list.map(pais => normalize(pais?.nombre)).filter(Boolean));
+  const taken = names(before);
+  const present = names(after);
+  const old = new Map(before.filter(pais => pais?.id != null && normalize(pais.nombre)).map(pais => [pais.id, pais.nombre]));
+  const renamed = [];
+  for (const pais of after) {
+    const from = pais?.id != null && old.get(pais.id);
+    const to = normalize(pais?.nombre);
+    if (!from || !to || present.has(normalize(from)) || taken.has(to)) continue;
+    taken.add(to);
+    renamed.push([from, pais.nombre]);
+  }
+  return renamed;
+}
+
+// Moves a delegation's position paper and resolution drafts to its new name. A paper already under
+// that name belongs to a delegation no longer on the list: it is kept, as "Name (2)", for the Mesa.
+// Doing it again finds nothing to move. Returns how many documents changed.
+async function moveDocuments(db, committeeId, from, to) {
+  if (typeof to !== 'string' || !to.trim() || to.length > 128) return 0;
+  const rows = (await db.query(`SELECT id,tipo,pais FROM documentos
+    WHERE comite_id=$1 AND tipo IN ('posicion','resolucion') AND pais IS NOT NULL`, [committeeId])).rows;
+  const papers = new Map(rows.filter(row => row.tipo === 'posicion').map(row => [normalize(row.pais), row.id]));
+  const moving = rows.filter(row => normalize(row.pais) === normalize(from)).map(row => row.id);
+  // The row goes and comes back with its id, file and state in one statement: the application role may
+  // insert and delete documents but not change their delegation (db/app-grants.sql).
+  const rename = async (ids, name) => (await db.query(`WITH moved AS (
+      DELETE FROM documentos WHERE comite_id=$1 AND id = ANY($2::uuid[]) RETURNING *)
+    INSERT INTO documentos SELECT renamed.* FROM moved,
+      jsonb_populate_record(NULL::documentos, to_jsonb(moved) || jsonb_build_object('pais', $3::text)) AS renamed`,
+  [committeeId, ids, name])).rowCount;
+  if (!moving.length) return 0;
+  const other = papers.get(normalize(to));
+  if (other && papers.has(normalize(from))) {
+    let n = 2;
+    const aside = () => `${to.slice(0, 120).trim()} (${n})`;
+    while (papers.has(normalize(aside()))) n++;
+    await rename([other], aside());
+  }
+  return rename(moving, to);
+}
+
 // Deletes files no row names: uploads abandoned half-way, files of replaced or deleted documents
 // whose removal failed, and files of committees and conferences that were deleted or expired (their
 // rows cascade). Only files untouched for `olderThan` are considered, so an upload in progress, which
@@ -404,4 +451,4 @@ async function sweepDocuments(db, dir, { olderThan = 60 * 60 * 1000, now = Date.
 }
 
 module.exports = { createDocuments, documentSettings, detectFormat, cleanName, contentDisposition, canSee, view,
-  sweepDocuments, createUploadBudget, createLocks, sizeLabel, TYPES, FORMATS, GUIDE_LIMIT, normalize };
+  sweepDocuments, renamedDelegations, moveDocuments, createUploadBudget, createLocks, sizeLabel, TYPES, FORMATS, GUIDE_LIMIT, normalize };

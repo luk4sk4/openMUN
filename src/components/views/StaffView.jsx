@@ -133,7 +133,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
     }
 
     if (leaveRoom) {
-      leaveRoom();
+      leaveRoom({ keepConference: destination === 'conference' });
     }
 
     if (destination === 'conference') {

@@ -129,12 +129,25 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
   const conferenceScope = id => current(key('org', id)) ? key('org', id)
     : current(key('staff', id)) ? key('staff', id)
       : current(key('faculty', id)) ? key('faculty', id) : key('observer', id);
+  // The session of one role in a committee. Staff of the whole conference (no committee) may enter
+  // any of its committees.
+  const roleScope = (role, id, conferenceId) => {
+    if (current(key(role, id))) return key(role, id);
+    const whole = role === 'staff' && conferenceId ? current(key('staff', conferenceId)) : null;
+    return whole && whole.committeeId == null ? key('staff', conferenceId) : null;
+  };
+  // A tab may hold several sessions of one committee (the organization opened it as the Mesa, the Mesa
+  // opened Staff). The role is chosen here, never by the order they were opened in: the role of the
+  // room this tab is in, else the organization, the Mesa and then the others.
+  const screens = new Map(); // committee id -> role of the room this tab entered
   const committeeScope = (id, conferenceId) => {
-    const member = [...sessions.keys()].find(scope => !scope.startsWith('org:') && !scope.startsWith('observer:') && scope.endsWith(':' + id) && current(scope));
-    if (member) return member;
-    const global = [...sessions.entries()].find(([scope, session]) => (scope.startsWith('org:') || scope.startsWith('staff:')) &&
-      session.committeeId == null && session.conferenceId === conferenceId && current(scope));
-    if (global) return global[0];
+    const screen = screens.has(id) && roleScope(screens.get(id), id, conferenceId);
+    if (screen) return screen;
+    if (conferenceId && current(key('org', conferenceId))) return key('org', conferenceId);
+    for (const role of ['chair', 'secretariat', 'staff', 'backroom', 'delegate']) {
+      const scope = roleScope(role, id, conferenceId);
+      if (scope) return scope;
+    }
     return key('chair', id);
   };
   const staffScope = id => current(key('org', id)) ? key('org', id)
@@ -144,8 +157,8 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
   // not be signed by the Mesa), else any of the committee, else the organization's or the conference's.
   const committeeRoles = { chair: 'chair', mesa: 'chair', staff: 'staff', secretariat: 'secretariat', backroom: 'backroom', delegate: 'delegate' };
   const noticeScope = (id, committee, role) => {
-    const own = committee && Object.hasOwn(committeeRoles, role) ? key(committeeRoles[role], committee) : null;
-    if (own && current(own)) return own;
+    const own = committee && Object.hasOwn(committeeRoles, role) ? roleScope(committeeRoles[role], committee, id) : null;
+    if (own) return own;
     return committee && current(committeeScope(committee, id)) ? committeeScope(committee, id) : conferenceScope(id);
   };
   const getSummary = id => call(conferenceScope(id), 'conference.summary');
@@ -184,20 +197,48 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
     }
     return /filename="?([^";]+)"?/i.exec(header || '')?.[1] || 'documento';
   };
-  // Staff of the whole conference (no committee) may enter any of its committees.
-  const globalStaff = conferenceId => conferenceId ? [...sessions.entries()].find(([scope, session]) => scope.startsWith('staff:') &&
-    session.committeeId == null && session.conferenceId === conferenceId && current(scope))?.[1] || null : null;
-  const roleSession = (role, id, conferenceId) => current(key(role, id)) || (role === 'staff' ? globalStaff(conferenceId) : null);
+  const roleSession = (role, id, conferenceId) => {
+    const scope = roleScope(role, id, conferenceId);
+    return scope ? current(scope) : null;
+  };
+  // Forgets one session in this tab and closes its connection.
+  function drop(scope) {
+    const session = sessions.get(scope);
+    if (!session) return;
+    forget(scope);
+    gateway.close(session.token);
+  }
   const checklistFilter = committee => committee ? { comite_id: committee } : {};
 
   return {
     gateway,
     configureParticipants: (id, conferenceId, body) => call(committeeScope(id, conferenceId), 'committee.credentials', { comiteId: id, ...body }).then(done),
+    // A typed password is always checked by the server: a session left in this tab by whoever used it
+    // before never stands in for it. Without one (a reload, a personal code), the session is reused.
     async accessParticipant(id, role, password, conferenceId) {
-      const existing = roleSession(role, id, conferenceId);
-      if (existing) return existing;
-      const scope = conferenceId && current(conferenceScope(conferenceId)) ? conferenceScope(conferenceId) : undefined;
+      if (password) {
+        drop(key(role, id));
+      } else {
+        const existing = roleSession(role, id, conferenceId);
+        if (existing) return existing;
+      }
+      // A conference session already open here lets a delegation in without its PIN, only when no PIN was typed.
+      const scope = !password && conferenceId && current(conferenceScope(conferenceId)) ? conferenceScope(conferenceId) : undefined;
       return authenticate(committeePath(id) + '/participantes', { role, password }, role, { committeeId: id, scope });
+    },
+    // The room this tab is in: its requests about that committee go out with that role's session.
+    enterScreen: (id, role) => { screens.set(id, role); },
+    // Leaving a room signs that role out of this tab, so the next person at a shared computer has to
+    // identify themselves. keepConference: a Staff member of the whole conference who goes back to the
+    // conference keeps that session. until: the connection stays open until this promise settles.
+    leaveScreen(id, role, conferenceId, { keepConference = false, until } = {}) {
+      generation++; // a sign-in still on its way does not come back after leaving
+      screens.delete(id);
+      const scope = roleScope(role, id, conferenceId);
+      const session = scope && sessions.get(scope);
+      if (!session || (keepConference && session.committeeId == null)) return;
+      forget(scope);
+      Promise.resolve(until).catch(() => {}).then(() => gateway.close(session.token));
     },
     // Personal profile code: the server decides role, committee and delegation.
     async accessProfile(code) {
@@ -306,6 +347,7 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
     clear() {
       generation++;
       sessions.clear();
+      screens.clear();
       persist();
       gateway.closeAll();
     }

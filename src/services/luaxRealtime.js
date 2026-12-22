@@ -142,6 +142,7 @@ async function crearSalaRapida(service, cid) {
 
 export async function connectLuax(service, { password, ...options } = {}) {
   const cid = service.roomId.toLowerCase();
+  service.luaxSession = null;
   let conferenceId = localStorage.getItem('openmun_current_conf_id');
   if (service.isChair) {
     if (!luaxAccess.hasChair(cid)) {
@@ -170,6 +171,7 @@ export async function connectLuax(service, { password, ...options } = {}) {
   const session = luaxAccess.socketSession(cid, conferenceId, service.role);
   if (!session) throw new Error('Sesión no disponible');
   service.luaxSession = session;
+  luaxAccess.enterScreen(cid, service.role);
   localStorage.setItem('openmun_current_conf_id', session.conferenceId);
   localStorage.setItem('openmun_current_comite_id', cid);
   service.luaxRevision = 0;
@@ -247,6 +249,7 @@ export async function connectLuax(service, { password, ...options } = {}) {
     early = [];
     try {
       const result = await channel.rpc('committee.join');
+      if (service.socket !== channel) return null; // left the room, or went to another, meanwhile
       noteServerTime(service, result.at);
       service.luaxRevision = result.revision;
       service.luaxJoined = true;
@@ -284,13 +287,36 @@ export async function connectLuax(service, { password, ...options } = {}) {
 
   const result = await Promise.race([ensureJoined(), new Promise((_, reject) => setTimeout(() => reject(new Error('Tiempo de conexión agotado')), 20000))])
     .catch(error => {
-      service.emit('error', { error: error.message, status: error.status });
+      if (service.socket === channel) service.emit('error', { error: error.message, status: error.status });
       throw error;
     });
   joinedOnce = true;
   service.socketId = channel.id;
   service.luaxResync = () => resync().then(() => publish(null));
   return result;
+}
+
+// This person leaves the room for good («Salir»), not just this page: their delegation is freed for
+// others at once (a connection that simply drops keeps it 5 minutes), and their role's session is
+// closed in this tab, so whoever uses the computer next has to identify themselves.
+// keepConference: Staff of the whole conference go back to it without signing in again.
+export function leaveLuax(service, { keepConference = false, wait = 2000 } = {}) {
+  const { socket: channel, luaxSession: session, role } = service;
+  const cid = service.roomId?.toLowerCase();
+  const holdsCountry = role === 'delegate' && !session?.profileId && service.connected;
+  // Nothing that arrives from here on is for this screen; the room itself is left after the release.
+  channel?.removeAllListeners();
+  service.socket = null;
+  service.luaxSession = null;
+  service.destroy();
+  if (!cid) return Promise.resolve();
+  const released = holdsCountry
+    ? Promise.race([channel.rpc('committee.command', { type: 'RELEASE_COUNTRY', payload: {} }).catch(() => {}),
+      new Promise(resolve => { setTimeout(resolve, wait); })])
+    : Promise.resolve();
+  const left = released.then(() => { if (channel && service.socket !== channel) channel.disconnect(); });
+  luaxAccess?.leaveScreen(cid, role, session?.conferenceId ?? localStorage.getItem('openmun_current_conf_id'), { keepConference, until: left });
+  return left;
 }
 
 async function flushOutbox(service) {

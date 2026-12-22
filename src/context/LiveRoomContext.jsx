@@ -4,7 +4,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import liveRoom, { MSG_TYPES, generateRoomCode, DEFAULT_ROOM_SETTINGS, isOwnNote } from '../services/liveRoom';
 import { limpiarDatosSesionPrevia } from '../utils/sessionValidator';
 import { luaxAccess } from '../services/luaxAccess';
-import { salaRapida } from '../services/luaxRealtime';
+import { salaRapida, leaveLuax } from '../services/luaxRealtime';
 import { SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
 import { mensajeErrorServidor } from '../utils/mensajesServidor';
 
@@ -433,7 +433,10 @@ export const LiveRoomProvider = ({ children }) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Cada entrada tiene su número: si esta persona sale mientras aún se conecta, esa entrada ya no cuenta.
+  const entradaRef = useRef(0);
   const joinRoom = useCallback(async ({ targetRoomId, targetRole, password, country, sameBrowser = false }) => {
+    const entrada = ++entradaRef.current;
     setConnectionStatus('connecting');
     setError(null);
     try {
@@ -459,7 +462,12 @@ export const LiveRoomProvider = ({ children }) => {
         }
       }
 
-      await liveRoom.join({ roomId: sala, role: targetRole, password, country: pais || null, sameBrowser });
+      // Al recargar una pestaña que abrió la Mesa, su sesión sigue abierta: no hace falta la contraseña.
+      const comite = comiteActual();
+      const sigueDentro = sameBrowser && Boolean(comite && luaxAccess?.socketSession(comite, localStorage.getItem('openmun_current_conf_id'), targetRole));
+      await liveRoom.join({ roomId: sigueDentro ? comite : sala, role: targetRole, password: sigueDentro ? '' : password,
+        country: pais || null, sameBrowser: sameBrowser && !sigueDentro });
+      if (entrada !== entradaRef.current) return false;
       // Esta pestaña ya no es la Mesa de una sala: al recargar no vuelve a entrar como Mesa.
       if (!sameBrowser) localStorage.removeItem(SALA_EN_VIVO);
 
@@ -489,6 +497,7 @@ export const LiveRoomProvider = ({ children }) => {
       setSesionTerminada(null);
       return true;
     } catch (err) {
+      if (entrada !== entradaRef.current) return false;
       setError(mensajeErrorServidor(err, t, 'join'));
       setConnectionStatus('error');
       return false;
@@ -531,10 +540,13 @@ export const LiveRoomProvider = ({ children }) => {
     liveRoom.releaseCountry();
   }, []);
 
-  const leaveRoom = useCallback(() => {
+  // «Salir»: libera la delegación y cierra en esta pestaña la sesión de este rol, para que quien use
+  // después el ordenador tenga que identificarse. keepConference: el Staff de toda la conferencia
+  // vuelve a ella con su sesión.
+  const leaveRoom = useCallback((opciones) => {
+    entradaRef.current++;
     const sala = liveRoom.roomId || localStorage.getItem('openmun_last_room_id');
-    liveRoom.releaseCountry();
-    liveRoom.destroy();
+    leaveLuax(liveRoom, { keepConference: opciones?.keepConference === true });
     setConnectionStatus('disconnected');
     setRole('none');
     setClientCountry('');

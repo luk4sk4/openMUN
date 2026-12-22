@@ -11,6 +11,7 @@ import LegalBanner from './components/common/LegalBanner';
 import RootErrorBoundary from './components/common/RootErrorBoundary';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import { useRouter } from './utils/router';
+import { luaxAccess } from './services/luaxAccess';
 import {
   DashboardSkeleton,
   DelegateSkeleton,
@@ -138,7 +139,9 @@ function AppContent() {
         }
       } else if (mode === 'backroom') {
         const savedRoom = params.get('room') || (typeof window !== 'undefined' ? localStorage.getItem('openmun_last_room_id') : '');
-        const pass = typeof window !== 'undefined' ? (localStorage.getItem('openmun_backroom_pass') || '') : '';
+        // Reloading keeps the session this tab already has; the Mesa's own browser opens it with the stored password.
+        const signedIn = Boolean(savedRoom && luaxAccess?.socketSession(savedRoom.trim().toLowerCase(), localStorage.getItem('openmun_current_conf_id'), 'backroom'));
+        const pass = signedIn ? '' : (localStorage.getItem('openmun_backroom_pass') || '');
         if (savedRoom) {
           joinRoom({
             targetRoomId: savedRoom,

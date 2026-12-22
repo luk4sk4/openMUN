@@ -43,18 +43,29 @@ export function useTabIndicator(activeTab, tabs) {
       }
     };
 
+    // On a phone not every tab fits: the edge that hides more fades out (data-more in the CSS).
+    const nav = tabsNavRef.current;
+    const marcarResto = () => {
+      const antes = nav.scrollLeft > 4;
+      const despues = nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4;
+      nav.dataset.more = antes && despues ? 'both' : antes ? 'start' : despues ? 'end' : 'none';
+    };
+    nav.addEventListener('scroll', marcarResto, { passive: true });
+    marcarResto();
     updateIndicator();
 
     let observer;
     if (typeof ResizeObserver !== 'undefined' && tabsNavRef.current) {
       observer = new ResizeObserver(() => {
         updateIndicator();
+        marcarResto();
       });
       observer.observe(tabsNavRef.current);
     }
 
     return () => {
       if (observer) observer.disconnect();
+      nav.removeEventListener('scroll', marcarResto);
     };
   }, [activeTab, tabs]);
 

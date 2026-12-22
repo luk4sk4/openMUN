@@ -263,14 +263,16 @@ const CronometroDual = ({
             </button>
           )}
 
-          {/* Botón Pantalla Completa (Dos Opciones de Disposición) */}
-          <FullscreenButtonDropdown
-            activeTab="DEBATE"
-            isMaximized={isMaximized}
-            fullscreenMode={fullscreenMode}
-            setFullscreenMode={setFullscreenMode}
-            toggleMaximize={toggleMaximize}
-          />
+          {/* Fuera de pantalla completa, el botón ya está en la franja de contexto */}
+          {isMaximized && (
+            <FullscreenButtonDropdown
+              activeTab="DEBATE"
+              isMaximized={isMaximized}
+              fullscreenMode={fullscreenMode}
+              setFullscreenMode={setFullscreenMode}
+              toggleMaximize={toggleMaximize}
+            />
+          )}
         </div>
       </div>
 
@@ -435,10 +437,10 @@ const CronometroDual = ({
             height: '100%',
             width: `${esTiempoSoloGeneral ? progresoTotalPorcentaje : progresoOradorPorcentaje}%`,
             background: (esTiempoSoloGeneral ? tiempoTotalSeg : tiempoOradorSeg) <= 5
-              ? 'linear-gradient(90deg, var(--danger-color), var(--danger-color))'
+              ? 'var(--danger-color)'
               : (esTiempoSoloGeneral ? tiempoTotalSeg : tiempoOradorSeg) <= 10
-                ? 'linear-gradient(90deg, var(--warning-color), var(--warning-color))'
-                : 'linear-gradient(90deg, var(--accent-color), var(--accent-color))',
+                ? 'var(--warning-color)'
+                : 'var(--accent-color)',
             boxShadow: (esTiempoSoloGeneral ? tiempoTotalSeg : tiempoOradorSeg) <= 10
               ? '0 0 12px var(--danger-soft)'
               : 'none',

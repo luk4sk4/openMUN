@@ -58,9 +58,10 @@ const DashboardNavbar = ({
   const sidebarId = useId();
   const { tabsNavRef, indicatorStyle } = useTabIndicator(activeTab, tabs);
 
-
-
   const totalSolicitudes = (speakingRequests?.length || 0) + (enmiendasPropuestas?.length || 0);
+
+  // Lo que espera a la Mesa dentro del menú: solicitudes, enmiendas y mensajes sin leer.
+  const pendientes = totalSolicitudes + (unreadNotesCount || 0);
 
   // Cerrar el panel al cambiar de pestaña
   useEffect(() => {
@@ -155,12 +156,13 @@ const DashboardNavbar = ({
               type="button"
               className={`dashboard-sidebar-toggle${isToolsOpen ? ' is-active' : ''}`}
               onClick={() => setIsToolsOpen(prev => !prev)}
-              aria-label={t('header.toggleTools', 'Abrir o cerrar herramientas del comité')}
+              aria-label={pendientes > 0 ? `${t('header.toggleTools')} (${t('header.pendingItems', { count: pendientes })})` : t('header.toggleTools')}
               aria-expanded={isToolsOpen}
               aria-controls={sidebarId}
               title={t('header.tools', 'Herramientas del comité')}
             >
               <Menu size={20} />
+              {pendientes > 0 && <span className="dashboard-menu-badge" aria-hidden="true">{pendientes > 99 ? '99+' : pendientes}</span>}
             </button>
           </div>
         </div>

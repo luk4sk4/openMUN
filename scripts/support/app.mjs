@@ -27,6 +27,11 @@ export async function startApp() {
   const server = await createServer({ server: { port: webPort, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
   await server.listen();
   const browser = await chromium.launch();
+  // Vite prepares the modules on the first visit; done here so that no test pays for it with its own time.
+  const warm = await browser.newPage();
+  await warm.goto(`http://localhost:${webPort}/`, { timeout: 90_000 });
+  await warm.locator('.dashboard-tabs-scroll').waitFor({ timeout: 90_000 });
+  await warm.close();
   return {
     browser,
     url: `http://localhost:${webPort}`,

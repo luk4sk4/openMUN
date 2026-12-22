@@ -927,7 +927,7 @@ const VotacionOficial = () => {
       </div>
 
       {/* ── Lista de Países con VOTOS CLAROS Y DESTACADOS ── */}
-      <div style={{
+      <div className="vote-list" style={{
         flex: 1,
         overflowY: 'auto',
         display: 'flex',
@@ -950,10 +950,8 @@ const VotacionOficial = () => {
           return (
             <div
               key={p.id}
+              className="vote-row"
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
                 padding: '0.35rem 0.6rem',
                 backgroundColor: esAusente ? 'transparent' : (
                   votoActual === 'favor' ? 'var(--success-soft)' :
@@ -967,8 +965,7 @@ const VotacionOficial = () => {
                 }`,
                 borderRadius: 'var(--border-radius)',
                 opacity: esAusente ? 0.35 : 1,
-                transition: 'all 0.15s ease',
-                gap: '0.5rem'
+                transition: 'background-color 0.15s ease, border-color 0.15s ease'
               }}
             >
               {/* Información de la Delegación */}
@@ -1016,21 +1013,12 @@ const VotacionOficial = () => {
               {esAusente ? (
                 <span style={{ fontSize: '0.72rem', color: 'var(--danger-color)', fontStyle: 'italic', fontWeight: '600' }}>{t('countries.absent', 'Ausente')}</span>
               ) : (
-                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '0.35rem', alignItems: 'center', flexShrink: 0 }}>
+                <div className="vote-row-actions">
                   {/* Control Segmentado de Voto Directo: A FAVOR / A FAVOR CON DERECHOS / ABSTENCIÓN / EN CONTRA CON DERECHOS / EN CONTRA */}
                   <div
                     role="group"
-                    aria-label={`Voto de ${p.nombre}`}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      backgroundColor: 'var(--input-bg, var(--panel-color))',
-                      border: '1px solid var(--border-color)',
-                      borderRadius: 'var(--border-radius)',
-                      padding: '2px',
-                      gap: '2px',
-                      flexWrap: 'wrap'
-                    }}
+                    aria-label={t('voting.voteOf', { v0: p.nombre })}
+                    className="vote-buttons"
                   >
                     {/* 1. Botón A FAVOR */}
                     <button

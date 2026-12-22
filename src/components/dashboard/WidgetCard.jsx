@@ -41,6 +41,7 @@ const WidgetCard = ({
 
   return (
     <div
+      data-widget={widget.i}
       className={`widget-card ${fixedLayout ? 'fixed-panel' : ''} ${isInteracting ? 'is-interacting' : ''}`}
       aria-label={meta.title}
       onMouseDown={onFocus}

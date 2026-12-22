@@ -266,11 +266,11 @@ const MiniVotacion = ({ hideHeader = false }) => {
             onClick={() => setModoVista('manos')}
             title={t('ui.showOfHandsVotingQuickCounters')}
             style={{
-              background: modoVista === 'manos' ? 'var(--accent-color)' : 'var(--card-hover, rgba(255,255,255,0.05))',
+              background: modoVista === 'manos' ? 'var(--accent-soft)' : 'var(--card-hover, rgba(255,255,255,0.05))',
               border: `1px solid ${modoVista === 'manos' ? 'var(--accent-color)' : 'var(--subborder-color)'}`,
               borderRadius: '4px',
               padding: '0.2rem 0.45rem',
-              color: modoVista === 'manos' ? '#1a1a1a' : 'var(--text-color)',
+              color: modoVista === 'manos' ? 'var(--accent-color)' : 'var(--text-color)',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -339,14 +339,14 @@ const MiniVotacion = ({ hideHeader = false }) => {
               title={t('ui.viewVerdictAndResultEnlarged')}
               style={{
                 background: estadoVotacion === 'APROBADA'
-                  ? 'rgba(34, 197, 94, 0.2)'
+                  ? 'var(--success-soft)'
                   : estadoVotacion === 'RECHAZADA'
-                    ? 'rgba(239, 68, 68, 0.2)'
-                    : 'rgba(59, 130, 246, 0.2)',
+                    ? 'var(--danger-soft)'
+                    : 'var(--info-soft)',
                 border: '1px solid var(--subborder-color)',
                 borderRadius: '4px',
                 padding: '0.2rem 0.45rem',
-                color: estadoVotacion === 'APROBADA' ? '#22c55e' : estadoVotacion === 'RECHAZADA' ? '#ef4444' : '#3b82f6',
+                color: estadoVotacion === 'APROBADA' ? 'var(--success-color)' : estadoVotacion === 'RECHAZADA' ? 'var(--danger-color)' : 'var(--info-color)',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
@@ -364,11 +364,11 @@ const MiniVotacion = ({ hideHeader = false }) => {
             onClick={() => setShowExpandedModal(true)}
             title={t('ui.expandFullVotingView')}
             style={{
-              background: 'rgba(59, 130, 246, 0.12)',
-              border: '1px solid rgba(59, 130, 246, 0.3)',
+              background: 'var(--info-soft)',
+              border: '1px solid var(--info-color)',
               borderRadius: '4px',
               padding: '0.2rem 0.45rem',
-              color: '#3b82f6',
+              color: 'var(--info-color)',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -682,8 +682,8 @@ const MiniVotacion = ({ hideHeader = false }) => {
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                 <span style={{
-                  backgroundColor: rondaRollCall === 1 ? 'rgba(59, 130, 246, 0.2)' : 'rgba(234, 179, 8, 0.2)',
-                  color: rondaRollCall === 1 ? '#3b82f6' : '#eab308',
+                  backgroundColor: rondaRollCall === 1 ? 'var(--info-soft)' : 'var(--warning-soft)',
+                  color: rondaRollCall === 1 ? 'var(--info-color)' : 'var(--warning-color)',
                   padding: '0.04rem 0.3rem',
                   borderRadius: '3px',
                   fontWeight: '800',
@@ -758,8 +758,8 @@ const MiniVotacion = ({ hideHeader = false }) => {
                           fontWeight: '700',
                           padding: '0.02rem 0.25rem',
                           borderRadius: '2px',
-                          backgroundColor: paisActual.estatus === 'Presente y Votando' ? 'rgba(234, 179, 8, 0.2)' : 'rgba(34, 197, 94, 0.2)',
-                          color: paisActual.estatus === 'Presente y Votando' ? '#eab308' : '#22c55e'
+                          backgroundColor: paisActual.estatus === 'Presente y Votando' ? 'var(--warning-soft)' : 'var(--success-soft)',
+                          color: paisActual.estatus === 'Presente y Votando' ? 'var(--warning-color)' : 'var(--success-color)'
                         }}>
                           {t(`sessionValues.${paisActual.estatus}`, paisActual.estatus)}
                         </span>
@@ -769,8 +769,8 @@ const MiniVotacion = ({ hideHeader = false }) => {
                             fontWeight: '800',
                             padding: '0.02rem 0.2rem',
                             borderRadius: '2px',
-                            backgroundColor: 'rgba(239, 68, 68, 0.2)',
-                            color: '#ef4444'
+                            backgroundColor: 'var(--danger-soft)',
+                            color: 'var(--danger-color)'
                           }}>
                             {t('voting.vetoP5')}
                           </span>
@@ -787,11 +787,11 @@ const MiniVotacion = ({ hideHeader = false }) => {
                       padding: '0.1rem 0.35rem',
                       borderRadius: '3px',
                       backgroundColor: votos[paisActual.id] === 'favor'
-                        ? 'rgba(34, 197, 94, 0.2)'
+                        ? 'var(--success-soft)'
                         : votos[paisActual.id] === 'contra'
-                          ? 'rgba(239, 68, 68, 0.2)'
-                          : 'rgba(234, 179, 8, 0.2)',
-                      color: votos[paisActual.id] === 'favor' ? '#22c55e' : votos[paisActual.id] === 'contra' ? '#ef4444' : '#eab308'
+                          ? 'var(--danger-soft)'
+                          : 'var(--warning-soft)',
+                      color: votos[paisActual.id] === 'favor' ? 'var(--success-color)' : votos[paisActual.id] === 'contra' ? 'var(--danger-color)' : 'var(--warning-color)'
                     }}>
                       {votos[paisActual.id].toUpperCase()}
                     </span>
@@ -814,9 +814,9 @@ const MiniVotacion = ({ hideHeader = false }) => {
                   <button
                     onClick={() => handleVotarRollCall('favor')}
                     style={{
-                      backgroundColor: votos[paisActual.id] === 'favor' ? '#16a34a' : 'rgba(34, 197, 94, 0.15)',
-                      border: `1px solid ${votos[paisActual.id] === 'favor' ? '#22c55e' : 'rgba(34, 197, 94, 0.35)'}`,
-                      color: votos[paisActual.id] === 'favor' ? '#ffffff' : '#22c55e',
+                      backgroundColor: votos[paisActual.id] === 'favor' ? 'var(--success-soft)' : 'transparent',
+                      border: `1px solid ${votos[paisActual.id] === 'favor' ? 'var(--success-color)' : 'var(--border-color)'}`,
+                      color: 'var(--success-color)',
                       fontWeight: '800',
                       padding: '0.35rem 0.2rem',
                       borderRadius: '4px',
@@ -835,9 +835,9 @@ const MiniVotacion = ({ hideHeader = false }) => {
                   <button
                     onClick={() => handleVotarRollCall('contra')}
                     style={{
-                      backgroundColor: votos[paisActual.id] === 'contra' ? '#dc2626' : 'rgba(239, 68, 68, 0.15)',
-                      border: `1px solid ${votos[paisActual.id] === 'contra' ? '#ef4444' : 'rgba(239, 68, 68, 0.35)'}`,
-                      color: votos[paisActual.id] === 'contra' ? '#ffffff' : '#ef4444',
+                      backgroundColor: votos[paisActual.id] === 'contra' ? 'var(--danger-soft)' : 'transparent',
+                      border: `1px solid ${votos[paisActual.id] === 'contra' ? 'var(--danger-color)' : 'var(--border-color)'}`,
+                      color: 'var(--danger-color)',
                       fontWeight: '800',
                       padding: '0.35rem 0.2rem',
                       borderRadius: '4px',
@@ -858,9 +858,9 @@ const MiniVotacion = ({ hideHeader = false }) => {
                     disabled={!puedeAbstenerse(paisActual, votacionSesion)}
                     title={paisActual.estatus === 'Presente y Votando' ? t('ui.cannotAbstainPresentAndVoting') : t('voting.abstention')}
                     style={{
-                      backgroundColor: votos[paisActual.id] === 'abstencion' ? '#ca8a04' : 'rgba(234, 179, 8, 0.15)',
-                      border: `1px solid ${votos[paisActual.id] === 'abstencion' ? '#eab308' : 'rgba(234, 179, 8, 0.35)'}`,
-                      color: votos[paisActual.id] === 'abstencion' ? '#ffffff' : '#eab308',
+                      backgroundColor: votos[paisActual.id] === 'abstencion' ? 'var(--warning-soft)' : 'transparent',
+                      border: `1px solid ${votos[paisActual.id] === 'abstencion' ? 'var(--warning-color)' : 'var(--border-color)'}`,
+                      color: 'var(--warning-color)',
                       fontWeight: '700',
                       padding: '0.35rem 0.2rem',
                       borderRadius: '4px',
@@ -883,7 +883,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
                     style={{
                       backgroundColor: 'rgba(168, 85, 247, 0.12)',
                       border: '1px solid rgba(168, 85, 247, 0.35)',
-                      color: '#c084fc',
+                      color: 'var(--accent-color)',
                       fontWeight: '700',
                       padding: '0.35rem 0.2rem',
                       borderRadius: '4px',
@@ -917,7 +917,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
                     padding: '0.25rem 0.45rem',
                     backgroundColor: 'var(--card-hover, rgba(255,255,255,0.03))',
                     borderRadius: '4px',
-                    border: `1px solid ${votoActual ? 'rgba(59, 130, 246, 0.4)' : 'var(--subborder-color)'}`,
+                    border: `1px solid ${votoActual ? 'var(--info-color)' : 'var(--subborder-color)'}`,
                     gap: '0.3rem'
                   }}
                 >
@@ -926,7 +926,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
                     <span style={{ fontSize: '0.7rem', fontWeight: '700', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {p.nombre}
                     </span>
-                    {p.veto && <span style={{ fontSize: '0.55rem', color: '#ef4444', fontWeight: '800' }}>[P5]</span>}
+                    {p.veto && <span style={{ fontSize: '0.55rem', color: 'var(--danger-color)', fontWeight: '800' }}>[P5]</span>}
                   </div>
 
                   <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '0.12rem' }}>
@@ -937,8 +937,8 @@ const MiniVotacion = ({ hideHeader = false }) => {
                         padding: '0.12rem 0.3rem',
                         borderRadius: '3px',
                         border: 'none',
-                        backgroundColor: votoActual === 'favor' ? '#22c55e' : 'rgba(34, 197, 94, 0.15)',
-                        color: votoActual === 'favor' ? '#fff' : '#22c55e',
+                        backgroundColor: votoActual === 'favor' ? 'var(--success-soft)' : 'transparent',
+                        color: 'var(--success-color)',
                         cursor: 'pointer',
                         fontSize: '0.62rem',
                         fontWeight: '700'
@@ -952,8 +952,8 @@ const MiniVotacion = ({ hideHeader = false }) => {
                         padding: '0.12rem 0.3rem',
                         borderRadius: '3px',
                         border: 'none',
-                        backgroundColor: votoActual === 'contra' ? '#ef4444' : 'rgba(239, 68, 68, 0.15)',
-                        color: votoActual === 'contra' ? '#fff' : '#ef4444',
+                        backgroundColor: votoActual === 'contra' ? 'var(--danger-soft)' : 'transparent',
+                        color: 'var(--danger-color)',
                         cursor: 'pointer',
                         fontSize: '0.62rem',
                         fontWeight: '700'
@@ -968,8 +968,8 @@ const MiniVotacion = ({ hideHeader = false }) => {
                         padding: '0.12rem 0.3rem',
                         borderRadius: '3px',
                         border: 'none',
-                        backgroundColor: votoActual === 'abstencion' ? '#eab308' : 'rgba(234, 179, 8, 0.15)',
-                        color: votoActual === 'abstencion' ? '#fff' : '#eab308',
+                        backgroundColor: votoActual === 'abstencion' ? 'var(--warning-soft)' : 'transparent',
+                        color: 'var(--warning-color)',
                         cursor: !puedeAbstenerse(p, votacionSesion) ? 'not-allowed' : 'pointer',
                         opacity: !puedeAbstenerse(p, votacionSesion) ? 0.3 : 1,
                         fontSize: '0.62rem',
@@ -1135,10 +1135,10 @@ const MiniVotacion = ({ hideHeader = false }) => {
             backgroundColor: 'var(--panel-bg)',
             border: `2px solid ${
               estadoVotacion === 'APROBADA'
-                ? '#22c55e'
+                ? 'var(--success-color)'
                 : estadoVotacion === 'RECHAZADA' || estadoVotacion === 'VETO EJERCIDO'
-                  ? '#ef4444'
-                  : '#3b82f6'
+                  ? 'var(--danger-color)'
+                  : 'var(--info-color)'
             }`,
             borderRadius: '10px',
             padding: '1.25rem',
@@ -1158,14 +1158,14 @@ const MiniVotacion = ({ hideHeader = false }) => {
               height: '56px',
               borderRadius: '50%',
               backgroundColor: estadoVotacion === 'APROBADA'
-                ? 'rgba(34, 197, 94, 0.2)'
+                ? 'var(--success-soft)'
                 : estadoVotacion === 'RECHAZADA' || estadoVotacion === 'VETO EJERCIDO'
-                  ? 'rgba(239, 68, 68, 0.2)'
-                  : 'rgba(59, 130, 246, 0.2)',
+                  ? 'var(--danger-soft)'
+                  : 'var(--info-soft)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: estadoVotacion === 'APROBADA' ? '#22c55e' : estadoVotacion === 'RECHAZADA' || estadoVotacion === 'VETO EJERCIDO' ? '#ef4444' : '#3b82f6'
+              color: estadoVotacion === 'APROBADA' ? 'var(--success-color)' : estadoVotacion === 'RECHAZADA' || estadoVotacion === 'VETO EJERCIDO' ? 'var(--danger-color)' : 'var(--info-color)'
             }}>
               {estadoVotacion === 'APROBADA' && <CheckCircle2 size={36} />}
               {estadoVotacion === 'RECHAZADA' && <XCircle size={36} />}
@@ -1178,7 +1178,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
                 fontSize: '1.2rem',
                 fontWeight: '900',
                 letterSpacing: '0.02em',
-                color: estadoVotacion === 'APROBADA' ? '#22c55e' : estadoVotacion === 'RECHAZADA' || estadoVotacion === 'VETO EJERCIDO' ? '#ef4444' : '#3b82f6'
+                color: estadoVotacion === 'APROBADA' ? 'var(--success-color)' : estadoVotacion === 'RECHAZADA' || estadoVotacion === 'VETO EJERCIDO' ? 'var(--danger-color)' : 'var(--info-color)'
               }}>
                 {estadoVotacion === 'APROBADA' ? t('ui.amendmentPassed') : estadoVotacion === 'RECHAZADA' ? t('ui.amendmentRejected') : estadoVotacion === 'VETO EJERCIDO' ? t('ui.vetoExercised') : t('ui.partialResult')}
               </div>
@@ -1199,16 +1199,16 @@ const MiniVotacion = ({ hideHeader = false }) => {
               border: '1px solid var(--subborder-color)'
             }}>
               <div>
-                <div style={{ fontSize: '0.62rem', color: '#22c55e', fontWeight: '700' }}>{t('voting.inFavorUpper')}</div>
-                <div style={{ fontSize: '1.3rem', fontWeight: '900', color: '#22c55e' }}>{favor}</div>
+                <div style={{ fontSize: '0.62rem', color: 'var(--success-color)', fontWeight: '700' }}>{t('voting.inFavorUpper')}</div>
+                <div style={{ fontSize: '1.3rem', fontWeight: '900', color: 'var(--success-color)' }}>{favor}</div>
               </div>
               <div>
-                <div style={{ fontSize: '0.62rem', color: '#ef4444', fontWeight: '700' }}>{t('voting.againstUpper')}</div>
-                <div style={{ fontSize: '1.3rem', fontWeight: '900', color: '#ef4444' }}>{contra}</div>
+                <div style={{ fontSize: '0.62rem', color: 'var(--danger-color)', fontWeight: '700' }}>{t('voting.againstUpper')}</div>
+                <div style={{ fontSize: '1.3rem', fontWeight: '900', color: 'var(--danger-color)' }}>{contra}</div>
               </div>
               <div>
-                <div style={{ fontSize: '0.62rem', color: '#eab308', fontWeight: '700' }}>{t('voting.abstentionUpper')}</div>
-                <div style={{ fontSize: '1.3rem', fontWeight: '900', color: '#eab308' }}>{abstencion}</div>
+                <div style={{ fontSize: '0.62rem', color: 'var(--warning-color)', fontWeight: '700' }}>{t('voting.abstentionUpper')}</div>
+                <div style={{ fontSize: '1.3rem', fontWeight: '900', color: 'var(--warning-color)' }}>{abstencion}</div>
               </div>
             </div>
 
@@ -1222,7 +1222,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
                 <button
                   onClick={() => handleAplicarDecisionEnmienda(estadoVotacion === 'APROBADA' ? 'aceptada' : 'rechazada')}
                   style={{
-                    backgroundColor: estadoVotacion === 'APROBADA' ? '#16a34a' : '#dc2626',
+                    backgroundColor: estadoVotacion === 'APROBADA' ? 'var(--success-color)' : 'var(--danger-color)',
                     border: 'none',
                     color: '#ffffff',
                     padding: '0.5rem',
@@ -1375,7 +1375,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
                   style={{
                     width: '100%',
                     padding: '0.35rem 0.5rem',
-                    backgroundColor: isLight ? '#ffffff' : 'rgba(0,0,0,0.2)',
+                    backgroundColor: 'var(--input-bg, var(--panel-color))',
                     border: '1px solid var(--subborder-color)',
                     borderRadius: '4px',
                     color: 'var(--text-color)',
@@ -1395,7 +1395,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
                   style={{
                     width: '100%',
                     padding: '0.35rem 0.5rem',
-                    backgroundColor: isLight ? '#ffffff' : 'rgba(0,0,0,0.2)',
+                    backgroundColor: 'var(--input-bg, var(--panel-color))',
                     border: '1px solid var(--subborder-color)',
                     borderRadius: '4px',
                     color: 'var(--text-color)',
@@ -1417,7 +1417,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
                   style={{
                     width: '100%',
                     padding: '0.35rem 0.5rem',
-                    backgroundColor: isLight ? '#ffffff' : 'rgba(0,0,0,0.2)',
+                    backgroundColor: 'var(--input-bg, var(--panel-color))',
                     border: '1px solid var(--subborder-color)',
                     borderRadius: '4px',
                     color: 'var(--text-color)',
@@ -1553,21 +1553,21 @@ const MiniVotacion = ({ hideHeader = false }) => {
                 gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
                 gap: '0.6rem'
               }}>
-                <div style={{ backgroundColor: 'rgba(34, 197, 94, 0.1)', border: '1px solid rgba(34, 197, 94, 0.3)', borderRadius: '6px', padding: '0.75rem', textAlign: 'center' }}>
-                  <div style={{ fontSize: '0.72rem', fontWeight: '700', color: '#22c55e' }}>{t('voting.inFavorUpper')}</div>
-                  <div style={{ fontSize: '1.6rem', fontWeight: '900', color: '#22c55e' }}>{favor}</div>
+                <div style={{ backgroundColor: 'var(--success-soft)', border: '1px solid var(--success-color)', borderRadius: '6px', padding: '0.75rem', textAlign: 'center' }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: '700', color: 'var(--success-color)' }}>{t('voting.inFavorUpper')}</div>
+                  <div style={{ fontSize: '1.6rem', fontWeight: '900', color: 'var(--success-color)' }}>{favor}</div>
                 </div>
-                <div style={{ backgroundColor: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '6px', padding: '0.75rem', textAlign: 'center' }}>
-                  <div style={{ fontSize: '0.72rem', fontWeight: '700', color: '#ef4444' }}>{t('voting.againstUpper')}</div>
-                  <div style={{ fontSize: '1.6rem', fontWeight: '900', color: '#ef4444' }}>{contra}</div>
+                <div style={{ backgroundColor: 'var(--danger-soft)', border: '1px solid var(--danger-color)', borderRadius: '6px', padding: '0.75rem', textAlign: 'center' }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: '700', color: 'var(--danger-color)' }}>{t('voting.againstUpper')}</div>
+                  <div style={{ fontSize: '1.6rem', fontWeight: '900', color: 'var(--danger-color)' }}>{contra}</div>
                 </div>
-                <div style={{ backgroundColor: 'rgba(234, 179, 8, 0.1)', border: '1px solid rgba(234, 179, 8, 0.3)', borderRadius: '6px', padding: '0.75rem', textAlign: 'center' }}>
-                  <div style={{ fontSize: '0.72rem', fontWeight: '700', color: '#eab308' }}>{t('ui.abstentions')}</div>
-                  <div style={{ fontSize: '1.6rem', fontWeight: '900', color: '#eab308' }}>{abstencion}</div>
+                <div style={{ backgroundColor: 'var(--warning-soft)', border: '1px solid var(--warning-color)', borderRadius: '6px', padding: '0.75rem', textAlign: 'center' }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: '700', color: 'var(--warning-color)' }}>{t('ui.abstentions')}</div>
+                  <div style={{ fontSize: '1.6rem', fontWeight: '900', color: 'var(--warning-color)' }}>{abstencion}</div>
                 </div>
-                <div style={{ backgroundColor: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.3)', borderRadius: '6px', padding: '0.75rem', textAlign: 'center' }}>
-                  <div style={{ fontSize: '0.72rem', fontWeight: '700', color: '#3b82f6' }}>{t('ui.required')}</div>
-                  <div style={{ fontSize: '1.6rem', fontWeight: '900', color: '#3b82f6' }}>{requeridos}</div>
+                <div style={{ backgroundColor: 'var(--info-soft)', border: '1px solid var(--info-color)', borderRadius: '6px', padding: '0.75rem', textAlign: 'center' }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: '700', color: 'var(--info-color)' }}>{t('ui.required')}</div>
+                  <div style={{ fontSize: '1.6rem', fontWeight: '900', color: 'var(--info-color)' }}>{requeridos}</div>
                 </div>
               </div>
 
@@ -1611,7 +1611,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
                         <span style={{
                           fontSize: '0.68rem',
                           fontWeight: '800',
-                          color: voto === 'favor' ? '#22c55e' : voto === 'contra' ? '#ef4444' : voto === 'abstencion' ? '#eab308' : 'var(--muted-text)'
+                          color: voto === 'favor' ? 'var(--success-color)' : voto === 'contra' ? 'var(--danger-color)' : voto === 'abstencion' ? 'var(--warning-color)' : 'var(--muted-text)'
                         }}>
                           {voto ? voto.toUpperCase() : t('voting.pendingUpper')}
                         </span>

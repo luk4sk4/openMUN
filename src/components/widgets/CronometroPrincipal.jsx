@@ -383,10 +383,10 @@ const CronometroPrincipal = ({
             height: '100%',
             width: `${progresoPorcentaje}%`,
             background: segundosRestantes <= 5
-              ? 'linear-gradient(90deg, var(--danger-color), var(--danger-color))'
+              ? 'var(--danger-color)'
               : segundosRestantes <= 10
-                ? 'linear-gradient(90deg, var(--warning-color), var(--warning-color))'
-                : 'linear-gradient(90deg, var(--accent-color), var(--accent-color))',
+                ? 'var(--warning-color)'
+                : 'var(--accent-color)',
             boxShadow: segundosRestantes <= 10
               ? '0 0 12px var(--danger-soft)'
               : 'none',

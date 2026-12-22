@@ -604,6 +604,30 @@ input[type="range"]::-moz-range-progress {
   outline-offset: 2px;
 }
 
+/* One delegation's vote: name and buttons side by side, or one above the other when the list is narrow
+   (a phone, or the panel beside the map). */
+.vote-list { container-type: inline-size; }
+.vote-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-shrink: 0; }
+.vote-row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .35rem; flex-shrink: 0; }
+.vote-buttons { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--border-color); border-radius: var(--border-radius); background: var(--input-bg, var(--panel-color)); }
+@container (max-width: 540px) {
+  .vote-row { flex-direction: column; align-items: stretch; gap: .4rem; }
+  .vote-row-actions { justify-content: stretch; }
+  .vote-buttons { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .vote-buttons > button { min-height: 36px; grid-column: span 2; justify-content: center; padding-inline: .2rem !important; }
+  .vote-buttons > button:nth-child(1) { order: 1; }
+  .vote-buttons > button:nth-child(3) { order: 2; }
+  .vote-buttons > button:nth-child(5) { order: 3; }
+  .vote-buttons > button:nth-child(2) { order: 4; grid-column: span 3; }
+  .vote-buttons > button:nth-child(4) { order: 5; grid-column: span 3; }
+}
+
+.dashboard-sidebar-toggle { position: relative; }
+.dashboard-menu-badge { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--btn-bg); color: var(--btn-text); font-size: .62rem; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+.dashboard-tabs-scroll[data-more="end"] { mask-image: linear-gradient(to left, transparent, #000 36px); }
+.dashboard-tabs-scroll[data-more="start"] { mask-image: linear-gradient(to right, transparent, #000 36px); }
+.dashboard-tabs-scroll[data-more="both"] { mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+
 .toast-region { position: fixed; top: 1rem; right: 1rem; z-index: 99999; }
 /* On phones the committee tabs and the menu are at the top: notices go at the bottom. */
 @media (max-width: 767px) {
@@ -1094,6 +1118,8 @@ nav, header {
   .dashboard-fixed-view, .dashboard-modular-view { padding: 12px !important; overflow: visible !important; }
   .dashboard-fixed-grid, .dashboard-modular-grid { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; height: auto !important; min-height: 0 !important; gap: 12px; }
   .dashboard-fixed-grid > .fixed-panel { grid-column: auto !important; grid-row: auto !important; }
+  /* The running clock first: on a phone it was below the whole speakers list. */
+  .dashboard-fixed-grid > [data-widget="cronometro_principal"] { order: -1; }
   .dashboard-tab-pane-transition { animation: none; will-change: auto; }
   :is(.dashboard-fixed-grid, .dashboard-modular-grid) > .widget-card { overflow: visible; transform: none !important; border-bottom-color: var(--border-color) !important; }
   .dashboard-modular-grid > .widget-card { position: relative !important; inset: auto !important; width: auto !important; height: auto !important; z-index: auto !important; }

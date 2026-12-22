@@ -5,7 +5,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { AlertTriangle, Check, ClipboardCopy, Copy, Download, KeyRound, Printer } from 'lucide-react';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useToast } from '../../context/ToastContext';
-import { buildCsv } from '../../utils/profileCodes';
+import { buildCsv, signInLink } from '../../utils/profileCodes';
 
 const fileSafe = value => String(value || 'openmun').normalize('NFD').replace(/\p{M}/gu, '')
   .replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').toLowerCase() || 'openmun';
@@ -29,8 +29,9 @@ async function copyText(text) {
   if (!copied) throw new Error('copy');
 }
 
+// message(row): what the copy buttons take, when a code alone is not enough to send someone.
 // Codes exist only in this panel's memory: the server keeps a digest, never the code itself.
-const PerfilesCodigosPanel = ({ codes, conferenceName, describe, onDismiss }) => {
+const PerfilesCodigosPanel = ({ codes, conferenceName, describe, onDismiss, message = null, help = null }) => {
   const { t } = useTranslation();
   const confirm = useConfirm();
   const { addToast } = useToast();
@@ -114,7 +115,7 @@ const PerfilesCodigosPanel = ({ codes, conferenceName, describe, onDismiss }) =>
             <KeyRound size={18} aria-hidden="true" />
             {t('profiles.codes.title', { total: rows.length })}
           </h3>
-          <p className="perfiles-help">{t('profiles.codes.help')}</p>
+          <p className="perfiles-help">{help || t('profiles.codes.help')}</p>
         </div>
         <div className="perfiles-actions">
           <button type="button" className="perfiles-btn perfiles-btn-primary" onClick={handleDownload}>
@@ -126,7 +127,7 @@ const PerfilesCodigosPanel = ({ codes, conferenceName, describe, onDismiss }) =>
           <button
             type="button"
             className="perfiles-btn"
-            onClick={() => copy(table.map(row => row.join('\t')).join('\n'), 'all')}
+            onClick={() => copy(message ? rows.map(message).join('\n\n') : table.map(row => row.join('\t')).join('\n'), 'all')}
           >
             {copiedId === 'all' ? <Check size={15} aria-hidden="true" /> : <ClipboardCopy size={15} aria-hidden="true" />}
             {copiedId === 'all' ? t('common.copied') : t('profiles.codes.copyAll')}
@@ -156,7 +157,7 @@ const PerfilesCodigosPanel = ({ codes, conferenceName, describe, onDismiss }) =>
             <button
               type="button"
               className="perfiles-btn perfiles-btn-icon"
-              onClick={() => copy(row.codigo, row.id)}
+              onClick={() => copy(message ? message(row) : row.codigo, row.id)}
               aria-label={t('profiles.codes.copyOne', { name: row.nombre })}
               title={t('profiles.codes.copyOne', { name: row.nombre })}
             >
@@ -175,7 +176,7 @@ const PerfilesCodigosPanel = ({ codes, conferenceName, describe, onDismiss }) =>
               <div className="perfiles-print-card" key={row.id}>
                 <strong>{row.nombre}</strong>
                 <span>{[row.role, row.committee, row.country, row.team].filter(Boolean).join(' · ')}</span>
-                <QRCodeSVG value={row.codigo} size={104} level="M" marginSize={1} title={row.codigo} />
+                <QRCodeSVG value={signInLink(row.codigo)} size={104} level="M" marginSize={1} title={row.codigo} />
                 <span className="perfiles-print-code">{row.codigo}</span>
               </div>
             ))}

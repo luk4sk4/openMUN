@@ -13,7 +13,7 @@ after(() => app?.close());
 const COUNTRIES = ['Chile', 'España', 'Kenia'].map((nombre, i) => ({ id: `p${i}`, nombre, estatus: 'Presente' }));
 
 // A conference made through the page's own service, so its organizer session is in this tab.
-async function panel(mode, { signedIn = true } = {}) {
+async function panel(mode, { signedIn = true, teams = [] } = {}) {
   const context = await app.browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'es-ES' });
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
@@ -48,7 +48,7 @@ async function panel(mode, { signedIn = true } = {}) {
     await service.crearTareaChecklist(id, { titulo: 'Llevar placas' });
     if (!signedIn) service.limpiarSesionActiva();
     window.dispatchEvent(new CustomEvent('openmun_navigate_view', { detail: { view: 'conference', confId: id, mode } }));
-  }, { id, countries: COUNTRIES, signedIn, mode });
+  }, { id, countries: COUNTRIES.map((country, i) => ({ ...country, equipo: teams[i] })), signedIn, mode });
   await page.locator('main').getByText('Consejo Uno').first().waitFor({ state: 'attached' });
   return { page, id, errors, refuse, close: () => context.close() };
 }
@@ -128,20 +128,60 @@ test('a committee that cannot be opened is told in a notice, not in an alert box
   } finally { await close(); }
 });
 
-test('the faculty passwords window takes the focus, closes with Escape and gives it back', { timeout: 60_000 }, async () => {
-  const { page, errors, close } = await panel('admin');
+test('a faculty advisor opens their team, and only it, on their own computer', { timeout: 60_000 }, async () => {
+  const { page, errors, close } = await panel('admin', { teams: ['Blue School', 'Red School', 'Red School'] });
+  const shot = (p, name) => process.env.SHOTS && p.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
+  // The advisor's own computer: another browser profile, with nothing of the organizer's.
+  const own = await app.browser.newContext({ viewport: { width: 375, height: 812 }, locale: 'es-ES' });
   try {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.getByRole('button', { name: /Faculty Advisors/ }).first().click();
-    const button = page.getByRole('button', { name: /Contraseñas/ }).first();
+    const button = page.getByRole('button', { name: 'Acceso de Faculty' }).first();
     await button.click();
-    const dialog = page.getByRole('dialog', { name: 'Contraseñas de Acceso Faculty Advisors' });
-    await dialog.waitFor();
-    assert.ok(await dialog.evaluate(el => el.contains(document.activeElement)));
-    for (let i = 0; i < 12; i++) await page.keyboard.press('Tab');
-    assert.ok(await dialog.evaluate(el => el.contains(document.activeElement)), 'Tab stays inside');
+    const dialog = page.getByRole('dialog', { name: 'Acceso de Faculty' });
+    await dialog.getByText('Sin acceso todavía').first().waitFor();
+    assert.ok(await dialog.evaluate(el => el.contains(document.activeElement)), 'the window takes the focus');
+    await shot(page, 'faculty-empty');
+    await dialog.getByRole('button', { name: 'Crear código para Blue School' }).click();
+    await dialog.getByRole('button', { name: 'Copiar el código de Faculty Blue School' }).click();
+    await dialog.getByText('Copiado').first().waitFor();
+    await shot(page, 'faculty-code');
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(text, /Equipo: Blue School/);
+    const link = /https?:\S+/.exec(text)[0];
+
+    const advisor = await own.newPage();
+    advisor.setDefaultTimeout(10_000);
+    advisor.on('pageerror', error => errors.push('advisor: ' + error.message));
+    await advisor.addInitScript(() => localStorage.setItem('openmun_legal_accepted_v1', 'true'));
+    await advisor.goto(link);
+    assert.match(await advisor.locator('#personal-code-input').inputValue(), /^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+    assert.ok(!advisor.url().includes('codigo='), 'the code leaves the address bar');
+    await advisor.locator('#personal-code-input + button').click();
+    await advisor.getByText('Chile').first().waitFor();
+    const seen = await advisor.locator('main').innerText();
+    assert.match(seen, /Blue School/);
+    assert.doesNotMatch(seen, /Red School|España|Kenia/, 'nothing of another team');
+    assert.ok(await advisor.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
+    await shot(advisor, 'faculty-advisor');
+
+    // The organization takes the access back: the advisor is out at once and the code is dead.
+    await dialog.getByRole('button', { name: 'Quitar el acceso de Faculty Blue School' }).click();
+    await page.getByRole('button', { name: 'Quitar acceso', exact: true }).click();
+    await advisor.getByText('Rendimiento de tu equipo en').waitFor();
+    await shot(advisor, 'faculty-signin');
+    const code = /#codigo=(\S+)/.exec(link)[1];
+    await advisor.locator('#personal-code-input').fill(code);
+    await advisor.locator('#personal-code-input + button').click();
+    await advisor.getByText('Código no válido o revocado').waitFor();
+
+    await dialog.getByRole('button', { name: 'Crear los 2 códigos que faltan' }).click();
+    await dialog.getByRole('button', { name: 'Copiar el código de Faculty Red School' }).waitFor();
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'detached' });
-    assert.ok(await button.evaluate(el => el === document.activeElement));
+    assert.ok(await button.evaluate(el => el === document.activeElement), 'focus returns');
+    await button.click();
+    await dialog.getByRole('button', { name: 'Copiar el código de Faculty Red School' }).waitFor(); // closing by mistake loses nothing
     assert.deepEqual(errors, []);
-  } finally { await close(); }
+  } finally { await own.close(); await close(); }
 });

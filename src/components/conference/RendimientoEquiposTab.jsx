@@ -1,47 +1,31 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useReducer } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import {
   Users,
   Lock,
-  Unlock,
   Shield,
   Key,
-  Eye,
-  EyeOff,
   Trophy,
   Clock,
-  Mic,
   FileText,
   FileSignature,
   CheckCircle,
   AlertCircle,
   Search,
-  ArrowUpDown,
   Download,
   Printer,
   ChevronDown,
   ChevronUp,
-  Sparkles,
   School,
-  Award,
-  Layers,
-  Check,
-  Flame,
-  Globe,
   RefreshCw,
   GraduationCap,
-  Building2,
-  ExternalLink,
-  LogOut,
-  Filter,
-  Copy,
-  X,
-  Trash2,
-  CheckCheck
+  LogOut
 } from 'lucide-react';
 import CountryFlag from '../common/CountryFlag';
-import { useDialog } from '../../hooks/useDialog';
 import { normalizarDatosComite } from '../../utils/sessionValidator';
+import { mensajeErrorServidor } from '../../utils/mensajesServidor';
+import AccesoFaculty from './AccesoFaculty';
+import PersonalCodeSignIn from './PersonalCodeSignIn';
 import conferenceService from '../../services/conferenceService';
 import { luaxAccess } from '../../services/luaxAccess.js';
 
@@ -124,24 +108,14 @@ function exportarCsvEquipos(equipos, confNombre, t, nombreEquipoPersonalizado = 
   URL.revokeObjectURL(url);
 }
 
-// Helpers para gestionar contraseñas personalizadas de equipos
-function getTeamPinsStorage(confId) {
-  if (!confId) return {};
+// Older versions kept faculty passwords and "signed in" marks in this browser; nothing reads them now.
+function olvidarClavesLocales(confId) {
   try {
-    const raw = localStorage.getItem(`openmun_conf_faculty_team_pins_${confId}`);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveTeamPinsStorage(confId, pinsMap) {
-  if (!confId) return;
-  try {
-    localStorage.setItem(`openmun_conf_faculty_team_pins_${confId}`, JSON.stringify(pinsMap));
-  } catch (e) {
-    console.warn('Error guardando contraseñas de equipos:', e);
-  }
+    for (const nombre of ['faculty_team_pins', 'faculty_pin', 'faculty_auth', 'equipos_role', 'equipos_team']) {
+      localStorage.removeItem(`openmun_conf_${nombre}_${confId}`);
+      sessionStorage.removeItem(`openmun_conf_${nombre}_${confId}`);
+    }
+  } catch { /* storage unavailable */ }
 }
 
 const RendimientoEquiposTab = ({
@@ -158,7 +132,8 @@ const RendimientoEquiposTab = ({
   // With the OpenMUN server the figures come from it (teams.performance): the organization sees
   // every delegation, and a faculty advisor's personal code opens its own team, with no PIN.
   const facultyProfile = Boolean(luaxAccess && confId && luaxAccess.facultySession(confId));
-  const usesServer = Boolean(luaxAccess && confId && (facultyProfile || (isAdmin && luaxAccess.hasOrganization(confId))));
+  const organization = Boolean(luaxAccess && confId && luaxAccess.hasOrganization(confId));
+  const usesServer = facultyProfile || organization;
   const [serverTeams, setServerTeams] = useState(null);
   const [serverError, setServerError] = useState(null);
   const loadServerTeams = useCallback(async () => {
@@ -319,56 +294,21 @@ const RendimientoEquiposTab = ({
     return datosEquipos.filter(e => !e.esSinEquipo).map(e => e.nombre).sort((a, b) => a.localeCompare(b, 'es'));
   }, [datosEquipos]);
 
-  // ── 2. ESTADO DE AUTENTICACIÓN Y ROLES ──
-  // Rol: 'ORGANIZACION' (ve todos los equipos) | 'FACULTY' (solo ve su equipo)
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    if (isAdmin || facultyProfile) return true;
-    if (!confId) return false;
-    try {
-      const auth = localStorage.getItem(`openmun_conf_faculty_auth_${confId}`) ||
-                   sessionStorage.getItem(`openmun_conf_faculty_auth_${confId}`);
-      return Boolean(auth);
-    } catch {
-      return false;
-    }
-  });
-
-  const [authRole, setAuthRole] = useState(() => {
-    if (isAdmin) return 'ORGANIZACION';
-    if (facultyProfile) return 'FACULTY';
-    if (!confId) return null;
-    try {
-      const saved = localStorage.getItem(`openmun_conf_equipos_role_${confId}`) ||
-                    sessionStorage.getItem(`openmun_conf_equipos_role_${confId}`);
-      if (saved) return saved;
-      const auth = localStorage.getItem(`openmun_conf_faculty_auth_${confId}`);
-      return auth ? 'FACULTY' : null;
-    } catch {
-      return null;
-    }
-  });
-
-  const [facultyTeam, setFacultyTeam] = useState(() => {
-    if (!confId) return '';
-    try {
-      return localStorage.getItem(`openmun_conf_equipos_team_${confId}`) ||
-             sessionStorage.getItem(`openmun_conf_equipos_team_${confId}`) || '';
-    } catch {
-      return '';
-    }
-  });
-
-  // Vista activa: 'ORGANIZACION' (todos los equipos) | 'FACULTY' (solo su equipo)
-  const [viewMode, setViewMode] = useState(() => {
-    if (isAdmin) return 'ORGANIZACION';
-    if (facultyProfile) return 'FACULTY';
-    try {
-      const savedRole = localStorage.getItem(`openmun_conf_equipos_role_${confId}`);
-      return savedRole === 'ORGANIZACION' ? 'ORGANIZACION' : 'FACULTY';
-    } catch {
-      return 'ORGANIZACION';
-    }
-  });
+  // ── 2. QUIÉN MIRA ──
+  // The server's sessions decide: the organization sees every team, a faculty advisor's code its own.
+  const authRole = isAdmin || organization ? 'ORGANIZACION' : facultyProfile ? 'FACULTY' : null;
+  const isAuthenticated = authRole !== null;
+  const [previsualizando, setPrevisualizando] = useState(false); // the organization looking as a faculty
+  const [, volverAPintar] = useReducer(n => n + 1, 0);
+  useEffect(() => { olvidarClavesLocales(confId); }, [confId]);
+  useEffect(() => {
+    window.addEventListener('openmun_sesion_abierta', volverAPintar);
+    window.addEventListener('openmun_sesion_revocada', volverAPintar);
+    return () => {
+      window.removeEventListener('openmun_sesion_abierta', volverAPintar);
+      window.removeEventListener('openmun_sesion_revocada', volverAPintar);
+    };
+  }, []);
 
   // Equipo previsualizado cuando la Organización desea ver la vista Faculty
   const [previewTeam, setPreviewTeam] = useState(() => nombresEquipos[0] || '');
@@ -380,30 +320,11 @@ const RendimientoEquiposTab = ({
     }
   }, [nombresEquipos, previewTeam]);
 
-  // Sincronizar si entra como admin de la conferencia
-  useEffect(() => {
-    if (isAdmin) {
-      setIsAuthenticated(true);
-      setAuthRole('ORGANIZACION');
-      setViewMode(prev => prev || 'ORGANIZACION');
-    }
-  }, [isAdmin]);
-
   // ── ESTADOS DEL FORMULARIO DE ACCESO ──
-  const [loginMode, setLoginMode] = useState('FACULTY'); // 'FACULTY' | 'ORGANIZACION'
-  const [selectedTeamForLogin, setSelectedTeamForLogin] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState(null);
   const [isVerifying, setIsVerifying] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-
-  // Inicializar equipo de login si hay alguno
-  useEffect(() => {
-    if (!selectedTeamForLogin && nombresEquipos.length > 0) {
-      setSelectedTeamForLogin(nombresEquipos[0]);
-    }
-  }, [nombresEquipos, selectedTeamForLogin]);
 
   // ── ESTADOS DE FILTROS PARA VISTA ORGANIZACIÓN ──
   const [filtroEquipoOrg, setFiltroEquipoOrg] = useState('TODOS');
@@ -417,150 +338,8 @@ const RendimientoEquiposTab = ({
   const [filtroAsistenciaFaculty, setFiltroAsistenciaFaculty] = useState('TODOS'); // 'TODOS' | 'PRESENTE' | 'AUSENTE'
   const [ordenFaculty, setOrdenFaculty] = useState('TIEMPO');
 
-  // ── ESTADOS PARA GESTIÓN DE CONTRASEÑAS DE FACULTIES (VISTA ORGANIZACIÓN) ──
-  const [modalClavesOpen, setModalClavesOpen] = useState(false);
-  const clavesRef = useDialog(modalClavesOpen, () => setModalClavesOpen(false));
-  const [tabClavesModal, setTabClavesModal] = useState('GENERAL'); // 'GENERAL' | 'EQUIPOS'
-  const [selectedTeamInModal, setSelectedTeamInModal] = useState('');
-  const [generalPinInput, setGeneralPinInput] = useState(() => {
-    if (!confId) return '';
-    try {
-      return localStorage.getItem(`openmun_conf_faculty_pin_${confId}`) || '';
-    } catch {
-      return '';
-    }
-  });
-  const [showGeneralPin, setShowGeneralPin] = useState(false);
-  const [teamPins, setTeamPins] = useState(() => getTeamPinsStorage(confId));
-  const [teamPinInputs, setTeamPinInputs] = useState({});
-  const [showTeamPins, setShowTeamPins] = useState({});
-  const [busquedaEquipoModal, setBusquedaEquipoModal] = useState('');
-  const [feedbackClavesModal, setFeedbackClavesModal] = useState(null);
-  const [copiadoFeedback, setCopiadoFeedback] = useState(null);
-
-  // Sincronizar pines cuando se abre el modal
-  useEffect(() => {
-    if (modalClavesOpen && confId) {
-      const pinGen = localStorage.getItem(`openmun_conf_faculty_pin_${confId}`) || '';
-      setGeneralPinInput(pinGen);
-      const pins = getTeamPinsStorage(confId);
-      setTeamPins(pins);
-      setTeamPinInputs(pins);
-      setFeedbackClavesModal(null);
-    }
-  }, [modalClavesOpen, confId]);
-
-  // Si se selecciona un equipo específico para editar clave, cambiar al tab de equipos
-  useEffect(() => {
-    if (selectedTeamInModal) {
-      setTabClavesModal('EQUIPOS');
-      setBusquedaEquipoModal(selectedTeamInModal);
-    }
-  }, [selectedTeamInModal]);
-
-  // Guardar PIN General de Faculties
-  const handleGuardarGeneralPin = () => {
-    const nuevoPin = generalPinInput.trim();
-    try {
-      if (nuevoPin) {
-        localStorage.setItem(`openmun_conf_faculty_pin_${confId}`, nuevoPin);
-      } else {
-        localStorage.removeItem(`openmun_conf_faculty_pin_${confId}`);
-      }
-      setFeedbackClavesModal({
-        type: 'success',
-        text: nuevoPin
-          ? t('teams.performance.generalPasswordSaved')
-          : t('teams.performance.generalPasswordCleared')
-      });
-      setTimeout(() => setFeedbackClavesModal(null), 4000);
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('openmun_faculty_pin_updated', { detail: { pin: nuevoPin } }));
-      }
-    } catch (e) {
-      setFeedbackClavesModal({ type: 'error', text: t('teams.performance.generalPasswordSaveError') });
-    }
-  };
-
-  // Generar PIN aleatorio para el General
-  const handleGenerarPinGeneral = () => {
-    const randomPin = Math.floor(100000 + Math.random() * 900000).toString();
-    setGeneralPinInput(randomPin);
-    setShowGeneralPin(true);
-  };
-
-  // Guardar PIN específico para un equipo
-  const handleGuardarPinEquipo = (teamNombre) => {
-    const pinVal = (teamPinInputs[teamNombre] ?? teamPins[teamNombre] ?? '').trim();
-    const nuevosPins = { ...teamPins };
-    if (pinVal) {
-      nuevosPins[teamNombre] = pinVal;
-    } else {
-      delete nuevosPins[teamNombre];
-    }
-    setTeamPins(nuevosPins);
-    saveTeamPinsStorage(confId, nuevosPins);
-    setFeedbackClavesModal({
-      type: 'success',
-      text: pinVal
-        ? t('teams.performance.teamPasswordSaved', { team: teamNombre })
-        : t('teams.performance.teamPasswordCleared', { team: teamNombre })
-    });
-    setTimeout(() => setFeedbackClavesModal(null), 4000);
-  };
-
-  // Generar PIN aleatorio para un equipo
-  const handleGenerarPinEquipo = (teamNombre) => {
-    const randomPin = Math.floor(100000 + Math.random() * 900000).toString();
-    setTeamPinInputs(prev => ({ ...prev, [teamNombre]: randomPin }));
-    setShowTeamPins(prev => ({ ...prev, [teamNombre]: true }));
-  };
-
-  // Restablecer / eliminar PIN específico de equipo (vuelve a general)
-  const handleRestablecerPinEquipo = (teamNombre) => {
-    const nuevosPins = { ...teamPins };
-    delete nuevosPins[teamNombre];
-    setTeamPins(nuevosPins);
-    saveTeamPinsStorage(confId, nuevosPins);
-    setTeamPinInputs(prev => {
-      const copy = { ...prev };
-      delete copy[teamNombre];
-      return copy;
-    });
-    setFeedbackClavesModal({
-      type: 'info',
-      text: t('teams.performance.teamUsesGeneralPassword', { team: teamNombre })
-    });
-    setTimeout(() => setFeedbackClavesModal(null), 4000);
-  };
-
-  // Copiar credenciales formateadas de acceso para compartir con el asesor/a
-  const handleCopiarCredenciales = async (teamNombre) => {
-    const pinEspecifico = teamPins[teamNombre]?.trim();
-    const pinGeneral = generalPinInput.trim();
-    const pinEfectivo = pinEspecifico || pinGeneral || t('teams.performance.credentialsNoPassword');
-    const urlActual = typeof window !== 'undefined' ? window.location.href.split('#')[0] : '';
-
-    const mensaje = [
-      t('teams.performance.credentialsTitle'),
-      `━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
-      t('teams.performance.credentialsConference', { conference: conferencia?.nombre || 'OpenMUN' }),
-      t('teams.performance.credentialsTeam', { team: teamNombre }),
-      t('teams.performance.credentialsPassword', { password: pinEfectivo }),
-      pinEspecifico ? t('teams.performance.credentialsTypeTeam') : (pinGeneral ? t('teams.performance.credentialsTypeGeneral') : t('teams.performance.credentialsTypeOpen')),
-      t('teams.performance.credentialsLink', { url: urlActual }),
-      `━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
-      t('teams.performance.credentialsInstructions', { team: teamNombre })
-    ].join('\n');
-
-    try {
-      await navigator.clipboard.writeText(mensaje);
-      setCopiadoFeedback(teamNombre);
-      setTimeout(() => setCopiadoFeedback(null), 2500);
-    } catch {
-      // Fallback
-    }
-  };
+  // The window with each team's access; null closed, '' every team.
+  const [accesoEquipo, setAccesoEquipo] = useState(null);
 
   // Refresco manual de datos
   const handleManualRefresh = async () => {
@@ -591,118 +370,26 @@ const RendimientoEquiposTab = ({
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
     const pin = passwordInput.trim();
+    if (!pin || isVerifying) return;
     setAuthError(null);
-
-    if (loginMode === 'FACULTY' && !selectedTeamForLogin) {
-      setAuthError(t('teams.performance.selectTeamError'));
-      return;
-    }
-
     setIsVerifying(true);
-
     try {
-      if (loginMode === 'ORGANIZACION') {
-        // ── LOGIN ORGANIZACIÓN (Todos los equipos) ──
-        const adminPinGuardado = localStorage.getItem(`openmun_conf_admin_pin_${confId}`) || conferencia?.pin_admin || '';
-        let esAdminValido = false;
-
-        if (adminPinGuardado && adminPinGuardado.trim() === pin) {
-          esAdminValido = true;
-        } else if (pin) {
-          try {
-            await conferenceService.verificarAdmin(confId, pin);
-            esAdminValido = true;
-          } catch {}
-        } else if (!adminPinGuardado) {
-          esAdminValido = true;
-        }
-
-        if (esAdminValido) {
-          setIsAuthenticated(true);
-          setAuthRole('ORGANIZACION');
-          setViewMode('ORGANIZACION');
-          localStorage.setItem(`openmun_conf_faculty_auth_${confId}`, 'true');
-          localStorage.setItem(`openmun_conf_equipos_role_${confId}`, 'ORGANIZACION');
-          setPasswordInput('');
-          return;
-        }
-
-        setAuthError(t('teams.performance.organizationPinError'));
-        return;
-      }
-
-      // ── LOGIN FACULTY ADVISOR (Solo su equipo) ──
-      const facultyPin = localStorage.getItem(`openmun_conf_faculty_pin_${confId}`) || '';
-      const storedTeamPins = getTeamPinsStorage(confId);
-      const teamSpecificPin = selectedTeamForLogin ? (storedTeamPins[selectedTeamForLogin] || '').trim() : '';
-      const adminPinGuardado = localStorage.getItem(`openmun_conf_admin_pin_${confId}`) || conferencia?.pin_admin || '';
-      const accessPin = localStorage.getItem(`openmun_conf_pin_${confId}`) || conferencia?.pin_acceso || '';
-
-      let esFacultyValido = false;
-
-      // 1. PIN de profesores específico para este equipo
-      if (teamSpecificPin && teamSpecificPin === pin) {
-        esFacultyValido = true;
-      }
-      // 2. PIN de profesores general para toda la conferencia
-      else if (facultyPin && facultyPin.trim() === pin) {
-        esFacultyValido = true;
-      }
-      // 3. PIN de admin de organización también autoriza
-      else if (adminPinGuardado && adminPinGuardado.trim() === pin) {
-        esFacultyValido = true;
-      }
-      // 4. PIN de acceso general a la conferencia
-      else if (accessPin && accessPin.trim() === pin) {
-        esFacultyValido = true;
-      }
-      // 5. Verificación remota admin
-      else if (pin) {
-        try {
-          await conferenceService.verificarAdmin(confId, pin);
-          esFacultyValido = true;
-        } catch {}
-      }
-      // 6. Sin contraseña configurada (ni específica para este equipo, ni general, ni admin)
-      else if (!teamSpecificPin && !facultyPin && !adminPinGuardado && !accessPin) {
-        esFacultyValido = true;
-      }
-
-      if (esFacultyValido) {
-        setIsAuthenticated(true);
-        setAuthRole('FACULTY');
-        setFacultyTeam(selectedTeamForLogin);
-        setViewMode('FACULTY');
-        localStorage.setItem(`openmun_conf_faculty_auth_${confId}`, 'true');
-        localStorage.setItem(`openmun_conf_equipos_role_${confId}`, 'FACULTY');
-        localStorage.setItem(`openmun_conf_equipos_team_${confId}`, selectedTeamForLogin);
-        setPasswordInput('');
-        return;
-      }
-
-      setAuthError(t('teams.performance.facultyPasswordError'));
+      await conferenceService.verificarAdmin(confId, pin);
+      setPasswordInput('');
+    } catch (error) {
+      setAuthError(error?.status === 401 || error?.status === 400 ? t('teams.performance.organizationPinError') : mensajeErrorServidor(error, t));
     } finally {
       setIsVerifying(false);
     }
   };
 
+  // The session ends on this device: the faculty's, or the organization's opened from here.
   const handleCerrarSesion = () => {
-    // A faculty's personal-code session ends on this device too.
-    if (facultyProfile) {
-      luaxAccess.signOutFaculty(confId);
-      setServerTeams(null);
-    }
-    setIsAuthenticated(false);
-    setAuthRole(null);
-    setFacultyTeam('');
-    setPasswordInput('');
-    setAuthError(null);
-    try {
-      localStorage.removeItem(`openmun_conf_faculty_auth_${confId}`);
-      sessionStorage.removeItem(`openmun_conf_faculty_auth_${confId}`);
-      localStorage.removeItem(`openmun_conf_equipos_role_${confId}`);
-      localStorage.removeItem(`openmun_conf_equipos_team_${confId}`);
-    } catch {}
+    if (authRole === 'FACULTY') luaxAccess.signOutFaculty(confId);
+    else luaxAccess.lockOrganization(confId);
+    setServerTeams(null);
+    setPrevisualizando(false);
+    volverAPintar();
   };
 
   // ── DATOS FILTRADOS: VISTA ORGANIZACIÓN (TODOS LOS EQUIPOS) ──
@@ -758,7 +445,7 @@ const RendimientoEquiposTab = ({
   // ── DATOS FILTRADOS: VISTA FACULTY ADVISOR (SOLO SU EQUIPO) ──
   const nombreEquipoActualFaculty = authRole === 'ORGANIZACION'
     ? (previewTeam || nombresEquipos[0] || '')
-    : facultyProfile ? serverTeams?.equipo || '' : facultyTeam;
+    : serverTeams?.equipo || '';
 
   const equipoActualFaculty = useMemo(() => {
     if (!nombreEquipoActualFaculty) return null;
@@ -827,1030 +514,57 @@ const RendimientoEquiposTab = ({
   // Colores y tokens OpenMUN Design System
   const bgCard = 'var(--panel-color)';
   const borderCol = 'var(--border-color)';
-  const subborderCol = 'var(--subborder-color)';
   const textMuted = 'var(--muted-text)';
   const headerBg = 'var(--card-header-bg)';
   const accentCol = 'var(--accent-color)';
-  const accentSoft = 'var(--accent-soft)';
-  const btnBg = 'var(--btn-bg)';
-  const btnText = 'var(--btn-text, #ffffff)';
-  const successCol = 'var(--success-color)';
-  const successSoft = 'var(--success-soft)';
-  const dangerCol = 'var(--danger-color)';
-  const dangerSoft = 'var(--danger-soft)';
-  const warningCol = 'var(--warning-color)';
-  const warningSoft = 'var(--warning-soft)';
-  const infoCol = 'var(--info-color)';
-  const infoSoft = 'var(--info-soft)';
 
   // ─────────────────────────────────────────────────────────────
   // PANTALLA DE ACCESO / AUTENTICACIÓN (CUANDO NO ESTÁ AUTENTICADO)
   // ─────────────────────────────────────────────────────────────
   if (!isAuthenticated) {
     return (
-      <div style={{
-        maxWidth: '520px',
-        margin: '2.5rem auto',
-        backgroundColor: bgCard,
-        border: `1px solid ${borderCol}`,
-        borderRadius: 'var(--border-radius, 6px)',
-        padding: '2.2rem 1.8rem',
-        boxShadow: 'none'
-      }}>
-        {/* Cabecera del Modal */}
-        <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-          <div style={{
-            width: '58px',
-            height: '58px',
-            borderRadius: 'var(--border-radius, 6px)',
-            backgroundColor: loginMode === 'FACULTY' ? successSoft : accentSoft,
-            color: loginMode === 'FACULTY' ? successCol : accentCol,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            margin: '0 auto 1rem auto',
-            transition: 'all 0.2s ease'
-          }}>
-            {loginMode === 'FACULTY' ? <GraduationCap size={32} /> : <Shield size={30} />}
-          </div>
-
-          <h2 style={{ fontSize: '1.35rem', fontWeight: '800', fontVariantNumeric: 'tabular-nums', margin: '0 0 0.35rem 0', color: 'var(--text-color)' }}>
-            {t('teams.performance.title')}
-          </h2>
-          <p style={{ fontSize: '0.84rem', color: textMuted, margin: 0, lineHeight: '1.45' }}>
-            <Trans t={t} i18nKey="teams.performance.loginSubtitle" values={{ conference: conferencia?.nombre || t('teams.performance.theConference') }} {...richText} />
-          </p>
+      <section className="faculty-signin" aria-labelledby="faculty-signin-title">
+        <div>
+          <h2 id="faculty-signin-title">{t('teams.performance.title')}</h2>
+          <p className="perfiles-help">{t('faculty.signInSubtitle', { conference: conferencia?.nombre || t('teams.performance.theConference') })}</p>
         </div>
-
-        {/* Pestañas de Selección de Modo (Organización vs Faculty) */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: '0.4rem',
-          backgroundColor: headerBg,
-          padding: '0.35rem',
-          borderRadius: 'var(--border-radius, 6px)',
-          marginBottom: '1.5rem'
-        }}>
-          <button
-            type="button"
-            onClick={() => { setLoginMode('FACULTY'); setAuthError(null); }}
-            style={{
-              padding: '0.65rem 0.5rem',
-              borderRadius: 'var(--border-radius, 6px)',
-              border: 'none',
-              backgroundColor: loginMode === 'FACULTY' ? bgCard : 'transparent', border: loginMode === 'FACULTY' ? `1px solid ${borderCol}` : '1px solid transparent',
-              color: loginMode === 'FACULTY' ? accentCol : textMuted,
-              fontWeight: '800',
-              fontSize: '0.82rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.45rem',
-              boxShadow: 'none',
-              transition: 'all 0.15s ease'
-            }}
-          >
-            <GraduationCap size={16} /> {t('teams.performance.facultyAdvisor')}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => { setLoginMode('ORGANIZACION'); setAuthError(null); }}
-            style={{
-              padding: '0.65rem 0.5rem',
-              borderRadius: 'var(--border-radius, 6px)',
-              border: 'none',
-              backgroundColor: loginMode === 'ORGANIZACION' ? bgCard : 'transparent', border: loginMode === 'ORGANIZACION' ? `1px solid ${borderCol}` : '1px solid transparent',
-              color: loginMode === 'ORGANIZACION' ? accentCol : textMuted,
-              fontWeight: '800',
-              fontSize: '0.82rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.45rem',
-              boxShadow: 'none',
-              transition: 'all 0.15s ease'
-            }}
-          >
-            <Shield size={16} /> {t('profiles.roles.org')}
-          </button>
-        </div>
-
-        {authError && (
-          <div style={{
-            padding: '0.75rem',
-            borderRadius: 'var(--border-radius, 6px)',
-            backgroundColor: dangerSoft,
-            border: `1px solid ${dangerCol}`,
-            color: isLight ? '#b91c1c' : '#fca5a5',
-            fontSize: '0.84rem',
-            marginBottom: '1.25rem',
-            fontWeight: '600',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            textAlign: 'left'
-          }}>
-            <AlertCircle size={16} style={{ flexShrink: 0 }} />
-            <span>{authError}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleAuthSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
-          
-          {/* Si está en modo Faculty Advisor: Selección de Equipo / Colegio */}
-          {loginMode === 'FACULTY' ? (
-            <div>
-              <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: textMuted, marginBottom: '0.35rem' }}>
-                {t('teams.performance.selectTeamLabel')}
-              </label>
-              {nombresEquipos.length > 0 ? (
-                <select
-                  required
-                  value={selectedTeamForLogin}
-                  onChange={(e) => setSelectedTeamForLogin(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem 0.85rem',
-                    borderRadius: 'var(--border-radius, 6px)',
-                    border: `1px solid ${borderCol}`,
-                    backgroundColor: headerBg,
-                    color: 'var(--text-color)',
-                    fontSize: '0.9rem',
-                    fontWeight: '600',
-                    outline: 'none',
-                    cursor: 'pointer'
-                  }}
-                >
-                  {nombresEquipos.map(n => (
-                    <option key={n} value={n}>{n}</option>
-                  ))}
-                </select>
-              ) : (
-                <div style={{
-                  padding: '0.85rem',
-                  borderRadius: 'var(--border-radius, 6px)',
-                  backgroundColor: warningSoft,
-                  border: `1px solid ${warningCol}`,
-                  color: isLight ? '#92400e' : '#fcd34d',
-                  fontSize: '0.8rem',
-                  lineHeight: '1.4'
-                }}>
-                  {t('teams.performance.noTeamsConfigured')}
-                </div>
-              )}
-              <span style={{ fontSize: '0.72rem', color: textMuted, marginTop: '0.35rem', display: 'block' }}>
-                {t('teams.performance.ownTeamOnly')}
-              </span>
-            </div>
-          ) : (
-            <div style={{
-              padding: '0.85rem',
-              borderRadius: 'var(--border-radius, 6px)',
-              backgroundColor: accentSoft,
-              border: `1px solid ${borderCol}`,
-              fontSize: '0.8rem',
-              color: 'var(--text-color)',
-              lineHeight: '1.45'
-            }}>
-              <Trans t={t} i18nKey="teams.performance.organizationLoginInfo" {...richText} />
-            </div>
-          )}
-
-          {/* Campo de Contraseña */}
-          <div style={{ position: 'relative', textAlign: 'left' }}>
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: textMuted, marginBottom: '0.35rem' }}>
-              {loginMode === 'FACULTY' ? t('teams.performance.facultyPasswordLabel') : t('teams.performance.organizationPinLabel')}
-            </label>
-            <div style={{ position: 'relative' }}>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder={loginMode === 'FACULTY' ? t('teams.performance.facultyPasswordPlaceholder') : t('teams.performance.organizationPinPlaceholder')}
-                style={{
-                  width: '100%',
-                  padding: '0.75rem 2.6rem 0.75rem 0.85rem',
-                  borderRadius: 'var(--border-radius, 6px)',
-                  border: `1px solid ${borderCol}`,
-                  backgroundColor: headerBg,
-                  color: 'var(--text-color)',
-                  fontSize: '0.92rem',
-                  outline: 'none'
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  position: 'absolute',
-                  right: '10px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'transparent',
-                  border: 'none',
-                  color: textMuted,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  padding: '4px'
-                }}
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            </div>
-          </div>
-
-          {/* Botón de Envío */}
-          <button
-            type="submit"
-            disabled={isVerifying || (loginMode === 'FACULTY' && nombresEquipos.length === 0)}
-            style={{
-              padding: '0.85rem',
-              borderRadius: 'var(--border-radius, 6px)',
-              backgroundColor: btnBg,
-              color: btnText,
-              border: 'none',
-              fontSize: '0.92rem',
-              fontWeight: '800',
-              cursor: isVerifying ? 'wait' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.5rem',
-              boxShadow: 'none',
-              transition: 'all 0.15s ease'
-            }}
-          >
-            <Key size={16} />
-            {isVerifying ? t('ui.verifying') : (
-              loginMode === 'FACULTY'
-                ? (selectedTeamForLogin ? t('teams.performance.openTeam', { team: selectedTeamForLogin }) : t('teams.performance.openMyTeam'))
-                : t('teams.performance.openAllTeams')
-            )}
-          </button>
-        </form>
-
-        <p style={{ fontSize: '0.74rem', color: textMuted, marginTop: '1.25rem', marginBottom: 0, textAlign: 'center' }}>
-          {t('teams.performance.privacyNote')}
-        </p>
-      </div>
+        <PersonalCodeSignIn divider={false} help={t('faculty.signInHelp')} />
+        <details>
+          <summary>{t('faculty.organizationSummary')}</summary>
+          <form onSubmit={handleAuthSubmit}>
+            <input
+              className="perfiles-input"
+              type="password"
+              value={passwordInput}
+              onChange={(e) => { setPasswordInput(e.target.value); setAuthError(null); }}
+              placeholder={t('teams.performance.organizationPinLabel')}
+              aria-label={t('teams.performance.organizationPinLabel')}
+              autoComplete="off"
+            />
+            <button type="submit" className="perfiles-btn" disabled={isVerifying || !passwordInput.trim()}>
+              {isVerifying ? t('ui.verifying') : t('profiles.signIn.submit')}
+            </button>
+          </form>
+          {authError && <div className="perfiles-message perfiles-message-error" role="alert" style={{ marginTop: 8 }}><AlertCircle size={16} aria-hidden="true" /><span>{authError}</span></div>}
+        </details>
+      </section>
     );
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // MODAL DE GESTIÓN DE CONTRASEÑAS FACULTY (GENERAL Y POR EQUIPO)
-  // ─────────────────────────────────────────────────────────────
-  const renderModalGestionClaves = () => {
-    if (!modalClavesOpen) return null;
-
-    const equiposFiltradosModal = nombresEquipos.filter(nombre => {
-      if (!busquedaEquipoModal.trim()) return true;
-      return nombre.toLowerCase().includes(busquedaEquipoModal.toLowerCase().trim());
-    });
-
-    const cantidadPersonalizadas = Object.keys(teamPins).length;
-
-    return (
-      <div
-        onClick={(e) => {
-          if (e.target === e.currentTarget) setModalClavesOpen(false);
-        }}
-        style={{
-          position: 'fixed',
-          inset: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.72)',
-          backdropFilter: 'blur(5px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 9999,
-          padding: '1rem',
-          animation: 'fadeIn 0.15s ease'
-        }}
-      >
-        <div
-          ref={clavesRef}
-          role="dialog"
-          aria-modal="true"
-          aria-label={t('teams.performance.passwordsTitle')}
-          style={{
-            backgroundColor: bgCard,
-            border: `1px solid ${borderCol}`,
-            borderRadius: 'var(--border-radius, 6px)',
-            width: '100%',
-            maxWidth: '680px',
-            maxHeight: '90vh',
-            display: 'flex',
-            flexDirection: 'column',
-            boxShadow: 'none',
-            overflow: 'hidden'
-          }}
-        >
-          {/* Cabecera del Modal */}
-          <div
-            style={{
-              padding: '1.2rem 1.4rem',
-              backgroundColor: headerBg,
-              borderBottom: `1px solid ${borderCol}`,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '1rem'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <div
-                style={{
-                  width: '42px',
-                  height: '42px',
-                  borderRadius: 'var(--border-radius, 6px)',
-                  backgroundColor: 'rgba(234, 179, 8, 0.15)',
-                  color: warningCol,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}
-              >
-                <Key size={22} />
-              </div>
-              <div>
-                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: '800', color: 'var(--text-color)' }}>
-                  {t('teams.performance.passwordsTitle')}
-                </h3>
-                <p style={{ margin: 0, fontSize: '0.78rem', color: textMuted }}>
-                  <Trans t={t} i18nKey="teams.performance.passwordsSubtitle" values={{ conference: conferencia?.nombre || t('teams.performance.theConference') }} {...richText} />
-                </p>
-              </div>
-            </div>
-
-            <button
-              onClick={() => setModalClavesOpen(false)}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: textMuted,
-                cursor: 'pointer',
-                padding: '0.4rem',
-                borderRadius: 'var(--border-radius, 6px)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-              title={t('teams.performance.closeWindow')}
-            >
-              <X size={20} />
-            </button>
-          </div>
-
-          <div
-            role="note"
-            style={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: '0.6rem',
-              padding: '0.75rem 1.4rem',
-              backgroundColor: 'var(--warning-soft)',
-              borderBottom: `1px solid ${borderCol}`,
-              fontSize: '0.8rem',
-              lineHeight: 1.45,
-              flexShrink: 0
-            }}
-          >
-            <AlertCircle size={16} color="var(--warning-color)" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
-            <div>
-              <strong style={{ color: 'var(--warning-color)' }}>{t('teams.performance.localOnlyTitle')}</strong>
-              <div>{t('teams.performance.localOnlyHelp', { tab: t('profiles.tabLabel') })}</div>
-            </div>
-          </div>
-
-          {/* Banner de Feedback (si existe) */}
-          {feedbackClavesModal && (
-            <div
-              style={{
-                margin: '1rem 1.4rem 0 1.4rem',
-                padding: '0.75rem 1rem',
-                borderRadius: 'var(--border-radius, 6px)',
-                fontSize: '0.82rem',
-                fontWeight: '600',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                backgroundColor:
-                  feedbackClavesModal.type === 'success'
-                    ? (isLight ? '#dcfce7' : 'rgba(34, 197, 94, 0.15)')
-                    : feedbackClavesModal.type === 'error'
-                      ? (isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.15)')
-                      : (isLight ? '#e0f2fe' : 'rgba(2, 132, 199, 0.15)'),
-                color:
-                  feedbackClavesModal.type === 'success'
-                    ? '#16a34a'
-                    : feedbackClavesModal.type === 'error'
-                      ? '#dc2626'
-                      : '#0284c7',
-                border: `1px solid ${
-                  feedbackClavesModal.type === 'success'
-                    ? 'rgba(34, 197, 94, 0.3)'
-                    : feedbackClavesModal.type === 'error'
-                      ? 'rgba(239, 68, 68, 0.3)'
-                      : 'rgba(2, 132, 199, 0.3)'
-                }`
-              }}
-            >
-              {feedbackClavesModal.type === 'success' ? <CheckCircle size={16} /> : <AlertCircle size={16} />}
-              <span>{feedbackClavesModal.text}</span>
-            </div>
-          )}
-
-          {/* Selector de Pestañas (General vs Por Equipo) */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: '0.4rem',
-              padding: '0.8rem 1.4rem 0.4rem 1.4rem'
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => { setTabClavesModal('GENERAL'); setSelectedTeamInModal(''); }}
-              style={{
-                padding: '0.65rem 0.75rem',
-                borderRadius: 'var(--border-radius, 6px)',
-                border: `1px solid ${tabClavesModal === 'GENERAL' ? accentCol : borderCol}`, borderBottom: tabClavesModal === 'GENERAL' ? `2px solid ${accentCol}` : 'none',
-                backgroundColor: tabClavesModal === 'GENERAL'
-                  ? (isLight ? '#fefce8' : 'rgba(234, 179, 8, 0.12)')
-                  : headerBg,
-                color: tabClavesModal === 'GENERAL'
-                  ? (isLight ? '#b45309' : '#fbbf24')
-                  : textMuted,
-                fontWeight: '800',
-                fontSize: '0.84rem',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.45rem',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              <Key size={15} /> {t('teams.performance.generalPassword')}
-              {generalPinInput.trim() && (
-                <span
-                  style={{
-                    fontSize: '0.68rem',
-                    padding: '0.1rem 0.4rem',
-                    borderRadius: '999px',
-                    backgroundColor: btnBg,
-                    color: '#ffffff',
-                    fontWeight: '800'
-                  }}
-                >
-                  {t('teams.performance.passwordActive')}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setTabClavesModal('EQUIPOS')}
-              style={{
-                padding: '0.65rem 0.75rem',
-                borderRadius: 'var(--border-radius, 6px)',
-                border: `1px solid ${tabClavesModal === 'EQUIPOS' ? accentCol : borderCol}`, borderBottom: tabClavesModal === 'EQUIPOS' ? `2px solid ${accentCol}` : 'none',
-                backgroundColor: tabClavesModal === 'EQUIPOS'
-                  ? (isLight ? '#eef2ff' : 'rgba(99, 102, 241, 0.12)')
-                  : headerBg,
-                color: tabClavesModal === 'EQUIPOS'
-                  ? '#6366f1'
-                  : textMuted,
-                fontWeight: '800',
-                fontSize: '0.84rem',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.45rem',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              <School size={15} /> {t('teams.performance.bySchool')}
-              <span
-                style={{
-                  fontSize: '0.68rem',
-                  padding: '0.1rem 0.45rem',
-                  borderRadius: '999px',
-                  backgroundColor: cantidadPersonalizadas > 0 ? '#6366f1' : (isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'),
-                  color: cantidadPersonalizadas > 0 ? '#ffffff' : textMuted,
-                  fontWeight: '800'
-                }}
-              >
-                {cantidadPersonalizadas > 0 ? t('teams.performance.ownPasswordsCount', { count: cantidadPersonalizadas }) : t('teams.performance.teamsCount', { count: nombresEquipos.length })}
-              </span>
-            </button>
-          </div>
-
-          {/* Cuerpo del Modal con Scroll */}
-          <div style={{ padding: '1rem 1.4rem 1.4rem 1.4rem', overflowY: 'auto', flex: 1 }}>
-            
-            {/* ── TAB 1: CONTRASEÑA GENERAL ── */}
-            {tabClavesModal === 'GENERAL' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
-                <div
-                  style={{
-                    padding: '0.9rem 1rem',
-                    borderRadius: 'var(--border-radius, 6px)',
-                    backgroundColor: isLight ? '#f8fafc' : 'rgba(255, 255, 255, 0.04)',
-                    border: `1px solid ${borderCol}`,
-                    fontSize: '0.82rem',
-                    color: textMuted,
-                    lineHeight: '1.45'
-                  }}
-                >
-                  <p style={{ margin: '0 0 0.4rem 0', fontWeight: '700', color: 'var(--text-color)' }}>
-                    {t('teams.performance.generalPasswordHelpTitle')}
-                  </p>
-                  {t('teams.performance.generalPasswordHelp')}
-                </div>
-
-                <div>
-                  <label
-                    style={{
-                      display: 'block',
-                      fontSize: '0.82rem',
-                      fontWeight: '800',
-                      marginBottom: '0.4rem',
-                      color: 'var(--text-color)'
-                    }}
-                  >
-                    {t('teams.performance.generalPasswordLabel')}
-                  </label>
-
-                  <div style={{ position: 'relative', display: 'flex', gap: '0.5rem' }}>
-                    <div style={{ position: 'relative', flex: 1 }}>
-                      <input
-                        type={showGeneralPin ? 'text' : 'password'}
-                        value={generalPinInput}
-                        onChange={(e) => setGeneralPinInput(e.target.value)}
-                        placeholder={t('teams.performance.generalPasswordPlaceholder')}
-                        style={{
-                          width: '100%',
-                          padding: '0.75rem 2.8rem 0.75rem 0.85rem',
-                          borderRadius: 'var(--border-radius, 6px)',
-                          border: `1px solid ${borderCol}`,
-                          backgroundColor: headerBg,
-                          color: 'var(--text-color)',
-                          fontSize: '0.95rem',
-                          fontWeight: '700',
-                          letterSpacing: showGeneralPin ? 'normal' : '0.15em',
-                          outline: 'none'
-                        }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowGeneralPin(!showGeneralPin)}
-                        style={{
-                          position: 'absolute',
-                          right: '10px',
-                          top: '50%',
-                          transform: 'translateY(-50%)',
-                          background: 'transparent',
-                          border: 'none',
-                          color: textMuted,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          padding: '4px'
-                        }}
-                        title={showGeneralPin ? t('ui.hide') : t('teams.performance.show')}
-                      >
-                        {showGeneralPin ? <EyeOff size={16} /> : <Eye size={16} />}
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleGenerarPinGeneral}
-                      style={{
-                        padding: '0.75rem 0.95rem',
-                        borderRadius: 'var(--border-radius, 6px)',
-                        border: `1px solid ${borderCol}`,
-                        backgroundColor: headerBg,
-                        color: 'var(--text-color)',
-                        fontSize: '0.82rem',
-                        fontWeight: '700',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.4rem',
-                        whiteSpace: 'nowrap'
-                      }}
-                      title={t('teams.performance.generateSixDigitPin')}
-                    >
-                      <Sparkles size={14} color="#f59e0b" />
-                      {t('teams.performance.generatePin')}
-                    </button>
-                  </div>
-
-                  <span style={{ fontSize: '0.74rem', color: textMuted, marginTop: '0.35rem', display: 'block' }}>
-                    {generalPinInput.trim()
-                      ? t('teams.performance.generalPasswordStatus', { password: showGeneralPin ? generalPinInput.trim() : '••••••' })
-                      : t('teams.performance.noGeneralPasswordStatus')}
-                  </span>
-                </div>
-
-                {/* Acciones para el PIN General */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', paddingTop: '0.5rem' }}>
-                  <button
-                    type="button"
-                    onClick={handleGuardarGeneralPin}
-                    style={{
-                      padding: '0.7rem 1.2rem',
-                      borderRadius: 'var(--border-radius, 6px)',
-                      backgroundColor: '#10b981',
-                      color: '#ffffff',
-                      border: 'none',
-                      fontSize: '0.84rem',
-                      fontWeight: '800',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.45rem',
-                      boxShadow: 'none'
-                    }}
-                  >
-                    <Check size={16} /> {t('teams.performance.saveGeneralPassword')}
-                  </button>
-
-                  {generalPinInput.trim() && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setGeneralPinInput('');
-                        localStorage.removeItem(`openmun_conf_faculty_pin_${confId}`);
-                        setFeedbackClavesModal({
-                          type: 'info',
-                          text: t('teams.performance.generalPasswordRemoved')
-                        });
-                        setTimeout(() => setFeedbackClavesModal(null), 3000);
-                      }}
-                      style={{
-                        padding: '0.7rem 1rem',
-                        borderRadius: 'var(--border-radius, 6px)',
-                        border: '1px solid rgba(239, 68, 68, 0.3)',
-                        backgroundColor: isLight ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.15)',
-                        color: dangerCol,
-                        fontSize: '0.82rem',
-                        fontWeight: '700',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.4rem'
-                      }}
-                    >
-                      <Trash2 size={14} /> {t('teams.performance.removePassword')}
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* ── TAB 2: CONTRASEÑAS ESPECÍFICAS POR EQUIPO ── */}
-            {tabClavesModal === 'EQUIPOS' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div
-                  style={{
-                    padding: '0.85rem 1rem',
-                    borderRadius: 'var(--border-radius, 6px)',
-                    backgroundColor: isLight ? '#f8fafc' : 'rgba(255, 255, 255, 0.04)',
-                    border: `1px solid ${borderCol}`,
-                    fontSize: '0.82rem',
-                    color: textMuted,
-                    lineHeight: '1.45'
-                  }}
-                >
-                  <p style={{ margin: '0 0 0.3rem 0', fontWeight: '700', color: 'var(--text-color)' }}>
-                    {t('teams.performance.teamPasswordsHelpTitle')}
-                  </p>
-                  {t('teams.performance.teamPasswordsHelp')}
-                </div>
-
-                {/* Buscador de Colegios */}
-                <div style={{ position: 'relative' }}>
-                  <Search
-                    size={15}
-                    style={{
-                      position: 'absolute',
-                      left: '11px',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      color: textMuted
-                    }}
-                  />
-                  <input
-                    type="text"
-                    value={busquedaEquipoModal}
-                    onChange={(e) => setBusquedaEquipoModal(e.target.value)}
-                    placeholder={t('teams.performance.searchSchoolPlaceholder')}
-                    style={{
-                      width: '100%',
-                      padding: '0.6rem 0.75rem 0.6rem 2.1rem',
-                      borderRadius: 'var(--border-radius, 6px)',
-                      border: `1px solid ${borderCol}`,
-                      backgroundColor: headerBg,
-                      color: 'var(--text-color)',
-                      fontSize: '0.85rem',
-                      outline: 'none'
-                    }}
-                  />
-                  {busquedaEquipoModal && (
-                    <button
-                      type="button"
-                      onClick={() => setBusquedaEquipoModal('')}
-                      style={{
-                        position: 'absolute',
-                        right: '9px',
-                        top: '50%',
-                        transform: 'translateY(-50%)',
-                        background: 'transparent',
-                        border: 'none',
-                        color: textMuted,
-                        cursor: 'pointer',
-                        padding: '2px',
-                        display: 'flex'
-                      }}
-                    >
-                      <X size={14} />
-                    </button>
-                  )}
-                </div>
-
-                {/* Lista de Equipos */}
-                {equiposFiltradosModal.length === 0 ? (
-                  <div style={{ padding: '2rem 1rem', textAlign: 'center', color: textMuted, fontSize: '0.85rem' }}>
-                    {t('teams.performance.noSchoolsFound', { search: busquedaEquipoModal })}
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                    {equiposFiltradosModal.map((nombreEq) => {
-                      const tienePinPropio = Boolean(teamPins[nombreEq]);
-                      const pinActual = teamPinInputs[nombreEq] ?? teamPins[nombreEq] ?? '';
-                      const isShowing = Boolean(showTeamPins[nombreEq]);
-                      const estaCopiado = copiadoFeedback === nombreEq;
-                      const esSeleccionado = selectedTeamInModal === nombreEq;
-
-                      return (
-                        <div
-                          key={nombreEq}
-                          style={{
-                            padding: '0.9rem 1rem',
-                            borderRadius: 'var(--border-radius, 6px)',
-                            backgroundColor: esSeleccionado
-                              ? (isLight ? '#f0fdf4' : 'rgba(16, 185, 129, 0.08)')
-                              : (isLight ? '#ffffff' : 'rgba(255,255,255,0.03)'),
-                            border: `1px solid ${
-                              esSeleccionado
-                                ? '#10b981'
-                                : (tienePinPropio ? 'rgba(16, 185, 129, 0.35)' : borderCol)
-                            }`,
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '0.6rem',
-                            transition: 'all 0.15s ease'
-                          }}
-                        >
-                          {/* Encabezado del item */}
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                              <School size={16} color={tienePinPropio ? '#10b981' : '#6366f1'} />
-                              <span style={{ fontWeight: '800', fontSize: '0.92rem', color: 'var(--text-color)' }}>
-                                {nombreEq}
-                              </span>
-                            </div>
-
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                              {tienePinPropio ? (
-                                <span
-                                  style={{
-                                    fontSize: '0.7rem',
-                                    fontWeight: '800',
-                                    padding: '0.15rem 0.5rem',
-                                    borderRadius: '999px',
-                                    backgroundColor: isLight ? '#dcfce7' : 'rgba(34, 197, 94, 0.15)',
-                                    color: '#16a34a',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '0.25rem'
-                                  }}
-                                >
-                                  <Lock size={11} /> {t('teams.performance.ownPasswordSet')}
-                                </span>
-                              ) : (
-                                <span
-                                  style={{
-                                    fontSize: '0.7rem',
-                                    fontWeight: '700',
-                                    padding: '0.15rem 0.5rem',
-                                    borderRadius: '999px',
-                                    backgroundColor: isLight ? '#f1f5f9' : 'rgba(255,255,255,0.06)',
-                                    color: textMuted
-                                  }}
-                                >
-                                  {t('teams.performance.usesGeneralPassword')}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Controles del PIN */}
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                            <div style={{ position: 'relative', flex: '1 1 180px', minWidth: '150px' }}>
-                              <input
-                                type={isShowing ? 'text' : 'password'}
-                                value={pinActual}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  setTeamPinInputs(prev => ({ ...prev, [nombreEq]: val }));
-                                }}
-                                placeholder={t('teams.performance.teamPasswordPlaceholder')}
-                                style={{
-                                  width: '100%',
-                                  padding: '0.55rem 2.4rem 0.55rem 0.75rem',
-                                  fontSize: '0.84rem',
-                                  borderRadius: '6px',
-                                  border: `1px solid ${borderCol}`,
-                                  backgroundColor: headerBg,
-                                  color: 'var(--text-color)',
-                                  outline: 'none',
-                                  fontWeight: '700'
-                                }}
-                              />
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setShowTeamPins(prev => ({ ...prev, [nombreEq]: !prev[nombreEq] }));
-                                }}
-                                style={{
-                                  position: 'absolute',
-                                  right: '8px',
-                                  top: '50%',
-                                  transform: 'translateY(-50%)',
-                                  background: 'transparent',
-                                  border: 'none',
-                                  color: textMuted,
-                                  cursor: 'pointer',
-                                  display: 'flex',
-                                  padding: '2px'
-                                }}
-                                title={isShowing ? t('ui.hide') : t('teams.performance.show')}
-                              >
-                                {isShowing ? <EyeOff size={14} /> : <Eye size={14} />}
-                              </button>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => handleGenerarPinEquipo(nombreEq)}
-                              style={{
-                                padding: '0.55rem 0.7rem',
-                                borderRadius: '6px',
-                                border: `1px solid ${borderCol}`,
-                                backgroundColor: headerBg,
-                                color: textMuted,
-                                fontSize: '0.76rem',
-                                fontWeight: '700',
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.3rem'
-                              }}
-                              title={t('teams.performance.generateRandomPin')}
-                            >
-                              <Sparkles size={13} color="#f59e0b" />
-                              {t('teams.performance.generate')}
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => handleGuardarPinEquipo(nombreEq)}
-                              style={{
-                                padding: '0.55rem 0.85rem',
-                                borderRadius: '6px',
-                                backgroundColor: '#10b981',
-                                color: '#ffffff',
-                                border: 'none',
-                                fontSize: '0.78rem',
-                                fontWeight: '800',
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.3rem'
-                              }}
-                              title={t('teams.performance.saveTeamPassword')}
-                            >
-                              <Check size={14} /> {t('common.save')}
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => handleCopiarCredenciales(nombreEq)}
-                              style={{
-                                padding: '0.55rem 0.8rem',
-                                borderRadius: '6px',
-                                border: `1px solid ${estaCopiado ? '#10b981' : borderCol}`,
-                                backgroundColor: estaCopiado
-                                  ? (isLight ? '#dcfce7' : 'rgba(34, 197, 94, 0.15)')
-                                  : headerBg,
-                                color: estaCopiado ? '#16a34a' : 'var(--text-color)',
-                                fontSize: '0.78rem',
-                                fontWeight: '700',
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.35rem'
-                              }}
-                              title={t('teams.performance.copyCredentialsHelp')}
-                            >
-                              {estaCopiado ? <CheckCheck size={14} color="#16a34a" /> : <Copy size={14} />}
-                              {estaCopiado ? t('common.copied') : t('teams.performance.copyCredentials')}
-                            </button>
-
-                            {tienePinPropio && (
-                              <button
-                                type="button"
-                                onClick={() => handleRestablecerPinEquipo(nombreEq)}
-                                style={{
-                                  padding: '0.55rem 0.65rem',
-                                  borderRadius: '6px',
-                                  border: '1px solid rgba(239, 68, 68, 0.3)',
-                                  backgroundColor: isLight ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.15)',
-                                  color: isLight ? '#dc2626' : '#f87171',
-                                  fontSize: '0.76rem',
-                                  fontWeight: '700',
-                                  cursor: 'pointer',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '0.25rem'
-                                }}
-                                title={t('teams.performance.removeTeamPassword')}
-                              >
-                                <Trash2 size={13} />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Pie del Modal */}
-          <div
-            style={{
-              padding: '0.9rem 1.4rem',
-              backgroundColor: headerBg,
-              borderTop: `1px solid ${borderCol}`,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '0.5rem'
-            }}
-          >
-            <span style={{ fontSize: '0.75rem', color: textMuted }}>
-              {t('teams.performance.changesApplyNow')}
-            </span>
-            <button
-              type="button"
-              onClick={() => setModalClavesOpen(false)}
-              style={{
-                padding: '0.55rem 1.1rem',
-                borderRadius: 'var(--border-radius, 6px)',
-                backgroundColor: btnBg,
-                color: '#ffffff',
-                border: 'none',
-                fontSize: '0.82rem',
-                fontWeight: '800',
-                cursor: 'pointer'
-              }}
-            >
-              {t('teams.performance.doneClose')}
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  };
+  const ventanaAcceso = accesoEquipo !== null && (
+    <AccesoFaculty
+      conferenceId={confId}
+      conferenceName={conferencia?.nombre || 'OpenMUN'}
+      teams={nombresEquipos}
+      initialTeam={nombresEquipos.length > 6 ? accesoEquipo : ''}
+      onClose={() => setAccesoEquipo(null)}
+    />
+  );
 
   // ─────────────────────────────────────────────────────────────
   // DETERMINAR VISTA ACTIVA: ORGANIZACIÓN O FACULTY
   // ─────────────────────────────────────────────────────────────
-  const esVistaOrganizacion = viewMode === 'ORGANIZACION';
+  const esVistaOrganizacion = authRole === 'ORGANIZACION' && !previsualizando;
 
   // ─────────────────────────────────────────────────────────────
   // VISTA 2: FACULTY ADVISOR (SOLO SU EQUIPO)
@@ -1906,9 +620,7 @@ const RendimientoEquiposTab = ({
               {/* Botón para cambiar contraseña del equipo previsualizado */}
               <button
                 onClick={() => {
-                  setSelectedTeamInModal(nombreEquipoActualFaculty);
-                  setTabClavesModal('EQUIPOS');
-                  setModalClavesOpen(true);
+                  setAccesoEquipo(nombreEquipoActualFaculty);
                 }}
                 style={{
                   display: 'inline-flex',
@@ -1923,13 +635,13 @@ const RendimientoEquiposTab = ({
                   fontWeight: '800',
                   cursor: 'pointer'
                 }}
-                title={t('teams.performance.manageTeamPassword', { team: nombreEquipoActualFaculty })}
+                title={t('faculty.manageFor', { team: nombreEquipoActualFaculty })}
               >
-                <Key size={13} /> {t('teams.performance.facultyPassword')}
+                <Key size={13} /> {t('faculty.access')}
               </button>
 
               <button
-                onClick={() => setViewMode('ORGANIZACION')}
+                onClick={() => setPrevisualizando(false)}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -2523,7 +1235,7 @@ const RendimientoEquiposTab = ({
             </div>
           </>
         )}
-        {renderModalGestionClaves()}
+        {ventanaAcceso}
       </div>
     );
   }
@@ -2585,7 +1297,7 @@ const RendimientoEquiposTab = ({
             <button
               onClick={() => {
                 setPreviewTeam(nombresEquipos[0]);
-                setViewMode('FACULTY');
+                setPrevisualizando(true);
               }}
               style={{
                 display: 'inline-flex',
@@ -2609,9 +1321,7 @@ const RendimientoEquiposTab = ({
           {/* Botón para Gestionar Contraseñas de Faculties */}
           <button
             onClick={() => {
-              setSelectedTeamInModal('');
-              setTabClavesModal('GENERAL');
-              setModalClavesOpen(true);
+              setAccesoEquipo('');
             }}
             style={{
               display: 'inline-flex',
@@ -2626,9 +1336,9 @@ const RendimientoEquiposTab = ({
               fontWeight: '800',
               cursor: 'pointer'
             }}
-            title={t('teams.performance.managePasswordsHelp')}
+            title={t('faculty.help')}
           >
-            <Key size={15} /> {t('teams.performance.facultyPasswords')}
+            <Key size={15} /> {t('faculty.button')}
           </button>
 
           {onRefresh && (
@@ -3078,9 +1788,7 @@ const RendimientoEquiposTab = ({
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            setSelectedTeamInModal(equipo.nombre);
-                            setTabClavesModal('EQUIPOS');
-                            setModalClavesOpen(true);
+                            setAccesoEquipo(equipo.nombre);
                           }}
                           style={{
                             display: 'inline-flex',
@@ -3095,17 +1803,17 @@ const RendimientoEquiposTab = ({
                             fontWeight: '800',
                             cursor: 'pointer'
                           }}
-                          title={t('teams.performance.manageTeamPassword', { team: equipo.nombre })}
+                          title={t('faculty.manageFor', { team: equipo.nombre })}
                         >
                           <Key size={13} />
-                          {teamPins[equipo.nombre] ? t('teams.performance.ownPassword') : t('teams.performance.password')}
+                          {t('faculty.access')}
                         </button>
 
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             setPreviewTeam(equipo.nombre);
-                            setViewMode('FACULTY');
+                            setPrevisualizando(true);
                           }}
                           style={{
                             display: 'inline-flex',
@@ -3273,7 +1981,7 @@ const RendimientoEquiposTab = ({
           })}
         </div>
       )}
-      {renderModalGestionClaves()}
+      {ventanaAcceso}
     </div>
   );
 };

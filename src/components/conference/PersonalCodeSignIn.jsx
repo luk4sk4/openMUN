@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, KeyRound, LogIn } from 'lucide-react';
 import { luaxAccess } from '../../services/luaxAccess.js';
@@ -6,7 +6,7 @@ import conferenceService from '../../services/conferenceService';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useEntrarComoMesa, limpiarParametrosDeEntrada } from '../../hooks/useEntrarComoMesa';
 import { mensajeErrorServidor } from '../../utils/mensajesServidor';
-import { isCompleteProfileCode } from '../../utils/profileCodes';
+import { codeFromHash, isCompleteProfileCode } from '../../utils/profileCodes';
 import './Perfiles.css';
 
 const clearJoinParams = limpiarParametrosDeEntrada;
@@ -22,12 +22,20 @@ const rememberConference = conferenceId => {
 
 // Sign in with a personal profile code: the server decides role, committee and delegation, and
 // this form sends the person to the screen for that role.
-const PersonalCodeSignIn = () => {
+// The link the organization sends (signInLink) arrives with the code typed. divider: another way in follows.
+const PersonalCodeSignIn = ({ divider = true, help = null }) => {
   const { t } = useTranslation();
   const { joinRoom } = useLiveRoom();
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(() => codeFromHash(window.location.hash));
+  const submitRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!codeFromHash(window.location.hash)) return;
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    submitRef.current?.focus();
+  }, []);
 
   const openConference = (conferenceId, mode) => {
     clearJoinParams();
@@ -95,18 +103,18 @@ const PersonalCodeSignIn = () => {
             aria-invalid={Boolean(error)}
             readOnly={busy}
           />
-          <button type="submit" className="perfiles-btn perfiles-btn-primary" disabled={busy} style={{ minHeight: 48, padding: '0 18px' }}>
+          <button ref={submitRef} type="submit" className="perfiles-btn perfiles-btn-primary" disabled={busy} style={{ minHeight: 48, padding: '0 18px' }}>
             <LogIn size={16} aria-hidden="true" /> {busy ? t('profiles.signIn.busy') : t('profiles.signIn.submit')}
           </button>
         </div>
-        <p id="personal-code-help" className="perfiles-field-hint" style={{ margin: 0 }}>{t('profiles.signIn.help')}</p>
+        <p id="personal-code-help" className="perfiles-field-hint" style={{ margin: 0 }}>{help || t('profiles.signIn.help')}</p>
         {error && (
           <div className="perfiles-message perfiles-message-error" role="alert">
             <AlertCircle size={16} aria-hidden="true" /><span>{error}</span>
           </div>
         )}
       </form>
-      <div className="perfiles-divider" role="separator">{t('profiles.signIn.or')}</div>
+      {divider && <div className="perfiles-divider" role="separator">{t('profiles.signIn.or')}</div>}
     </>
   );
 };

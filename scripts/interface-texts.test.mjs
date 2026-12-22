@@ -1,0 +1,22 @@
+// Every text the interface asks for exists in both languages: a missing one shows its key on screen.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+
+const src = new URL('../src/', import.meta.url);
+const language = code => JSON.parse(readFileSync(new URL(`languages/${code}.json`, src), 'utf8'));
+const exists = (texts, key) => ['', '_one', '_other'].some(end => (key + end).split('.').reduce((node, part) => node?.[part], texts) !== undefined);
+
+test('every t(\'key\') in the code has its text in Spanish and English', () => {
+  const texts = { es: language('es'), en: language('en') };
+  const missing = [];
+  for (const file of readdirSync(src, { recursive: true }).filter(name => /\.jsx?$/.test(name) && !/\.test\.js$/.test(name))) {
+    const code = readFileSync(new URL(file.replaceAll('\\', '/'), src), 'utf8');
+    // t('a.b') and i18nKey="a.b"; keys built at run time (t('a.' + b)) end in a dot and are left out.
+    for (const [, inCall, inTrans] of code.matchAll(/\bt\(\s*'([\w.-]*[\w-])'\s*[,)]|i18nKey="([\w.-]+)"/g)) {
+      const key = inCall || inTrans;
+      for (const code of ['es', 'en']) if (!exists(texts[code], key)) missing.push(`${code}: ${key} (${file})`);
+    }
+  }
+  assert.deepEqual(missing, []);
+});

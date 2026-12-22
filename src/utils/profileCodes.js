@@ -21,6 +21,14 @@ export const roleNeedsTeam = role => role === 'faculty';
 export const normalizeProfileCode = value => String(value ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '');
 export const isCompleteProfileCode = value => normalizeProfileCode(value).length === 12;
 
+// The link that opens the sign-in page with the code already typed. After '#': browsers never send
+// that part, so the code stays out of the server's address and its logs.
+export const signInLink = (code, base = window.location.href) => new URL('/?mode=join#codigo=' + code, base).href;
+export const codeFromHash = hash => {
+  const code = /^#codigo=([0-9A-Za-z-]+)$/.exec(hash || '')?.[1] || '';
+  return isCompleteProfileCode(code) ? code.toUpperCase() : '';
+};
+
 const simplify = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu, '')
   .toLowerCase().trim().replace(/\s+/g, ' ');
 const compact = value => simplify(value).replace(/[^a-z0-9]/g, '');

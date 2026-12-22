@@ -136,15 +136,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   const [confNuevoPinAdmin, setConfNuevoPinAdmin] = useState('');
   const [mostrarConfNuevoPin, setMostrarConfNuevoPin] = useState(false);
   const [confPinAdminActual, setConfPinAdminActual] = useState('');
-  const [confPinDocentesInput, setConfPinDocentesInput] = useState(() => {
-    if (initialConfId) {
-      try {
-        return localStorage.getItem(`openmun_conf_faculty_pin_${initialConfId.toLowerCase().trim()}`) || '';
-      } catch (e) { return ''; }
-    }
-    return '';
-  });
-  const [mostrarConfPinDocentes, setMostrarConfPinDocentes] = useState(false);
   const [guardandoConfSettings, setGuardandoConfSettings] = useState(false);
   const [confSettingsFeedback, setConfSettingsFeedback] = useState(null);
   const [secretariaSubTab, setSecretariaSubTab] = useState('COMITES'); // 'COMITES' | 'AVISOS' | 'CONFIG' | 'BACKUP'
@@ -164,8 +155,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       }
       setCambiarPinAcceso(Boolean(conferencia.requierePin));
       try {
-        const savedFacPin = localStorage.getItem(`openmun_conf_faculty_pin_${conferencia.id.toLowerCase().trim()}`) || '';
-        if (savedFacPin) setConfPinDocentesInput(savedFacPin);
       } catch (e) {}
       confSettingsInicializadoRef.current = true;
     }
@@ -3455,59 +3444,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         </div>
                       </div>
 
-
-                        {/* PIN para Faculty Advisors / Profesores Acompañantes */}
-                        <div>
-                          <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '700', marginBottom: '0.35rem', color: 'var(--text-color)' }}>
-                            {t('conferences.facultyAdvisorPinLabel', 'PIN para Faculty Advisors / Docentes (Opcional)')}
-                          </label>
-                          <div style={{ position: 'relative' }}>
-                            <input
-                              type={mostrarConfPinDocentes ? 'text' : 'password'}
-                              value={confPinDocentesInput}
-                              onChange={(e) => setConfPinDocentesInput(e.target.value)}
-                              placeholder={t('conferences.facultyAdvisorPinPlaceholder', 'Ej. faculty2026 (opcional)')}
-                              style={{
-                                width: '100%',
-                                padding: '0.6rem 2.5rem 0.6rem 2.2rem',
-                                borderRadius: 'var(--border-radius, 6px)',
-                                border: `1px solid ${borderCol}`,
-                                backgroundColor: bgCard,
-                                color: 'var(--text-color)',
-                                fontSize: '0.88rem'
-                              }}
-                            />
-                            <Users
-                              size={16}
-                              style={{
-                                position: 'absolute',
-                                left: '12px',
-                                top: '50%',
-                                transform: 'translateY(-50%)',
-                                color: textMuted
-                              }}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setMostrarConfPinDocentes(!mostrarConfPinDocentes)}
-                              style={{
-                                position: 'absolute',
-                                right: '10px',
-                                top: '50%',
-                                transform: 'translateY(-50%)',
-                                background: 'transparent',
-                                border: 'none',
-                                color: textMuted,
-                                cursor: 'pointer'
-                              }}
-                            >
-                              {mostrarConfPinDocentes ? <EyeOff size={16} /> : <Eye size={16} />}
-                            </button>
-                          </div>
-                          <span style={{ fontSize: '0.74rem', color: textMuted, marginTop: '0.25rem', display: 'block' }}>
-                            {t('conferences.facultyAdvisorPinDesc')}
-                          </span>
-                        </div>
 
                         {/* Bloque de Autorización con PIN Actual y Botón Guardar */}
                       <div style={{

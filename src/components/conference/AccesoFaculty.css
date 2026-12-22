@@ -1,0 +1,42 @@
+.faculty-overlay {
+  position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;
+  padding: 1rem; background: rgba(0, 0, 0, 0.72);
+}
+.faculty-dialog {
+  display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-width: 720px; max-height: calc(100dvh - 2rem);
+  background: var(--panel-color); color: var(--text-color); border: 1px solid var(--border-color); border-radius: 10px;
+}
+.faculty-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border-color); }
+.faculty-body { display: flex; flex-direction: column; gap: 1rem; padding: 1rem 1.25rem; overflow-y: auto; overscroll-behavior: contain; }
+.faculty-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.faculty-tools:empty { display: none; }
+.faculty-tools .perfiles-search { flex: 1 1 220px; }
+.faculty-list { list-style: none; margin: 0; padding: 0; }
+.faculty-list > li { padding: 12px 0; border-top: 1px solid var(--subborder-color); }
+.faculty-list > li:first-child { border-top: 0; padding-top: 0; }
+.faculty-team, .faculty-advisor { display: flex; align-items: center; gap: 8px; }
+.faculty-team { justify-content: space-between; }
+.faculty-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.faculty-name svg { flex-shrink: 0; color: var(--muted-text); }
+.faculty-team .perfiles-btn { flex-shrink: 0; }
+.faculty-advisor { margin-top: 8px; padding-left: 24px; font-size: 0.86rem; }
+.faculty-advisor > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.faculty-none, .faculty-empty { margin: 4px 0 0; font-size: 0.84rem; color: var(--muted-text); }
+.faculty-none { padding-left: 24px; }
+.faculty-dialog .perfiles-code-row { grid-template-columns: 1fr auto; grid-template-areas: 'who copy' 'code state'; row-gap: 4px; }
+.faculty-dialog .perfiles-code-row > :nth-child(1) { grid-area: who; }
+.faculty-dialog .perfiles-code-row > :nth-child(2) { grid-area: code; }
+.faculty-dialog .perfiles-code-row > :nth-child(3) { grid-area: state; }
+.faculty-dialog .perfiles-code-row > :nth-child(4) { grid-area: copy; }
+.faculty-signin { max-width: 520px; margin: 2.5rem auto; padding: 1.75rem; box-sizing: border-box; display: flex; flex-direction: column; gap: 1.1rem;
+  background: var(--panel-color); border: 1px solid var(--border-color); border-radius: 10px; }
+.faculty-signin h2 { margin: 0 0 0.35rem; font-size: 1.35rem; font-weight: 800; }
+.faculty-signin details summary { cursor: pointer; font-size: 0.86rem; font-weight: 700; }
+.faculty-signin details form { display: flex; gap: 8px; margin-top: 10px; }
+.faculty-signin details input { flex: 1; min-width: 0; }
+@media (max-width: 640px) {
+  .faculty-overlay { padding: 0; align-items: flex-end; }
+  .faculty-dialog { max-height: 94dvh; border-radius: 10px 10px 0 0; }
+  .faculty-head, .faculty-body { padding-inline: 1rem; }
+  .faculty-signin { margin: 1rem auto; padding: 1.1rem; }
+}

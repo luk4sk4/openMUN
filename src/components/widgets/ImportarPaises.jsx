@@ -801,6 +801,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
 
   const handleDrop = (e) => {
     e.preventDefault();
+    e.stopPropagation(); // el editor de comité también acepta archivos: no importar dos veces
     setIsDraggingFile(false);
     const archivo = e.dataTransfer.files?.[0];
     if (archivo) {

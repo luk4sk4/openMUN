@@ -1,0 +1,5 @@
+{
+  "env": { "browser": true, "es2024": true, "node": true },
+  "categories": { "correctness": "off" },
+  "rules": { "no-undef": "error" }
+}

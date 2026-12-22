@@ -1567,6 +1567,7 @@
     "sec7Desc": "To resolve doubts or inquiries related to these conditions, you can email contacto@openmun.app."
   },
   "conferences": {
+    "dropFailed": "No delegations were found in “{{file}}”. Use an Excel, CSV or JSON file with the list of countries.",
     "importReplaceTitle": "Replace committees",
     "importReplaceMessage": "This conference already has: {{list}}. Replace their content (delegations, agenda and records) with the file's? This cannot be undone.",
     "importReplaceConfirm": "Replace",

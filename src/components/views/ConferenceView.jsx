@@ -85,6 +85,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     establecerEstadoComiteCompleto,
     cambiarTipoSesion,
     paises,
+    setPaises,
     agendaSesion,
     nombreComite,
     oradoresCola,
@@ -390,20 +391,20 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     };
   }, [conferencia?.id, fetchResumen]);
 
+  const avisarChecklist = message => addToast({ id: 'openmun_checklist', type: 'error', message, duration: 6000 });
   const runLuaxChecklistAction = async action => {
     if (checklistAction.current) return false;
     const id = conferencia?.id;
     if (!id || !hasLuaxChecklist(id)) {
-      setStaffFeedback(t('ui.secretariatPinRequired'));
+      avisarChecklist(t('ui.secretariatPinRequired'));
       return false;
     }
     checklistAction.current = true;
     const version = ++checklistVersion.current;
     try {
-      setStaffFeedback(null);
       await action(id);
     } catch (error) {
-      setStaffFeedback(error.message);
+      avisarChecklist(mensajeErrorServidor(error, t));
       return false;
     } finally {
       checklistAction.current = false;
@@ -416,7 +417,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
           setChecklistStaff(result.checklist);
         }
       } catch (error) {
-        if (refreshVersion === checklistVersion.current) setStaffFeedback(error.message);
+        if (refreshVersion === checklistVersion.current) avisarChecklist(mensajeErrorServidor(error, t));
       }
     }
     return true;
@@ -3698,16 +3699,12 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   const norm = normalizarDatosComite(raw, file.name.replace(/\.json$/i, ''));
                   if (norm?.paises?.length > 0) newCountries = norm.paises;
                 }
-                if (newCountries && newCountries.length > 0) {
-                  setPaises(newCountries);
-                  setGuardadoFeedback(t('flow.countriesImportedFromFile', {
-                    count: newCountries.length,
-                    file: file.name,
-                    defaultValue: 'Se importaron {{count}} delegaciones de «{{file}}».'
-                  }));
-                }
+                if (!newCountries?.length) throw new Error('empty');
+                setPaises(newCountries);
+                setGuardadoFeedback(t('flow.countriesImportedFromFile', { count: newCountries.length, file: file.name }));
               } catch (errDrop) {
                 console.warn('Error al procesar archivo en modal:', errDrop);
+                addToast({ id: 'openmun_committee_drop', type: 'error', message: t('conferences.dropFailed', { file: file.name }), duration: 6000 });
               }
             }
           }}

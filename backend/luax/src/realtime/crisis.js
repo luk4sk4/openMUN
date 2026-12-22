@@ -8,9 +8,12 @@
 //   a delegation: events for the whole room and the ones that name it, its own replies.
 //   everyone else in the room (staff, a delegate with no delegation yet): events for the whole room.
 // Pushes follow the same rule: each change goes as a small patch ('CRISIS') to the rooms allowed to
-// see it. The state is stored after every change (table comites_crisis) before the sender is answered.
+// see it. The room sees a change at once and the sender is answered once the state is stored (table
+// comites_crisis), as in the debate (live.js): a write that fails is answered with a 503 and retried
+// until it is stored.
 const { randomUUID } = require('node:crypto');
 const { httpError } = require('../services/auth');
+const { createDebateQueue } = require('../services/debateQueue');
 const { rooms } = require('./rooms');
 const {
   SEVERITIES, TOPICS, SCOPES, SPEEDS, STATUSES, LIMITS, DEFAULT_CHANNEL, DEFAULT_CLOCK, LEGACY_CATEGORIES,
@@ -91,41 +94,47 @@ function createCrisis({ io, db, live }) {
           ORDER BY id`, [entry.id])
       ]);
       entry.crisis = { ...stored(row.rows[0]?.estado), replies: replies.rows.map(replyView) };
-      entry.crisisWrites = Promise.resolve();
       schedule(entry);
       return entry.crisis;
     })().finally(() => { entry.crisisLoading = null; });
     return entry.crisisLoading;
   }
 
-  // Stores the whole crisis state, one write at a time per committee, the newest last. The
-  // conference counts as changed (it expires a year after its last change).
-  function save(entry) {
-    clearTimeout(entry.crisisReceiptTimer);
-    entry.crisisReceiptTimer = null;
-    const write = entry.crisisWrites.then(async () => {
-      const { replies, ...state } = entry.crisis;
-      await db.query(`WITH saved AS (
-          INSERT INTO comites_crisis(comite_id,estado) VALUES($1,$2::jsonb)
-          ON CONFLICT (comite_id) DO UPDATE SET estado=EXCLUDED.estado, actualizado_en=now()
-          RETURNING comite_id)
-        UPDATE conferencias SET ultimo_cambio=now() WHERE id=$3 AND EXISTS (SELECT 1 FROM saved)`,
-      [entry.id, JSON.stringify(state), entry.conferenceId]);
-    });
-    entry.crisisWrites = write.catch(() => {});
-    return write.catch(error => {
-      console.error('Crisis state of committee ' + entry.id + ' not stored:', error.code || error.name);
-      throw httpError(503, 'No se pudo guardar este cambio de la crisis. La sala ya lo muestra: compruébalo antes de repetirlo.');
+  // Writes the whole crisis state as it is at that moment, one write at a time per committee. The
+  // conference counts as changed (it expires a year after its last change). A committee deleted
+  // meanwhile has nothing left to store.
+  const writes = createDebateQueue(async (cid, entry) => {
+    if (live.peek(cid) !== entry) return;
+    const { replies, ...state } = entry.crisis;
+    await db.query(`WITH saved AS (
+        INSERT INTO comites_crisis(comite_id,estado) VALUES($1,$2::jsonb)
+        ON CONFLICT (comite_id) DO UPDATE SET estado=EXCLUDED.estado, actualizado_en=now()
+        RETURNING comite_id)
+      UPDATE conferencias SET ultimo_cambio=now() WHERE id=$3 AND EXISTS (SELECT 1 FROM saved)`,
+    [cid, JSON.stringify(state), entry.conferenceId]);
+  }, receiptDelay, undefined, {
+    permanent: error => error.code === '23503',
+    onRetry: (cid, error, failures) => console.error('Crisis state of committee ' + cid + ' not stored (attempt ' + failures +
+      '), retrying:', error.code || error.name)
+  });
+  live.attach(writes);
+
+  // Stored with the next write, at most receiptDelay later.
+  function saveLater(entry) {
+    writes.enqueue(entry.id, entry).catch(error => {
+      console.error('Crisis state of committee ' + entry.id + ' was not stored:', error.cause?.code || error.code || error.name);
     });
   }
 
-  function saveReceiptsLater(entry) {
-    if (entry.crisisReceiptTimer) return;
-    entry.crisisReceiptTimer = setTimeout(() => {
-      entry.crisisReceiptTimer = null;
-      save(entry).catch(() => {});
-    }, receiptDelay);
-    entry.crisisReceiptTimer.unref?.();
+  // Stored now. Push the change to the room before waiting for this: when the write fails, the
+  // sender is told and the room already shows what the server holds and keeps trying to store.
+  async function save(entry) {
+    saveLater(entry);
+    try {
+      await writes.settle(entry.id);
+    } catch {
+      throw httpError(503, 'No se pudo guardar este cambio de la crisis. La sala ya lo muestra: compruébalo antes de repetirlo.');
+    }
   }
 
   // How many delegations an event reaches: the whole committee or the ones it names.
@@ -286,8 +295,8 @@ function createCrisis({ io, db, live }) {
     if (due.length) {
       crisis.prepared = crisis.prepared.filter(item => !due.includes(item));
       const events = due.map(({ id: _id, when, createdAt: _c, ...fields }) => issue(entry, fields, { by: 'schedule', at: when }));
-      save(entry).catch(() => {});
       push(entry, { events, prepared: crisis.prepared, onAir: crisis.onAir });
+      save(entry).catch(() => {});
     }
     schedule(entry);
   }
@@ -322,8 +331,8 @@ function createCrisis({ io, db, live }) {
       if (prepared) crisis.prepared = crisis.prepared.filter(entryItem => entryItem !== prepared);
       const event = issue(entry, fields, { by: actor.role });
       schedule(entry);
-      await save(entry);
       push(entry, { events: [event], onAir: crisis.onAir, ...(prepared && { prepared: crisis.prepared }) });
+      await save(entry);
       if (prepared?.image && prepared.image !== event.image) forgetImages(entry, [prepared.image]);
       return { event };
     },
@@ -342,12 +351,12 @@ function createCrisis({ io, db, live }) {
         && !crisis.prepared.some(other => other.id === payload.newId) ? payload.newId : 'pr-' + randomUUID());
       const prepared = { id, ...fields, when, createdAt: previous?.createdAt ?? Date.now() };
       crisis.prepared = previous ? crisis.prepared.map(other => other === previous ? prepared : other) : [...crisis.prepared, prepared];
-      await save(entry);
       push(entry, { prepared: crisis.prepared });
-      if (previous?.image && previous.image !== prepared.image) forgetImages(entry, [previous.image]);
       // A time already reached goes out at once.
       schedule(entry);
       if (when !== null && when <= clockMinutes(crisis.clock)) releaseDue(entry);
+      await save(entry);
+      if (previous?.image && previous.image !== prepared.image) forgetImages(entry, [previous.image]);
       return { prepared };
     },
 
@@ -356,8 +365,8 @@ function createCrisis({ io, db, live }) {
       const prepared = findPrepared(crisis, payload.id);
       crisis.prepared = crisis.prepared.filter(other => other !== prepared);
       schedule(entry);
-      await save(entry);
       push(entry, { prepared: crisis.prepared });
+      await save(entry);
       // Its image stays a moment: «Deshacer» brings the prepared event back with it.
       if (prepared.image) forgetLater(entry, prepared.image);
       return { prepared };
@@ -379,8 +388,8 @@ function createCrisis({ io, db, live }) {
       }
       if (!crisis.events.includes(event)) findEvent(crisis, '');
       crisis.events = crisis.events.map(other => other === event ? next : other);
-      await save(entry);
       push(entry, { events: [next] });
+      await save(entry);
       if (event.image && event.image !== next.image) forgetImages(entry, [event.image]);
       return { event: next };
     },
@@ -394,8 +403,8 @@ function createCrisis({ io, db, live }) {
         if (event.scope !== 'sala') throw httpError(409, 'Un suceso solo para algunas delegaciones no se proyecta en la sala.');
         crisis.onAir = event.id;
       }
-      await save(entry);
       push(entry, { onAir: crisis.onAir });
+      await save(entry);
       return { onAir: crisis.onAir };
     },
 
@@ -406,8 +415,8 @@ function createCrisis({ io, db, live }) {
       const receipts = crisis.receipts[event.id] || [];
       delete crisis.receipts[event.id];
       if (crisis.onAir === event.id) crisis.onAir = null;
-      await save(entry);
       push(entry, { removed: [event.id], onAir: crisis.onAir });
+      await save(entry);
       if (event.image) forgetLater(entry, event.image);
       return { event, receipts };
     },
@@ -428,8 +437,8 @@ function createCrisis({ io, db, live }) {
       crisis.receipts[event.id] = Array.isArray(payload.receipts)
         ? payload.receipts.filter(name => typeof name === 'string').map(norm).slice(0, 1000) : [];
       trim(crisis);
-      await save(entry);
       push(entry, { events: [event] });
+      await save(entry);
       return { event };
     },
 
@@ -452,17 +461,17 @@ function createCrisis({ io, db, live }) {
       }
       if (payload.running !== undefined) running = payload.running === true;
       crisis.clock = { base: minutes, since: running ? now : null, speed };
-      await save(entry);
       push(entry, { clock: crisis.clock });
       releaseDue(entry);
+      await save(entry);
       return { clock: crisis.clock };
     },
 
     async CRISIS_SETTINGS(entry, member, actor, payload) {
       const crisis = entry.crisis;
       crisis.channel = words(payload.channel, LIMITS.channel, 'el nombre del canal') || DEFAULT_CHANNEL;
-      await save(entry);
       push(entry, { channel: crisis.channel });
+      await save(entry);
       return { channel: crisis.channel };
     },
 
@@ -483,7 +492,7 @@ function createCrisis({ io, db, live }) {
         changed.push(event);
       }
       if (changed.length) {
-        saveReceiptsLater(entry);
+        saveLater(entry);
         send(io.to(managerRooms(entry.id)), entry.id, { receipts: receiptCounts(entry, changed), at: Date.now() });
       }
       return { received: changed.map(event => event.id) };
@@ -544,8 +553,8 @@ function createCrisis({ io, db, live }) {
       crisis.events = [...crisis.events, ...added].sort((a, b) => (b.issuedAt ?? 0) - (a.issuedAt ?? 0));
       for (const event of added) crisis.receipts[event.id] = [];
       trim(crisis);
-      await save(entry);
       push(entry, { events: added.filter(event => crisis.events.includes(event)) });
+      await save(entry);
       return { added: added.length };
     }
   };

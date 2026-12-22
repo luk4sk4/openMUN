@@ -179,6 +179,68 @@ test('the crisis survives a restart, and removing an event can be undone', { tim
   }
 });
 
+test('a crisis change that cannot be stored still reaches the whole room, and is stored as soon as it can', { timeout: 60_000 }, async () => {
+  const w = await room();
+  const { db } = w.server;
+  const query = db.query.bind(db);
+  let down = false;
+  db.query = (sql, params) => down && sql.includes('INTO comites_crisis')
+    ? Promise.reject(Object.assign(new Error('disk full'), { code: '53100' })) : query(sql, params);
+  const storedState = async () => (await query("SELECT estado FROM comites_crisis WHERE comite_id='c1'")).rows[0].estado;
+  try {
+    const { event: first } = await w.command('backroom', 'CRISIS_PUBLISH', { item: event('Guardado') });
+    down = true;
+    const refused = await w.attempt('backroom', 'CRISIS_PUBLISH', { item: event('Sin guardar') });
+    assert.deepEqual([refused.ok, refused.status], [false, 503]);
+    assert.deepEqual((await storedState()).events.map(item => item.title), ['Guardado']);
+    // The database answers again: the state is written without anyone touching the crisis.
+    down = false;
+    for (let i = 0; i < 200 && (await storedState()).events.length < 2; i++) await settle(50);
+    assert.deepEqual((await storedState()).events.map(item => item.title), ['Sin guardar', 'Guardado']);
+
+    down = true;
+    assert.equal((await w.attempt('chair', 'CRISIS_UPDATE', { id: first.id, status: 'resuelto' })).status, 503);
+    assert.equal((await w.attempt('chair', 'CRISIS_SETTINGS', { channel: 'Canal' })).status, 503);
+    assert.equal((await w.attempt('chair', 'CRISIS_CLOCK', { set: 600 })).status, 503);
+    assert.equal((await w.attempt('chair', 'CRISIS_PREPARE', { item: event('Ya vencido'), when: 600 })).status, 503);
+    await settle();
+    // What each screen was told adds up to what the server holds.
+    const held = await w.command('spain', 'CRISIS_STATE');
+    assert.deepEqual(held.events.map(item => item.title), ['Ya vencido', 'Sin guardar', 'Guardado'], 'the scheduled event went out too');
+    const told = {};
+    for (const push of w.crisisPushes('spain')) {
+      for (const item of push.events || []) (told.events ??= {})[item.id] = item;
+      for (const key of ['clock', 'channel', 'onAir']) if (push[key] !== undefined) told[key] = push[key];
+    }
+    assert.deepEqual(told, { events: Object.fromEntries(held.events.map(item => [item.id, item])),
+      clock: held.clock, channel: held.channel, onAir: held.onAir });
+
+    down = false;
+    await w.command('chair', 'CRISIS_PROJECT', { id: null });
+    const { events, channel } = await storedState();
+    assert.deepEqual([events, channel], [held.events, 'Canal'], 'the next change stores everything');
+  } finally {
+    down = false;
+    await w.close();
+  }
+});
+
+test('receipts waiting to be stored are written when the server closes', { timeout: 60_000 }, async () => {
+  const w = await room();
+  const { db } = w.server;
+  let closed = false;
+  try {
+    const { event: open } = await w.command('backroom', 'CRISIS_PUBLISH', { item: event('Para todos') });
+    await w.command('france', 'CRISIS_ACK', { ids: [open.id] });
+    await w.close({ keepDatabase: true });
+    closed = true;
+    assert.deepEqual((await db.query("SELECT estado FROM comites_crisis WHERE comite_id='c1'")).rows[0].estado.receipts, { [open.id]: ['france'] });
+  } finally {
+    if (closed) await db.end();
+    else await w.close();
+  }
+});
+
 test('old browser events are imported once, as severity and topic', { timeout: 60_000 }, async () => {
   const w = await room();
   try {

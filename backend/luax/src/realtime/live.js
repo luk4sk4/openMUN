@@ -32,8 +32,11 @@ function storedState(cid, row) {
 // Debounced, ordered snapshot persistence: the latest revision of each committee is written at
 // most every `delay` ms. Broadcasting does not wait for it. A failed write is retried (see
 // services/debateQueue.js); a 409 means a newer revision is stored or the committee is gone.
+//
+// Other state kept in memory with a committee (the crisis room) has its own queue: once attached, the
+// committee stays in memory while that queue still has something to store, and shutting down drains it.
 function createPersistence(db, delay = 3000, options = {}) {
-  return createDebateQueue(async (committee, { conference, revision, snapshot, chairOnly = {} }) => {
+  const queue = createDebateQueue(async (committee, { conference, revision, snapshot, chairOnly = {} }) => {
     // The logged actions the snapshot now holds go in the same statement (one transaction).
     const result = await db.query(`
       WITH saved AS (
@@ -53,6 +56,13 @@ function createPersistence(db, delay = 3000, options = {}) {
       '), retrying:', error.code || error.name),
     ...options
   });
+  const queues = [queue];
+  return {
+    ...queue,
+    attach: other => { queues.push(other); },
+    pending: key => queues.some(item => item.pending(key)),
+    drain: async options => [...new Set((await Promise.all(queues.map(item => item.drain(options)))).flat())]
+  };
 }
 
 // In-memory registry of committees with live members. The debate state lives here while a
@@ -230,6 +240,8 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math
       store(entry);
     },
     settle: cid => persistence.settle(cid),
+    // Another write queue keyed by committee (see createPersistence).
+    attach: queue => persistence.attach(queue),
     // Keep the cached history in step with every stored note and announcement.
     recordNote(entry, row) {
       const index = entry.notes.findIndex(note => note.id === row.id);

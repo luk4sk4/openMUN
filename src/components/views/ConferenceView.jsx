@@ -904,13 +904,13 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       setTimeout(() => setConfSettingsFeedback(null), 5000);
       fetchResumen();
     } catch (err) {
-      let mensajeError = err.message || i18n.t('ui.errorUpdatingTheConference');
+      let mensajeError = err.message ? mensajeErrorServidor(err, t) : i18n.t('ui.errorUpdatingTheConference');
       if (err.status === 400) {
         mensajeError = i18n.t('ui.theCurrentSecretariatPinIsRequiredToAuthorizeTheOperation');
       } else if (err.status === 401) {
         mensajeError = i18n.t('ui.theCurrentSecretariatPinDoesNotMatchTheRegisteredPin');
       } else if (err.status === 404) {
-        mensajeError = 'Conferencia no encontrada en el servidor (Error 404).';
+        mensajeError = i18n.t('ui.couldNotFindTheConference');
       }
       setConfSettingsFeedback({
         type: 'error',
@@ -2298,27 +2298,33 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         return (
                           <div
                             key={task.id}
-                            onClick={() => handleToggleTareaChecklist(task)}
                             style={{
-                              padding: '0.6rem 0.8rem',
                               borderRadius: 'var(--border-radius, 6px)',
-                              backgroundColor: task.completado ? 'rgba(34, 197, 94, 0.05)' : headerBg,
-                              border: `1px solid ${task.completado ? 'rgba(34, 197, 94, 0.35)' : borderCol}`,
+                              backgroundColor: task.completado ? 'var(--success-soft)' : headerBg,
+                              border: `1px solid ${task.completado ? 'var(--success-color)' : borderCol}`,
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'space-between',
-                              gap: '0.6rem',
-                              cursor: 'pointer',
                               transition: 'all 0.15s ease'
                             }}
                           >
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flex: 1, minWidth: 0 }}>
+                            <button
+                              type="button"
+                              role="checkbox"
+                              aria-checked={task.completado}
+                              onClick={() => handleToggleTareaChecklist(task)}
+                              style={{
+                                display: 'flex', alignItems: 'center', gap: '0.6rem', flex: 1, minWidth: 0, minHeight: '44px',
+                                padding: '0.6rem 0.8rem', background: 'transparent', border: 'none',
+                                borderRadius: 'var(--border-radius, 6px)', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer'
+                              }}
+                            >
                               {task.completado ? (
-                                <CheckSquare size={17} color="#22c55e" style={{ flexShrink: 0 }} />
+                                <CheckSquare size={17} color="var(--success-color)" aria-hidden="true" style={{ flexShrink: 0 }} />
                               ) : (
-                                <Square size={17} color="var(--muted-text)" style={{ flexShrink: 0 }} />
+                                <Square size={17} color="var(--muted-text)" aria-hidden="true" style={{ flexShrink: 0 }} />
                               )}
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', minWidth: 0, flex: 1 }}>
+                              <span style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', minWidth: 0, flex: 1 }}>
                                 <span style={{
                                   fontSize: '0.84rem',
                                   color: task.completado ? 'var(--muted-text)' : 'var(--text-color)',
@@ -2328,7 +2334,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                                 }}>
                                   {task.titulo}
                                 </span>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                                   {task.comite_id ? (
                                     <span style={{
                                       fontSize: '0.68rem',
@@ -2364,24 +2370,23 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                                       👤 {task.asignado_a}
                                     </span>
                                   )}
-                                </div>
-                              </div>
-                            </div>
+                                </span>
+                              </span>
+                            </button>
 
                             <button
                               type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleEliminarTareaChecklist(task.id);
-                              }}
+                              onClick={() => handleEliminarTareaChecklist(task.id)}
                               title={t('ui.deleteTask')}
+                              aria-label={`${t('ui.deleteTask')}: ${task.titulo}`}
                               style={{
                                 background: 'transparent',
                                 border: 'none',
-                                color: '#ef4444',
+                                borderRadius: 'var(--border-radius, 6px)',
+                                color: 'var(--danger-color)',
                                 cursor: 'pointer',
-                                padding: '0.25rem',
-                                opacity: 0.7,
+                                minWidth: '44px',
+                                minHeight: '44px',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center'

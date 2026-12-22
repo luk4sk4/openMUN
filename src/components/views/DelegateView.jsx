@@ -819,11 +819,14 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   const isSelected = paisSeleccionadoTemp === p.nombre;
 
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={p.id || p.nombre}
                       className="openmun-country-card"
+                      disabled={estaOcupado}
+                      aria-pressed={isSelected}
                       onClick={() => {
-                        if (estaOcupado || isSubmittingCountry) return;
+                        if (isSubmittingCountry) return;
                         if (isSelected) {
                           handleConfirmCountrySelection(p.nombre);
                         } else {
@@ -831,20 +834,19 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           setPaisPersonalizadoInput('');
                         }
                       }}
-                      onDoubleClick={() => {
-                        if (estaOcupado || isSubmittingCountry) return;
-                        handleConfirmCountrySelection(p.nombre);
-                      }}
                       style={{
-                        backgroundColor: isSelected
-                          ? 'rgba(34, 197, 94, 0.12)'
-                          : (estaOcupado ? 'rgba(255,255,255,0.015)' : 'var(--panel-color)'),
-                        border: `1.5px solid ${
+                        backgroundColor: isSelected ? 'var(--success-soft)' : 'var(--panel-color)',
+                        border: `1px solid ${
                           isSelected
-                            ? '#22c55e'
+                            ? 'var(--success-color)'
                             : (estaOcupado ? 'var(--subborder-color)' : 'var(--border-color)')
                         }`,
-                        borderRadius: '12px',
+                        borderRadius: 'var(--border-radius, 6px)',
+                        minHeight: '44px',
+                        width: '100%',
+                        color: 'inherit',
+                        font: 'inherit',
+                        textAlign: 'left',
                         padding: '0.85rem 0.95rem',
                         cursor: estaOcupado ? 'not-allowed' : 'pointer',
                         opacity: estaOcupado ? 0.45 : 1,
@@ -852,30 +854,29 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         gap: '0.75rem',
-                        transition: 'all 0.15s ease',
-                        boxShadow: isSelected ? '0 0 16px rgba(34, 197, 94, 0.2)' : 'none'
+                        transition: 'background-color 0.15s ease, border-color 0.15s ease'
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
                         <CountryFlag bandera={p.bandera} nombre={p.nombre} size="md" />
                         <span style={{
                           fontWeight: isSelected ? '800' : '700',
                           fontSize: '0.88rem',
-                          color: isSelected ? '#22c55e' : 'var(--text-color)',
+                          color: isSelected ? 'var(--success-color)' : 'var(--text-color)',
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis'
                         }}>
                           {p.nombre}
                         </span>
-                      </div>
+                      </span>
 
                       {estaOcupado ? (
                         <span style={{
                           fontSize: '0.65rem',
                           fontWeight: '800',
-                          color: '#ef4444',
-                          backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                          color: 'var(--danger-color)',
+                          backgroundColor: 'var(--danger-soft)',
                           padding: '0.15rem 0.45rem',
                           borderRadius: '4px',
                           whiteSpace: 'nowrap'
@@ -883,9 +884,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           {t('ui.occupied')}
                         </span>
                       ) : isSelected ? (
-                        <CheckCircle2 size={18} color="#22c55e" style={{ flexShrink: 0 }} />
+                        <CheckCircle2 size={18} color="var(--success-color)" aria-hidden="true" style={{ flexShrink: 0 }} />
                       ) : null}
-                    </div>
+                    </button>
                   );
                 })}
               </div>

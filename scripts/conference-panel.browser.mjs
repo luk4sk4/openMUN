@@ -50,7 +50,7 @@ async function panel(mode, { signedIn = true } = {}) {
     window.dispatchEvent(new CustomEvent('openmun_navigate_view', { detail: { view: 'conference', confId: id, mode } }));
   }, { id, countries: COUNTRIES, signedIn, mode });
   await page.locator('main').getByText('Consejo Uno').first().waitFor({ state: 'attached' });
-  return { page, errors, refuse, close: () => context.close() };
+  return { page, id, errors, refuse, close: () => context.close() };
 }
 
 test('entering as chair a committee without a PIN says why it is not possible', { timeout: 60_000 }, async () => {
@@ -86,5 +86,34 @@ test('the committee editor takes a dropped list and can be closed when saving fa
     await page.getByRole('button', { name: 'Cerrar sin guardar' }).click();
     await save.waitFor({ state: 'detached' });
     assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
+test('checklist tasks are checkboxes for the keyboard, and a refused change says why', { timeout: 60_000 }, async () => {
+  const { page, errors, refuse, close } = await panel('staff');
+  try {
+    const task = page.getByRole('checkbox', { name: /Llevar placas/ });
+    await task.focus();
+    await page.keyboard.press('Space');
+    await page.locator('[role=checkbox][aria-checked=true]').waitFor();
+    refuse.action = 'checklist.toggle';
+    await page.keyboard.press('Space');
+    await page.getByRole('region', { name: 'Notificaciones' }).getByText(/conexi/).waitFor();
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
+test('a delegate picks their delegation with the keyboard', { timeout: 60_000 }, async () => {
+  const { page, id, close } = await panel('explore', { signedIn: false });
+  try {
+    await page.goto(`${app.url}/?mode=join&room=${id}-a`);
+    await page.locator('.join-role', { hasText: 'Delega' }).click();
+    await page.locator('.join-submit').click();
+    const chile = page.getByRole('button', { name: /Chile/ });
+    await chile.focus();
+    await page.keyboard.press('Enter');
+    await page.locator('button[aria-pressed=true]', { hasText: 'Chile' }).waitFor();
+    await page.keyboard.press('Enter');
+    await page.getByText('Debate en Vivo').first().waitFor();
   } finally { await close(); }
 });

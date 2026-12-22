@@ -77,7 +77,8 @@ function publicState(value, { limit = stateLimit } = {}, previous) {
       if (known?.has(item)) return item;
       if (typeof item === 'string') return { nombre: item };
       if (!item || typeof item !== 'object' || Array.isArray(item)) throw httpError(400, 'Delegación inválida');
-      return Object.fromEntries(Object.entries(item).filter(([key]) => ['id', 'nombre', 'bandera', 'flag', 'estatus', 'veto', 'tieneVeto', 'discursos', 'discursosDados', 'mediaNotas'].includes(key)));
+      return Object.fromEntries(Object.entries(item).filter(([key]) => ['id', 'nombre', 'bandera', 'flag', 'estatus', 'veto', 'tieneVeto', 'discursos', 'discursosDados', 'mediaNotas',
+        'esProponenteUltimo', 'tiempoCedido'].includes(key)));
     });
   }
   return state;

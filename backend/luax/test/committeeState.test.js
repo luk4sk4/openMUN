@@ -74,3 +74,10 @@ test('cleaning only what changed equals cleaning everything again', () => {
         outcome(() => privateState(nextPrivate, { limit: false })));
     }), { numRuns: 3000 });
 });
+
+test('the room keeps what the debate rules store in a speaker: speaking last and yielded time', () => {
+  const state = publicState({ oradoresCaucus: [{ id: 'c1', nombre: 'Chile', esProponenteUltimo: true, email: 'x' }],
+    oradoresCola: [{ id: 'o1', nombre: 'Peru', tiempoCedido: 40 }] });
+  assert.deepEqual(state.oradoresCaucus, [{ id: 'c1', nombre: 'Chile', esProponenteUltimo: true }]);
+  assert.deepEqual(state.oradoresCola, [{ id: 'o1', nombre: 'Peru', tiempoCedido: 40 }]);
+});

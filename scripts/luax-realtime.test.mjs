@@ -6,8 +6,8 @@ import { applyOps } from '../backend/luax/src/shared/debate.mjs';
 
 const source = readFileSync(new URL('../src/services/luaxRealtime.js', import.meta.url), 'utf8')
   .replace(/^import .*;\r?\n/gm, '').replace(/^export /gm, '');
-const { sendLuax, applyState, localView } = vm.runInNewContext(source + '\n({ sendLuax, applyState, localView })',
-  { setTimeout, clearTimeout, JSON, Map, Set, Object, applyOps });
+const { sendLuax, applyState, localView, joinUntilDone } = vm.runInNewContext(source + '\n({ sendLuax, applyState, localView, joinUntilDone })',
+  { setTimeout, clearTimeout, JSON, Map, Set, Object, Math, applyOps });
 
 const channel = rpc => ({ connected: true, rpc });
 // Objects built inside the sandbox have its own prototypes; compare their plain shape.
@@ -92,4 +92,31 @@ test('a refused delegation tells the screen which one the server still confirms'
   events.length = 0;
   await sendLuax(service, { type: 'SELECT_COUNTRY', payload: { country: 'Chad' } });
   assert.equal('country' in plain(events)[0][1].payload, false, 'without an answer from the server nothing is decided');
+});
+
+test('joining again after a reconnection is retried until it works, and stops when the server refuses', async () => {
+  const waits = [];
+  const run = async (answers, leaveAfter = Infinity) => {
+    waits.length = 0;
+    let joined = false, tries = 0, refusal = null;
+    await joinUntilDone(async () => {
+      const answer = answers[tries++];
+      if (answer !== 'ok') throw Object.assign(new Error('x'), { status: answer });
+      joined = true;
+    }, { pending: () => !joined && tries < leaveAfter, refused: error => { refusal = error.status; }, wait: async ms => { waits.push(ms); } });
+    return { joined, tries, refusal };
+  };
+  assert.deepEqual(await run([503, undefined, 500, 'ok']), { joined: true, tries: 4, refusal: null });
+  assert.equal(waits.length, 3);
+  assert.ok(waits[0] < waits[2] && waits.every(ms => ms >= 750 && ms <= 12500), 'it waits longer each time');
+  for (const status of [401, 403, 404]) assert.deepEqual(await run([503, status, 'ok']), { joined: false, tries: 2, refusal: status });
+  assert.deepEqual(await run([503, 503, 'ok'], 2), { joined: false, tries: 2, refusal: null }, 'nobody waits for it: it stops');
+});
+
+test('a request cut by a lost connection is explained as such', async () => {
+  const events = [];
+  const socket = { connected: true, rpc: async () => { socket.connected = false; throw new Error('socket has been disconnected'); } };
+  const service = { socket, luaxJoined: true, latestNotes: [], emit: (...event) => events.push(event) };
+  assert.equal(await sendLuax(service, { type: 'CAST_VOTE', payload: { vote: 'favor' } }), false);
+  assert.deepEqual(plain(events), [['error', { error: 'Sin conexión con el servidor', status: 503 }]]);
 });

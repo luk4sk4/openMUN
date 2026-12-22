@@ -221,7 +221,19 @@ export const LiveRoomProvider = ({ children }) => {
               : t('connection.connectedAs', { v0: t(`connection.roles.${data.role}`, { defaultValue: data.role }) }), 'success');
       }
 
-      if (event === 'connection_lost') setConnectionStatus('reconnecting');
+      if (event === 'connection_lost') {
+        connectionStatusRef.current = 'reconnecting';
+        setConnectionStatus('reconnecting');
+      }
+
+      // Volvió la conexión, pero el servidor ya no deja entrar en esta sala.
+      if (event === 'rejoin_refused') {
+        const motivo = mensajeErrorSala(data, t, 'join');
+        setError(motivo);
+        setConnectionStatus('error');
+        addNotification(motivo, 'error');
+        return;
+      }
 
       // El servidor cerró la sesión de esta sala. Quien participa vuelve a la pantalla de entrada con
       // la explicación; la Mesa sigue en su panel con un aviso fijo y el botón «Volver a entrar».
@@ -249,7 +261,8 @@ export const LiveRoomProvider = ({ children }) => {
           return;
         }
         setError(errorMsg);
-        if (!liveRoom.socket?.connected) setConnectionStatus('error');
+        // Con la conexión caída, Socket.IO sigue reintentando: la sala no se ha perdido.
+        if (!liveRoom.socket?.connected && connectionStatusRef.current !== 'reconnecting') setConnectionStatus('error');
         addNotification(errorMsg, 'error');
       }
 

@@ -278,13 +278,16 @@ export async function connectLuax(service, { password, ...options } = {}) {
     }
   }
 
-  // Rejoin after the connection comes back (network change, server restart).
+  // Rejoin after the connection comes back (network change, server restart), as many times as needed.
   let joining = null;
   const ensureJoined = () => joining ??= join().finally(() => { joining = null; });
+  let rejoining = null;
   channel.on('connect', () => {
-    if (joinedOnce && service.socket === channel && !service.luaxJoined) {
-      ensureJoined().catch(error => service.emit('error', { error: error.message, status: error.status }));
-    }
+    if (!joinedOnce || service.socket !== channel || service.luaxJoined) return;
+    rejoining ??= joinUntilDone(ensureJoined, {
+      pending: () => service.socket === channel && !service.luaxJoined,
+      refused: error => service.emit(error.status === 401 ? 'session_ended' : 'rejoin_refused', { error: error.message, status: error.status })
+    }).finally(() => { rejoining = null; });
   });
 
   const result = await Promise.race([ensureJoined(), new Promise((_, reject) => setTimeout(() => reject(new Error('Tiempo de conexión agotado')), 20000))])
@@ -319,6 +322,20 @@ export function leaveLuax(service, { keepConference = false, wait = 2000 } = {})
   const left = released.then(() => { if (channel && service.socket !== channel) channel.disconnect(); });
   luaxAccess?.leaveScreen(cid, role, session?.conferenceId ?? localStorage.getItem('openmun_current_conf_id'), { keepConference, until: left });
   return left;
+}
+
+// Tries to join until it works, waiting a little longer each time (1 to 10 s, spread so a whole venue
+// does not come back in the same instant). It stops when nobody is waiting any more (the person left
+// or is already in) or when the server says no: session ended, no access, or no such committee.
+export async function joinUntilDone(join, { pending, refused, wait = ms => new Promise(resolve => { setTimeout(resolve, ms); }) }) {
+  for (let delay = 1000; pending(); delay = Math.min(delay * 2, 10000)) {
+    try {
+      return await join();
+    } catch (error) {
+      if (pending() && [401, 403, 404].includes(error?.status)) return void refused(error);
+    }
+    await wait(delay * (0.75 + Math.random() / 2));
+  }
 }
 
 async function flushOutbox(service) {
@@ -375,6 +392,8 @@ export async function sendLuax(service, message) {
     if (data?.processed) service.emit('message', { type: 'SPEAKING_PROCESSED', payload: data.processed });
     return true;
   } catch (error) {
+    // Cut while waiting for the answer: Socket.IO's own text says nothing to the person.
+    if (!error.status && !channel.connected) error = Object.assign(new Error('Sin conexión con el servidor'), { status: 503 });
     return failed(message, error, service);
   }
 }

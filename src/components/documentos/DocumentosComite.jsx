@@ -114,7 +114,7 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
   const esOrg = rol === 'org';
   const subeNormasComite = rol === 'org' || rol === 'chair';
   const esDelegacion = rol === 'delegate';
-  const disponible = documentosDisponibles() && Boolean(comiteId);
+  const disponible = documentosDisponibles(comiteId, conferenciaId);
 
   const cargar = useCallback(async () => {
     if (!disponible) return;

@@ -604,6 +604,17 @@ input[type="range"]::-moz-range-progress {
   outline-offset: 2px;
 }
 
+.toast-region { position: fixed; top: 1rem; right: 1rem; z-index: 99999; }
+/* On phones the committee tabs and the menu are at the top: notices go at the bottom. */
+@media (max-width: 767px) {
+  .toast-region { top: auto; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+}
+.toast-progress {
+  position: absolute; bottom: 0; left: 0; height: 2px; width: 100%; opacity: .75;
+  transform-origin: left; animation: toastProgress linear forwards;
+}
+@keyframes toastProgress { to { transform: scaleX(0); } }
+
 @keyframes toastSlideIn {
   0% {
     opacity: 0;

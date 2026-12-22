@@ -25,7 +25,7 @@ export default function useResolucionesComite({ listar = true } = {}) {
   const { enmiendasSesion, setEnmiendasSesion } = useSession();
   const { roomId } = useLiveRoom() || {};
   const { comiteId, conferenciaId } = comiteDeLaSala(roomId);
-  const disponible = documentosDisponibles() && Boolean(comiteId);
+  const disponible = documentosDisponibles(comiteId, conferenciaId);
   const [resoluciones, setResoluciones] = useState([]);
   const [ocupado, setOcupado] = useState(null);
   const [error, setError] = useState(null);

@@ -37,11 +37,8 @@ export const ToastNotification = ({ toasts, onDismiss }) => {
     <div
       role="region"
       aria-label={t('ui.notifications')}
+      className="toast-region"
       style={{
-        position: 'fixed',
-        top: '1rem',
-        right: '1rem',
-        zIndex: 99999,
         display: 'flex',
         flexDirection: 'column',
         gap: '0.5rem',
@@ -83,50 +80,21 @@ const ToastItem = ({ toast, isLight, onDismiss }) => {
   const isConfirmation = type === 'confirm' || typeof onConfirm === 'function';
   const effectiveDuration = isConfirmation && duration === 4000 ? 0 : duration;
 
-  const [progress, setProgress] = useState(100);
+  // El tiempo corre solo mientras nadie lo está leyendo (ratón o foco encima); un aviso nuevo o un
+  // cambio en la página no lo reinicia. La barra de progreso es solo CSS.
   const [isPaused, setIsPaused] = useState(false);
-  const startTimeRef = useRef(Date.now());
   const remainingTimeRef = useRef(effectiveDuration);
-  const intervalRef = useRef(null);
-
+  const onDismissRef = useRef(onDismiss);
+  useEffect(() => { onDismissRef.current = onDismiss; });
   useEffect(() => {
-    if (effectiveDuration <= 0) return;
-
-    if (!isPaused) {
-      startTimeRef.current = Date.now();
-      intervalRef.current = setInterval(() => {
-        const elapsed = Date.now() - startTimeRef.current;
-        const currentRemaining = remainingTimeRef.current - elapsed;
-        const pct = Math.max(0, (currentRemaining / effectiveDuration) * 100);
-        setProgress(pct);
-
-        if (currentRemaining <= 0) {
-          clearInterval(intervalRef.current);
-          onDismiss();
-        }
-      }, 25);
-    } else {
-      clearInterval(intervalRef.current);
-    }
-
+    if (effectiveDuration <= 0 || isPaused) return undefined;
+    const inicio = Date.now();
+    const timer = setTimeout(() => onDismissRef.current(), remainingTimeRef.current);
     return () => {
-      clearInterval(intervalRef.current);
+      clearTimeout(timer);
+      remainingTimeRef.current = Math.max(0, remainingTimeRef.current - (Date.now() - inicio));
     };
-  }, [isPaused, effectiveDuration, onDismiss]);
-
-  const handleMouseEnter = () => {
-    if (effectiveDuration > 0) {
-      setIsPaused(true);
-      const elapsed = Date.now() - startTimeRef.current;
-      remainingTimeRef.current = Math.max(0, remainingTimeRef.current - elapsed);
-    }
-  };
-
-  const handleMouseLeave = () => {
-    if (effectiveDuration > 0) {
-      setIsPaused(false);
-    }
-  };
+  }, [isPaused, effectiveDuration]);
 
   // Configuración semántica estricta según OpenMUN Design System
   const typeConfig = {
@@ -172,8 +140,10 @@ const ToastItem = ({ toast, isLight, onDismiss }) => {
     <div
       role={isConfirmation || type === 'error' ? 'alert' : 'status'}
       aria-live="polite"
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onFocus={() => setIsPaused(true)}
+      onBlur={() => setIsPaused(false)}
       style={{
         pointerEvents: 'auto',
         position: 'relative',
@@ -440,15 +410,12 @@ const ToastItem = ({ toast, isLight, onDismiss }) => {
       {/* Barra de progreso sutil y sobria */}
       {effectiveDuration > 0 && (
         <div
+          className="toast-progress"
+          aria-hidden="true"
           style={{
-            position: 'absolute',
-            bottom: 0,
-            left: 0,
-            height: '2px',
-            width: `${progress}%`,
             backgroundColor: config.accentColor,
-            opacity: 0.75,
-            transition: isPaused ? 'none' : 'width 25ms linear'
+            animationDuration: `${effectiveDuration}ms`,
+            animationPlayState: isPaused ? 'paused' : 'running'
           }}
         />
       )}

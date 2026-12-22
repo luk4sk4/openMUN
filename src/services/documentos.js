@@ -20,7 +20,9 @@ export const LIMITES_POR_DEFECTO = Object.freeze({
   normas_comite: 25 * 1024 * 1024
 });
 
-export const documentosDisponibles = () => Boolean(luaxAccess);
+// Hay documentos cuando este navegador tiene abierta la sala del comité en el servidor. En Local no los
+// hay: pedirlos solo mostraría «la sesión ha caducado».
+export const documentosDisponibles = (comiteId, conferenciaId) => Boolean(comiteId && luaxAccess?.socketSession(comiteId, conferenciaId));
 
 export function tamanoLegible(bytes) {
   if (!Number.isFinite(bytes)) return '';

@@ -13,7 +13,7 @@ Procedimientos detallados: [runbook de la migración](MIGRACION_LUAX.md) y [Open
 | Nginx | LUAX, [`backend/luax/deploy/`](../backend/luax/deploy/) | 16.384 conexiones por *worker*. Medido: 2.500 *websockets* abiertos a la vez desde fuera |
 | API de producción | `api.openmun.app` → PM2 `openmun-backend`, `releases/final.ec791da388e5` (Node 24), `127.0.0.1:3005` | Base `openmun`, esquema 13. Abierta desde el 6 de diciembre |
 | Web de producción | `openmun.app` → `/var/www/openmun.release-c973195` | El mismo código que pruebas, sin página de mantenimiento. Anterior: `release-8bfb9f4` |
-| Pruebas | `pruebas.openmun.app` (`release-8bfb9f4`) y `pruebasapi` (`pruebas.ec791da388e5`, `:3007`, base `openmun_pruebas_ec791da388e5`) | La misma versión que producción (esquema 13) |
+| Pruebas | `pruebas.openmun.app` (`release-aef5a11`) y `pruebasapi` (`pruebas.aef5a11dabe2`, `:3007`, base `openmun_pruebas_aef5a11dabe2`) | Desde el 22 de diciembre, la rama `feat/openmun-next` (esquema 14), por delante de producción |
 | Backend antiguo | `/home/ubuntu/comites`, PM2 `comites-app` | Detenido desde el corte; SQLite congelado |
 | Supabase | Retirado el 29 de noviembre | Sus 8 cuentas eran pruebas: no se importó nada. Sitio `openmun-supabase` desactivado; quedan el registro DNS y el proyecto |
 
@@ -34,7 +34,7 @@ Esquema 9 en producción desde el 28 de noviembre a las 23:48 UTC: un voto o una
 ## Volver atrás
 
 - **API de producción.** Cada release solo arranca con su esquema. Para volver a `final.45998b1ff08c` (esquema 8): parar `openmun-backend` con una parada normal (guarda el estado de los debates), `DELETE FROM openmun_schema_versions WHERE version=9` en `openmun` y arrancar esa release con su `ecosystem.config.js`; ignora la tabla `acciones_debate`. Para volver más atrás, a `final.3026506584b9` (esquema 7), además `DELETE … WHERE version=8`, solo mientras `cuentas_nube` esté vacía. Copias: `pre-final.457d3165f60d.20261128T234113Z.dump` y `pre-schema8.20261128T150859Z.dump` en `/home/ubuntu/openmun-backups/`, restaurables con `pg_restore --clean` con el backend parado.
-- **API de pruebas.** `pm2 delete openmun-pruebas-api` y `pm2 start server.js --name openmun-pruebas-api` desde `releases/pruebas.45998b1ff08c` (esquema 8, su propia base).
+- **API de pruebas.** `pm2 delete openmun-pruebas-api` y, desde `releases/pruebas.ec791da388e5` (esquema 13, su propia base intacta), `env -u PORT pm2 start server.js --name openmun-pruebas-api --interpreter /home/ubuntu/node/node-v24.14.0-linux-arm64/bin/node`. La web anterior es `release-46ba49c`.
 - **Pruebas de humo.** Al arrancar una release en un puerto aparte para probarla, pararla por su puerto (`ss -ltnp`), no con el `$!` de un subshell: el 28 de noviembre así quedaron vivos hasta la noche dos servidores de prueba en `:3008` y `:3010`, solo en `127.0.0.1`.
 - **Web.** `sudo ln -sfnT /var/www/<sitio>.release-<anterior> /var/www/<sitio>`.
 - **Nginx.** Copias con fecha en `/home/ubuntu/openMUN/nginx-backups/` (la de `nginx.conf` anterior al cambio de capacidad es `nginx.conf.20261128150448`), `sudo nginx -t` y recargar.

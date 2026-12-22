@@ -7,7 +7,8 @@ import { luaxAccess } from '../services/luaxAccess';
 import { salaRapida, leaveLuax } from '../services/luaxRealtime';
 import { SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
 import {
-  resultadoEnvio, delegacionGuardada, guardarDelegacion, delegacionAlEntrar, delegacionTrasRespuesta, mensajeErrorSala
+  resultadoEnvio, delegacionGuardada, guardarDelegacion, delegacionAlEntrar, delegacionTrasRespuesta, mensajeErrorSala,
+  sesionGuardada, pantallaInicial, avisoDeConexion
 } from '../utils/salaEnVivo';
 
 // La sala en vivo, para toda la interfaz.
@@ -30,6 +31,7 @@ const passwordInicial = clave => {
   return guardada && guardada !== PASSWORDS_PUBLICAS[clave] ? guardada : generarPassword();
 };
 const comiteActual = () => (typeof window !== 'undefined' ? localStorage.getItem('openmun_current_comite_id') || '' : '').toLowerCase();
+const conferenciaActual = () => localStorage.getItem('openmun_current_conf_id');
 // El comité en cuya sala está este navegador como Mesa (para volver a entrar al recargar).
 const SALA_EN_VIVO = 'openmun_sala_en_vivo';
 
@@ -37,18 +39,11 @@ export const LiveRoomProvider = ({ children }) => {
   const { t } = useTranslation();
   const [viewMode, setViewMode] = useState(() => {
     // Enlaces directos: ?room=… o ?mode=…
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const mode = params.get('mode');
-      const mismoNavegador = params.get('local') === 'true';
-      if (mode && ['delegate', 'secretariat', 'backroom', 'staff', 'join'].includes(mode)) {
-        // Secretaría y Staff necesitan su contraseña, salvo en la pestaña que abre la Mesa.
-        if ((mode === 'secretariat' || mode === 'staff') && !mismoNavegador) return 'join';
-        return mode;
-      }
-      if (params.get('room')) return 'join';
-    }
-    return 'chair';
+    if (typeof window === 'undefined') return 'chair';
+    const params = new URLSearchParams(window.location.search);
+    const room = params.get('room');
+    return pantallaInicial({ mode: params.get('mode'), room, local: params.get('local') === 'true' },
+      rol => Boolean(sesionGuardada(luaxAccess, room, rol, conferenciaActual())));
   });
 
   const [role, setRole] = useState('none'); // 'chair' | 'delegate' | 'secretariat' | 'backroom' | 'staff' | 'none'
@@ -437,8 +432,10 @@ export const LiveRoomProvider = ({ children }) => {
 
   // Cada entrada tiene su número: si esta persona sale mientras aún se conecta, esa entrada ya no cuenta.
   const entradaRef = useRef(0);
+  const ultimaEntradaRef = useRef(null); // solo en memoria, para «Reintentar»
   const joinRoom = useCallback(async ({ targetRoomId, targetRole, password, country, sameBrowser = false }) => {
     const entrada = ++entradaRef.current;
+    ultimaEntradaRef.current = { targetRoomId, targetRole, password, country, sameBrowser };
     setConnectionStatus('connecting');
     setError(null);
     try {
@@ -462,7 +459,7 @@ export const LiveRoomProvider = ({ children }) => {
 
       // Al recargar una pestaña que abrió la Mesa, su sesión sigue abierta: no hace falta la contraseña.
       const comite = comiteActual();
-      const sigueDentro = sameBrowser && Boolean(comite && luaxAccess?.socketSession(comite, localStorage.getItem('openmun_current_conf_id'), targetRole));
+      const sigueDentro = sameBrowser && Boolean(sesionGuardada(luaxAccess, comite, targetRole, conferenciaActual()));
       await liveRoom.join({ roomId: sigueDentro ? comite : sala, role: targetRole, password: sigueDentro ? '' : password,
         country: pais || null, sameBrowser: sameBrowser && !sigueDentro });
       if (entrada !== entradaRef.current) return false;
@@ -495,9 +492,19 @@ export const LiveRoomProvider = ({ children }) => {
       if (entrada !== entradaRef.current) return false;
       setError(mensajeErrorSala(err, t, 'join'));
       setConnectionStatus('error');
+      // La pantalla de este rol ya no se puede usar (al recargar, la sesión había terminado): se entra de nuevo.
+      if (targetRole !== 'delegate' && [401, 403, 404].includes(err?.status)) setViewMode(vista => (vista === targetRole ? 'join' : vista));
       return false;
     }
   }, [roomId, t]);
+
+  // «Reintentar»: la misma entrada otra vez, con la sesión de esta pestaña si la hay.
+  const volverAEntrar = useCallback(() => {
+    if (viewMode === 'chair' || sesionTerminada?.mesa) return enterRoomAsChair();
+    const entrada = ultimaEntradaRef.current || { targetRoomId: roomId, targetRole: viewMode };
+    const sesion = sesionGuardada(luaxAccess, entrada.targetRoomId || roomId, entrada.targetRole, conferenciaActual());
+    return joinRoom({ ...entrada, password: sesion ? '' : entrada.password });
+  }, [viewMode, sesionTerminada, roomId, enterRoomAsChair, joinRoom]);
 
   const selectCountry = useCallback((countryName) => {
     if (!countryName?.trim()) return Promise.resolve({ success: false, message: t('ui.invalidCountry') });
@@ -536,6 +543,7 @@ export const LiveRoomProvider = ({ children }) => {
   // vuelve a ella con su sesión.
   const leaveRoom = useCallback((opciones) => {
     entradaRef.current++;
+    ultimaEntradaRef.current = null;
     const sala = liveRoom.roomId || localStorage.getItem('openmun_last_room_id');
     leaveLuax(liveRoom, { keepConference: opciones?.keepConference === true });
     setConnectionStatus('disconnected');
@@ -668,11 +676,16 @@ export const LiveRoomProvider = ({ children }) => {
   }, []);
   const closeLiveModal = useCallback(() => setIsLiveModalOpen(false), []);
 
+  const avisoConexion = avisoDeConexion({
+    status: connectionStatus, viewMode, sesionTerminada,
+    mesaEnSala: Boolean(comiteActual()) && localStorage.getItem(SALA_EN_VIVO) === comiteActual()
+  });
+
   const contextValue = useMemo(() => ({
     viewMode, setViewMode, role, connectionStatus, chairInRoom, error, roomId, setRoomId,
     clientCountry, setClientCountry,
     secretPassword, setSecretPassword, backroomPassword, setBackroomPassword, staffPassword, setStaffPassword,
-    passwordsAjenas, aplicarPasswordsRoles, salaRapidaInfo, sesionTerminada,
+    passwordsAjenas, aplicarPasswordsRoles, salaRapidaInfo, sesionTerminada, avisoConexion, volverAEntrar,
     roomSettings, updateRoomSettings,
     connectedPeers, kick,
     notes, unreadNotesCount, markNotesAsRead, sendNote, reviewNote,
@@ -685,7 +698,7 @@ export const LiveRoomProvider = ({ children }) => {
     viewMode, role, connectionStatus, chairInRoom, error, roomId,
     clientCountry,
     secretPassword, backroomPassword, staffPassword,
-    passwordsAjenas, aplicarPasswordsRoles, salaRapidaInfo, sesionTerminada,
+    passwordsAjenas, aplicarPasswordsRoles, salaRapidaInfo, sesionTerminada, avisoConexion, volverAEntrar,
     roomSettings, updateRoomSettings,
     connectedPeers, kick,
     notes, unreadNotesCount, markNotesAsRead, sendNote, reviewNote,

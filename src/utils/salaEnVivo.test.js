@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  motivoSinAbstencion, resultadoEnvio, delegacionGuardada, guardarDelegacion, delegacionAlEntrar, delegacionTrasRespuesta, mensajeErrorSala
+  motivoSinAbstencion, resultadoEnvio, delegacionGuardada, guardarDelegacion, delegacionAlEntrar, delegacionTrasRespuesta, mensajeErrorSala,
+  sesionGuardada, pantallaInicial, avisoDeConexion
 } from './salaEnVivo.js';
 
 test('a delegation may abstain only in a substantive vote and when not present and voting', () => {
@@ -51,4 +52,29 @@ test('a delegation kept for its device is explained in the language of the inter
   assert.equal(mensajeErrorSala({ status: 409, error: 'Esa delegación se desconectó hace un momento y se guarda 5 minutos para su dispositivo. Si era…' }, k => k),
     'connection.errors.delegationHeld');
   assert.equal(mensajeErrorSala({ status: 403, message: 'Acceso denegado' }, k => k), 'connection.errors.forbidden');
+});
+
+test('reloading Secretariat or Staff keeps the screen while the tab holds that role\'s session', () => {
+  const acceso = { socketSession: (comite, conf, rol) => (comite === 'mun-abc' && conf === 'conf' && rol === 'staff' ? { token: 't' } : null) };
+  const tiene = room => rol => Boolean(sesionGuardada(acceso, room, rol, 'conf'));
+  assert.equal(pantallaInicial({ mode: 'staff', room: 'MUN-ABC' }, tiene('MUN-ABC')), 'staff');
+  assert.equal(pantallaInicial({ mode: 'secretariat', room: 'MUN-ABC' }, tiene('MUN-ABC')), 'join', 'another role\'s session does not count');
+  assert.equal(pantallaInicial({ mode: 'staff', room: 'MUN-XYZ' }, tiene('MUN-XYZ')), 'join', 'nor another room\'s');
+  assert.equal(pantallaInicial({ mode: 'staff', room: null }, tiene(null)), 'join');
+  assert.equal(pantallaInicial({ mode: 'staff', local: true }, () => false), 'staff', 'the tab the Mesa opens');
+  assert.equal(pantallaInicial({ mode: 'delegate', room: 'MUN-ABC' }, () => false), 'delegate');
+  assert.equal(pantallaInicial({ mode: null, room: 'MUN-ABC' }, () => false), 'join');
+  assert.equal(pantallaInicial({}, () => false), 'chair');
+  assert.equal(sesionGuardada(null, 'MUN-ABC', 'staff'), null, 'without a server');
+});
+
+test('being out of the room is said on every screen that would otherwise look normal', () => {
+  const aviso = datos => avisoDeConexion({ sesionTerminada: null, mesaEnSala: false, ...datos });
+  for (const viewMode of ['secretariat', 'staff', 'backroom']) assert.equal(aviso({ status: 'error', viewMode }), 'fuera');
+  assert.equal(aviso({ status: 'error', viewMode: 'chair', mesaEnSala: true }), 'fuera');
+  assert.equal(aviso({ status: 'error', viewMode: 'chair' }), null, 'a Mesa that never got in is told where it pressed the button');
+  assert.equal(aviso({ status: 'error', viewMode: 'join' }), null, 'the form says it');
+  assert.equal(aviso({ status: 'reconnecting', viewMode: 'delegate' }), 'reconectando');
+  assert.equal(aviso({ status: 'disconnected', viewMode: 'chair', sesionTerminada: { mesa: true } }), 'sesion');
+  assert.equal(aviso({ status: 'connected', viewMode: 'staff' }), null);
 });

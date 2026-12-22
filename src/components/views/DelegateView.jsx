@@ -104,10 +104,13 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     resetCountrySelection,
     connectedPeers,
     requestFullSync,
+    volverAEntrar,
     error: errorConexion
   } = useLiveRoom();
   // Sin sala: la vuelta automática falló (sesión caducada, PIN de la sala…) o se cortó la sesión.
+  // Se mira antes que la delegación: la guardada en este navegador no significa que esté en la sala.
   const fueraDeLaSala = connectionStatus === 'error' || (connectionStatus === 'disconnected' && Boolean(errorConexion));
+  const enSesion = Boolean(clientCountry) && !fueraDeLaSala;
 
   // Estados para Selección de País / Delegación inicial
   const [busquedaPais, setBusquedaPais] = useState('');
@@ -527,18 +530,18 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const delegateNavbar = (
     <ConsoleNavbar
       title={t('views.delegate.title', 'Panel de Delegación')}
-      roleBadge={clientCountry ? <><CountryFlag nombre={clientCountry} size="sm" />{clientCountry}</> : t('views.join.selectCountry', 'Selección de Delegación')}
+      roleBadge={fueraDeLaSala ? t('connection.notConnectedBadge') : clientCountry ? <><CountryFlag nombre={clientCountry} size="sm" />{clientCountry}</> : t('views.join.selectCountry', 'Selección de Delegación')}
       nombreComite={state.comision || state.nombreComite}
       agendaSesion={state.agendaSesion}
       roomId={roomId}
       connectedPeersCount={connectedPeers.length}
-      activeTab={clientCountry ? activeTab : undefined}
+      activeTab={enSesion ? activeTab : undefined}
       setActiveTab={setActiveTab}
-      tabs={clientCountry ? delegateTabs : []}
+      tabs={enSesion ? delegateTabs : []}
       isLight={isLight}
       toggleThemeMode={toggleThemeMode}
       setIsAccessOpen={setIsAccessModalOpen}
-      sidebarActions={clientCountry && (
+      sidebarActions={enSesion && (
         <button type="button" onClick={async () => {
           const ok = await confirm({
             title: t('views.delegate.changeCountry', 'Cambiar delegación'),
@@ -557,8 +560,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     />
   );
 
-  // Si aún no ha seleccionado su país / delegación oficial de la sesión
-  if (!clientCountry) {
+  // Sin sala, o si aún no ha elegido su delegación
+  if (!enSesion) {
     return (
       <div className="dashboard-shell" style={{
         minHeight: '100vh',
@@ -588,6 +591,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
           boxSizing: 'border-box'
         }}>
           {/* Banner de Bienvenida y Comité */}
+          {!fueraDeLaSala && (
           <div style={{
             backgroundColor: 'var(--panel-color)',
             border: '1px solid var(--border-color)',
@@ -626,6 +630,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               {t('ui.clickYourDelegationToIdentifyYourselfInDebatesTheSpeakers')}
             </p>
           </div>
+          )}
 
           {/* Mensaje de Error */}
           {countrySelectError && (
@@ -665,25 +670,48 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   {errorConexion || t('connection.rejoinFailed')}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={leaveRoom}
-                style={{
-                  backgroundColor: 'var(--btn-bg)',
-                  color: 'var(--btn-text)',
-                  border: 'none',
-                  borderRadius: 'var(--border-radius, 6px)',
-                  padding: '0.55rem 1.15rem',
-                  fontSize: '0.82rem',
-                  fontWeight: '800',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.45rem'
-                }}
-              >
-                <LogIn size={14} aria-hidden="true" /> {t('connection.reenter')}
-              </button>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.6rem' }}>
+                <button
+                  type="button"
+                  onClick={volverAEntrar}
+                  style={{
+                    backgroundColor: 'var(--btn-bg)',
+                    color: 'var(--btn-text)',
+                    border: '1px solid transparent',
+                    borderRadius: 'var(--border-radius, 6px)',
+                    minHeight: '44px',
+                    padding: '0.55rem 1.15rem',
+                    fontSize: '0.82rem',
+                    fontWeight: '800',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.45rem'
+                  }}
+                >
+                  <RefreshCw size={14} aria-hidden="true" /> {t('connection.retry')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => leaveRoom()}
+                  style={{
+                    backgroundColor: 'transparent',
+                    color: 'var(--text-color)',
+                    border: '1px solid var(--border-color)',
+                    borderRadius: 'var(--border-radius, 6px)',
+                    minHeight: '44px',
+                    padding: '0.55rem 1.15rem',
+                    fontSize: '0.82rem',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.45rem'
+                  }}
+                >
+                  <LogIn size={14} aria-hidden="true" /> {t('connection.enterAgainWithCode')}
+                </button>
+              </div>
             </div>
           ) : listaPaisesNormalizada.length === 0 ? (
             /* Si el Chair todavía no ha cargado los países de la sesión */
@@ -866,7 +894,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
           {/* Delegación escrita a mano: solo sin servidor; con él, la delegación tiene que estar en la
               lista del comité y el servidor rechaza cualquier otra. */}
-          {!LUAX_API_URL && (
+          {!LUAX_API_URL && !fueraDeLaSala && (
           <div style={{
             backgroundColor: 'var(--panel-color)',
             border: '1px solid var(--border-color)',
@@ -909,6 +937,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
           )}
 
           {/* Botón de Confirmación Flotante */}
+          {!fueraDeLaSala && (
           <div className="openmun-bottom-floating-bar" style={{
             position: 'sticky',
             bottom: '16px',
@@ -962,6 +991,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               )}
             </button>
           </div>
+          )}
         </main>
       </div>
     );

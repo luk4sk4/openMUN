@@ -59,3 +59,28 @@ export function mensajeErrorSala(error, t, contexto) {
   if (/se guarda 5 minutos para su dispositivo/i.test(error?.message || error?.error || '')) return t('connection.errors.delegationHeld');
   return mensajeErrorServidor(error, t, contexto);
 }
+
+// La sesión de este rol que la pestaña aún tiene en esa sala (al recargar), o null: con ella se vuelve
+// a entrar sin pedir la contraseña. acceso: luaxAccess.
+export function sesionGuardada(acceso, sala, rol, conferenciaId = null) {
+  const comite = String(sala || '').trim().toLowerCase();
+  return (comite && acceso?.socketSession(comite, conferenciaId, rol)) || null;
+}
+
+// La pantalla con la que se abre un enlace (?mode=…&room=…&local=true), o 'chair'.
+export function pantallaInicial({ mode, room, local }, tieneSesion) {
+  if (['delegate', 'backroom', 'join'].includes(mode)) return mode;
+  // Secretaría y Staff piden su contraseña, salvo en la pestaña que abre la Mesa o al recargar la suya.
+  if (['secretariat', 'staff'].includes(mode)) return local || tieneSesion(mode) ? mode : 'join';
+  return room ? 'join' : 'chair';
+}
+
+// Qué dice la barra de conexión: null (nada), 'sesion' (la de Mesa terminó), 'reconectando' o 'fuera'
+// (no se pudo entrar o volver a entrar). La pantalla de entrada y la de las delegaciones ya explican
+// ellas mismas que no se pudo entrar.
+export function avisoDeConexion({ status, viewMode, sesionTerminada, mesaEnSala }) {
+  if (sesionTerminada?.mesa && status !== 'connected') return 'sesion';
+  if (status === 'reconnecting') return 'reconectando';
+  if (status === 'error' && (['secretariat', 'staff', 'backroom'].includes(viewMode) || (viewMode === 'chair' && mesaEnSala))) return 'fuera';
+  return null;
+}

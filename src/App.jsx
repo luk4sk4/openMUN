@@ -12,6 +12,7 @@ import RootErrorBoundary from './components/common/RootErrorBoundary';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import { useRouter } from './utils/router';
 import { luaxAccess } from './services/luaxAccess';
+import { sesionGuardada } from './utils/salaEnVivo';
 import {
   DashboardSkeleton,
   DelegateSkeleton,
@@ -127,6 +128,9 @@ function AppContent() {
         // Pestaña de Secretaría o Staff abierta por la Mesa desde «Sala en vivo»: entra por el
         // servidor en el comité de la Mesa con la contraseña que esta guardó en el navegador.
         joinRoom({ targetRole: mode, sameBrowser: true });
+      } else if ((mode === 'secretariat' || mode === 'staff') && viewMode === mode) {
+        // Reloaded: LiveRoomContext kept this screen because the tab still holds this role's session.
+        joinRoom({ targetRoomId: params.get('room'), targetRole: mode });
       } else if (mode === 'delegate') {
         const savedRoom = params.get('room') || (typeof window !== 'undefined' ? localStorage.getItem('openmun_last_room_id') : '');
         const savedCountry = typeof window !== 'undefined' ? (localStorage.getItem('openmun_last_country') || '') : '';
@@ -140,8 +144,7 @@ function AppContent() {
       } else if (mode === 'backroom') {
         const savedRoom = params.get('room') || (typeof window !== 'undefined' ? localStorage.getItem('openmun_last_room_id') : '');
         // Reloading keeps the session this tab already has; the Mesa's own browser opens it with the stored password.
-        const signedIn = Boolean(savedRoom && luaxAccess?.socketSession(savedRoom.trim().toLowerCase(), localStorage.getItem('openmun_current_conf_id'), 'backroom'));
-        const pass = signedIn ? '' : (localStorage.getItem('openmun_backroom_pass') || '');
+        const pass = sesionGuardada(luaxAccess, savedRoom, 'backroom', localStorage.getItem('openmun_current_conf_id')) ? '' : (localStorage.getItem('openmun_backroom_pass') || '');
         if (savedRoom) {
           joinRoom({
             targetRoomId: savedRoom,
@@ -151,7 +154,7 @@ function AppContent() {
         }
       }
     }
-  }, [joinRoom, setViewMode]);
+  }, [joinRoom, setViewMode, viewMode]);
 
   // Si la ruta solicitada es Privacidad o Términos, renderizamos su página específica
   if (route === 'privacy') {

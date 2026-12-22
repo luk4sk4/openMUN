@@ -3975,6 +3975,8 @@
     "sessionEndedParticipant": "Tu sesión ha terminado: la Mesa o la organización te ha desconectado, ha cambiado tu código o tu contraseña, o la sesión ha caducado. Vuelve a entrar con tu código personal o con el código de sala.",
     "sessionEndedChair": "Tu sesión de Mesa ha terminado y lo que hagas ya no llega a los demás. Pulsa «Volver a entrar»; si no funciona, entra de nuevo como Mesa desde la conferencia o en «Unirse a una sala» → Mesa.",
     "reenter": "Volver a entrar",
+    "retry": "Reintentar",
+    "enterAgainWithCode": "Entrar con otro código",
     "startFailed": "No se pudo pasar a Online",
     "chairSessionMissing": "Tu sesión de Mesa caducó o se cerró. Vuelve a entrar desde el panel de la conferencia, con tu código personal, o en «Unirse a una sala» → Mesa con el código de sala y el PIN de Mesa.",
     "connectedAs": "Conectado a la sala como {{v0}}",

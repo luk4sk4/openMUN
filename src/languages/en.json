@@ -3975,6 +3975,8 @@
     "sessionEndedParticipant": "Your session has ended: the Chair or the organization disconnected you, changed your code or password, or the session expired. Join again with your personal code or with the room code.",
     "sessionEndedChair": "Your Chair session has ended and what you do no longer reaches anyone else. Press “Join again”; if that does not work, enter as Chair again from the conference or via “Join a room” → Chair.",
     "reenter": "Join again",
+    "retry": "Try again",
+    "enterAgainWithCode": "Enter with another code",
     "startFailed": "Could not go Online",
     "chairSessionMissing": "Your Chair session expired or was closed. Enter again from the conference panel, with your personal code, or via “Join a room” → Chair with the room code and the Chair PIN.",
     "connectedAs": "Connected to the room as {{v0}}",

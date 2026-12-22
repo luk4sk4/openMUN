@@ -1847,6 +1847,7 @@
     "noNotifications": "Aún no hay notificaciones del comité."
   },
   "messaging": {
+    "secretariat": "🖥️ Secretaría",
     "committeeTitle": "Mensajería de Sala & Notas Diplomáticas",
     "composeTitle": "Redactar Mensaje",
     "recipient": "Destinatario",

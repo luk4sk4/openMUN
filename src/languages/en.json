@@ -1847,6 +1847,7 @@
     "noNotifications": "No committee notifications yet."
   },
   "messaging": {
+    "secretariat": "🖥️ Secretariat",
     "committeeTitle": "Room messaging & diplomatic notes",
     "composeTitle": "Compose message",
     "recipient": "Recipient",

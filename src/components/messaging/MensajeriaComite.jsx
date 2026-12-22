@@ -28,6 +28,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useSession } from '../../context/SessionContext';
+import { destinoRespuesta, destinosPermitidos, puedeEscribirA } from '../../utils/mensajeria';
 import CountryFlag from '../common/CountryFlag';
 import { getFlagEmoji } from '../../utils/flags';
 import { playChimeAlert } from '../../utils/audioAlerts';
@@ -97,6 +98,14 @@ export const NOTE_TYPES_CONFIG = {
     border: 'rgba(234, 179, 8, 0.35)',
     get badgeText() { return i18n.t('ui.procedure2'); }
   }
+};
+
+const ETIQUETA_DESTINO = {
+  CHAIR: 'ui.presidingBoardChair',
+  STAFF: 'ui.staffPagesTeam',
+  SECRETARIA: 'messaging.secretariat',
+  BACKROOM: 'ui.backroomCrisisCabinet',
+  TODOS: 'ui.entireRoomAllDelegations'
 };
 
 const MensajeriaComite = ({
@@ -219,6 +228,14 @@ const MensajeriaComite = ({
     });
   }, [notasRol, filtroDireccion, filtroTipo, busqueda, effectiveCountry, effectiveRole]);
 
+  // Destinos que admite el servidor. Si la Mesa cierra el elegido, se pasa al primero que quede.
+  const destinos = useMemo(() => destinosPermitidos(effectiveRole, {
+    allowChairNotes: settings.allowChairNotes, allowDelegateNotes: settings.allowDelegateNotes
+  }), [effectiveRole, settings.allowChairNotes, settings.allowDelegateNotes]);
+  useEffect(() => {
+    if (!puedeEscribirA(destinatario, destinos)) setDestinatario(destinos.roles[0]);
+  }, [destinatario, destinos]);
+
   // Manejador de Envío
   const handleEnviarNota = async (e) => {
     if (e) e.preventDefault();
@@ -240,7 +257,7 @@ const MensajeriaComite = ({
       }
 
       // Si estamos en vista móvil tabs, pasar a buzón
-      if (layout === 'tabs') {
+      if (useMobileTabs) {
         setTabMovil('BUZON');
       }
     }
@@ -257,24 +274,15 @@ const MensajeriaComite = ({
 
   // Acción rápida: Responder nota
   const handleResponder = (nota) => {
-    const remitente = nota.from;
-    if (!remitente) return;
-
-    if (remitente === 'Mesa de Presidencia' || nota.fromRole === 'chair' || remitente === 'Secretaría' || nota.fromRole === 'secretariat') {
-      setDestinatario('CHAIR');
-    } else if (remitente === 'Staff' || nota.fromRole === 'staff') {
-      setDestinatario('STAFF');
-    } else if (remitente === 'Backroom' || nota.fromRole === 'backroom') {
-      setDestinatario('BACKROOM');
-    } else {
-      setDestinatario(remitente);
-    }
+    const destino = destinoRespuesta(nota);
+    if (!destino) return;
+    setDestinatario(destino);
 
     if (nota.type === 'urgente') {
       setTipoNota('urgente');
     }
 
-    if (layout === 'tabs') {
+    if (useMobileTabs) {
       setTabMovil('REDACTAR');
     }
 
@@ -302,9 +310,6 @@ const MensajeriaComite = ({
     URL.revokeObjectURL(url);
   };
 
-  // Comprobar permisos para delegados
-  const canSendToChair = effectiveRole !== 'delegate' || settings.allowChairNotes !== false;
-  const canSendToDelegates = effectiveRole !== 'delegate' || settings.allowDelegateNotes !== false;
 
   return (
     <div style={{
@@ -518,18 +523,13 @@ const MensajeriaComite = ({
                 >
                   {/* Grupo Roles & Equipos */}
                   <optgroup label={t('ui.chairRoomTeams')} style={{ backgroundColor: 'var(--panel-color)', color: 'var(--text-color)' }}>
-                    {canSendToChair && (
-                      <option value="CHAIR">{t('ui.presidingBoardChair')}</option>
-                    )}
-                    <option value="STAFF">{t('ui.staffPagesTeam')}</option>
-                    <option value="BACKROOM">{t('ui.backroomCrisisCabinet')}</option>
-                    {canSendToDelegates && effectiveRole !== 'delegate' && (
-                      <option value="TODOS">{t('ui.entireRoomAllDelegations')}</option>
-                    )}
+                    {destinos.roles.map(rol => (
+                      <option key={rol} value={rol}>{t(ETIQUETA_DESTINO[rol])}</option>
+                    ))}
                   </optgroup>
 
                   {/* Grupo Delegaciones del Comité */}
-                  {canSendToDelegates && listaPaises.length > 0 && (
+                  {destinos.delegaciones && listaPaises.length > 0 && (
                     <optgroup label={t('ui.committeeDelegations')} style={{ backgroundColor: 'var(--panel-color)', color: 'var(--text-color)' }}>
                       {listaPaises
                         .filter(p => !effectiveCountry || p.nombre.toLowerCase().trim() !== effectiveCountry.toLowerCase().trim())
@@ -912,8 +912,9 @@ const MensajeriaComite = ({
                             <Clock size={11} /> {fechaHora}
                           </span>
 
-                          {!isOutgoing && (
+                          {!isOutgoing && puedeEscribirA(destinoRespuesta(nota), destinos) && (
                             <button
+                              type="button"
                               onClick={() => handleResponder(nota)}
                               style={{
                                 background: 'var(--accent-soft)',

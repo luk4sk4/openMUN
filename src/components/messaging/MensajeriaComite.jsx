@@ -28,7 +28,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useSession } from '../../context/SessionContext';
-import { destinoRespuesta, destinosPermitidos, puedeEscribirA } from '../../utils/mensajeria';
+import { destinoRespuesta, destinosPermitidos, puedeEscribirA, nombreEnNota } from '../../utils/mensajeria';
 import CountryFlag from '../common/CountryFlag';
 import { getFlagEmoji } from '../../utils/flags';
 import { playChimeAlert } from '../../utils/audioAlerts';
@@ -298,7 +298,7 @@ const MensajeriaComite = ({
     if (notasRol.length === 0) return;
     const lines = notasRol.map(n => {
       const hora = new Date(n.timestamp || Date.now()).toLocaleTimeString();
-      return t('ui.fromTo', { v0: hora, v1: (n.type || 'GENERAL').toUpperCase(), v2: n.from, v3: n.to, v4: n.text });
+      return t('ui.fromTo', { v0: hora, v1: (n.type || 'GENERAL').toUpperCase(), v2: nombreEnNota(n.from, t), v3: nombreEnNota(n.to, t), v4: n.text });
     });
     const contenido = t('ui.openmunNotesAndMessagingLogCommitteeTotalNotesDate', { v0: currentComiteNombre || liveRoom.roomId || 'Sala', v1: notasRol.length, v2: new Date().toLocaleString() }) + lines.join('\n\n');
     const blob = new Blob([contenido], { type: 'text/plain;charset=utf-8' });
@@ -885,11 +885,11 @@ const MensajeriaComite = ({
 
                           {/* Remitente y Destinatario */}
                           <span style={{ fontSize: '0.82rem', fontWeight: '800', color: 'var(--text-color)' }}>
-                            {nota.from}
+                            {nombreEnNota(nota.from, t)}
                           </span>
                           <span style={{ fontSize: '0.75rem', color: 'var(--muted-text)' }}>➔</span>
                           <span style={{ fontSize: '0.82rem', fontWeight: '800', color: 'var(--accent-color)' }}>
-                            {nota.to === 'TODOS' ? t('ui.entireRoom') : nota.to === 'CHAIR' ? t('ui.chair') : nota.to}
+                            {nombreEnNota(nota.to, t)}
                           </span>
 
                           {/* Badge de tipo de nota */}

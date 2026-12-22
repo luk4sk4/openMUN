@@ -8,6 +8,13 @@ export function destinoRespuesta(nota) {
   return DESTINO_DEL_ROL[noteSenderRole(nota)] || nota?.from || '';
 }
 
+// El nombre de quien escribe o recibe una nota, en el idioma de la pantalla. Las delegaciones ya lo son.
+const NOMBRE_DEL_DESTINO = { CHAIR: 'ui.chair', SECRETARIA: 'messaging.secretariat', SECRETARIAT: 'messaging.secretariat', TODOS: 'ui.entireRoom' };
+export function nombreEnNota(quien, t) {
+  const clave = NOMBRE_DEL_DESTINO[quien];
+  return clave ? t(clave) : quien;
+}
+
 // Lo que el servidor acepta (sendNote en backend/luax/src/realtime/handlers/committee.js): los ajustes
 // de la sala limitan solo a las delegaciones, que siempre pueden escribir al Backroom.
 export function destinosPermitidos(rol, ajustes = {}) {

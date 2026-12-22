@@ -49,13 +49,21 @@ test('a delegation renamed, removed or absent cannot vote, and a stale vote roun
     assert.ok((await r.command(delegate, 'CAST_VOTE', { vote: 'favor' })).ok);
     assert.deepEqual((await r.state()).votacionSesion.votos, { fr: 'favor' });
 
-    // The chair renames France: the delegate is told to pick it again instead of voting into the void.
-    await r.act('setPaises', { paises: [{ id: 'fr', nombre: 'Francia' }, { id: 'es', nombre: 'Spain' }, { id: 'it', nombre: 'Italy' }] });
+    // The chair renames France: its delegate keeps it and the very next vote counts.
+    const others = [{ id: 'es', nombre: 'Spain' }, { id: 'it', nombre: 'Italy' }];
+    await r.act('setPaises', { paises: [{ id: 'fr', nombre: 'Francia' }, ...others] });
+    const renamed = await r.command(delegate, 'CAST_VOTE', { vote: 'contra' });
+    assert.ok(renamed.ok, renamed.error);
+    assert.deepEqual((await r.state()).votacionSesion.votos, { fr: 'contra' }, 'one vote, under the same delegation');
+
+    // The chair removes it: the delegate is told to pick again instead of voting into the void.
+    await r.act('setPaises', { paises: others });
     for (const [type, payload] of [['CAST_VOTE', { vote: 'contra' }], ['REQUEST_SPEAKING', { speechType: 'GSL' }],
       ['SUBMIT_AMENDMENT', { textoPropuesto: 'x' }]]) {
       const refused = await r.command(delegate, type, payload);
       assert.deepEqual([refused.status, refused.error], [409, 'Tu delegación ya no está en la lista del comité. Vuelve a elegirla.'], type);
     }
+    await r.act('setPaises', { paises: [{ id: 'fr', nombre: 'Francia' }, ...others] });
     await delegate.ok('committee.command', { comiteId: 'd1', type: 'SELECT_COUNTRY', payload: { country: 'Francia' } });
     assert.ok((await r.command(delegate, 'CAST_VOTE', { vote: 'contra' })).ok);
     assert.deepEqual((await r.state()).votacionSesion.votos, { fr: 'contra' }, 'the vote counts under the delegation');

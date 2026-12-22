@@ -544,7 +544,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                   <div style={{ fontSize: '0.68rem', color: 'var(--accent-color)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                     {t('ui.linkedConference')}
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginTop: '1px' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem', marginTop: '1px' }}>
                     <span style={{ fontSize: '0.95rem', fontWeight: '700' }}>
                       {cloudAccount?.name || t('ui.conference')}
                     </span>

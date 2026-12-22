@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   Users,
   Lock,
@@ -44,6 +44,16 @@ import { normalizarDatosComite } from '../../utils/sessionValidator';
 import conferenceService from '../../services/conferenceService';
 import { luaxAccess } from '../../services/luaxAccess.js';
 
+// Props for <Trans> texts with <strong>: names are escaped so a "<" or "&" in them stays plain text
+const richText = {
+  components: { strong: <strong /> },
+  tOptions: { interpolation: { escapeValue: true } },
+  shouldUnescape: true
+};
+
+// 'Sin Equipo Asignado' is the grouping key; only what is shown gets translated
+const nombreVisible = (equipo, t) => equipo.esSinEquipo ? t('teams.performance.unassignedTeam') : equipo.nombre;
+
 // Formatear segundos a texto legible
 function formatTiempo(segundos = 0) {
   if (!segundos || segundos <= 0) return '0m 00s';
@@ -57,20 +67,20 @@ function formatTiempo(segundos = 0) {
 }
 
 // Helper para convertir datos a CSV descargable
-function exportarCsvEquipos(equipos, confNombre, nombreEquipoPersonalizado = null) {
+function exportarCsvEquipos(equipos, confNombre, t, nombreEquipoPersonalizado = null) {
   const headers = [
-    'Equipo / Institución',
-    'Delegación',
-    'Alumno / Delegado',
-    'Comité',
-    'Estatus Asistencia',
-    'Tiempo Hablado (segundos)',
-    'Tiempo Hablado (legible)',
-    'Discursos / Intervenciones',
-    'Mociones Propuestas',
-    'Mociones Aprobadas',
-    'Enmiendas Propuestas',
-    'Enmiendas Aprobadas'
+    t('teams.performance.csvTeam'),
+    t('history.delegation'),
+    t('teams.performance.csvStudent'),
+    t('header.committee'),
+    t('teams.performance.csvAttendance'),
+    t('teams.performance.csvTimeSeconds'),
+    t('teams.performance.csvTimeReadable'),
+    t('teams.performance.csvSpeeches'),
+    t('teams.performance.csvMotionsProposed'),
+    t('teams.performance.motionsApproved'),
+    t('teams.performance.csvAmendmentsProposed'),
+    t('teams.performance.amendmentsApproved')
   ];
 
   const filas = [];
@@ -78,11 +88,11 @@ function exportarCsvEquipos(equipos, confNombre, nombreEquipoPersonalizado = nul
     if (!eq) return;
     eq.miembros.forEach(m => {
       filas.push([
-        `"${eq.nombre.replace(/"/g, '""')}"`,
+        `"${nombreVisible(eq, t).replace(/"/g, '""')}"`,
         `"${m.paisNombre.replace(/"/g, '""')}"`,
         `"${(m.delegado || '').replace(/"/g, '""')}"`,
         `"${m.comiteNombre.replace(/"/g, '""')}"`,
-        `"${m.estatus}"`,
+        `"${t(`sessionValues.${m.estatus}`, m.estatus)}"`,
         m.segHablados,
         `"${formatTiempo(m.segHablados)}"`,
         m.intervencionesCount,
@@ -99,13 +109,13 @@ function exportarCsvEquipos(equipos, confNombre, nombreEquipoPersonalizado = nul
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  const nombreSanitizado = (confNombre || 'conferencia').replace(/\s+/g, '_').toLowerCase();
+  const nombreSanitizado = (confNombre || t('teams.performance.csvDefaultConference')).replace(/\s+/g, '_').toLowerCase();
   const fechaStr = new Date().toISOString().slice(0, 10);
   if (nombreEquipoPersonalizado) {
     const eqSanitizado = nombreEquipoPersonalizado.replace(/\s+/g, '_').toLowerCase();
-    a.download = `rendimiento_equipo_${eqSanitizado}_${nombreSanitizado}_${fechaStr}.csv`;
+    a.download = t('teams.performance.csvTeamFileName', { team: eqSanitizado, conference: nombreSanitizado, date: fechaStr });
   } else {
-    a.download = `rendimiento_todos_equipos_${nombreSanitizado}_${fechaStr}.csv`;
+    a.download = t('teams.performance.csvAllFileName', { conference: nombreSanitizado, date: fechaStr });
   }
   document.body.appendChild(a);
   a.click();
@@ -177,7 +187,7 @@ const RendimientoEquiposTab = ({
 
     fuenteComites.forEach(comite => {
       if (!comite) return;
-      const cleanNom = comite.nombre || comite.id || 'Comité';
+      const cleanNom = comite.nombre || comite.id || t('header.committee');
 
       // Cargar datos normalizados del comité
       let rawData = comite.datos_json || {};
@@ -236,10 +246,10 @@ const RendimientoEquiposTab = ({
 
         // Insignias individuales
         const insignias = [];
-        if (segHablados >= 300) insignias.push('🗣️ Gran Oratoria');
-        if (mocAprobadas >= 2) insignias.push('📜 Líder de Mociones');
-        if (enmAprobadas >= 1) insignias.push('✍️ Redactor Clave');
-        if (p.estatus === 'Presente y Votando') insignias.push('🗳️ Quórum Comprometido');
+        if (segHablados >= 300) insignias.push(t('teams.performance.badgeSpeaker'));
+        if (mocAprobadas >= 2) insignias.push(t('teams.performance.badgeMotions'));
+        if (enmAprobadas >= 1) insignias.push(t('teams.performance.badgeDrafter'));
+        if (p.estatus === 'Presente y Votando') insignias.push(t('teams.performance.badgeQuorum'));
 
         const miembro = {
           paisId: p.id,
@@ -301,7 +311,7 @@ const RendimientoEquiposTab = ({
         ? Math.round(((eq.asistencia.presente + eq.asistencia.presenteVotando) / eq.miembros.length) * 100)
         : 0
     }));
-  }, [fuenteComites]);
+  }, [fuenteComites, t]);
 
   // Lista única de nombres de equipos ordenados
   const nombresEquipos = useMemo(() => {
@@ -468,15 +478,15 @@ const RendimientoEquiposTab = ({
       setFeedbackClavesModal({
         type: 'success',
         text: nuevoPin
-          ? '¡Contraseña general para todos los Faculties guardada correctamente!'
-          : 'Contraseña general eliminada. Los Faculties accederán con el PIN de Organización o sin clave.'
+          ? t('teams.performance.generalPasswordSaved')
+          : t('teams.performance.generalPasswordCleared')
       });
       setTimeout(() => setFeedbackClavesModal(null), 4000);
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('openmun_faculty_pin_updated', { detail: { pin: nuevoPin } }));
       }
     } catch (e) {
-      setFeedbackClavesModal({ type: 'error', text: 'Error al guardar la contraseña general.' });
+      setFeedbackClavesModal({ type: 'error', text: t('teams.performance.generalPasswordSaveError') });
     }
   };
 
@@ -501,8 +511,8 @@ const RendimientoEquiposTab = ({
     setFeedbackClavesModal({
       type: 'success',
       text: pinVal
-        ? `¡Contraseña guardada exclusivamente para "${teamNombre}"!`
-        : `Contraseña específica eliminada para "${teamNombre}". Ahora utilizará el PIN General.`
+        ? t('teams.performance.teamPasswordSaved', { team: teamNombre })
+        : t('teams.performance.teamPasswordCleared', { team: teamNombre })
     });
     setTimeout(() => setFeedbackClavesModal(null), 4000);
   };
@@ -527,7 +537,7 @@ const RendimientoEquiposTab = ({
     });
     setFeedbackClavesModal({
       type: 'info',
-      text: `"${teamNombre}" ahora utiliza la contraseña general de Faculties.`
+      text: t('teams.performance.teamUsesGeneralPassword', { team: teamNombre })
     });
     setTimeout(() => setFeedbackClavesModal(null), 4000);
   };
@@ -536,19 +546,19 @@ const RendimientoEquiposTab = ({
   const handleCopiarCredenciales = async (teamNombre) => {
     const pinEspecifico = teamPins[teamNombre]?.trim();
     const pinGeneral = generalPinInput.trim();
-    const pinEfectivo = pinEspecifico || pinGeneral || '(Sin contraseña configurada)';
+    const pinEfectivo = pinEspecifico || pinGeneral || t('teams.performance.credentialsNoPassword');
     const urlActual = typeof window !== 'undefined' ? window.location.href.split('#')[0] : '';
 
     const mensaje = [
-      `🏛️ OpenMUN — Credenciales de Acceso Faculty Advisor`,
+      t('teams.performance.credentialsTitle'),
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
-      `📍 Conferencia: ${conferencia?.nombre || 'OpenMUN'}`,
-      `🏫 Equipo / Institución: ${teamNombre}`,
-      `🔑 Contraseña de Acceso: ${pinEfectivo}`,
-      pinEspecifico ? `ℹ️ Tipo: Contraseña exclusiva de tu colegio` : (pinGeneral ? `ℹ️ Tipo: Clave general de asesores` : `ℹ️ Acceso libre`),
-      `🔗 Enlace: ${urlActual}`,
+      t('teams.performance.credentialsConference', { conference: conferencia?.nombre || 'OpenMUN' }),
+      t('teams.performance.credentialsTeam', { team: teamNombre }),
+      t('teams.performance.credentialsPassword', { password: pinEfectivo }),
+      pinEspecifico ? t('teams.performance.credentialsTypeTeam') : (pinGeneral ? t('teams.performance.credentialsTypeGeneral') : t('teams.performance.credentialsTypeOpen')),
+      t('teams.performance.credentialsLink', { url: urlActual }),
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
-      `Instrucciones: En la pestaña "Rendimiento de Equipos", selecciona el modo "Faculty Advisor", elige "${teamNombre}" e introduce la contraseña.`
+      t('teams.performance.credentialsInstructions', { team: teamNombre })
     ].join('\n');
 
     try {
@@ -592,7 +602,7 @@ const RendimientoEquiposTab = ({
     setAuthError(null);
 
     if (loginMode === 'FACULTY' && !selectedTeamForLogin) {
-      setAuthError('Por favor selecciona tu colegio o equipo de la lista.');
+      setAuthError(t('teams.performance.selectTeamError'));
       return;
     }
 
@@ -625,7 +635,7 @@ const RendimientoEquiposTab = ({
           return;
         }
 
-        setAuthError('PIN de Organización incorrecto. Solo la secretaría general y administradores pueden acceder a esta vista.');
+        setAuthError(t('teams.performance.organizationPinError'));
         return;
       }
 
@@ -678,7 +688,7 @@ const RendimientoEquiposTab = ({
         return;
       }
 
-      setAuthError('Contraseña incorrecta. Contacta a la organización del evento si necesitas el PIN de profesores.');
+      setAuthError(t('teams.performance.facultyPasswordError'));
     } finally {
       setIsVerifying(false);
     }
@@ -714,7 +724,7 @@ const RendimientoEquiposTab = ({
     if (busquedaOrg.trim()) {
       const q = busquedaOrg.toLowerCase().trim();
       resultado = resultado.filter(e => {
-        const matchNombre = e.nombre.toLowerCase().includes(q);
+        const matchNombre = nombreVisible(e, t).toLowerCase().includes(q);
         const matchMiembros = e.miembros.some(m =>
           m.paisNombre.toLowerCase().includes(q) ||
           m.comiteNombre.toLowerCase().includes(q) ||
@@ -732,7 +742,7 @@ const RendimientoEquiposTab = ({
       if (ordenOrg === 'ALFABETICO') return a.nombre.localeCompare(b.nombre, 'es');
       return 0;
     });
-  }, [datosEquipos, filtroEquipoOrg, busquedaOrg, ordenOrg]);
+  }, [datosEquipos, filtroEquipoOrg, busquedaOrg, ordenOrg, t]);
 
   // KPIs Globales de Toda la Conferencia (Organización)
   const kpisGlobales = useMemo(() => {
@@ -873,10 +883,10 @@ const RendimientoEquiposTab = ({
           </div>
 
           <h2 style={{ fontSize: '1.35rem', fontWeight: '800', fontVariantNumeric: 'tabular-nums', margin: '0 0 0.35rem 0', color: 'var(--text-color)' }}>
-            Rendimiento de Equipos & Alumnos
+            {t('teams.performance.title')}
           </h2>
           <p style={{ fontSize: '0.84rem', color: textMuted, margin: 0, lineHeight: '1.45' }}>
-            Acceso protegido según rol para supervisión académica de <strong>{conferencia?.nombre || 'la Conferencia'}</strong>.
+            <Trans t={t} i18nKey="teams.performance.loginSubtitle" values={{ conference: conferencia?.nombre || t('teams.performance.theConference') }} {...richText} />
           </p>
         </div>
 
@@ -910,7 +920,7 @@ const RendimientoEquiposTab = ({
               transition: 'all 0.15s ease'
             }}
           >
-            <GraduationCap size={16} /> Faculty Advisor
+            <GraduationCap size={16} /> {t('teams.performance.facultyAdvisor')}
           </button>
 
           <button
@@ -933,7 +943,7 @@ const RendimientoEquiposTab = ({
               transition: 'all 0.15s ease'
             }}
           >
-            <Shield size={16} /> Organización
+            <Shield size={16} /> {t('profiles.roles.org')}
           </button>
         </div>
 
@@ -963,7 +973,7 @@ const RendimientoEquiposTab = ({
           {loginMode === 'FACULTY' ? (
             <div>
               <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: textMuted, marginBottom: '0.35rem' }}>
-                Selecciona tu Colegio / Equipo
+                {t('teams.performance.selectTeamLabel')}
               </label>
               {nombresEquipos.length > 0 ? (
                 <select
@@ -997,11 +1007,11 @@ const RendimientoEquiposTab = ({
                   fontSize: '0.8rem',
                   lineHeight: '1.4'
                 }}>
-                  ⚠️ Aún no se han configurado equipos en los comités de la conferencia. La organización debe asignarlos a las delegaciones en la Matriz de Países.
+                  {t('teams.performance.noTeamsConfigured')}
                 </div>
               )}
               <span style={{ fontSize: '0.72rem', color: textMuted, marginTop: '0.35rem', display: 'block' }}>
-                Solo podrás visualizar el rendimiento y los alumnos de este equipo.
+                {t('teams.performance.ownTeamOnly')}
               </span>
             </div>
           ) : (
@@ -1014,14 +1024,14 @@ const RendimientoEquiposTab = ({
               color: 'var(--text-color)',
               lineHeight: '1.45'
             }}>
-              🏛️ <strong>Vista Integral de Organización:</strong> Permite consultar el rendimiento consolidado de <strong>TODOS</strong> los equipos y colegios participantes con métricas comparativas.
+              <Trans t={t} i18nKey="teams.performance.organizationLoginInfo" {...richText} />
             </div>
           )}
 
           {/* Campo de Contraseña */}
           <div style={{ position: 'relative', textAlign: 'left' }}>
             <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: textMuted, marginBottom: '0.35rem' }}>
-              {loginMode === 'FACULTY' ? 'Contraseña de Profesores / Faculty' : 'PIN de Organización / Secretaría'}
+              {loginMode === 'FACULTY' ? t('teams.performance.facultyPasswordLabel') : t('teams.performance.organizationPinLabel')}
             </label>
             <div style={{ position: 'relative' }}>
               <input
@@ -1029,7 +1039,7 @@ const RendimientoEquiposTab = ({
                 required
                 value={passwordInput}
                 onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder={loginMode === 'FACULTY' ? 'Ingresa el PIN de profesores...' : 'Ingresa el PIN de admin...'}
+                placeholder={loginMode === 'FACULTY' ? t('teams.performance.facultyPasswordPlaceholder') : t('teams.performance.organizationPinPlaceholder')}
                 style={{
                   width: '100%',
                   padding: '0.75rem 2.6rem 0.75rem 0.85rem',
@@ -1085,16 +1095,16 @@ const RendimientoEquiposTab = ({
             }}
           >
             <Key size={16} />
-            {isVerifying ? 'Verificando...' : (
+            {isVerifying ? t('ui.verifying') : (
               loginMode === 'FACULTY'
-                ? `Acceder a ${selectedTeamForLogin || 'mi Equipo'}`
-                : 'Acceder a Todos los Equipos'
+                ? (selectedTeamForLogin ? t('teams.performance.openTeam', { team: selectedTeamForLogin }) : t('teams.performance.openMyTeam'))
+                : t('teams.performance.openAllTeams')
             )}
           </button>
         </form>
 
         <p style={{ fontSize: '0.74rem', color: textMuted, marginTop: '1.25rem', marginBottom: 0, textAlign: 'center' }}>
-          🔒 El acceso está protegido para garantizar la confidencialidad y privacidad entre delegaciones.
+          {t('teams.performance.privacyNote')}
         </p>
       </div>
     );
@@ -1174,10 +1184,10 @@ const RendimientoEquiposTab = ({
               </div>
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: '800', color: 'var(--text-color)' }}>
-                  Contraseñas de Acceso Faculty Advisors
+                  {t('teams.performance.passwordsTitle')}
                 </h3>
                 <p style={{ margin: 0, fontSize: '0.78rem', color: textMuted }}>
-                  Control de credenciales para profesores y colegios en <strong>{conferencia?.nombre || 'la Conferencia'}</strong>
+                  <Trans t={t} i18nKey="teams.performance.passwordsSubtitle" values={{ conference: conferencia?.nombre || t('teams.performance.theConference') }} {...richText} />
                 </p>
               </div>
             </div>
@@ -1195,7 +1205,7 @@ const RendimientoEquiposTab = ({
                 alignItems: 'center',
                 justifyContent: 'center'
               }}
-              title="Cerrar ventana"
+              title={t('teams.performance.closeWindow')}
             >
               <X size={20} />
             </button>
@@ -1271,7 +1281,7 @@ const RendimientoEquiposTab = ({
                 transition: 'all 0.15s ease'
               }}
             >
-              <Key size={15} /> Contraseña General
+              <Key size={15} /> {t('teams.performance.generalPassword')}
               {generalPinInput.trim() && (
                 <span
                   style={{
@@ -1283,7 +1293,7 @@ const RendimientoEquiposTab = ({
                     fontWeight: '800'
                   }}
                 >
-                  Activa
+                  {t('teams.performance.passwordActive')}
                 </span>
               )}
             </button>
@@ -1311,7 +1321,7 @@ const RendimientoEquiposTab = ({
                 transition: 'all 0.15s ease'
               }}
             >
-              <School size={15} /> Por Colegio / Equipo
+              <School size={15} /> {t('teams.performance.bySchool')}
               <span
                 style={{
                   fontSize: '0.68rem',
@@ -1322,7 +1332,7 @@ const RendimientoEquiposTab = ({
                   fontWeight: '800'
                 }}
               >
-                {cantidadPersonalizadas > 0 ? `${cantidadPersonalizadas} propias` : `${nombresEquipos.length} equipos`}
+                {cantidadPersonalizadas > 0 ? t('teams.performance.ownPasswordsCount', { count: cantidadPersonalizadas }) : t('teams.performance.teamsCount', { count: nombresEquipos.length })}
               </span>
             </button>
           </div>
@@ -1345,9 +1355,9 @@ const RendimientoEquiposTab = ({
                   }}
                 >
                   <p style={{ margin: '0 0 0.4rem 0', fontWeight: '700', color: 'var(--text-color)' }}>
-                    🔑 ¿Cómo funciona la Contraseña General?
+                    {t('teams.performance.generalPasswordHelpTitle')}
                   </p>
-                  Esta contraseña es compartida por defecto entre todos los profesores y asesores del evento. Si un colegio no tiene configurada una clave específica individual, sus profesores podrán ingresar utilizando esta contraseña para ver exclusivamente los datos de su delegación.
+                  {t('teams.performance.generalPasswordHelp')}
                 </div>
 
                 <div>
@@ -1360,7 +1370,7 @@ const RendimientoEquiposTab = ({
                       color: 'var(--text-color)'
                     }}
                   >
-                    Contraseña General de Faculties
+                    {t('teams.performance.generalPasswordLabel')}
                   </label>
 
                   <div style={{ position: 'relative', display: 'flex', gap: '0.5rem' }}>
@@ -1369,7 +1379,7 @@ const RendimientoEquiposTab = ({
                         type={showGeneralPin ? 'text' : 'password'}
                         value={generalPinInput}
                         onChange={(e) => setGeneralPinInput(e.target.value)}
-                        placeholder="Ej. PROF2026 o PIN de 6 dígitos"
+                        placeholder={t('teams.performance.generalPasswordPlaceholder')}
                         style={{
                           width: '100%',
                           padding: '0.75rem 2.8rem 0.75rem 0.85rem',
@@ -1398,7 +1408,7 @@ const RendimientoEquiposTab = ({
                           display: 'flex',
                           padding: '4px'
                         }}
-                        title={showGeneralPin ? 'Ocultar' : 'Mostrar'}
+                        title={showGeneralPin ? t('ui.hide') : t('teams.performance.show')}
                       >
                         {showGeneralPin ? <EyeOff size={16} /> : <Eye size={16} />}
                       </button>
@@ -1421,17 +1431,17 @@ const RendimientoEquiposTab = ({
                         gap: '0.4rem',
                         whiteSpace: 'nowrap'
                       }}
-                      title="Generar un PIN aleatorio de 6 dígitos"
+                      title={t('teams.performance.generateSixDigitPin')}
                     >
                       <Sparkles size={14} color="#f59e0b" />
-                      Generar PIN
+                      {t('teams.performance.generatePin')}
                     </button>
                   </div>
 
                   <span style={{ fontSize: '0.74rem', color: textMuted, marginTop: '0.35rem', display: 'block' }}>
                     {generalPinInput.trim()
-                      ? `Estado actual: Requiere introducir "${showGeneralPin ? generalPinInput.trim() : '••••••'}" para acceder como Faculty.`
-                      : 'Sin contraseña configurada: Los asesores podrán ingresar con el PIN de Organización o libremente si no hay clave.'}
+                      ? t('teams.performance.generalPasswordStatus', { password: showGeneralPin ? generalPinInput.trim() : '••••••' })
+                      : t('teams.performance.noGeneralPasswordStatus')}
                   </span>
                 </div>
 
@@ -1455,7 +1465,7 @@ const RendimientoEquiposTab = ({
                       boxShadow: 'none'
                     }}
                   >
-                    <Check size={16} /> Guardar Contraseña General
+                    <Check size={16} /> {t('teams.performance.saveGeneralPassword')}
                   </button>
 
                   {generalPinInput.trim() && (
@@ -1466,7 +1476,7 @@ const RendimientoEquiposTab = ({
                         localStorage.removeItem(`openmun_conf_faculty_pin_${confId}`);
                         setFeedbackClavesModal({
                           type: 'info',
-                          text: 'Contraseña general de Faculties eliminada.'
+                          text: t('teams.performance.generalPasswordRemoved')
                         });
                         setTimeout(() => setFeedbackClavesModal(null), 3000);
                       }}
@@ -1484,7 +1494,7 @@ const RendimientoEquiposTab = ({
                         gap: '0.4rem'
                       }}
                     >
-                      <Trash2 size={14} /> Eliminar Clave
+                      <Trash2 size={14} /> {t('teams.performance.removePassword')}
                     </button>
                   )}
                 </div>
@@ -1506,9 +1516,9 @@ const RendimientoEquiposTab = ({
                   }}
                 >
                   <p style={{ margin: '0 0 0.3rem 0', fontWeight: '700', color: 'var(--text-color)' }}>
-                    🏫 Contraseñas exclusivas por Colegio
+                    {t('teams.performance.teamPasswordsHelpTitle')}
                   </p>
-                  Asigna contraseñas únicas para cada colegio o delegación. Cada asesor/a podrá acceder exclusivamente con su clave dedicada (o con la general). Puedes copiar y enviarle sus credenciales listas para WhatsApp o correo.
+                  {t('teams.performance.teamPasswordsHelp')}
                 </div>
 
                 {/* Buscador de Colegios */}
@@ -1527,7 +1537,7 @@ const RendimientoEquiposTab = ({
                     type="text"
                     value={busquedaEquipoModal}
                     onChange={(e) => setBusquedaEquipoModal(e.target.value)}
-                    placeholder="Buscar colegio o equipo..."
+                    placeholder={t('teams.performance.searchSchoolPlaceholder')}
                     style={{
                       width: '100%',
                       padding: '0.6rem 0.75rem 0.6rem 2.1rem',
@@ -1564,7 +1574,7 @@ const RendimientoEquiposTab = ({
                 {/* Lista de Equipos */}
                 {equiposFiltradosModal.length === 0 ? (
                   <div style={{ padding: '2rem 1rem', textAlign: 'center', color: textMuted, fontSize: '0.85rem' }}>
-                    No se encontraron colegios con el término "{busquedaEquipoModal}".
+                    {t('teams.performance.noSchoolsFound', { search: busquedaEquipoModal })}
                   </div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -1619,7 +1629,7 @@ const RendimientoEquiposTab = ({
                                     gap: '0.25rem'
                                   }}
                                 >
-                                  <Lock size={11} /> Clave propia configurada
+                                  <Lock size={11} /> {t('teams.performance.ownPasswordSet')}
                                 </span>
                               ) : (
                                 <span
@@ -1632,7 +1642,7 @@ const RendimientoEquiposTab = ({
                                     color: textMuted
                                   }}
                                 >
-                                  Usa Clave General
+                                  {t('teams.performance.usesGeneralPassword')}
                                 </span>
                               )}
                             </div>
@@ -1648,7 +1658,7 @@ const RendimientoEquiposTab = ({
                                   const val = e.target.value;
                                   setTeamPinInputs(prev => ({ ...prev, [nombreEq]: val }));
                                 }}
-                                placeholder="Clave exclusiva para este equipo"
+                                placeholder={t('teams.performance.teamPasswordPlaceholder')}
                                 style={{
                                   width: '100%',
                                   padding: '0.55rem 2.4rem 0.55rem 0.75rem',
@@ -1678,7 +1688,7 @@ const RendimientoEquiposTab = ({
                                   display: 'flex',
                                   padding: '2px'
                                 }}
-                                title={isShowing ? 'Ocultar' : 'Mostrar'}
+                                title={isShowing ? t('ui.hide') : t('teams.performance.show')}
                               >
                                 {isShowing ? <EyeOff size={14} /> : <Eye size={14} />}
                               </button>
@@ -1700,10 +1710,10 @@ const RendimientoEquiposTab = ({
                                 alignItems: 'center',
                                 gap: '0.3rem'
                               }}
-                              title="Generar PIN aleatorio"
+                              title={t('teams.performance.generateRandomPin')}
                             >
                               <Sparkles size={13} color="#f59e0b" />
-                              Generar
+                              {t('teams.performance.generate')}
                             </button>
 
                             <button
@@ -1722,9 +1732,9 @@ const RendimientoEquiposTab = ({
                                 alignItems: 'center',
                                 gap: '0.3rem'
                               }}
-                              title="Guardar contraseña de este equipo"
+                              title={t('teams.performance.saveTeamPassword')}
                             >
-                              <Check size={14} /> Guardar
+                              <Check size={14} /> {t('common.save')}
                             </button>
 
                             <button
@@ -1745,10 +1755,10 @@ const RendimientoEquiposTab = ({
                                 alignItems: 'center',
                                 gap: '0.35rem'
                               }}
-                              title="Copiar credenciales formateadas para enviar por correo o WhatsApp"
+                              title={t('teams.performance.copyCredentialsHelp')}
                             >
                               {estaCopiado ? <CheckCheck size={14} color="#16a34a" /> : <Copy size={14} />}
-                              {estaCopiado ? '¡Copiado!' : 'Copiar Credenciales'}
+                              {estaCopiado ? t('common.copied') : t('teams.performance.copyCredentials')}
                             </button>
 
                             {tienePinPropio && (
@@ -1768,7 +1778,7 @@ const RendimientoEquiposTab = ({
                                   alignItems: 'center',
                                   gap: '0.25rem'
                                 }}
-                                title="Eliminar clave específica y volver a usar la clave general"
+                                title={t('teams.performance.removeTeamPassword')}
                               >
                                 <Trash2 size={13} />
                               </button>
@@ -1796,7 +1806,7 @@ const RendimientoEquiposTab = ({
             }}
           >
             <span style={{ fontSize: '0.75rem', color: textMuted }}>
-              🔒 Los cambios se aplican de inmediato en los accesos de la conferencia.
+              {t('teams.performance.changesApplyNow')}
             </span>
             <button
               type="button"
@@ -1812,7 +1822,7 @@ const RendimientoEquiposTab = ({
                 cursor: 'pointer'
               }}
             >
-              Listo / Cerrar
+              {t('teams.performance.doneClose')}
             </button>
           </div>
         </div>
@@ -1848,13 +1858,13 @@ const RendimientoEquiposTab = ({
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: accentCol, fontWeight: '700' }}>
               <Shield size={16} />
-              <span>Simulación de Organización: Previsualizando vista del Faculty de <strong>{nombreEquipoActualFaculty}</strong></span>
+              <span><Trans t={t} i18nKey="teams.performance.previewBanner" values={{ team: nombreEquipoActualFaculty }} {...richText} /></span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
               {nombresEquipos.length > 1 && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <span style={{ fontSize: '0.76rem', color: textMuted }}>Cambiar equipo:</span>
+                  <span style={{ fontSize: '0.76rem', color: textMuted }}>{t('teams.performance.switchTeam')}</span>
                   <select
                     value={previewTeam}
                     onChange={(e) => setPreviewTeam(e.target.value)}
@@ -1896,9 +1906,9 @@ const RendimientoEquiposTab = ({
                   fontWeight: '800',
                   cursor: 'pointer'
                 }}
-                title={`Gestionar o cambiar contraseña para ${nombreEquipoActualFaculty}`}
+                title={t('teams.performance.manageTeamPassword', { team: nombreEquipoActualFaculty })}
               >
-                <Key size={13} /> Clave Faculty
+                <Key size={13} /> {t('teams.performance.facultyPassword')}
               </button>
 
               <button
@@ -1917,7 +1927,7 @@ const RendimientoEquiposTab = ({
                   cursor: 'pointer'
                 }}
               >
-                Volver a Vista Organización (Todos los equipos)
+                {t('teams.performance.backToOrganization')}
               </button>
             </div>
           </div>
@@ -1956,15 +1966,15 @@ const RendimientoEquiposTab = ({
                 backgroundColor: isLight ? 'rgba(16, 185, 129, 0.1)' : 'rgba(16, 185, 129, 0.2)',
                 color: '#10b981'
               }}>
-                Panel Faculty Advisor
+                {t('teams.performance.facultyPanel')}
               </span>
             </div>
 
             <h2 style={{ fontSize: '1.45rem', fontWeight: '900', margin: '0 0 0.25rem 0', color: 'var(--text-color)' }}>
-              {nombreEquipoActualFaculty || 'Mi Equipo'}
+              {nombreEquipoActualFaculty || t('teams.performance.myTeam')}
             </h2>
             <p style={{ fontSize: '0.85rem', color: textMuted, margin: 0 }}>
-              Seguimiento académico exclusivo para la delegación y profesor/a de <strong>{nombreEquipoActualFaculty}</strong> en <strong>{conferencia?.nombre || 'la Conferencia'}</strong>.
+              <Trans t={t} i18nKey="teams.performance.facultySubtitle" values={{ team: nombreEquipoActualFaculty, conference: conferencia?.nombre || t('teams.performance.theConference') }} {...richText} />
             </p>
           </div>
 
@@ -1987,16 +1997,16 @@ const RendimientoEquiposTab = ({
                   fontWeight: '700',
                   cursor: isRefreshing ? 'wait' : 'pointer'
                 }}
-                title="Actualizar datos de los comités en vivo"
+                title={t('teams.performance.refreshHelp')}
               >
                 <RefreshCw size={14} style={{ animation: isRefreshing ? 'spin 1s linear infinite' : 'none' }} />
-                {isRefreshing ? 'Actualizando...' : 'Actualizar'}
+                {isRefreshing ? t('teams.performance.refreshing') : t('ui.refresh')}
               </button>
             )}
 
             {equipoActualFaculty && (
               <button
-                onClick={() => exportarCsvEquipos([equipoActualFaculty], conferencia?.nombre, nombreEquipoActualFaculty)}
+                onClick={() => exportarCsvEquipos([equipoActualFaculty], conferencia?.nombre, t, nombreEquipoActualFaculty)}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -2010,9 +2020,9 @@ const RendimientoEquiposTab = ({
                   fontWeight: '700',
                   cursor: 'pointer'
                 }}
-                title="Descargar informe exclusivo de mi equipo en CSV"
+                title={t('teams.performance.exportTeamCsvHelp')}
               >
-                <Download size={15} /> Exportar CSV Equipo
+                <Download size={15} /> {t('teams.performance.exportTeamCsv')}
               </button>
             )}
 
@@ -2031,9 +2041,9 @@ const RendimientoEquiposTab = ({
                 fontWeight: '700',
                 cursor: 'pointer'
               }}
-              title="Imprimir informe del equipo o guardar PDF"
+              title={t('teams.performance.printTeamHelp')}
             >
-              <Printer size={15} /> Imprimir / PDF
+              <Printer size={15} /> {t('teams.performance.print')}
             </button>
 
             {authRole === 'FACULTY' && (
@@ -2052,9 +2062,9 @@ const RendimientoEquiposTab = ({
                   fontWeight: '700',
                   cursor: 'pointer'
                 }}
-                title="Cerrar sesión de profesor o cambiar de equipo"
+                title={t('teams.performance.signOutHelp')}
               >
-                <LogOut size={14} /> Salir / Cambiar
+                <LogOut size={14} /> {t('teams.performance.signOut')}
               </button>
             )}
           </div>
@@ -2074,7 +2084,7 @@ const RendimientoEquiposTab = ({
         }}>
           <Lock size={16} color="#10b981" style={{ flexShrink: 0 }} />
           <span>
-            <strong>Vista Privada de Equipo:</strong> Estás consultando exclusivamente el rendimiento de los alumnos de <strong>{nombreEquipoActualFaculty}</strong>. Los datos del resto de colegios permanecen confidenciales.
+            <Trans t={t} i18nKey="teams.performance.privateViewNotice" values={{ team: nombreEquipoActualFaculty }} {...richText} />
           </span>
         </div>
 
@@ -2101,7 +2111,7 @@ const RendimientoEquiposTab = ({
           }}>
             <School size={40} style={{ color: textMuted, margin: '0 auto 0.75rem auto' }} />
             <h3 style={{ fontSize: '1.15rem', fontWeight: '800', margin: '0 0 0.35rem 0', color: 'var(--text-color)' }}>
-              No se encontraron delegaciones para "{nombreEquipoActualFaculty}"
+              {t('teams.performance.noTeamDelegations', { team: nombreEquipoActualFaculty })}
             </h3>
             <p style={{ fontSize: '0.85rem', color: textMuted, margin: 0, maxWidth: '460px', marginLeft: 'auto', marginRight: 'auto' }}>
               {t('teams.noDelegations')}
@@ -2125,14 +2135,14 @@ const RendimientoEquiposTab = ({
                 flexDirection: 'column'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#10b981', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
-                  <span>Alumnos / Delegaciones</span>
+                  <span>{t('teams.performance.studentsDelegations')}</span>
                   <Users size={16} />
                 </div>
                 <div style={{ fontSize: '1.55rem', fontWeight: '900', color: 'var(--text-color)', marginTop: '0.2rem' }}>
                   {equipoActualFaculty.miembros.length}
                 </div>
                 <div style={{ fontSize: '0.74rem', color: textMuted }}>
-                  en {equipoActualFaculty.totalComites} {equipoActualFaculty.totalComites === 1 ? 'comité activo' : 'comités activos'}
+                  {t('teams.performance.inActiveCommittees', { count: equipoActualFaculty.totalComites })}
                 </div>
               </div>
 
@@ -2146,14 +2156,14 @@ const RendimientoEquiposTab = ({
                 flexDirection: 'column'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#3b82f6', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
-                  <span>Tiempo de Debate</span>
+                  <span>{t('teams.performance.debateTime')}</span>
                   <Clock size={16} />
                 </div>
                 <div style={{ fontSize: '1.55rem', fontWeight: '900', color: '#3b82f6', marginTop: '0.2rem' }}>
                   {formatTiempo(equipoActualFaculty.totalSegundos)}
                 </div>
                 <div style={{ fontSize: '0.74rem', color: textMuted }}>
-                  {equipoActualFaculty.totalIntervenciones} discursos e intervenciones
+                  {t('teams.performance.speechesCount', { count: equipoActualFaculty.totalIntervenciones })}
                 </div>
               </div>
 
@@ -2167,14 +2177,14 @@ const RendimientoEquiposTab = ({
                 flexDirection: 'column'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#8b5cf6', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
-                  <span>Mociones Aprobadas</span>
+                  <span>{t('teams.performance.motionsApproved')}</span>
                   <FileText size={16} />
                 </div>
                 <div style={{ fontSize: '1.55rem', fontWeight: '900', color: '#8b5cf6', marginTop: '0.2rem' }}>
                   {equipoActualFaculty.totalMocionesAprobadas} <span style={{ fontSize: '0.88rem', fontWeight: '600', color: textMuted }}>/ {equipoActualFaculty.totalMociones}</span>
                 </div>
                 <div style={{ fontSize: '0.74rem', color: textMuted }}>
-                  {equipoActualFaculty.tasaMociones}% tasa de éxito en el pleno
+                  {t('teams.performance.successRate', { rate: equipoActualFaculty.tasaMociones })}
                 </div>
               </div>
 
@@ -2188,14 +2198,14 @@ const RendimientoEquiposTab = ({
                 flexDirection: 'column'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#ec4899', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
-                  <span>Enmiendas Aprobadas</span>
+                  <span>{t('teams.performance.amendmentsApproved')}</span>
                   <FileSignature size={16} />
                 </div>
                 <div style={{ fontSize: '1.55rem', fontWeight: '900', color: '#ec4899', marginTop: '0.2rem' }}>
                   {equipoActualFaculty.totalEnmiendasAprobadas} <span style={{ fontSize: '0.88rem', fontWeight: '600', color: textMuted }}>/ {equipoActualFaculty.totalEnmiendas}</span>
                 </div>
                 <div style={{ fontSize: '0.74rem', color: textMuted }}>
-                  redactadas por tus alumnos
+                  {t('teams.performance.draftedByStudents')}
                 </div>
               </div>
 
@@ -2209,14 +2219,14 @@ const RendimientoEquiposTab = ({
                 flexDirection: 'column'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#06b6d4', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
-                  <span>Asistencia Global</span>
+                  <span>{t('teams.performance.overallAttendance')}</span>
                   <CheckCircle size={16} />
                 </div>
                 <div style={{ fontSize: '1.55rem', fontWeight: '900', color: '#06b6d4', marginTop: '0.2rem' }}>
                   {equipoActualFaculty.tasaAsistencia}%
                 </div>
                 <div style={{ fontSize: '0.74rem', color: textMuted }}>
-                  {equipoActualFaculty.asistencia.presenteVotando + equipoActualFaculty.asistencia.presente} presentes / {equipoActualFaculty.asistencia.ausente} ausentes
+                  {t('teams.performance.presentAbsent', { present: equipoActualFaculty.asistencia.presenteVotando + equipoActualFaculty.asistencia.presente, absent: equipoActualFaculty.asistencia.ausente })}
                 </div>
               </div>
             </div>
@@ -2239,7 +2249,7 @@ const RendimientoEquiposTab = ({
                   <Search size={14} style={{ position: 'absolute', left: '9px', top: '50%', transform: 'translateY(-50%)', color: textMuted }} />
                   <input
                     type="text"
-                    placeholder="Buscar alumno, país, comité..."
+                    placeholder={t('teams.performance.searchPlaceholder')}
                     value={busquedaFaculty}
                     onChange={(e) => setBusquedaFaculty(e.target.value)}
                     style={{
@@ -2258,7 +2268,7 @@ const RendimientoEquiposTab = ({
                 {/* Filtro por Comité */}
                 {comitesEquipoFaculty.length > 1 && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <span style={{ fontSize: '0.78rem', fontWeight: '700', color: textMuted }}>Comité:</span>
+                    <span style={{ fontSize: '0.78rem', fontWeight: '700', color: textMuted }}>{t('ui.committee')}</span>
                     <select
                       value={filtroComiteFaculty}
                       onChange={(e) => setFiltroComiteFaculty(e.target.value)}
@@ -2273,7 +2283,7 @@ const RendimientoEquiposTab = ({
                         cursor: 'pointer'
                       }}
                     >
-                      <option value="TODOS">Todos ({comitesEquipoFaculty.length})</option>
+                      <option value="TODOS">{t('common.all')} ({comitesEquipoFaculty.length})</option>
                       {comitesEquipoFaculty.map(c => (
                         <option key={c} value={c}>{c}</option>
                       ))}
@@ -2283,7 +2293,7 @@ const RendimientoEquiposTab = ({
 
                 {/* Filtro por Asistencia */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <span style={{ fontSize: '0.78rem', fontWeight: '700', color: textMuted }}>Asistencia:</span>
+                  <span style={{ fontSize: '0.78rem', fontWeight: '700', color: textMuted }}>{t('teams.performance.attendanceLabel')}</span>
                   <select
                     value={filtroAsistenciaFaculty}
                     onChange={(e) => setFiltroAsistenciaFaculty(e.target.value)}
@@ -2298,16 +2308,16 @@ const RendimientoEquiposTab = ({
                       cursor: 'pointer'
                     }}
                   >
-                    <option value="TODOS">Todos los alumnos</option>
-                    <option value="PRESENTE">Solo presentes</option>
-                    <option value="AUSENTE">Solo ausentes</option>
+                    <option value="TODOS">{t('teams.performance.allStudents')}</option>
+                    <option value="PRESENTE">{t('teams.performance.onlyPresent')}</option>
+                    <option value="AUSENTE">{t('teams.performance.onlyAbsent')}</option>
                   </select>
                 </div>
               </div>
 
               {/* Ordenación */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <span style={{ fontSize: '0.78rem', fontWeight: '700', color: textMuted }}>Ordenar:</span>
+                <span style={{ fontSize: '0.78rem', fontWeight: '700', color: textMuted }}>{t('teams.performance.sortLabel')}</span>
                 <select
                   value={ordenFaculty}
                   onChange={(e) => setOrdenFaculty(e.target.value)}
@@ -2321,9 +2331,9 @@ const RendimientoEquiposTab = ({
                     cursor: 'pointer'
                   }}
                 >
-                  <option value="TIEMPO">Tiempo Hablado</option>
-                  <option value="MOCIONES">Mociones Aprobadas</option>
-                  <option value="ALFABETICO">Alfabético</option>
+                  <option value="TIEMPO">{t('ui.speakingTime')}</option>
+                  <option value="MOCIONES">{t('teams.performance.motionsApproved')}</option>
+                  <option value="ALFABETICO">{t('teams.performance.alphabetical')}</option>
                 </select>
               </div>
             </div>
@@ -2346,17 +2356,17 @@ const RendimientoEquiposTab = ({
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <h3 style={{ fontSize: '1.05rem', fontWeight: '800', margin: 0, color: 'var(--text-color)' }}>
-                    Alumnos y Delegaciones ({miembrosFiltradosFaculty.length})
+                    {t('teams.performance.studentsAndDelegations', { total: miembrosFiltradosFaculty.length })}
                   </h3>
                 </div>
                 <span style={{ fontSize: '0.74rem', color: textMuted }}>
-                  Actualizado en tiempo real según los registros de Mesa
+                  {t('teams.performance.liveNote')}
                 </span>
               </div>
 
               {miembrosFiltradosFaculty.length === 0 ? (
                 <div style={{ padding: '2.5rem 1rem', textAlign: 'center', color: textMuted, fontSize: '0.86rem' }}>
-                  No se encontraron alumnos con los filtros seleccionados.
+                  {t('teams.performance.noStudentsFound')}
                 </div>
               ) : (
                 <div style={{ overflowX: 'auto' }}>
@@ -2369,13 +2379,13 @@ const RendimientoEquiposTab = ({
                         fontSize: '0.72rem',
                         textTransform: 'uppercase'
                       }}>
-                        <th style={{ padding: '0.7rem 0.95rem' }}>Delegación & Alumno</th>
-                        <th style={{ padding: '0.7rem 0.95rem' }}>Comité</th>
-                        <th style={{ padding: '0.7rem 0.85rem', textAlign: 'center' }}>Asistencia</th>
-                        <th style={{ padding: '0.7rem 0.85rem', textAlign: 'center' }}>Tiempo Hablado</th>
-                        <th style={{ padding: '0.7rem 0.85rem', textAlign: 'center' }}>Discursos</th>
-                        <th style={{ padding: '0.7rem 0.85rem', textAlign: 'center' }}>Mociones</th>
-                        <th style={{ padding: '0.7rem 0.85rem', textAlign: 'center' }}>Enmiendas</th>
+                        <th style={{ padding: '0.7rem 0.95rem' }}>{t('teams.performance.delegationStudent')}</th>
+                        <th style={{ padding: '0.7rem 0.95rem' }}>{t('header.committee')}</th>
+                        <th style={{ padding: '0.7rem 0.85rem', textAlign: 'center' }}>{t('countries.attendance')}</th>
+                        <th style={{ padding: '0.7rem 0.85rem', textAlign: 'center' }}>{t('ui.speakingTime')}</th>
+                        <th style={{ padding: '0.7rem 0.85rem', textAlign: 'center' }}>{t('ui.speeches2')}</th>
+                        <th style={{ padding: '0.7rem 0.85rem', textAlign: 'center' }}>{t('sidebar.categories.motions')}</th>
+                        <th style={{ padding: '0.7rem 0.85rem', textAlign: 'center' }}>{t('tabs.amendments')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2394,7 +2404,7 @@ const RendimientoEquiposTab = ({
                               <div>
                                 <div style={{ fontWeight: '700', color: 'var(--text-color)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                                   <span>{m.paisNombre}</span>
-                                  {m.veto && <span title="P5 / Veto" style={{ fontSize: '0.7rem' }}>👑</span>}
+                                  {m.veto && <span title={t('teams.performance.vetoPower')} style={{ fontSize: '0.7rem' }}>👑</span>}
                                 </div>
                                 {m.delegado ? (
                                   <div style={{ fontSize: '0.76rem', color: '#10b981', fontWeight: '700' }}>
@@ -2402,7 +2412,7 @@ const RendimientoEquiposTab = ({
                                   </div>
                                 ) : (
                                   <div style={{ fontSize: '0.72rem', color: textMuted, fontStyle: 'italic' }}>
-                                    Sin nombre de delegado
+                                    {t('teams.performance.noDelegateName')}
                                   </div>
                                 )}
                                 {m.insignias.length > 0 && (
@@ -2458,7 +2468,7 @@ const RendimientoEquiposTab = ({
                                 ? '#2563eb'
                                 : (m.estatus === 'Presente' ? '#16a34a' : '#dc2626')
                             }}>
-                              {m.estatus}
+                              {t(`sessionValues.${m.estatus}`, m.estatus)}
                             </span>
                           </td>
 
@@ -2540,15 +2550,15 @@ const RendimientoEquiposTab = ({
               backgroundColor: isLight ? 'rgba(99, 102, 241, 0.1)' : 'rgba(99, 102, 241, 0.2)',
               color: '#6366f1'
             }}>
-              Vista Organización — Acceso Global
+              {t('teams.performance.organizationPanel')}
             </span>
           </div>
 
           <h2 style={{ fontSize: '1.35rem', fontWeight: '800', fontVariantNumeric: 'tabular-nums', margin: '0 0 0.2rem 0', color: 'var(--text-color)' }}>
-            Rendimiento de Equipos & Alumnos
+            {t('teams.performance.title')}
           </h2>
           <p style={{ fontSize: '0.85rem', color: textMuted, margin: 0 }}>
-            Supervisión académica global para Secretaría y Staff de <strong>{conferencia?.nombre || 'la Conferencia'}</strong>.
+            <Trans t={t} i18nKey="teams.performance.organizationSubtitle" values={{ conference: conferencia?.nombre || t('teams.performance.theConference') }} {...richText} />
           </p>
         </div>
 
@@ -2573,9 +2583,9 @@ const RendimientoEquiposTab = ({
                 fontWeight: '800',
                 cursor: 'pointer'
               }}
-              title="Previsualizar el panel tal como lo ve un profesor de colegio"
+              title={t('teams.performance.previewFacultyHelp')}
             >
-              <GraduationCap size={15} /> Simular Vista Faculty
+              <GraduationCap size={15} /> {t('teams.performance.previewFaculty')}
             </button>
           )}
 
@@ -2599,9 +2609,9 @@ const RendimientoEquiposTab = ({
               fontWeight: '800',
               cursor: 'pointer'
             }}
-            title="Cambiar y gestionar contraseñas de acceso para Faculties y Colegios"
+            title={t('teams.performance.managePasswordsHelp')}
           >
-            <Key size={15} /> Contraseñas Faculties
+            <Key size={15} /> {t('teams.performance.facultyPasswords')}
           </button>
 
           {onRefresh && (
@@ -2621,15 +2631,15 @@ const RendimientoEquiposTab = ({
                 fontWeight: '700',
                 cursor: isRefreshing ? 'wait' : 'pointer'
               }}
-              title="Actualizar datos en tiempo real de todos los comités"
+              title={t('teams.performance.refreshAllHelp')}
             >
               <RefreshCw size={14} style={{ animation: isRefreshing ? 'spin 1s linear infinite' : 'none' }} />
-              {isRefreshing ? 'Actualizando...' : 'Actualizar'}
+              {isRefreshing ? t('teams.performance.refreshing') : t('ui.refresh')}
             </button>
           )}
 
           <button
-            onClick={() => exportarCsvEquipos(datosEquipos, conferencia?.nombre)}
+            onClick={() => exportarCsvEquipos(datosEquipos, conferencia?.nombre, t)}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -2643,9 +2653,9 @@ const RendimientoEquiposTab = ({
               fontWeight: '700',
               cursor: 'pointer'
             }}
-            title="Descargar datos de todos los equipos en CSV"
+            title={t('teams.performance.exportAllCsvHelp')}
           >
-            <Download size={15} /> Exportar CSV
+            <Download size={15} /> {t('views.secretariat.exportCsv')}
           </button>
 
           <button
@@ -2663,9 +2673,9 @@ const RendimientoEquiposTab = ({
               fontWeight: '700',
               cursor: 'pointer'
             }}
-            title="Imprimir o guardar como PDF"
+            title={t('teams.performance.printHelp')}
           >
-            <Printer size={15} /> Imprimir / PDF
+            <Printer size={15} /> {t('teams.performance.print')}
           </button>
 
           {!isAdmin && (
@@ -2684,9 +2694,9 @@ const RendimientoEquiposTab = ({
                 fontWeight: '700',
                 cursor: 'pointer'
               }}
-              title="Bloquear y salir del modo organización"
+              title={t('teams.performance.lockHelp')}
             >
-              <Lock size={14} /> Bloquear
+              <Lock size={14} /> {t('ui.lock')}
             </button>
           )}
         </div>
@@ -2708,14 +2718,14 @@ const RendimientoEquiposTab = ({
           flexDirection: 'column'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#10b981', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
-            <span>Equipos / Colegios</span>
+            <span>{t('teams.performance.teamsSchools')}</span>
             <School size={16} />
           </div>
           <div style={{ fontSize: '1.45rem', fontWeight: '900', color: 'var(--text-color)', marginTop: '0.2rem' }}>
             {kpisGlobales.totalEquipos}
           </div>
           <div style={{ fontSize: '0.74rem', color: textMuted }}>
-            {kpisGlobales.totalDelegaciones} delegaciones registradas
+            {t('teams.performance.registeredDelegations', { count: kpisGlobales.totalDelegaciones })}
           </div>
         </div>
 
@@ -2729,14 +2739,14 @@ const RendimientoEquiposTab = ({
           flexDirection: 'column'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#3b82f6', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
-            <span>Tiempo de Oratoria</span>
+            <span>{t('teams.performance.totalSpeakingTime')}</span>
             <Clock size={16} />
           </div>
           <div style={{ fontSize: '1.45rem', fontWeight: '900', color: '#3b82f6', marginTop: '0.2rem' }}>
             {formatTiempo(kpisGlobales.totalSegundos)}
           </div>
           <div style={{ fontSize: '0.74rem', color: textMuted }}>
-            En debates de comités
+            {t('teams.performance.inCommitteeDebates')}
           </div>
         </div>
 
@@ -2750,14 +2760,14 @@ const RendimientoEquiposTab = ({
           flexDirection: 'column'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#8b5cf6', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
-            <span>Mociones Aprobadas</span>
+            <span>{t('teams.performance.motionsApproved')}</span>
             <FileText size={16} />
           </div>
           <div style={{ fontSize: '1.45rem', fontWeight: '900', color: '#8b5cf6', marginTop: '0.2rem' }}>
             {kpisGlobales.totalMocionesAprobadas} <span style={{ fontSize: '0.85rem', fontWeight: '600', color: textMuted }}>/ {kpisGlobales.totalMociones}</span>
           </div>
           <div style={{ fontSize: '0.74rem', color: textMuted }}>
-            {kpisGlobales.totalMociones > 0 ? Math.round((kpisGlobales.totalMocionesAprobadas / kpisGlobales.totalMociones) * 100) : 0}% tasa de aprobación
+            {t('teams.performance.approvalRate', { rate: kpisGlobales.totalMociones > 0 ? Math.round((kpisGlobales.totalMocionesAprobadas / kpisGlobales.totalMociones) * 100) : 0 })}
           </div>
         </div>
 
@@ -2771,7 +2781,7 @@ const RendimientoEquiposTab = ({
           flexDirection: 'column'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#f59e0b', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
-            <span>Mayor Oratoria</span>
+            <span>{t('teams.performance.mostSpeakingTime')}</span>
             <Trophy size={16} />
           </div>
           <div style={{
@@ -2786,7 +2796,7 @@ const RendimientoEquiposTab = ({
             {kpisGlobales.equipoLider ? kpisGlobales.equipoLider.nombre : '—'}
           </div>
           <div style={{ fontSize: '0.74rem', color: textMuted }}>
-            {kpisGlobales.equipoLider ? `${formatTiempo(kpisGlobales.equipoLider.totalSegundos)} de debate` : 'Sin datos de actividad'}
+            {kpisGlobales.equipoLider ? t('teams.performance.leaderTime', { time: formatTiempo(kpisGlobales.equipoLider.totalSegundos) }) : t('teams.performance.noActivity')}
           </div>
         </div>
       </div>
@@ -2806,7 +2816,7 @@ const RendimientoEquiposTab = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flex: '1 1 320px', flexWrap: 'wrap' }}>
           {/* Selector de Equipo */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-            <span style={{ fontSize: '0.78rem', fontWeight: '700', color: textMuted }}>Equipo:</span>
+            <span style={{ fontSize: '0.78rem', fontWeight: '700', color: textMuted }}>{t('teams.performance.teamLabel')}</span>
             <select
               value={filtroEquipoOrg}
               onChange={(e) => setFiltroEquipoOrg(e.target.value)}
@@ -2821,7 +2831,7 @@ const RendimientoEquiposTab = ({
                 cursor: 'pointer'
               }}
             >
-              <option value="TODOS">{t('ui.allTeams', 'Todos los equipos')} ({datosEquipos.length})</option>
+              <option value="TODOS">{t('ui.allTeams')} ({datosEquipos.length})</option>
               {nombresEquipos.map(n => (
                 <option key={n} value={n}>{n}</option>
               ))}
@@ -2833,7 +2843,7 @@ const RendimientoEquiposTab = ({
             <Search size={14} style={{ position: 'absolute', left: '9px', top: '50%', transform: 'translateY(-50%)', color: textMuted }} />
             <input
               type="text"
-              placeholder="Buscar alumno, país, comité..."
+              placeholder={t('teams.performance.searchPlaceholder')}
               value={busquedaOrg}
               onChange={(e) => setBusquedaOrg(e.target.value)}
               style={{
@@ -2853,7 +2863,7 @@ const RendimientoEquiposTab = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           {/* Orden */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-            <span style={{ fontSize: '0.78rem', fontWeight: '700', color: textMuted }}>Ordenar:</span>
+            <span style={{ fontSize: '0.78rem', fontWeight: '700', color: textMuted }}>{t('teams.performance.sortLabel')}</span>
             <select
               value={ordenOrg}
               onChange={(e) => setOrdenOrg(e.target.value)}
@@ -2867,9 +2877,9 @@ const RendimientoEquiposTab = ({
                 cursor: 'pointer'
               }}
             >
-              <option value="TIEMPO">Tiempo Hablado</option>
-              <option value="MOCIONES">Mociones Aprobadas</option>
-              <option value="ALFABETICO">Alfabético</option>
+              <option value="TIEMPO">{t('ui.speakingTime')}</option>
+              <option value="MOCIONES">{t('teams.performance.motionsApproved')}</option>
+              <option value="ALFABETICO">{t('teams.performance.alphabetical')}</option>
             </select>
           </div>
 
@@ -2887,7 +2897,7 @@ const RendimientoEquiposTab = ({
                 fontWeight: '600'
               }}
             >
-              Expandir todos
+              {t('teams.performance.expandAll')}
             </button>
             <button
               onClick={colapsarTodos}
@@ -2902,7 +2912,7 @@ const RendimientoEquiposTab = ({
                 fontWeight: '600'
               }}
             >
-              Colapsar todos
+              {t('teams.performance.collapseAll')}
             </button>
           </div>
         </div>
@@ -2919,12 +2929,12 @@ const RendimientoEquiposTab = ({
         }}>
           <Users size={36} style={{ color: textMuted, margin: '0 auto 0.75rem auto' }} />
           <h3 style={{ fontSize: '1.1rem', fontWeight: '700', margin: '0 0 0.35rem 0', color: 'var(--text-color)' }}>
-            No se encontraron equipos
+            {t('teams.performance.noTeamsFound')}
           </h3>
           <p style={{ fontSize: '0.84rem', color: textMuted, margin: 0, maxWidth: '420px', marginLeft: 'auto', marginRight: 'auto' }}>
             {busquedaOrg || filtroEquipoOrg !== 'TODOS'
-              ? 'Prueba a cambiar los filtros o el término de búsqueda.'
-              : 'Aún no se han asignado equipos a las delegaciones en los comités. Las mesas directivas pueden asignarlos en la Matriz de Países.'}
+              ? t('teams.performance.noTeamsFilterHint')
+              : t('teams.performance.noTeamsAssignedHint')}
           </p>
         </div>
       ) : (
@@ -2991,7 +3001,7 @@ const RendimientoEquiposTab = ({
                           margin: 0,
                           color: equipo.esSinEquipo ? '#ef4444' : 'var(--text-color)'
                         }}>
-                          {equipo.nombre}
+                          {nombreVisible(equipo, t)}
                         </h3>
                         <span style={{
                           fontSize: '0.72rem',
@@ -3001,7 +3011,7 @@ const RendimientoEquiposTab = ({
                           color: textMuted,
                           fontWeight: '700'
                         }}>
-                          {equipo.miembros.length} {equipo.miembros.length === 1 ? 'delegación' : 'delegaciones'}
+                          {t('teams.performance.delegationsCount', { count: equipo.miembros.length })}
                         </span>
                         <span style={{
                           fontSize: '0.72rem',
@@ -3011,7 +3021,7 @@ const RendimientoEquiposTab = ({
                           color: '#3b82f6',
                           fontWeight: '700'
                         }}>
-                          {equipo.totalComites} {equipo.totalComites === 1 ? 'comité' : 'comités'}
+                          {t('teams.performance.committeesCount', { count: equipo.totalComites })}
                         </span>
                       </div>
                     </div>
@@ -3021,7 +3031,7 @@ const RendimientoEquiposTab = ({
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
                       <span style={{ fontSize: '0.68rem', color: textMuted, textTransform: 'uppercase', fontWeight: '700' }}>
-                        Tiempo Hablado
+                        {t('ui.speakingTime')}
                       </span>
                       <span style={{ fontSize: '0.92rem', fontWeight: '800', color: '#3b82f6' }}>
                         {formatTiempo(equipo.totalSegundos)}
@@ -3030,7 +3040,7 @@ const RendimientoEquiposTab = ({
 
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
                       <span style={{ fontSize: '0.68rem', color: textMuted, textTransform: 'uppercase', fontWeight: '700' }}>
-                        Mociones
+                        {t('sidebar.categories.motions')}
                       </span>
                       <span style={{ fontSize: '0.92rem', fontWeight: '800', color: '#10b981' }}>
                         {equipo.totalMocionesAprobadas} <span style={{ fontSize: '0.72rem', color: textMuted }}>/ {equipo.totalMociones}</span>
@@ -3039,7 +3049,7 @@ const RendimientoEquiposTab = ({
 
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
                       <span style={{ fontSize: '0.68rem', color: textMuted, textTransform: 'uppercase', fontWeight: '700' }}>
-                        Discursos
+                        {t('ui.speeches2')}
                       </span>
                       <span style={{ fontSize: '0.92rem', fontWeight: '800', color: '#8b5cf6' }}>
                         {equipo.totalIntervenciones}
@@ -3068,10 +3078,10 @@ const RendimientoEquiposTab = ({
                             fontWeight: '800',
                             cursor: 'pointer'
                           }}
-                          title={`Gestionar o cambiar contraseña para ${equipo.nombre}`}
+                          title={t('teams.performance.manageTeamPassword', { team: equipo.nombre })}
                         >
                           <Key size={13} />
-                          {teamPins[equipo.nombre] ? 'Clave propia' : 'Clave'}
+                          {teamPins[equipo.nombre] ? t('teams.performance.ownPassword') : t('teams.performance.password')}
                         </button>
 
                         <button
@@ -3093,9 +3103,9 @@ const RendimientoEquiposTab = ({
                             fontWeight: '800',
                             cursor: 'pointer'
                           }}
-                          title="Ver como Faculty de este equipo"
+                          title={t('teams.performance.viewAsFacultyHelp')}
                         >
-                          <GraduationCap size={13} /> Ver como Faculty
+                          <GraduationCap size={13} /> {t('teams.performance.viewAsFaculty')}
                         </button>
                       </div>
                     )}
@@ -3121,13 +3131,13 @@ const RendimientoEquiposTab = ({
                           fontSize: '0.72rem',
                           textTransform: 'uppercase'
                         }}>
-                          <th style={{ padding: '0.6rem 0.85rem' }}>Delegación & Alumno</th>
-                          <th style={{ padding: '0.6rem 0.85rem' }}>Comité</th>
-                          <th style={{ padding: '0.6rem 0.75rem', textAlign: 'center' }}>Asistencia</th>
-                          <th style={{ padding: '0.6rem 0.75rem', textAlign: 'center' }}>Tiempo Hablado</th>
-                          <th style={{ padding: '0.6rem 0.75rem', textAlign: 'center' }}>Discursos</th>
-                          <th style={{ padding: '0.6rem 0.75rem', textAlign: 'center' }}>Mociones</th>
-                          <th style={{ padding: '0.6rem 0.75rem', textAlign: 'center' }}>Enmiendas</th>
+                          <th style={{ padding: '0.6rem 0.85rem' }}>{t('teams.performance.delegationStudent')}</th>
+                          <th style={{ padding: '0.6rem 0.85rem' }}>{t('header.committee')}</th>
+                          <th style={{ padding: '0.6rem 0.75rem', textAlign: 'center' }}>{t('countries.attendance')}</th>
+                          <th style={{ padding: '0.6rem 0.75rem', textAlign: 'center' }}>{t('ui.speakingTime')}</th>
+                          <th style={{ padding: '0.6rem 0.75rem', textAlign: 'center' }}>{t('ui.speeches2')}</th>
+                          <th style={{ padding: '0.6rem 0.75rem', textAlign: 'center' }}>{t('sidebar.categories.motions')}</th>
+                          <th style={{ padding: '0.6rem 0.75rem', textAlign: 'center' }}>{t('tabs.amendments')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -3146,7 +3156,7 @@ const RendimientoEquiposTab = ({
                                 <div>
                                   <div style={{ fontWeight: '700', color: 'var(--text-color)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                                     <span>{m.paisNombre}</span>
-                                    {m.veto && <span title="P5 / Veto" style={{ fontSize: '0.7rem' }}>👑</span>}
+                                    {m.veto && <span title={t('teams.performance.vetoPower')} style={{ fontSize: '0.7rem' }}>👑</span>}
                                   </div>
                                   {m.delegado && (
                                     <div style={{ fontSize: '0.72rem', color: textMuted }}>
@@ -3206,7 +3216,7 @@ const RendimientoEquiposTab = ({
                                   ? '#2563eb'
                                   : (m.estatus === 'Presente' ? '#16a34a' : '#dc2626')
                               }}>
-                                {m.estatus}
+                                {t(`sessionValues.${m.estatus}`, m.estatus)}
                               </span>
                             </td>
 

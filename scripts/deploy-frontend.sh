@@ -10,8 +10,8 @@
 # Build settings: .env.production (tracked, public), plus an optional untracked
 # .env.production.local. Never printed.
 #
-# SSH host and key come from ../LUAX.bat (next to the main checkout); override them with
-# LUAX_SSH_HOST=user@host and LUAX_SSH_KEY=/path/to/key.
+# SSH host and key come from LUAX.bat: ../ssh/LUAX.bat (the folder next to the main checkout), or the
+# older ../LUAX.bat. Override them with LUAX_SSH_HOST=user@host and LUAX_SSH_KEY=/path/to/key.
 set -euo pipefail
 
 target=${1:-}
@@ -45,9 +45,9 @@ fi
 
 # --- SSH settings from LUAX.bat -------------------------------------------------------------------
 find_luax_bat() {
-  local common
-  common=$(git rev-parse --path-format=absolute --git-common-dir)
-  for candidate in "$repo/../LUAX.bat" "$(dirname "$common")/../LUAX.bat"; do
+  local main candidate
+  main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")   # from a worktree too
+  for candidate in "$repo/../ssh/LUAX.bat" "$main/../ssh/LUAX.bat" "$repo/../LUAX.bat" "$main/../LUAX.bat"; do
     if [ -f "$candidate" ]; then echo "$candidate"; return 0; fi
   done
   return 1
@@ -56,13 +56,18 @@ find_luax_bat() {
 ssh_host=${LUAX_SSH_HOST:-}
 ssh_key=${LUAX_SSH_KEY:-}
 if [ -z "$ssh_host" ] || [ -z "$ssh_key" ]; then
-  bat=$(find_luax_bat) || { echo "LUAX.bat not found; set LUAX_SSH_HOST and LUAX_SSH_KEY." >&2; exit 1; }
+  bat=$(find_luax_bat) || { echo "LUAX.bat not found in ../ssh or next to the repository; set LUAX_SSH_HOST and LUAX_SSH_KEY." >&2; exit 1; }
   bat_text=$(tr -d '\r' < "$bat")
-  # cd /d "C:\...\oracle>"   and   ssh -i "llaveluax.key" ubuntu@82.70.73.77
+  # ssh -i "C:\...\oracle\llaveluax.key" ubuntu@82.70.73.77, or the key's name alone after a line
+  # cd /d "C:\...\oracle>"; without that line it is next to LUAX.bat.
   key_dir=$(printf '%s\n' "$bat_text" | sed -n 's/^cd \/d "\(.*\)"$/\1/p' | head -n1 | tr -d '>' | sed 's#[\]#/#g')
-  key_name=$(printf '%s\n' "$bat_text" | sed -n 's/^ssh -i "\([^"]*\)".*/\1/p' | head -n1)
+  key_name=$(printf '%s\n' "$bat_text" | sed -n 's/^ssh -i "\([^"]*\)".*/\1/p' | head -n1 | sed 's#[\]#/#g')
+  case "$key_name" in
+    /*|[A-Za-z]:/*) ;;
+    *) key_name="${key_dir:-$(dirname "$bat")}/$key_name" ;;
+  esac
   [ -z "$ssh_host" ] && ssh_host=$(printf '%s\n' "$bat_text" | sed -n 's/^ssh -i "[^"]*" \([^ ]*@[^ ]*\).*/\1/p' | head -n1)
-  [ -z "$ssh_key" ] && ssh_key="$key_dir/$key_name"
+  [ -z "$ssh_key" ] && ssh_key=$key_name
 fi
 [ -n "$ssh_host" ] && [ -f "$ssh_key" ] || { echo "Could not work out the SSH host/key (host='$ssh_host')." >&2; exit 1; }
 ssh_ip=${ssh_host#*@}

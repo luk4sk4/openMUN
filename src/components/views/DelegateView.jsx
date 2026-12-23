@@ -2,20 +2,15 @@ import SeleccionEnmienda from '../widgets/enmiendas/SeleccionEnmienda';
 import { canReceiveNote } from '../../services/liveRoom.js';
 import i18n from '../../languages/index.js';
 import React, { useState, useMemo, useEffect } from 'react';
-import { 
-  Radio, 
-  Send, 
-  Mic, 
-  Clock, 
-  MessageSquare, 
-  FileText, 
-  CheckCircle, 
-  AlertTriangle, 
-  ShieldCheck, 
-  Layers, 
+import {
+  Send,
+  Mic,
+  Clock,
+  MessageSquare,
+  FileText,
+  CheckCircle,
+  Layers,
   Hand,
-  Inbox,
-  PenTool,
   HelpCircle,
   Vote,
   Zap,
@@ -26,24 +21,18 @@ import {
   AlertCircle,
   LogIn,
   FolderOpen,
-  Eye,
   Search,
   Globe,
   RefreshCw,
   UserCheck,
-  UserX,
-  ChevronRight,
   Megaphone,
-  Bell,
   Copy,
-  Download,
   BookOpen,
   Filter,
   Edit3,
   Plus,
   FileMinus,
   FileSignature,
-  ArrowRight,
   CheckCheck,
   Trash2,
   Users,
@@ -95,7 +84,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     roomId,
     connectionStatus,
     notes,
-    sendNote,
     requestSpeaking,
     remoteSessionState,
     roomSettings,
@@ -128,9 +116,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const [countrySelectError, setCountrySelectError] = useState(null);
 
   const [activeTab, setActiveTab] = useState('DEBATE'); // 'DEBATE' | 'NOTAS' | 'ENMIENDAS' | 'AVISOS'
-  const [destinatario, setDestinatario] = useState('CHAIR');
-  const [textoNota, setTextoNota] = useState('');
-  const [tipoNota, setTipoNota] = useState('general'); // 'general' | 'urgente' | 'pregunta'
 
   // Avisos de la conferencia para esta delegación: la misma lista que la pestaña Avisos (sin sondeos).
   const confIdAvisos = String(conferenceService.obtenerSesionActiva()?.id || localStorage.getItem('openmun_current_conf_id') || '').toLowerCase() || null;
@@ -158,11 +143,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const puntoRef = useDialog(pedirPuntoOpen, () => setPedirPuntoOpen(false));
   const [tipoPunto, setTipoPunto] = useState('Punto de Información (POI)');
   const [motivoPunto, setMotivoPunto] = useState('');
-  const [solicitudPuntoHecha, setSolicitudPuntoHecha] = useState(false);
 
   const [solicitudGSLHecha, setSolicitudGSLHecha] = useState(false);
   const [solicitudCaucusHecha, setSolicitudCaucusHecha] = useState(false);
-  const [subTabNotas, setSubTabNotas] = useState('BUZON'); // 'BUZON' | 'REDACTAR'
   const [miVotoEmitido, setMiVotoEmitido] = useState(null);
 
   // Estados de Enmiendas de Delegados y Visor de Resolución
@@ -170,7 +153,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const [busquedaDocEnmiendas, setBusquedaDocEnmiendas] = useState('');
   const [filtroEstadoEnmiendas, setFiltroEstadoEnmiendas] = useState('todos'); // 'todos' | 'pendiente' | 'aceptada' | 'rechazada'
   const [copiadoFeedback, setCopiadoFeedback] = useState(null);
-  const [articuloExpandidoMap, setArticuloExpandidoMap] = useState({});
 
   const [artIdDel, setArtIdDel] = useState(null);
   const [borradorDel, setBorradorDel] = useState(null);
@@ -184,7 +166,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     setSolicitudGSLHecha(false);
     setSolicitudCaucusHecha(false);
     setSolicitudMocionHecha(false);
-    setSolicitudPuntoHecha(false);
     setMisEnmiendasEnviadas([]);
   }, [roomId]);
 
@@ -329,7 +310,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
   const esModeradoMocion = tipoMocion === 'Caucus Moderado';
   const esConsultaMocion = tipoMocion === 'Consulta General';
-  const esNoModeradoMocion = tipoMocion === 'Caucus No Moderado';
   const esTourMocion = tipoMocion === 'Tour de Table';
   const esPersonalizadaMocion = tipoMocion === 'Personalizada';
   const muestraTiempoTotalMocion = !esTourMocion && !(esPersonalizadaMocion && formatoPersonalizadaMocion === 'votacion');
@@ -448,8 +428,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     if (!enviado) return;
     setPedirPuntoOpen(false);
     setMotivoPunto('');
-    setSolicitudPuntoHecha(true);
-    setTimeout(() => setSolicitudPuntoHecha(false), 5000);
   };
 
 

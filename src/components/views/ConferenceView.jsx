@@ -1,10 +1,9 @@
 import i18n from '../../languages/index.js';
-import React, { useState, useEffect, useCallback, useRef, useMemo, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo, Suspense } from 'react';
 import {
   Building2,
   Users,
   Shield,
-  Radio,
   Search,
   Plus,
   Play,
@@ -17,13 +16,8 @@ import {
   CheckCircle2,
   AlertCircle,
   AlertTriangle,
-  Info,
   Clock,
-  ExternalLink,
   Layers,
-  ChevronDown,
-  ChevronUp,
-
   RefreshCw,
   Sliders,
   Settings,
@@ -43,7 +37,7 @@ import {
   FolderOpen,
   Unlock,
   GraduationCap,
-  IdCard,
+  IdCard
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -81,7 +75,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   const { setViewMode, joinRoom, enterRoomAsChair } = useLiveRoom();
   const {
     setNombreComite,
-    aplicarEstadoExterno,
     establecerEstadoComiteCompleto,
     cambiarTipoSesion,
     paises,
@@ -155,7 +148,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       }
       setCambiarPinAcceso(Boolean(conferencia.requierePin));
       try {
-      } catch (e) {}
+      } catch {}
       confSettingsInicializadoRef.current = true;
     }
   }, [conferencia]);
@@ -425,7 +418,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   };
 
   const handleToggleTareaChecklist = async (task) => {
-    const nuevoCompletado = !Boolean(task.completado || task.done);
+    const nuevoCompletado = !(task.completado || task.done);
     await runLuaxChecklistAction(id => conferenceService.toggleTareaChecklist(task.id, nuevoCompletado, id));
   };
 
@@ -494,7 +487,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
           try {
             const local = localStorage.getItem(`openmun_comite_data_${c.id}`);
             if (local) comiteState = JSON.parse(local);
-          } catch (e) { }
+          } catch { }
         }
         return {
           id: c.id,
@@ -579,7 +572,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     }
     const unir = prev => {
       const map = new Map((prev || []).map(item => [item.id, item]));
-      nuevos.forEach(c => map.set(c.id, { ...(map.get(c.id) || {}), ...c }));
+      nuevos.forEach(c => map.set(c.id, { ...map.get(c.id), ...c }));
       return Array.from(map.values());
     };
     setComites(prev => {
@@ -949,7 +942,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       // Guardar localmente indexado por ID
       try {
         localStorage.setItem(`openmun_comite_data_${customId}`, JSON.stringify(initialComiteState));
-      } catch (e) { }
+      } catch { }
 
       // Guardar en la Base de Datos
       const res = await conferenceService.crearOActualizarComite(conferencia.id, {
@@ -972,7 +965,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         const updated = [...prev, nuevoComiteObj];
         try {
           localStorage.setItem(`openmun_conf_comites_${conferencia.id}`, JSON.stringify(updated));
-        } catch (e) { }
+        } catch { }
         return updated;
       });
       setNuevoNombreComite('');
@@ -1003,7 +996,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       // Limpiar datos locales específicos del comité
       try {
         localStorage.removeItem(`openmun_comite_data_${comiteId}`);
-      } catch (e) {}
+      } catch {}
 
       // Actualizar localStorage de comités de la conferencia
       if (conferencia?.id) {
@@ -1016,7 +1009,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               localStorage.setItem(`openmun_conf_comites_${conferencia.id}`, JSON.stringify(filtrados));
             }
           }
-        } catch (e) {}
+        } catch {}
       }
 
       setComites(prev => prev.filter(c => c.id !== comiteId));
@@ -1026,7 +1019,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         setComiteEnEdicion(null);
       }
 
-      conferenceService.invalidarCache?.(conferencia?.id);
       await fetchResumen();
     } catch (err) {
       addToast({ type: 'error', message: t('ui.errorDeletingCommittee') + mensajeErrorServidor(err, t) });
@@ -1061,7 +1053,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     // Cargar datos aislados estrictos de este comité
     let datos = comite.datos_json;
     if (typeof datos === 'string') {
-      try { datos = JSON.parse(datos); } catch (e) { datos = null; }
+      try { datos = JSON.parse(datos); } catch { datos = null; }
     }
 
     establecerEstadoComiteCompleto(datos || {
@@ -1167,7 +1159,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       try {
         localStorage.setItem(`openmun_comite_data_${comiteEnEdicion.id}`, JSON.stringify(estadoActual));
         localStorage.removeItem(`openmun_comite_pin_${comiteEnEdicion.id}`);
-      } catch (e) { }
+      } catch { }
 
       // Actualizar en el estado local de comites y persistir
       setComites(prev => {
@@ -1181,7 +1173,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         } : c);
         try {
           localStorage.setItem(`openmun_conf_comites_${conferencia.id}`, JSON.stringify(updated));
-        } catch (e) { }
+        } catch { }
         return updated;
       });
 
@@ -1202,8 +1194,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         tipo_sesion: tipoSesionActualizado,
         datos_json: estadoActual
       } : null);
-
-      conferenceService.invalidarCache?.(conferencia.id);
 
       setGuardadoFeedback(t('ui.committeeDataSavedSuccessfullyToTheCentralServer'));
       setTimeout(() => setGuardadoFeedback(null), 3000);
@@ -1261,7 +1251,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       const prevComiteId = localStorage.getItem('openmun_current_comite_id') || localStorage.getItem('openmun_last_room_id');
       if (prevComiteId && prevComiteId !== comite.id) {
         SESSION_STORAGE_KEYS.forEach(k => {
-          try { localStorage.removeItem(k); } catch (e) {}
+          try { localStorage.removeItem(k); } catch {}
         });
         window.dispatchEvent(new Event('storage'));
         window.dispatchEvent(new CustomEvent('openmun_session_cleared'));
@@ -1278,7 +1268,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       if (typeof datosComite === 'string') {
         try {
           datosComite = JSON.parse(datosComite);
-        } catch (e) {
+        } catch {
           datosComite = null;
         }
       }
@@ -1288,19 +1278,19 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
           if (remoto?.datos_json) {
             let parsedRemoto = remoto.datos_json;
             if (typeof parsedRemoto === 'string') {
-              try { parsedRemoto = JSON.parse(parsedRemoto); } catch (e) {}
+              try { parsedRemoto = JSON.parse(parsedRemoto); } catch {}
             }
             if (parsedRemoto && Object.keys(parsedRemoto).length > 0) {
               datosComite = parsedRemoto;
             }
           }
-        } catch (e) { }
+        } catch { }
       }
       if (!datosComite || Object.keys(datosComite).length === 0) {
         try {
           const localSaved = localStorage.getItem(`openmun_comite_data_${comite.id}`);
           if (localSaved) datosComite = JSON.parse(localSaved);
-        } catch (e) { }
+        } catch { }
       }
 
       establecerEstadoComiteCompleto(datosComite || {
@@ -1349,7 +1339,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     const prevComiteId = localStorage.getItem('openmun_current_comite_id') || localStorage.getItem('openmun_last_room_id');
     if (prevComiteId && prevComiteId !== comite.id) {
       SESSION_STORAGE_KEYS.forEach(k => {
-        try { localStorage.removeItem(k); } catch (e) {}
+        try { localStorage.removeItem(k); } catch {}
       });
       window.dispatchEvent(new Event('storage'));
       window.dispatchEvent(new CustomEvent('openmun_session_cleared'));
@@ -1438,12 +1428,12 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
           });
         }
       }
-    } catch (e) { }
+    } catch { }
 
     (comites || []).forEach(c => {
       if (c && (c.id || c.nombre)) {
         const idKey = String(c.id || c.nombre).toLowerCase().trim();
-        comitesMap.set(idKey, { ...(comitesMap.get(idKey) || {}), ...c, id: c.id || idKey });
+        comitesMap.set(idKey, { ...comitesMap.get(idKey), ...c, id: c.id || idKey });
       }
     });
 
@@ -1618,7 +1608,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     try {
                       const savedPin = localStorage.getItem(`openmun_conf_pin_${val}`);
                       if (savedPin) setPinAccesoInput(savedPin);
-                    } catch (err) {}
+                    } catch {}
                   }}
                   placeholder={t('conferences.confIdPlaceholder', 'ej. hmun2026')}
                   style={{
@@ -2712,7 +2702,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           setChecklistStaff([]);
                           try {
                             localStorage.removeItem(`openmun_conf_admin_pin_${conferencia.id.toLowerCase()}`);
-                          } catch (e) {}
+                          } catch {}
                         }
                       }
                     }}
@@ -3904,7 +3894,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 style={{
                   padding: '0.6rem 1.15rem',
                   borderRadius: 'var(--border-radius, 6px)',
-                  border: 'none',
                   backgroundColor: secretariaWidgetTab === 'AGENDA' ? 'var(--accent-soft)' : 'transparent',
                   color: secretariaWidgetTab === 'AGENDA' ? 'var(--accent-color)' : textMuted,
                   border: secretariaWidgetTab === 'AGENDA' ? '1px solid var(--accent-color)' : '1px solid transparent',
@@ -3925,7 +3914,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 style={{
                   padding: '0.6rem 1.15rem',
                   borderRadius: 'var(--border-radius, 6px)',
-                  border: 'none',
                   backgroundColor: secretariaWidgetTab === 'IMPORTAR' ? 'var(--accent-soft)' : 'transparent',
                   color: secretariaWidgetTab === 'IMPORTAR' ? 'var(--accent-color)' : textMuted,
                   border: secretariaWidgetTab === 'IMPORTAR' ? '1px solid var(--accent-color)' : '1px solid transparent',
@@ -3956,7 +3944,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 style={{
                   padding: '0.6rem 1.15rem',
                   borderRadius: 'var(--border-radius, 6px)',
-                  border: 'none',
                   backgroundColor: secretariaWidgetTab === 'MATRIZ' ? 'var(--accent-soft)' : 'transparent',
                   color: secretariaWidgetTab === 'MATRIZ' ? 'var(--accent-color)' : textMuted,
                   border: secretariaWidgetTab === 'MATRIZ' ? '1px solid var(--accent-color)' : '1px solid transparent',
@@ -3987,7 +3974,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 style={{
                   padding: '0.6rem 1.15rem',
                   borderRadius: 'var(--border-radius, 6px)',
-                  border: 'none',
                   backgroundColor: secretariaWidgetTab === 'AJUSTES' ? 'var(--accent-soft)' : 'transparent',
                   color: secretariaWidgetTab === 'AJUSTES' ? 'var(--accent-color)' : textMuted,
                   border: secretariaWidgetTab === 'AJUSTES' ? '1px solid var(--accent-color)' : '1px solid transparent',

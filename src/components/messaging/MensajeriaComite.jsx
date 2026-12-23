@@ -11,25 +11,17 @@ import {
   Flame,
   FileText,
   Search,
-  Filter,
   CheckCircle2,
-  Trash2,
   Reply,
   Volume2,
   VolumeX,
-  Users,
-  Building2,
-  Shield,
   Clock,
-  ArrowRight,
-  Download,
-  AlertCircle
+  Download
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useSession } from '../../context/SessionContext';
 import { destinoRespuesta, destinosPermitidos, puedeEscribirA, nombreEnNota } from '../../utils/mensajeria';
-import CountryFlag from '../common/CountryFlag';
 import { getFlagEmoji } from '../../utils/flags';
 import { playChimeAlert } from '../../utils/audioAlerts';
 import './NoteModeration.css';

@@ -1,25 +1,18 @@
 import i18n from '../../languages/index.js';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { 
-  Dices, 
-  RotateCw, 
- 
-  UserPlus, 
-  Volume2, 
-  VolumeX, 
-  Users, 
-  History, 
-  CheckCircle2, 
-  HelpCircle, 
-  Shuffle, 
-  Filter, 
-  ChevronRight, 
-  Trash2, 
+import {
+  Dices,
+  RotateCw,
+  UserPlus,
+  Volume2,
+  VolumeX,
+  History,
+  CheckCircle2,
+  HelpCircle,
+  Shuffle,
+  Trash2,
   Layers,
-  ArrowRight,
-  TrendingDown,
   Clock,
-  Play,
   RotateCcw
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
@@ -38,7 +31,6 @@ const SelectorAleatorio = () => {
   const { t } = useTranslation();
   const { 
     paises, 
-    oradoresCola, 
     agregarOrador, 
     registroIntervenciones, 
     registrarIntervencion 

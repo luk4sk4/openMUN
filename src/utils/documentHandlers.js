@@ -76,7 +76,7 @@ export async function extraerTextoDeArchivo(file) {
   try {
     const texto = await file.text();
     return { texto, nombre: nombreLimpio };
-  } catch (err) {
+  } catch {
     throw new Error(`El formato .${extension} no es compatible. Por favor sube un archivo .docx, .pdf o .txt`);
   }
 }
@@ -112,8 +112,7 @@ export async function generarResolucionDocx({ titulo = i18n.t('ui.draftResolutio
     Paragraph,
     TextRun,
     HeadingLevel,
-    AlignmentType,
-    UnderlineType
+    AlignmentType
   } = await import('docx');
 
   const children = [];

@@ -2,7 +2,6 @@ import i18n from '../../languages/index.js';
 import React, { useState, useMemo } from 'react';
 import { avanzarPaseLista, listaPaseLista, PASE_INICIAL, puedeAbstenerse, resultadoVotacion } from '../../utils/votacion';
 import {
-  Vote,
   Crown,
   CheckCircle2,
   XCircle,
@@ -17,13 +16,10 @@ import {
   Minus,
   Info,
   HelpCircle,
-  Users,
   Scale,
-  Target,
   ArrowRight
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
-import { useAccessibility } from '../../context/AccessibilityContext';
 import { ListaDerechos } from './VotosConDerechos';
 import CountryFlag from '../common/CountryFlag';
 import { useTranslation } from 'react-i18next';
@@ -34,7 +30,6 @@ const VotacionOficial = () => {
   const { t } = useTranslation();
   const confirm = useConfirm();
   const { addToast } = useToast();
-  const { isLight } = useAccessibility();
   const vetoColor = 'var(--timer-orange-color, var(--warning-color))';
   const vetoBg = 'var(--timer-orange-bg, var(--warning-soft))';
   const vetoBorder = 'var(--timer-orange-border, var(--warning-color))';
@@ -70,10 +65,6 @@ const VotacionOficial = () => {
 
   // Conteo de Quórum y Asistencia
   const listaPaises = useMemo(() => (Array.isArray(paises) ? paises : []), [paises]);
-  const totalPaises = listaPaises.length;
-  const presentes = useMemo(() => listaPaises.filter(p => p && p.estatus === 'Presente').length, [listaPaises]);
-  const presentesYVotando = useMemo(() => listaPaises.filter(p => p && p.estatus === 'Presente y Votando').length, [listaPaises]);
-  const ausentes = useMemo(() => listaPaises.filter(p => p && p.estatus === 'Ausente').length, [listaPaises]);
 
   // Filtrado de países asistentes (excluyendo ausentes)
   const paisesAsistentes = useMemo(() => {
@@ -85,7 +76,6 @@ const VotacionOficial = () => {
   // Umbrales de Mayorías calculados con el número de gente presente/votando en ese momento
   const reqSimpleQuorum = totalAsistentes > 0 ? Math.floor(totalAsistentes / 2) + 1 : 0;
   const reqDosTerciosQuorum = totalAsistentes > 0 ? Math.ceil((totalAsistentes * 2) / 3) : 0;
-  const reqAbsolutaTotal = totalPaises > 0 ? Math.floor(totalPaises / 2) + 1 : 0;
 
   // Conteo y dictamen: la misma regla en todos los widgets (resultadoVotacion)
   const resultado = useMemo(() => resultadoVotacion(listaPaises, votacionSesion), [listaPaises, votacionSesion]);

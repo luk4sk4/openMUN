@@ -6,7 +6,6 @@ import {
   isValidId,
   sanitizePin,
   sanitizeEmail,
-  sanitizeTopic,
   sanitizeDatabaseId,
   sanitizeJsonObject
 } from './sanitizeInput.js';

@@ -22,7 +22,7 @@ export const Skeleton = ({
     if (isLight === undefined && access) {
       isLight = access.isLight;
     }
-  } catch (e) {
+  } catch {
     // Si se usa fuera del contexto de accesibilidad
   }
 
@@ -121,35 +121,3 @@ export const SkeletonText = ({
     </div>
   );
 };
-
-/**
- * Skeleton para tarjetas contenedoras
- */
-export const SkeletonCard = ({
-  children,
-  isLight,
-  style = {},
-  className = '',
-  ...props
-}) => {
-  return (
-    <div
-      style={{
-        backgroundColor: 'var(--panel-color)',
-        border: '1px solid var(--border-color)',
-        borderRadius: 'var(--border-radius, 8px)',
-        padding: '1rem',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '0.75rem',
-        ...style
-      }}
-      className={className}
-      {...props}
-    >
-      {children}
-    </div>
-  );
-};
-
-export default Skeleton;

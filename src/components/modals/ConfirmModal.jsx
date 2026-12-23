@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { AlertTriangle, Download, Trash2, HelpCircle, X, Info } from 'lucide-react';
+import { AlertTriangle, Download, Trash2, HelpCircle, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useDialog } from '../../hooks/useDialog';
 

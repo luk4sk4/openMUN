@@ -1331,25 +1331,25 @@ export const SessionProvider = ({ children }) => {
     try {
       const savedEventos = localStorage.getItem('openmun_crisis_eventos');
       if (savedEventos) crisisEventosExport = JSON.parse(savedEventos);
-    } catch (e) {}
+    } catch {}
     try {
       const savedReloj = localStorage.getItem('openmun_crisis_reloj');
       if (savedReloj) crisisRelojExport = JSON.parse(savedReloj);
-    } catch (e) {}
+    } catch {}
 
     // Recuperar mensajes y notas
     let notesExport = [];
     try {
       const savedNotes = localStorage.getItem('openmun_notes');
       if (savedNotes) notesExport = JSON.parse(savedNotes);
-    } catch (e) {}
+    } catch {}
 
     // Recuperar notas de oradores estructuradas
     let notasOradoresExport = [];
     try {
       const savedOradores = localStorage.getItem('openmun_notas_oradores');
       if (savedOradores) notasOradoresExport = JSON.parse(savedOradores);
-    } catch (e) {}
+    } catch {}
     if (!notasOradoresExport.length && Array.isArray(notasOradores) && notasOradores.length > 0) {
       notasOradoresExport = notasOradores;
     }
@@ -1362,7 +1362,7 @@ export const SessionProvider = ({ children }) => {
         preguntasExtra: JSON.parse(localStorage.getItem('openmun_historico_preguntas_extra') || '{}'),
         tiempoExtra: JSON.parse(localStorage.getItem('openmun_historico_tiempo_extra') || '{}')
       };
-    } catch (e) {}
+    } catch {}
 
     // Computar discursos por país en el snapshot para que queden reflejados en el JSON
     const intervencionesContadas = new Map();
@@ -1386,14 +1386,14 @@ export const SessionProvider = ({ children }) => {
     try {
       const savedConfig = localStorage.getItem('openmun_config');
       if (savedConfig) configExport = JSON.parse(savedConfig);
-    } catch (e) {}
+    } catch {}
 
     // Recuperar ajustes de sala
     let roomSettingsExport = undefined;
     try {
       const savedRoomSettings = localStorage.getItem('openmun_room_settings');
       if (savedRoomSettings) roomSettingsExport = JSON.parse(savedRoomSettings);
-    } catch (e) {}
+    } catch {}
 
     const resolucionData = {
       titulo: enmiendasSesion?.tituloProyecto || enmiendasSesion?.titulo || i18n.t('ui.draftResolutionARes791'),
@@ -1560,13 +1560,9 @@ export const SessionProvider = ({ children }) => {
   };
 
   const eliminarComiteCloud = async (comiteId) => {
-    try {
-      await eliminarComite(comiteId);
-      await listarComitesCloud();
-      return true;
-    } catch (err) {
-      throw err;
-    }
+    await eliminarComite(comiteId);
+    await listarComitesCloud();
+    return true;
   };
 
   // Al abrir una sala rápida con una cuenta en la nube, se guarda una copia en seguida: así la cuenta
@@ -1959,7 +1955,7 @@ export const SessionProvider = ({ children }) => {
             localStorage.removeItem(k);
           }
         });
-      } catch (e) {}
+      } catch {}
     }
 
     if (typeof window !== 'undefined') {

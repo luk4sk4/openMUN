@@ -122,7 +122,7 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
       const resultado = await listarDocumentos(comiteId, conferenciaId);
       setDatos({
         documentos: Array.isArray(resultado?.documentos) ? resultado.documentos : [],
-        limites: { ...LIMITES_POR_DEFECTO, ...(resultado?.limites || {}) },
+        limites: { ...LIMITES_POR_DEFECTO, ...resultado?.limites },
         cuota: resultado?.cuota || null
       });
       setError(null);

@@ -168,7 +168,7 @@ export const DICCIONARIO_PAISES_ISO = {
   'taiwan': 'tw', 'taiwán': 'tw',
   'tayikistan': 'tj', 'tayikistán': 'tj', 'tajikistan': 'tj',
   'timor oriental': 'tl', 'timor-leste': 'tl', 'east timor': 'tl',
-  'turkmenistan': 'tm', 'turkmenistán': 'tm', 'turkmenistan': 'tm',
+  'turkmenistan': 'tm', 'turkmenistán': 'tm',
   'uzbekistan': 'uz', 'uzbekistán': 'uz',
   'vietnam': 'vn', 'viet nam': 'vn',
   'yemen': 'ye',
@@ -218,7 +218,7 @@ export const DICCIONARIO_PAISES_ISO = {
   'sierra leona': 'sl', 'sierra leone': 'sl',
   'somalia': 'so',
   'sudafrica': 'za', 'sudáfrica': 'za', 'south africa': 'za',
-  'sudan': 'sd', 'sudán': 'sd', 'sudan': 'sd',
+  'sudan': 'sd', 'sudán': 'sd',
   'sudan del sur': 'ss', 'sudán del sur': 'ss', 'south sudan': 'ss',
   'tanzania': 'tz',
   'togo': 'tg',
@@ -299,11 +299,6 @@ export function normalizarBandera(input, nombrePais = '') {
   // Si era un código de 2 letras 'un', retornarlo
   if (raw.toLowerCase() === 'un') {
     return 'un';
-  }
-
-  // Si tiene código de 2 letras devuelto
-  if (/^[a-zA-Z]{2}$/.test(raw)) {
-    return raw.toLowerCase();
   }
 
   return raw || 'un';

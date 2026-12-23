@@ -189,14 +189,11 @@ export const conferenceService = {
     return servidor().verifyChair(sanitizeId(comiteId), cleanPin);
   },
 
-  // Las lecturas ya no se guardan en caché en el navegador: llegan por la conexión en vivo.
-  invalidarCache() {},
-
   // ── 6. CONFERENCIA ACTIVA EN ESTE NAVEGADOR ──
   // Solo datos para mostrar (id, nombre…). Los PIN no se guardan: la sesión vive en luaxAccess.
   guardarSesionActiva(conferenciaData) {
     try {
-      const merged = { ...(this.obtenerSesionActiva() || {}), ...conferenciaData };
+      const merged = { ...this.obtenerSesionActiva(), ...conferenciaData };
       delete merged.pin_admin;
       delete merged.pin_acceso;
       localStorage.setItem('openmun_active_conference', JSON.stringify(merged));

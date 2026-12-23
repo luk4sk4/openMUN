@@ -1,7 +1,7 @@
 import i18n from '../../languages/index.js';
 import { useCronometroMesa } from '../../hooks/useRelojDebate';
 import React, { useState, useEffect, useMemo } from 'react';
-import { Play, Pause, RotateCcw, Plus, Minus, Square, Download, Clock, CheckCircle2, ArrowRightLeft, Shield, HelpCircle, SkipForward, AlertTriangle, ChevronUp, ChevronDown, PictureInPicture2, Search, X, Users, Maximize2, Minimize2 } from 'lucide-react';
+import { Play, Pause, RotateCcw, CheckCircle2, ArrowRightLeft, Shield, HelpCircle, SkipForward, AlertTriangle, ChevronUp, ChevronDown, PictureInPicture2, Search, X, Users } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import CountryFlag from '../common/CountryFlag';
 import FloatingPipTimer from '../common/FloatingPipTimer';
@@ -19,14 +19,6 @@ const CronometroPrincipal = ({
 }) => {
   const { t } = useTranslation();
   const { paises, oradoresCola, cederTiempo, controlarRelojDebate } = useSession();
-
-  const handleToggleFullscreen = () => {
-    if (typeof toggleMaximize === 'function') {
-      toggleMaximize();
-    } else {
-      window.dispatchEvent(new CustomEvent('openmun_toggle_fullscreen'));
-    }
-  };
 
   // El tiempo es el del reloj compartido del comité: este cronómetro solo lo dibuja y le da órdenes.
   const reloj = useCronometroMesa('GSL');

@@ -1,46 +1,26 @@
 import i18n from '../../languages/index.js';
 import React, { useState } from 'react';
-import { 
-  ShieldAlert, 
-  Send, 
-  AlertTriangle, 
-  MessageSquare, 
-  Radio, 
-  FileText, 
-  Users, 
-  Clock,
-
-  Zap,
+import {
+  MessageSquare,
   Building2,
-  Bell,
-  Shield,
-  CheckCircle2,
   Sliders,
   Tv,
   Flame,
-  Volume2,
-  Download,
-  Trash2,
-  Check,
+  Volume2
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
-import { useToast } from '../../context/ToastContext';
 import AccessibilityModal from '../modals/AccessibilityModal';
 import ConsoleNavbar from '../dashboard/ConsoleNavbar';
-import OpenMunLogo from '../common/OpenMunLogo';
-import LanguageSelector from '../common/LanguageSelector';
 import GestorCrisis from '../widgets/GestorCrisis';
 import TeleNoticiasCrisis from '../widgets/TeleNoticiasCrisis';
 import MensajeriaComite from '../messaging/MensajeriaComite';
 import { playSeverity } from '../crisis/CrisisBanner';
 import '../crisis/crisis.css';
-import { getFlagEmoji } from '../../utils/flags';
 
 const BackroomView = ({ isLight: propIsLight, onExit }) => {
   const { t } = useTranslation();
-  const { addToast } = useToast();
   const { isLight: contextIsLight, toggleThemeMode } = useAccessibility();
   const isLight = propIsLight !== undefined ? propIsLight : contextIsLight;
   const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
@@ -49,17 +29,11 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
     roomId,
     connectedPeers,
     notes,
-    sendNote,
     remoteSessionState,
-    leaveRoom,
-    roomSettings,
-    updateRoomSettings
+    leaveRoom
   } = useLiveRoom();
 
   const [activeTab, setActiveTab] = useState('CRISIS'); // 'CRISIS' | 'TV_PREVIEW' | 'DELEGADOS' | 'CHAIR' | 'AJUSTES'
-  
-  // Ajustes de Backroom
-  const [feedbackAjustes, setFeedbackAjustes] = useState(null);
 
   const state = remoteSessionState || {};
   const nombreComite = state.comision || state.nombreComite || i18n.t('ui.crisisCommitteeCabinet');
@@ -72,12 +46,6 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
     n.from?.toUpperCase() === 'BACKROOM' ||
     n.type === 'crisis'
   );
-
-  const showToast = (msg) => {
-    addToast({ title: t('views.backroom.badge'), message: msg, type: 'success' });
-  };
-
-
 
   const backroomTabs = [
     { id: 'CRISIS', label: t('views.backroom.tabCrisis', 'Gestor de Crisis'), icon: Flame },

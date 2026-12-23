@@ -14,7 +14,6 @@ import {
   Eye,
   EyeOff,
   Quote,
-  ArrowRight,
   AlertTriangle
 } from 'lucide-react';
 import { aplicarRangoEnmienda } from '../../../utils/resolutionUtils';
@@ -471,7 +470,7 @@ const EnmiendaCard = memo(({
                 type: 'danger'
               });
               if (ok) {
-                onEliminar && onEliminar(enm.id);
+                onEliminar?.(enm.id);
               }
             }}
             title={t('ui.deleteAmendment')}

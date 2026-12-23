@@ -71,7 +71,7 @@ export class RootErrorBoundary extends Component {
           window.sessionStorage.removeItem(k);
         }
       });
-    } catch (_) {}
+    } catch {}
     window.location.reload();
   };
 

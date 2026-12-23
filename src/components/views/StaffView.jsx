@@ -1,41 +1,18 @@
 import { canReceiveNote } from '../../services/liveRoom.js';
 import i18n from '../../languages/index.js';
 import React, { useState, useEffect } from 'react';
-import { 
-  AlertCircle, 
-  MessageSquare, 
-  Radio, 
-  FileText, 
-  Users, 
-  Clock, 
-  CheckCircle2, 
-  Sliders, 
-  Key, 
-  Volume2, 
-  Download, 
-  Trash2, 
-  Check, 
-  CheckSquare, 
-  Square, 
-  Coffee, 
-  Printer, 
-  BatteryCharging, 
-  ShieldCheck, 
-
-  Layers,
-  ArrowRight,
-  ChevronDown,
+import {
+  MessageSquare,
+  Radio,
+  Trash2,
   Building2,
   LayoutDashboard,
-  Filter,
   Info,
-  AlertTriangle,
   Plus,
   Globe,
   Mic,
   Search,
   X,
-  ListOrdered,
   LayoutGrid,
   SkipForward,
   Timer
@@ -46,16 +23,12 @@ import { useSession } from '../../context/SessionContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useToast } from '../../context/ToastContext';
 import AccessibilityModal from '../modals/AccessibilityModal';
-import OpenMunLogo from '../common/OpenMunLogo';
-import LanguageSelector from '../common/LanguageSelector';
 import CountryFlag from '../common/CountryFlag';
 import EmptyState from '../common/EmptyState';
 import MatrizPaises from '../widgets/MatrizPaises';
-import { playEmergencyPulse, playChimeAlert } from '../../utils/audioAlerts';
 import conferenceService from '../../services/conferenceService';
 import { LUAX_API_URL } from '../../services/luaxAccess';
 import ConferenceBanner from '../common/ConferenceBanner';
-import useTopBarOverflow from '../../hooks/useTopBarOverflow';
 import { useAvisos } from '../../services/avisos';
 import { useAvisosIgnorados } from '../../utils/announcementHelpers';
 import MensajeriaComite from '../messaging/MensajeriaComite';
@@ -67,9 +40,6 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
   const { isLight: contextIsLight, toggleThemeMode } = useAccessibility();
   const isLight = propIsLight !== undefined ? propIsLight : contextIsLight;
   const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
-
-  // Hook para detectar overflow en la cabecera de Staff y compactar logo si es necesario
-  const { containerRef: headerRef, isLogoCompact, isExtraCompact } = useTopBarOverflow();
   const { addToast } = useToast();
 
   const {
@@ -88,7 +58,6 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
     removerOradorCaucus,
     avanzarOradorCaucus,
     vaciarOradoresDebate,
-    ejecutarAccion,
     aplicarEstadoExterno
   } = useSession();
 

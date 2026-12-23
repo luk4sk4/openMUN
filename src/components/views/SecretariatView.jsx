@@ -1,36 +1,25 @@
 import i18n from '../../languages/index.js';
 import React, { useState, useEffect } from 'react';
-import { 
-  Radio, 
-  Layers, 
-  Search, 
-  Filter, 
-  Download, 
-  Trash2, 
-  Users, 
-  Clock, 
-  MessageSquare, 
-  RefreshCw,
+import {
+  Download,
+  Trash2,
+  Users,
+  Clock,
+  MessageSquare,
   Building2,
   Sliders,
   X,
   Zap,
   Vote,
   FileText,
-  AlertCircle,
-  FileSpreadsheet,
   BarChart3,
   Calendar,
   UserPlus,
   Flame,
-  Tv,
   Map,
   Globe,
   Dices,
-
   SkipForward,
-  AlertTriangle,
-  ChevronDown,
   LayoutDashboard,
   GripVertical,
   FolderOpen
@@ -40,7 +29,6 @@ import CountryFlag from '../common/CountryFlag';
 import SpeakerNotesPanel from '../common/SpeakerNotesPanel';
 import SecretariatDebateTimer from '../common/SecretariatDebateTimer';
 import { getCurrentSpeaker } from '../../utils/speakerNotes';
-import { getFlagEmoji } from '../../utils/flags';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import RequestsPanel from '../live/RequestsPanel';
 import TurnRequestsInline from '../live/TurnRequestsInline';
@@ -49,11 +37,8 @@ import { useSession } from '../../context/SessionContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import AccessibilityModal from '../modals/AccessibilityModal';
 import SecretariatSettingsModal from '../modals/SecretariatSettingsModal';
-import OpenMunLogo from '../common/OpenMunLogo';
-import LanguageSelector from '../common/LanguageSelector';
 import ConferenceBanner from '../common/ConferenceBanner';
 import conferenceService from '../../services/conferenceService';
-import useTopBarOverflow from '../../hooks/useTopBarOverflow';
 import { useAvisos } from '../../services/avisos';
 import { useAvisosIgnorados } from '../../utils/announcementHelpers';
 import MatrizPaises from '../widgets/MatrizPaises';
@@ -80,9 +65,6 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
   const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
 
-  // Hook para detectar overflow en la barra de secretaría y compactar el logo automáticamente
-  const { containerRef: headerRef, isLogoCompact, isExtraCompact } = useTopBarOverflow();
-
   const {
     paises: sessionPaises,
     oradoresCola: sessionOradoresCola,
@@ -98,7 +80,6 @@ const SecretariatView = ({ isLight: propIsLight, onExit }) => {
     reordenarOradoresGSL,
     reordenarOradoresDebate,
     aplicarEstadoExterno,
-    agregarEnmiendaResolucion,
     controlarRelojDebate
   } = useSession();
 

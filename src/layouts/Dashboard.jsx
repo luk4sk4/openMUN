@@ -20,7 +20,7 @@ const RoomScreen = lazyWithRetry(() => import('../components/room/RoomScreen'), 
 const WidgetSidebar = lazyWithRetry(() => import('../components/panels/WidgetSidebar'), 'WidgetSidebar');
 
 
-import PermanentCrisisBanner from '../components/common/PermanentCrisisBanner';
+import CrisisBanner from '../components/crisis/CrisisBanner';
 import ConferenceBanner from '../components/common/ConferenceBanner';
 import LibreWidgetBanner from '../components/common/LibreWidgetBanner';
 import { useToast } from '../context/ToastContext';
@@ -45,7 +45,6 @@ import { LUAX_API_URL } from '../services/luaxAccess';
 import { validateSessionJSON } from '../utils/sessionValidator';
 import { TAB_CONFIG, getDashboardTabs, updateDocumentTitleForTab } from '../utils/dashboardTabs';
 import { useFullscreen } from '../hooks/useFullscreen';
-import { useLiveRoomState } from '../hooks/useLiveRoomState';
 import { useGridLayout } from '../hooks/useGridLayout';
 import { useGlobalHotkeys } from '../hooks/useGlobalHotkeys';
 
@@ -120,8 +119,13 @@ const Dashboard = () => {
   // Hook de pantalla completa
   const { isMaximized, toggleMaximize, fullscreenMode, setFullscreenMode } = useFullscreen();
 
-  // Hook de sincronización y handlers P2P
-  useLiveRoomState({ session, liveRoom });
+  const { aplicarEstadoExterno } = session;
+  const { setStateReceiver } = liveRoom;
+  useEffect(() => {
+    if (!setStateReceiver) return undefined;
+    setStateReceiver((state, meta) => aplicarEstadoExterno(state, meta));
+    return () => setStateReceiver(null);
+  }, [setStateReceiver, aplicarEstadoExterno]);
 
   // Hook de cuadrícula de widgets (Drag & Drop, Resize, Toggles, Dimensiones)
   const {
@@ -413,7 +417,7 @@ const Dashboard = () => {
 
 
           {/* Banner Permanente de Alerta de Crisis Activa */}
-          <PermanentCrisisBanner isLight={isLight} />
+          <CrisisBanner isLight={isLight} />
 
           {/* Avisos para esta Mesa (de Staff, Secretaría, la organización…), como en las demás pantallas */}
           {LUAX_API_URL && (

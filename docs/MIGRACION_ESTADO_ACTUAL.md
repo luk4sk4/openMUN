@@ -12,8 +12,8 @@ Procedimientos detallados: [runbook de la migración](MIGRACION_LUAX.md) y [Open
 | TLS | Let's Encrypt `openmun` en LUAX | Renueva `certbot.timer`. Solo TLS 1.2 y 1.3 |
 | Nginx | LUAX, [`backend/luax/deploy/`](../backend/luax/deploy/) | 16.384 conexiones por *worker*. Medido: 2.500 *websockets* abiertos a la vez desde fuera |
 | API de producción | `api.openmun.app` → PM2 `openmun-backend`, `releases/final.8635b817c802` (Node 24), `127.0.0.1:3005` | Base `openmun`, esquema 14, desde el 22 de diciembre a las 19:16 UTC |
-| Web de producción | `openmun.app` → `/var/www/openmun.release-8635b81` | `main`, el mismo código que pruebas. Anterior: `release-46ba49c` |
-| Pruebas | `pruebas.openmun.app` (`release-aef5a11`) y `pruebasapi` (`pruebas.aef5a11dabe2`, `:3007`, base `openmun_pruebas_aef5a11dabe2`) | El mismo código que producción (esquema 14) |
+| Web de producción | `openmun.app` → `/var/www/openmun.release-5216fce` | `main`, el mismo código que pruebas, desde el 23 de diciembre (solo cambió la imagen de compartir). Anterior: `release-8635b81` |
+| Pruebas | `pruebas.openmun.app` (`release-5216fce`) y `pruebasapi` (`pruebas.aef5a11dabe2`, `:3007`, base `openmun_pruebas_aef5a11dabe2`) | El mismo código que producción (esquema 14) |
 | Backend antiguo | `/home/ubuntu/comites`, PM2 `comites-app` | Detenido desde el corte; SQLite congelado |
 | Supabase | Retirado el 29 de noviembre | Sus 8 cuentas eran pruebas: no se importó nada. Sitio `openmun-supabase` desactivado; quedan el registro DNS y el proyecto |
 

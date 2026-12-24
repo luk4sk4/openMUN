@@ -1,6 +1,6 @@
 # Cómo se comunica OpenMUN en vivo
 
-Guía para cualquier persona del equipo: organización, Mesas, Secretaría y desarrollo. Describe el único modelo que hay: el backend de `backend/luax`. El frontend necesita `VITE_LUAX_API_URL` (en desarrollo, `node backend/luax/scripts/dev.js` y `VITE_LUAX_API_URL=http://127.0.0.1:3005`).
+Guía para cualquier persona del equipo: organización, Mesas y desarrollo. Describe el único modelo que hay: el backend de `backend/luax`. El frontend necesita `VITE_LUAX_API_URL` (en desarrollo, `node backend/luax/scripts/dev.js` y `VITE_LUAX_API_URL=http://127.0.0.1:3005`).
 
 ## En una frase
 
@@ -10,7 +10,7 @@ Cada persona tiene **una sola conexión** con el servidor, y **el servidor es qu
 flowchart LR
   M1[Mesa 1] <--> S((Servidor OpenMUN))
   M2[Mesa 2] <--> S
-  SEC[Secretaría] <--> S
+  SEC[Mesa privada] <--> S
   D1[Delegación A] <--> S
   D2[Delegación B] <--> S
   ORG[Organización / Staff] <--> S
@@ -24,7 +24,8 @@ flowchart LR
 
 No hay otro camino con el backend nuevo:
 
-- Las pestañas de un mismo navegador **no** se sincronizan entre ellas. Cada pestaña habla con el servidor, también la de Secretaría o Staff que la Mesa abre desde «Sala en vivo → Abrir otro rol en este navegador».
+- En Online, las pestañas de un mismo navegador **no** se sincronizan entre ellas: cada una habla con el servidor, también «Mesa privada» y la de Staff que abre la Mesa. Las pestañas de la Mesa solo se dicen en qué sala están.
+- En Local no hay servidor, y ahí sí se hablan: ver «Mesa privada».
 - Las Mesas **no** se reenvían nada entre sí, ni a las delegaciones.
 - HTTP solo se usa para iniciar sesión y para descargar o restaurar el historial de un comité.
 
@@ -60,12 +61,12 @@ Un comité puede tener varias Mesas conectadas (cuatro o las que haga falta). To
 
 ### Si una Mesa cierra la pestaña, o no hay ninguna
 
-La sala sigue funcionando. Las delegaciones pueden votar, pedir la palabra y proponer enmiendas, y la Secretaría puede aprobar solicitudes y registrar votos. Cuando una Mesa vuelve a entrar, recibe el estado actual.
+La sala sigue funcionando. Las delegaciones pueden votar, pedir la palabra y proponer enmiendas, y Mesa privada puede aprobar solicitudes y registrar votos. Cuando una Mesa vuelve a entrar, recibe el estado actual.
 
 ### Sin conexión durante un momento
 
 - Todas las pantallas muestran arriba **«Sin conexión con el servidor. Reintentando…»** y qué pasa con lo que se envía; al volver, «Conexión recuperada».
-- Las acciones de una Mesa o de la Secretaría se guardan en cola y se envían, en orden, al volver la conexión.
+- Las acciones de una Mesa se guardan en cola y se envían, en orden, al volver la conexión.
 - Un voto, una solicitud de palabra o una propuesta de enmienda de una delegación **sin conexión no se envían**, y la pantalla lo dice: hay que repetirlo al volver. «Voto registrado» y «Enviada a la Mesa» solo aparecen cuando el servidor lo tiene.
 - Un reinicio del servidor no saca a nadie: las sesiones siguen y cada pantalla vuelve a entrar sola.
 
@@ -83,9 +84,9 @@ Una Mesa que recarga la página con la sala en vivo vuelve a entrar sola, tambi�
 
 ## El cronómetro
 
-Hay **un solo cronómetro por comité**, compartido por todas las Mesas y la Secretaría. El servidor no envía la hora cada segundo. Guarda un **punto de partida**: cuánto tiempo quedaba, si estaba en marcha y a qué hora se fijó. Cada pantalla calcula el tiempo restante con su propio reloj.
+Hay **un solo cronómetro por comité**, compartido por todas las Mesas. El servidor no envía la hora cada segundo. Guarda un **punto de partida**: cuánto tiempo quedaba, si estaba en marcha y a qué hora se fijó. Cada pantalla calcula el tiempo restante con su propio reloj.
 
-- Iniciar, pausar, sumar o restar tiempo, reiniciar y pasar al siguiente orador son acciones como las demás: las hace cualquier Mesa o la Secretaría, y todas las pantallas se ponen al día.
+- Iniciar, pausar, sumar o restar tiempo, reiniciar y pasar al siguiente orador son acciones como las demás: las hace cualquier Mesa, y todas las pantallas se ponen al día.
 - Cada aviso del servidor lleva su hora, para que un móvil con el reloj desajustado cuente igual que los demás.
 - Activar una moción de caucus prepara el cronómetro del caucus para todos (parado, con los tiempos de la moción).
 - El cronómetro de la lista general (GSL) y el del caucus son independientes: un cambio en uno no mueve el otro.
@@ -101,8 +102,8 @@ Hay **un solo cronómetro por comité**, compartido por todas las Mesas y la Sec
 |---|---|---|
 | Mesa | Todo | Registro de intervenciones e histórico de mociones |
 | Organización | Todo, en cualquier comité de su conferencia | Registro de intervenciones e histórico de mociones |
-| Secretaría | Todo lo público | — |
-| Staff | Todo lo público, sin cambiarlo: las listas, el caucus y el tipo de sesión los llevan la Mesa y la Secretaría | Las notas de delegaciones pendientes, para aprobarlas o rechazarlas |
+| Mesa privada (rol `secretariat`) | Todo, también la puntuación | Registro de intervenciones e histórico de mociones |
+| Staff | Todo lo público, sin cambiarlo: las listas, el caucus y el tipo de sesión los lleva la Mesa | Las notas de delegaciones pendientes, para aprobarlas o rechazarlas |
 | Delegación | Todo lo público (listas, votación, cronómetro, enmiendas, solicitudes) | — |
 
 ## Mensajería: notas y avisos
@@ -111,12 +112,12 @@ En «Mensajería» todos los roles ven lo mismo: **Notas** y **Avisos**.
 
 **Notas** (dentro de un comité): cada persona recibe las que escribe y las dirigidas a ella: a su rol, a su delegación o a toda la sala. Si la Mesa activa «Aprobación de Staff», las notas de las delegaciones esperan a que Staff las apruebe; hasta entonces solo las ven quien las escribió y Staff.
 
-**Avisos:** hay un solo tipo. Los envían la organización, la Mesa, la Secretaría y Staff, y van a:
+**Avisos:** hay un solo tipo. Los envían la organización, la Mesa y Staff, y van a:
 
 | Destino | Código |
 |---|---|
 | Toda la conferencia | `GLOBAL` |
-| La organización | `SECRETARIA` (es el rol de organización, no la Secretaría de un comité) |
+| La organización | `SECRETARIA` (es el rol de organización, no «Mesa privada») |
 | Todas las Mesas o todo el Staff | `CHAIRS_ALL`, `STAFF_ALL` |
 | Todo un comité | `<id del comité>` |
 | Un rol de un comité | `CHAIR_<id>`, `SECRETARIA_COMITE_<id>`, `STAFF_COMITE_<id>`, `BACKROOM_<id>`, `DELEGADOS_<id>` |
@@ -125,7 +126,7 @@ Quien está en un comité solo puede enviar a su comité o a destinos de toda la
 
 Las contraseñas, los PIN y las notas privadas de la Mesa no salen nunca del servidor hacia las delegaciones.
 
-**Sala de crisis:** el servidor guarda la crisis de cada comité: los sucesos, los que están preparados o programados, el reloj simulado y lo que está en pantalla. La llevan la Mesa, la Secretaría y el Backroom, cada uno desde su dispositivo, y todos ven lo mismo y la misma hora. Cada suceso va a toda la sala (banner, noticiero y pestaña Crisis de las delegaciones) o solo a las delegaciones implicadas, que lo ven marcado como privado y pueden responder al gabinete. El gabinete ve cuántas delegaciones lo han recibido. Los sucesos programados salen solos a su hora, aunque nadie del Backroom esté conectado. Quien entra tarde ve todo lo anterior. Sin sala en vivo, la Mesa puede llevar la crisis en su navegador y, al abrir la sala, pasar esos sucesos a ella.
+**Sala de crisis:** el servidor guarda la crisis de cada comité: los sucesos, los que están preparados o programados, el reloj simulado y lo que está en pantalla. La llevan la Mesa y el Backroom, cada uno desde su dispositivo, y todos ven lo mismo y la misma hora. Cada suceso va a toda la sala (banner, noticiero y pestaña Crisis de las delegaciones) o solo a las delegaciones implicadas, que lo ven marcado como privado y pueden responder al gabinete. El gabinete ve cuántas delegaciones lo han recibido. Los sucesos programados salen solos a su hora, aunque nadie del Backroom esté conectado. Quien entra tarde ve todo lo anterior. Sin sala en vivo, la Mesa puede llevar la crisis en su navegador y, al abrir la sala, pasar esos sucesos a ella.
 
 ## Qué avisos manda el servidor
 
@@ -149,7 +150,7 @@ Quién entra y cómo:
 
 - **Delegaciones:** con el código de sala (o el QR), sin contraseña. Eligen su delegación.
 - **Otras Mesas:** con el código de sala y el PIN de Mesa. Todas trabajan a la vez, como en una conferencia.
-- **Secretaría, Staff y Backroom:** con el código de sala y su contraseña, que aparece en «Sala en vivo → Ajustes y permisos».
+- **Mesa privada en otro dispositivo, Staff y Backroom:** con el código de sala y su contraseña, que aparece en «Sala en vivo → Ajustes y permisos».
 - **Todo el debate** funciona igual que en una conferencia: listas, votación, mociones, enmiendas, notas, avisos de sala y cronómetro.
 
 El código de sala son 6 caracteres al azar (`MUN-` y seis letras o cifras): no se puede adivinar probando. Conferencia y comité se crean juntos en el servidor; si el código ya existiera, la Mesa recibe uno nuevo. Las claves se olvidan en ese navegador 30 días después de su último uso, o al pulsar «Eliminar sesión».
@@ -160,20 +161,39 @@ Al crear un comité en el panel de organización, si el PIN de Mesa se deja vac�
 
 ## Documentos del comité
 
-Cada comité tiene un panel **Documentos** (pestaña en la vista de delegación y de Secretaría, botón en las herramientas de la Mesa y pestaña en el editor de comités de la organización). Los archivos se guardan en el servidor, no en el navegador, y se suben arrastrándolos a la zona o con el botón. Se admiten PDF, Word (.docx, .doc) y OpenDocument (.odt).
+Cada comité tiene un panel **Documentos** (pestaña en la vista de delegación, menú de Mesa privada, botón en las herramientas de la Mesa y pestaña en el editor de comités de la organización). Los archivos se guardan en el servidor, no en el navegador, y se suben arrastrándolos a la zona o con el botón. Se admiten PDF, Word (.docx, .doc) y OpenDocument (.odt).
 
 | Documento | Cuántos | Quién lo sube | Quién lo ve | Tamaño máximo |
 |---|---|---|---|---|
 | **Guía de estudio** | Una por comité; subir otra la reemplaza | Mesa u organización | Toda la conferencia | 25 MB |
-| **Documento de posición** | Uno por delegación; cada versión nueva reemplaza la anterior | La propia delegación | Esa delegación, la Mesa, la Secretaría y la organización | 5 MB |
+| **Documento de posición** | Uno por delegación; cada versión nueva reemplaza la anterior | La propia delegación | Esa delegación, la Mesa y la organización | 5 MB |
 | **Corrección de la Mesa** | Una por delegación (la última) | Mesa u organización | La delegación y quien revisa | 10 MB |
-| **Resolución** | Borradores (hasta 10 a la vez); la Mesa aprueba una | Delegaciones, Mesa, Secretaría u organización | Todo el comité y la organización | 5 MB |
+| **Resolución** | Borradores (hasta 10 a la vez); la Mesa aprueba una | Delegaciones, Mesa u organización | Todo el comité y la organización | 5 MB |
 
 Cómo se revisa un documento de posición: la Mesa lo abre en su lista, escribe un comentario y lo marca como **revisado** o **aprobado**; si quiere, sube el archivo corregido. La delegación ve el estado, el comentario y la corrección en su panel y sube una nueva versión, que reemplaza a la anterior y vuelve a quedar **pendiente de revisión**.
 
 Cuánto duran: la guía, los documentos de posición, sus correcciones y la resolución aprobada se conservan con el comité, es decir, un año desde la última actividad de la conferencia. Los borradores de resolución que no se aprueban se borran un mes después de su último cambio. Cada conferencia tiene hasta 2 GB para documentos; el panel de la Mesa y de la organización muestra cuánto lleva usado.
 
-## Contraseñas de Secretaría, Staff y Backroom
+## Mesa privada
+
+La Mesa tiene tres pantallas, y usa las que quiera:
+
+- **La principal**, con todo. Es la que se suele proyectar.
+- **Pantalla de sala**, si prefiere proyectar solo quién habla, el tiempo y la votación.
+- **Mesa privada**, para los chairs mientras otra se proyecta: el debate, la puntuación, las solicitudes, la votación y el comité.
+
+Mesa privada se abre de dos maneras:
+
+| Dónde | Cómo | Con quién habla |
+|---|---|---|
+| Otra pestaña del mismo navegador | Menú de la Mesa → «Mesa privada», con sala o sin ella | Es la misma Mesa: en Local, con la otra pestaña; en Online, con el servidor y la misma sesión |
+| Otro ordenador o un móvil | Código de sala, rol «Mesa privada» y su contraseña, o su código personal | Con el servidor. Necesita Online: el navegador no puede hablar con otro dispositivo sin él |
+
+**En Local** (`src/services/canalLocal.js`) una sola pestaña ordena los cambios, como hace el servidor en Online. Las demás le mandan cada acción por `BroadcastChannel`; ella la aplica y reparte lo que ha cambiado. Si se cierra, el navegador pasa el turno a la siguiente (un candado de Web Locks). Cuando la Mesa pasa a Online o vuelve a Local, su pestaña privada va con ella.
+
+La contraseña de Mesa privada da acceso a la puntuación: es solo para los chairs.
+
+## Contraseñas de Mesa privada, Staff y Backroom
 
 - Cada navegador de Mesa genera sus propias contraseñas al azar. Ya no hay contraseñas de serie que cualquiera pudiera adivinar.
 - Al iniciar la sala, la Mesa solo fija las contraseñas que el comité **aún no tiene**. Una segunda Mesa no cambia las de la primera ni expulsa a quien ya entró. Si las suyas no son las que están en uso, su panel lo avisa.

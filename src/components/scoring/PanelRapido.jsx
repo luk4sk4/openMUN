@@ -55,7 +55,8 @@ function PedirMotivo({ nombre, delegacion, alPoner, alCancelar, t }) {
   );
 }
 
-export default function PanelRapido({ onClose }) {
+// fijo: siempre a la vista en «Mesa privada» (no toma el foco, no se cierra, y el reloj ya está al lado).
+export default function PanelRapido({ onClose = () => {}, fijo = false }) {
   const datos = usePuntuacion();
   const { t, session, puntuacion, puntuador, calculo, sesionActual, avisar, formato, nombreSesion, yo, cerrada } = datos;
   const { ocultas } = usePuntuarUi();
@@ -75,10 +76,11 @@ export default function PanelRapido({ onClose }) {
 
   // Al abrir, el foco entra en el panel (los números ponen ticks) y al cerrar vuelve a donde estaba.
   useEffect(() => {
+    if (fijo) return;
     const antes = document.activeElement;
     panel.current?.focus({ preventScroll: true });
     return () => { if (antes?.isConnected && antes !== document.body) antes.focus?.({ preventScroll: true }); };
-  }, []);
+  }, [fijo]);
 
   // ── Quién habla, quién ha hablado y quién va después ──
   const fichas = calculo.delegaciones;
@@ -132,7 +134,7 @@ export default function PanelRapido({ onClose }) {
 
   const alPulsar = (e) => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'Escape') { e.preventDefault(); onClose(); return; }
+    if (e.key === 'Escape' && !fijo) { e.preventDefault(); onClose(); return; }
     if (e.repeat || e.target.closest('input, textarea, select')) return;
     if (e.key === '/') { e.preventDefault(); buscador.current?.focus(); }
     else if (e.key.toLowerCase() === 'u') { e.preventDefault(); deshacer(); }
@@ -174,9 +176,9 @@ export default function PanelRapido({ onClose }) {
           {ocultas ? <EyeOff size={16} /> : <Eye size={16} />}
         </button>
         <button type="button" className="pt-icono" aria-label={t('scoring.ui.fullView')} title={t('scoring.ui.fullView')} onClick={() => { cambiarPuntuarUi({ vista: 'puntuacion' }); irAPestana('INFO'); onClose(); }}><Maximize2 size={16} /></button>
-        <button type="button" className="pt-icono" aria-label={t('common.close')} title={t('common.close')} onClick={onClose}><X size={18} /></button>
+        {!fijo && <button type="button" className="pt-icono" aria-label={t('common.close')} title={t('common.close')} onClick={onClose}><X size={18} /></button>}
       </header>
-      <Reloj session={session} orador={orador} t={t} />
+      {!fijo && <Reloj session={session} orador={orador} t={t} />}
 
       <div className="pt-panel-cuerpo">
         {calculo.otraVersion ? <p className="pt-aviso">{t('scoring.errors.version')}</p> : !fichas.length ? (

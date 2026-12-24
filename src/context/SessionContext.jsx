@@ -25,6 +25,7 @@ import { reduceDebate, RELOJ_INICIAL, resultadoVotacion, SESSION_ACTIONS, turnoD
 import { luaxAccess } from '../services/luaxAccess';
 import { olvidarSalasRapidas, salaRapida, recordarSalaRapida } from '../services/luaxRealtime';
 import liveRoom from '../services/liveRoom';
+import { canalLocal } from '../services/canalLocal';
 import { esAccionPuntuacion, normalizarPuntuacion } from '../../backend/luax/src/shared/puntuacion.mjs';
 import { copiaDe, olvidarCola, olvidarCopia } from '../services/colaPuntuacion';
 import { CLAVE_ASIENTO, usePuntuador } from '../hooks/usePuntuador';
@@ -36,8 +37,8 @@ const SessionContext = createContext();
 
 const PAISES_INICIALES = [];
 
-// El servidor es el único canal: cada pestaña habla con él y nada se sincroniza entre pestañas
-// por su cuenta.
+// En Online, el servidor es el único canal: cada pestaña habla con él. En Local, las pestañas de la Mesa
+// en este navegador se ponen de acuerdo entre ellas (services/canalLocal.js).
 
 // Claves del estado de debate que aplican las reglas compartidas con el servidor (reduceDebate).
 const CLAVES_DEBATE = ['tipoSesion', 'paises', 'oradoresCola', 'oradoresCaucus', 'registroIntervenciones', 'mociones',
@@ -68,9 +69,9 @@ const useGuardado = (clave, valor, oculto) => {
     }
   }, [clave, valor, oculto]);
 };
-// Una pestaña de Secretaría, Staff, Backroom o delegación abierta en el navegador de la Mesa comparte su
+// Una pestaña de Staff, Backroom o delegación abierta en el navegador de la Mesa comparte su
 // almacenamiento: la puntuación no se lee en ella ni se guarda desde ella.
-const vistaDeMesa = () => !['secretariat', 'staff', 'backroom', 'delegate', 'join'].includes(new URLSearchParams(window.location.search).get('mode'));
+const vistaDeMesa = () => !['staff', 'backroom', 'delegate', 'join'].includes(new URLSearchParams(window.location.search).get('mode'));
 const enmiendasGuardadas = () => {
   try {
     const guardado = JSON.parse(localStorage.getItem('openmun_historico_enmiendas'));
@@ -305,6 +306,9 @@ export const SessionProvider = ({ children }) => {
     historicoEnmiendas
   });
 
+  // Otra sesión en pantalla (importada o vaciada): al pintarse, las demás pestañas de la Mesa la reciben.
+  const reemplazoRef = useRef(false);
+
   // Al terminar de pintar, no después: con useEffect, una acción hecha entre medias (dos ticks seguidos) partía
   // de un estado anterior y la primera se perdía.
   useLayoutEffect(() => {
@@ -326,6 +330,10 @@ export const SessionProvider = ({ children }) => {
       puntuacion,
       historicoEnmiendas
     };
+    if (reemplazoRef.current) {
+      reemplazoRef.current = false;
+      canalLocal.reemplazo(debateDe(stateRef.current));
+    }
   }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion, notasOradores, relojDebateState, puntuacion, historicoEnmiendas]);
 
   // PERSISTENCIA EN LOCALSTORAGE: cada parte se guarda cuando cambia ella, no con cada cambio de otra.
@@ -365,6 +373,7 @@ export const SessionProvider = ({ children }) => {
     servidorActivoRef.current = false;
     ultimoServidorRef.current = null;
     pendientesRef.current = [];
+    reemplazoRef.current = true;
     olvidarCopia();
   }, []);
 
@@ -395,6 +404,8 @@ export const SessionProvider = ({ children }) => {
     }
   }, []);
 
+  useEffect(() => canalLocal.conectar({ leer: () => debateDe(stateRef.current), mostrar: aplicarDebate }), [aplicarDebate]);
+
   // Aplica una acción aquí y, si emitir, la envía a la sala en vivo.
   const despachar = useCallback((type, payload = {}, emitir = true) => {
     const accion = { type, payload, id: nuevoIdAccion(), at: Date.now() };
@@ -409,6 +420,7 @@ export const SessionProvider = ({ children }) => {
         pendientesRef.current = [...(sobran.length ? enEspera.filter(a => !sobran.includes(a)) : enEspera), accion];
       }
       emitirAccion(type, payload, accion.id);
+      canalLocal.accion(accion, previo, siguiente);
     }
     return siguiente;
   }, [aplicarDebate, emitirAccion]);
@@ -695,11 +707,14 @@ export const SessionProvider = ({ children }) => {
     if (!estadoRecibido || typeof estadoRecibido !== 'object') return;
     // Un comité que aún no ha puntuado llega sin estas claves: decirlo permite que un tick rechazado
     // deje de verse. A quien no es Mesa nunca le llegan.
-    if (meta?.servidor && liveRoom.isChair) estadoRecibido = { puntuacion: null, historicoEnmiendas: [], ...estadoRecibido };
+    if (meta?.servidor && liveRoom.esDeMesa) estadoRecibido = { puntuacion: null, historicoEnmiendas: [], ...estadoRecibido };
     let nuevoEstado = estadoRecibido;
     if (meta?.servidor && liveRoom.isChair) {
       ocultaRef.current = false;
       copiaDe(liveRoom.roomId, liveRoom.evaluador?.id ?? null);
+    } else if (meta?.servidor && liveRoom.esDeMesa) {
+      // «Mesa privada» en otro dispositivo: ve la puntuación y puntúa, pero este navegador no la guarda.
+      ocultaRef.current = true;
     } else if (meta?.servidor && !ocultaRef.current) {
       // Este navegador entra con otro rol: lo que la Mesa puntuó aquí sigue guardado, pero no a la vista.
       ocultaRef.current = true;
@@ -715,7 +730,7 @@ export const SessionProvider = ({ children }) => {
       // un corte: repetir una no cambia nada, y luaxRealtime las reenvía en orden.
       pendientesRef.current = pendientesRef.current.filter(accion => !confirmadas.has(accion.id) &&
         (esAccionPuntuacion(accion.type) || (Boolean(meta.applied) && ahora - accion.at < 15000)));
-      if (!meta.applied && liveRoom.isChair) {
+      if (!meta.applied && liveRoom.esDeMesa) {
         // Una copia completa (al entrar, tras un corte): se le suma lo puntuado en este comité que aún no
         // tiene, también lo de antes de recargar o lo hecho en Local.
         pendientesRef.current = [...(liveRoom.luaxScoring || []).map(({ message: { payload } }) =>
@@ -1363,14 +1378,6 @@ export const SessionProvider = ({ children }) => {
   // vaciado de la sesión al cambiar de sala. El debate y el reloj llegan del servidor.
   useEffect(() => {
     const handleStorage = (e) => {
-      // En Local, dos pestañas de la misma Mesa comparten la puntuación: la última escrita la tienen las dos.
-      // En la sala, cada una la recibe del servidor.
-      if (e.key === 'openmun_puntuacion' && !liveRoom.socket && !ocultaRef.current) {
-        const otra = puntuacionGuardada();
-        stateRef.current.puntuacion = otra;
-        setPuntuacionState(otra);
-        return;
-      }
       if (e.key !== 'openmun_notas_oradores' || !e.newValue) return;
       try {
         setNotasOradoresState(JSON.parse(e.newValue));
@@ -1722,7 +1729,7 @@ export const SessionProvider = ({ children }) => {
   // cambio, y la nube guarda copias cuando la Mesa pulsa «Guardar copia».
   useEffect(() => {
     if (!isCloudLinked || !obtenerCuentaActiva()) return;
-    if (mesaEnSala() || ocultaRef.current) return;
+    if (mesaEnSala() || ocultaRef.current || canalLocal.sigueAOtra()) return;
 
     // Saltar el primer ciclo de renderizado para no disparar guardado antes de hidratar
     if (!isInitialCloudSyncRef.current) {

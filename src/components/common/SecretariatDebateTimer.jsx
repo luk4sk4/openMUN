@@ -234,12 +234,6 @@ export default function SecretariatDebateTimer({
             </button>
           ))}
         </div>
-
-        {/* Indicador de sincronización en vivo */}
-        <div className="secretariat-sync-pill" title={t('ui.syncedLive', 'Sincronizado en Vivo con la Mesa Directiva')}>
-          <span className="secretariat-sync-dot" />
-          <span className="secretariat-sync-text">{t('ui.syncedWithChair', 'Sincronizado')}</span>
-        </div>
       </div>
 
       {/* Línea de progreso integrada en el borde inferior */}

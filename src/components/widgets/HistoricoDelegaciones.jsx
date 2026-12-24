@@ -151,6 +151,14 @@ const HistoricoDelegaciones = () => {
     localStorage.setItem('openmun_historico_tiempo_extra', JSON.stringify(tiempoExtra));
   }, [tiempoExtra]);
 
+  // Otra pestaña de la Mesa los ha cambiado.
+  useEffect(() => {
+    const ponerDe = { openmun_historico_discursos_extra: setDiscursosExtras, openmun_historico_preguntas_extra: setPreguntasExtras, openmun_historico_tiempo_extra: setTiempoExtra };
+    const alCambiar = (e) => { if (ponerDe[e.key] && e.newValue) ponerDe[e.key](JSON.parse(e.newValue)); };
+    window.addEventListener('storage', alCambiar);
+    return () => window.removeEventListener('storage', alCambiar);
+  }, []);
+
   // Consolidar todas las notas de oradores provenientes de useLiveRoom, SessionContext y localStorage
   const todasLasNotas = useMemo(() => reunirNotasOradores(p2pNotes, notasOradores), [p2pNotes, notasOradores]);
 

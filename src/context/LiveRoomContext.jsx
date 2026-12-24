@@ -8,6 +8,7 @@ import { salaRapida, leaveLuax } from '../services/luaxRealtime';
 import { SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
 import { esAccionPuntuacion } from '../../backend/luax/src/shared/puntuacion.mjs';
 import { guardarSinSala } from '../services/colaPuntuacion';
+import { canalLocal } from '../services/canalLocal';
 import {
   resultadoEnvio, delegacionGuardada, guardarDelegacion, delegacionAlEntrar, delegacionTrasRespuesta, mensajeErrorSala,
   sesionGuardada, pantallaInicial, avisoDeConexion
@@ -112,6 +113,8 @@ export const LiveRoomProvider = ({ children }) => {
 
   const roleRef = useRef(role);
   const countryRef = useRef(clientCountry);
+  const viewModeRef = useRef(viewMode);
+  viewModeRef.current = viewMode;
   useEffect(() => { roleRef.current = role; countryRef.current = clientCountry; }, [role, clientCountry]);
 
   // Una sesión importada trae sus ajustes de sala, contraseñas y notas.
@@ -288,7 +291,8 @@ export const LiveRoomProvider = ({ children }) => {
           const vistos = vistosRef.current;
           const solicitudes = message.payload?.speakingRequests || [];
           const propuestas = message.payload?.enmiendasPropuestas || [];
-          if (vistos.solicitudes) {
+          // «Mesa privada» ya las tiene a la vista: en su cola o en la cuenta de «Solicitudes».
+          if (vistos.solicitudes && viewModeRef.current !== 'secretariat') {
             for (const req of solicitudes.filter(r => !vistos.solicitudes.has(r.id))) {
               addNotification(t('ui.requestedASpeakingTurn', { v0: req.country, v1: tipoSolicitud(req.speechType) }), 'info');
             }
@@ -345,6 +349,14 @@ export const LiveRoomProvider = ({ children }) => {
   const enSala = ['connected', 'reconnecting'].includes(connectionStatus);
   // Esta Mesa está en la sala en vivo de su comité.
   const chairInRoom = role === 'chair' && enSala;
+
+  // «Mesa privada» abierta desde esta Mesa (?mode=secretariat&local=true) es ella misma en otra pestaña:
+  // va a donde va la principal, con su sesión, y en Local comparten el debate por canalLocal.
+  const [abiertaPorLaMesa] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('mode') === 'secretariat' && params.get('local') === 'true';
+  });
+  const esPestanaDeMesa = viewMode === 'chair' || (viewMode === 'secretariat' && abiertaPorLaMesa);
 
   // Lo enviado sin conexión no llega: se dice claramente.
   const avisarNoEnviado = useCallback(() => {
@@ -415,6 +427,7 @@ export const LiveRoomProvider = ({ children }) => {
 
   // Sale solo esta Mesa: la sala sigue abierta para las delegaciones y las demás Mesas.
   const leaveRoomAsChair = useCallback(() => {
+    canalLocal.salirDeSala();
     liveRoom.destroy();
     localStorage.removeItem(SALA_EN_VIVO);
     setConnectionStatus('disconnected');
@@ -431,11 +444,30 @@ export const LiveRoomProvider = ({ children }) => {
     if (!luaxAccess || reentradaRef.current) return;
     reentradaRef.current = true;
     const cid = comiteActual();
-    if (!cid || localStorage.getItem(SALA_EN_VIVO) !== cid || viewMode !== 'chair') return;
+    if (!cid || localStorage.getItem(SALA_EN_VIVO) !== cid || !esPestanaDeMesa) return;
     if (!luaxAccess.hasChair(cid) && !salaRapida(cid)) return;
     enterRoomAsChair();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const puedeSerDeLaMesa = esPestanaDeMesa && (role === 'none' || role === 'chair');
+  useEffect(() => {
+    if (!puedeSerDeLaMesa) canalLocal.ponerModo('fuera');
+    else if (!chairInRoom) canalLocal.ponerModo('local');
+    else {
+      const cid = String(liveRoom.roomId || '').toLowerCase();
+      canalLocal.ponerModo('sala', { cid, sesion: luaxAccess?.socketSession(cid, conferenciaActual(), 'chair') || null });
+    }
+  }, [puedeSerDeLaMesa, chairInRoom]);
+  useEffect(() => {
+    canalLocal.escuchar({
+      sala: ({ cid, sesion }) => {
+        if (viewMode !== 'secretariat' || !abiertaPorLaMesa || !sesion || cid !== comiteActual() || connectionStatus === 'connecting') return;
+        if (luaxAccess.adoptSession(sesion)) enterRoomAsChair();
+      },
+      local: () => { if (viewMode === 'secretariat' && abiertaPorLaMesa) leaveRoomAsChair(); }
+    });
+  }, [viewMode, abiertaPorLaMesa, connectionStatus, enterRoomAsChair, leaveRoomAsChair]);
 
   // Cada entrada tiene su número: si esta persona sale mientras aún se conecta, esa entrada ya no cuenta.
   const entradaRef = useRef(0);
@@ -507,11 +539,11 @@ export const LiveRoomProvider = ({ children }) => {
 
   // «Reintentar»: la misma entrada otra vez, con la sesión de esta pestaña si la hay.
   const volverAEntrar = useCallback(() => {
-    if (viewMode === 'chair' || sesionTerminada?.mesa) return enterRoomAsChair();
+    if (esPestanaDeMesa || sesionTerminada?.mesa) return enterRoomAsChair();
     const entrada = ultimaEntradaRef.current || { targetRoomId: roomId, targetRole: viewMode };
     const sesion = sesionGuardada(luaxAccess, entrada.targetRoomId || roomId, entrada.targetRole, conferenciaActual());
     return joinRoom({ ...entrada, password: sesion ? '' : entrada.password });
-  }, [viewMode, sesionTerminada, roomId, enterRoomAsChair, joinRoom]);
+  }, [esPestanaDeMesa, viewMode, sesionTerminada, roomId, enterRoomAsChair, joinRoom]);
 
   const selectCountry = useCallback((countryName) => {
     if (!countryName?.trim()) return Promise.resolve({ success: false, message: t('ui.invalidCountry') });
@@ -705,7 +737,7 @@ export const LiveRoomProvider = ({ children }) => {
     enmiendasPropuestas, submitAmendment, eliminarEnmiendaPropuesta,
     castVote, remoteSessionState, requestFullSync, setStateReceiver,
     isLiveModalOpen, liveModalTab, setLiveModalTab, openLiveModal, closeLiveModal,
-    enterRoomAsChair, leaveRoomAsChair, joinRoom, leaveRoom, selectCountry, resetCountrySelection,
+    enterRoomAsChair, leaveRoomAsChair, joinRoom, leaveRoom, selectCountry, resetCountrySelection, esPestanaDeMesa,
   }), [
     viewMode, role, connectionStatus, chairInRoom, error, roomId,
     clientCountry,
@@ -718,7 +750,7 @@ export const LiveRoomProvider = ({ children }) => {
     enmiendasPropuestas, submitAmendment, eliminarEnmiendaPropuesta,
     castVote, remoteSessionState, requestFullSync, setStateReceiver,
     isLiveModalOpen, liveModalTab, openLiveModal, closeLiveModal,
-    enterRoomAsChair, leaveRoomAsChair, joinRoom, leaveRoom, selectCountry, resetCountrySelection,
+    enterRoomAsChair, leaveRoomAsChair, joinRoom, leaveRoom, selectCountry, resetCountrySelection, esPestanaDeMesa,
   ]);
 
   return <LiveRoomContext.Provider value={contextValue}>{children}</LiveRoomContext.Provider>;

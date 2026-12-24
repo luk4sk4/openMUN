@@ -39,7 +39,7 @@ const FAQ_ITEMS = [
   {
     id: 'p2p-sync',
     categoria: 'Tecnología',
-    pregunta: '¿Cómo funciona la sincronización en vivo (Mesa, Delegados y Secretaría)?',
+    pregunta: '¿Cómo funciona la sincronización en vivo (Mesa, Delegados y Staff)?',
     respuesta: 'La Mesa elige en la barra superior si trabaja en Local (solo en su navegador) u Online. En Online, OpenMUN usa una conexión WebSocket cifrada con nuestro servidor: la Mesa comparte un código de sala o un código QR, y cada persona entra con ese código o con su código personal. El servidor guarda el estado de cada comité (cronómetro, oradores, mociones y votos) y lo reparte en tiempo real a todos los dispositivos, así que la sala sigue funcionando aunque se cierre la pestaña de una Mesa. Los avisos y mensajes se borran al mes y las conferencias tras un año sin actividad.'
   },
   {
@@ -76,7 +76,7 @@ const FAQ_ITEMS = [
     id: 'modo-offline',
     categoria: 'Tecnología',
     pregunta: '¿Puedo usar OpenMUN sin conexión a internet (offline)?',
-    respuesta: 'Sí. Una vez cargada la página, las herramientas de la Mesa (cronómetros, GSL, mociones, votaciones) funcionan sin conexión y se guardan en tu navegador. El modo Online (delegaciones, Secretaría, Staff, Backroom y conferencias) necesita conexión con el servidor: si se corta, la Mesa sigue trabajando y lo que haga se envía cuando vuelve la conexión.'
+    respuesta: 'Sí. Una vez cargada la página, las herramientas de la Mesa (cronómetros, GSL, mociones, votaciones) funcionan sin conexión y se guardan en tu navegador. El modo Online (delegaciones, Staff, Backroom y conferencias) necesita conexión con el servidor: si se corta, la Mesa sigue trabajando y lo que haga se envía cuando vuelve la conexión.'
   },
   {
     id: 'como-funcionan-conferencias',

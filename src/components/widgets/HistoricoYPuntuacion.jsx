@@ -7,8 +7,8 @@ import HistoricoDelegaciones from './HistoricoDelegaciones';
 
 const VistaPuntuacion = lazyWithRetry(() => import('../scoring/VistaPuntuacion'), 'VistaPuntuacion');
 
-// La pestaña Info de la Mesa: lo que ha pasado en el debate, o cómo se puntúa. Secretaría usa solo el
-// Histórico, sin este selector: no recibe la puntuación.
+// La pestaña Info de la Mesa: lo que ha pasado en el debate, o cómo se puntúa. «Mesa privada» tiene
+// la puntuación en su propia pestaña.
 export default function HistoricoYPuntuacion(props) {
   const { t } = useTranslation();
   const { vista } = usePuntuarUi();

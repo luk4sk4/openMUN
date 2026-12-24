@@ -259,7 +259,7 @@
     "step2Desc": "Take attendance to set quorum, manage GSL speakers, and record caucus motions.",
     "step3Badge": "Live Broadcast",
     "step3Title": "Connect Live Screens",
-    "step3Desc": "Open Secretariat view to project in hall or share room key with delegates.",
+    "step3Desc": "Project the main tab, keep “Private Chair” on another screen or share room key with delegates.",
     "communityTitle": "Suggestions & Community",
     "communityDesc": "OpenMUN is constantly evolving. If you want to report an issue or suggest an improvement, reach out directly.",
     "developedBy": "Developed by",
@@ -284,7 +284,7 @@
       },
       "4": {
         "title": "Live Broadcast",
-        "desc": "Each committee's room lives on the OpenMUN server: the Chair, delegations, Secretariat and projector screens see the same thing at once, over an encrypted connection (WSS)."
+        "desc": "Each committee's room lives on the OpenMUN server: the Chair, delegations, staff and projector screens see the same thing at once, over an encrypted connection (WSS)."
       },
       "5": {
         "title": "Customizable Modular Board",
@@ -310,7 +310,7 @@
         "respuesta": "Yes, absolutely. OpenMUN is free software under the GNU AGPLv3 license. It contains no paywalls, premium tiers, or advertisements. All source code is publicly accessible on GitHub to be audited, used, or modified by any committee or institution."
       },
       "p2p-sync": {
-        "pregunta": "How does live synchronization work (Chair, Delegates and Secretariat)?",
+        "pregunta": "How does live synchronization work (Chair, Delegates and Staff)?",
         "respuesta": "The Chair chooses in the top bar whether to work Local (only in their browser) or Online. Online, OpenMUN uses an encrypted WebSocket connection to our server: the Chair shares a room code or QR code, and each person joins with that code or their personal code. The server keeps each committee's state (timer, speakers, motions, and votes) and sends it to every device in real time, so the room keeps working even if a Chair's tab is closed. Notices and messages are deleted after a month and conferences after a year without activity."
       },
       "instalacion-cuenta": {
@@ -327,7 +327,7 @@
       },
       "modo-offline": {
         "pregunta": "Can I use OpenMUN without an internet connection (offline)?",
-        "respuesta": "Yes. Once the page is loaded, the Chair's tools (timers, GSL, motions, voting) work offline and are saved in your browser. Online mode (delegations, Secretariat, Staff, Backroom and conferences) needs a connection to the server: if it drops, the Chair keeps working and what they do is sent once the connection is back."
+        "respuesta": "Yes. Once the page is loaded, the Chair's tools (timers, GSL, motions, voting) work offline and are saved in your browser. Online mode (delegations, Staff, Backroom and conferences) needs a connection to the server: if it drops, the Chair keeps working and what they do is sent once the connection is back."
       },
       "como-funcionan-conferencias": {
         "pregunta": "How do conferences work?",
@@ -443,9 +443,9 @@
     "roles": {
       "chair": "Chair Dais",
       "delegate": "Delegate",
-      "secretariat": "Secretariat / Projector",
+      "secretariat": "Private Chair",
       "backroom": "Crisis Team",
-      "staff": "Staff / Logistics"
+      "staff": "Committee staff"
     },
     "live": "Live",
     "scanToJoin": "Scan to Join",
@@ -457,8 +457,8 @@
     "requestModeDirectGslDesc": "The delegate joins the list automatically without Dais approval.",
     "requestModeDirectCaucusDesc": "Instant entry to the Caucus queue.",
     "requestModeApproval": "With Approval",
-    "requestModeApprovalGslDesc": "The request goes to the pending queue; the Chair or Secretariat must approve it.",
-    "requestModeApprovalCaucusDesc": "The Dais or Secretariat authorizes each Caucus turn.",
+    "requestModeApprovalGslDesc": "The request goes to the pending queue; the Chair must approve it.",
+    "requestModeApprovalCaucusDesc": "The Chair authorizes each Caucus turn.",
     "requestModeDisabled": "Disabled",
     "requestModeDisabledGslDesc": "Delegates cannot request to be added to the list from their interface.",
     "requestModeDisabledCaucusDesc": "Speaker requests are blocked during the Caucus.",
@@ -471,7 +471,7 @@
     "allowMotionsDesc": "Allows submitting motions from their panel",
     "allowLiveVoting": "Live Telematic Voting",
     "allowLiveVotingDesc": "Enables casting votes in active votings",
-    "accessPasswords": "Secretariat, Staff & Backroom Passwords",
+    "accessPasswords": "Private Chair, Staff & Backroom Passwords",
     "generateRandomPassword": "Generate random password",
     "connectedCount": "connected",
     "leftRoom": "You are now Local. Delegations stay connected; what you do in the debate now stays in this browser. Your scores are sent when you go Online again.",
@@ -554,7 +554,7 @@
       "exitRoom": "Leave Room"
     },
     "announcements": {
-      "holderTitle": "Important Announcements from Secretariat & Staff",
+      "holderTitle": "Important Announcements from the Chair & Staff",
       "newBadge": "NEW NOTICE",
       "viewAll": "View Notices",
       "hide": "Minimize",
@@ -562,7 +562,7 @@
       "filterAll": "All",
       "noActive": "No important announcements pending",
       "fromStaff": "Staff",
-      "fromSecretariat": "Secretariat",
+      "fromSecretariat": "Private Chair",
       "fromChair": "Dais",
       "dismiss": "Dismiss",
       "broadcastedAt": "Broadcasted just now"
@@ -631,15 +631,15 @@
       "tabConference": "Conference communication",
       "tabMonitor": "Room monitor",
       "badge": "Staff",
-      "readOnlyDebate": "The Chair and the Secretariat run the speakers list, the caucus and the session type. You see them live here; to ask for a change, send a note to the Chair."
+      "readOnlyDebate": "The Chair runs the speakers list, the caucus and the session type. You see them live here; to ask for a change, send a note to the Chair."
     },
     "secretariat": {
-      "title": "Secretariat & Projector",
+      "title": "Private Chair",
       "back": "Go back",
       "backToDashboard": "Back to Chair Dashboard",
       "backToConference": "Back to Conference",
       "closeTab": "Close this tab",
-      "confirmExit": "Do you want to exit Secretariat panel?",
+      "confirmExit": "Do you want to leave Private Chair?",
       "liveBadge": "LIVE",
       "activeCrisis": "CRISIS ALERT",
       "speakersQueue": "Speakers List",
@@ -665,8 +665,8 @@
       "settingsPermissions": "Settings and permissions",
       "connections": "Connections",
       "exportCsv": "Export CSV",
-      "consoleTitle": "Secretariat and pages console",
-      "badge": "Secretariat",
+      "consoleTitle": "Private Chair",
+      "badge": "Private Chair",
       "noVotesYet": "No votes recorded yet.",
       "noDelegationsYet": "No delegations or votes recorded yet.",
       "noVotesRegistered": "No votes have been recorded yet.",
@@ -1793,7 +1793,7 @@
     "deleteNoticeTitle": "Delete notice",
     "deleteNoticeError": "Could not withdraw the notice: ",
     "sectionTitle": "Notices",
-    "sectionSubtitle": "Notices from the organizers, chairs, secretariat and staff for you, your committee or the whole conference",
+    "sectionSubtitle": "Notices from the organizers, chairs and staff for you, your committee or the whole conference",
     "boardCount": "Notices ({{v0}})",
     "clearSearch": "Clear search",
     "ignoredCount": "Dismissed ({{v0}})",
@@ -1805,7 +1805,7 @@
     "optCommitteeAll": "Whole committee",
     "optCommitteeDelegates": "Committee delegations",
     "optCommitteeChair": "Chairs",
-    "optCommitteeSecretariat": "Committee secretariat",
+    "optCommitteeSecretariat": "Private Chair",
     "optCommitteeStaff": "Committee staff",
     "optCommitteeBackroom": "Backroom",
     "groupConference": "Whole conference",
@@ -1818,11 +1818,11 @@
     "targetCommitteeAll": "All of {{v0}}",
     "targetCommitteeDelegates": "Delegations of {{v0}}",
     "targetCommitteeStaff": "Staff of {{v0}}",
-    "targetCommitteeSecretariat": "Secretariat of {{v0}}",
+    "targetCommitteeSecretariat": "Private Chair of {{v0}}",
     "targetCommitteeBackroom": "Backroom of {{v0}}",
     "senderChair": "Chair",
     "senderStaff": "Staff",
-    "senderSecretariat": "Secretariat",
+    "senderSecretariat": "Private Chair",
     "senderBackroom": "Backroom",
     "senderDelegate": "Delegation"
   },
@@ -1833,28 +1833,10 @@
     "backHome": "Back home"
   },
   "speakerNotes": {
-    "title": "Speaker and chair notes",
-    "tabTitle": "Speaker Notes",
-    "committeeNotifications": "Committee notifications",
-    "current": "Speaking",
-    "empty": "No speaker",
-    "noteFor": "Note for",
-    "numericScore": "Numeric score (1–10)",
-    "placeholder": "Write an observation about their contribution…",
-    "save": "Save note",
-    "visibility": "Select Save note to send it to the chair for storage in their browser with the date and delegation.",
-    "waiting": "You can write a note when a speaker has the floor.",
-    "sent": "Note sent to the chair.",
-    "error": "Could not send. Your draft is still in the field. Check your connection and try again.",
-    "history": "Note history",
-    "filterByCountry": "Filter by country",
-    "allCountries": "All countries",
-    "noNotesForCountry": "No notes recorded for this country.",
-    "noNotes": "No speaker notes yet.",
-    "noNotifications": "No committee notifications yet."
+    "empty": "No speaker"
   },
   "messaging": {
-    "secretariat": "🖥️ Secretariat",
+    "secretariat": "🖥️ Private Chair",
     "committeeTitle": "Room messaging & diplomatic notes",
     "composeTitle": "Compose message",
     "recipient": "Recipient",
@@ -2257,7 +2239,6 @@
     "clausesArticles": "clauses / articles",
     "amendmentsInSession": "amendments in session",
     "syncedLive": "Synced live",
-    "syncedWithChair": "Synced with Chair",
     "overtime": "Overtime",
     "switchTimerMode": "Switch timer mode",
     "timerPresets": "Timer presets",
@@ -3373,7 +3354,7 @@
     "2DebateBalanceAndOverallParticipation": "2. DEBATE BALANCE AND OVERALL PARTICIPATION",
     "3IndividualDelegationBreakdownEvaluation": "3. INDIVIDUAL DELEGATION BREAKDOWN (EVALUATION)",
     "committeePresidentChair": "Committee president / chair",
-    "moderatorCoChairSecretariat": "Moderator / co-chair / secretariat",
+    "moderatorCoChairSecretariat": "Moderator / co-chair",
     "noFileProvided": "No file provided",
     "noImageFileProvided": "No image file provided",
     "couldNotDecodeImage": "Could not decode image",
@@ -3601,9 +3582,26 @@
     "BACKROOM": "Backroom",
     "chair": "Chair",
     "delegate": "Delegate",
-    "secretariat": "Secretariat",
+    "secretariat": "Private Chair",
     "staff": "Staff",
     "backroom": "Backroom"
+  },
+  "mesaPrivada": {
+    "open": "Private Chair",
+    "tooltip": "The chairs' own screen: debate, scoring and requests, while the main tab is projected. It opens in another tab and both stay in step, with or without a room.",
+    "openHelp": "A screen for the chairs only, in another tab of this browser: run the debate and score while the main tab is projected. On another device, enter with the room code, the “Private Chair” role and its password.",
+    "addCountries": "Add countries",
+    "closeAdd": "Close add countries",
+    "otherRequests_one": "{{count}} more request",
+    "otherRequests_other": "{{count}} more requests",
+    "generalList": "General list",
+    "caucus": "Caucus",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "rollCall": "Official vote",
+    "votingMap": "Map",
+    "attendance": "Attendance",
+    "agenda": "Agenda"
   },
   "roomScreen": {
     "open": "Room screen",
@@ -3634,7 +3632,7 @@
   "pageTitles": {
     "createConference": "OpenMUN - Create conference",
     "conference": "OpenMUN - Conference",
-    "secretariat": "OpenMUN - Secretariat",
+    "secretariat": "OpenMUN - Private Chair",
     "delegate": "OpenMUN - Delegation",
     "join": "OpenMUN - Join room",
     "timer": "OpenMUN - Timer"
@@ -3660,11 +3658,11 @@
     "retry": "Retry",
     "profileOnly": {
       "label": "Profile-only conference",
-      "help": "When on, the shared PINs for chair, staff, secretariat, backroom, delegates and observers stop working and people sign in only with their personal code. The organization PIN still works.",
+      "help": "When on, the shared PINs for chair, private chair, staff, backroom, delegates and observers stop working and people sign in only with their personal code. The organization PIN still works.",
       "on": "On: personal codes only",
       "off": "Off: shared PINs also work",
       "confirmTitle": "Accept personal codes only?",
-      "confirmMessage": "The shared PINs for chair, staff, secretariat, backroom, delegates and observers will stop working, and anyone who signed in with them will be signed out. The organization PIN still works.",
+      "confirmMessage": "The shared PINs for chair, private chair, staff, backroom, delegates and observers will stop working, and anyone who signed in with them will be signed out. The organization PIN still works.",
       "confirmAction": "Profiles only",
       "enabledToast": "People can now sign in only with a personal code.",
       "disabledToast": "Shared PINs work again."
@@ -3699,7 +3697,7 @@
     "roles": {
       "delegate": "Delegate",
       "chair": "Chair",
-      "secretariat": "Secretariat",
+      "secretariat": "Private Chair",
       "backroom": "Backroom",
       "staff": "Staff",
       "org": "Organization",
@@ -3708,7 +3706,7 @@
     "roleHelp": {
       "delegate": "Joins their committee with the delegation already assigned. Without a country, they choose it when they join.",
       "chair": "Opens the chair dashboard of their committee, ready to go Online.",
-      "secretariat": "Opens the secretariat screen of their committee.",
+      "secretariat": "Opens “Private Chair”: the second screen of their committee's chairs, where they run the debate and score.",
       "backroom": "Opens the backroom console of their committee.",
       "staff": "With a committee, opens that committee’s staff console. Without one, works for the whole conference (notices and checklist).",
       "org": "Opens this conference’s organization panel, as the organization PIN does.",
@@ -3728,7 +3726,7 @@
     "modeImport": "Import CSV",
     "create": "Create profile",
     "creating": "Creating...",
-    "noCommittees": "This conference has no committees yet. Create them under “Committees and Rooms” to add delegates, chairs, secretariat or backroom.",
+    "noCommittees": "This conference has no committees yet. Create them under “Committees and Rooms” to add delegates, chairs or backroom.",
     "listTitle": "Conference profiles",
     "listCount": "Profiles: {{total}} · revoked: {{revoked}}",
     "searchPlaceholder": "Name, country or team",
@@ -3792,7 +3790,7 @@
     "import": {
       "help": "Upload a CSV or Excel file, or paste the rows. The first row holds the headers: role, name, committee, country and, optionally, team (Spanish rol, nombre, comite, pais and equipo also work).",
       "formatTitle": "Expected format",
-      "formatHelp": "Roles: delegate, chair, secretariat, backroom, staff and org (Spanish names also work). The committee can be its id or its name. Leave the committee empty for conference staff and for the organization. Only delegates have a country. Delegates may have a team; faculty (or teacher) always have a team and no committee.",
+      "formatHelp": "Roles: delegate, chair, private chair (or secretariat), backroom, staff and org (Spanish names also work). The committee can be its id or its name. Leave the committee empty for conference staff and for the organization. Only delegates have a country. Delegates may have a team; faculty (or teacher) always have a team and no committee.",
       "chooseFile": "Choose file",
       "template": "Download template",
       "pasteLabel": "Or paste the rows",
@@ -3966,7 +3964,7 @@
     "connectedAs": "Connected to the room as {{v0}}",
     "roles": {
       "delegate": "delegation",
-      "secretariat": "Secretariat",
+      "secretariat": "Private Chair",
       "staff": "Staff",
       "backroom": "Backroom",
       "chair": "Chair",
@@ -4117,7 +4115,7 @@
       "correctionHelp": "Optional: replaces the delegation's file, and the delegation sees your version. Up to {{v0}}.",
       "correctionUploaded": "Corrected version of {{v0}} saved: it replaces the delegation's.",
       "deleteConfirm": "The position paper of {{v0}} will be deleted. Continue?",
-      "privateNote": "Private position papers are only visible to each delegation, the Chair, the Secretariat and the organization."
+      "privateNote": "Private position papers are only visible to each delegation, the Chair and the organization."
     },
     "resolutions": {
       "title": "Resolutions",
@@ -4177,7 +4175,7 @@
     "withConferenceNamed": "Conference “{{name}}”",
     "withoutConference": "No conference",
     "switchLabel": "How you work: Local or Online",
-    "switchLocalTooltip": "Local: what you do stays in this browser. Press Online so delegations, the Secretariat and the other chairs see it.",
+    "switchLocalTooltip": "Local: what you do stays in this browser. Press Online so delegations and the other chairs see it.",
     "switchOnlineTooltip": "Online · {{detail}} · {{count}} connected",
     "connectedCount": "{{count}} connected",
     "state": {
@@ -4195,7 +4193,7 @@
     },
     "inRoomTitle": "You are Online · {{detail}}",
     "outTitle": "You are Local",
-    "inRoomHelp": "Connected now: {{count}}. What you do reaches the delegations, the Secretariat and the other chairs at once. If you go Local, the committee stays online for them.",
+    "inRoomHelp": "Connected now: {{count}}. What you do reaches the delegations and the other chairs at once. If you go Local, the committee stays online for them.",
     "outHelp": "What you do stays in this browser: it reaches no one else. This committee belongs to a conference ({{detail}}): going Online connects you to it on the OpenMUN server, what you do reaches everyone at once and delegations join with the code or the QR.",
     "outHelpQuickRoom": "What you do stays in this browser: it reaches no one else. This committee is not part of any conference: going Online stores it on the OpenMUN server with what you have prepared, and you get its keys. Delegations join with the code or the QR.",
     "enter": "Go Online",
@@ -4203,15 +4201,15 @@
     "leaveTitle": "Go Local?",
     "leaveConfirm": "The committee stays online: delegations stay connected and can vote and ask for the floor. What you do in the debate in Local stays in this browser, and going Online again shows what the room has; your scores are sent when you return. To stop them, turn off requests and voting in “Settings and permissions”.",
     "inviteTitle": "Invite to the committee",
-    "inviteHelp": "Delegations enter with this code or the link, with no password. Secretariat, Staff and Backroom also need their role's password (“Settings and permissions”).",
+    "inviteHelp": "Delegations enter with this code or the link, with no password. Private Chair (from another device), Staff and Backroom also need their role's password (“Settings and permissions”).",
     "projectQr": "Project QR",
     "projectionTitle": "Join the committee",
     "otherTabTitle": "Open another role in this browser",
-    "otherTabHelp": "Opens this committee's Secretariat or Staff console in a new tab, for a second screen for instance. It enters through the server with that role's password.",
+    "otherTabHelp": "Opens this committee's Staff console in a new tab. It enters through the server with that role's password.",
     "otherTabBlocked": "Another chair set that role's password. Apply yours in “Settings and permissions” or enter with theirs from “Join a room”.",
     "openAs": "Open as {{v0}}",
     "costTitle": "What keeping a committee online costs",
-    "settingsLiveHelp": "They are saved online for the whole committee as soon as you change them: chairs, Secretariat and delegations see them at once.",
+    "settingsLiveHelp": "They are saved online for the whole committee as soon as you change them: chairs and delegations see them at once.",
     "settingsOfflineHelp": "You are Local. If the committee is not online yet, it starts with these settings when you go Online; if it already is, you will see its own.",
     "passwordsHelp": "Each role enters with the room code and its password. Going Online only sets the ones the committee does not have yet. To change them, type the new ones and press “Apply passwords”: whoever entered with an old one will have to enter again.",
     "showPasswords": "Show passwords",
@@ -4245,7 +4243,7 @@
     "overwrite": "Overwrite",
     "unknownDate": "Unknown date",
     "activeConference": "Active conference: {{name}}",
-    "loadReplacesRoom": "⚠️ You are Online: the copy will replace the committee for everyone (delegations, chairs and Secretariat).",
+    "loadReplacesRoom": "⚠️ You are Online: the copy will replace the committee for everyone (delegations and chairs).",
     "roomSavesItself": "Online, the server saves",
     "roomSavesShort": "Server saves",
     "saveCopy": "Save a copy to the cloud"
@@ -4363,7 +4361,7 @@
     "replies_one": "{{count}} reply",
     "replies_other": "{{count}} replies",
     "noReplies": "No delegation has replied yet.",
-    "notManager": "The crisis cabinet is run by the Chair, the Secretariat and the Backroom.",
+    "notManager": "The crisis cabinet is run by the Chair and the Backroom.",
     "undo": "Undo",
     "toast": {
       "issuedRoom": "Event issued to the whole room.",

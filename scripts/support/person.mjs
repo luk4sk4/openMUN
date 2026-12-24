@@ -12,7 +12,7 @@ export async function openPerson(app, data = {}, options = {}) {
   page.setDefaultTimeout(15_000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.addInitScript(values => {
+  await context.addInitScript(values => { // in every tab of this person
     if (!localStorage.getItem('openmun_legal_accepted_v1')) {
       for (const [key, value] of Object.entries(values)) localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
     }

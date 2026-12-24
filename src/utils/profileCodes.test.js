@@ -28,6 +28,7 @@ test('role names in Spanish and English map to server roles', () => {
   assert.equal(roleFromText('mesa'), 'chair');
   assert.equal(roleFromText('Secretaría'), 'secretariat');
   assert.equal(roleFromText('secretariado'), 'secretariat');
+  assert.equal(roleFromText('Mesa privada'), 'secretariat');
   assert.equal(roleFromText('Organización'), 'org');
   assert.equal(roleFromText('STAFF'), 'staff');
   assert.equal(roleFromText('backroom'), 'backroom');

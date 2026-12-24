@@ -212,7 +212,7 @@ test('an accepted score stays shown until its revision arrives', async () => {
 test('what was waiting when leaving a room never reaches the next one, and goes when this person comes back', async () => {
   kept.clear();
   let release;
-  const service = { roomId: 'A', isChair: true, luaxJoined: true, luaxRevision: 0, emit: () => {}, socket: channel(() => new Promise(resolve => { release = resolve; })) };
+  const service = { roomId: 'A', isChair: true, esDeMesa: true, luaxJoined: true, luaxRevision: 0, emit: () => {}, socket: channel(() => new Promise(resolve => { release = resolve; })) };
   sendLuax(service, score('old', 1));
   sendLuax(service, score('old2', 1));
   await quick();

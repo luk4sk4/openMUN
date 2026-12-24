@@ -322,6 +322,13 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
           data.conferenceId !== conferenceId) throw unauthorized();
       remember(data, committeeId);
     },
+    // Another tab of this same Mesa, in this browser, hands over its session (services/canalLocal.js).
+    adoptSession(data) {
+      if (!validSession(data) || data.role !== 'chair' || !data.committeeId) return false;
+      sessions.set(key(data.role, data.committeeId), data);
+      persist();
+      return true;
+    },
     getSummary,
     listDocuments: (id, conferenceId) => call(committeeScope(id, conferenceId), 'documents.list', { comiteId: id }),
     reviewDocument: (id, conferenceId, body) => call(committeeScope(id, conferenceId), 'documents.review', { comiteId: id, ...body }).then(done),

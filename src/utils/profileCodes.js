@@ -36,7 +36,7 @@ const compact = value => simplify(value).replace(/[^a-z0-9]/g, '');
 const ROLE_ALIASES = {
   delegate: 'delegate', delegado: 'delegate', delegada: 'delegate', delegados: 'delegate', delegacion: 'delegate', delegation: 'delegate',
   chair: 'chair', mesa: 'chair', presidencia: 'chair', presidente: 'chair', presidenta: 'chair', mesadirectiva: 'chair',
-  secretariat: 'secretariat', secretaria: 'secretariat', secretariado: 'secretariat',
+  secretariat: 'secretariat', secretaria: 'secretariat', secretariado: 'secretariat', mesaprivada: 'secretariat', privatechair: 'secretariat',
   backroom: 'backroom',
   staff: 'staff',
   faculty: 'faculty', facultyadvisor: 'faculty', advisor: 'faculty', profesor: 'faculty', profesora: 'faculty',

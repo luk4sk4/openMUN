@@ -124,9 +124,11 @@ function AppContent() {
         setViewMode('conference');
       } else if (mode === 'create-conference' || mode === 'crear-conferencia') {
         setViewMode('create-conference');
-      } else if (isLocal && (mode === 'secretariat' || mode === 'staff')) {
-        // Pestaña de Secretaría o Staff abierta por la Mesa desde «Sala en vivo»: entra por el
-        // servidor en el comité de la Mesa con la contraseña que esta guardó en el navegador.
+      } else if (isLocal && mode === 'secretariat') {
+        // «Mesa privada» en este navegador: LiveRoomContext la lleva a donde esté la Mesa, en Local o en la sala.
+      } else if (isLocal && mode === 'staff') {
+        // Pestaña de Staff abierta por la Mesa desde «Sala en vivo»: entra por el servidor en el comité
+        // de la Mesa con la contraseña que esta guardó en el navegador.
         joinRoom({ targetRole: mode, sameBrowser: true });
       } else if ((mode === 'secretariat' || mode === 'staff') && viewMode === mode) {
         // Reloaded: LiveRoomContext kept this screen because the tab still holds this role's session.

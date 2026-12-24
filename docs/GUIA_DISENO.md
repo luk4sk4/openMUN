@@ -15,7 +15,7 @@ La inspección visual se realizó en modo oscuro, en una ventana de 545 × 812 p
 - Bordes finos en controles y separadores; poca elevación.
 - Iconos pequeños que ayudan a reconocer acciones.
 
-Aplicar estos principios a Mesa, Delegados, Secretaría, Backroom, Conferencias y sus diálogos. La densidad y el tamaño pueden adaptarse a cada tarea, conservando el significado de colores, acciones y estados.
+Aplicar estos principios a Mesa, Mesa privada, Delegados, Backroom, Conferencias y sus diálogos. La densidad y el tamaño pueden adaptarse a cada tarea, conservando el significado de colores, acciones y estados.
 
 ## 2. Colores y tokens
 
@@ -166,7 +166,7 @@ Las transiciones actuales de controles y barra lateral están alrededor de `150�
 | --- | --- | --- |
 | Mesa | Navegación, contexto, superficies planas y controles compactos | Priorizar el estado de sesión y las acciones de moderación |
 | Delegados | Paleta, tipografía y significado de estados | Una tarea principal por bloque; controles cómodos en móvil |
-| Secretaría / proyección | Colores semánticos y jerarquía | Cifras y nombres mayores, con menos controles visibles |
+| Pantalla de sala / proyección | Colores semánticos y jerarquía | Cifras y nombres mayores, con menos controles visibles |
 | Backroom / Conferencias | Campos, filtros, listas y acciones | Más espacio para lectura y gestión de mensajes |
 | Diálogos | Tokens de superficie, botones y foco | Título claro, cierre accesible y acciones finales reconocibles |
 | Inicio público | Identidad cálida y terracota | Escala de presentación mayor y más espacio entre secciones |

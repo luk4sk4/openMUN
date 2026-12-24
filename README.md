@@ -9,7 +9,7 @@
 [![i18next](https://img.shields.io/badge/i18n-react--i18next-26A69A?logo=i18next&logoColor=white)](https://react.i18next.com/)
 [![License: GNU AGPLv3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 
-*Una plataforma integral, modular y en tiempo real para mesas directivas (Chairs), delegaciones, secretarías y gabinetes de crisis en Modelos de Naciones Unidas.*
+*Una plataforma integral, modular y en tiempo real para mesas directivas (Chairs), delegaciones y gabinetes de crisis en Modelos de Naciones Unidas.*
 
 **[Abrir openMUN → openmun.app](https://openmun.app)**
 
@@ -77,7 +77,7 @@ openMUN se adapta a cada participante del debate:
 | Rol / Vista | Descripción |
 | :--- | :--- |
 | **Mesa Directiva (Chair)** | Panel de control integral con sistema drag-and-drop para gestionar tiempos, listas, mociones y votaciones. |
-| **Proyector / Secretaría** | Vista limpia y de alto impacto visual adaptada a proyectores de sala y seguimiento de secretaría. |
+| **Mesa privada** | La segunda pantalla de los chairs: llevan el debate y puntúan mientras la principal se proyecta, con sala o sin ella. |
 | **Delegación (Delegate View)** | Pantalla para delegados con información en vivo del orador actual, tiempos restantes, mociones activas y alertas. |
 | **Gabinete de Crisis (Backroom)** | Entorno especializado para el equipo de crisis para redactar actualizaciones, enviar alertas y gestionar noticias. |
 
@@ -106,7 +106,7 @@ El dashboard modular permite organizar el espacio de trabajo con una cuadrícula
 
 ### 1. Salas en vivo
 1. En la barra superior, pasa de **Local** a **Online**.
-2. Comparte el código **QR** o el **código de la sala** con delegaciones, Secretaría, Staff y Backroom.
+2. Comparte el código **QR** o el **código de la sala** con delegaciones, Staff y Backroom.
 3. Todos los cambios (oradores, cronómetros, votaciones, crisis) llegan al momento. Cómo funciona: [docs/COMUNICACION_EN_VIVO.md](docs/COMUNICACION_EN_VIVO.md).
 
 ### 2. Cómo viajan los datos

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useId } from 'react';
-import { Radio, Moon, Sun, Maximize2, Eye, Search, Megaphone, LayoutGrid, ToggleLeft, ToggleRight, Menu, Building2, MessageSquare, FolderOpen, Presentation, ClipboardCheck } from 'lucide-react';
+import { Radio, Moon, Sun, Maximize2, Eye, Search, Megaphone, LayoutGrid, ToggleLeft, ToggleRight, Menu, Building2, MessageSquare, FolderOpen, PanelsTopLeft, Presentation, ClipboardCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import OpenMunLogo from '../common/OpenMunLogo';
 import LanguageSelector from '../common/LanguageSelector';
@@ -9,6 +9,7 @@ import { TAB_CONFIG } from '../../utils/dashboardTabs';
 import DashboardSubheader from './DashboardSubheader';
 import conferenceService from '../../services/conferenceService';
 import useTabIndicator from '../../hooks/useTabIndicator';
+import { abrirMesaPrivada } from '../../services/canalLocal';
 
 const DashboardNavbar = ({
   nombreComite,
@@ -207,6 +208,9 @@ const DashboardNavbar = ({
               <ClipboardCheck size={16} /><span>{t('scoring.ui.panel')}</span><kbd>P</kbd>
             </button>
           )}
+          <button onClick={() => { setIsToolsOpen(false); abrirMesaPrivada(); }} title={t('mesaPrivada.tooltip')}>
+            <PanelsTopLeft size={16} /><span>{t('mesaPrivada.open')}</span>
+          </button>
           {openRoomScreen && (
             <button onClick={() => { setIsToolsOpen(false); openRoomScreen(); }} title={t('roomScreen.tooltip')}>
               <Presentation size={16} /><span>{t('roomScreen.open')}</span>

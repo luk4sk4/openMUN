@@ -113,6 +113,10 @@ test('Online: the room keeps what was scored in Local, two chairs end equal afte
       await live(other, `(room, access, options) => room.join(options).then(() => true)`, { roomId: room, role, password });
     }
 
+    // «Mesa privada» on another device (role `secretariat`): the chairs' second screen has the scoring.
+    const [, privada] = others.shift();
+    await privada.until(() => window.sesion().puntuacion?.evaluadores?.length === 1);
+
     // Ana goes on without connection while Bea scores the same delegation.
     await ana.cut();
     await ana.page.evaluate(() => {
@@ -137,6 +141,13 @@ test('Online: the room keeps what was scored in Local, two chairs end equal afte
     await bea.until(() => Object.keys(window.sesion().puntuacion.marcas).length === 140);
     await sameScoring(ana, bea);
 
+    await sameScoring(bea, privada);
+    assert.deepEqual(await privada.score('puntuarMarca', 'p0', 'roi').then(({ ok }) => ok), true);
+    await bea.until(() => Object.keys(window.sesion().puntuacion.marcas).length === 141);
+    assert.equal(await privada.page.evaluate(() => localStorage.getItem('openmun_puntuacion')), null, 'that browser keeps no copy');
+    assert.deepEqual(privada.errors, []);
+    await privada.close();
+
     // Closed by one, refused for the other.
     await bea.score('ajustarPuntuacion', { cerrada: true });
     await ana.until(() => window.sesion().puntuacion.ajustes.cerrada);
@@ -150,7 +161,7 @@ test('Online: the room keeps what was scored in Local, two chairs end equal afte
         payload: { id: 'f'.repeat(16), d: 'p0', t: 'poi', a: 'm' + '0'.repeat(12) } } }));
     });
     await sameScoring(ana, bea);
-    assert.equal(marks(await bea.scoring()), 140);
+    assert.equal(marks(await bea.scoring()), 141);
 
     for (const [role, other] of others) {
       for (const secret of ['puntuacion', 'zz-private', 'historicoEnmiendas', 'ajustesHistorico', 'evaluador']) {
@@ -248,7 +259,7 @@ test('what waits for one committee never shows or counts in another with the sam
   } finally { await ana.close(); await bea.close(); }
 });
 
-test('the tabs of one browser: two of the Mesa share the scoring in Local, and the Secretariat has none of it', { timeout: 120_000 }, async () => {
+test('the tabs of one browser: two of the Mesa share the scoring in Local, and one of Staff has none of it', { timeout: 120_000 }, async () => {
   const ana = await open(LOCAL);
   try {
     const url = new URL(ana.page.url()).origin;
@@ -273,11 +284,11 @@ test('the tabs of one browser: two of the Mesa share the scoring in Local, and t
     await second.close();
 
     await openRoom(ana, newRoom());
-    const secretariat = await ana.page.context().newPage();
-    await secretariat.goto(url + '/?mode=secretariat&local=true');
-    await secretariat.waitForFunction(read + '?.paises.length === 3');
-    await secretariat.waitForTimeout(500);
-    assert.deepEqual(await secretariat.evaluate(`[${read}.puntuacion, ${read}.historicoEnmiendas]`), [null, []]);
+    const staff = await ana.page.context().newPage();
+    await staff.goto(url + '/?mode=staff&local=true');
+    await staff.waitForFunction(read + '?.paises.length === 3');
+    await staff.waitForTimeout(500);
+    assert.deepEqual(await staff.evaluate(`[${read}.puntuacion, ${read}.historicoEnmiendas]`), [null, []]);
     assert.equal(marks(await ana.scoring()), 2);
     assert.equal(await ana.page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('openmun_puntuacion')).marcas).length), 2, 'nor does it write over it');
     assert.deepEqual(ana.errors, []);

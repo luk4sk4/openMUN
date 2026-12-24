@@ -29,6 +29,7 @@ import {
   FileSpreadsheet,
   FileText,
   Megaphone,
+  PanelsTopLeft,
   Presentation,
   MessageSquare,
   ClipboardCheck,
@@ -39,6 +40,7 @@ import { useAccessibility } from '../../context/AccessibilityContext';
 import { useSession } from '../../context/SessionContext';
 import { useDialog } from '../../hooks/useDialog';
 import { cambiarPuntuarUi } from '../../hooks/usePuntuarUi';
+import { abrirMesaPrivada } from '../../services/canalLocal';
 
 const CommandPaletteModal = ({
   isOpen,
@@ -124,6 +126,14 @@ const CommandPaletteModal = ({
         desc: t('roomScreen.tooltip'),
         icon: Presentation,
         action: () => openRoomScreen?.()
+      },
+      {
+        id: 'mesa-privada',
+        category: 'Debate',
+        title: t('mesaPrivada.open'),
+        desc: t('mesaPrivada.tooltip'),
+        icon: PanelsTopLeft,
+        action: abrirMesaPrivada
       },
       {
         id: 'timer-toggle',

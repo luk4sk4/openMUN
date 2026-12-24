@@ -259,7 +259,7 @@
     "step2Desc": "Registra presentes para fijar el quorum, gestiona oradores en la GSL y toma notas de mociones.",
     "step3Badge": "Transmisión en Vivo",
     "step3Title": "Conectar Pantallas en Vivo",
-    "step3Desc": "Abre la vista de Secretaría para proyectar en aula o comparte la clave de sala con los delegados.",
+    "step3Desc": "Proyecta la pestaña principal, lleva «Mesa privada» en otra pantalla o comparte la clave de sala con los delegados.",
     "communityTitle": "Sugerencias y Comunidad",
     "communityDesc": "OpenMUN se mantiene en constante evolución. Si deseas reportar un error o sugerir una mejora, contáctanos directamente.",
     "developedBy": "Desarrollado por",
@@ -284,7 +284,7 @@
       },
       "4": {
         "title": "Transmisión en Directo",
-        "desc": "La sala de cada comité vive en el servidor de OpenMUN: la Mesa, las delegaciones, la Secretaría y las pantallas de proyección ven lo mismo al instante, por una conexión cifrada (WSS)."
+        "desc": "La sala de cada comité vive en el servidor de OpenMUN: la Mesa, las delegaciones, el staff y las pantallas de proyección ven lo mismo al instante, por una conexión cifrada (WSS)."
       },
       "5": {
         "title": "Tablero Modular Personalizable",
@@ -310,7 +310,7 @@
         "respuesta": "Sí, totalmente. OpenMUN es software libre bajo licencia GNU AGPLv3. No incluye pagos, suscripciones premium ni publicidad. Todo el código fuente está disponible públicamente en GitHub para ser auditado, utilizado o modificado por cualquier comité o institución."
       },
       "p2p-sync": {
-        "pregunta": "¿Cómo funciona la sincronización en vivo (Mesa, Delegados y Secretaría)?",
+        "pregunta": "¿Cómo funciona la sincronización en vivo (Mesa, Delegados y Staff)?",
         "respuesta": "La Mesa elige en la barra superior si trabaja en Local (solo en su navegador) u Online. En Online, OpenMUN usa una conexión WebSocket cifrada con nuestro servidor: la Mesa comparte un código de sala o un código QR, y cada persona entra con ese código o con su código personal. El servidor guarda el estado de cada comité (cronómetro, oradores, mociones y votos) y lo reparte en tiempo real a todos los dispositivos, así que la sala sigue funcionando aunque se cierre la pestaña de una Mesa. Los avisos y mensajes se borran al mes y las conferencias tras un año sin actividad."
       },
       "instalacion-cuenta": {
@@ -327,7 +327,7 @@
       },
       "modo-offline": {
         "pregunta": "¿Puedo usar OpenMUN sin conexión a internet (offline)?",
-        "respuesta": "Sí. Una vez cargada la página, las herramientas de la Mesa (cronómetros, GSL, mociones, votaciones) funcionan sin conexión y se guardan en tu navegador. El modo Online (delegaciones, Secretaría, Staff, Backroom y conferencias) necesita conexión con el servidor: si se corta, la Mesa sigue trabajando y lo que haga se envía cuando vuelve la conexión."
+        "respuesta": "Sí. Una vez cargada la página, las herramientas de la Mesa (cronómetros, GSL, mociones, votaciones) funcionan sin conexión y se guardan en tu navegador. El modo Online (delegaciones, Staff, Backroom y conferencias) necesita conexión con el servidor: si se corta, la Mesa sigue trabajando y lo que haga se envía cuando vuelve la conexión."
       },
       "como-funcionan-conferencias": {
         "pregunta": "¿Cómo funcionan las conferencias?",
@@ -450,8 +450,8 @@
     "requestModeDirectGslDesc": "El delegado entra a la lista automáticamente sin que la Mesa deba aceptar.",
     "requestModeDirectCaucusDesc": "Ingreso instantáneo a la cola del Caucus.",
     "requestModeApproval": "Con Aprobación",
-    "requestModeApprovalGslDesc": "La solicitud va a la cola de pendientes y el Chair o Secretaría debe aprobarla.",
-    "requestModeApprovalCaucusDesc": "La Mesa o Secretaría autoriza cada turno de Caucus.",
+    "requestModeApprovalGslDesc": "La solicitud va a la cola de pendientes y la Mesa debe aprobarla.",
+    "requestModeApprovalCaucusDesc": "La Mesa autoriza cada turno de Caucus.",
     "requestModeDisabled": "Deshabilitadas",
     "requestModeDisabledGslDesc": "Los delegados no pueden solicitar añadirse a la lista desde su interfaz.",
     "requestModeDisabledCaucusDesc": "Peticiones de orador bloqueadas durante el Caucus.",
@@ -464,14 +464,14 @@
     "allowMotionsDesc": "Permite formular mociones desde su panel",
     "allowLiveVoting": "Votación Telemática en Vivo",
     "allowLiveVotingDesc": "Permite emitir voto en votaciones activas",
-    "accessPasswords": "Contraseñas de Secretaría, Staff y Backroom",
+    "accessPasswords": "Contraseñas de Mesa privada, Staff y Backroom",
     "generateRandomPassword": "Generar contraseña aleatoria",
     "roles": {
       "chair": "Mesa de Presidencia",
       "delegate": "Delegado",
-      "secretariat": "Secretaría / Proyector",
+      "secretariat": "Mesa privada",
       "backroom": "Equipo de Crisis",
-      "staff": "Staff / Logística"
+      "staff": "Staff de comité"
     },
     "connectedCount": "conectados",
     "leftRoom": "Has pasado a Local. Las delegaciones siguen conectadas; lo que hagas ahora en el debate se queda en este navegador. Lo que puntúes se envía al volver a Online.",
@@ -554,7 +554,7 @@
       "exitRoom": "Salir de la Sala"
     },
     "announcements": {
-      "holderTitle": "Avisos Importantes de Secretaría & Staff",
+      "holderTitle": "Avisos Importantes de la Mesa y el Staff",
       "newBadge": "NUEVO AVISO",
       "viewAll": "Ver Avisos",
       "hide": "Minimizar",
@@ -562,7 +562,7 @@
       "filterAll": "Todos",
       "noActive": "Sin avisos importantes pendientes",
       "fromStaff": "Staff",
-      "fromSecretariat": "Secretaría",
+      "fromSecretariat": "Mesa privada",
       "fromChair": "Presidencia",
       "dismiss": "Descartar",
       "broadcastedAt": "Emitido hace un momento"
@@ -631,16 +631,16 @@
       "tabConference": "Comunicación Conferencia",
       "tabMonitor": "Monitor Sala",
       "badge": "Staff",
-      "readOnlyDebate": "La lista de oradores, el caucus y el tipo de sesión los llevan la Mesa y la Secretaría. Aquí se ven en directo; para un cambio, envía una nota a la Mesa."
+      "readOnlyDebate": "La lista de oradores, el caucus y el tipo de sesión los lleva la Mesa. Aquí se ven en directo; para un cambio, envía una nota a la Mesa."
     },
     "secretariat": {
-      "title": "Secretaría & Proyección",
-      "consoleTitle": "Consola de Secretaría y Pajes",
+      "title": "Mesa privada",
+      "consoleTitle": "Mesa privada",
       "back": "Volver atrás",
       "backToDashboard": "Volver a Modo Mesa (Chair)",
       "backToConference": "Volver a Conferencia",
       "closeTab": "Cerrar esta pestaña",
-      "confirmExit": "¿Deseas salir del panel de Secretaría?",
+      "confirmExit": "¿Deseas salir de Mesa privada?",
       "exportCsv": "Exportar CSV",
       "liveBadge": "EN VIVO",
       "activeCrisis": "ALERTA DE CRISIS",
@@ -680,7 +680,7 @@
       "tabCrisis": "Crisis",
       "settingsPermissions": "Ajustes y Permisos",
       "connections": "Conexiones",
-      "badge": "Secretaría"
+      "badge": "Mesa privada"
     },
     "backroom": {
       "title": "Panel de Crisis (Backroom)",
@@ -1756,7 +1756,7 @@
     "deleteNoticeTitle": "Borrar aviso",
     "deleteNoticeError": "No se pudo retirar el aviso: ",
     "sectionTitle": "Avisos",
-    "sectionSubtitle": "Avisos de la organización, la Mesa, la Secretaría y el Staff para ti, tu comité o toda la conferencia",
+    "sectionSubtitle": "Avisos de la organización, la Mesa y el Staff para ti, tu comité o toda la conferencia",
     "boardCount": "Avisos ({{v0}})",
     "clearSearch": "Borrar búsqueda",
     "ignoredCount": "Descartados ({{v0}})",
@@ -1768,7 +1768,7 @@
     "optCommitteeAll": "Todo el comité",
     "optCommitteeDelegates": "Delegaciones del comité",
     "optCommitteeChair": "Mesa",
-    "optCommitteeSecretariat": "Secretaría del comité",
+    "optCommitteeSecretariat": "Mesa privada",
     "optCommitteeStaff": "Staff del comité",
     "optCommitteeBackroom": "Backroom",
     "groupConference": "Toda la conferencia",
@@ -1781,11 +1781,11 @@
     "targetCommitteeAll": "Todo {{v0}}",
     "targetCommitteeDelegates": "Delegaciones de {{v0}}",
     "targetCommitteeStaff": "Staff de {{v0}}",
-    "targetCommitteeSecretariat": "Secretaría de {{v0}}",
+    "targetCommitteeSecretariat": "Mesa privada de {{v0}}",
     "targetCommitteeBackroom": "Backroom de {{v0}}",
     "senderChair": "Mesa",
     "senderStaff": "Staff",
-    "senderSecretariat": "Secretaría",
+    "senderSecretariat": "Mesa privada",
     "senderBackroom": "Backroom",
     "senderDelegate": "Delegación"
   },
@@ -1833,28 +1833,10 @@
     "backHome": "Volver al Inicio"
   },
   "speakerNotes": {
-    "title": "Orador y notas de la mesa",
-    "tabTitle": "Notas de orador",
-    "committeeNotifications": "Notificaciones del comité",
-    "current": "En turno",
-    "empty": "Sin orador",
-    "noteFor": "Anotación para",
-    "numericScore": "Nota numérica (1–10)",
-    "placeholder": "Escribe una observación sobre su intervención…",
-    "save": "Guardar nota",
-    "visibility": "Al pulsar Guardar nota, se envía a la Mesa para guardarla en su navegador con fecha y delegación.",
-    "waiting": "Podrás escribir una nota cuando haya un orador en turno.",
-    "sent": "Nota enviada a la Mesa.",
-    "error": "No se pudo enviar. Tu borrador sigue en el campo. Comprueba la conexión y vuelve a intentarlo.",
-    "history": "Historial de notas",
-    "filterByCountry": "Filtrar por país",
-    "allCountries": "Todos los países",
-    "noNotesForCountry": "No hay notas registradas para este país.",
-    "noNotes": "Aún no hay notas de orador.",
-    "noNotifications": "Aún no hay notificaciones del comité."
+    "empty": "Sin orador"
   },
   "messaging": {
-    "secretariat": "🖥️ Secretaría",
+    "secretariat": "🖥️ Mesa privada",
     "committeeTitle": "Mensajería de Sala & Notas Diplomáticas",
     "composeTitle": "Redactar Mensaje",
     "recipient": "Destinatario",
@@ -2257,7 +2239,6 @@
     "clausesArticles": "cláusulas / artículos",
     "amendmentsInSession": "enmiendas en sesión",
     "syncedLive": "Sincronizado en Vivo",
-    "syncedWithChair": "Sincronizado con Mesa",
     "overtime": "Tiempo extra",
     "switchTimerMode": "Cambiar modo de cronómetro",
     "timerPresets": "Presets de tiempo",
@@ -3373,7 +3354,7 @@
     "2DebateBalanceAndOverallParticipation": "2. BALANCE DE DEBATE Y PARTICIPACIÓN GLOBAL",
     "3IndividualDelegationBreakdownEvaluation": "3. DESGLOSE INDIVIDUAL POR DELEGACIÓN (EVALUACIÓN)",
     "committeePresidentChair": "Presidente / Chair del Comité",
-    "moderatorCoChairSecretariat": "Moderador / Co-Chair / Secretaría",
+    "moderatorCoChairSecretariat": "Moderador / Co-Chair",
     "noFileProvided": "No se proporcionó ningún archivo",
     "noImageFileProvided": "No se proporcionó ningún archivo de imagen",
     "couldNotDecodeImage": "No se pudo decodificar la imagen",
@@ -3601,9 +3582,26 @@
     "BACKROOM": "BACKROOM",
     "chair": "chair",
     "delegate": "delegate",
-    "secretariat": "secretariat",
+    "secretariat": "Mesa privada",
     "staff": "staff",
     "backroom": "backroom"
+  },
+  "mesaPrivada": {
+    "open": "Mesa privada",
+    "tooltip": "La pantalla de los chairs: debate, puntuación y solicitudes, mientras la principal se proyecta. Se abre en otra pestaña y las dos van a la vez, con sala o sin ella.",
+    "openHelp": "Pantalla solo para los chairs, en otra pestaña de este navegador: lleva el debate y puntúa mientras la principal se proyecta. En otro dispositivo, entra con el código de sala, el rol «Mesa privada» y su contraseña.",
+    "addCountries": "Añadir países",
+    "closeAdd": "Cerrar añadir países",
+    "otherRequests_one": "{{count}} solicitud más",
+    "otherRequests_other": "{{count}} solicitudes más",
+    "generalList": "Lista general",
+    "caucus": "Caucus",
+    "moveUp": "Subir a {{name}}",
+    "moveDown": "Bajar a {{name}}",
+    "rollCall": "Votación oficial",
+    "votingMap": "Mapa",
+    "attendance": "Asistencia",
+    "agenda": "Agenda"
   },
   "roomScreen": {
     "open": "Pantalla de sala",
@@ -3634,7 +3632,7 @@
   "pageTitles": {
     "createConference": "OpenMUN - Crear Conferencia",
     "conference": "OpenMUN - Conferencia",
-    "secretariat": "OpenMUN - Secretaría",
+    "secretariat": "OpenMUN - Mesa privada",
     "delegate": "OpenMUN - Delegación",
     "join": "OpenMUN - Unirse a Sala",
     "timer": "OpenMUN - Cronómetro"
@@ -3660,11 +3658,11 @@
     "retry": "Reintentar",
     "profileOnly": {
       "label": "Conferencia solo con perfiles",
-      "help": "Activado, los PIN compartidos de Mesa, staff, secretaría, backroom, delegaciones y público dejan de funcionar y solo se entra con código personal. El PIN de organización sigue funcionando.",
+      "help": "Activado, los PIN compartidos de Mesa, Mesa privada, staff, backroom, delegaciones y público dejan de funcionar y solo se entra con código personal. El PIN de organización sigue funcionando.",
       "on": "Activado: solo códigos personales",
       "off": "Desactivado: también funcionan los PIN compartidos",
       "confirmTitle": "¿Admitir solo códigos personales?",
-      "confirmMessage": "Los PIN compartidos de Mesa, staff, secretaría, backroom, delegaciones y público dejarán de funcionar, y quien haya entrado con ellos saldrá de la sesión. El PIN de organización sigue funcionando.",
+      "confirmMessage": "Los PIN compartidos de Mesa, Mesa privada, staff, backroom, delegaciones y público dejarán de funcionar, y quien haya entrado con ellos saldrá de la sesión. El PIN de organización sigue funcionando.",
       "confirmAction": "Admitir solo perfiles",
       "enabledToast": "Ahora solo se puede entrar con código personal.",
       "disabledToast": "Los PIN compartidos vuelven a funcionar."
@@ -3699,7 +3697,7 @@
     "roles": {
       "delegate": "Delegación",
       "chair": "Mesa",
-      "secretariat": "Secretaría",
+      "secretariat": "Mesa privada",
       "backroom": "Backroom",
       "staff": "Staff",
       "org": "Organización",
@@ -3708,7 +3706,7 @@
     "roleHelp": {
       "delegate": "Entra en su comité con la delegación ya asignada. Si no indicas país, la elegirá al entrar.",
       "chair": "Abre el panel de Mesa de su comité, listo para pasar a Online.",
-      "secretariat": "Entra en la pantalla de secretaría de su comité.",
+      "secretariat": "Entra en «Mesa privada»: la segunda pantalla de los chairs de su comité, donde llevan el debate y puntúan.",
       "backroom": "Entra en la consola de backroom de su comité.",
       "staff": "Con comité, entra en la consola de staff de ese comité. Sin comité, trabaja para toda la conferencia (avisos y checklist).",
       "org": "Entra en el panel de organización de esta conferencia, igual que con el PIN de organización.",
@@ -3728,7 +3726,7 @@
     "modeImport": "Importar CSV",
     "create": "Crear perfil",
     "creating": "Creando...",
-    "noCommittees": "Esta conferencia aún no tiene comités. Créalos en «Comités y Salas» para añadir delegaciones, Mesa, secretaría o backroom.",
+    "noCommittees": "Esta conferencia aún no tiene comités. Créalos en «Comités y Salas» para añadir delegaciones, Mesa o backroom.",
     "listTitle": "Perfiles de la conferencia",
     "listCount": "Perfiles: {{total}} · revocados: {{revoked}}",
     "searchPlaceholder": "Nombre, país o equipo",
@@ -3792,7 +3790,7 @@
     "import": {
       "help": "Sube un archivo CSV o Excel, o pega las filas. La primera fila son los encabezados: rol, nombre, comite, pais y, si quieres, equipo (también en inglés: role, name, committee, country, team).",
       "formatTitle": "Formato esperado",
-      "formatHelp": "Roles: delegado, mesa o presidencia, secretaria, backroom, staff y organizacion. El comité puede ser su identificador o su nombre. Deja el comité vacío para staff de toda la conferencia y para la organización. Solo las delegaciones llevan país. Las delegaciones pueden llevar equipo; el faculty (o profesor/a) lleva siempre equipo y ningún comité.",
+      "formatHelp": "Roles: delegado, mesa o presidencia, mesa privada (también vale secretaria), backroom, staff y organizacion. El comité puede ser su identificador o su nombre. Deja el comité vacío para staff de toda la conferencia y para la organización. Solo las delegaciones llevan país. Las delegaciones pueden llevar equipo; el faculty (o profesor/a) lleva siempre equipo y ningún comité.",
       "chooseFile": "Elegir archivo",
       "template": "Descargar plantilla",
       "pasteLabel": "O pega las filas",
@@ -3966,7 +3964,7 @@
     "connectedAs": "Conectado a la sala como {{v0}}",
     "roles": {
       "delegate": "delegación",
-      "secretariat": "Secretaría",
+      "secretariat": "Mesa privada",
       "staff": "Staff",
       "backroom": "Backroom",
       "chair": "Mesa",
@@ -4117,7 +4115,7 @@
       "correctionHelp": "Opcional: sustituye al archivo de la delegación, que verá tu versión. Hasta {{v0}}.",
       "correctionUploaded": "Versión corregida de {{v0}} guardada: sustituye a la de la delegación.",
       "deleteConfirm": "Se borrará el documento de posición de {{v0}}. ¿Continuar?",
-      "privateNote": "Los documentos de posición privados solo los ven cada delegación, la Mesa, la Secretaría y la organización."
+      "privateNote": "Los documentos de posición privados solo los ven cada delegación, la Mesa y la organización."
     },
     "resolutions": {
       "title": "Resoluciones",
@@ -4177,7 +4175,7 @@
     "withConferenceNamed": "Conferencia «{{name}}»",
     "withoutConference": "Sin conferencia",
     "switchLabel": "Cómo trabajas: Local u Online",
-    "switchLocalTooltip": "Local: lo que haces se queda en este navegador. Pulsa Online para que lo vean las delegaciones, la Secretaría y las demás Mesas.",
+    "switchLocalTooltip": "Local: lo que haces se queda en este navegador. Pulsa Online para que lo vean las delegaciones y las demás Mesas.",
     "switchOnlineTooltip": "Online · {{detail}} · {{count}} conectados",
     "connectedCount": "{{count}} conectados",
     "state": {
@@ -4195,7 +4193,7 @@
     },
     "inRoomTitle": "Estás Online · {{detail}}",
     "outTitle": "Estás en Local",
-    "inRoomHelp": "Conectados ahora: {{count}}. Lo que hagas llega al momento a las delegaciones, la Secretaría y las demás Mesas. Si pasas a Local, el comité sigue online para ellas.",
+    "inRoomHelp": "Conectados ahora: {{count}}. Lo que hagas llega al momento a las delegaciones y las demás Mesas. Si pasas a Local, el comité sigue online para ellas.",
     "outHelp": "Lo que haces se queda en este navegador: no llega a nadie más. Este comité es de una conferencia ({{detail}}): al pasar a Online te conectas a él en el servidor de OpenMUN, lo que hagas llega a todos al momento y las delegaciones entran con el código o el QR.",
     "outHelpQuickRoom": "Lo que haces se queda en este navegador: no llega a nadie más. Este comité no es de ninguna conferencia: al pasar a Online, el servidor de OpenMUN lo guarda con lo que tienes preparado y recibes sus claves. Las delegaciones entran con el código o el QR.",
     "enter": "Pasar a Online",
@@ -4203,15 +4201,15 @@
     "leaveTitle": "¿Pasar a Local?",
     "leaveConfirm": "El comité sigue online: las delegaciones siguen conectadas y pueden votar y pedir la palabra. Lo que hagas en Local en el debate se queda en este navegador y al volver a Online se ve lo que haya en la sala; lo que puntúes sí se envía al volver. Para cerrarles el paso, desactiva solicitudes y votación en «Ajustes y permisos».",
     "inviteTitle": "Invitar al comité",
-    "inviteHelp": "Las delegaciones entran con este código o con el enlace, sin contraseña. Secretaría, Staff y Backroom necesitan además la contraseña de su rol («Ajustes y permisos»).",
+    "inviteHelp": "Las delegaciones entran con este código o con el enlace, sin contraseña. Mesa privada (desde otro dispositivo), Staff y Backroom necesitan además la contraseña de su rol («Ajustes y permisos»).",
     "projectQr": "Proyectar QR",
     "projectionTitle": "Únete al comité",
     "otherTabTitle": "Abrir otro rol en este navegador",
-    "otherTabHelp": "Abre la consola de Secretaría o de Staff de este comité en una pestaña nueva, por ejemplo para una segunda pantalla. Entra por el servidor con la contraseña de ese rol.",
+    "otherTabHelp": "Abre la consola de Staff de este comité en una pestaña nueva. Entra por el servidor con la contraseña de ese rol.",
     "otherTabBlocked": "La contraseña de ese rol la fijó otra Mesa. Aplica las tuyas en «Ajustes y permisos» o entra con la suya desde «Unirse a una sala».",
     "openAs": "Abrir como {{v0}}",
     "costTitle": "Lo que cuesta mantener un comité online",
-    "settingsLiveHelp": "Se guardan online para todo el comité en cuanto los cambias: los ven al momento las Mesas, la Secretaría y las delegaciones.",
+    "settingsLiveHelp": "Se guardan online para todo el comité en cuanto los cambias: los ven al momento las Mesas y las delegaciones.",
     "settingsOfflineHelp": "Estás en Local. Si el comité todavía no está online, al pasar a Online empieza con estos ajustes; si ya lo está, verás los que tenga.",
     "passwordsHelp": "Cada rol entra con el código de sala y su contraseña. Al pasar a Online, solo se fijan las que el comité aún no tiene. Para cambiarlas, escribe las nuevas y pulsa «Aplicar contraseñas»: quien entró con una anterior tendrá que volver a entrar.",
     "showPasswords": "Mostrar contraseñas",
@@ -4245,7 +4243,7 @@
     "overwrite": "Sobrescribir",
     "unknownDate": "Fecha desconocida",
     "activeConference": "Conferencia activa: {{name}}",
-    "loadReplacesRoom": "⚠️ Estás Online: la copia reemplazará el comité para todos (delegaciones, Mesas y Secretaría).",
+    "loadReplacesRoom": "⚠️ Estás Online: la copia reemplazará el comité para todos (delegaciones y Mesas).",
     "roomSavesItself": "Online, guarda el servidor",
     "roomSavesShort": "Guarda el servidor",
     "saveCopy": "Guardar copia en la nube"
@@ -4363,7 +4361,7 @@
     "replies_one": "{{count}} respuesta",
     "replies_other": "{{count}} respuestas",
     "noReplies": "Ninguna delegación ha respondido todavía.",
-    "notManager": "El gabinete de crisis lo llevan la Mesa, la Secretaría y el Backroom.",
+    "notManager": "El gabinete de crisis lo llevan la Mesa y el Backroom.",
     "undo": "Deshacer",
     "toast": {
       "issuedRoom": "Suceso emitido a toda la sala.",

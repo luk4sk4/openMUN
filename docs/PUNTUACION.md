@@ -212,11 +212,10 @@ La primera vez que alguien puntúa, el panel pide su nombre en una línea, sin b
 
 | Rol | Envía | Recibe |
 |---|---|---|
-| `chair`, `org` | sí | sí |
-| `secretariat` | **no** (403) | no |
+| `chair`, `org`, `secretariat` (Mesa privada) | sí | sí |
 | `delegate`, `observer`, `staff`, `faculty`, Backroom, pantalla de sala | no | no |
 
-La Secretaría puede enviar hoy cualquier `SESSION_ACTION` y es quien proyecta: por eso hace falta una comprobación propia en `handlers/committee.js` antes de aplicar.
+`secretariat` es «Mesa privada», la segunda pantalla de los chairs, que no se proyecta. Quién puntúa está en `SCORERS` (`services/policy.js`), y `handlers/committee.js` lo comprueba antes de aplicar.
 
 **Por qué no sale nada**, salida por salida:
 
@@ -338,7 +337,7 @@ Los registros guardan el **nombre** de la delegación, no su id; las marcas y ho
 ### 5.4 Lo que ya existe
 
 - **Histórico de delegaciones.** El +/− de preguntas pasa a ser compartido: `+` crea una marca `poi` y `−` quita la última. Los ajustes antiguos (`preguntasExtra`) se siguen sumando en el Histórico, y `−` los descuenta cuando ya no quedan marcas. No puntúan, porque no tienen autor ni hora; el desglose lo dice. Los ajustes de discursos y tiempo no cambian y tampoco puntúan.
-- **Notas de orador 1–10** (`speakerNotes`). Son otra cosa: impresiones sobre un discurso, a menudo de Secretaría. Se muestran como contexto en la ficha («Notas de orador: 7,5 de media, 4 notas») y un botón propone ese valor en Oratoria. **Nunca se cuentan solas.**
+- **Notas de orador 1–10** (`speakerNotes`). Son otra cosa: impresiones sobre un discurso, de versiones anteriores de Mesa privada, que ya no las pide: ahora puntúa. Se muestran como contexto en la ficha («Notas de orador: 7,5 de media, 4 notas») y un botón propone ese valor en Oratoria. **Nunca se cuentan solas.**
 
 ## 6. Interfaz
 
@@ -440,7 +439,7 @@ Se da por buena cuando hay pruebas que demuestran:
 2. **Conmutación** (fast-check): cualquier orden de acciones sobre registros o campos distintos da el mismo resultado, y `applyOps(antes, diffOps(antes, después))` es igual a `después`.
 3. **Dos Mesas reales** por socket, puntuando a la vez, acaban con el mismo estado y sin perder nada; también tras un corte y reenvío.
 4. **Identidad**: un cliente con PIN que envía `a: 'p…'` queda registrado con su `m…`; un perfil no puede escribir en la hoja de otro.
-5. **Permisos**: `secretariat`, `staff`, `delegate`, `observer` y `faculty` reciben 403 en cada `PUNTUACION_ACTIONS`.
+5. **Permisos**: `staff`, `delegate`, `observer` y `faculty` reciben 403 en cada `PUNTUACION_ACTIONS`.
 6. **Privacidad**: con un texto único en un comentario, se capturan todos los mensajes de cada rol sin permiso (entrar, resincronizar, envíos, importación, `committee.get`, `teams.performance`, Backroom) y no aparece. Lo mismo para `mediaNotas` y `ajustesHistorico`, y las Mesas siguen recibiéndolos.
 7. **Persistencia**: parar y arrancar el servidor conserva todo, incluidas las acciones aún no volcadas.
 8. **Tamaño**: el caso 200 × 5 × 3 se guarda, exporta e importa; por encima de 700 KB se rechaza sin perder nada y deshacer sigue funcionando.
@@ -463,8 +462,8 @@ Se da por buena cuando hay pruebas que demuestran:
 
 - `src/components/scoring/`: `PanelRapido`, `VistaPuntuacion` (con `FichaDelegacion`, `ClasificacionPremios`, `CriteriosTicks` y `Exportar`), y lo común: `Rubrica`, `Evaluador`, `usePuntuacion` (un solo cálculo para todos) y `scoring.css`. Se descarga al abrir el panel o la vista.
 - `src/hooks/usePuntuarUi.js`: si las notas están ocultas y qué se ve en Info. `Dashboard` abre el panel y lo cierra al presentar.
-- `HistoricoYPuntuacion` es el widget de Info de la Mesa. Secretaría usa `HistoricoDelegaciones` directamente.
-- En el Histórico, + y − ponen y quitan un tick de POI. Con el filtro en otro día o sesión, o en Secretaría, siguen siendo un ajuste de ese navegador que no puntúa, y se suman a los ticks.
+- `HistoricoYPuntuacion` es el widget de Info de la Mesa. Mesa privada usa `HistoricoDelegaciones` y `VistaPuntuacion` en pestañas distintas, y `PanelRapido` fijo junto al debate.
+- En el Histórico, + y − ponen y quitan un tick de POI. Con el filtro en otro día o sesión, siguen siendo un ajuste de ese navegador que no puntúa, y se suman a los ticks.
 - `scripts/scoring-panel.browser.mjs` recorre todo como lo haría una Mesa.
 
 ### Fase 2: interfaz

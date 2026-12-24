@@ -1,6 +1,6 @@
 const { randomUUID } = require('node:crypto');
 const { field, httpError, isGlobal } = require('../../services/auth');
-const { privateState, chairState } = require('../../services/committeeState');
+const { privateState, chairState, viewFor, CHAIR_ROLES, REQUEST_ROLES } = require('../../services/committeeState');
 const { commands, sessionActions, has } = require('../../services/policy');
 const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse, solicitudCorta, enmiendasPendientes, LIMITES_DELEGACION } = require('../../shared/debate.mjs');
 const { createBatcher } = require('../../services/batch');
@@ -332,8 +332,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
       const cid = ctx.committeeId;
       const entry = await live.get(cid);
       if (entry.conferenceId !== actor.conferenceId) throw httpError(403, 'Acceso denegado');
-      const privileged = actor.role === 'chair' || actor.role === 'org';
-      const privateRow = privileged
+      const privateRow = CHAIR_ROLES.includes(actor.role)
         ? (await db.query('SELECT private_state FROM comites WHERE id=$1', [cid])).rows[0] : null;
       await crisis.load(entry);
       // Nothing below awaits: membership and the returned state belong to one instant.
@@ -363,11 +362,11 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
         // After the join answer, so the browser already shows the room when it reads it.
         setImmediate(() => send(socket, cid, 'SELECT_COUNTRY_RESULT', { success: false, country: null, message: countryMessage }));
       }
-      const state = entry.state;
+      const state = viewFor(actor.role, privateRow ? chairState(privateRow.private_state, entry.state) : entry.state, entry.private);
       return { comiteId: cid, revision: entry.revision, at: Date.now(), role: current.role, country,
         ...(countryMessage && { countryMessage }),
-        sessionState: privateRow ? { ...chairState(privateRow.private_state, state), ...entry.private } : state,
-        roomSettings: state.roomSettings || {}, speakingRequests: state.speakingRequests || [],
+        sessionState: state, roomSettings: state.roomSettings || {},
+        ...(REQUEST_ROLES.includes(actor.role) && { speakingRequests: state.speakingRequests || [] }),
         connectedPeers: live.peers(entry), notes, crisis: crisis.view(entry, current.role, country) };
     },
 

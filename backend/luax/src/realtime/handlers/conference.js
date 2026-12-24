@@ -1,6 +1,6 @@
 const { randomUUID } = require('node:crypto');
 const { field, id, httpError, hashPin, matchesPin, newPin, isGlobal } = require('../../services/auth');
-const { privateState, publicState, chairState, backupState, stateLimit, tooLarge } = require('../../services/committeeState');
+const { privateState, publicState, chairState, backupState, viewFor, CHAIR_ROLES, stateLimit, tooLarge } = require('../../services/committeeState');
 const { CHAIR_ONLY_KEYS } = require('../../shared/debate.mjs');
 const { chairOnlyState } = require('../live');
 const { rooms } = require('../rooms');
@@ -75,12 +75,11 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
     async 'committee.get'({ actor, committeeId }) {
       const row = await committeeRow(committeeId);
       const cached = live.peek(committeeId);
-      const publicView = cached ? cached.state : publicState(row.estado_debate?.state || row.estado_debate || {}, { limit: false });
+      const state = cached ? cached.state : publicState(row.estado_debate?.state || row.estado_debate || {}, { limit: false });
       return { id: row.id, conferencia_id: row.conferencia_id, nombre: row.nombre, tipo_sesion: row.tipo_sesion,
         topico_actual: row.topico_actual, requierePinMesa: Boolean(row.pin_mesa),
         debate_revision: cached ? cached.revision : Number(row.debate_revision || 0),
-        datos_json: ['org', 'chair'].includes(actor.role)
-          ? { ...chairState(row.private_state, publicView), ...cached?.private } : publicView };
+        datos_json: viewFor(actor.role, CHAIR_ROLES.includes(actor.role) ? chairState(row.private_state, state) : state, cached?.private) };
     },
 
     async 'committee.update'({ actor, payload, committeeId }) {

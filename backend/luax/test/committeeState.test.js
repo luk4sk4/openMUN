@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { privateState, publicState, chairState } = require('../src/services/committeeState');
+const { privateState, publicState, chairState, viewFor } = require('../src/services/committeeState');
 
 test('state preserves chair history while public projection excludes credentials and personal notes', () => {
   const source = { nombreComite: 'Test', pin_mesa: '1234', notes: [{ text: 'private' }],
@@ -25,6 +25,21 @@ test('chair restoration keeps private delegation fields without resurrecting del
   assert.deepEqual(restored.paises, [{ id: 'es', nombre: 'España', delegado: 'Private', estatus: 'presente' }]);
   assert.deepEqual(restored.notes, ['private']);
   assert.equal(publicState(restored).paises[0].delegado, undefined);
+});
+
+test('the scores stay with the chairs, and the requests with whoever answers them', () => {
+  const source = { nombreComite: 'Test', paises: [{ id: 'es', nombre: 'Spain', mediaNotas: 3.5 }], ajustesHistorico: { tiempoExtra: { es: 5 } },
+    speakingRequests: [{ id: 'r' }], enmiendasPropuestas: [{ id: 'e' }] };
+  const state = publicState(source);
+  assert.deepEqual(state, { nombreComite: 'Test', paises: [{ id: 'es', nombre: 'Spain' }],
+    speakingRequests: [{ id: 'r' }], enmiendasPropuestas: [{ id: 'e' }] });
+  assert.equal(chairState(privateState(source), state).paises[0].mediaNotas, 3.5);
+  const log = { registroIntervenciones: [] };
+  for (const role of ['chair', 'org']) assert.deepEqual(viewFor(role, state, log), { ...state, ...log });
+  assert.deepEqual(viewFor('secretariat', state, log), state);
+  for (const role of ['delegate', 'staff', 'backroom', 'unknown', undefined]) {
+    assert.deepEqual(viewFor(role, state, log), { nombreComite: 'Test', paises: [{ id: 'es', nombre: 'Spain' }] }, 'role ' + role);
+  }
 });
 
 // Cleaning against the previous clean state (realtime/debate.js, step) keeps what the action left

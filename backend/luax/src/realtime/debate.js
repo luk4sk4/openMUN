@@ -4,13 +4,19 @@
 // as small operations. Any chair can run the room, several at once, and nothing stops when one
 // closes the tab.
 const { httpError } = require('../services/auth');
-const { publicState, privateState, stateLimit, tooLarge } = require('../services/committeeState');
+const { publicState, privateState, viewFor, REQUEST_KEYS, CHAIR_ROLES, REQUEST_ROLES, stateLimit, tooLarge } = require('../services/committeeState');
 const { reduceDebate, diffOps, CHAIR_ONLY_KEYS } = require('../shared/debate.mjs');
 const { rooms } = require('./rooms');
 
 const chairOnly = new Set(CHAIR_ONLY_KEYS);
-// Roles that also receive the speech log and the motion history.
-const privileged = ['chair', 'org'];
+// The three audiences of a room, as viewFor sees them: [roles, keys their pushes leave out]. No roles:
+// everyone else in the room, so a role nobody listed receives the least.
+const audiences = [
+  [CHAIR_ROLES, new Set()],
+  [REQUEST_ROLES.filter(role => !CHAIR_ROLES.includes(role)), chairOnly],
+  [null, new Set([...CHAIR_ONLY_KEYS, ...REQUEST_KEYS])]
+];
+const restricted = audiences.at(-1)[1];
 const publicKeyCache = new Map();
 const isPublicKey = key => {
   if (typeof key !== 'string' || chairOnly.has(key)) return false;
@@ -111,7 +117,10 @@ function step(entry, action, revision = entry.revision + 1) {
 }
 
 function createDebate({ io, live }) {
-  const chairRooms = cid => privileged.map(role => rooms.liveRole(cid, role));
+  const roleRooms = (cid, roles) => roles.map(role => rooms.liveRole(cid, role));
+  // Where to send what one audience receives; each member is in exactly one role room.
+  const audience = (cid, roles) => roles ? io.to(roleRooms(cid, roles))
+    : io.to(rooms.live(cid)).except(roleRooms(cid, REQUEST_ROLES));
 
   // A push carries its changes per revision ({ from, revision, steps: [[revision, ops], ...] }), so a
   // member who just joined or re-synced skips the revisions its state already includes.
@@ -123,14 +132,17 @@ function createDebate({ io, live }) {
     entry.lastFlush = Date.now();
     // at: the server's time, so each browser can count the debate clock down with the same reference.
     const base = { comiteId: entry.id, from: out.from, revision: out.revision, ids: out.ids, at: Date.now() };
-    if (!out.steps.some(([, ops]) => ops.some(op => chairOnly.has(op[0][0])))) {
+    if (!out.steps.some(([, ops]) => ops.some(op => restricted.has(op[0][0])))) {
       io.to(rooms.live(entry.id)).emit('luax-state', { ...base, steps: out.steps });
       return;
     }
-    const shared = out.steps.map(([revision, ops]) => [revision, ops.filter(op => !chairOnly.has(op[0][0]))])
-      .filter(([, ops]) => ops.length);
-    io.to(chairRooms(entry.id)).emit('luax-state', { ...base, steps: out.steps });
-    io.to(rooms.live(entry.id)).except(chairRooms(entry.id)).emit('luax-state', { ...base, steps: shared });
+    // Whoever does not see a change still receives its revision (with fewer steps, or none), so
+    // nobody finds a gap and asks for the whole state again.
+    for (const [roles, hidden] of audiences) {
+      const steps = hidden.size ? out.steps.map(([revision, ops]) => [revision, ops.filter(op => !hidden.has(op[0][0]))])
+        .filter(([, ops]) => ops.length) : out.steps;
+      audience(entry.id, roles).emit('luax-state', { ...base, steps });
+    }
   }
 
   function queue(entry, revision, ops, id) {
@@ -152,9 +164,7 @@ function createDebate({ io, live }) {
     flush,
 
     // What one member is allowed to see of the committee's state.
-    stateFor(entry, role) {
-      return privileged.includes(role) ? { ...entry.state, ...entry.private } : entry.state;
-    },
+    stateFor: (entry, role) => viewFor(role, entry.state, entry.private),
 
     // Apply one action. Returns the revision it produced, or the current one when nothing changed,
     // and `stored`: a promise that settles once the action is in the debate log (live.record). The
@@ -183,8 +193,9 @@ function createDebate({ io, live }) {
       live.followRenames(entry, paises, documentsMoved(entry));
       entry.lastFlush = Date.now();
       const at = Date.now();
-      io.to(chairRooms(entry.id)).emit('luax-state', { comiteId: entry.id, revision, at, state: { ...state, ...entry.private } });
-      io.to(rooms.live(entry.id)).except(chairRooms(entry.id)).emit('luax-state', { comiteId: entry.id, revision, at, state });
+      for (const [roles] of audiences) {
+        audience(entry.id, roles).emit('luax-state', { comiteId: entry.id, revision, at, state: viewFor(roles?.[0], state, entry.private) });
+      }
       return revision;
     }
   };

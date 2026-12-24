@@ -12,7 +12,7 @@ import { nombreElemento, nombreEvaluador, proponerPremios } from './puntuacion.j
 const dosDecimales = nota => (nota === null || nota === undefined ? '' : Math.round(nota * 100) / 100);
 const fecha = ms => new Date(ms).toISOString().replace('T', ' ').slice(0, 16);
 
-function textos(calculo, { t, nombres = true }) {
+export function textosDe(calculo, { t, nombres = true }) {
   const alias = new Map(calculo.evaluadores.map((e, i) => [e.id, t('scoring.export.evaluatorNumber', { n: i + 1 })]));
   return {
     quien: id => (nombres ? nombreEvaluador(calculo, id, t) : alias.get(id) || t('scoring.chairWithoutName')),
@@ -28,7 +28,7 @@ const comentariosDe = (ficha, { quien, sesion }, soloComentarios) => ficha.comen
 
 export function filasResumen(calculo, opciones) {
   const { t, soloComentarios = false } = opciones;
-  const quien = textos(calculo, opciones);
+  const quien = textosDe(calculo, opciones);
   if (soloComentarios) {
     return [[t('scoring.export.delegation'), t('scoring.export.comments')],
       ...calculo.delegaciones.map(ficha => [ficha.nombre, comentariosDe(ficha, quien, true)])];
@@ -64,7 +64,7 @@ export function hojasDelLibro(calculo, opciones) {
   const { t, soloComentarios = false } = opciones;
   const resumen = [t('scoring.export.summary'), filasResumen(calculo, opciones)];
   if (soloComentarios) return [resumen];
-  const { quien, sesion } = textos(calculo, opciones);
+  const { quien, sesion } = textosDe(calculo, opciones);
   const criterio = new Map(calculo.criterios.map(c => [c.id, nombreElemento('criterios', c, t)]));
   const tipo = new Map(calculo.tipos.map(x => [x.id, nombreElemento('tipos', x, t)]));
   const deTodas = [...calculo.delegaciones, ...calculo.eliminadas];

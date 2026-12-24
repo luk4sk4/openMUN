@@ -28,7 +28,7 @@ function formatSegundosLargo(totalSeg = 0) {
 }
 
 // ── TOKENS DEL SISTEMA DE DISEÑO DE OPENMUN (LIGHT DOCUMENT MODE) ──
-const THEME = {
+export const THEME = {
   // Acento Institucional Terracota
   primary: [184, 84, 52],        // #b85434 (--btn-bg)
   accent: [168, 71, 40],         // #a84728 (--accent-color light)

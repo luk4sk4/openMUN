@@ -51,7 +51,8 @@ puntuacion = {
   premios:   [{ id, n?, c?, d?, m?, x? }],
   evaluadores: [{ id, n }],
   marcas: { [hex16]: { d, t, a, h, m?, x? } },
-  hojas:  { [hex16]: { d, a, s: [{ s, v: [[criterio, nota]], c?, f? }] } }
+  hojas:  { [hex16]: { d, a, s: [{ s, v: [[criterio, nota]], c?, f? }] } },
+  bajas?: [{ d, n }]      // delegaciones puntuadas que ya no están en la lista, con el nombre que tenían
 }
 ```
 
@@ -146,6 +147,9 @@ Límites que ya existen y hay que respetar:
 | Edición del comité desde la organización | La puntuación del servidor **se conserva**. Solo se sustituye si `datos_json` trae la clave (con `null`, se vacía), y el editor nunca la envía: tendría la que leyó al abrirse |
 | Autoguardado tardío (`backupOnly`) | No la pisa: `backupState` excluye `CHAIR_ONLY_KEYS` |
 | Local → Online | `comiteDeEsteNavegador` omite hoy los registros. Debe incluir `puntuacion`, `historicoEnmiendas`, `registroIntervenciones` e `historicoMociones`; si no, al abrir la sala se perderían los hechos automáticos |
+| JSON con solo una lista de delegaciones | Cambia la lista y nada más: el comité, la agenda y la puntuación siguen. Un archivo de comité entero sí los sustituye, con la confirmación de arriba |
+| Volver a importar la lista | Las delegaciones que ya estaban conservan su id (por nombre), y con él sus notas y ticks |
+| Un respaldo cargado por una Mesa en la sala | Las notas firmadas con el perfil personal de otra persona no se pueden cambiar así: se quedan las del servidor |
 | `v` mayor que la conocida | Se rechaza la importación con mensaje; no se degrada |
 
 `normalizarPuntuacion(valor)` es pura, vive en el módulo compartido y se usa al importar, al leer `localStorage` y al crear la sala.
@@ -157,6 +161,8 @@ Límites que ya existen y hay que respetar:
 Módulo nuevo `backend/luax/src/shared/puntuacion.mjs`: valores de serie, normalización y `reducePuntuacion(puntuacion, action, { paises })`. `debate.mjs` lo llama desde `reduceDebate` y añade sus acciones a `SESSION_ACTIONS`. Exporta además `PUNTUACION_ACTIONS` para los permisos. Así Local y Online usan exactamente la misma regla, y la copia optimista y el registro de acciones funcionan sin código nuevo.
 
 **Envío.** La cola sin conexión de siempre guarda 200 acciones y descarta las más antiguas, y una conexión solo puede enviar 20 por segundo: con ticks rápidos se perderían. Las de puntuar tienen su propia cola en `luaxRealtime.js`: van de una en una y en orden, y se repiten tras un corte o un 429 hasta que el servidor responde. Repetirlas no cuenta dos veces.
+
+La cola se guarda además en el navegador (`src/services/colaPuntuacion.js`), por comité y por quien puntúa: sobrevive a una recarga, y lo que se puntúa en Local tras salir de una sala llega a esa sala al volver. No pasa de un comité a otro. Lo que espera de un perfil no sale con otro: sigue en ese navegador hasta que vuelve esa persona, y a los 7 días el servidor ya no lo admite. El servidor recuerda las últimas 500 acciones de cada comité para que un reenvío no devuelva un tick ya quitado; esa memoria se pierde si se reinicia o el comité queda inactivo. Van de una en una esperando respuesta, así que una cola larga tarda: medido en un portátil, 90 ticks seguidos entre 4 y 14 segundos.
 
 ### 3.2 Lista
 
@@ -177,7 +183,7 @@ Todas reciben `a` (evaluador) sellado, ver 3.4.
 
 Una acción rechazada responde **409 con su motivo**, y el navegador deja de mostrarla. Los motivos están en `MOTIVOS_PUNTUACION` y sus traducciones en `scoring.errors.*`.
 
-La hora la pone el servidor. `h` del cliente solo se acepta si está entre 12 horas antes y 1 minuto después: un tick hecho sin conexión cae en su sesión al reconectar.
+La hora la pone el servidor. `h` del cliente solo se acepta si está entre 7 días antes y 1 minuto después: un tick hecho sin conexión cae en su sesión al reconectar. Lo puntuado en las 12 horas anteriores a abrir la primera sesión pasa a ella.
 
 Se rechaza sin cambiar nada: delegación que no está en `paises`, tipo o criterio desconocido, número fuera de rango o evaluación cerrada (excepto reabrirla con `ajustarPuntuacion`).
 
@@ -206,7 +212,7 @@ La identidad **la pone el servidor** y sobrescribe lo que mande el cliente:
 
 **Límite que hay que decir:** todas las Mesas con PIN comparten el mismo `userId`, así que el servidor no puede distinguirlas de verdad. Quien tiene el PIN podría usar el asiento de otra Mesa con PIN. Es la confianza que ya da ese PIN; para autoría firme hacen falta perfiles personales. Lo explica una línea en la configuración.
 
-La primera vez que alguien puntúa, el panel pide su nombre en una línea, sin bloquear: hasta entonces aparece como «Mesa». «Evalúa: Ana ▾» permite cambiar de persona en el mismo portátil o continuar como un asiento existente en otro dispositivo. `committee.join` devuelve a `chair` y `org` su `evaluador`, para que la copia optimista coincida con la del servidor. Si alguien puntúa en Local y luego entra con perfil, constará como dos evaluadores.
+La primera vez que alguien puntúa, el panel pide su nombre en una línea, sin bloquear: hasta entonces aparece como «Mesa». «Evalúa: Ana ▾» permite cambiar de persona en el mismo portátil o continuar como un asiento existente en otro dispositivo. `committee.join` devuelve a `chair` y `org` su `evaluador`, para que la copia optimista coincida con la del servidor. Lo que alguien puntúa en Local con un asiento y está en la cola se firma con su perfil al entrar con él.
 
 ### 3.5 Permisos y privacidad
 
@@ -259,7 +265,8 @@ FINAL                   = (pesoRubrica·R + (100 − pesoRubrica)·P) / 100
 - Los tipos con puntos negativos no tienen tope.
 - La **discrepancia** se señala si dos evaluadores difieren 2 puntos o más en el mismo criterio y sesión. Informa, no corrige.
 - `P` cuenta las sesiones en las que el comité registró al menos un hecho que puntúa. Callar en una de ellas sí es un 0 de participación, porque es un dato y no un hueco. Una sesión con `f` no cuenta para esa delegación; openMUN no guarda la asistencia de sesiones pasadas y no puede deducirlo.
-- Los criterios de nota única usan solo la sesión `0`.
+- Los criterios de nota única usan solo la sesión `0`: una nota por evaluador.
+- Si ningún criterio tiene peso, nadie tiene nota final, y se dice en Criterios y en la Clasificación.
 
 ### 4.2 Cuando falta algo
 
@@ -313,11 +320,13 @@ Tres criterios: Oratoria (peso 2), Diplomacia (1) y Redacción (1). Francia, dos
 | Enmienda presentada | `historicoEnmiendas` ∪ `enmiendasSesion.enmiendas`, unidas por `id` | `enm:<id>` |
 | Enmienda aceptada | La misma, con estado `aceptada` | `enmok:<id>` |
 
-Se **calculan al mostrar y no se guardan**: por eso no pueden duplicarse ni quedarse atrás si una moción cambia de resultado. En una unión manda la copia viva sobre la del histórico. Las propuestas de delegados aún sin aceptar no cuentan. La sesión sale de la fecha, con `sesionDelRegistro`, igual para hechos y marcas.
+Se **calculan al mostrar y no se guardan**: por eso no pueden duplicarse ni quedarse atrás si una moción cambia de resultado. En una unión manda la copia viva sobre la del histórico. Las propuestas de delegados aún sin aceptar no cuentan.
+
+Dos registros se enseñan y **no puntúan**: un discurso con 0 segundos de reloj («no habló»: se pasó de orador) y una moción borrada mientras estaba pendiente («retirada»). Consecuencia: una Mesa que nunca pone en marcha el reloj no suma discursos sola, y tiene que añadirlos a mano desde el desglose; y una moción que se vota y cae debe marcarse Fallida, no borrarse. La sesión sale de la fecha, con `sesionDelRegistro`, igual para hechos y marcas.
 
 El desglose separa siempre los orígenes: «Mociones: 3 automáticas + 1 a mano − 1 descartada».
 
-**Corregir un automático.** Si la Mesa apuntó una moción por error y la borró, sigue en el histórico como pendiente. «No contar» crea una marca con `x: 'moc:<id>'`, que anula solo ese hecho y se deshace igual que cualquier tick. Si el hecho ya no existe, la marca no tiene efecto; dos descartes del mismo hecho cuentan como uno. Los botones de tipos automáticos no están en el panel rápido, para no contar dos veces; se añaden a mano desde el desglose, con el texto «openMUN ya cuenta estas».
+**Corregir un automático.** «No contar», en el desglose y en la línea de automáticos del panel rápido, crea una marca con `x: 'moc:<id>'`, que anula solo ese hecho y se deshace igual que cualquier tick. Si el hecho ya no existe, la marca no tiene efecto; dos descartes del mismo hecho cuentan como uno. Los botones de tipos automáticos no están en el panel rápido, para no contar dos veces; se añaden a mano desde el desglose, con el texto «openMUN ya cuenta estas».
 
 ### 5.2 Enmiendas que hoy desaparecen
 
@@ -331,7 +340,7 @@ Los registros guardan el **nombre** de la delegación, no su id; las marcas y ho
 |---|---|
 | Renombrar | Marcas y hojas no se enteran. Los registros se corrigen en `reduceDebate`: cuando cambia `paises`, el nombre nuevo se escribe en intervenciones, históricos, mociones, enmiendas, propuestas y listas de oradores. Usa la regla de `renamedDelegations`, que pasa al módulo compartido. Arregla también el Histórico |
 | Intercambiar dos nombres | La regla actual no mueve nada en ese caso; se avisa y se resuelve renombrando en dos pasos |
-| Borrar | Sus datos se conservan y aparece en «Delegaciones eliminadas», fuera de la clasificación. Si vuelve con el mismo id, los recupera. Con otro id es otra delegación |
+| Borrar | Sus datos se conservan y aparece con su nombre en «Delegaciones eliminadas», fuera de la clasificación. Si vuelve con el mismo id o el mismo nombre, los recupera |
 | Dos con el mismo nombre | Sus hechos automáticos no se asignan a **ninguna** y se avisa: «Hay dos "Francia": cambia un nombre para contar sus mociones». Ticks y notas sí funcionan |
 | Nombre de un registro que no está en la lista | Aparece en el aviso «Sin delegación» y no puntúa |
 
@@ -351,13 +360,14 @@ Los registros guardan el **nombre** de la delegación, no su id; las marcas y ho
 
 ### 6.2 Panel rápido
 
-Escritorio: lateral derecho de 360 px. Móvil: hoja inferior de hasta 60 dvh con los botones abajo, al alcance del pulgar. **No es modal**: el reloj, la cola y los atajos siguen funcionando.
+Escritorio: lateral derecho de 360 px. Móvil: hoja inferior de hasta 60 dvh con los botones abajo, al alcance del pulgar. En pantallas de 769 px o más el tablero se estrecha para que no tape nada. Con el teclado del móvil abierto, o con menos de 500 px de alto, quedan solo la delegación y lo que se está usando, por encima de la cabecera. **No es modal**: el reloj, la cola y los atajos siguen funcionando.
 
 ```
 ┌ Puntuar ──────────── Evalúa: Ana ▾  [ojo] [×] ┐
 │ [Francia · habla] [Chile · antes] [Perú · sig.]│
 │ Buscar delegación…                             │
 ├────────────────────────────────────────────────┤
+│ Puntúas a                                      │
 │ Francia              7,16 · 4 de 6 criterios   │
 │ Hoy: 2 discursos · 1 moción aprobada (auto)    │
 │ [POI 2] [POI resp.] [ROI] [Repregunta]         │
@@ -371,10 +381,10 @@ Escritorio: lateral derecho de 360 px. Móvil: hoja inferior de hasta 60 dvh con
 
 **Flujo en vivo:**
 
-1. Se abre con quien tiene la palabra ya seleccionada (`getCurrentSpeaker`), seguida de la anterior y la siguiente.
-2. **Un tick, un toque.** El contador sube al instante y aparece «Deshacer», que sigue disponible hasta el tick siguiente. Desde el historial de la ficha se puede quitar cualquier otro.
-3. **Un POI suele hacerlo otra delegación, no la que habla.** Tocar otra tarjeta o buscarla la selecciona sin cambiar el debate.
-4. Al cambiar de orador, el panel sigue al nuevo **solo si la selección era automática y no hay nada a medias**. Si la Mesa eligió otra o escribe un comentario, se queda y ofrece «Ahora habla Chile».
+1. Se abre con quien tiene la palabra ya seleccionada, seguida de la anterior y la siguiente. Quién es lo decide `useDebateEnUso`, la misma regla que los atajos: el reloj que corre; si ninguno corre, el que está en pantalla; si no hay ninguno, el debate en curso. En Enmiendas es la delegación elegida en su cronómetro, y no se dice que «habla».
+2. **Un tick, un toque.** El contador sube al instante y aparece «Deshacer», que quita en orden todo lo hecho desde que se abrió el panel, también las notas (vuelve la que había). Lo de antes, o lo de otra Mesa, se quita en la ficha.
+3. **Un POI suele hacerlo otra delegación, no la que habla.** Tocar otra tarjeta o buscarla la selecciona sin cambiar el debate. Puesto el tick, el panel vuelve a quien habla y ofrece «Seguir con Chile».
+4. Al cambiar de orador, el panel sigue al nuevo **si no hay nada a medias**. Con una nota ya puesta se queda y ofrece «Ahora habla Chile», hasta que es esta Mesa quien pasa de orador. Con un comentario o un motivo a medio escribir, se queda siempre. Si el cambio lo hace otra Mesa, un toque en los 600 ms siguientes no cuenta, y se dice: iba a quien hablaba antes.
 5. Una nota de rúbrica es un toque; tocarla otra vez la quita. `+½` añade medio punto. La nota va a la sesión actual, que se ve y se puede cambiar.
 6. «Siguiente sin evaluar» recorre las pendientes de esa Mesa.
 
@@ -387,13 +397,14 @@ Se muestran los ocho primeros tipos manuales activos, en el orden configurado; e
 | `P` | Abrir o cerrar |
 | `/` | Buscar; `↑` `↓` y `Intro` eligen |
 | `1`–`8` | Tick con ese número, visible en el botón |
-| `U` | Deshacer el último tick propio |
+| `U` | Deshacer lo último hecho en este panel, tick o nota |
+| `C` | Ir al primer criterio, y al siguiente |
 | `←` `→` y `1`–`9`, `0` | Dentro de un criterio: mover y poner nota (`0` es 10) |
-| `Esc` | Salir del buscador; después, cerrar |
+| `Esc` | Salir del buscador o del criterio; después, cerrar |
 
-Solo `P` es global, y pasa por `atajoPermitido`. Los demás necesitan el foco dentro del panel. Espacio, `N`, `R`, `A`, `M` y `V` siguen siendo del debate.
+Todas pasan por `atajoPermitido` (nada mientras se escribe ni detrás de un diálogo). `P` vale siempre; las demás, con el panel abierto, esté donde esté el foco. Espacio, `N`, `R`, `A`, `M` y `V` siguen siendo del debate.
 
-**Trampa a evitar:** tras pulsar un tick con el ratón el foco quedaría en el botón y Espacio, que es el reloj, pondría otro tick. Los botones no toman el foco con el puntero, solo con el teclado.
+**Trampa a evitar:** tras pulsar un tick con el ratón el foco quedaría en el botón y Espacio, que es el reloj, pondría otro tick. Los botones no toman el foco con el puntero, solo con el teclado. La excepción es la nota de un criterio: al tocarla, el criterio se queda con el foco y se resalta, para que el número siguiente corrija esa nota y no ponga un tick; Espacio sigue siendo el reloj.
 
 Los criterios son `radiogroup` con nombre; los contadores se anuncian con `aria-live="polite"`; nada depende solo del color.
 
@@ -423,7 +434,7 @@ Los criterios son `radiogroup` con nombre; los contadores se anuncian con `aria-
 Todo se genera en el navegador, también en Local.
 
 - **CSV**: una fila por delegación con puesto, nota, estado, rúbrica, participación, cobertura, cada criterio, cada tipo (automáticos y a mano), premio y comentarios. UTF-8 con BOM; las celdas que empiezan por `=`, `+`, `-`, `@`, tabulador o retorno se neutralizan si son texto.
-- **Excel**: Resumen, Notas por sesión y evaluador, Ticks (hora, autor, motivo) y Criterios con sus pesos.
+- **Excel**: Resumen, Notas por sesión y evaluador, Ticks (hora, autor, motivo) y Criterios con sus pesos. Una celda de Excel admite 32.767 caracteres: si los comentarios no caben, se cortan con un aviso y van enteros en la hoja Comentarios.
 - **PDF**: una página de resumen y una ficha por delegación, con el estilo de `committeeReportGenerator`.
 
 Opciones: con o sin nombres de evaluadores, y «Solo comentarios» para devolver a los delegados una ficha sin notas ni puestos. Los pesos usados van siempre incluidos. Los archivos se marcan «Confidencial, solo Mesa y organización», salvo esa ficha.
@@ -457,7 +468,7 @@ Se da por buena cuando hay pruebas que demuestran:
 - Textos de serie en `scoring.*`, en español e inglés.
 - `scripts/scoring.browser.mjs`: dos Mesas reales y el resto de roles en Chromium.
 
-**Límite conocido.** Lo puntuado sin conexión se envía al volver, pero si la página se recarga antes de volver se pierde la cola, como el resto de acciones del debate: se ve en ese navegador hasta que entra en la sala y vale lo del servidor.
+**Límite conocido.** Lo puntuado sin conexión sobrevive a una recarga (3.1). Si el navegador borra sus datos, o en una ventana privada que se cierra, se pierde lo que aún no se había enviado.
 
 ### 7.2 Dónde está la interfaz
 
@@ -465,6 +476,7 @@ Se da por buena cuando hay pruebas que demuestran:
 - `src/hooks/usePuntuarUi.js`: si las notas están ocultas y qué se ve en Info. `Dashboard` abre el panel y lo cierra al presentar.
 - `HistoricoYPuntuacion` es el widget de Info de la Mesa. Secretaría usa `HistoricoDelegaciones` directamente.
 - En el Histórico, + y − ponen y quitan un tick de POI. Con el filtro en otro día o sesión, o en Secretaría, siguen siendo un ajuste de ese navegador que no puntúa, y se suman a los ticks.
+- `src/hooks/useConfirmarSustitucion.js`: la confirmación, con respaldo previo, antes de que un archivo sustituya la puntuación.
 - `scripts/scoring-panel.browser.mjs` recorre todo como lo haría una Mesa.
 
 ### Fase 2: interfaz

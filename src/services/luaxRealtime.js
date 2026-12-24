@@ -1,5 +1,6 @@
 import { luaxAccess } from './luaxAccess.js';
 import { applyOps } from '../../backend/luax/src/shared/debate.mjs';
+import { esAccionPuntuacion } from '../../backend/luax/src/shared/puntuacion.mjs';
 import { crisisStore } from './crisisStore.js';
 import { mensajeErrorServidor } from '../utils/mensajesServidor.js';
 import i18n from '../languages/index.js';
@@ -15,6 +16,12 @@ const serverOwned = new Set(['SYNC_STATE', 'DELTA_STATE', 'PEER_LIST_UPDATED', '
   'SPEAKING_PROCESSED', 'SPEAKING_REQUESTS_UPDATED', 'ROOM_SETTINGS_UPDATED', 'AMENDMENTS_PROPOSALS_UPDATED']);
 // Actions sent while the connection is down wait here, in order, and go out once it is back.
 const outboxLimit = 200;
+// Scoring a delegation is different: its actions can be repeated without counting twice, and a chair may
+// tick faster than the server lets one connection send. They wait in a line of their own and go one at a
+// time, each until the server answers it, so a cut or a "too many requests" loses none and never
+// changes their order.
+const scoringLimit = 5000;
+const isScoring = message => message.type === 'SESSION_ACTION' && esAccionPuntuacion(message.payload?.action);
 
 function setPeers(service, peers) {
   service.peerMetadata = new Map(peers.map(peer => [peer.peerId, peer]));
@@ -228,7 +235,10 @@ export async function connectLuax(service, { password, ...options } = {}) {
     service.emit('message', message);
   }
   // The full state, as the server's: applied lists which actions it confirms (none: a full copy).
-  const publish = applied => receive({ type: 'SYNC_STATE', payload: localView(service), servidor: true, applied });
+  const publish = applied => {
+    settleAcked(service);
+    receive({ type: 'SYNC_STATE', payload: localView(service), servidor: true, applied });
+  };
   async function resync() {
     const result = await channel.rpc('committee.command', { type: 'REQUEST_FULL_SYNC', payload: {} });
     noteServerTime(service, result.at);
@@ -269,6 +279,7 @@ export async function connectLuax(service, { password, ...options } = {}) {
       service.latestSessionState = result.sessionState;
       service.latestNotes = result.notes;
       service.luaxCountry = result.country ?? null;
+      service.evaluador = result.evaluador ?? null; // who a personal profile scores as
       service.latestSpeakingRequests = result.speakingRequests;
       service.roomSettings = { ...service.roomSettings, ...result.roomSettings };
       setPeers(service, result.connectedPeers || []);
@@ -283,7 +294,7 @@ export async function connectLuax(service, { password, ...options } = {}) {
       // Everyone, the Mesa too, enters the same way and starts from the server's state.
       service.emit('connected', { ...result, role: service.role, roomId: service.roomId, roomSettings: service.roomSettings,
         sessionState: localView(service) });
-      void flushOutbox(service);
+      void flushOutbox(service).then(() => flushScoring(service));
       return result;
     } finally {
       early = null;
@@ -363,6 +374,64 @@ async function flushOutbox(service) {
   }
 }
 
+const tell = (name, detail) => {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(name, { detail }));
+};
+
+// Scoring actions the server accepted whose revision this browser already shows need no local copy.
+function settleAcked(service) {
+  const acked = service.luaxAcked || [];
+  if (!acked.length) return;
+  service.luaxAcked = acked.filter(({ revision }) => revision > service.luaxRevision);
+  for (const { id, revision } of acked) if (revision <= service.luaxRevision) tell('openmun_session_action_done', { id });
+}
+
+const pause = ms => new Promise(resolve => { setTimeout(resolve, ms); });
+
+async function flushScoring(service, wait = pause) {
+  if (service.luaxScoringBusy) return;
+  service.luaxScoringBusy = true;
+  try {
+    let tries = 0;
+    while (service.luaxScoring?.length && service.socket?.connected && service.luaxJoined) {
+      const channel = service.socket;
+      const line = service.luaxScoring;
+      const { message, done } = line[0];
+      try {
+        const data = await channel.rpc('committee.command', { type: message.type, payload: message.payload });
+        if (service.luaxScoring !== line) return; // left the room meanwhile
+        line.shift();
+        tries = 0;
+        if (message.payload.id) (service.luaxAcked ||= []).push({ id: message.payload.id, revision: data?.revision ?? 0 });
+        settleAcked(service);
+        done(true);
+      } catch (error) {
+        if (service.luaxScoring !== line) return;
+        // No status: no answer (a cut, or the server too slow). 429: too fast. 503: it could not be stored now.
+        const again = !error.status || error.status === 429 || (error.status === 503 && ++tries < 5);
+        if (!again) {
+          line.shift();
+          tries = 0;
+          done(failed(message, error, service));
+        } else if (channel.connected) await wait(1000);
+      }
+    }
+  } finally {
+    service.luaxScoringBusy = false;
+  }
+}
+
+function sendScoring(service, message) {
+  const line = service.luaxScoring ||= [];
+  if (line.length >= scoringLimit) return failed(message, Object.assign(new Error('Sin conexión con el servidor'), { status: 503 }), service);
+  const online = service.socket?.connected && service.luaxJoined;
+  const sent = new Promise(done => { line.push({ message, done }); });
+  if (!online) return true;
+  if (service.luaxFlushing) return sent; // what was done offline goes first; this follows it
+  void flushScoring(service);
+  return sent;
+}
+
 function failed(message, error, service) {
   if (message.type === 'SELECT_COUNTRY') {
     // Refused (taken, held, not in the list): this person keeps only what the server confirmed. A lost
@@ -372,8 +441,8 @@ function failed(message, error, service) {
     service.emit('message', { type: 'SELECT_COUNTRY_RESULT', payload: { success: false, message: error.message, status: error.status,
       ...(refused && { country: service.luaxCountry ?? null }) } });
   }
-  if (message.type === 'SESSION_ACTION' && message.payload?.id && typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('openmun_session_action_failed', { detail: { id: message.payload.id, error: mensajeErrorServidor(error, i18n.t) } }));
+  if (message.type === 'SESSION_ACTION' && message.payload?.id) {
+    tell('openmun_session_action_failed', { id: message.payload.id, error: mensajeErrorServidor(error, i18n.t) });
   }
   service.emit('error', { error: error.message, status: error.status });
   return false;
@@ -381,6 +450,7 @@ function failed(message, error, service) {
 
 export async function sendLuax(service, message) {
   if (serverOwned.has(message.type)) return true;
+  if (isScoring(message)) return sendScoring(service, message);
   const channel = service.socket;
   if (!channel?.connected || !service.luaxJoined) {
     // A debate action made while offline is sent once the room is joined again.

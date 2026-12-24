@@ -34,3 +34,40 @@ test('a CSV with apostrophes gives every delegation', () => {
   const paises = parsearTexto("País,Delegado\nCôte d'Ivoire,Ana\nChile,Seán O'Brien\nPerú,Eva");
   assert.deepEqual(paises.map(p => [p.nombre, p.delegado]), [["Côte d'Ivoire", 'Ana'], ['Chile', "Seán O'Brien"], ['Perú', 'Eva']]);
 });
+
+// ── The scoring of the delegations (docs/PUNTUACION.md) ──
+const seat = 'm' + 'a'.repeat(12);
+const scoring = { v: 1, criterios: [{ id: 'ora', p: 2 }], evaluadores: [{ id: seat, n: 'Ana' }],
+  marcas: { ['0'.repeat(15) + '1']: { d: '7', t: 'poi', a: seat, h: 1000 }, pin: { d: '7' } }, hojas: { x: { d: '7', a: seat, s: [{ s: 0, v: [['ora', 8]], c: 'Muy <b>bien</b>' }] } } };
+const amendments = [{ id: 'e1', paisProponente: 'Kosovo', estado: 'aceptada' }];
+
+test('scores, ticks, comments and past amendments come back, from a file and from a committee', () => {
+  const file = validateSessionJSON(JSON.stringify({ ...copy, puntuacion: scoring, historicoEnmiendas: amendments })).data;
+  const committee = normalizarDatosComite({ datos_json: { ...copy, puntuacion: scoring, historicoEnmiendas: amendments } });
+  for (const data of [file, committee]) {
+    assert.deepEqual(Object.keys(data.puntuacion.marcas), ['0'.repeat(15) + '1']);
+    const [sheet] = Object.values(data.puntuacion.hojas);
+    assert.deepEqual([sheet.d, sheet.s[0].v], ['7', [['ora', 8]]]);
+    assert.deepEqual(data.puntuacion.evaluadores, [{ id: seat, n: 'Ana' }]);
+    assert.deepEqual(data.historicoEnmiendas, amendments);
+    // Saved again and read again it is the same.
+    assert.deepEqual(validateSessionJSON(JSON.stringify({ ...copy, puntuacion: data.puntuacion })).data.puntuacion, data.puntuacion);
+  }
+  const snapshot = validateSessionJSON({ localStorageSnapshot: { openmun_paises: copy.paises, openmun_puntuacion: JSON.stringify(scoring) } }).data;
+  assert.equal(Object.keys(snapshot.puntuacion.marcas).length, 1);
+  assert.equal('openmun_puntuacion' in snapshot.localStorageSnapshot, false, 'only its checked form is kept');
+});
+
+test('a copy made before scoring leaves it empty; a file that is only a design does not touch it', () => {
+  const old = validateSessionJSON(JSON.stringify(copy)).data;
+  assert.deepEqual([old.puntuacion, old.historicoEnmiendas], [null, []]);
+  assert.deepEqual([normalizarDatosComite(copy).puntuacion, normalizarDatosComite(copy).historicoEnmiendas], [null, []]);
+  const design = validateSessionJSON({ config: { theme: { primaryColor: '#123456' } } });
+  assert.equal(design.valid, true);
+  assert.equal('puntuacion' in design.data, false);
+});
+
+test('a copy made with a newer version is refused, not cut down', () => {
+  const result = validateSessionJSON({ ...copy, puntuacion: { v: 2, marcas: {} } });
+  assert.deepEqual([result.valid, result.errorType], [false, 'NEWER_SCORING']);
+});

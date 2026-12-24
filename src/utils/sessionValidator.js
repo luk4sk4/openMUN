@@ -2,6 +2,7 @@ import i18n from '../languages/index.js';
 import { normalizarSesionesDebate } from './debateSessions.js';
 import { sanitizeString as baseSanitizeString } from './sanitizeInput.js';
 import { normalizeSpeakerNote } from './speakerNotes.js';
+import { normalizarPuntuacion, puntuacionDeOtraVersion } from '../../backend/luax/src/shared/puntuacion.mjs';
 /**
  * sessionValidator.js
  * Validador robusto de archivos de sesión JSON para OpenMUN.
@@ -17,6 +18,8 @@ export const SESSION_STORAGE_KEYS = [
   'openmun_intervenciones',
   'openmun_mociones',
   'openmun_historico_mociones',
+  'openmun_historico_enmiendas',
+  'openmun_puntuacion',
   'openmun_caucus',
   'openmun_votacion',
   'openmun_agenda',
@@ -81,6 +84,8 @@ export const ALLOWED_STORAGE_KEYS = new Set([
   'openmun_intervenciones',
   'openmun_mociones',
   'openmun_historico_mociones',
+  'openmun_historico_enmiendas',
+  'openmun_puntuacion',
   'openmun_caucus',
   'openmun_votacion',
   'openmun_agenda',
@@ -161,6 +166,13 @@ function normalizarPaises(paises, estatusPorDefecto, ajustes) {
     };
   });
 }
+
+// Lo que trae una copia, sea un valor o el texto JSON que guardaba localStorage.
+const leerValor = valor => {
+  if (typeof valor !== 'string') return valor;
+  try { return JSON.parse(valor); } catch { return undefined; }
+};
+const listaDe = valor => (Array.isArray(valor) ? valor : []);
 
 export function validateSessionJSON(rawInput) {
   let parsed = null;
@@ -243,6 +255,8 @@ export function validateSessionJSON(rawInput) {
     'intervenciones',
     'mociones',
     'historicoMociones',
+    'historicoEnmiendas',
+    'puntuacion',
     'caucusActivo',
     'votacionSesion',
     'agendaSesion',
@@ -367,6 +381,24 @@ export function validateSessionJSON(rawInput) {
       errorType: 'CORRUPT_ENMIENDAS',
       message: i18n.t('ui.theAmendmentAndDraftResolutionStructureMustBeAValid')
     };
+  }
+
+  // Puntuación de las delegaciones. Una copia de un comité sin ella es anterior: la deja vacía.
+  const rawPuntuacion = leerValor(sanitized.puntuacion ?? sanitized.openmun_puntuacion ?? snapshot.openmun_puntuacion);
+  if (puntuacionDeOtraVersion(rawPuntuacion)) {
+    return { valid: false, errorType: 'NEWER_SCORING', message: i18n.t('scoring.errors.version') };
+  }
+  if (rawPuntuacion != null || rawPaises !== undefined) {
+    sanitized.puntuacion = normalizarPuntuacion(rawPuntuacion);
+    sanitized.historicoEnmiendas = listaDe(leerValor(sanitized.historicoEnmiendas ?? sanitized.openmun_historico_enmiendas ?? snapshot.openmun_historico_enmiendas));
+  } else {
+    delete sanitized.puntuacion;
+    delete sanitized.historicoEnmiendas;
+  }
+  // Ya leídas arriba y con sus límites: el texto original no se guarda tal cual en este navegador.
+  for (const clave of ['openmun_puntuacion', 'openmun_historico_enmiendas']) {
+    delete sanitized[clave];
+    delete snapshot[clave];
   }
 
   // Configuración de Layouts / Widgets
@@ -505,6 +537,9 @@ export function normalizarDatosComite(rawInput, fallbackNombre = '') {
   }
   const historicoMociones = Array.isArray(rawHistorico) ? rawHistorico : [];
 
+  const historicoEnmiendas = listaDe(leerValor(inner.historicoEnmiendas ?? snapshot.openmun_historico_enmiendas));
+  const puntuacion = normalizarPuntuacion(leerValor(inner.puntuacion ?? snapshot.openmun_puntuacion));
+
   // 8. Caucus Activo
   let rawCaucus = inner.caucusActivo || inner.caucus || snapshot.openmun_caucus;
   if (typeof rawCaucus === 'string') {
@@ -616,6 +651,8 @@ export function normalizarDatosComite(rawInput, fallbackNombre = '') {
     registroIntervenciones,
     mociones,
     historicoMociones,
+    historicoEnmiendas,
+    puntuacion,
     caucusActivo,
     votacionSesion,
     proyectoResolucion: enmiendasSesion,

@@ -91,6 +91,10 @@ function comiteDeEsteNavegador(roomSettings) {
     oradoresCola: leer('openmun_oradores', []),
     oradoresCaucus: leer('openmun_oradores_caucus', []),
     mociones: leer('openmun_mociones', []),
+    historicoMociones: leer('openmun_historico_mociones', []),
+    registroIntervenciones: leer('openmun_intervenciones', []),
+    historicoEnmiendas: leer('openmun_historico_enmiendas', []),
+    puntuacion: leer('openmun_puntuacion', null),
     caucusActivo: leer('openmun_caucus', null),
     agendaSesion: leer('openmun_agenda', null),
     votacionSesion: leer('openmun_votacion', null),
@@ -113,6 +117,7 @@ class LiveRoom {
     this.latestSpeakingRequests = [];
     this.latestSessionState = null;
     this.latestNotes = [];
+    this.evaluador = null; // quién puntúa desde aquí, si entró con perfil: { id, n }
   }
 
   subscribe(callback) {
@@ -241,6 +246,8 @@ class LiveRoom {
     if (this.roomId) crisisStore.left();
     this.luaxJoined = false;
     this.luaxOutbox = [];
+    this.luaxScoring = [];
+    this.luaxAcked = [];
     this.luaxResync = null;
     this.peerMetadata.clear();
     if (this.socket) {
@@ -255,6 +262,10 @@ class LiveRoom {
     this.role = 'none';
     this.clientCountry = null;
     this.roomId = null;
+    if (this.evaluador) {
+      this.evaluador = null;
+      this.emit('evaluador', null);
+    }
   }
 }
 

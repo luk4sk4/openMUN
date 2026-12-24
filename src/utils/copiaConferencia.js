@@ -74,10 +74,13 @@ export function comitesGuardadosVigentes(guardados, delServidor, resumenCargado)
 }
 
 // Lo que el editor de un comité tiene que guardar, o null si no se ha cambiado nada.
+// La puntuación y el histórico de enmiendas son de la sala: el editor no los toca, y los que leyó al
+// abrirse borrarían lo que la Mesa ha puntuado desde entonces.
 // inicial y actual: { nombre, tipo_sesion, datos }; pin: undefined si no se toca.
+const CLAVES_DE_LA_SALA = ['pin_mesa', 'puntuacion', 'historicoEnmiendas'];
 export function cambiosDelComite(inicial, actual, pin) {
   const datos = Object.fromEntries(Object.entries(actual.datos).filter(([clave, valor]) =>
-    clave !== 'pin_mesa' && (!inicial?.datos || JSON.stringify(valor ?? null) !== JSON.stringify(inicial.datos[clave] ?? null))));
+    !CLAVES_DE_LA_SALA.includes(clave) && (!inicial?.datos || JSON.stringify(valor ?? null) !== JSON.stringify(inicial.datos[clave] ?? null))));
   const hayDatos = Object.keys(datos).length > 0;
   if (inicial && !hayDatos && pin === undefined && inicial.nombre === actual.nombre && inicial.tipo_sesion === actual.tipo_sesion) return null;
   return { nombre: actual.nombre, tipo_sesion: actual.tipo_sesion, pin_mesa: pin, ...(hayDatos && { datos_json: datos }) };

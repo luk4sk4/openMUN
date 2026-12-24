@@ -97,9 +97,19 @@ async function chairWithoutSession(options) {
   return { ...opened, id };
 }
 
-test('a chair whose session ended is not asked to create anything: they go back in with the Chair PIN', { timeout: 60_000 }, async () => {
+for (const organizesAnother of [false, true]) test(`a chair whose session ended is not asked to create anything: they go back in with the Chair PIN${organizesAnother
+  ? ', also while this tab organizes another conference' : ''}`, { timeout: 60_000 }, async () => {
   const { page, id, errors, created, online, close } = await chairWithoutSession();
   try {
+    if (organizesAnother) {
+      await page.evaluate(async other => {
+        const { default: service } = await import('/src/services/conferenceService.js');
+        await service.crearConferencia({ id: other, nombre: 'Propia', pin_admin: 'org-pin-123' });
+        await service.verificarAdmin(other, 'org-pin-123');
+        localStorage.setItem('openmun_current_conf_id', other);
+      }, 'own-' + Math.random().toString(36).slice(2, 8));
+      created.length = 0;
+    }
     await online().click();
     const modal = page.getByRole('dialog', { name: 'Online' });
     await modal.getByText(/Tu sesión de Mesa caducó o se cerró/).waitFor();
@@ -111,6 +121,33 @@ test('a chair whose session ended is not asked to create anything: they go back 
     await page.locator('.dashboard-mode-option[aria-pressed="true"]', { hasText: 'Online' }).waitFor();
     assert.equal(await page.evaluate(() => localStorage.getItem('openmun_current_comite_id')), id + '-a');
     assert.deepEqual(created, [], 'no second conference');
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
+test('a room created here opens again with its own keys, whatever conference this tab organizes', { timeout: 60_000 }, async () => {
+  const { page, created, errors, online, close } = await open();
+  try {
+    await online().click();
+    await page.getByRole('button', { name: 'Crear y pasar a Online' }).click();
+    await page.getByText('Claves de este comité online').waitFor();
+    await page.locator('.dashboard-mode-option[aria-pressed="true"]', { hasText: 'Online' }).waitFor();
+    const quick = await page.evaluate(() => localStorage.getItem('openmun_current_comite_id'));
+    await page.keyboard.press('Escape');
+    await page.locator('.dashboard-mode-option', { hasText: 'Local' }).click();
+    await page.getByRole('button', { name: 'Pasar a Local', exact: true }).click();
+    await page.locator('.dashboard-mode-option[aria-pressed="false"]', { hasText: 'Online' }).waitFor();
+    await page.evaluate(async id => {
+      const { default: service } = await import('/src/services/conferenceService.js');
+      await service.crearConferencia({ id, nombre: 'Propia', pin_admin: 'org-pin-123' });
+      await service.verificarAdmin(id, 'org-pin-123');
+      service.guardarSesionActiva({ id, nombre: 'Propia' });
+    }, 'own-' + Math.random().toString(36).slice(2, 8));
+    created.length = 0;
+    await online().click();
+    await page.locator('.dashboard-mode-option[aria-pressed="true"]', { hasText: 'Online' }).waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem('openmun_current_comite_id')), quick);
+    assert.deepEqual(created, []);
     assert.deepEqual(errors, []);
   } finally { await close(); }
 });

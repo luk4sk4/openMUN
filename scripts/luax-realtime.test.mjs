@@ -157,3 +157,12 @@ test('the chair of a committee on the server is never offered a second conferenc
   const keys = JSON.stringify({ 'mun-abc234': { conferenceId: 'sala-mun-abc234', chairPin: '123456', usadaEn: Date.now() } });
   assert.equal(entrada({ saved: { openmun_current_conf_id: 'sala-mun-abc234', openmun_current_comite_id: 'mun-abc234', openmun_salas_rapidas: keys } }), 'sala-rapida');
 });
+
+test('the organization of one conference does not open the committees of others', () => {
+  const keys = JSON.stringify({ 'mun-abc234': { conferenceId: 'sala-mun-abc234', chairPin: '123456', usadaEn: Date.now() } });
+  const quick = { openmun_current_comite_id: 'mun-abc234', openmun_salas_rapidas: keys };
+  assert.equal(entrada({ saved: { ...quick, openmun_current_conf_id: 'mine' }, organizations: ['mine'] }), 'sala-rapida', 'its own Chair PIN opens it');
+  assert.equal(entrada({ saved: { ...quick, openmun_current_conf_id: 'sala-mun-abc234' }, organizations: ['sala-mun-abc234'] }), 'organizacion');
+  assert.equal(entrada({ saved: { openmun_current_conf_id: 'mine', openmun_current_comite_id: 'old-room', openmun_last_room_id: 'OLD-ROOM',
+    openmun_user_role: 'delegate' }, organizations: ['mine'] }, 'OLD-ROOM'), 'crear', 'a room entered as a delegation');
+});

@@ -161,6 +161,19 @@ test('a draft gathers signatures live, from a phone to the Mesa', { timeout: 240
   await row(phone).getByText('Aprobada').waitFor();
   assert.equal(await row(phone).getByRole('button', { name: /Patrocinar|Firmar|Retirar/ }).count(), 0, 'closed once approved');
 
+  // Before the roll call nobody is present: the automatic minimum is not known yet, so one signature,
+  // its author's, does not make a draft ready.
+  await section(mesa).getByRole('button', { name: 'Volver al automático' }).click();
+  await mesa.evaluate(async ({ room, countries }) => {
+    const { default: service } = await import('/src/services/conferenceService.js');
+    await service.actualizarComite(room, { datos_json: { nombreComite: 'Consejo Uno', comision: 'Consejo Uno', paises: countries } });
+  }, { room, countries: COUNTRIES.map(pais => ({ ...pais, estatus: 'Ausente' })) });
+  await section(author).getByText('un borrador necesita 1 firma,').waitFor();
+  await section(author).getByLabel('Título del borrador').fill('DR 1.2');
+  await section(author).locator('input[type=file]').setInputFiles({ name: 'dr2.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7\n%draft\n') });
+  await row(author, 'DR 1.2').getByText('1 de 1 firma').waitFor();
+  assert.equal(await row(author, 'DR 1.2').getByText('Lista para presentar').count(), 0);
+
   assert.deepEqual(errors, []);
   for (const page of [mesa, author, phone, english]) await page.context().close();
 });

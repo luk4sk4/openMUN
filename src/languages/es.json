@@ -4131,7 +4131,8 @@
       "deleteConfirm": "Se borrará el borrador «{{v0}}». ¿Continuar?"
     },
     "endorsements": {
-      "help": "Para presentarse, un borrador necesita {{v0}} firmas, contando a quien lo patrocina. Patrocinar es apoyarlo como autor; firmar solo pide que se debata, sin compromiso de votar a favor.",
+      "help_one": "Para presentarse, un borrador necesita {{count}} firma, contando a quien lo patrocina. Patrocinar es apoyarlo como autor; firmar solo pide que se debata, sin compromiso de votar a favor.",
+      "help_other": "Para presentarse, un borrador necesita {{count}} firmas, contando a quien lo patrocina. Patrocinar es apoyarlo como autor; firmar solo pide que se debata, sin compromiso de votar a favor.",
       "chooseDelegation": "Elige tu delegación para patrocinar o firmar borradores.",
       "progress_one": "{{v0}} de {{count}} firma",
       "progress_other": "{{v0}} de {{count}} firmas",
@@ -4151,10 +4152,12 @@
       "minimumLabel": "Otro mínimo (1–200)",
       "minimumSave": "Fijar mínimo",
       "minimumAutomatic": "Volver al automático (20 %)",
-      "minimumSaved": "El mínimo de firmas es ahora {{v0}}.",
+      "minimumSaved_one": "El mínimo es ahora de {{count}} firma.",
+      "minimumSaved_other": "El mínimo es ahora de {{count}} firmas.",
       "minimumNowAutomatic": "El mínimo de firmas vuelve a ser automático.",
       "approveTitle": "Faltan firmas",
-      "approveBelow": "«{{v0}}» tiene {{v1}} de las {{v2}} firmas necesarias. Puedes aprobarlo de todos modos.",
+      "approveBelow_one": "«{{v0}}» necesita {{count}} firma y tiene {{v1}}. Puedes aprobarlo de todos modos.",
+      "approveBelow_other": "«{{v0}}» tiene {{v1}} de las {{count}} firmas necesarias. Puedes aprobarlo de todos modos.",
       "approveAnyway": "Aprobar igualmente",
       "approvedMeanwhile": "La Mesa acaba de aprobar esta resolución: ya no admite cambios en sus firmas."
     }

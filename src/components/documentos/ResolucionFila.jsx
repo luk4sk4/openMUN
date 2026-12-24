@@ -8,9 +8,10 @@ const botonAval = { ...botonSecundario, minHeight: '40px', padding: '0.4rem 0.85
 const elegido = { border: '1px solid var(--accent-color)', background: 'var(--accent-soft)' };
 
 // Un borrador (o la resolución aprobada) con las firmas que reúne. `minimo` son las que hacen falta
-// para presentarlo; null cuando el servidor no lleva firmas. Con `onAvalar`, la delegación `pais`
+// para presentarlo; null cuando el servidor no lleva firmas. Con `sinPasarLista`, el mínimo automático
+// aún no se sabe (nadie consta como presente) y ningún borrador se da por listo. Con `onAvalar`, la delegación `pais`
 // patrocina, firma o retira: recibe 'patrocina', 'firma' o null y devuelve el mensaje de error, o null.
-export default function ResolucionFila({ doc, pastillas, detalle, acciones, minimo = null, pais = null, onAvalar = null }) {
+export default function ResolucionFila({ doc, pastillas, detalle, acciones, minimo = null, sinPasarLista = false, pais = null, onAvalar = null }) {
   const { t } = useTranslation();
   const [abierta, setAbierta] = useState(false);
   const [ocupada, setOcupada] = useState(false);
@@ -21,7 +22,7 @@ export default function ResolucionFila({ doc, pastillas, detalle, acciones, mini
   const avales = minimo === null ? null : doc.avales;
   const total = avales?.length || 0;
   const aprobada = doc.estado === 'aprobada';
-  const listaParaPresentar = !aprobada && total >= minimo;
+  const listaParaPresentar = !aprobada && !sinPasarLista && total >= minimo;
   const propio = pais ? avales?.find(aval => mismaDelegacion(aval.pais, pais)) : null;
 
   // aria-disabled y no disabled: el foco del teclado se queda en el botón mientras responde el servidor.

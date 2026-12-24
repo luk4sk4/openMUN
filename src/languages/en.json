@@ -4131,7 +4131,8 @@
       "deleteConfirm": "The draft “{{v0}}” will be deleted. Continue?"
     },
     "endorsements": {
-      "help": "A draft needs {{v0}} signatures to be presented, counting its sponsors. Sponsoring means backing it as an author; signing only asks for it to be debated, with no commitment to vote in favour.",
+      "help_one": "A draft needs {{count}} signature to be presented, counting its sponsors. Sponsoring means backing it as an author; signing only asks for it to be debated, with no commitment to vote in favour.",
+      "help_other": "A draft needs {{count}} signatures to be presented, counting its sponsors. Sponsoring means backing it as an author; signing only asks for it to be debated, with no commitment to vote in favour.",
       "chooseDelegation": "Choose your delegation to sponsor or sign drafts.",
       "progress_one": "{{v0}} of {{count}} signature",
       "progress_other": "{{v0}} of {{count}} signatures",
@@ -4151,10 +4152,12 @@
       "minimumLabel": "Another minimum (1–200)",
       "minimumSave": "Set minimum",
       "minimumAutomatic": "Back to automatic (20%)",
-      "minimumSaved": "The minimum is now {{v0}} signatures.",
+      "minimumSaved_one": "The minimum is now {{count}} signature.",
+      "minimumSaved_other": "The minimum is now {{count}} signatures.",
       "minimumNowAutomatic": "The minimum number of signatures is automatic again.",
       "approveTitle": "Signatures missing",
-      "approveBelow": "“{{v0}}” has {{v1}} of the {{v2}} signatures it needs. You can approve it anyway.",
+      "approveBelow_one": "“{{v0}}” needs {{count}} signature and has {{v1}}. You can approve it anyway.",
+      "approveBelow_other": "“{{v0}}” has {{v1}} of the {{count}} signatures it needs. You can approve it anyway.",
       "approveAnyway": "Approve anyway",
       "approvedMeanwhile": "The Chair has just approved this resolution: its signatures can no longer change."
     }

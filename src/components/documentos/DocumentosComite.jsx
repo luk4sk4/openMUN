@@ -211,7 +211,7 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
     if (!aprobada && datos.avales && firmas < datos.avales.minimo) {
       const ok = await confirm({
         title: t('documents.endorsements.approveTitle'),
-        message: t('documents.endorsements.approveBelow', { v0: doc.titulo || doc.nombre, v1: firmas, v2: datos.avales.minimo }),
+        message: t('documents.endorsements.approveBelow', { v0: doc.titulo || doc.nombre, v1: firmas, count: datos.avales.minimo }),
         confirmText: t('documents.endorsements.approveAnyway'),
         cancelText: t('common.cancel', 'Cancelar'),
         type: 'warning'
@@ -589,13 +589,13 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
         <div>
           <h3 id={`docs-resolucion-${comiteId}`} style={titulo}><ScrollText size={17} aria-hidden="true" style={{ color: 'var(--accent-color)' }} /> {t('documents.resolutions.title')}</h3>
           <p style={{ ...ayuda, marginTop: '0.25rem' }}>{t('documents.resolutions.help')}</p>
-          {datos.avales && !esMesa && <p style={{ ...ayuda, marginTop: '0.4rem' }}>{t('documents.endorsements.help', { v0: datos.avales.minimo })}</p>}
+          {datos.avales && !esMesa && <p style={{ ...ayuda, marginTop: '0.4rem' }}>{t('documents.endorsements.help', { count: datos.avales.minimo })}</p>}
           {datos.avales && esDelegacion && !pais && resoluciones.length > 0 && <p style={{ ...ayuda, marginTop: '0.4rem' }}>{t('documents.endorsements.chooseDelegation')}</p>}
         </div>
         {datos.avales && esMesa && (
           <MinimoAvales avales={datos.avales} ocupado={ocupado === 'minimo'}
             onGuardar={minimo => accion('minimo', () => fijarMinimoAvales(comiteId, conferenciaId, minimo),
-              minimo === null ? t('documents.endorsements.minimumNowAutomatic') : t('documents.endorsements.minimumSaved', { v0: minimo }))} />
+              minimo === null ? t('documents.endorsements.minimumNowAutomatic') : t('documents.endorsements.minimumSaved', { count: minimo }))} />
         )}
         {resoluciones.length === 0 && !cargando && <p style={ayuda}>{t('documents.resolutions.none')}</p>}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
@@ -607,6 +607,7 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
                 doc={doc}
                 detalle={detalle(doc)}
                 minimo={datos.avales?.minimo ?? null}
+                sinPasarLista={Boolean(datos.avales?.automatico && !datos.avales.presentes)}
                 pais={pais}
                 onAvalar={esDelegacion && pais ? tipo => avalar(doc, tipo) : null}
                 pastillas={<>

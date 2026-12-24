@@ -128,7 +128,9 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
         const { puntuacion } = entry.private;
         // A list of delegations without its scoring: those already here keep their id, and their scores.
         if (imported.puntuacion === undefined && imported.paises) {
-          imported.paises = importedPublic.paises = conservarIds(entry.state.paises, imported.paises, puntuacion);
+          // Each copy on its own: the public one was already cleaned of what only the chairs may see.
+          imported.paises = conservarIds(entry.state.paises, imported.paises, puntuacion);
+          importedPublic.paises = conservarIds(entry.state.paises, importedPublic.paises, puntuacion);
         }
         // Only the organization is trusted with what a file says somebody else signed.
         if (scoringFile !== undefined && actor.role !== 'org') {

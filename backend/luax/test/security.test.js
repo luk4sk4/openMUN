@@ -384,7 +384,7 @@ test('pushes reach only the people allowed to see them', { timeout: 60_000 }, as
     assert.deepEqual(Object.keys(c).filter(name => sinceBefore(name).length).sort(), inA1.sort());
     for (const name of inA1) {
       assert.deepEqual(sinceBefore(name).at(-1).steps.flatMap(([, ops]) => ops),
-        [[['paises'], [{ id: 'fr', nombre: 'France' }, { id: 'es', nombre: 'Spain' }, { id: 'it', nombre: 'Italy' }]]], name);
+        [[['paises'], ['France', 'Spain', 'Italy'].map(nombre => ({ id: nombre, nombre }))]], name + ': a delegation already in the list keeps its id');
     }
     // The speech log reaches chairs and the organization only; everyone else keeps the revision count.
     before = Object.fromEntries(Object.entries(c).map(([name, client]) => [name, client.events.length]));
@@ -419,7 +419,7 @@ test('pushes reach only the people allowed to see them', { timeout: 60_000 }, as
     await settle();
     assert.deepEqual(c.delSpain.pushes('luax-state').at(-1).steps, [[c.delSpain.pushes('luax-state').at(-1).revision,
       [[['votacionSesion'], { asunto: 'Votación', tipoVotacion: 'procedural', tipoMayoria: 'simple', aplicarVeto: true,
-        votos: { fr: 'favor' }, derechos: {} }]]]]);
+        votos: { France: 'favor' }, derechos: {} }]]]]);
     for (const name of Object.keys(c)) assert.equal(c[name].pushes('luax-command').length, 0, name + ' must not receive forwarded commands');
 
     // Notices: every person's pushes equal what notices.list lets them read.

@@ -281,11 +281,16 @@ test('commands inside a committee follow the role table, for every chair alike',
       }
     }
     // Every debate action, including the ones added with the server-held state, follows the same rule.
+    // Scoring the delegations is the exception: the secretariat projects the debate and takes no part in it.
     const { sessionActions } = require('../src/services/policy');
+    const SCORING = ['puntuarMarca', 'quitarMarca', 'puntuarNota', 'anotarHoja', 'guardarElementoPuntuacion', 'ajustarPuntuacion',
+      'aplicarPlantillaPuntuacion', 'nombrarEvaluador'];
+    for (const action of SCORING) assert.ok(sessionActions.has(action), action);
     for (const action of sessionActions) {
+      const allowed = SCORING.includes(action) ? PRIVILEGED_A1.filter(name => name !== 'secA1') : PRIVILEGED_A1;
       for (const name of inside) {
         const result = await c[name].rpc('committee.command', { comiteId: 'a1', type: 'SESSION_ACTION', payload: { action, payload: {} } });
-        if (PRIVILEGED_A1.includes(name)) assert.ok(permitted(result), `${name} ${action}: ${JSON.stringify(result)}`);
+        if (allowed.includes(name)) assert.ok(permitted(result), `${name} ${action}: ${JSON.stringify(result)}`);
         else assert.equal(result.status, 403, `${name} must be refused ${action}`);
       }
     }
@@ -302,6 +307,54 @@ test('commands inside a committee follow the role table, for every chair alike',
     for (const action of ['__proto__', 'constructor', 'toString', 'committee.unknown']) {
       assert.equal((await c.orgPin.rpc(action, {})).status, 400, action);
     }
+  } finally {
+    await w.close();
+  }
+});
+
+// The scoring of the delegations and the adjustments behind the history table are the chairs' own.
+// Everything the others receive, by any way, is searched for them: pushes, answers, HTTP and exports.
+test('marks, scores, comments and adjustments never leave for anyone but the chairs and the organization', { timeout: 60_000 }, async () => {
+  const w = await world({ limits: { rate: 10_000, burst: 10_000 } });
+  const c = w.clients;
+  const SECRETS = ['puntuacion', 'historicoEnmiendas', 'ajustesHistorico', 'mediaNotas', 'evaluador', 'zz-comment', 'zz-reason', 'zz-criterion', 'zz-mark', 'abcdef0123456789'];
+  const leaks = value => SECRETS.filter(secret => (JSON.stringify(value) ?? '').includes(secret));
+  try {
+    const inside = ['globalStaff', 'staffA1', 'secA1', 'backA1', 'delFrance', 'delSpain', 'delPinA1'];
+    const scorers = ['chairA1', 'chairPinA1', 'orgPin', 'orgProfile'];
+    // A backup saved by a chair, with what the browser keeps of the history table.
+    await c.chairA1.ok('committee.update', { comiteId: 'a1', datos_json: { ajustesHistorico: { discursosExtra: { 'zz-mark': 3 } } } });
+    const seen = Object.fromEntries(PEOPLE.map(name => [name, []]));
+    for (const name of [...inside, ...scorers]) seen[name].push(await c[name].ok('committee.join', { comiteId: 'a1' }));
+    const act = async (action, payload) => c.chairA1.ok('committee.command', { comiteId: 'a1', type: 'SESSION_ACTION', payload: { action, payload } });
+    await act('guardarElementoPuntuacion', { lista: 'criterios', id: 'zz', cambios: { n: 'zz-criterion' } });
+    await act('puntuarMarca', { id: 'abcdef0123456789', d: 'France', t: 'amon', m: 'zz-reason' });
+    await act('puntuarNota', { d: 'France', s: 0, c: 'ora', v: 9.5 });
+    await act('anotarHoja', { d: 'France', s: 0, c: 'zz-comment' });
+    await act('setPaises', { paises: [{ nombre: 'France', mediaNotas: 9.5 }, { nombre: 'Spain' }, { nombre: 'Italy' }] });
+    await c.orgPin.ok('committee.update', { comiteId: 'a1', datos_json: { nombreComite: 'A1', ajustesHistorico: { discursosExtra: { 'zz-mark': 4 } },
+      paises: [{ nombre: 'France', mediaNotas: 9.5 }, { nombre: 'Spain' }, { nombre: 'Italy' }] } });
+    await act('puntuarNota', { d: 'Spain', s: 0, c: 'ora', v: 4 });
+    await settle(300);
+    for (const name of PEOPLE) {
+      if (w.clients[name] && HOME[name] === 'a1') {
+        seen[name].push(await c[name].rpc('committee.get', { comiteId: 'a1' }), await c[name].rpc('committee.command', { comiteId: 'a1', type: 'REQUEST_FULL_SYNC', payload: {} }),
+          await c[name].rpc('teams.performance', { equipo: 'Blue' }), await c[name].rpc('conference.summary', {}), await c[name].rpc('documents.list', {}), await c[name].rpc('profiles.list', {}));
+      }
+      seen[name].push(c[name].events);
+    }
+    for (const name of PEOPLE.filter(name => !scorers.includes(name))) assert.deepEqual(leaks(seen[name]), [], name);
+    for (const name of scorers) {
+      const view = (await c[name].ok('committee.command', { comiteId: 'a1', type: 'REQUEST_FULL_SYNC', payload: {} })).state;
+      assert.equal(view.puntuacion.marcas.abcdef0123456789.m, 'zz-reason', name);
+      assert.equal(Object.keys(view.puntuacion.hojas).length, 2, name);
+      assert.deepEqual(view.ajustesHistorico, { discursosExtra: { 'zz-mark': 4 } }, name);
+    }
+    // After a restart it is read back from the database, with the same rules.
+    w.server.server.live.drop('a1');
+    for (const name of inside) assert.deepEqual(leaks(await c[name].ok('committee.get', { comiteId: 'a1' })), [], name + ' from the database');
+    assert.equal((await c.orgPin.ok('committee.get', { comiteId: 'a1' })).datos_json.puntuacion.marcas.abcdef0123456789.t, 'amon');
+    assert.deepEqual(leaks(await fetch(w.server.base + '/api/conferencias/alpha').then(r => r.text())), []);
   } finally {
     await w.close();
   }

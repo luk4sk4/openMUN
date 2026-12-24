@@ -1,7 +1,8 @@
 const { randomUUID } = require('node:crypto');
 const { field, id, httpError, hashPin, matchesPin, newPin, isGlobal } = require('../../services/auth');
-const { privateState, publicState, chairState, backupState, stateLimit, tooLarge } = require('../../services/committeeState');
+const { publicState, publicView, importedState, chairState, backupState, stateLimit, tooLarge } = require('../../services/committeeState');
 const { CHAIR_ONLY_KEYS } = require('../../shared/debate.mjs');
+const { TOPE_PUNTUACION, MOTIVOS_PUNTUACION } = require('../../shared/puntuacion.mjs');
 const { chairOnlyState } = require('../live');
 const { rooms } = require('../rooms');
 
@@ -59,10 +60,10 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
       const comiteId = id(payload.id);
       const name = field(payload.nombre, 255);
       const verifier = payload.pin_mesa == null ? null : await hashPin(newPin(payload.pin_mesa, 'chair'), pepper);
-      const state = privateState(payload.datos_json || {});
+      const state = importedState(payload.datos_json || {});
       try {
         await db.query(`INSERT INTO comites(id,conferencia_id,nombre,pin_mesa,private_state,estado_debate,debate_revision)
-          VALUES($1,$2,$3,$4,$5,$6,1)`, [comiteId, actor.conferenceId, name, verifier, state, { version: 2, state: publicState(state) }]);
+          VALUES($1,$2,$3,$4,$5,$6,1)`, [comiteId, actor.conferenceId, name, verifier, state, { version: 2, state: publicState(state, { limit: false }) }]);
       } catch (error) {
         // Committee codes are unique across conferences: the same answer whichever conference holds it.
         if (error.code === '23505') throw httpError(409, 'Ese código de comité ya está en uso. Elige otro.');
@@ -75,12 +76,12 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
     async 'committee.get'({ actor, committeeId }) {
       const row = await committeeRow(committeeId);
       const cached = live.peek(committeeId);
-      const publicView = cached ? cached.state : publicState(row.estado_debate?.state || row.estado_debate || {}, { limit: false });
+      const shared = cached ? cached.state : publicState(row.estado_debate?.state || row.estado_debate || {}, { limit: false });
       return { id: row.id, conferencia_id: row.conferencia_id, nombre: row.nombre, tipo_sesion: row.tipo_sesion,
         topico_actual: row.topico_actual, requierePinMesa: Boolean(row.pin_mesa),
         debate_revision: cached ? cached.revision : Number(row.debate_revision || 0),
         datos_json: ['org', 'chair'].includes(actor.role)
-          ? { ...chairState(row.private_state, publicView), ...cached?.private } : publicView };
+          ? { ...chairState(row.private_state, shared), ...cached?.private } : publicView(shared) };
     },
 
     async 'committee.update'({ actor, payload, committeeId }) {
@@ -100,18 +101,19 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
         updates.pin_mesa = payload.pin_mesa ? await hashPin(newPin(payload.pin_mesa, 'chair'), pepper) : null;
       }
       const updatePublic = payload.datos_json !== undefined && payload.backupOnly !== true;
+      const imported = updatePublic ? importedState(payload.datos_json) : null;
       if (payload.datos_json !== undefined) {
         // A browser's periodic backup (backupOnly) keeps only its private notes and settings: the
-        // debate state, the speech log and the motion history are the server's, and a tab saving
+        // debate state, the logs and the scoring are the server's, and a tab saving
         // late, or while nobody has the room open, must never write an older copy over them.
-        updates.private_state = updatePublic ? privateState(payload.datos_json) : backupState(payload.datos_json, CHAIR_ONLY_KEYS);
+        updates.private_state = updatePublic ? imported : backupState(payload.datos_json, CHAIR_ONLY_KEYS);
       }
       const columns = Object.keys(updates);
       // Partial backups must preserve private fields omitted by the periodic autosave.
       const expressions = columns.map((key, i) => key + '=' + (key === 'private_state' ? 'private_state || ' : '') + '$' + (i + 2));
       const values = [committeeId, ...Object.values(updates)];
-      const imported = updatePublic ? publicState(payload.datos_json) : null;
-      const importedLogs = updatePublic ? chairOnlyState(payload.datos_json) : null;
+      const importedPublic = updatePublic ? publicState(imported, { limit: false }) : null;
+      const importedLogs = updatePublic ? chairOnlyState(imported, { limit: false }) : null;
       // An import never takes a state over the limit either (see realtime/debate.js).
       const growsTooLarge = (before, after) => {
         const size = Buffer.byteLength(JSON.stringify(after));
@@ -122,8 +124,12 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
       // would be lost to a room opening at that moment with the state it read before.
       if (updatePublic) {
         const entry = await live.get(committeeId);
-        growsTooLarge(entry.state, { ...entry.state, ...imported });
+        growsTooLarge(entry.state, { ...entry.state, ...importedPublic });
         growsTooLarge(entry.private, { ...entry.private, ...importedLogs });
+        const scoring = value => Buffer.byteLength(JSON.stringify(value ?? null));
+        if (importedLogs.puntuacion && scoring(importedLogs.puntuacion) > Math.max(TOPE_PUNTUACION, scoring(entry.private.puntuacion))) {
+          throw httpError(413, MOTIVOS_PUNTUACION.lleno);
+        }
       }
       const result = await db.query(`UPDATE comites SET ${expressions.join(',')} WHERE id=$1 AND conferencia_id=$${values.length + 1}
         RETURNING id`, [...values, actor.conferenceId]);
@@ -132,7 +138,7 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
         // Loaded again if it left memory meanwhile; nothing awaits between the check and the change.
         let entry;
         do entry = await live.get(committeeId); while (live.peek(committeeId) !== entry);
-        debate.replace(entry, { ...entry.state, ...imported }, importedLogs);
+        debate.replace(entry, { ...entry.state, ...importedPublic }, importedLogs);
         // An import is not in the action log: it is acknowledged once its snapshot is stored.
         await live.settle(committeeId);
       }

@@ -4,12 +4,13 @@
 // as small operations. Any chair can run the room, several at once, and nothing stops when one
 // closes the tab.
 const { httpError } = require('../services/auth');
-const { publicState, privateState, stateLimit, tooLarge } = require('../services/committeeState');
-const { reduceDebate, diffOps, CHAIR_ONLY_KEYS } = require('../shared/debate.mjs');
+const { publicState, publicView, privateState, stateLimit, tooLarge } = require('../services/committeeState');
+const { reduceDebate, diffOps, followRenames, CHAIR_ONLY_KEYS, CHAIR_ONLY_LOGS } = require('../shared/debate.mjs');
+const { TOPE_PUNTUACION, MOTIVOS_PUNTUACION } = require('../shared/puntuacion.mjs');
 const { rooms } = require('./rooms');
 
 const chairOnly = new Set(CHAIR_ONLY_KEYS);
-// Roles that also receive the speech log and the motion history.
+// Roles that also receive the logs and the scoring of the delegations.
 const privileged = ['chair', 'org'];
 const publicKeyCache = new Map();
 const isPublicKey = key => {
@@ -46,15 +47,19 @@ const sizesOf = changes => new Map(Object.entries(changes).map(([key, value]) =>
 // The speech log and the motion history only grow and no action empties them, so refusing a change
 // once they are full would stop the debate (every speaker passed is logged). They keep instead their
 // newest entries that fit in the limit, as they already keep only the newest MAX_LOG entries.
-// Both lists are newest first. Returns the changes, with trimmed lists added when needed.
+// All of them are newest first. The scoring is never trimmed: it has its own limit, below the
+// shared one, and only the actions that would take it over that limit are refused. Returns the
+// changes, with trimmed lists added when needed, and the size of each one.
 function fitLogs(entry, sizes, changes) {
   const changed = sizesOf(changes);
-  if (bytesWith(sizes, changed) <= stateLimit) return changes;
+  const scoring = changed.get('puntuacion') ?? 0;
+  if (scoring > TOPE_PUNTUACION && scoring > (sizes.get('puntuacion') ?? 0)) throw httpError(413, MOTIVOS_PUNTUACION.lleno);
+  if (bytesWith(sizes, changed) <= stateLimit) return { changes, changed };
   const merged = { ...entry.private, ...changes };
   const fitted = { ...changes };
   let trimmed = 0;
   while (bytesWith(sizes, changed) > stateLimit) {
-    const key = CHAIR_ONLY_KEYS.filter(name => Array.isArray(merged[name]) && merged[name].length > 1)
+    const key = CHAIR_ONLY_LOGS.filter(name => Array.isArray(merged[name]) && merged[name].length > 1)
       .sort((a, b) => (changed.get(b) ?? sizes.get(b) ?? 0) - (changed.get(a) ?? sizes.get(a) ?? 0))[0];
     if (!key) throw tooLarge();
     const keep = Math.floor(merged[key].length * 0.9);
@@ -63,7 +68,7 @@ function fitLogs(entry, sizes, changes) {
     changed.set(key, keyBytes(key, merged[key]));
   }
   console.warn('Committee ' + entry.id + ': dropped the ' + trimmed + ' oldest log entries to stay under 1 MB');
-  return fitted;
+  return { changes: fitted, changed };
 }
 
 // Applies one action to a committee in memory with the shared rules: what the server does for each
@@ -97,13 +102,13 @@ function step(entry, action, revision = entry.revision + 1) {
   const publicSizes = sizesOf(cleanPublic);
   const after = bytesWith(sizes.state, publicSizes);
   if (after > stateLimit && after > totalBytes(sizes.state)) throw tooLarge();
-  const cleanPrivate = Object.keys(changedPrivate).length
-    ? fitLogs(entry, sizes.private, privateState(changedPrivate, { limit: false }, entry.private)) : {};
+  const { changes: cleanPrivate, changed: privateSizes } = Object.keys(changedPrivate).length
+    ? fitLogs(entry, sizes.private, privateState(changedPrivate, { limit: false }, entry.private)) : { changes: {}, changed: [] };
   const ops = [...diffOps(entry.state, cleanPublic, Object.keys(cleanPublic)),
     ...diffOps(entry.private, cleanPrivate, Object.keys(cleanPrivate))];
   if (!ops.length) return { changed: false, revision: entry.revision };
   for (const [key, size] of publicSizes) sizes.state.set(key, size);
-  for (const [key, size] of sizesOf(cleanPrivate)) sizes.private.set(key, size);
+  for (const [key, size] of privateSizes) sizes.private.set(key, size);
   entry.private = { ...entry.private, ...cleanPrivate };
   entry.state = { ...entry.state, ...cleanPublic };
   entry.revision = revision;
@@ -153,7 +158,7 @@ function createDebate({ io, live }) {
 
     // What one member is allowed to see of the committee's state.
     stateFor(entry, role) {
-      return privileged.includes(role) ? { ...entry.state, ...entry.private } : entry.state;
+      return privileged.includes(role) ? { ...entry.state, ...entry.private } : publicView(entry.state);
     },
 
     // Apply one action. Returns the revision it produced, or the current one when nothing changed,
@@ -178,13 +183,17 @@ function createDebate({ io, live }) {
       entry.sizes = null;
       const revision = entry.revision + 1;
       const { paises } = entry.state;
-      if (privatePart) entry.private = { ...entry.private, ...privatePart };
+      // The logs follow a delegation the import renames, as they do when a chair renames it.
+      const all = followRenames({ ...state, ...entry.private, ...privatePart }, paises);
+      const pick = source => Object.fromEntries(Object.keys(source).map(key => [key, all[key]]));
+      entry.private = pick({ ...entry.private, ...privatePart });
+      state = pick(state);
       live.apply(entry, revision, state);
       live.followRenames(entry, paises, documentsMoved(entry));
       entry.lastFlush = Date.now();
       const at = Date.now();
       io.to(chairRooms(entry.id)).emit('luax-state', { comiteId: entry.id, revision, at, state: { ...state, ...entry.private } });
-      io.to(rooms.live(entry.id)).except(chairRooms(entry.id)).emit('luax-state', { comiteId: entry.id, revision, at, state });
+      io.to(rooms.live(entry.id)).except(chairRooms(entry.id)).emit('luax-state', { comiteId: entry.id, revision, at, state: publicView(state) });
       return revision;
     }
   };

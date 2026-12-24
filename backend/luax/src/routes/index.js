@@ -3,7 +3,7 @@ const { randomUUID, timingSafeEqual } = require('node:crypto');
 const { registerCommitteeHistory } = require('./committeeHistory');
 const { registerCloudSignIn } = require('./cloud');
 const { createLoginLimiter, field, id, httpError, hashPin, matchesPin, pinInput, newPin, requireScope, codeDigest } = require('../services/auth');
-const { privateState, publicState } = require('../services/committeeState');
+const { importedState, publicState } = require('../services/committeeState');
 
 // HTTP exists only to sign in (each route returns a session token for the realtime gateway) and
 // to move committee history backups as files. Everything else goes through the socket gateway.
@@ -53,7 +53,7 @@ function routes(db, sessions, { bootstrapToken, pepper, live }) {
     if (room !== null && (typeof room !== 'object' || Array.isArray(room))) throw httpError(400, 'Datos de la sala inválidos');
     const roomId = room && id(room.id);
     const roomName = room && field(room.nombre, 255);
-    const roomState = room && privateState(room.datos_json || {});
+    const roomState = room && importedState(room.datos_json || {});
     const admin = await hashPin(newPin(body.pin_admin, 'org'), pepper);
     const access = body.pin_acceso ? await hashPin(body.pin_acceso, pepper) : null;
     const chairPin = room?.pin_mesa == null ? null : await hashPin(newPin(room.pin_mesa, 'chair'), pepper);
@@ -67,7 +67,7 @@ function routes(db, sessions, { bootstrapToken, pepper, live }) {
           INSERT INTO comites(id,conferencia_id,nombre,pin_mesa,private_state,estado_debate,debate_revision)
           SELECT $6::text, id, $7::text, $8::text, $9::jsonb, $10::jsonb, 1 FROM conference`,
         [...conference, roomId, roomName, chairPin, JSON.stringify(roomState),
-          JSON.stringify({ version: 2, state: publicState(roomState) })]);
+          JSON.stringify({ version: 2, state: publicState(roomState, { limit: false }) })]);
       }
     } catch (error) {
       if (error.code === '23505') throw httpError(409, room ? 'Ese código de sala ya está en uso' : 'Ese código de conferencia ya está en uso');

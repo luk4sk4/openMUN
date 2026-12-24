@@ -1,12 +1,16 @@
 const { httpError, withinDepth } = require('./auth');
+const { normalizarPuntuacion, puntuacionDeOtraVersion, MOTIVOS_PUNTUACION } = require('../shared/puntuacion.mjs');
 
 const publicKeys = new Set(['comision', 'nombreComite', 'tipoSesion', 'paises', 'oradoresCola',
   'oradoresCaucus', 'mociones', 'caucusActivo', 'agendaSesion', 'votacionSesion', 'enmiendasSesion',
   'roomSettings', 'speakingRequests', 'enmiendasPropuestas', 'relojGSLState', 'relojDebateState', 'ajustesHistorico']);
 // Public keys that no debate action sets, so only the browser's backup saves them (see backupState).
 const backupKeys = new Set(['ajustesHistorico']);
+// Stored with the public state but only for the chairs: the adjustments they make by hand to each
+// delegation's speeches and questions. publicView leaves them out.
+const chairKeys = ['ajustesHistorico'];
 const secretKey = /(?:pin|password|passwd|secret|token|credential|^__proto__$|^constructor$|^prototype$)/i;
-const privateKey = /^(notes|openmun_notes|notas|speakerNotes|notasOradores|registroIntervenciones|historicoMociones|config|email|correo|telefono)$/i;
+const privateKey = /^(notes|openmun_notes|notas|speakerNotes|notasOradores|registroIntervenciones|historicoMociones|historicoEnmiendas|puntuacion|mediaNotas|config|email|correo|telefono)$/i;
 
 // previous: what this same value was cleaned into last time (same publicOnly), or undefined. The
 // debate rules change state without touching the parts they keep, so an object found again is the
@@ -77,9 +81,29 @@ function publicState(value, { limit = stateLimit } = {}, previous) {
       if (known?.has(item)) return item;
       if (typeof item === 'string') return { nombre: item };
       if (!item || typeof item !== 'object' || Array.isArray(item)) throw httpError(400, 'Delegación inválida');
-      return Object.fromEntries(Object.entries(item).filter(([key]) => ['id', 'nombre', 'bandera', 'flag', 'estatus', 'veto', 'tieneVeto', 'discursos', 'discursosDados', 'mediaNotas',
+      return Object.fromEntries(Object.entries(item).filter(([key]) => ['id', 'nombre', 'bandera', 'flag', 'estatus', 'veto', 'tieneVeto', 'discursos', 'discursosDados',
         'esProponenteUltimo', 'tiempoCedido'].includes(key)));
     });
+  }
+  return state;
+}
+
+// The public state as everyone who is not a chair or the organization receives it.
+function publicView(state) {
+  if (!chairKeys.some(key => Object.hasOwn(state, key))) return state;
+  return Object.fromEntries(Object.entries(state).filter(([key]) => !chairKeys.includes(key)));
+}
+
+// A whole committee that somebody imports or creates. Its public state and its private part have
+// their own limit each, as they do once in the room: a full scoring and full logs come back in.
+function importedState(value) {
+  checkState(value, 2 * stateLimit);
+  if (puntuacionDeOtraVersion(value.puntuacion)) throw httpError(400, MOTIVOS_PUNTUACION.version);
+  const state = cleanJson(value);
+  if (state.puntuacion !== undefined) state.puntuacion = normalizarPuntuacion(state.puntuacion);
+  for (const isPublic of [true, false]) {
+    const part = Object.fromEntries(Object.entries(state).filter(([key]) => publicKeys.has(key) === isPublic));
+    if (Buffer.byteLength(JSON.stringify(part)) > stateLimit) throw tooLarge();
   }
   return state;
 }
@@ -121,4 +145,4 @@ function chairState(backup, snapshot) {
   return merged;
 }
 
-module.exports = { privateState, publicState, chairState, backupState, publicKeys, stateLimit, tooLarge };
+module.exports = { privateState, publicState, publicView, importedState, chairState, backupState, publicKeys, stateLimit, tooLarge };

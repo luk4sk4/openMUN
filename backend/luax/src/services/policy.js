@@ -9,6 +9,7 @@
 // joined: the socket must have entered that committee with committee.join first.
 
 const { SESSION_ACTIONS } = require('../shared/debate.mjs');
+const { PUNTUACION_ACTIONS } = require('../shared/puntuacion.mjs');
 
 // faculty: a team's faculty advisor (a profile with no committee). It reads what an observer reads,
 // plus its own team's performance (teams.performance), and joins no committee.
@@ -104,7 +105,13 @@ const commands = Object.freeze({
 
 // SESSION_ACTION names: the debate actions of the shared rules.
 const sessionActions = new Set(SESSION_ACTIONS);
+// Scoring the delegations is only for whoever receives it: the secretariat runs the debate, but it
+// projects it too, so it neither scores nor sees a score.
+const SCORERS = ['org', 'chair'];
+const scoringActions = new Set(PUNTUACION_ACTIONS);
+const maySendSessionAction = (role, action) => sessionActions.has(action) && commands.SESSION_ACTION.roles.includes(role) &&
+  (!scoringActions.has(action) || SCORERS.includes(role));
 
 const has = (table, key) => typeof key === 'string' && Object.hasOwn(table, key);
 
-module.exports = { actions, commands, sessionActions, has, ALL, MEMBERS, PRIVILEGED, CRISIS_MANAGERS };
+module.exports = { actions, commands, sessionActions, scoringActions, maySendSessionAction, SCORERS, has, ALL, MEMBERS, PRIVILEGED, CRISIS_MANAGERS };

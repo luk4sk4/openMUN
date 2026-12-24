@@ -76,6 +76,9 @@ function createServer(db, env = process.env, options = {}) {
   // Before the JSON parser: an upload's body is the file itself, streamed to disk.
   app.use('/api', documentRoutes(db, sessions, documents, live));
   app.use('/api', crisisRoutes(db, sessions, () => gateway.crisis));
+  // A quick room arrives with its committee: up to 1 MB of public state and 1 MB of the chairs' own
+  // (logs and scoring), the same 2 MB a Socket.IO message may carry.
+  app.post('/api/conferencias/registro', express.json({ limit: '2mb' }));
   app.use(express.json({ limit: '1mb' }));
   app.get('/readyz', async (_req, res) => {
     try {

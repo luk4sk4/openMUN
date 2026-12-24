@@ -1,8 +1,9 @@
-const { randomUUID } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
 const { field, httpError, isGlobal } = require('../../services/auth');
-const { privateState, chairState } = require('../../services/committeeState');
-const { commands, sessionActions, has } = require('../../services/policy');
+const { privateState, chairState, publicView } = require('../../services/committeeState');
+const { commands, scoringActions, maySendSessionAction, SCORERS, has } = require('../../services/policy');
 const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse, solicitudCorta, enmiendasPendientes, LIMITES_DELEGACION } = require('../../shared/debate.mjs');
+const { aplicarPuntuacion, ASIENTO, MOTIVOS_PUNTUACION } = require('../../shared/puntuacion.mjs');
 const { createBatcher } = require('../../services/batch');
 const { rooms, senderRooms } = require('../rooms');
 const { peerView, normalize } = require('../live');
@@ -26,6 +27,17 @@ const takenCountryMessage = 'Esa delegación ya está conectada en otro disposit
 const heldCountryMessage = 'Esa delegación se desconectó hace un momento y se guarda 5 minutos para su dispositivo. ' +
   'Si era el tuyo, vuelve a entrar desde él o espera unos minutos.';
 const profileCountryMessage = 'Esta delegación tiene código personal: entra con él.';
+
+// Who a score belongs to. A personal profile always scores as itself. Everyone who enters with a shared
+// PIN is the same user for the server, so each browser names its own seat (m…); it can never name a
+// profile (p…). A browser that names none gets one from its session.
+const short = text => createHash('sha256').update(text).digest('hex').slice(0, 12);
+const profileEvaluator = actor => actor.profileId ? { id: 'p' + short(actor.profileId), n: actor.name || '' } : null;
+function signScore(actor, digest, { a, an, ...body }) {
+  const profile = profileEvaluator(actor);
+  if (profile) return { ...body, a: profile.id, an: profile.n };
+  return { ...body, a: typeof a === 'string' && ASIENTO.test(a) ? a : 'm' + short('seat|' + digest) };
+}
 
 // Who may read a committee note: its sender, staff while it awaits moderation, and after delivery
 // the whole room, one role, or one delegation. noteRooms must deliver to exactly these members.
@@ -366,7 +378,8 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
       const state = entry.state;
       return { comiteId: cid, revision: entry.revision, at: Date.now(), role: current.role, country,
         ...(countryMessage && { countryMessage }),
-        sessionState: privateRow ? { ...chairState(privateRow.private_state, state), ...entry.private } : state,
+        sessionState: privateRow ? { ...chairState(privateRow.private_state, state), ...entry.private } : publicView(state),
+        ...(SCORERS.includes(current.role) && { evaluador: profileEvaluator(current) }),
         roomSettings: state.roomSettings || {}, speakingRequests: state.speakingRequests || [],
         connectedPeers: live.peers(entry), notes, crisis: crisis.view(entry, current.role, country) };
     },
@@ -430,9 +443,17 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
         return { revision: result.revision, ...extra };
       };
       if (type === 'SESSION_ACTION') {
-        if (!sessionActions.has(payload.action)) throw httpError(403, 'Acción no permitida');
-        const inner = payload.payload ?? {};
+        if (!maySendSessionAction(actor.role, payload.action)) throw httpError(403, 'Acción no permitida');
+        let inner = payload.payload ?? {};
         if (!inner || typeof inner !== 'object' || Array.isArray(inner)) throw httpError(400, 'Datos inválidos');
+        if (scoringActions.has(payload.action)) {
+          inner = signScore(actor, ctx.digest, inner);
+          // Refused with its reason (closed, a delegation that is gone…) instead of answered as done:
+          // the browser takes back what it was already showing.
+          const { motivo } = aplicarPuntuacion(entry.private.puntuacion, { type: payload.action, payload: inner, at: Date.now() },
+            { paises: entry.state.paises });
+          if (motivo) throw httpError(409, MOTIVOS_PUNTUACION[motivo]);
+        }
         return confirmed(apply(payload.action, inner, clientActionId(payload.id)));
       }
       if (type === 'UPDATE_ROOM_SETTINGS') {

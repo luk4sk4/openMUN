@@ -78,7 +78,7 @@ export default function PrivacyPolicyPage({ isLight: propIsLight, onBack }) {
           <p>
             {t(
               'privacy.sec1LocalDesc',
-              'Mientras la Mesa trabaja en Local, sin entrar en una sala en vivo, los datos del comité (nombre, lista de delegaciones, oradores, mociones, votaciones, cronómetros y preferencias de interfaz) se guardan solo en tu navegador mediante LocalStorage y no se envían a nuestro servidor. Puedes exportarlos en un archivo .json y borrarlos limpiando el almacenamiento del navegador.'
+              'Mientras la Mesa trabaja en Local, sin entrar en una sala en vivo, los datos del comité (nombre, lista de delegaciones, oradores, mociones, votaciones, puntuación de las delegaciones, cronómetros y preferencias de interfaz) se guardan solo en tu navegador mediante LocalStorage y no se envían a nuestro servidor. Puedes exportarlos en un archivo .json y borrarlos limpiando el almacenamiento del navegador.'
             )}
           </p>
 
@@ -86,7 +86,7 @@ export default function PrivacyPolicyPage({ isLight: propIsLight, onBack }) {
           <p>
             {t(
               'privacy.sec1ConfDesc',
-              'Cuando la Mesa entra en una sala en vivo o alguien crea una conferencia, nuestro servidor guarda en su base de datos la estructura de la conferencia y de sus comités, el estado del debate y el registro de lo que se hace en la sesión (oradores, mociones y votos de cada delegación), los perfiles que añada la organización (nombre, rol, delegación o país y, si se indica, el equipo o centro educativo, también para los faculty advisors), las notas y los avisos, y los documentos subidos a cada comité (guías de estudio, documentos de posición y resoluciones). Una sala en vivo abierta sin conferencia crea en el servidor una conferencia con ese único comité.'
+              'Cuando la Mesa entra en una sala en vivo o alguien crea una conferencia, nuestro servidor guarda en su base de datos la estructura de la conferencia y de sus comités, el estado del debate y el registro de lo que se hace en la sesión (oradores, mociones y votos de cada delegación), los perfiles que añada la organización (nombre, rol, delegación o país y, si se indica, el equipo o centro educativo, también para los faculty advisors), las notas y los avisos, y los documentos subidos a cada comité (guías de estudio, documentos de posición y resoluciones). Una sala en vivo abierta sin conferencia crea en el servidor una conferencia con ese único comité. Si la Mesa puntúa a las delegaciones, sus notas, los hechos que apunta y sus comentarios se guardan con el comité y solo los reciben la Mesa y la organización.'
             )}
           </p>
 

@@ -17,6 +17,7 @@ export function useGlobalHotkeys({
   onOpenCommandPalette,
   onOpenQuickAddCountry,
   onSwitchTab,
+  onTogglePuntuar,
   tabs = DASHBOARD_TABS
 }) {
   useEffect(() => {
@@ -45,6 +46,13 @@ export function useGlobalHotkeys({
       if (e.key.toLowerCase() === 'a' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         onOpenQuickAddCountry?.();
+        return;
+      }
+
+      // 3.2 Tecla P -> Panel para puntuar delegaciones
+      if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && !e.altKey && onTogglePuntuar) {
+        e.preventDefault();
+        onTogglePuntuar();
         return;
       }
 
@@ -90,6 +98,7 @@ export function useGlobalHotkeys({
     onOpenCommandPalette,
     onOpenQuickAddCountry,
     onSwitchTab,
+    onTogglePuntuar,
     tabs
   ]);
 }

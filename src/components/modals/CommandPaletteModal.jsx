@@ -30,12 +30,15 @@ import {
   FileText,
   Megaphone,
   Presentation,
-  MessageSquare
+  MessageSquare,
+  ClipboardCheck,
+  Trophy
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useSession } from '../../context/SessionContext';
 import { useDialog } from '../../hooks/useDialog';
+import { cambiarPuntuarUi } from '../../hooks/usePuntuarUi';
 
 const CommandPaletteModal = ({
   isOpen,
@@ -48,7 +51,8 @@ const CommandPaletteModal = ({
   openExportModal,
   openAccessModal,
   openQuickAddCountry,
-  openAvisosModal
+  openAvisosModal,
+  openPuntuar
 }) => {
   const { t } = useTranslation();
   const { isLight, toggleThemeMode } = useAccessibility();
@@ -95,6 +99,23 @@ const CommandPaletteModal = ({
         action: () => {
           openQuickAddCountry?.();
         }
+      },
+      {
+        id: 'puntuar',
+        category: 'Debate',
+        title: t('scoring.ui.panel'),
+        desc: t('scoring.ui.panelTooltip'),
+        icon: ClipboardCheck,
+        shortcut: 'P',
+        action: () => openPuntuar?.()
+      },
+      {
+        id: 'puntuacion',
+        category: 'Debate',
+        title: t('scoring.ui.title'),
+        desc: t('scoring.ui.titleDesc'),
+        icon: Trophy,
+        action: () => { cambiarPuntuarUi({ vista: 'puntuacion' }); setActiveTab('INFO'); }
       },
       {
         id: 'room-screen',
@@ -289,7 +310,7 @@ const CommandPaletteModal = ({
         action: () => openExportModal?.()
       }
     ];
-  }, [t, isModular, setActiveTab, toggleThemeMode, isLight, openAccessModal, openLiveModal, openRoomScreen, openExportModal]);
+  }, [t, isModular, setActiveTab, toggleThemeMode, isLight, openAccessModal, openLiveModal, openRoomScreen, openExportModal, openPuntuar]);
 
   // Filtrar comandos según texto de búsqueda
   const filteredCommands = useMemo(() => {

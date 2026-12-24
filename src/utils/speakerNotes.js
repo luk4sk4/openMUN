@@ -199,3 +199,17 @@ export function calculateAllSpeakersStats(notes) {
   return result;
 }
 
+// Todas las notas sobre oradores que tiene esta Mesa (sala en vivo, sesión y este navegador), sin repetir.
+export function reunirNotasOradores(deLaSala, deLaSesion) {
+  const guardadas = clave => {
+    try { return JSON.parse(localStorage.getItem(clave) || '[]'); } catch { return []; }
+  };
+  const mapa = new Map();
+  for (const lista of [deLaSala, deLaSesion, guardadas('openmun_notas_oradores'), guardadas('openmun_notes')]) {
+    for (const item of Array.isArray(lista) ? lista : []) {
+      const nota = normalizeSpeakerNote(item);
+      if (nota?.pais && !mapa.has(nota.id)) mapa.set(nota.id, nota);
+    }
+  }
+  return [...mapa.values()];
+}

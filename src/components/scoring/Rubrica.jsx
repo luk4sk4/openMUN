@@ -1,0 +1,117 @@
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { BANDAS_PUNTUACION, LIMITES_PUNTUACION } from '../../../backend/luax/src/shared/puntuacion.mjs';
+import { nombreElemento, nombreEvaluador } from '../../utils/puntuacion';
+import { parteDe } from './usePuntuacion';
+
+const NOTAS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const bandaDe = nota => BANDAS_PUNTUACION.findIndex(([, hasta]) => nota <= hasta);
+
+// Un criterio: diez botones y medio punto. Tocar otra vez la nota puesta la quita.
+function Criterio({ criterio, mia, otras, ciego, calculo, alPoner, desactivado, t, formato }) {
+  const id = useId();
+  const entera = mia === null ? null : Math.floor(mia);
+  const nombre = nombreElemento('criterios', criterio, t);
+  const poner = n => alPoner(n === mia ? null : n);
+  const medio = () => { if (mia !== null && mia < 10) alPoner(mia % 1 ? mia - 0.5 : mia + 0.5); };
+
+  const alPulsar = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || desactivado) return;
+    const salto = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    if (salto) {
+      const botones = [...e.currentTarget.querySelectorAll('[role="radio"]')];
+      botones[(botones.indexOf(document.activeElement) + salto + 10) % 10].focus();
+    } else if (/^\d$/.test(e.key)) {
+      if (!e.repeat) alPoner(Number(e.key) || 10);
+    } else if (e.key === 'Backspace' || e.key === 'Delete') alPoner(null);
+    else if (e.key === ',' || e.key === '.') medio();
+    else return;
+    e.preventDefault();
+    e.stopPropagation(); // en el panel, un número suelto es un tick
+  };
+
+  return (
+    <div className="pt-criterio">
+      <div className="pt-criterio-cabecera">
+        <span id={id + 'n'} className="pt-criterio-nombre">{nombre}{criterio.u && <small> · {t('scoring.ui.onceOnly')}</small>}</span>
+        <span className="pt-criterio-valor" aria-live="polite">
+          {mia === null ? <span className="pt-tenue">{t('scoring.ui.noScore')}</span>
+            : <><b>{formato.numero(mia)}</b> <span className="pt-tenue">{t('scoring.ui.band' + (bandaDe(Math.max(1, mia)) + 1))}</span></>}
+        </span>
+      </div>
+      {criterio.d && <p id={id + 'd'} className="pt-ayuda">{criterio.d}</p>}
+      <div className="pt-notas">
+        <div className="pt-notas-diez" role="radiogroup" aria-labelledby={id + 'n'} aria-describedby={criterio.d ? id + 'd' : undefined} onKeyDown={alPulsar}>
+          {NOTAS.map(n => (
+            <button key={n} type="button" role="radio" aria-checked={entera === n} tabIndex={(entera || 1) === n ? 0 : -1}
+              className="pt-nota" disabled={desactivado} onClick={() => poner(n)}>{n}</button>
+          ))}
+        </div>
+        <button type="button" className="pt-nota pt-medio" aria-pressed={Boolean(mia !== null && mia % 1)} aria-label={t('scoring.ui.halfPoint', { name: nombre })}
+          title={t('scoring.ui.halfPoint', { name: nombre })} disabled={desactivado || mia === null || mia === 10} onClick={medio}>+½</button>
+      </div>
+      {otras.length > 0 && (
+        <p className="pt-ayuda">
+          {ciego && mia === null
+            ? t('scoring.ui.othersScored', { names: otras.map(o => nombreEvaluador(calculo, o.a, t)).join(', ') })
+            : otras.map(o => `${nombreEvaluador(calculo, o.a, t)}: ${formato.numero(o.nota)}`).join(' · ')}
+          {!(ciego && mia === null) && mia !== null && otras.some(o => Math.abs(o.nota - mia) >= 2) && <b className="pt-atencion"> · {t('scoring.ui.discrepancy')}</b>}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// El comentario se guarda al salir del campo, al cambiar de delegación o al cerrar.
+export function Comentario({ guardado, alGuardar, alEscribir, desactivado, t }) {
+  const id = useId();
+  const [texto, setTexto] = useState(null); // null: lo guardado, sin tocar
+  const pendiente = useRef(null);
+  const guardar = () => {
+    if (texto !== null && alGuardar(texto)) setTexto(null);
+  };
+  useEffect(() => {
+    pendiente.current = texto !== null && texto.trim() !== guardado ? () => alGuardar(texto) : null;
+  });
+  useEffect(() => () => pendiente.current?.(), []);
+  return (
+    <div className="pt-campo">
+      <label htmlFor={id}>{t('scoring.ui.comment')}</label>
+      <textarea id={id} rows={2} maxLength={LIMITES_PUNTUACION.comentario} value={texto ?? guardado} disabled={desactivado}
+        placeholder={t('scoring.ui.commentHint')} onChange={(e) => { setTexto(e.target.value); alEscribir?.(); }} onBlur={guardar} />
+    </div>
+  );
+}
+
+// La hoja de quien puntúa desde aquí, para una delegación y una sesión.
+export default function Rubrica({ datos, ficha, sesion, alEscribir, alGuardar }) {
+  const { t, calculo, puntuacion, puntuador, avisar, formato, yo, cerrada } = datos;
+  const parte = parteDe(puntuacion, ficha.id, yo, sesion);
+  const desactivado = Boolean(cerrada) || !ficha.pais;
+  if (!calculo.criterios.length) return <p className="pt-ayuda">{t('scoring.ui.noCriteria')}</p>;
+  return (
+    <div className="pt-rubrica">
+      {calculo.criterios.map((criterio) => {
+        const s = criterio.u ? 0 : sesion;
+        const notas = ficha.criterios.find(c => c.id === criterio.id)?.sesiones.find(x => x.s === s)?.notas || [];
+        return (
+          <Criterio key={criterio.id} criterio={criterio} calculo={calculo} ciego={calculo.ajustes.ciego} desactivado={desactivado} t={t} formato={formato}
+            mia={notas.find(n => n.a === yo)?.nota ?? null} otras={notas.filter(n => n.a !== yo)}
+            alPoner={nota => avisar(puntuador.puntuarNota(ficha.id, s, criterio.id, nota))} />
+        );
+      })}
+      <Comentario key={`${ficha.id}|${sesion}|${yo}`} guardado={parte?.c || ''} desactivado={desactivado} t={t} alEscribir={alEscribir}
+        alGuardar={(comentario) => {
+          const guardado = avisar(puntuador.anotarHoja(ficha.id, sesion, { comentario }));
+          if (guardado) alGuardar?.();
+          return guardado;
+        }} />
+      {sesion !== 0 && (
+        <label className="pt-casilla">
+          <input type="checkbox" checked={Boolean(parte?.f)} disabled={desactivado}
+            onChange={e => avisar(puntuador.anotarHoja(ficha.id, sesion, { ausente: e.target.checked }))} />
+          <span>{t('scoring.ui.absent')}</span>
+        </label>
+      )}
+    </div>
+  );
+}

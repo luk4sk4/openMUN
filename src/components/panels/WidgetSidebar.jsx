@@ -28,7 +28,8 @@ import {
   Tv,
   Palette,
   Map,
-  FileSignature
+  FileSignature,
+  Trophy
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { PRESET_TEMPLATES } from '../../plantillas/widgets';
@@ -210,6 +211,14 @@ export const WIDGET_METADATA = {
     defaultColSpan: 6,
     defaultRowSpan: 4,
   },
+  puntuacion: {
+    get title() { return i18n.t('sidebar.widgets.puntuacion.title'); },
+    get category() { return i18n.t('sidebar.widgets.puntuacion.category'); },
+    get description() { return i18n.t('sidebar.widgets.puntuacion.description'); },
+    icon: Trophy,
+    defaultColSpan: 6,
+    defaultRowSpan: 5,
+  },
   importar_paises: {
     get title() { return i18n.t('sidebar.widgets.importar_paises.title'); },
     get category() { return i18n.t('sidebar.widgets.importar_paises.category'); },
@@ -239,6 +248,7 @@ export const CANONICAL_WIDGET_IDS = [
   'mapa_votacion',
   'matriz_paises',
   'historico_delegaciones',
+  'puntuacion',
   'selector_aleatorio',
   'gestor_crisis',
   'tele_noticias',
@@ -264,7 +274,7 @@ export const RECOMMENDED_BY_TAB = {
   DEBATE: ['cronometro_dual', 'pizarra_mociones', 'anadir_paises_debate', 'cronometro_enmiendas', 'cronometro_only_time', 'selector_aleatorio', 'gestor_crisis', 'tele_noticias', 'pizarra_interactiva', 'mapa_votacion'],
   VOTING: ['votacion_oficial', 'matriz_paises', 'mapa_votacion', 'mini_votacion'],
   ENMIENDAS: ['controlador_enmiendas', 'panel_enmiendas_votacion', 'mini_votacion', 'cronometro_enmiendas', 'votacion_oficial', 'matriz_paises'],
-  INFO: ['matriz_paises', 'historico_delegaciones'],
+  INFO: ['matriz_paises', 'historico_delegaciones', 'puntuacion'],
   LIBRE: ['mapa_votacion', 'pizarra_interactiva', 'selector_aleatorio', 'gestor_crisis', 'tele_noticias', 'controlador_enmiendas', 'mini_votacion', 'cronometro_enmiendas'],
   HOME: ['lista_oradores', 'cronometro_principal', 'pizarra_mociones', 'votacion_oficial', 'matriz_paises', 'mapa_votacion', 'pizarra_interactiva', 'establecer_agenda', 'selector_aleatorio', 'gestor_crisis', 'tele_noticias', 'controlador_enmiendas', 'mini_votacion', 'cronometro_enmiendas']
 };

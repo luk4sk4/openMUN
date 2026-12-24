@@ -1001,6 +1001,26 @@ nav, header {
 .dashboard-session-state { padding: 4px 10px; font: inherit; font-weight: 600; color: var(--muted-text); background: transparent; border: 1px solid transparent; border-radius: 3px; cursor: pointer; white-space: nowrap; }
 .dashboard-session-state:hover { color: var(--text-color); background: var(--card-hover); }
 .dashboard-session-state[aria-pressed="true"] { color: var(--text-color); background: var(--accent-soft); border-color: var(--accent-color); }
+.dashboard-puntuar { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 30px; padding: 4px 10px; font: inherit; font-weight: 600; color: var(--text-color); background: transparent; border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; }
+.dashboard-puntuar:hover { background: var(--card-hover); }
+.dashboard-puntuar[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-color); }
+/* Con el panel de puntuar abierto, el tablero le hace sitio: no tapa el reloj ni la lista. */
+@media (min-width: 769px) and (max-width: 1200px) {
+  .dashboard-committee-context { gap: 10px; padding: 0 12px; }
+  .dashboard-agenda { min-width: 40px; padding-left: 10px; }
+  .dashboard-session-state { padding: 4px 6px; }
+  .dashboard-quorum > span + span { margin-left: 6px; padding-left: 6px; }
+  .dashboard-committee-context > :last-child { white-space: nowrap; margin-left: 0 !important; }
+}
+@media (min-width: 1200px) {
+  .con-puntuar > main { margin-right: 360px; width: auto; }
+}
+.info-con-puntuacion { height: 100%; display: flex; flex-direction: column; box-sizing: border-box; }
+.info-selector { display: flex; flex-shrink: 0; align-self: flex-start; gap: 2px; margin: 12px 16px 4px; padding: 3px; border: 1px solid var(--subborder-color); border-radius: 6px; }
+.info-selector button { min-height: 28px; padding: 3px 12px; font: inherit; font-size: .78rem; font-weight: 600; color: var(--muted-text); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+.info-selector button[aria-pressed="true"] { color: var(--text-color); background: var(--accent-soft); border-color: var(--accent-color); }
+.info-selector button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.info-contenido { flex: 1; min-height: 0; }
 .dashboard-sidebar-edge { --dashboard-tools-top: 64px; position: fixed; z-index: 1001; inset: var(--dashboard-tools-top) 0 0 auto; width: 8px; }
 .dashboard-sidebar-edge.has-context { --dashboard-tools-top: 108px; }
 /* The panel starts on the header's bottom line, so its top border redraws that line.
@@ -1111,6 +1131,10 @@ nav, header {
   .dashboard-agenda { flex: 1 1 8rem; min-width: 0; padding-left: 0; border-left: 0; }
   .dashboard-session-states { flex: 1 0 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; border: 0; background: transparent; }
   .dashboard-session-state { min-height: 44px; padding: 4px; white-space: normal; overflow-wrap: anywhere; }
+  .dashboard-puntuar { min-height: 44px; }
+  .con-puntuar > main { padding-bottom: 62dvh !important; }
+  .info-con-puntuacion, .info-contenido { height: auto; }
+  .info-selector { margin: 8px 0 4px; }
   .dashboard-sidebar-edge, .dashboard-sidebar-edge.has-context { --dashboard-tools-top: 56px; width: min(320px, 100%); pointer-events: none; }
   .dashboard-sidebar-edge .dashboard-sidebar { inset: 0; width: auto; visibility: hidden; padding: 12px 12px max(12px, env(safe-area-inset-bottom)); overscroll-behavior: contain; transition: none; }
   .dashboard-sidebar-edge.is-open .dashboard-sidebar { visibility: visible; pointer-events: auto; box-shadow: none; }

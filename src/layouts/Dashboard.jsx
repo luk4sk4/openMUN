@@ -1,5 +1,5 @@
 import { prepararMotoresDocumentos } from '../utils/motoresDocumentos';
-import React, { useState, useRef, useEffect, Suspense } from 'react';
+import React, { useCallback, useState, useRef, useEffect, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
 import { useSegundaVentana } from '../hooks/useSegundaVentana';
@@ -17,13 +17,16 @@ const CommandPaletteModal = lazyWithRetry(() => import('../components/modals/Com
 const QuickAddCountryModal = lazyWithRetry(() => import('../components/modals/QuickAddCountryModal'), 'QuickAddCountryModal');
 const AvisosModal = lazyWithRetry(() => import('../components/modals/AvisosModal'), 'AvisosModal');
 const RoomScreen = lazyWithRetry(() => import('../components/room/RoomScreen'), 'RoomScreen');
+const PanelRapido = lazyWithRetry(() => import('../components/scoring/PanelRapido'), 'PanelRapido');
 const WidgetSidebar = lazyWithRetry(() => import('../components/panels/WidgetSidebar'), 'WidgetSidebar');
 
 
 import PermanentCrisisBanner from '../components/common/PermanentCrisisBanner';
 import ConferenceBanner from '../components/common/ConferenceBanner';
 import LibreWidgetBanner from '../components/common/LibreWidgetBanner';
+import WidgetErrorBoundary from '../components/common/WidgetErrorBoundary';
 import { useToast } from '../context/ToastContext';
+import { useConfirm } from '../context/ConfirmContext';
 import HomePage from '../components/pages/HomePage';
 
 // Componentes modulares del Dashboard
@@ -43,6 +46,7 @@ import { LUAX_API_URL } from '../services/luaxAccess';
 
 // Utilidades y Hooks personalizados
 import { validateSessionJSON } from '../utils/sessionValidator';
+import { contarPuntuacion } from '../utils/contarPuntuacion';
 import { TAB_CONFIG, getDashboardTabs, updateDocumentTitleForTab } from '../utils/dashboardTabs';
 import { useFullscreen } from '../hooks/useFullscreen';
 import { useLiveRoomState } from '../hooks/useLiveRoomState';
@@ -85,7 +89,10 @@ const Dashboard = () => {
   const [isQuickCountryOpen, setIsQuickCountryOpen] = useState(false);
   const [isDocumentosOpen, setIsDocumentosOpen] = useState(false);
   const [isAvisosModalOpen, setIsAvisosModalOpen] = useState(false);
+  const [isPuntuarOpen, setIsPuntuarOpen] = useState(false);
+  const togglePuntuar = useCallback(() => setIsPuntuarOpen(abierto => !abierto), []);
   const { addToast } = useToast();
+  const confirm = useConfirm();
 
   // Contextos globales
   const session = useSession();
@@ -99,11 +106,17 @@ const Dashboard = () => {
     setIsAccessOpen
   } = useAccessibility();
 
+  // Hook de pantalla completa
+  const { isMaximized, toggleMaximize, fullscreenMode, setFullscreenMode } = useFullscreen();
+  // Lo que se proyecta no lleva notas: al presentar, el panel se cierra y no vuelve solo.
+  useEffect(() => { if (isMaximized || activeTab === 'HOME') setIsPuntuarOpen(false); }, [isMaximized, activeTab]);
+
   // Hook de atajos de teclado globales
   useGlobalHotkeys({
     onOpenCommandPalette: () => setIsCommandPaletteOpen(prev => !prev),
     onOpenQuickAddCountry: () => setIsQuickCountryOpen(prev => !prev),
     onSwitchTab: (tab) => setActiveTab(tab),
+    onTogglePuntuar: activeTab === 'HOME' || isMaximized ? undefined : togglePuntuar,
     tabs
   });
 
@@ -116,9 +129,6 @@ const Dashboard = () => {
     setActiveTab('ENMIENDAS');
     addToast({ title: t('ui.amendmentsResolution'), message: t('amendmentsSync.opened', { v0: doc.titulo || doc.nombre }), type: 'success' });
   };
-
-  // Hook de pantalla completa
-  const { isMaximized, toggleMaximize, fullscreenMode, setFullscreenMode } = useFullscreen();
 
   // Hook de sincronización y handlers P2P
   useLiveRoomState({ session, liveRoom });
@@ -167,6 +177,13 @@ const Dashboard = () => {
     updateDocumentTitleForTab(activeTab);
   }, [activeTab, t]);
 
+  // Un widget puede pedir otra pestaña (irAPestana, hooks/usePuntuarUi.js)
+  useEffect(() => {
+    const ir = e => { if (TAB_CONFIG[e.detail]) setActiveTab(e.detail); };
+    window.addEventListener('openmun_ir_a_pestana', ir);
+    return () => window.removeEventListener('openmun_ir_a_pestana', ir);
+  }, []);
+
   // Verificar si hay navegación pendiente (ej. entrar como Mesa desde Conferencia)
   useEffect(() => {
     try {
@@ -188,7 +205,7 @@ const Dashboard = () => {
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       try {
         const rawContent = event.target.result;
         const validation = validateSessionJSON(rawContent);
@@ -210,6 +227,19 @@ const Dashboard = () => {
             });
           }
           return;
+        }
+
+        // Un archivo de otro comité, o anterior a la puntuación, deja sin notas el que hay en pantalla.
+        const hay = contarPuntuacion(session.puntuacion);
+        if (hay.total && validation.data.puntuacion !== undefined) {
+          const trae = contarPuntuacion(validation.data.puntuacion);
+          const seguir = await confirm({
+            title: t('scoring.ui.replaceTitle'), type: 'warning', confirmText: t('scoring.ui.replaceConfirm'), cancelText: t('common.cancel'),
+            message: t('scoring.ui.replaceMessage', hay),
+            submessage: trae.total ? t('scoring.ui.replaceWith', trae) : t('scoring.ui.replaceWithNothing')
+          });
+          if (!seguir) return;
+          session.descargarSesionJSON();
         }
 
         const ok = session.cargarSesionJSON(validation.data, (newConfig) => {
@@ -267,7 +297,7 @@ const Dashboard = () => {
   };
 
   return (
-    <div className={`chair-workspace${isMaximized ? '' : ' dashboard-shell'}${isModular ? '' : ' is-fixed'}`} style={themeStyles}>
+    <div className={`chair-workspace${isMaximized ? '' : ' dashboard-shell'}${isModular ? '' : ' is-fixed'}${isPuntuarOpen ? ' con-puntuar' : ''}`} style={themeStyles}>
       {/* File Input Oculto para Cargar Sesión */}
       <input
         type="file"
@@ -310,6 +340,7 @@ const Dashboard = () => {
           openAccessModal={() => setIsAccessOpen(true)}
           openQuickAddCountry={() => setIsQuickCountryOpen(true)}
           openAvisosModal={() => setIsAvisosModalOpen(true)}
+          openPuntuar={() => { if (activeTab === 'HOME') setActiveTab('GSL'); if (!isMaximized) setTimeout(() => setIsPuntuarOpen(true)); }}
         />
         <AvisosModal
           isOpen={isAvisosModalOpen}
@@ -351,6 +382,12 @@ const Dashboard = () => {
       {pantallaSala.ventana && createPortal(
         <Suspense fallback={null}><RoomScreen ventana={pantallaSala.ventana.win} /></Suspense>, pantallaSala.ventana.contenedor)}
 
+      {isPuntuarOpen && !isMaximized && activeTab !== 'HOME' && (
+        <WidgetErrorBoundary widgetId="puntuar" widgetTitle={t('scoring.ui.panel')} isLight={isLight}>
+          <Suspense fallback={null}><PanelRapido onClose={() => setIsPuntuarOpen(false)} /></Suspense>
+        </WidgetErrorBoundary>
+      )}
+
       {/* Menú flotante en pantalla completa */}
       {isMaximized && (
         <FullscreenMenu
@@ -390,6 +427,8 @@ const Dashboard = () => {
             openCommandPalette={() => setIsCommandPaletteOpen(true)}
             openQuickAddCountry={() => setIsQuickCountryOpen(true)}
             openAvisosModal={() => setIsAvisosModalOpen(true)}
+            togglePuntuar={togglePuntuar}
+            isPuntuarOpen={isPuntuarOpen}
             openDocumentosModal={LUAX_API_URL ? () => setIsDocumentosOpen(true) : undefined}
             openLiveModal={liveRoom.openLiveModal}
             openRoomScreen={abrirPantallaSala}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useId } from 'react';
-import { Radio, Moon, Sun, Maximize2, Eye, Search, Megaphone, LayoutGrid, ToggleLeft, ToggleRight, Menu, Building2, MessageSquare, FolderOpen, Presentation } from 'lucide-react';
+import { Radio, Moon, Sun, Maximize2, Eye, Search, Megaphone, LayoutGrid, ToggleLeft, ToggleRight, Menu, Building2, MessageSquare, FolderOpen, Presentation, ClipboardCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import OpenMunLogo from '../common/OpenMunLogo';
 import LanguageSelector from '../common/LanguageSelector';
@@ -32,6 +32,8 @@ const DashboardNavbar = ({
   openCommandPalette,
   openAvisosModal,
   openDocumentosModal,
+  togglePuntuar,
+  isPuntuarOpen = false,
   // Sala en vivo
   openLiveModal,
   openRoomScreen,
@@ -173,6 +175,8 @@ const DashboardNavbar = ({
         quorum={activeTab === 'COMIENZO' ? null : quorum}
         tipoSesion={tipoSesion} cambiarTipoSesion={cambiarTipoSesion}
         activeTab={activeTab}
+        togglePuntuar={togglePuntuar}
+        isPuntuarOpen={isPuntuarOpen}
         fullscreenMode={fullscreenMode}
         setFullscreenMode={setFullscreenMode}
         toggleMaximize={toggleMaximize}
@@ -198,6 +202,11 @@ const DashboardNavbar = ({
               : t('liveSession.navTooltipOff')}>
             <Radio size={16} /><span>{chairInRoom ? `${t('liveRoom.online')} (${connectedPeers?.length || 0})` : t('liveRoom.title')}</span>
           </button>
+          {togglePuntuar && activeTab !== 'HOME' && (
+            <button onClick={() => { setIsToolsOpen(false); togglePuntuar(); }} title={t('scoring.ui.panelTooltip')}>
+              <ClipboardCheck size={16} /><span>{t('scoring.ui.panel')}</span><kbd>P</kbd>
+            </button>
+          )}
           {openRoomScreen && (
             <button onClick={() => { setIsToolsOpen(false); openRoomScreen(); }} title={t('roomScreen.tooltip')}>
               <Presentation size={16} /><span>{t('roomScreen.open')}</span>

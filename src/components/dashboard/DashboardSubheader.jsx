@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { ClipboardCheck } from 'lucide-react';
 import FullscreenButtonDropdown from '../common/FullscreenButtonDropdown';
 import { useLiveRoomOptional } from '../../context/LiveRoomContext';
 
@@ -13,6 +14,8 @@ const DashboardSubheader = ({
   roomId,
   liveRoom = true,
   activeTab,
+  togglePuntuar,
+  isPuntuarOpen = false,
   isMaximized = false,
   fullscreenMode = 'with_left',
   setFullscreenMode,
@@ -64,6 +67,11 @@ const DashboardSubheader = ({
           onClick={() => cambiarTipoSesion(state)}
         >{label}</button>)}
       </div>}
+      {togglePuntuar && (
+        <button type="button" className="dashboard-puntuar" aria-pressed={isPuntuarOpen} title={t('scoring.ui.panelTooltip')} onClick={togglePuntuar}>
+          <ClipboardCheck size={14} aria-hidden="true" /><span>{t('scoring.ui.panel')}</span>
+        </button>
+      )}
       {toggleMaximize && (activeTab === 'GSL' || activeTab === 'DEBATE') && (
         <FullscreenButtonDropdown
           activeTab={activeTab}

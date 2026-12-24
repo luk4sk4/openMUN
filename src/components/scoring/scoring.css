@@ -61,6 +61,9 @@
 .pt-nota:enabled:hover { border-color: var(--text-color); }
 .pt-nota:is([aria-checked='true'], [aria-pressed='true']) { color: var(--btn-text); background: var(--btn-bg); border-color: var(--btn-bg); font-weight: 700; }
 .pt-medio { flex: 0 0 36px; }
+/* Con el foco en un criterio, los números son sus notas y no ticks. */
+.pt-criterio:has(.pt-notas-diez :focus) { background: var(--accent-soft); box-shadow: 0 0 0 5px var(--accent-soft); border-radius: 5px; }
+.pt-panel:has(.pt-notas-diez :focus) .pt-tick kbd { visibility: hidden; }
 
 /* ── Panel rápido ── */
 .pt-panel { position: fixed; z-index: 990; top: 108px; right: 0; bottom: 0; width: 360px; display: flex; flex-direction: column; background: var(--panel-color); border-left: 1px solid var(--border-color); box-shadow: -12px 0 16px -16px rgba(0, 0, 0, .35); }
@@ -83,8 +86,10 @@
 .pt-resultados > button > span { min-width: 0; }
 .pt-resultados > button:is(:hover, [aria-selected='true']) { background: var(--accent-soft); }
 .pt-resultados > p { padding: 8px 10px !important; }
-.pt-delegacion { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.pt-delegacion { position: sticky; top: -12px; z-index: 1; margin: 0 -16px; padding: 6px 16px; background: var(--panel-color); border-bottom: 1px solid var(--subborder-color); display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .pt-delegacion h3 { flex: 1; min-width: 40%; font-size: .95rem; overflow-wrap: anywhere; }
+.pt-delegacion h3 small { display: block; color: var(--muted-text); font-size: .7rem; font-weight: 400; }
+.pt-delegacion > .pt-enlace { flex: 1 0 100%; }
 .pt-ticks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .pt-tick { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 40px; padding: 4px 8px; color: var(--text-color); background: var(--input-bg); border: 1px solid var(--border-color); border-radius: 5px; text-align: left; line-height: 1.2; transition: background .15s ease; }
 .pt-tick:enabled:hover { border-color: var(--text-color); }
@@ -205,6 +210,9 @@
   .pt-panel-cabecera { padding: 2px 4px 2px 12px; }
   .pt-reloj { padding: 0 4px 0 12px; }
   .pt-panel-cuerpo { padding: 10px 12px; }
+  .pt-delegacion { top: -10px; margin: 0 -12px; padding: 4px 12px; }
+  .pt-panel.con-teclado { z-index: 1001; bottom: var(--pt-tapado); height: auto; max-height: calc(var(--pt-visible) - 8px); }
+  .pt-panel.con-teclado:has(.pt-buscador:focus) { height: calc(var(--pt-visible) - 8px); }
   .pt-panel-pie { padding: 4px 12px max(4px, env(safe-area-inset-bottom)); }
   :is(.pt-panel, .pt-raiz) :is(.pt-icono, .pt-boton, .pt-nota, .pt-tick, .pt-filtro, .pt-tarjeta, .pt-enlace, .pt-desplegar, select, input:not([type='checkbox'], [type='radio'], [type='range']), summary, [role='option'], [role='tab']) { min-height: 44px; }
   .pt-icono { width: 44px; }
@@ -228,4 +236,14 @@
   .pt-fondo { padding: 0; align-items: flex-end; }
   .pt-ficha { height: 94dvh; border-radius: 10px 10px 0 0; }
   .pt-dialogo { max-width: none; border-radius: 10px 10px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+}
+/* Buscando, solo la lista; y con poca altura (teclado del móvil, móvil tumbado) sobra todo lo que no es puntuar. */
+.pt-panel.con-busqueda .pt-tarjetas { display: none; }
+.pt-panel.con-teclado :is(.pt-panel-cabecera, .pt-reloj, .pt-tarjetas, .pt-panel-pie, .pt-evaluador) { display: none; }
+.pt-panel.con-teclado .pt-resultados { flex: 1 1 auto; max-height: none; }
+@media (max-height: 500px) {
+  .pt-panel { top: 0; height: auto; z-index: 1001; }
+  .pt-tarjetas { display: none; }
+  .pt-panel-cabecera { padding-block: 0; }
+  .pt-panel-pie { min-height: 0; padding-block: 2px; }
 }

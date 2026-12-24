@@ -12,12 +12,31 @@ function Criterio({ criterio, mia, otras, ciego, calculo, alPoner, desactivado, 
   const entera = mia === null ? null : Math.floor(mia);
   const nombre = nombreElemento('criterios', criterio, t);
   const poner = n => alPoner(n === mia ? null : n);
+  // Tras tocar una nota, el foco se queda en su criterio: los números siguen siendo notas de él. Espacio es el
+  // reloj, no otra vez el mismo botón, salvo que se haya llegado hasta aquí con el teclado.
+  const grupo = useRef(null);
+  const conPuntero = useRef(false);
+  const alTocar = (e, hacer) => {
+    hacer();
+    if (!e.detail) return; // pulsado con el teclado
+    conPuntero.current = true;
+    const boton = e.currentTarget.getAttribute('role') ? e.currentTarget : grupo.current.querySelector('[aria-checked="true"]');
+    boton?.focus({ preventScroll: true });
+  };
+  const alEspacio = (e) => {
+    if (e.code !== 'Space' || !conPuntero.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'keydown' && !e.repeat && !document.querySelector('[aria-modal="true"]')) window.dispatchEvent(new CustomEvent('openmun_hotkey_toggle_timer'));
+  };
   const medio = () => { if (mia !== null && mia < 10) alPoner(mia % 1 ? mia - 0.5 : mia + 0.5); };
 
   const alPulsar = (e) => {
+    if (e.code === 'Space') return alEspacio(e);
     if (e.ctrlKey || e.metaKey || e.altKey || desactivado) return;
     const salto = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
     if (salto) {
+      conPuntero.current = false;
       const botones = [...e.currentTarget.querySelectorAll('[role="radio"]')];
       botones[(botones.indexOf(document.activeElement) + salto + 10) % 10].focus();
     } else if (/^\d$/.test(e.key)) {
@@ -40,14 +59,15 @@ function Criterio({ criterio, mia, otras, ciego, calculo, alPoner, desactivado, 
       </div>
       {criterio.d && <p id={id + 'd'} className="pt-ayuda">{criterio.d}</p>}
       <div className="pt-notas">
-        <div className="pt-notas-diez" role="radiogroup" aria-labelledby={id + 'n'} aria-describedby={criterio.d ? id + 'd' : undefined} onKeyDown={alPulsar}>
+        <div ref={grupo} className="pt-notas-diez" role="radiogroup" aria-labelledby={id + 'n'} aria-describedby={criterio.d ? id + 'd' : undefined} onKeyDown={alPulsar} onKeyUp={alEspacio}
+          onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) conPuntero.current = false; }}>
           {NOTAS.map(n => (
             <button key={n} type="button" role="radio" aria-checked={entera === n} tabIndex={(entera || 1) === n ? 0 : -1}
-              className="pt-nota" disabled={desactivado} onClick={() => poner(n)}>{n}</button>
+              className="pt-nota" disabled={desactivado} onClick={e => alTocar(e, () => poner(n))}>{n}</button>
           ))}
         </div>
         <button type="button" className="pt-nota pt-medio" aria-pressed={Boolean(mia !== null && mia % 1)} aria-label={t('scoring.ui.halfPoint', { name: nombre })}
-          title={t('scoring.ui.halfPoint', { name: nombre })} disabled={desactivado || mia === null || mia === 10} onClick={medio}>+½</button>
+          title={t('scoring.ui.halfPoint', { name: nombre })} disabled={desactivado || mia === null || mia === 10} onClick={e => alTocar(e, medio)}>+½</button>
       </div>
       {otras.length > 0 && (
         <p className="pt-ayuda">
@@ -83,7 +103,8 @@ export function Comentario({ guardado, alGuardar, alEscribir, desactivado, t }) 
 }
 
 // La hoja de quien puntúa desde aquí, para una delegación y una sesión.
-export default function Rubrica({ datos, ficha, sesion, alEscribir, alGuardar }) {
+// alPuntuar({ s, criterio, previa, nota }): se ha puesto o quitado una nota. listo(): si se puede tocar ya.
+export default function Rubrica({ datos, ficha, sesion, alEscribir, alGuardar, alPuntuar, listo }) {
   const { t, calculo, puntuacion, puntuador, avisar, formato, yo, cerrada } = datos;
   const parte = parteDe(puntuacion, ficha.id, yo, sesion);
   const desactivado = Boolean(cerrada) || !ficha.pais;
@@ -96,7 +117,11 @@ export default function Rubrica({ datos, ficha, sesion, alEscribir, alGuardar })
         return (
           <Criterio key={criterio.id} criterio={criterio} calculo={calculo} ciego={calculo.ajustes.ciego} desactivado={desactivado} t={t} formato={formato}
             mia={notas.find(n => n.a === yo)?.nota ?? null} otras={notas.filter(n => n.a !== yo)}
-            alPoner={nota => avisar(puntuador.puntuarNota(ficha.id, s, criterio.id, nota))} />
+            alPoner={(nota) => {
+              if (listo && !listo()) return;
+              const previa = notas.find(n => n.a === yo)?.nota ?? null;
+              if (previa !== nota && avisar(puntuador.puntuarNota(ficha.id, s, criterio.id, nota))) alPuntuar?.({ s, criterio, previa, nota });
+            }} />
         );
       })}
       <Comentario key={`${ficha.id}|${sesion}|${yo}`} guardado={parte?.c || ''} desactivado={desactivado} t={t} alEscribir={alEscribir}

@@ -1012,7 +1012,7 @@ nav, header {
   .dashboard-quorum > span + span { margin-left: 6px; padding-left: 6px; }
   .dashboard-committee-context > :last-child { white-space: nowrap; margin-left: 0 !important; }
 }
-@media (min-width: 1200px) {
+@media (min-width: 769px) {
   .con-puntuar > main { margin-right: 360px; width: auto; }
 }
 .info-con-puntuacion { height: 100%; display: flex; flex-direction: column; box-sizing: border-box; }

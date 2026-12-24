@@ -35,6 +35,27 @@ const overflow = page => page.evaluate(() => {
   return document.documentElement.scrollWidth > innerWidth ? ['page', ...outside] : outside;
 });
 
+const reachable = (page, selector) => page.evaluate((s) => {
+  const el = document.querySelector(s);
+  const { x, y, width, height } = el.getBoundingClientRect();
+  return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+}, selector);
+const inOneRoom = async (ana, bea) => {
+  const room = 'MUN-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+  const { chairPin, conferenceId } = await live(ana, `async (room, access, roomId) => {
+    const keys = new Promise(resolve => { const stop = room.subscribe((event, data) => { if (event === 'quick_room') { stop(); resolve(data); } }); });
+    await room.enterAsChair({ roomId, passwords: { secretariat: 'secret-pass-1', staff: 'staff-pass-1', backroom: 'backroom-pass-1' } });
+    return keys;
+  }`, room);
+  await live(bea, `async (room, access, { cid, pin, conferenceId }) => {
+    await access.verifyChair(cid, pin);
+    localStorage.setItem('openmun_current_conf_id', conferenceId);
+    localStorage.setItem('openmun_current_comite_id', cid);
+    await room.enterAsChair({ roomId: cid });
+  }`, { cid: room.toLowerCase(), pin: chairPin, conferenceId });
+  await bea.until(() => window.sesion().paises.length === 3);
+};
+
 test('the panel: the speaker first, one tap per tick, the keyboard, and the debate goes on', { timeout: 90_000 }, async () => {
   const ana = await openPerson(app, DEBATE);
   const { page } = ana;
@@ -66,8 +87,13 @@ test('the panel: the speaker first, one tap per tick, the keyboard, and the deba
     await page.keyboard.press('Enter');
     await panel.locator('.pt-delegacion', { hasText: 'España' }).waitFor();
     await page.keyboard.press('3');
-    assert.equal(await count(page, 'ROI'), '1');
+    // One tick for somebody else and the panel is back with whoever speaks.
+    await panel.locator('.pt-delegacion', { hasText: 'Kenia' }).waitFor();
+    assert.ok(Object.values((await ana.scoring()).marcas).some(m => m.t === 'roi' && m.d === 'p1'));
     assert.equal(await page.evaluate(() => window.sesion().oradoresCola[0].nombre), 'Kenia');
+    await panel.getByRole('button', { name: 'Seguir con España' }).click();
+    await panel.locator('.pt-delegacion', { hasText: 'España' }).waitFor();
+    assert.equal(await count(page, 'ROI'), '1');
 
     // What subtracts asks why first; the text typed there is no shortcut.
     await panel.getByText('Más ticks').click();
@@ -236,19 +262,7 @@ test('two chairs in a room: each one scores blind, both see the mean, and a cut 
   const ana = await openPerson(app, DEBATE);
   const bea = await openPerson(app);
   try {
-    const room = 'MUN-' + Math.random().toString(36).slice(2, 8).toUpperCase();
-    const { chairPin, conferenceId } = await live(ana, `async (room, access, roomId) => {
-      const keys = new Promise(resolve => { const stop = room.subscribe((event, data) => { if (event === 'quick_room') { stop(); resolve(data); } }); });
-      await room.enterAsChair({ roomId, passwords: { secretariat: 'secret-pass-1', staff: 'staff-pass-1', backroom: 'backroom-pass-1' } });
-      return keys;
-    }`, room);
-    await live(bea, `async (room, access, { cid, pin, conferenceId }) => {
-      await access.verifyChair(cid, pin);
-      localStorage.setItem('openmun_current_conf_id', conferenceId);
-      localStorage.setItem('openmun_current_comite_id', cid);
-      await room.enterAsChair({ roomId: cid });
-    }`, { cid: room.toLowerCase(), pin: chairPin, conferenceId });
-    await bea.until(() => window.sesion().paises.length === 3);
+    await inOneRoom(ana, bea);
 
     for (const [person, name] of [[ana, 'Ana'], [bea, 'Bea']]) {
       await openPanel(person);
@@ -297,6 +311,21 @@ test('on a phone: a sheet with its own clock, targets for a thumb and nothing ou
       .map(el => [el.className || el.tagName, el.getBoundingClientRect().height]).filter(([, height]) => height && height < 43.5));
     assert.deepEqual(small, []);
     assert.deepEqual(await overflow(page), []);
+    // The keyboard of the phone covers the lower half: the sheet goes above it, with only what is being used.
+    const keyboard = height => page.evaluate((h) => {
+      Object.defineProperty(window.visualViewport, 'height', { configurable: true, value: h });
+      window.visualViewport.dispatchEvent(new Event('resize'));
+    }, height);
+    await page.locator('.pt-panel input[type="search"]').focus();
+    await keyboard(460);
+    const above = await page.locator('.pt-panel').boundingBox();
+    assert.ok(above.y >= 0 && above.y + above.height <= 461, 'nothing under the keyboard');
+    assert.equal(await page.locator('.pt-panel .pt-reloj').isVisible(), false);
+    assert.ok(await reachable(page, '.pt-panel input[type="search"]'), 'the header of the board does not cover it');
+    await page.locator('.pt-panel input[type="search"]').fill('delegación');
+    assert.ok((await page.locator('.pt-resultados').boundingBox()).height > 300);
+    await keyboard(812);
+    await page.locator('.pt-panel .pt-reloj').waitFor();
     await page.locator('.pt-panel input[type="search"]').fill('nombrelargu');
     await page.getByRole('option').first().tap();
     await page.locator('.pt-delegacion', { hasText: 'Nombrelarguísimo 0' }).waitFor();
@@ -312,6 +341,178 @@ test('on a phone: a sheet with its own clock, targets for a thumb and nothing ou
     for (const tab of ['Clasificación y premios', 'Criterios y ticks']) {
       await page.getByRole('tab', { name: tab }).tap();
       assert.deepEqual(await overflow(page), [], tab);
+    }
+    assert.deepEqual(ana.errors, []);
+  } finally { await ana.close(); }
+});
+
+const delegation = (page, name) => page.locator('.pt-panel .pt-delegacion', { hasText: name });
+const search = async (page, text) => {
+  await page.locator('.pt-panel input[type="search"]').fill(text);
+  await page.keyboard.press('Enter');
+};
+const nextSpeaker = person => person.page.evaluate(() => window.sesion().controlarRelojDebate('next_speaker', { modo: 'GSL' }));
+
+test('undo takes back what was done here, scores included, one by one and never what was there before', { timeout: 60_000 }, async () => {
+  const ana = await openPerson(app, DEBATE);
+  const { page } = ana;
+  try {
+    await ana.score('puntuarMarca', 'p2', 'poi');
+    await openPanel(ana);
+    const panel = page.locator('.pt-panel');
+    assert.equal(await panel.getByRole('button', { name: 'Deshacer' }).count(), 0, 'nothing done here yet');
+    await page.keyboard.press('u');
+    assert.equal(await count(page, 'POI hecho'), '1');
+
+    const oratory = criterion(page, 'Oratoria');
+    await oratory.getByRole('radio', { name: '8', exact: true }).click();
+    await oratory.getByRole('radio', { name: '2', exact: true }).click();
+    await panel.locator('.pt-panel-pie').getByText('Oratoria 2: Kenia').waitFor();
+    await panel.getByRole('button', { name: 'Deshacer' }).click();
+    await oratory.locator('.pt-criterio-valor', { hasText: '8 ' }).waitFor();
+    await panel.getByRole('button', { name: 'Deshacer' }).click();
+    await oratory.getByText('Sin nota').waitFor();
+    assert.equal(await panel.getByRole('button', { name: 'Deshacer' }).count(), 0);
+    assert.equal(await count(page, 'POI hecho'), '1');
+    assert.deepEqual(ana.errors, []);
+  } finally { await ana.close(); }
+});
+
+test('after tapping a score the digits stay in that criterion, Space is the clock and Escape goes back to the ticks', { timeout: 60_000 }, async () => {
+  const ana = await openPerson(app, DEBATE);
+  const { page } = ana;
+  try {
+    await openPanel(ana);
+    const panel = page.locator('.pt-panel');
+    const oratory = criterion(page, 'Oratoria');
+    await oratory.getByRole('radio', { name: '8', exact: true }).click();
+    await page.keyboard.press('7');
+    await oratory.locator('.pt-criterio-valor', { hasText: '7' }).waitFor();
+    await oratory.getByRole('radio', { name: '6', exact: true }).click();
+    await page.keyboard.press('Space');
+    await panel.getByRole('button', { name: 'Pausar' }).waitFor();
+    await oratory.locator('.pt-criterio-valor', { hasText: '6' }).waitFor();
+    await page.keyboard.press('Space');
+    await panel.getByRole('button', { name: 'Pausar' }).waitFor({ state: 'detached' });
+    assert.deepEqual(Object.keys((await ana.scoring()).marcas), [], 'no digit became a tick');
+
+    await page.keyboard.press('c');
+    await page.keyboard.press('9');
+    assert.equal(Object.values((await ana.scoring()).hojas)[0].s[0].v.length, 2, 'C goes to the next criterion');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('1');
+    assert.equal(await count(page, 'POI hecho'), '1');
+
+    // The keys also work with the focus on the board, out of the panel.
+    await page.locator('.dashboard-tabs-scroll button').first().focus();
+    await page.keyboard.press('1');
+    assert.equal(await count(page, 'POI hecho'), '2');
+    assert.deepEqual(ana.errors, []);
+  } finally { await ana.close(); }
+});
+
+test('two chairs: a delegation being scored does not change under the finger when the other one moves the debate on', { timeout: 120_000 }, async () => {
+  const ana = await openPerson(app, { ...DEBATE, openmun_oradores: [...speakers([...COUNTRIES].reverse()), { id: 'o-last', nombre: 'Kenia', bandera: '' }] });
+  const bea = await openPerson(app);
+  try {
+    await inOneRoom(ana, bea);
+    const { page } = ana;
+    await openPanel(ana);
+    await delegation(page, 'Kenia').waitFor();
+    await criterion(page, 'Oratoria').getByRole('radio', { name: '8', exact: true }).click();
+    await nextSpeaker(bea);
+    await page.locator('.pt-reloj', { hasText: 'Habla: España' }).waitFor();
+    await page.locator('.pt-criterio').nth(1).getByRole('radio', { name: '7', exact: true }).click();
+    assert.deepEqual(Object.values((await ana.scoring()).hojas).map(h => [h.d, h.s[0].v.length]), [['p2', 2]], 'both scores are for Kenia');
+    await page.getByRole('button', { name: /Ahora habla España/ }).click();
+    await delegation(page, 'España').waitFor();
+
+    // Just looking at whoever speaks: a tap that lands right after the change does not count.
+    await page.evaluate(() => {
+      new MutationObserver((_, observer) => {
+        if (!document.querySelector('.pt-delegacion')?.textContent.includes('Chile')) return;
+        observer.disconnect();
+        document.querySelector('.pt-tick').click();
+      }).observe(document.querySelector('.pt-panel'), { subtree: true, childList: true, characterData: true });
+    });
+    await nextSpeaker(bea);
+    await page.getByText('Ahora habla Chile. Ese toque no se ha contado.').waitFor();
+    assert.deepEqual(Object.keys((await ana.scoring()).marcas), []);
+    await page.waitForTimeout(650);
+    await tick(page, 'POI hecho').click();
+    assert.equal(await count(page, 'POI hecho'), '1');
+
+    // Whoever moves the debate on goes with it, even with a score just given.
+    await criterion(page, 'Oratoria').getByRole('radio', { name: '6', exact: true }).click();
+    await page.locator('.pt-panel').getByRole('button', { name: /siguiente orador/i }).click();
+    await delegation(page, 'Kenia').waitFor();
+    assert.deepEqual([ana.errors, bea.errors], [[], []]);
+  } finally { await ana.close(); await bea.close(); }
+});
+
+test('the panel follows the timer on screen: GSL, moderated caucus and amendments', { timeout: 60_000 }, async () => {
+  const ana = await openPerson(app, { ...DEBATE, openmun_oradores_caucus: speakers([COUNTRIES[0]]), openmun_caucus: { activo: true, tema: 'Agua', tipo: 'Caucus Moderado', tiempoTotal: 600, tiempoOrador: 60 } });
+  const { page } = ana;
+  try {
+    await openPanel(ana);
+    await delegation(page, 'Kenia').waitFor(); // the caucus is open, but the list on screen is the GSL
+    await goTo(page, 'Debate');
+    await delegation(page, 'Chile').waitFor();
+    await goTo(page, 'Enmiendas');
+    await page.locator('.pt-reloj', { hasText: 'Enmiendas: Chile' }).waitFor();
+    assert.equal(await page.locator('.pt-panel').getByText('habla', { exact: true }).count(), 0);
+    assert.deepEqual(ana.errors, []);
+  } finally { await ana.close(); }
+});
+
+test('what openMUN counted can be set aside from the panel, and criteria without weight say so', { timeout: 60_000 }, async () => {
+  const ana = await openPerson(app, DEBATE);
+  const { page } = ana;
+  try {
+    await openPanel(ana);
+    await search(page, 'chile');
+    const panel = page.locator('.pt-panel');
+    await panel.locator('summary', { hasText: '(automático)' }).click();
+    await panel.getByRole('button', { name: 'No contar' }).first().click();
+    await panel.getByRole('button', { name: 'Contar', exact: true }).waitFor();
+    await panel.getByRole('button', { name: 'Deshacer' }).click();
+    await panel.getByRole('button', { name: 'Contar', exact: true }).waitFor({ state: 'detached' });
+
+    for (const { id } of (await ana.scoring()).criterios) await ana.score('guardarElementoPuntuacion', 'criterios', id, { p: 0 });
+    await openView(ana);
+    await page.getByRole('tab', { name: 'Criterios y ticks' }).click();
+    await page.getByText(/Ningún criterio tiene peso/).waitFor();
+    assert.deepEqual(ana.errors, []);
+  } finally { await ana.close(); }
+});
+
+test('the panel leaves the timer in sight on a small laptop and stays usable with little height', { timeout: 60_000 }, async () => {
+  const many = Array.from({ length: 60 }, (_, i) => ({ id: `p${i}`, nombre: `Delegación ${i}`, bandera: '', estatus: 'Presente' }));
+  const ana = await openPerson(app, { ...DEBATE, openmun_paises: many, openmun_oradores: speakers(many.slice(0, 3)) }, { viewport: { width: 1024, height: 768 } });
+  const { page } = ana;
+  try {
+    await openPanel(ana);
+    const main = await page.locator('.con-puntuar > main').boundingBox();
+    assert.ok(main.x + main.width <= 1024 - 359, 'the panel covers nothing of the board');
+    assert.deepEqual(await overflow(page), []);
+    // The arrows keep the chosen one in sight.
+    await page.locator('.pt-panel input[type="search"]').fill('deleg');
+    for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowDown');
+    assert.ok(await page.evaluate(() => {
+      const [list, chosen] = ['.pt-resultados', '.pt-resultados [aria-selected="true"]'].map(s => document.querySelector(s).getBoundingClientRect());
+      return chosen.top >= list.top - 1 && chosen.bottom <= list.bottom + 1;
+    }));
+    await page.keyboard.press('Escape');
+    for (const [width, height] of [[375, 420], [812, 375]]) {
+      await page.setViewportSize({ width, height });
+      const room = await page.locator('.pt-panel-cuerpo').boundingBox();
+      assert.ok(room.height > height * 0.55, `${width}×${height}: ${room.height}`);
+      await page.locator('.pt-panel-cuerpo').evaluate(el => { el.scrollTop = el.scrollHeight; });
+      assert.ok(await page.locator('.pt-delegacion').isVisible());
+      const [body, name] = [await page.locator('.pt-panel-cuerpo').boundingBox(), await page.locator('.pt-delegacion').boundingBox()];
+      assert.ok(await reachable(page, '.pt-delegacion h3'), 'the header of the board does not cover it');
+      assert.ok(name.y >= body.y - 1 && name.y < body.y + 20, 'who is being scored stays on top');
+      assert.deepEqual(await overflow(page), []);
     }
     assert.deepEqual(ana.errors, []);
   } finally { await ana.close(); }

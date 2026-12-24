@@ -1,6 +1,6 @@
 # Puntuar delegaciones: contrato técnico y de interfaz
 
-Estado: **contrato, sin implementar**. Base: `main` en `53391ae`. Las cifras de tamaño y coste marcadas «medido» salen de un script de usar y tirar contra `committeeState.js` y `debate.mjs` de esa versión, en un portátil; el resto son decisiones o estimaciones.
+Estado: **fase 1 (motor, servidor, datos y exportación CSV y Excel) hecha; fase 2 (interfaz) pendiente**. Lo que la fase 2 usa está en [7.1](#71-lo-que-la-fase-2-encuentra-hecho). Base: `main` en `53391ae`. Las cifras de tamaño y coste marcadas «medido» salen de un script de usar y tirar contra `committeeState.js` y `debate.mjs` de esa versión, en un portátil; el resto son decisiones o estimaciones.
 
 ## 1. Qué se construye
 
@@ -33,7 +33,7 @@ Dos claves nuevas en `CHAIR_ONLY_KEYS` (`backend/luax/src/shared/debate.mjs`):
 
 **Sin migración de base de datos.** Van dentro de `comites.private_state` (jsonb), que ya se guarda con `private_state || $5`. Una versión anterior del servidor ignora las claves y las conserva, así que volver atrás no pierde datos.
 
-En el navegador: `openmun_puntuacion` y `openmun_historico_enmiendas`, dentro de `SESSION_STORAGE_KEYS`, para que se borren al salir o cambiar de sala.
+En el navegador: `openmun_puntuacion` y `openmun_historico_enmiendas`, dentro de `SESSION_STORAGE_KEYS`, para que se borren al salir o cambiar de sala. Quién puntúa desde ese navegador va aparte (`openmun__asiento_puntuacion`): sirve en todos sus comités, no viaja en ninguna copia y solo lo borra «Eliminar sesión».
 
 ### 2.2 Forma
 
@@ -71,7 +71,7 @@ puntuacion = {
 | nota | De 0 a 10, de 0,5 en 0,5 |
 | `f` | `1`: la delegación no asistió a esa sesión, que no cuenta en su participación |
 
-El orden de las listas es el orden en pantalla. Si `puntuacion` no existe se usan los valores de serie del código; el primer cambio escribe la configuración completa.
+El orden de `criterios`, `tipos` y `premios` es el orden en pantalla. `evaluadores`, las sesiones de una hoja y las notas de una sesión se guardan ordenadas por id u hora: así el resultado no depende de quién llegó antes. Una hoja sin nada se borra. Máximo 60 sesiones por hoja. Las delegaciones de comités antiguos sin `id` se puntúan por su nombre, como sus votos. Si `puntuacion` no existe se usan los valores de serie del código; el primer cambio escribe la configuración completa.
 
 **Por qué mapas con claves hexadecimales.** `diffOps` compara objetos hasta tres niveles: con `['puntuacion','marcas',clave]` un tick viaja como una sola operación de unos 80 bytes (medido), no como la lista entera. Las claves son siempre nuestras (`/^[0-9a-f]{16}$/`) porque `cleanJson` borra en silencio cualquier clave que contenga `pin`, `token` o `secret`: con 200.000 claves hexadecimales no borró ninguna (medido). Los ids de delegación, criterio o tipo **son siempre valores, nunca claves**.
 
@@ -127,9 +127,9 @@ El tiempo hablado se muestra, pero **no da puntos**: premiaría hablar más.
 | 200 × 5 × 2 | 3.000 | 556 KB |
 | 200 × 5 × 3, todo relleno (peor caso) | 3.000 | 691 KB |
 
-**Decisión: tope propio de 700 KB para `puntuacion`.** Una acción que lo supere se rechaza con 413 y su mensaje; las que no aumentan el tamaño (deshacer, corregir, archivar) siempre entran. **Nunca se recorta sola.** Quedan 324 KB para los registros: unas 1.400 intervenciones (150 bytes cada una, medido) y 300 mociones. Si se llenan, `fitLogs` recorta los registros más antiguos, como hoy; eso también quitaría hechos automáticos antiguos, y solo es alcanzable cerca del peor caso.
+**Decisión: tope propio de 700 KB para `puntuacion`.** Una acción que lo supere se rechaza con 413 y su mensaje; las que no aumentan el tamaño (deshacer, corregir) siempre entran. **Nunca se recorta sola.** Quedan 324 KB para los registros: unas 1.400 intervenciones (150 bytes cada una, medido) y 300 mociones. Si se llenan, `fitLogs` recorta los registros más antiguos, como hoy; eso también quitaría hechos automáticos antiguos, y solo es alcanzable cerca del peor caso.
 
-Coste por tick en el servidor (limpiar, comparar y medir): unos 3 ms en el caso normal, 9 ms con 60 delegaciones y entre 23 y 35 ms en el peor (medido por partes, sin red ni base de datos). `step` mide hoy la clave dos veces; se reutiliza la primera medida.
+Coste por tick en el servidor: 10 ms de mediana y 14 ms de p95 con 200 delegaciones, tres evaluadores y 520 KB (medido sobre `step` ya implementado, sin red ni base de datos). El tamaño de la clave se mide una vez, no dos.
 
 Límites que ya existen y hay que respetar:
 
@@ -141,9 +141,9 @@ Límites que ya existen y hay que respetar:
 
 | Origen | Qué pasa |
 |---|---|
-| Respaldo antiguo sin `puntuacion` | Se carga con la puntuación vacía. Si había notas o marcas, la confirmación dice cuántas se perderán y ofrece descargar antes un respaldo |
+| Respaldo antiguo sin `puntuacion` | Se carga con la puntuación vacía; un archivo que no trae un comité (solo el diseño) no la toca. **Falta en la fase 2:** si había notas o marcas, la confirmación dice cuántas se perderán y ofrece descargar antes un respaldo |
 | Respaldo nuevo | Pasa por `normalizarPuntuacion`: descarta lo inválido, acota números y textos, conserva autores |
-| Edición del comité desde la organización, sin la clave | La puntuación del servidor **se conserva**. Solo se sustituye si `datos_json` trae la clave |
+| Edición del comité desde la organización | La puntuación del servidor **se conserva**. Solo se sustituye si `datos_json` trae la clave (con `null`, se vacía), y el editor nunca la envía: tendría la que leyó al abrirse |
 | Autoguardado tardío (`backupOnly`) | No la pisa: `backupState` excluye `CHAIR_ONLY_KEYS` |
 | Local → Online | `comiteDeEsteNavegador` omite hoy los registros. Debe incluir `puntuacion`, `historicoEnmiendas`, `registroIntervenciones` e `historicoMociones`; si no, al abrir la sala se perderían los hechos automáticos |
 | `v` mayor que la conocida | Se rechaza la importación con mensaje; no se degrada |
@@ -154,7 +154,9 @@ Límites que ya existen y hay que respetar:
 
 ### 3.1 Dónde
 
-Módulo nuevo `backend/luax/src/shared/puntuacion.mjs`: valores de serie, normalización y `reducePuntuacion(puntuacion, action, { paises })`. `debate.mjs` lo llama desde `reduceDebate` y añade sus acciones a `SESSION_ACTIONS`. Exporta además `PUNTUACION_ACTIONS` para los permisos. Así Local y Online usan exactamente la misma regla, y la copia optimista, la cola sin conexión y el registro de acciones funcionan sin código nuevo.
+Módulo nuevo `backend/luax/src/shared/puntuacion.mjs`: valores de serie, normalización y `reducePuntuacion(puntuacion, action, { paises })`. `debate.mjs` lo llama desde `reduceDebate` y añade sus acciones a `SESSION_ACTIONS`. Exporta además `PUNTUACION_ACTIONS` para los permisos. Así Local y Online usan exactamente la misma regla, y la copia optimista y el registro de acciones funcionan sin código nuevo.
+
+**Envío.** La cola sin conexión de siempre guarda 200 acciones y descarta las más antiguas, y una conexión solo puede enviar 20 por segundo: con ticks rápidos se perderían. Las de puntuar tienen su propia cola en `luaxRealtime.js`: van de una en una y en orden, y se repiten tras un corte o un 429 hasta que el servidor responde. Repetirlas no cuenta dos veces.
 
 ### 3.2 Lista
 
@@ -172,6 +174,8 @@ Todas reciben `a` (evaluador) sellado, ver 3.4.
 | `nombrarEvaluador` | `{ n }` | Nombre visible del propio asiento |
 
 **Nada se borra de la configuración, solo se archiva.** Un criterio archivado no pesa ni se ofrece, y vuelve con sus notas. Máximo 40 elementos por lista, archivados incluidos, y 24 evaluadores.
+
+Una acción rechazada responde **409 con su motivo**, y el navegador deja de mostrarla. Los motivos están en `MOTIVOS_PUNTUACION` y sus traducciones en `scoring.errors.*`.
 
 La hora la pone el servidor. `h` del cliente solo se acepta si está entre 12 horas antes y 1 minuto después: un tick hecho sin conexión cae en su sesión al reconectar.
 
@@ -197,7 +201,7 @@ Las acciones que tocan registros o campos distintos conmutan. Cerrar la evaluaci
 La identidad **la pone el servidor** y sobrescribe lo que mande el cliente:
 
 - **Perfil personal** → `p` + 12 hexadecimales de sha256(`profileId`). Nombre del perfil. No se puede suplantar.
-- **PIN compartido** → `m` + *asiento*, 12 hexadecimales aleatorios que guarda el navegador (`openmun_puntuacion_asiento`), y el nombre que escriba. El servidor comprueba el formato y nunca le deja usar un id `p…`.
+- **PIN compartido** → `m` + *asiento*, 12 hexadecimales aleatorios que guarda el navegador (`openmun__asiento_puntuacion`), y el nombre que escriba. El servidor comprueba el formato y nunca le deja usar un id `p…`.
 - **Local** → igual que con PIN.
 
 **Límite que hay que decir:** todas las Mesas con PIN comparten el mismo `userId`, así que el servidor no puede distinguirlas de verdad. Quien tiene el PIN podría usar el asiento de otra Mesa con PIN. Es la confianza que ya da ese PIN; para autoría firme hacen falta perfiles personales. Lo explica una línea en la configuración.
@@ -224,6 +228,7 @@ La Secretaría puede enviar hoy cualquier `SESSION_ACTION` y es quien proyecta: 
 | Carga desde la base | `chairOnlyState` solo acepta listas | Aceptar el objeto `puntuacion`, normalizado |
 | `teams.performance` (faculty) | Devuelve una lista blanca, pero lee todas las `CHAIR_ONLY_KEYS` | Lista explícita: ni siquiera lee la puntuación |
 | `paises` públicos | **Fuga actual**: `mediaNotas` está permitida; al importar un respaldo antiguo, la nota media del orador llegaría a todos | Quitarla de la lista pública. Nadie la lee de ahí |
+| Aviso de cambios | Quien no es Mesa recibe un envío vacío con el número de revisión, como ya pasa con las intervenciones: sabe que algo cambió, no qué | Ninguno |
 | `ajustesHistorico` | **Fuga actual**: es pública; al importar un respaldo, los ajustes de discursos y preguntas llegarían a todos | Quitarla de lo que se entrega a otros roles en `stateFor`, `replace` y `committee.get`, sin cambiar dónde se guarda, para no perder datos |
 
 En pantalla: `RoomScreen`, los modos de presentación a pantalla completa y la ventana flotante no importan nada de puntuación. `RoomScreen` se dibuja desde el navegador de la Mesa, donde los datos sí están, y por eso la prueba mira también su contenido. El portátil de la Mesa se proyecta a menudo: el panel nunca se abre solo, se oculta al entrar en presentación y tiene «Ocultar notas».
@@ -291,7 +296,7 @@ Tres criterios: Oratoria (peso 2), Diplomacia (1) y Redacción (1). Francia, dos
 
 - Se compara la nota redondeada a dos decimales, la misma que se ve. Iguales significa empate: «2=», «2=», «4».
 - El desglose muestra los datos que ayudan a decidir (rúbrica, discrepancia, comentarios) **sin aplicar ningún desempate**.
-- El premio *n* propone el puesto *n*. Con `c`, propone a la mejor en ese criterio. Las delegaciones ya premiadas no se repiten en la propuesta general.
+- El premio *n* propone el puesto *n*. Con `c`, propone a la mejor en ese criterio. Quien ya tiene un premio general no se propone para otro; un premio por criterio («Mejor oratoria») es aparte y no la descarta. Un premio desierto no gasta puesto.
 - Si un empate afecta al puesto no hay propuesta: «Empate entre Chile y Perú: decide la Mesa».
 - La Mesa acepta, elige otra (con motivo opcional) o lo deja desierto. Si las notas cambian después, el premio decidido no se mueve y se avisa: «Ya no coincide con la propuesta».
 - Antes de cerrar se muestra quién falta por evaluar y un recordatorio: «¿Influye el país asignado o cuánto ha hablado?».
@@ -328,7 +333,7 @@ Los registros guardan el **nombre** de la delegación, no su id; las marcas y ho
 | Intercambiar dos nombres | La regla actual no mueve nada en ese caso; se avisa y se resuelve renombrando en dos pasos |
 | Borrar | Sus datos se conservan y aparece en «Delegaciones eliminadas», fuera de la clasificación. Si vuelve con el mismo id, los recupera. Con otro id es otra delegación |
 | Dos con el mismo nombre | Sus hechos automáticos no se asignan a **ninguna** y se avisa: «Hay dos "Francia": cambia un nombre para contar sus mociones». Ticks y notas sí funcionan |
-| Nombre de un registro que no está en la lista | Se agrupa en «Sin delegación» y no puntúa |
+| Nombre de un registro que no está en la lista | Aparece en el aviso «Sin delegación» y no puntúa |
 
 ### 5.4 Lo que ya existe
 
@@ -444,9 +449,19 @@ Se da por buena cuando hay pruebas que demuestran:
 11. **Compatibilidad**: un respaldo de `main` se carga igual; ida y vuelta sin pérdida; Local → Online conserva notas y hechos.
 12. `npm run verify` y `npm --prefix backend/luax run test:load` pasan.
 
+### 7.1 Lo que la fase 2 encuentra hecho
+
+- `useSession()`: `puntuacion` (o `null` si nadie ha puntuado), `historicoEnmiendas` y `puntuador`, con `evaluador`, `puntuarMarca`, `quitarMarca`, `puntuarNota`, `anotarHoja`, `guardarElementoPuntuacion`, `ajustarPuntuacion`, `aplicarPlantillaPuntuacion`, `nombrarEvaluador` y `usarAsiento` (`src/hooks/usePuntuador.js`). Cada función devuelve `{ ok, motivo? }`, y el texto del motivo es `scoring.errors.<motivo>`. `liveRoom.luaxScoring.length` son los cambios por enviar.
+- `src/utils/puntuacion.js`: `calcularPuntuacion`, `proponerPremios`, `pendientesDe`, `ultimaMarcaDe`, `nombreElemento`.
+- `src/utils/puntuacionExport.js`: `puntuacionCSV`, `puntuacionExcel`, `criteriosParaCompartir`, `leerCriterios`. **Falta el PDF.**
+- Textos de serie en `scoring.*`, en español e inglés.
+- `scripts/scoring.browser.mjs`: dos Mesas reales y el resto de roles en Chromium.
+
+**Límite conocido.** Lo puntuado sin conexión se envía al volver, pero si la página se recarga antes de volver se pierde la cola, como el resto de acciones del debate: se ve en ese navegador hasta que entra en la sala y vale lo del servidor.
+
 ### Fase 2: interfaz
 
-Panel rápido, vista completa, configuración, premios, exportación, +/− del Histórico, textos es/en y política de privacidad. Depende de la fase 1.
+Panel rápido, vista completa, configuración, premios, PDF y botones de exportar, +/− del Histórico, textos es/en y política de privacidad. Depende de la fase 1.
 
 Se da por buena cuando:
 

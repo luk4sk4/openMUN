@@ -4573,6 +4573,10 @@
       "permiso": "Solo la Mesa y la organización pueden puntuar.",
       "perfil": "Has entrado con tu perfil, así que puntúas con ese nombre."
     },
+    "facts": {
+      "sinHablar": "no cuenta: no llegó a hablar",
+      "retirada": "no cuenta: moción borrada sin votar"
+    },
     "export": {
       "summary": "Resumen",
       "scores": "Notas",
@@ -4589,6 +4593,7 @@
       "automatic": "automático",
       "byHand": "a mano",
       "discarded": "no se cuenta",
+      "trimmed": "(sigue en la hoja «Comentarios»)",
       "award": "Premio",
       "comments": "Comentarios",
       "session": "Sesión",

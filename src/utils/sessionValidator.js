@@ -147,9 +147,15 @@ const TIPOS_SESION = new Set(['formal', 'informal', 'receso', 'votacion']);
 // Las delegaciones de una copia, vengan de donde vengan. Las banderas propias son imágenes (base64),
 // así que no se recortan como un texto corto.
 function normalizarPaises(paises, estatusPorDefecto, ajustes) {
+  // Los comités antiguos no tienen ids: su nombre hace de id (así se puntúan y votan), y tiene que ser el
+  // mismo cada vez que se lee la copia.
+  const veces = new Map();
+  for (const p of paises) if (p && typeof p === 'object') veces.set(p.nombre, (veces.get(p.nombre) || 0) + 1);
+  const ids = new Set(paises.map(p => texto(p?.id, 100)));
+  const porNombre = p => (veces.get(p.nombre) === 1 && typeof p.nombre === 'string' && p.nombre.length <= 100 && !ids.has(p.nombre) ? texto(p.nombre, 100) : '');
   const extras = ajustes?.discursosExtra || {};
   return paises.filter(p => p && typeof p === 'object').map((p, idx) => {
-    const id = texto(p.id, 100) || `pais_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`;
+    const id = texto(p.id, 100) || porNombre(p) || `pais_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`;
     const dados = [p.discursos, p.discursosDados].map(n => (n === null || n === '' ? NaN : Number(n))).find(Number.isFinite);
     return {
       ...p,
@@ -173,6 +179,19 @@ const leerValor = valor => {
   try { return JSON.parse(valor); } catch { return undefined; }
 };
 const listaDe = valor => (Array.isArray(valor) ? valor : []);
+
+// Un JSON que solo trae delegaciones (y quizá el nombre del comité) es una lista, no un comité entero:
+// usarlo cambia la lista y no borra el debate ni la puntuación. norm: lo que leyó normalizarDatosComite.
+export function esSoloLista(json, norm) {
+  let datos;
+  try { datos = typeof json === 'string' ? JSON.parse(json) : json; } catch { return false; }
+  if (datos?.localStorageSnapshot || /^openmun_/.test(datos?.tipo || '')) return false;
+  const { agendaSesion: agenda } = norm;
+  const listas = [norm.registroIntervenciones, norm.mociones, norm.historicoMociones, norm.oradoresCola, norm.oradoresCaucus,
+    norm.historicoEnmiendas, norm.notasOradores, norm.notes, norm.eventosCrisis, norm.enmiendasSesion?.articulos,
+    agenda?.temasPropuestos, agenda?.ordenDia, agenda?.sesionesDebate];
+  return !norm.puntuacion && !agenda?.establecida && !agenda?.temaActual && !listas.some(lista => lista?.length);
+}
 
 export function validateSessionJSON(rawInput) {
   let parsed = null;

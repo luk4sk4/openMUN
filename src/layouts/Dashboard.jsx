@@ -26,7 +26,6 @@ import ConferenceBanner from '../components/common/ConferenceBanner';
 import LibreWidgetBanner from '../components/common/LibreWidgetBanner';
 import WidgetErrorBoundary from '../components/common/WidgetErrorBoundary';
 import { useToast } from '../context/ToastContext';
-import { useConfirm } from '../context/ConfirmContext';
 import HomePage from '../components/pages/HomePage';
 
 // Componentes modulares del Dashboard
@@ -46,7 +45,7 @@ import { LUAX_API_URL } from '../services/luaxAccess';
 
 // Utilidades y Hooks personalizados
 import { validateSessionJSON } from '../utils/sessionValidator';
-import { contarPuntuacion } from '../utils/contarPuntuacion';
+import { useConfirmarSustitucion } from '../hooks/useConfirmarSustitucion';
 import { TAB_CONFIG, getDashboardTabs, updateDocumentTitleForTab } from '../utils/dashboardTabs';
 import { useFullscreen } from '../hooks/useFullscreen';
 import { useLiveRoomState } from '../hooks/useLiveRoomState';
@@ -92,7 +91,7 @@ const Dashboard = () => {
   const [isPuntuarOpen, setIsPuntuarOpen] = useState(false);
   const togglePuntuar = useCallback(() => setIsPuntuarOpen(abierto => !abierto), []);
   const { addToast } = useToast();
-  const confirm = useConfirm();
+  const confirmarSustitucion = useConfirmarSustitucion();
 
   // Contextos globales
   const session = useSession();
@@ -229,18 +228,7 @@ const Dashboard = () => {
           return;
         }
 
-        // Un archivo de otro comité, o anterior a la puntuación, deja sin notas el que hay en pantalla.
-        const hay = contarPuntuacion(session.puntuacion);
-        if (hay.total && validation.data.puntuacion !== undefined) {
-          const trae = contarPuntuacion(validation.data.puntuacion);
-          const seguir = await confirm({
-            title: t('scoring.ui.replaceTitle'), type: 'warning', confirmText: t('scoring.ui.replaceConfirm'), cancelText: t('common.cancel'),
-            message: t('scoring.ui.replaceMessage', hay),
-            submessage: trae.total ? t('scoring.ui.replaceWith', trae) : t('scoring.ui.replaceWithNothing')
-          });
-          if (!seguir) return;
-          session.descargarSesionJSON();
-        }
+        if (validation.data.puntuacion !== undefined && !await confirmarSustitucion(validation.data.puntuacion)) return;
 
         const ok = session.cargarSesionJSON(validation.data, (newConfig) => {
           if (newConfig) {

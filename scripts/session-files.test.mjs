@@ -6,7 +6,7 @@ import { createServer } from 'vite';
 
 const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error' });
 after(() => server.close());
-const { validateSessionJSON, normalizarDatosComite } = await server.ssrLoadModule('/src/utils/sessionValidator.js');
+const { esSoloLista, validateSessionJSON, normalizarDatosComite } = await server.ssrLoadModule('/src/utils/sessionValidator.js');
 const { parsearTexto } = await server.ssrLoadModule('/src/components/widgets/ImportarPaises.jsx');
 
 const flag = 'data:image/png;base64,' + 'A'.repeat(20_000);
@@ -70,4 +70,22 @@ test('a copy made before scoring leaves it empty; a file that is only a design d
 test('a copy made with a newer version is refused, not cut down', () => {
   const result = validateSessionJSON({ ...copy, puntuacion: { v: 2, marcas: {} } });
   assert.deepEqual([result.valid, result.errorType], [false, 'NEWER_SCORING']);
+});
+
+test('an old committee without ids gets the same ones every time, so its scores stay', () => {
+  const old = { ...copy, paises: [{ nombre: 'Chad' }, { nombre: 'Perú' }, { nombre: 'Doble' }, { nombre: 'Doble' }] };
+  for (const read of [c => validateSessionJSON(JSON.stringify(c)).data, normalizarDatosComite]) {
+    const ids = read(old).paises.map(p => p.id);
+    assert.deepEqual(ids.slice(0, 2), ['Chad', 'Perú']);
+    assert.equal(new Set(ids).size, 4);
+  }
+});
+
+test('a JSON with only delegations is a list, not a committee that empties the one on screen', () => {
+  const only = data => esSoloLista(JSON.stringify(data), normalizarDatosComite(data));
+  assert.equal(only([{ nombre: 'Chad' }]), true);
+  assert.equal(only({ nombreComite: 'DISEC', paises: [{ nombre: 'Chad' }] }), true);
+  assert.equal(only({ paises: [{ nombre: 'Chad' }], agendaSesion: { temaActual: 'Agua' } }), false);
+  assert.equal(only({ paises: [{ id: '7', nombre: 'Kosovo' }], puntuacion: scoring }), false);
+  assert.equal(only(copy), false, 'a backup of this app is a whole committee');
 });

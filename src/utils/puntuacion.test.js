@@ -225,13 +225,24 @@ test('the comments sheet for delegates carries no score, rank, tick or evaluator
   assert.ok(!JSON.stringify(hojas).includes('Ana') && !JSON.stringify(hojas).includes('Interrumpe'));
 });
 
-test('the workbook opens with its four sheets and no formula', async () => {
+test('the workbook opens with its five sheets and no formula', async () => {
   const libro = XLSX.read(await puntuacionExcel(calcularPuntuacion(paraExportar()), { t }), { type: 'array' });
-  assert.deepEqual(libro.SheetNames, ['Resumen', 'Notas', 'Ticks', 'Criterios']);
+  assert.deepEqual(libro.SheetNames, ['Resumen', 'Notas', 'Ticks', 'Comentarios', 'Criterios']);
   for (const hoja of Object.values(libro.Sheets)) for (const [celda, valor] of Object.entries(hoja)) if (celda[0] !== '!') assert.equal(valor.f, undefined);
   assert.deepEqual(XLSX.utils.sheet_to_json(libro.Sheets.Notas, { header: 1 })[1], ['=1+1', 'Sesión 1', 'Oratoria', 'Ana', 8]);
   const ticks = XLSX.utils.sheet_to_json(libro.Sheets.Ticks, { header: 1 });
   assert.deepEqual(ticks.slice(1).map(f => [f[2], f[3]]), [['Discurso', 'automático'], ['Amonestación', 'a mano']]);
+});
+
+test('comments longer than a cell are cut with a notice in the summary, and whole in their own sheet', async () => {
+  const seats = Array.from({ length: 24 }, (_, i) => 'm' + (i + 1).toString(16).padStart(12, '0'));
+  const estado = comite([0, S1, S2].flatMap(s => seats.map(a => ['anotarHoja', { a, d: 'fr', s, c: 'x'.repeat(500) }])));
+  const calculo = calcularPuntuacion(estado);
+  const libro = XLSX.read(await puntuacionExcel(calculo, { t }), { type: 'array' });
+  const filas = nombre => XLSX.utils.sheet_to_json(libro.Sheets[nombre], { header: 1 });
+  assert.match(filas('Resumen')[1].at(-1), /hoja «Comentarios»/);
+  assert.equal(filas('Comentarios').length, 73);
+  assert.equal(XLSX.read(await puntuacionExcel(calculo, { t, soloComentarios: true }), { type: 'array' }).SheetNames.length, 1);
 });
 
 test('the criteria of one committee load in another, without scores or names', () => {

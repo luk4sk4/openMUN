@@ -26,6 +26,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useSession } from '../../context/SessionContext';
+import { useConfirmarSustitucion } from '../../hooks/useConfirmarSustitucion';
 import CountryFlag from '../common/CountryFlag';
 import {
   emojiToIso,
@@ -34,7 +35,7 @@ import {
   DICCIONARIO_PAISES_ISO
 } from '../../utils/flags';
 import { PLANTILLAS_COMITES as PLANTILLAS_PAISES } from '../../plantillas/comites';
-import { normalizarDatosComite } from '../../utils/sessionValidator';
+import { esSoloLista, normalizarDatosComite } from '../../utils/sessionValidator';
 import { leerCSV } from '../../utils/csv';
 
 const P5_SET = new Set([
@@ -574,6 +575,7 @@ const parsearExcel = parsearXLSX;
 const ImportarPaises = ({ initialTab } = {}) => {
   const { t } = useTranslation();
   const confirm = useConfirm();
+  const confirmarSustitucion = useConfirmarSustitucion();
   const {
     paises,
     setPaises,
@@ -758,7 +760,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
         const norm = normalizarDatosComite(rawText, archivo.name?.replace(/\.json$/i, ''));
         if (norm && norm.paises && norm.paises.length > 0) {
           parsed = norm.paises;
-          setSesionCompletaDetectada(norm);
+          if (!esSoloLista(rawText, norm)) setSesionCompletaDetectada(norm);
         } else {
           parsed = parsearJSON(rawText);
         }
@@ -825,7 +827,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
           const norm = normalizarDatosComite(textoPegar);
           if (norm && norm.paises && norm.paises.length > 0) {
             parsed = norm.paises;
-            setSesionCompletaDetectada(norm);
+            if (!esSoloLista(textoPegar, norm)) setSesionCompletaDetectada(norm);
           } else {
             parsed = parsearJSON(textoPegar);
           }
@@ -1023,6 +1025,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
     if (sesionCompletaDetectada) {
       if (modo === 'reemplazar') {
         if (typeof establecerEstadoComiteCompleto === 'function') {
+          if (!await confirmarSustitucion(sesionCompletaDetectada.puntuacion)) return;
           // Con la sala en vivo, la importación vale cuando el servidor la tiene: si no, las
           // delegaciones siguen con el estado anterior y este panel volvería a él.
           const publicada = await establecerEstadoComiteCompleto(sesionCompletaDetectada, '', { publicar: true });

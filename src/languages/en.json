@@ -4573,6 +4573,10 @@
       "permiso": "Only the Chairs and the organization can score.",
       "perfil": "You signed in with your profile, so you score under that name."
     },
+    "facts": {
+      "sinHablar": "not counted: did not speak",
+      "retirada": "not counted: motion deleted before the vote"
+    },
     "export": {
       "summary": "Summary",
       "scores": "Scores",
@@ -4589,6 +4593,7 @@
       "automatic": "automatic",
       "byHand": "by hand",
       "discarded": "not counted",
+      "trimmed": "(goes on in the “Comments” sheet)",
       "award": "Award",
       "comments": "Comments",
       "session": "Session",

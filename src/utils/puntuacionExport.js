@@ -23,6 +23,10 @@ export function textosDe(calculo, { t, nombres = true }) {
   };
 }
 
+// Excel no admite más en una celda. Los comentarios enteros van en su propia hoja, uno por fila.
+const MAX_CELDA = 32_000;
+const recortado = (texto, t) => (texto.length > MAX_CELDA ? `${texto.slice(0, MAX_CELDA)}… ${t('scoring.export.trimmed')}` : texto);
+
 const comentariosDe = (ficha, { quien, sesion }, soloComentarios) => ficha.comentarios
   .map(({ a, s, texto }) => (soloComentarios ? texto : `${sesion(s)}, ${quien(a)}: ${texto}`)).join('\n');
 
@@ -63,14 +67,19 @@ export function puntuacionCSV(calculo, opciones) {
 export function hojasDelLibro(calculo, opciones) {
   const { t, soloComentarios = false } = opciones;
   const resumen = [t('scoring.export.summary'), filasResumen(calculo, opciones)];
-  if (soloComentarios) return [resumen];
+  if (soloComentarios) {
+    // Uno por fila cuando juntos no caben en una celda.
+    const [cabecera, ...filas] = resumen[1];
+    return [[resumen[0], [cabecera, ...filas.flatMap((fila, i) => (fila[1].length <= MAX_CELDA ? [fila]
+      : calculo.delegaciones[i].comentarios.map(({ texto }) => [fila[0], texto])))]]];
+  }
   const { quien, sesion } = textosDe(calculo, opciones);
   const criterio = new Map(calculo.criterios.map(c => [c.id, nombreElemento('criterios', c, t)]));
   const tipo = new Map(calculo.tipos.map(x => [x.id, nombreElemento('tipos', x, t)]));
   const deTodas = [...calculo.delegaciones, ...calculo.eliminadas];
   const nombre = ficha => ficha.nombre ?? t('scoring.removedDelegation');
   return [
-    resumen,
+    [resumen[0], resumen[1].map((fila, i) => (i ? [...fila.slice(0, -1), recortado(fila.at(-1), t)] : fila))],
     [t('scoring.export.scores'), [
       [t('scoring.export.delegation'), t('scoring.export.session'), t('scoring.export.criterion'), t('scoring.export.evaluator'), t('scoring.export.score')],
       ...deTodas.flatMap(ficha => ficha.criterios.flatMap(c => c.sesiones.flatMap(({ s, notas }) =>
@@ -81,9 +90,13 @@ export function hojasDelLibro(calculo, opciones) {
         t('scoring.export.evaluator'), t('scoring.export.reason')],
       ...deTodas.flatMap(ficha => [
         ...ficha.hechos.filter(h => h.tipo).map(h => [nombre(ficha), sesion(h.s), tipo.get(h.tipo),
-          t(h.descarte ? 'scoring.export.discarded' : 'scoring.export.automatic'), h.item.fecha ? String(h.item.fecha) : '', '', '']),
+          t(h.descarte ? 'scoring.export.discarded' : h.fuera ? 'scoring.facts.' + h.fuera : 'scoring.export.automatic'), h.item.fecha ? String(h.item.fecha) : '', '', '']),
         ...ficha.marcas.filter(m => !m.x).map(m => [nombre(ficha), sesion(m.s), tipo.get(m.t) ?? m.t, t('scoring.export.byHand'), fecha(m.h), quien(m.a), m.m || ''])
       ])
+    ]],
+    [t('scoring.export.comments'), [
+      [t('scoring.export.delegation'), t('scoring.export.session'), t('scoring.export.evaluator'), t('scoring.export.comments')],
+      ...deTodas.flatMap(ficha => ficha.comentarios.map(({ a, s, texto }) => [nombre(ficha), sesion(s), quien(a), texto]))
     ]],
     [t('scoring.export.criteria'), [
       [t('scoring.export.criterion'), t('scoring.export.weightColumn'), t('scoring.export.description')],

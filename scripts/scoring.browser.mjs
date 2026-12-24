@@ -66,6 +66,22 @@ test('in Local: scoring, undoing and naming survive a reload, and deleting the s
   } finally { await ana.close(); }
 });
 
+test('in Local: ticks as quick as a hand can give them all stay', { timeout: 60_000 }, async () => {
+  const ana = await open(LOCAL);
+  try {
+    // Spread over the moments between a change and its drawing, where one used to be lost.
+    await ana.page.evaluate(async () => {
+      for (let i = 0; i < 200; i++) {
+        window.sesion().puntuador.puntuarMarca('p0', 'poi');
+        const until = performance.now() + (i % 12) / 2;
+        await new Promise(resolve => { const { port1, port2 } = new MessageChannel(); port1.onmessage = resolve; port2.postMessage(0); });
+        while (performance.now() < until);
+      }
+    });
+    assert.equal(marks(await ana.scoring()), 200);
+  } finally { await ana.close(); }
+});
+
 test('Online: the room keeps what was scored in Local, two chairs end equal after a cut, and nobody else gets it', { timeout: 120_000 }, async () => {
   const ana = await open(LOCAL);
   const bea = await open();
@@ -150,4 +166,120 @@ test('Online: the room keeps what was scored in Local, two chairs end equal afte
   } finally {
     for (const person of [ana, bea, ...others.map(([, other]) => other)]) await person.close();
   }
+});
+
+// ── What the server does not have yet ──
+const openRoom = (person, room) => live(person, `async (room, access, roomId) => {
+  const keys = new Promise(resolve => { const stop = room.subscribe((event, data) => { if (event === 'quick_room') { stop(); resolve(data); } }); });
+  await room.enterAsChair({ roomId, passwords: { secretariat: 'secret-pass-1', staff: 'staff-pass-1', backroom: 'backroom-pass-1' } });
+  return keys;
+}`, room);
+const enter = (person, cid, { chairPin, conferenceId }) => live(person, `async (room, access, { cid, pin, conferenceId }) => {
+  room.destroy();
+  await access.verifyChair(cid, pin);
+  localStorage.setItem('openmun_current_conf_id', conferenceId);
+  localStorage.setItem('openmun_current_comite_id', cid);
+  await room.enterAsChair({ roomId: cid });
+}`, { cid, pin: chairPin, conferenceId });
+const newRoom = () => 'MUN-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+const queued = person => person.page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('openmun__cola_puntuacion:')).length);
+
+test('what is scored in Local after leaving a room, or before reloading without connection, reaches the other chairs', { timeout: 120_000 }, async () => {
+  const [ana, bea] = [await open(LOCAL), await open()];
+  try {
+    const code = newRoom();
+    const keys = await openRoom(ana, code);
+    await enter(bea, code.toLowerCase(), keys);
+    // Back in Local (the switch, the session that ended: both leave the room like this).
+    await live(ana, 'room => room.destroy()');
+    await ana.score('puntuarNota', 'p0', 0, 'ora', 7);
+    await ana.score('puntuarMarca', 'p1', 'poi');
+    assert.equal(await queued(ana), 2);
+    await ana.page.reload();
+    await ana.until(() => window.sesion?.()?.puntuacion);
+    await ana.score('puntuarMarca', 'p1', 'poi');
+    await bea.score('puntuarMarca', 'p2', 'roi');
+    await enter(ana, code.toLowerCase(), keys);
+    await bea.until(() => Object.keys(window.sesion().puntuacion.marcas).length === 3);
+    await sameScoring(ana, bea);
+    assert.equal(Object.values((await bea.scoring()).hojas)[0].s[0].v[0][1], 7);
+    assert.equal(await queued(ana), 0);
+
+    // Without connection, and the page reloaded before it comes back.
+    await ana.cut();
+    await ana.score('puntuarNota', 'p2', 0, 'dip', 9);
+    assert.equal(await queued(ana), 1);
+    ana.wire.cut = false; // the page goes away before it notices
+    await ana.page.reload();
+    await ana.until(() => window.sesion?.()?.puntuacion);
+    await enter(ana, code.toLowerCase(), keys);
+    await bea.until(() => Object.keys(window.sesion().puntuacion.hojas).length === 2);
+    await sameScoring(ana, bea);
+    assert.deepEqual([ana.errors, bea.errors], [[], []]);
+  } finally { await ana.close(); await bea.close(); }
+});
+
+test('what waits for one committee never shows or counts in another with the same delegations', { timeout: 120_000 }, async () => {
+  const [ana, bea] = [await open(LOCAL), await open(LOCAL)];
+  try {
+    const [a, b] = [newRoom(), newRoom()];
+    const [keysA, keysB] = [await openRoom(ana, a), await openRoom(bea, b)];
+    await ana.cut();
+    await ana.score('puntuarMarca', 'p0', 'poi');
+    ana.wire.cut = false;
+    await enter(ana, b.toLowerCase(), keysB);
+    await bea.score('puntuarMarca', 'p1', 'roi');
+    await ana.until(() => Object.keys(window.sesion().puntuacion?.marcas ?? {}).length);
+    await sameScoring(ana, bea);
+    assert.deepEqual(Object.values((await ana.scoring()).marcas).map(m => m.d), ['p1']);
+    assert.equal(await queued(ana), 1, 'it waits for its own committee');
+    // Another session loaded in Local is not that committee either.
+    await live(ana, 'room => room.destroy()');
+    await ana.page.evaluate(copy => window.sesion().cargarSesionJSON(copy), { version: '2.0', tipo: 'openmun_full_backup', comision: 'Otro', paises: COUNTRIES });
+    await ana.until(() => window.sesion().nombreComite === 'Otro');
+    await ana.score('puntuarMarca', 'p2', 'poi');
+    assert.equal(await queued(ana), 1);
+    await enter(ana, a.toLowerCase(), keysA);
+    await ana.until(() => Object.values(window.sesion().puntuacion?.marcas ?? {})[0]?.d === 'p0');
+    await sameScoring(ana, ana);
+    assert.equal(marks(await ana.scoring()), 1);
+    assert.equal(await queued(ana), 0);
+    assert.deepEqual([ana.errors, bea.errors], [[], []]);
+  } finally { await ana.close(); await bea.close(); }
+});
+
+test('the tabs of one browser: two of the Mesa share the scoring in Local, and the Secretariat has none of it', { timeout: 120_000 }, async () => {
+  const ana = await open(LOCAL);
+  try {
+    const url = new URL(ana.page.url()).origin;
+    const second = await ana.page.context().newPage();
+    const read = "(" + (() => {
+      const root = document.getElementById('root');
+      const stack = [root?.[Object.keys(root).find(key => key.startsWith('__reactContainer$'))]?.stateNode?.current];
+      while (stack.length) {
+        const fiber = stack.pop();
+        if (!fiber) continue;
+        if (fiber.memoizedProps?.value?.puntuador) return fiber.memoizedProps.value;
+        stack.push(fiber.sibling, fiber.child);
+      }
+      return null;
+    }) + ")()";
+    await second.goto(url);
+    await second.waitForFunction(read + ' !== null');
+    await ana.score('puntuarMarca', 'p0', 'poi');
+    await second.waitForFunction(read + ".puntuacion !== null");
+    await second.evaluate(read + ".puntuador.puntuarMarca('p1', 'roi')");
+    await ana.until(() => Object.keys(window.sesion().puntuacion.marcas).length === 2);
+    await second.close();
+
+    await openRoom(ana, newRoom());
+    const secretariat = await ana.page.context().newPage();
+    await secretariat.goto(url + '/?mode=secretariat&local=true');
+    await secretariat.waitForFunction(read + '?.paises.length === 3');
+    await secretariat.waitForTimeout(500);
+    assert.deepEqual(await secretariat.evaluate(`[${read}.puntuacion, ${read}.historicoEnmiendas]`), [null, []]);
+    assert.equal(marks(await ana.scoring()), 2);
+    assert.equal(await ana.page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('openmun_puntuacion')).marcas).length), 2, 'nor does it write over it');
+    assert.deepEqual(ana.errors, []);
+  } finally { await ana.close(); }
 });

@@ -2,6 +2,7 @@ import { luaxAccess } from './luaxAccess.js';
 import { applyOps } from '../../backend/luax/src/shared/debate.mjs';
 import { esAccionPuntuacion } from '../../backend/luax/src/shared/puntuacion.mjs';
 import { crisisStore } from './crisisStore.js';
+import { guardarEnCola, leerCola, quitarDeCola } from './colaPuntuacion.js';
 import { mensajeErrorServidor } from '../utils/mensajesServidor.js';
 import i18n from '../languages/index.js';
 
@@ -19,7 +20,8 @@ const outboxLimit = 200;
 // Scoring a delegation is different: its actions can be repeated without counting twice, and a chair may
 // tick faster than the server lets one connection send. They wait in a line of their own and go one at a
 // time, each until the server answers it, so a cut or a "too many requests" loses none and never
-// changes their order.
+// changes their order. The line is also kept in this browser, per committee (colaPuntuacion.js), so neither
+// a reload nor leaving the room loses it.
 const scoringLimit = 5000;
 const isScoring = message => message.type === 'SESSION_ACTION' && esAccionPuntuacion(message.payload?.action);
 
@@ -280,6 +282,7 @@ export async function connectLuax(service, { password, ...options } = {}) {
       service.latestNotes = result.notes;
       service.luaxCountry = result.country ?? null;
       service.evaluador = result.evaluador ?? null; // who a personal profile scores as
+      restoreScoring(service);
       service.latestSpeakingRequests = result.speakingRequests;
       service.roomSettings = { ...service.roomSettings, ...result.roomSettings };
       setPeers(service, result.connectedPeers || []);
@@ -396,9 +399,10 @@ async function flushScoring(service, wait = pause) {
     while (service.luaxScoring?.length && service.socket?.connected && service.luaxJoined) {
       const channel = service.socket;
       const line = service.luaxScoring;
-      const { message, done } = line[0];
+      const { message, cid, done } = line[0];
       try {
         const data = await channel.rpc('committee.command', { type: message.type, payload: message.payload });
+        quitarDeCola(cid, message.payload.id);
         if (service.luaxScoring !== line) return; // left the room meanwhile
         line.shift();
         tries = 0;
@@ -406,12 +410,13 @@ async function flushScoring(service, wait = pause) {
         settleAcked(service);
         done(true);
       } catch (error) {
-        if (service.luaxScoring !== line) return;
+        if (service.luaxScoring !== line) return; // still kept: it goes when this person comes back
         // No status: no answer (a cut, or the server too slow). 429: too fast. 503: it could not be stored now.
         const again = !error.status || error.status === 429 || (error.status === 503 && ++tries < 5);
         if (!again) {
           line.shift();
           tries = 0;
+          quitarDeCola(cid, message.payload.id);
           done(failed(message, error, service));
         } else if (channel.connected) await wait(1000);
       }
@@ -421,11 +426,22 @@ async function flushScoring(service, wait = pause) {
   }
 }
 
+// On entering: what this person scored in this committee and the server has not confirmed yet.
+function restoreScoring(service) {
+  if (!service.isChair) return;
+  const line = service.luaxScoring ||= [];
+  const waiting = new Set(line.map(({ message }) => message.payload.id));
+  const kept = leerCola(service.roomId, service.evaluador?.id ?? null).filter(({ message }) => !waiting.has(message.payload.id));
+  line.unshift(...kept.map(({ message }) => ({ message, cid: service.roomId, done: () => {} })));
+}
+
 function sendScoring(service, message) {
   const line = service.luaxScoring ||= [];
   if (line.length >= scoringLimit) return failed(message, Object.assign(new Error('Sin conexión con el servidor'), { status: 503 }), service);
   const online = service.socket?.connected && service.luaxJoined;
-  const sent = new Promise(done => { line.push({ message, done }); });
+  const cid = service.roomId;
+  guardarEnCola(cid, message, service.evaluador?.id ?? null);
+  const sent = new Promise(done => { line.push({ message, cid, done }); });
   if (!online) return true;
   if (service.luaxFlushing) return sent; // what was done offline goes first; this follows it
   void flushScoring(service);

@@ -7,11 +7,18 @@ import { esAccionPuntuacion } from '../backend/luax/src/shared/puntuacion.mjs';
 
 const source = readFileSync(new URL('../src/services/luaxRealtime.js', import.meta.url), 'utf8')
   .replace(/^import .*;\r?\n/gm, '').replace(/^export /gm, '');
+// What this browser keeps of the scoring (src/services/colaPuntuacion.js), by committee.
+const kept = new Map();
+const cola = {
+  guardarEnCola: (cid, message, e) => { kept.set(cid + message.payload.id, { cid, message, e }); },
+  quitarDeCola: (cid, id) => { kept.delete(cid + id); },
+  leerCola: (cid, e) => [...kept.values()].filter(item => item.cid === cid && item.e === e)
+};
 // What the page hears from it (openmun_session_action_done, openmun_session_action_failed).
 const heard = [];
-const { sendLuax, applyState, localView, joinUntilDone, forgetOtherConference, flushScoring, settleAcked } = vm.runInNewContext(
-  source + '\n({ sendLuax, applyState, localView, joinUntilDone, forgetOtherConference, flushScoring, settleAcked })',
-  { setTimeout, clearTimeout, JSON, Map, Set, Object, Math, applyOps, esAccionPuntuacion, mensajeErrorServidor: error => error.message, i18n: { t: key => key },
+const { sendLuax, applyState, localView, joinUntilDone, forgetOtherConference, flushScoring, settleAcked, restoreScoring } = vm.runInNewContext(
+  source + '\n({ sendLuax, applyState, localView, joinUntilDone, forgetOtherConference, flushScoring, settleAcked, restoreScoring })',
+  { ...cola, setTimeout, clearTimeout, JSON, Map, Set, Object, Math, applyOps, esAccionPuntuacion, mensajeErrorServidor: error => error.message, i18n: { t: key => key },
     CustomEvent: class { constructor(type, { detail }) { Object.assign(this, { type, detail }); } },
     window: { dispatchEvent: event => heard.push([event.type.replace('openmun_session_action_', ''), event.detail.id]) } });
 
@@ -202,16 +209,30 @@ test('an accepted score stays shown until its revision arrives', async () => {
   assert.deepEqual(heard, [['done', 'late']]);
 });
 
-test('leaving the room drops what was waiting: it never reaches the next one', async () => {
+test('what was waiting when leaving a room never reaches the next one, and goes when this person comes back', async () => {
+  kept.clear();
   let release;
-  const service = { luaxJoined: true, luaxRevision: 0, emit: () => {}, socket: channel(() => new Promise(resolve => { release = resolve; })) };
+  const service = { roomId: 'A', isChair: true, luaxJoined: true, luaxRevision: 0, emit: () => {}, socket: channel(() => new Promise(resolve => { release = resolve; })) };
   sendLuax(service, score('old', 1));
   sendLuax(service, score('old2', 1));
   await quick();
   const sent = [];
   service.luaxScoring = []; // liveRoom.destroy()
+  service.roomId = 'B';
+  restoreScoring(service);
   service.socket = channel(async (action, body) => { sent.push(body.payload.id); return { revision: 1 }; });
   release({ revision: 1 });
   await new Promise(resolve => { setTimeout(resolve, 20); });
   assert.deepEqual(sent, []);
+  assert.deepEqual([...kept.keys()], ['Aold2'], 'the first one was answered');
+  // Somebody else with a profile, in the same browser: it would be signed as them.
+  Object.assign(service, { roomId: 'A', evaluador: { id: 'p1' } });
+  restoreScoring(service);
+  assert.equal(service.luaxScoring.length, 0);
+  service.evaluador = null;
+  restoreScoring(service);
+  restoreScoring(service);
+  await flushScoring(service, quick);
+  assert.deepEqual(sent, ['old2']);
+  assert.equal(kept.size, 0);
 });

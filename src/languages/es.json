@@ -474,7 +474,7 @@
       "staff": "Staff / Logística"
     },
     "connectedCount": "conectados",
-    "leftRoom": "Has pasado a Local. Las delegaciones siguen conectadas; lo que hagas ahora no les llega hasta que vuelvas a Online.",
+    "leftRoom": "Has pasado a Local. Las delegaciones siguen conectadas; lo que hagas ahora en el debate se queda en este navegador. Lo que puntúes se envía al volver a Online.",
     "navTooltipLive": "Online {{room}} · {{count}} conectados",
     "navTooltipOff": "Local: pasa a Online para que se conecten las delegaciones"
   },
@@ -4201,7 +4201,7 @@
     "enter": "Pasar a Online",
     "leave": "Pasar a Local",
     "leaveTitle": "¿Pasar a Local?",
-    "leaveConfirm": "El comité sigue online: las delegaciones siguen conectadas y pueden votar y pedir la palabra. Lo que hagas en Local no les llega hasta que vuelvas a Online. Para cerrarles el paso, desactiva solicitudes y votación en «Ajustes y permisos».",
+    "leaveConfirm": "El comité sigue online: las delegaciones siguen conectadas y pueden votar y pedir la palabra. Lo que hagas en Local en el debate se queda en este navegador y al volver a Online se ve lo que haya en la sala; lo que puntúes sí se envía al volver. Para cerrarles el paso, desactiva solicitudes y votación en «Ajustes y permisos».",
     "inviteTitle": "Invitar al comité",
     "inviteHelp": "Las delegaciones entran con este código o con el enlace, sin contraseña. Secretaría, Staff y Backroom necesitan además la contraseña de su rol («Ajustes y permisos»).",
     "projectQr": "Proyectar QR",

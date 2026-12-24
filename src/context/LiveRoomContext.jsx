@@ -6,6 +6,8 @@ import { limpiarDatosSesionPrevia } from '../utils/sessionValidator';
 import { luaxAccess } from '../services/luaxAccess';
 import { salaRapida, leaveLuax } from '../services/luaxRealtime';
 import { SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
+import { esAccionPuntuacion } from '../../backend/luax/src/shared/puntuacion.mjs';
+import { guardarSinSala } from '../services/colaPuntuacion';
 import {
   resultadoEnvio, delegacionGuardada, guardarDelegacion, delegacionAlEntrar, delegacionTrasRespuesta, mensajeErrorSala,
   sesionGuardada, pantallaInicial, avisoDeConexion
@@ -102,6 +104,11 @@ export const LiveRoomProvider = ({ children }) => {
   useEffect(() => {
     if (role === 'chair' || role === 'none') localStorage.setItem('openmun_notes', JSON.stringify(notes));
   }, [notes, role]);
+
+  // De vuelta al panel de Mesa desde otra pantalla: SessionContext recupera la puntuación guardada aquí.
+  useEffect(() => {
+    if (viewMode === 'chair' && role === 'none') window.dispatchEvent(new CustomEvent('openmun_vista_mesa'));
+  }, [viewMode, role]);
 
   const roleRef = useRef(role);
   const countryRef = useRef(clientCountry);
@@ -638,7 +645,12 @@ export const LiveRoomProvider = ({ children }) => {
   useEffect(() => {
     const handleAction = (e) => {
       const action = e.detail?.action;
-      if (action && accionesServidor.has(action) && liveRoom.socket) liveRoom.sendSessionAction(action, e.detail.payload, e.detail.id);
+      if (!action || !accionesServidor.has(action)) return;
+      if (liveRoom.socket) liveRoom.sendSessionAction(action, e.detail.payload, e.detail.id);
+      // Fuera de la sala, lo que se puntúa espera a que esta Mesa vuelva a ella.
+      else if (esAccionPuntuacion(action)) {
+        guardarSinSala(comiteActual(), { type: MSG_TYPES.SESSION_ACTION, payload: { action, payload: e.detail.payload, id: e.detail.id } });
+      }
     };
     window.addEventListener('openmun_session_action', handleAction);
     return () => window.removeEventListener('openmun_session_action', handleAction);

@@ -474,7 +474,7 @@
     "accessPasswords": "Secretariat, Staff & Backroom Passwords",
     "generateRandomPassword": "Generate random password",
     "connectedCount": "connected",
-    "leftRoom": "You are now Local. Delegations stay connected; what you do now does not reach them until you go Online again.",
+    "leftRoom": "You are now Local. Delegations stay connected; what you do in the debate now stays in this browser. Your scores are sent when you go Online again.",
     "navTooltipLive": "Online {{room}} · {{count}} connected",
     "navTooltipOff": "Local: go Online so delegations can connect"
   },
@@ -4201,7 +4201,7 @@
     "enter": "Go Online",
     "leave": "Go Local",
     "leaveTitle": "Go Local?",
-    "leaveConfirm": "The committee stays online: delegations stay connected and can vote and ask for the floor. What you do in Local does not reach them until you go Online again. To stop them, turn off requests and voting in “Settings and permissions”.",
+    "leaveConfirm": "The committee stays online: delegations stay connected and can vote and ask for the floor. What you do in the debate in Local stays in this browser, and going Online again shows what the room has; your scores are sent when you return. To stop them, turn off requests and voting in “Settings and permissions”.",
     "inviteTitle": "Invite to the committee",
     "inviteHelp": "Delegations enter with this code or the link, with no password. Secretariat, Staff and Backroom also need their role's password (“Settings and permissions”).",
     "projectQr": "Project QR",

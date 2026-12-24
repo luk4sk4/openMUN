@@ -4,6 +4,7 @@ import { claveHoja } from '../../../backend/luax/src/shared/puntuacion.mjs';
 import { useSession } from '../../context/SessionContext';
 import { useToast } from '../../context/ToastContext';
 import liveRoom from '../../services/liveRoom';
+import { pendientesDeEnviar } from '../../services/colaPuntuacion';
 import { calcularPuntuacion } from '../../utils/puntuacion';
 
 const DE_LA_SESION = ['paises', 'puntuacion', 'registroIntervenciones', 'historicoMociones', 'mociones', 'historicoEnmiendas', 'enmiendasSesion', 'agendaSesion'];
@@ -54,8 +55,9 @@ export function usePuntuacion() {
 export const parteDe = (puntuacion, delegacion, evaluador, sesion) =>
   (evaluador && puntuacion?.hojas?.[claveHoja(delegacion, evaluador)]?.s.find(parte => parte.s === sesion)) || null;
 
-// Cambios de puntuación que aún no han llegado al servidor (sin conexión o en cola).
-const enCola = () => liveRoom.luaxScoring?.length ?? 0; // no hay cola hasta el primer cambio en una sala
+// Cambios de puntuación que aún no han llegado al servidor: sin conexión, en cola, o hechos en Local en un
+// comité que está en el servidor.
+const enCola = () => (liveRoom.socket ? liveRoom.luaxScoring?.length ?? 0 : pendientesDeEnviar());
 export function usePorEnviar() {
   const [n, setN] = useState(enCola);
   useEffect(() => {

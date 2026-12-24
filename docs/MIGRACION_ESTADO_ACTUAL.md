@@ -30,6 +30,7 @@ Esquema 9 en producción desde el 28 de noviembre a las 23:48 UTC: un voto o una
 5. **Publicar lo que entró en `main` después de `457d316`: hecho.** Producción corre `main` (`8635b81`) desde el 22 de diciembre.
 6. **Hora de rondas de la prueba de carga:** hay que lanzarla desde una máquina sin el CGNAT de la línea doméstica. Desde ese PC, las pruebas contra pruebas fallan a partir de las 22:45 UTC por la red del generador, también con el código antiguo.
 7. **Detalles conocidos:** la política de privacidad sigue diciendo que los datos solo viven en el navegador, y en móvil el botón «Desconectar» del panel de la nube se sale de su tarjeta.
+8. **Esquema 15 (firmas de resoluciones): pendiente** en pruebas y en producción. Al publicar la rama `mejora/avales-resoluciones`: migrar, aplicar `app-grants.sql` y arrancar la release. Producción, solo con el sí del dueño. Vuelta atrás en el [README del backend](../backend/luax/README.md#patrocinadores-y-firmantes-de-resoluciones-esquema-15).
 
 ## Volver atrás
 

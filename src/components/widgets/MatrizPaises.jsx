@@ -15,7 +15,6 @@ import {
   Globe2,
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
-import { useLiveRoom } from '../../context/LiveRoomContext';
 import CountryFlag from '../common/CountryFlag';
 import EditarPaisModal from '../modals/EditarPaisModal';
 import EmptyState from '../common/EmptyState';
@@ -24,7 +23,8 @@ import ImportarPaises from './ImportarPaises';
 import { PLANTILLAS_COMITES, paisesDePlantilla } from '../../plantillas/comites';
 import { useTranslation } from 'react-i18next';
 
-const MatrizPaises = () => {
+// soloMira: quien no puede crear la lista (el servidor no se la acepta al Staff) espera a la de la Mesa.
+const MatrizPaises = ({ soloMira = false }) => {
   const { t } = useTranslation();
   const {
     paises,
@@ -39,8 +39,6 @@ const MatrizPaises = () => {
     ordenarPaisesAlfabetico,
     reordenarPaises
   } = useSession();
-  // La lista la hacen la Mesa, la Secretaría y la organización: el servidor no se la acepta al Staff.
-  const soloMira = useLiveRoom().role === 'staff';
 
   const [busqueda, setBusqueda] = useState('');
   const [filtroEstatus, setFiltroEstatus] = useState('TODOS');

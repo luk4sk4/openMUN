@@ -139,6 +139,12 @@ class LiveRoom {
     return Boolean(this.socket?.connected && this.luaxJoined);
   }
 
+  // La Mesa, en su pestaña principal o en la privada («Mesa privada» entra con el rol secretariat):
+  // recibe la puntuación y puntúa.
+  get esDeMesa() {
+    return this.role === 'chair' || this.role === 'secretariat';
+  }
+
   // La Mesa entra en la sala de su comité. Si el comité aún no está en el servidor (un comité sin
   // conferencia), se crea con lo que esta Mesa tiene preparado: es una «sala rápida».
   // passwords: las de Secretaría, Staff y Backroom que la sala aún no tenga.

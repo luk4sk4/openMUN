@@ -428,7 +428,7 @@ async function flushScoring(service, wait = pause) {
 
 // On entering: what this person scored in this committee and the server has not confirmed yet.
 function restoreScoring(service) {
-  if (!service.isChair) return;
+  if (!service.esDeMesa) return;
   const line = service.luaxScoring ||= [];
   const waiting = new Set(line.map(({ message }) => message.payload.id));
   const kept = leerCola(service.roomId, service.evaluador?.id ?? null).filter(({ message }) => !waiting.has(message.payload.id));

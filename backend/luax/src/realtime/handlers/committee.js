@@ -347,8 +347,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
       const cid = ctx.committeeId;
       const entry = await live.get(cid);
       if (entry.conferenceId !== actor.conferenceId) throw httpError(403, 'Acceso denegado');
-      const privileged = actor.role === 'chair' || actor.role === 'org';
-      const privateRow = privileged
+      const privateRow = SCORERS.includes(actor.role)
         ? (await db.query('SELECT private_state FROM comites WHERE id=$1', [cid])).rows[0] : null;
       await crisis.load(entry);
       // Nothing below awaits: membership and the returned state belong to one instant.

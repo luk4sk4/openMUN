@@ -281,13 +281,13 @@ test('commands inside a committee follow the role table, for every chair alike',
       }
     }
     // Every debate action, including the ones added with the server-held state, follows the same rule.
-    // Scoring the delegations is the exception: the secretariat projects the debate and takes no part in it.
+    // Scoring is one of them: 'secretariat' is the chairs' own private tab, so it scores too.
     const { sessionActions } = require('../src/services/policy');
     const SCORING = ['puntuarMarca', 'quitarMarca', 'puntuarNota', 'anotarHoja', 'guardarElementoPuntuacion', 'ajustarPuntuacion',
       'aplicarPlantillaPuntuacion', 'nombrarEvaluador'];
     for (const action of SCORING) assert.ok(sessionActions.has(action), action);
     for (const action of sessionActions) {
-      const allowed = SCORING.includes(action) ? PRIVILEGED_A1.filter(name => name !== 'secA1') : PRIVILEGED_A1;
+      const allowed = PRIVILEGED_A1;
       for (const name of inside) {
         const result = await c[name].rpc('committee.command', { comiteId: 'a1', type: 'SESSION_ACTION', payload: { action, payload: {} } });
         if (allowed.includes(name)) assert.ok(permitted(result), `${name} ${action}: ${JSON.stringify(result)}`);
@@ -320,8 +320,8 @@ test('marks, scores, comments and adjustments never leave for anyone but the cha
   const SECRETS = ['puntuacion', 'historicoEnmiendas', 'ajustesHistorico', 'mediaNotas', 'evaluador', 'zz-comment', 'zz-reason', 'zz-criterion', 'zz-mark', 'abcdef0123456789'];
   const leaks = value => SECRETS.filter(secret => (JSON.stringify(value) ?? '').includes(secret));
   try {
-    const inside = ['globalStaff', 'staffA1', 'secA1', 'backA1', 'delFrance', 'delSpain', 'delPinA1'];
-    const scorers = ['chairA1', 'chairPinA1', 'orgPin', 'orgProfile'];
+    const inside = ['globalStaff', 'staffA1', 'backA1', 'delFrance', 'delSpain', 'delPinA1'];
+    const scorers = ['chairA1', 'chairPinA1', 'secA1', 'orgPin', 'orgProfile'];
     // A backup saved by a chair, with what the browser keeps of the history table.
     await c.chairA1.ok('committee.update', { comiteId: 'a1', datos_json: { ajustesHistorico: { discursosExtra: { 'zz-mark': 3 } } } });
     const seen = Object.fromEntries(PEOPLE.map(name => [name, []]));
@@ -386,14 +386,14 @@ test('pushes reach only the people allowed to see them', { timeout: 60_000 }, as
       assert.deepEqual(sinceBefore(name).at(-1).steps.flatMap(([, ops]) => ops),
         [[['paises'], ['France', 'Spain', 'Italy'].map(nombre => ({ id: nombre, nombre }))]], name + ': a delegation already in the list keeps its id');
     }
-    // The speech log reaches chairs and the organization only; everyone else keeps the revision count.
+    // The speech log reaches the chairs, their private tab and the organization only; everyone else keeps the revision count.
     before = Object.fromEntries(Object.entries(c).map(([name, client]) => [name, client.events.length]));
     const logged = await act(c.secA1, 'registrarIntervencion', { oradorNombre: 'France', tiempoAsignado: 60, tiempoHablado: 30, overtime: 0 });
     await settle();
     for (const name of inA1) {
       const push = sinceBefore(name).at(-1);
       assert.equal(push.revision, logged.revision, name);
-      assert.equal(push.steps.flatMap(([, ops]) => ops).length, ['chairA1', 'chairPinA1', 'orgProfile'].includes(name) ? 1 : 0, name);
+      assert.equal(push.steps.flatMap(([, ops]) => ops).length, ['chairA1', 'chairPinA1', 'orgProfile', 'secA1'].includes(name) ? 1 : 0, name);
     }
     assert.equal((await c.delFrance.ok('committee.command', { comiteId: 'a1', type: 'REQUEST_FULL_SYNC', payload: {} })).state.registroIntervenciones,
       undefined, 'a full state for delegates leaves the speech log out');

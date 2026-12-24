@@ -6,6 +6,7 @@ const { TOPE_PUNTUACION, MOTIVOS_PUNTUACION, conservarIds, importarPuntuacion } 
 const { chairOnlyState } = require('../live');
 const { rooms } = require('../rooms');
 const { profileEvaluator } = require('../evaluators');
+const { SCORERS } = require('../../services/policy');
 
 const sessionRoles = ['chair', 'staff', 'delegate', 'backroom', 'secretariat'];
 
@@ -81,7 +82,7 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
       return { id: row.id, conferencia_id: row.conferencia_id, nombre: row.nombre, tipo_sesion: row.tipo_sesion,
         topico_actual: row.topico_actual, requierePinMesa: Boolean(row.pin_mesa),
         debate_revision: cached ? cached.revision : Number(row.debate_revision || 0),
-        datos_json: ['org', 'chair'].includes(actor.role)
+        datos_json: SCORERS.includes(actor.role)
           ? { ...chairState(row.private_state, shared), ...cached?.private } : publicView(shared) };
     },
 

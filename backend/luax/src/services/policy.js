@@ -105,9 +105,10 @@ const commands = Object.freeze({
 
 // SESSION_ACTION names: the debate actions of the shared rules.
 const sessionActions = new Set(SESSION_ACTIONS);
-// Scoring the delegations is only for whoever receives it: the secretariat runs the debate, but it
-// projects it too, so it neither scores nor sees a score.
-const SCORERS = ['org', 'chair'];
+// Who scores the delegations, and receives the scoring and the chair-only logs with it. 'secretariat'
+// is the Mesa's private tab («Mesa privada»), the chairs' own second screen, so it holds the same as
+// the chair. Nobody else in the room ever receives a score.
+const SCORERS = PRIVILEGED;
 const scoringActions = new Set(PUNTUACION_ACTIONS);
 const maySendSessionAction = (role, action) => sessionActions.has(action) && commands.SESSION_ACTION.roles.includes(role) &&
   (!scoringActions.has(action) || SCORERS.includes(role));

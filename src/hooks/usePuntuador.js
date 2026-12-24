@@ -46,8 +46,8 @@ export function usePuntuador({ despachar, stateRef }) {
   }, []);
 
   const enviar = useCallback((type, payload) => {
-    // Quien está en la sala con otro rol (Secretaría, delegación…) no puntúa: el servidor tampoco lo deja.
-    if (liveRoom.role !== 'none' && !liveRoom.isChair) return { ok: false, motivo: 'permiso' };
+    // Quien está en la sala con otro rol (Staff, delegación…) no puntúa: el servidor tampoco lo deja.
+    if (liveRoom.role !== 'none' && !liveRoom.esDeMesa) return { ok: false, motivo: 'permiso' };
     const suPerfil = liveRoom.evaluador;
     const quien = suPerfil || leerAsiento() || guardarAsiento(asiento || nuevoAsiento());
     const firmar = datos => ({ ...datos, a: quien.id, ...(suPerfil && { an: quien.n }) });

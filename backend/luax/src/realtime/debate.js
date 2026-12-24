@@ -7,11 +7,10 @@ const { httpError } = require('../services/auth');
 const { publicState, publicView, privateState, stateLimit, tooLarge } = require('../services/committeeState');
 const { reduceDebate, diffOps, followRenames, CHAIR_ONLY_KEYS, CHAIR_ONLY_LOGS } = require('../shared/debate.mjs');
 const { TOPE_PUNTUACION, MOTIVOS_PUNTUACION, recordarBajas } = require('../shared/puntuacion.mjs');
+const { SCORERS } = require('../services/policy');
 const { rooms } = require('./rooms');
 
 const chairOnly = new Set(CHAIR_ONLY_KEYS);
-// Roles that also receive the logs and the scoring of the delegations.
-const privileged = ['chair', 'org'];
 const publicKeyCache = new Map();
 const isPublicKey = key => {
   if (typeof key !== 'string' || chairOnly.has(key)) return false;
@@ -116,7 +115,7 @@ function step(entry, action, revision = entry.revision + 1) {
 }
 
 function createDebate({ io, live }) {
-  const chairRooms = cid => privileged.map(role => rooms.liveRole(cid, role));
+  const chairRooms = cid => SCORERS.map(role => rooms.liveRole(cid, role));
 
   // A push carries its changes per revision ({ from, revision, steps: [[revision, ops], ...] }), so a
   // member who just joined or re-synced skips the revisions its state already includes.
@@ -158,7 +157,7 @@ function createDebate({ io, live }) {
 
     // What one member is allowed to see of the committee's state.
     stateFor(entry, role) {
-      return privileged.includes(role) ? { ...entry.state, ...entry.private } : publicView(entry.state);
+      return SCORERS.includes(role) ? { ...entry.state, ...entry.private } : publicView(entry.state);
     },
 
     // Apply one action. Returns the revision it produced, or the current one when nothing changed,

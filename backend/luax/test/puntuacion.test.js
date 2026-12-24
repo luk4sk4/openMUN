@@ -41,8 +41,9 @@ test('one tick travels as one small operation', () => {
 
 test('the time of a tick is its own when it is credible, and the server time otherwise', () => {
   const hour = h => run(base(), 'puntuarMarca', { a: ANA, id: mark(1), d: 'fr', t: 'poi', h }).puntuacion.marcas[mark(1)].h;
-  assert.equal(hour(AT - 11 * 3600e3), AT - 11 * 3600e3);
-  for (const h of [AT - 13 * 3600e3, AT + 120e3, -5, 'x', NaN, undefined]) assert.equal(hour(h), AT);
+  // As old as a browser keeps what it could not send: a weekend without the room is not the time of the tick.
+  assert.equal(hour(AT - P.VIDA_COLA + 1000), AT - P.VIDA_COLA + 1000);
+  for (const h of [AT - P.VIDA_COLA - 3600e3, AT + 120e3, -5, 'x', NaN, undefined]) assert.equal(hour(h), AT);
 });
 
 test('each evaluator writes only their own sheet, one criterion at a time', () => {
@@ -240,4 +241,60 @@ test('a renamed delegation keeps its speeches, motions, amendments and place in 
   assert.equal(swapped.registroIntervenciones, state.registroIntervenciones, 'two names exchanged move nothing');
   assert.equal(followRenames(state, state.paises), state);
   assert.equal(run(state, 'cambiarEstatusPais', { id: 'fr', nuevoEstatus: 'Presente' }).mociones, state.mociones);
+});
+
+const nota = (d, s, c, v, a = ANA) => ['puntuarNota', { a, d, s, c, v }];
+const partes = (state, d, a = ANA) => state.puntuacion.hojas[P.claveHoja(d, a)]?.s;
+
+test('the scores given before the first clock move to the first session; single-score criteria stay', () => {
+  const antes = chain(base(), ['guardarElementoPuntuacion', { lista: 'criterios', id: 'pp', cambios: { u: true } }],
+    nota('fr', 0, 'ora', 8), nota('fr', 0, 'pp', 7), ['anotarHoja', { a: ANA, d: 'fr', s: 0, c: 'Bien' }]);
+  const despues = run(antes, 'actualizarSesionesDebate', { sesiones: [AT + 1000], ultimaActividad: AT + 1000 });
+  assert.deepEqual(partes(despues, 'fr'), [{ s: 0, v: [['pp', 7]] }, { s: AT + 1000, v: [['ora', 8]], c: 'Bien' }]);
+  const segunda = run(chain(despues, nota('fr', 0, 'con', 5)), 'actualizarSesionesDebate', { sesiones: [AT + 1000, AT + 9000], ultimaActividad: AT + 9000 });
+  assert.ok(partes(segunda, 'fr')[0].v.some(([c]) => c === 'con'), 'only the first one');
+});
+
+test('importing the same list again, or adding back a removed delegation, keeps its scores', () => {
+  const puntuado = chain(base(), nota('fr', 0, 'ora', 8), nota('cl', 0, 'ora', 6));
+  const otra = run(puntuado, 'setPaises', { paises: [{ id: 'pais_1', nombre: ' francia ' }, { id: 'pais_2', nombre: 'Perú' }, { id: 'pais_3', nombre: 'Italia' }] });
+  assert.deepEqual(otra.paises.map(c => c.id), ['fr', 7, 'pais_3']);
+  assert.deepEqual(otra.puntuacion.bajas, [{ d: 'cl', n: 'Chile' }]);
+  const vuelve = run(otra, 'agregarPais', { pais: { id: 'pais_9', nombre: 'Chile' } });
+  assert.equal(vuelve.paises.at(-1).id, 'cl');
+  assert.equal(vuelve.puntuacion.bajas, undefined);
+  assert.deepEqual(P.normalizarPuntuacion(JSON.parse(JSON.stringify(otra.puntuacion))), otra.puntuacion);
+  assert.deepEqual(privateState({ puntuacion: otra.puntuacion }).puntuacion, otra.puntuacion);
+  // Two with one name: nobody can tell which is which.
+  const dobles = run({ ...puntuado, paises: [...paises, { id: 'f2', nombre: 'Francia' }] }, 'setPaises', { paises: [{ id: 'n1', nombre: 'Francia' }] });
+  assert.equal(dobles.paises[0].id, 'n1');
+});
+
+test('a motion deleted before its vote is logged as withdrawn; a voted one keeps its result', () => {
+  const state = freeze({ mociones: [{ id: 'a' }], historicoMociones: [{ id: 'a', estado: 'Pendiente' }, { id: 'b', estado: 'Fallida' }] });
+  assert.deepEqual(run(state, 'eliminarMocion', { id: 'a' }).historicoMociones.map(m => m.estado), ['Retirada', 'Fallida']);
+  assert.deepEqual(run(state, 'eliminarMocion', { id: 'b' }).historicoMociones, state.historicoMociones);
+});
+
+test('a backup never rewrites what a personal profile signed', () => {
+  const P1 = 'p' + '1'.repeat(12);
+  const P2 = 'p' + '2'.repeat(12);
+  const aqui = chain(base(), ['nombrarEvaluador', { a: P1, n: 'Ana' }], nota('fr', 0, 'ora', 9, P1), ['puntuarMarca', { a: P1, id: mark(1), d: 'fr', t: 'poi' }]).puntuacion;
+  const archivo = chain(base(), ['nombrarEvaluador', { a: P1, n: 'Falsa' }], ['nombrarEvaluador', { a: P2, n: 'Eva' }], ['nombrarEvaluador', { a: BEA, n: 'Bea' }],
+    nota('fr', 0, 'ora', 1, P1), nota('cl', 0, 'ora', 2, P1), nota('cl', 0, 'ora', 5, P2), nota('cl', 0, 'ora', 7, BEA),
+    ['puntuarMarca', { a: P1, id: mark(1), d: 'cl', t: 'amon' }], ['puntuarMarca', { a: P1, id: mark(2), d: 'cl', t: 'amon' }]).puntuacion;
+  const r = P.importarPuntuacion(aqui, archivo);
+  const de = (d, a) => r.hojas[P.claveHoja(d, a)]?.s[0].v[0][1];
+  assert.equal(de('fr', P1), 9);
+  assert.equal(de('cl', P1), undefined, 'nothing new in their name');
+  assert.equal(de('cl', 'm' + P1.slice(1)), 2);
+  assert.equal(de('cl', 'm' + P2.slice(1)), 5);
+  assert.equal(de('cl', BEA), 7);
+  assert.deepEqual([r.marcas[mark(1)].d, r.marcas[mark(1)].a, r.marcas[mark(2)].a], ['fr', P1, 'm' + P1.slice(1)]);
+  assert.equal(r.evaluadores.find(e => e.id === P1).n, 'Ana');
+  assert.equal(r.evaluadores.find(e => e.id === 'm' + P2.slice(1)).n, 'Eva (copia)');
+  assert.equal(P.importarPuntuacion(aqui, archivo, { propio: P1 }).hojas[P.claveHoja('fr', P1)].s[0].v[0][1], 1, 'their own they may');
+  assert.deepEqual(P.importarPuntuacion(aqui, r), r, 'loading it again changes nothing');
+  assert.deepEqual(Object.keys(P.importarPuntuacion(aqui, null).hojas), [P.claveHoja('fr', P1)], 'nor does a backup without scoring empty it');
+  assert.equal(P.importarPuntuacion(null, null), null);
 });

@@ -9,7 +9,7 @@
 // ESM so Vite can import it; the backend loads it with require() (Node >= 22.12).
 
 import { aplicarEnmiendaAArticulos, reconstruirTextoResolucion } from './resolution.mjs';
-import { PUNTUACION_ACTIONS, esAccionPuntuacion, reducePuntuacion } from './puntuacion.mjs';
+import { PUNTUACION_ACTIONS, abrirPrimeraSesion, conservarIds, esAccionPuntuacion, recordarBajas, reducePuntuacion } from './puntuacion.mjs';
 
 export const DEFAULT_ROOM_SETTINGS = Object.freeze({
   privacyMode: 'normal',          // 'normal' | 'hidden'
@@ -741,7 +741,15 @@ export function reduceDebate(state, action) {
     return set(current, { puntuacion: reducePuntuacion(current.puntuacion, action, { paises: current.paises }) });
   }
   let next = reduceAction(current, action);
-  if (next.paises !== current.paises) next = followRenames(next, current.paises);
+  if (next.paises !== current.paises) {
+    const { puntuacion } = current;
+    if (action.type === 'setPaises' || action.type === 'agregarPais') next = set(next, { paises: conservarIds(current.paises, next.paises, puntuacion) });
+    next = followRenames(next, current.paises);
+    if (puntuacion) next = set(next, { puntuacion: recordarBajas(puntuacion, current.paises, next.paises) });
+  }
+  if (current.puntuacion && next.agendaSesion !== current.agendaSesion && !list(current.agendaSesion?.sesionesDebate).length) {
+    next = set(next, { puntuacion: abrirPrimeraSesion(next.puntuacion, list(next.agendaSesion?.sesionesDebate)[0]) });
+  }
   if (next.enmiendasSesion !== current.enmiendasSesion) next = recordAmendments(next, current.enmiendasSesion);
   return next;
 }
@@ -885,7 +893,10 @@ function reduceAction(current, action) {
       return current;
     }
     case 'eliminarMocion':
-      return set(current, { mociones: without(list(current.mociones), m => m?.id !== p.id) });
+      // Taken off the board before any vote: it was never really presented, and it stops counting for
+      // whoever proposed it (src/utils/puntuacion.js). The log keeps it, marked as withdrawn.
+      return set(current, { mociones: without(list(current.mociones), m => m?.id !== p.id),
+        historicoMociones: mapItems(list(current.historicoMociones), m => m?.id === p.id && m.estado === 'Pendiente' ? { ...m, estado: 'Retirada' } : m) });
     case 'reordenarMociones':
       return set(current, { mociones: moveItem(list(current.mociones), p) });
     case 'ordenarMocionesDisruptividad':

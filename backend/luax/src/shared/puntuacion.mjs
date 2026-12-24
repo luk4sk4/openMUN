@@ -1,7 +1,7 @@
 // Scoring delegations: the rules shared by the server and the browser (contract: docs/PUNTUACION.md).
 //
 // The committee keeps one object, `puntuacion`, that only the chairs and the organization receive:
-//   { v, ajustes, criterios, tipos, premios, evaluadores, marcas: { [hex16]: mark }, hojas: { [hex16]: sheet } }
+//   { v, ajustes, criterios, tipos, premios, evaluadores, marcas: { [hex16]: mark }, hojas: { [hex16]: sheet }, bajas? }
 // A mark is one tick somebody gave; a sheet holds one evaluator's scores for one delegation. What the
 // room already logs (speeches, motions, amendments) is never copied here: it is counted when shown
 // (src/utils/puntuacion.js).
@@ -17,7 +17,10 @@ export const TOPE_PUNTUACION = 700 * 1024;
 export const LIMITES_PUNTUACION = Object.freeze({ elementos: 40, evaluadores: 24, sesiones: 60, nombre: 60, descripcion: 200, comentario: 500, motivo: 200 });
 export const BANDAS_PUNTUACION = Object.freeze([[1, 2], [3, 4], [5, 6], [7, 8], [9, 10]]);
 
-const HORAS_12 = 12 * 3600 * 1000;
+// How long a browser keeps what it could not send (src/services/colaPuntuacion.js), and so how old a tick
+// may say it is when it arrives.
+export const VIDA_COLA = 7 * 24 * 3600 * 1000;
+const MAX_BAJAS = 300;
 const MAX_FECHA = 8640000000000000;
 const CLAVE = /^[0-9a-f]{16}$/;
 const ID = /^[a-z0-9]{2,16}$/;
@@ -109,6 +112,7 @@ const idDelegacion = value => (typeof value === 'string' && value && value.lengt
 
 // The id a delegation is scored under: its own, or its name in old committees without ids (as votes do).
 export const delegacionDe = pais => idDelegacion(pais?.id ?? pais?.nombre);
+const claveNombre = nombre => typeof nombre === 'string' ? nombre.trim().toLocaleLowerCase('es') : '';
 
 // 53-bit hash (cyrb53, public domain) of a text, as 16 hexadecimal digits.
 function hash16(texto) {
@@ -266,7 +270,119 @@ export function normalizarPuntuacion(valor) {
     }).filter(Boolean).sort((a, b) => a.s - b.s).slice(-LIMITES_PUNTUACION.sesiones);
     if (s.length) hojas[clave] = { d, a: h.a, s };
   }
-  return { v: VERSION_PUNTUACION, ajustes, criterios, tipos, premios, evaluadores, marcas, hojas };
+  const bajaRepetida = seRepite();
+  const bajas = list(valor.bajas).map(b => ({ d: idDelegacion(b?.d), n: recortar(b?.n, 200) }))
+    .filter(b => b.d && b.n && !bajaRepetida(b.d)).slice(0, MAX_BAJAS);
+  return { v: VERSION_PUNTUACION, ajustes, criterios, tipos, premios, evaluadores, marcas, hojas, ...(bajas.length && { bajas }) };
+}
+
+const esNuestra = p => isObject(p) && !versionNueva(p) && isObject(p.marcas) && isObject(p.hojas);
+const conDatos = p => new Set([...Object.values(p.marcas), ...Object.values(p.hojas), ...list(p.premios)].map(x => x?.d).filter(Boolean));
+
+// ── When the list of delegations changes ─────────────────────────────────────────────────────
+// Scores hang from the id of a delegation, and importing a list or adding a country always makes new
+// ids. One that comes in with the name of a delegation already here, or of one that was scored and then
+// removed, is that delegation: it keeps its id, and with it its scores.
+export function conservarIds(antes, despues, puntuacion) {
+  if (!Array.isArray(despues)) return despues;
+  const previas = list(antes).filter(c => delegacionDe(c) !== null);
+  const conocidas = new Map((esNuestra(puntuacion) ? list(puntuacion.bajas) : []).map(b => [claveNombre(b.n), b.d]));
+  const vistos = new Set();
+  for (const c of previas) {
+    const nombre = claveNombre(c.nombre);
+    // Two delegations with one name: nobody can tell which one it is.
+    conocidas.set(nombre, vistos.has(nombre) ? null : c.id ?? c.nombre);
+    vistos.add(nombre);
+  }
+  const ids = new Set(previas.map(delegacionDe));
+  const usados = new Set(despues.map(delegacionDe));
+  let cambia = false;
+  const siguiente = despues.map(c => {
+    if (!isObject(c) || ids.has(delegacionDe(c))) return c;
+    const id = conocidas.get(claveNombre(c.nombre));
+    if (id == null || c.id === id || usados.has(String(id))) return c;
+    usados.add(String(id));
+    cambia = true;
+    return { ...c, id };
+  });
+  return cambia ? siguiente : despues;
+}
+
+// The names of the delegations that had scores and are no longer in the list.
+export function recordarBajas(p, antes, despues) {
+  if (!esNuestra(p)) return p;
+  const presentes = new Set(list(despues).map(delegacionDe));
+  const puntuadas = conDatos(p);
+  const previas = list(p.bajas);
+  const nuevas = list(antes).filter(c => puntuadas.has(delegacionDe(c)) && !presentes.has(delegacionDe(c)) && recortar(c.nombre, 200))
+    .map(c => ({ d: delegacionDe(c), n: recortar(c.nombre, 200) }));
+  const quedan = previas.filter(b => !presentes.has(b.d) && !nuevas.some(n => n.d === b.d));
+  if (!nuevas.length && quedan.length === previas.length) return p;
+  const { bajas: _bajas, ...resto } = p;
+  const bajas = [...nuevas, ...quedan].slice(0, MAX_BAJAS);
+  return bajas.length ? { ...resto, bajas } : resto;
+}
+
+// The first clock of the committee opens its first session. What was scored while there was none belongs
+// to it: left in «no session» it would seem to have been erased. Single-score criteria stay where they are.
+export function abrirPrimeraSesion(p, inicio) {
+  if (!esNuestra(p) || !esSesion(inicio) || !inicio) return p;
+  const unicos = new Set(list(p.criterios).filter(c => c.u).map(c => c.id));
+  let cambia = false;
+  const hojas = Object.fromEntries(Object.entries(p.hojas).map(([clave, hoja]) => {
+    const cero = hoja.s.find(parte => parte.s === 0);
+    const mueve = cero?.v.filter(([c]) => !unicos.has(c)) ?? [];
+    if (!mueve.length && !cero?.c) return [clave, hoja];
+    cambia = true;
+    const suya = hoja.s.find(parte => parte.s === inicio) || { s: inicio, v: [] };
+    const partes = [parteDeHoja(0, cero.v.filter(([c]) => unicos.has(c))),
+      parteDeHoja(inicio, [...suya.v, ...mueve.filter(([c]) => !suya.v.some(([x]) => x === c))], suya.c || cero.c, suya.f),
+      ...hoja.s.filter(parte => parte.s !== 0 && parte.s !== inicio)];
+    return [clave, { ...hoja, s: partes.filter(Boolean).sort((a, b) => a.s - b.s) }];
+  }));
+  return cambia ? { ...p, hojas } : p;
+}
+
+// How long before the first clock of the committee something may have happened and still be part of its
+// first session: motions and ticks usually come before anybody speaks.
+export const ANTES_DE_EMPEZAR = 12 * 3600 * 1000;
+
+// A backup loaded by somebody who is not the organization. What a personal profile signed is only ever
+// changed by that profile: what the committee already has from it stays, and what the file says it wrote
+// and nobody here can confirm comes in under a seat of its own, never under that profile.
+// importada null: a backup without scoring, which empties the rest.
+export function importarPuntuacion(actual, importada, { propio = null } = {}) {
+  if (importada && !esNuestra(importada)) return importada;
+  const aqui = esNuestra(actual) ? actual : { marcas: {}, hojas: {}, evaluadores: [], ajustes: {} };
+  const ajena = a => typeof a === 'string' && a.startsWith('p') && a !== propio;
+  const asiento = a => 'm' + a.slice(1);
+  const firmadas = mapa => Object.entries(mapa).filter(([, x]) => ajena(x.a));
+  if (!importada) {
+    const suyas = [firmadas(aqui.marcas), firmadas(aqui.hojas)];
+    if (!suyas.some(entradas => entradas.length)) return importada;
+    importada = { ...actual, marcas: {}, hojas: {} };
+  }
+  const marcas = Object.fromEntries(Object.entries(importada.marcas).map(([clave, m]) => [clave, ajena(m.a) ? { ...m, a: asiento(m.a) } : m]));
+  for (const [clave, m] of firmadas(aqui.marcas)) marcas[clave] = m;
+  const hojas = {};
+  for (const h of Object.values(importada.hojas)) {
+    if (ajena(h.a) && Object.hasOwn(aqui.hojas, claveHoja(h.d, h.a))) continue;
+    const a = ajena(h.a) ? asiento(h.a) : h.a;
+    hojas[claveHoja(h.d, a)] ??= { ...h, a };
+  }
+  for (const [clave, h] of firmadas(aqui.hojas)) hojas[clave] = h;
+  const cerrada = importada.ajustes?.cerrada;
+  const firmaCierre = cerrada && ajena(cerrada.a) && !iguales(cerrada, aqui.ajustes?.cerrada) ? { ...cerrada, a: asiento(cerrada.a) } : cerrada;
+  const usados = new Set([...Object.values(marcas), ...Object.values(hojas), ...(firmaCierre ? [firmaCierre] : [])].map(x => x.a));
+  const evaluadores = new Map();
+  // The names of the profiles are the ones the committee has, not the file's.
+  for (const e of aqui.evaluadores) if (e.id.startsWith('p') && usados.has(e.id)) evaluadores.set(e.id, e);
+  for (const e of list(importada.evaluadores)) {
+    if (!isObject(e) || typeof e.id !== 'string' || evaluadores.has(e.id)) continue;
+    if (!ajena(e.id)) evaluadores.set(e.id, e);
+    else if (usados.has(asiento(e.id))) evaluadores.set(asiento(e.id), { id: asiento(e.id), n: recortar(e.n, 50) + ' (copia)' });
+  }
+  return normalizarPuntuacion({ ...importada, ajustes: { ...importada.ajustes, cerrada: firmaCierre }, marcas, hojas, evaluadores: [...evaluadores.values()] });
 }
 
 // One session of a sheet, always written the same way; null when nothing is left in it.
@@ -307,6 +423,16 @@ function cambiarHoja(p, d, a, s, cambiar) {
   if (partes.length) hojas[clave] = { d, a, s: partes };
   else delete hojas[clave];
   return { puntuacion: { ...p, hojas } };
+}
+
+// A criterion scored once: the scores this person gave it by session, before it was one, are replaced by
+// the new one. Left behind they would keep counting out of sight.
+function soloEnCero(p, d, a, criterio) {
+  const clave = claveHoja(d, a);
+  const hoja = p.hojas[clave];
+  if (hoja?.d !== d || hoja.a !== a || !hoja.s.some(parte => parte.s && parte.v.some(([c]) => c === criterio))) return p;
+  const s = hoja.s.map(parte => parte.s ? parteDeHoja(parte.s, parte.v.filter(([c]) => c !== criterio), parte.c, parte.f) : parte).filter(Boolean);
+  return { ...p, hojas: { ...p.hojas, [clave]: { ...hoja, s } } };
 }
 
 function colocar(items, item, antesDe) {
@@ -403,7 +529,7 @@ export function aplicarPuntuacion(previa, action, { paises } = {}) {
       if (motivo.length > LIMITES_PUNTUACION.motivo) return rechazo('texto');
       const marca = { d: String(datos.d), t: tipo.id, a,
         // A tick made offline keeps its own time, so it falls in the session it belongs to.
-        h: esSesion(datos.h) && datos.h >= at - HORAS_12 && datos.h <= at + 60_000 ? datos.h : at };
+        h: esSesion(datos.h) && datos.h >= at - VIDA_COLA && datos.h <= at + 60_000 ? datos.h : at };
       if (motivo) marca.m = motivo;
       if (datos.x != null) {
         if (!esReferencia(datos.x) || !tipo.auto || HECHOS[tipo.auto] !== datos.x.split(':')[0]) return rechazo('valor');
@@ -425,7 +551,8 @@ export function aplicarPuntuacion(previa, action, { paises } = {}) {
       if (!criterio) return rechazo('criterio');
       if (!esSesion(datos.s)) return rechazo('valor');
       if (datos.v !== null && !enPasos(datos.v, 0, 10, 0.5)) return rechazo('nota');
-      return firmado(cambiarHoja(p, String(datos.d), a, criterio.u ? 0 : datos.s, parte => parteDeHoja(parte.s,
+      const sinOtras = criterio.u ? soloEnCero(p, String(datos.d), a, criterio.id) : p;
+      return firmado(cambiarHoja(sinOtras, String(datos.d), a, criterio.u ? 0 : datos.s, parte => parteDeHoja(parte.s,
         [...parte.v.filter(([c]) => c !== criterio.id), ...(datos.v === null ? [] : [[criterio.id, datos.v + 0]])], parte.c, parte.f)));
     }
     case 'anotarHoja': {

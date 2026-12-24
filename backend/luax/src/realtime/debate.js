@@ -6,6 +6,7 @@
 const { httpError } = require('../services/auth');
 const { publicState, privateState, stateLimit, tooLarge } = require('../services/committeeState');
 const { reduceDebate, diffOps, CHAIR_ONLY_KEYS } = require('../shared/debate.mjs');
+const { automaticMinimum } = require('../services/documents');
 const { rooms } = require('./rooms');
 
 const chairOnly = new Set(CHAIR_ONLY_KEYS);
@@ -110,7 +111,7 @@ function step(entry, action, revision = entry.revision + 1) {
   return { changed: true, revision, ops };
 }
 
-function createDebate({ io, live }) {
+function createDebate({ io, live, documents }) {
   const chairRooms = cid => privileged.map(role => rooms.liveRole(cid, role));
 
   // A push carries its changes per revision ({ from, revision, steps: [[revision, ops], ...] }), so a
@@ -148,6 +149,12 @@ function createDebate({ io, live }) {
   const documentsMoved = entry => () => io.to([rooms.member(entry.conferenceId, entry.id), rooms.global(entry.conferenceId)])
     .emit('conf-event', { type: 'documents.changed', data: { comiteId: entry.id } });
 
+  // The signatures a draft resolution needs follow the attendance: open lists refresh when it changes.
+  const minimumMoved = (entry, before) => {
+    const { paises } = entry.state;
+    if (paises !== before && automaticMinimum(paises) !== automaticMinimum(before)) documents.changedGrouped(entry.conferenceId, entry.id);
+  };
+
   return {
     flush,
 
@@ -168,6 +175,7 @@ function createDebate({ io, live }) {
       live.apply(entry, result.revision, entry.state);
       queue(entry, result.revision, result.ops, echo ? action.id : null);
       live.followRenames(entry, paises, documentsMoved(entry));
+      minimumMoved(entry, paises);
       return { changed: true, revision: result.revision, stored };
     },
 
@@ -181,6 +189,7 @@ function createDebate({ io, live }) {
       if (privatePart) entry.private = { ...entry.private, ...privatePart };
       live.apply(entry, revision, state);
       live.followRenames(entry, paises, documentsMoved(entry));
+      minimumMoved(entry, paises);
       entry.lastFlush = Date.now();
       const at = Date.now();
       io.to(chairRooms(entry.id)).emit('luax-state', { comiteId: entry.id, revision, at, state: { ...state, ...entry.private } });

@@ -190,6 +190,12 @@ test('PostgreSQL rehearsal: migrate twice, app role without DDL, profiles, scope
   assert.equal((await upload(base, chair.token, 'one', { tipo: 'normas_comite' }, samples.pdf())).status, 201);
   await chairSocket.ok('documents.review', { comiteId: 'one', id: paper.data.documento.id, comentario: 'Revisa la cita 3' });
   const draft = await upload(base, delegate.token, 'one', { tipo: 'resolucion', titulo: 'Proyecto' }, samples.doc());
+  // Signatures and their minimum need the column grants of schema 15.
+  const mesaDraft = await upload(base, chair.token, 'one', { tipo: 'resolucion', titulo: 'De la Mesa' }, samples.doc());
+  const signed = await delegateSocket.ok('documents.endorse', { comiteId: 'one', id: mesaDraft.data.documento.id, tipo: 'firma' });
+  assert.deepEqual(signed.documento.avales, [{ pais: 'Spain', tipo: 'firma' }]);
+  assert.equal((await chairSocket.ok('documents.threshold', { comiteId: 'one', minimo: 4 })).avales.minimo, 4);
+  await chairSocket.ok('documents.delete', { comiteId: 'one', id: mesaDraft.data.documento.id });
   await chairSocket.ok('documents.review', { comiteId: 'one', id: draft.data.documento.id, estado: 'aprobada' });
   assert.equal((await download(base, delegate.token, paper.data.documento.id)).status, 200);
   // A renamed delegation takes its paper and its approved resolution along, and back.

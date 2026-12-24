@@ -2,7 +2,7 @@ const fsp = require('node:fs/promises');
 const { pipeline } = require('node:stream/promises');
 const { Router } = require('express');
 const { httpError, id, isGlobal } = require('../services/auth');
-const { TYPES, GUIDE_LIMIT, normalize } = require('../services/documents');
+const { TYPES, GUIDE_LIMIT, delegationOf } = require('../services/documents');
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const draftLimit = 10;
@@ -57,25 +57,6 @@ function documentRoutes(db, sessions, documents, live) {
     return actor;
   };
 
-  // The session's delegation as the committee lists it, with the same check the vote path uses:
-  // a document stored under a renamed or removed delegation would reach nobody.
-  async function delegationOf(cid, actor) {
-    const entry = live?.peek(cid);
-    let paises = entry?.state?.paises;
-    if (!entry) {
-      paises = (await db.query(`SELECT COALESCE(estado_debate->'state'->'paises', estado_debate->'paises') AS paises
-        FROM comites WHERE id=$1`, [cid])).rows[0]?.paises;
-    }
-    const wanted = normalize(actor.country);
-    const found = Array.isArray(paises) ? paises.find(pais => normalize(pais?.nombre) === wanted) : null;
-    if (typeof found?.nombre !== 'string') {
-      throw httpError(409, actor.profileId
-        ? 'Tu delegación ya no está en la lista del comité. Pide a la organización que actualice tu perfil.'
-        : 'Tu delegación ya no está en la lista del comité. Vuelve a elegirla.');
-    }
-    return found.nombre;
-  }
-
   function title(value, required) {
     if (value === undefined || value === '') {
       if (required) throw httpError(400, 'Escribe un título para el borrador de resolución (máximo 200 caracteres).');
@@ -112,7 +93,7 @@ function documentRoutes(db, sessions, documents, live) {
         throw httpError(409, tipo === 'posicion' ? 'Elige primero tu delegación para enviar el documento de posición.'
           : 'Elige primero tu delegación para enviar un borrador de resolución.');
       }
-      pais = await delegationOf(cid, actor);
+      pais = await delegationOf(db, live, cid, actor);
     } else if (correcting) {
       const value = req.query.pais;
       if (typeof value !== 'string' || !value.trim() || value.length > 128) {

@@ -108,6 +108,7 @@ async function world(server) {
   const token = (await signIn.delegate()).data.token;
   w.paperId = (await upload(server.base, token, 'f1', { tipo: 'posicion' }, samples.pdf())).data.documento.id;
   w.draftId = (await upload(server.base, token, 'f1', { tipo: 'resolucion', titulo: 'Draft' }, samples.pdf())).data.documento.id;
+  w.chairDraftId = (await upload(server.base, (await signIn.chair()).data.token, 'f1', { tipo: 'resolucion', titulo: 'Chair draft' }, samples.pdf())).data.documento.id;
   w.saveId = (await c.cloud.ok('cloud.save', { nombre: 'Seed', datos: { paises: [] } })).id;
   // A PIN delegate in the room, the one KICK_PEER may remove.
   const victim = await server.connect((await post('/comites/f1/participantes', { role: 'delegate', password: 'fuzz-access' })).data.token, { record: false });
@@ -152,6 +153,8 @@ const ACTION_BASE = w => ({
   'documents.review': { comiteId: 'f1', id: w.paperId, estado: 'revisado', comentario: 'Comment' },
   'documents.visibility': { comiteId: 'f1', id: w.paperId, publico: true },
   'documents.delete': { comiteId: 'f1', id: w.draftId },
+  'documents.endorse': { comiteId: 'f1', id: w.chairDraftId, tipo: 'firma' },
+  'documents.threshold': { comiteId: 'f1', minimo: 3 },
   'cloud.list': {},
   'cloud.load': { id: w.saveId },
   'cloud.save': { nombre: 'Save', datos: { paises: [{ nombre: 'France' }] } },

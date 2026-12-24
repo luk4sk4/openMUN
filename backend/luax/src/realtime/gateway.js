@@ -32,7 +32,7 @@ function createBucket(rate, burst, now = Date.now) {
 function createGateway({ io, db, sessions, live, pepper, accepting, documents, limits = {} }) {
   const bySession = new Map();
   const socketsOf = digest => bySession.get(digest) ?? new Set();
-  const debate = createDebate({ io, live });
+  const debate = createDebate({ io, live, documents });
   const crisis = createCrisis({ io, db, live });
   const deps = { io, db, sessions, live, pepper, socketsOf, debate, documents, crisis };
   const committee = createCommitteeHandlers(deps);

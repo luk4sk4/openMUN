@@ -175,11 +175,52 @@ function canSee(actor, row) {
   return member && actor.role === 'delegate' && actor.country != null && normalize(actor.country) === normalize(row.pais);
 }
 
+// Sponsors and signatories of a draft resolution. The delegation that uploaded it is its first
+// sponsor (from the row's own pais, so it follows a rename and cannot be withdrawn); the rest come
+// from the avales column, each delegation once.
+const ENDORSEMENTS = ['patrocina', 'firma'];
+function endorsementsOf(row) {
+  const author = row.pais == null ? [] : [{ pais: row.pais, tipo: 'patrocina', autor: true }];
+  const others = Object.entries(row.avales ?? {}).filter(([key]) => key !== normalize(row.pais))
+    .map(([, { pais, tipo }]) => ({ pais, tipo }))
+    .sort((a, b) => a.pais.localeCompare(b.pais, 'es'));
+  return [...author, ...others];
+}
+
+// How many signatures a draft needs while the Mesa sets no number: 20 % of the delegations present,
+// rounded up, and at least one.
+const presentIn = paises => Array.isArray(paises)
+  ? paises.filter(pais => pais?.estatus === 'Presente' || pais?.estatus === 'Presente y Votando').length : 0;
+const automaticMinimum = paises => Math.max(1, Math.ceil(presentIn(paises) / 5));
+
+// The committee's list of delegations: the live one, or the stored one while nobody is in the room.
+async function delegationsOf(db, live, cid) {
+  const entry = live?.peek(cid);
+  if (entry) return entry.state?.paises;
+  return (await db.query(`SELECT COALESCE(estado_debate->'state'->'paises', estado_debate->'paises') AS paises
+    FROM comites WHERE id=$1`, [cid])).rows[0]?.paises;
+}
+
+// The session's delegation as the committee lists it, with the same check the vote path uses:
+// a document or a signature stored under a renamed or removed delegation would reach nobody.
+async function delegationOf(db, live, cid, actor) {
+  const paises = await delegationsOf(db, live, cid);
+  const wanted = normalize(actor.country);
+  const found = Array.isArray(paises) ? paises.find(pais => normalize(pais?.nombre) === wanted) : null;
+  if (typeof found?.nombre !== 'string') {
+    throw httpError(409, actor.profileId
+      ? 'Tu delegación ya no está en la lista del comité. Pide a la organización que actualice tu perfil.'
+      : 'Tu delegación ya no está en la lista del comité. Vuelve a elegirla.');
+  }
+  return found.nombre;
+}
+
 function view(row) {
   return {
     id: row.id, tipo: row.tipo, pais: row.pais, titulo: row.titulo, nombre: row.nombre_archivo, mime: row.mime,
     tamano: Number(row.tamano), version: Number(row.version), estado: row.estado, comentario: row.comentario,
-    publico: row.publico === true, subidoPorRol: row.subido_por_rol, subidoEn: row.subido_en, actualizadoEn: row.actualizado_en
+    publico: row.publico === true, subidoPorRol: row.subido_por_rol, subidoEn: row.subido_en, actualizadoEn: row.actualizado_en,
+    ...(row.tipo === 'resolucion' && { avales: endorsementsOf(row) })
   };
 }
 
@@ -219,11 +260,36 @@ function createUploadBudget({ perMinute = 30, now = Date.now, keys = 100_000 } =
   };
 }
 
-function createDocuments(db, settings, { statfs = fsp.statfs, sweepAge = 60 * 60 * 1000, uploadsPerMinute = 30 } = {}) {
+function createDocuments(db, settings, { statfs = fsp.statfs, sweepAge = 60 * 60 * 1000, uploadsPerMinute = 30,
+  noticeWindow = 1000 } = {}) {
   const { dir, limits, quota, minFree } = settings;
   const temp = path.join(dir, TEMP);
   const locked = createLocks();
   let changed = () => {};
+
+  // Every notice makes the whole room ask for the list again, and signatures arrive in bursts: the
+  // first is told at once and those of the next second together, at most one notice a second per
+  // committee. Any other change is told at once and covers what was waiting.
+  const waiting = new Map();
+  function announce(conferenceId, committeeId) {
+    const group = waiting.get(committeeId);
+    if (group) group.again = false;
+    changed(conferenceId, committeeId);
+  }
+  function announceGrouped(conferenceId, committeeId) {
+    const group = waiting.get(committeeId);
+    if (group) {
+      group.again = true;
+      return;
+    }
+    waiting.set(committeeId, { again: false });
+    changed(conferenceId, committeeId);
+    setTimeout(() => {
+      const { again } = waiting.get(committeeId);
+      waiting.delete(committeeId);
+      if (again) announceGrouped(conferenceId, committeeId);
+    }, noticeWindow).unref();
+  }
 
   const fileOf = (conferenceId, key) => path.join(dir, conferenceId, key);
   const remove = async file => {
@@ -340,7 +406,8 @@ function createDocuments(db, settings, { statfs = fsp.statfs, sweepAge = 60 * 60
     contentDisposition,
     // The gateway sets this to push 'documents.changed' to the committee's audience.
     set onChange(listener) { changed = listener; },
-    changed: (conferenceId, committeeId) => changed(conferenceId, committeeId),
+    changed: announce,
+    changedGrouped: announceGrouped,
     async prepare() {
       await fsp.mkdir(temp, { recursive: true, mode: 0o700 });
       await fsp.access(dir, fs.constants.R_OK | fs.constants.W_OK);
@@ -369,11 +436,21 @@ function renamedDelegations(before, after) {
   return renamed;
 }
 
-// Moves a delegation's position paper and resolution drafts to its new name. A paper already under
+// The signatures of a renamed delegation follow it in every resolution of the committee, whoever
+// uploaded each one. Doing it again finds nothing to move.
+async function moveEndorsements(db, committeeId, from, to) {
+  return (await db.query(`UPDATE documentos SET avales=(avales - $2::text)
+      || jsonb_build_object($3::text, (avales->$2::text) || jsonb_build_object('pais', $4::text))
+    WHERE comite_id=$1 AND tipo='resolucion' AND avales->$2::text IS NOT NULL`,
+  [committeeId, normalize(from), normalize(to), to])).rowCount;
+}
+
+// Moves a delegation's signatures, position paper and resolution drafts to its new name. A paper already under
 // that name belongs to a delegation no longer on the list: it is kept, as "Name (2)", for the Mesa.
 // Doing it again finds nothing to move. Returns how many documents changed.
 async function moveDocuments(db, committeeId, from, to) {
   if (typeof to !== 'string' || !to.trim() || to.length > 128) return 0;
+  const signed = await moveEndorsements(db, committeeId, from, to);
   const rows = (await db.query(`SELECT id,tipo,pais FROM documentos
     WHERE comite_id=$1 AND tipo IN ('posicion','resolucion') AND pais IS NOT NULL`, [committeeId])).rows;
   const papers = new Map(rows.filter(row => row.tipo === 'posicion').map(row => [normalize(row.pais), row.id]));
@@ -385,7 +462,7 @@ async function moveDocuments(db, committeeId, from, to) {
     INSERT INTO documentos SELECT renamed.* FROM moved,
       jsonb_populate_record(NULL::documentos, to_jsonb(moved) || jsonb_build_object('pais', $3::text)) AS renamed`,
   [committeeId, ids, name])).rowCount;
-  if (!moving.length) return 0;
+  if (!moving.length) return signed;
   const other = papers.get(normalize(to));
   if (other && papers.has(normalize(from))) {
     let n = 2;
@@ -393,7 +470,7 @@ async function moveDocuments(db, committeeId, from, to) {
     while (papers.has(normalize(aside()))) n++;
     await rename([other], aside());
   }
-  return rename(moving, to);
+  return signed + await rename(moving, to);
 }
 
 // The profiles of a renamed delegation follow it too: their personal code opens the new name.
@@ -459,4 +536,5 @@ async function sweepDocuments(db, dir, { olderThan = 60 * 60 * 1000, now = Date.
 }
 
 module.exports = { createDocuments, documentSettings, detectFormat, cleanName, contentDisposition, canSee, view,
-  sweepDocuments, renamedDelegations, moveDocuments, moveProfiles, createUploadBudget, createLocks, sizeLabel, TYPES, FORMATS, GUIDE_LIMIT, normalize };
+  sweepDocuments, renamedDelegations, moveDocuments, moveProfiles, createUploadBudget, createLocks, sizeLabel, TYPES, FORMATS, GUIDE_LIMIT, normalize,
+  ENDORSEMENTS, presentIn, automaticMinimum, delegationsOf, delegationOf };

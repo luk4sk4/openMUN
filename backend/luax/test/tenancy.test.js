@@ -67,6 +67,8 @@ async function seedConference(server, tag) {
   record('upload guide', guide.data);
   const paper = await upload(server.base, tokens.delegate, committeeIds[0], { tipo: 'posicion', nombre: mark + 'paper.pdf' }, samples.pdf());
   record('upload paper', paper.data);
+  const draft = await upload(server.base, tokens.chair, committeeIds[0], { tipo: 'resolucion', nombre: mark + 'draft.pdf', titulo: mark + 'draft' }, samples.pdf());
+  record('upload draft', draft.data);
   const notice = await org.ok('notices.create', { comite_id: 'GLOBAL', mensaje: mark + 'notice' });
   const task = await org.ok('checklist.create', { titulo: mark + 'task', comite_id: committeeIds[0] });
   const chair = tracked(await server.connect(tokens.chair), tag + ':seed');
@@ -85,7 +87,7 @@ async function seedConference(server, tag) {
   for (const client of [org, chair, delegate, cloudClient]) client.close();
   return {
     conferenceId, committeeIds, tokens, land,
-    documentId: guide.data.documento.id, paperId: paper.data.documento.id,
+    documentId: guide.data.documento.id, paperId: paper.data.documento.id, draftId: draft.data.documento.id,
     messageId: note.note.serverId, noticeId: String(notice.id), taskId: String(task.id),
     profileId: perfiles[4].id, committeeNoticeId: String(committeeNotice.id), requestId: state.speakingRequests[0].id,
     cloud: { accountId: cloud.accountId, saveId: save.id, saveName: tag + '-save' }
@@ -138,6 +140,8 @@ function crossProbes(A, B) {
     'documents.visibility': [{ comiteId: b1, id: B.paperId, publico: true }, { comiteId: a1, id: B.paperId, publico: true },
       { comiteId: b1, tipo: 'posicion', publico: true }],
     'documents.delete': [{ comiteId: b1, id: B.documentId }, { comiteId: a1, id: B.documentId }],
+    'documents.endorse': [{ comiteId: b1, id: B.draftId, tipo: 'firma' }, { comiteId: a1, id: B.draftId, tipo: 'firma', pais: B.land }],
+    'documents.threshold': [{ comiteId: b1, minimo: 9 }],
     'cloud.list': [{ cuenta_id: B.cloud.accountId, accountId: B.cloud.accountId }],
     'cloud.load': [{ id: B.cloud.saveId, accountId: B.cloud.accountId }],
     'cloud.save': [{ nombre: B.cloud.saveName, datos: { hijacked: true }, cuenta_id: B.cloud.accountId, accountId: B.cloud.accountId }],
@@ -187,7 +191,7 @@ async function snapshotOf(server, B) {
 
 const leaks = (value, B) => {
   const text = JSON.stringify(value) ?? '';
-  return [MARK, 'tenantb', B.cloud.accountId, B.cloud.saveId, B.documentId, B.paperId, B.profileId].filter(needle => text.includes(needle));
+  return [MARK, 'tenantb', B.cloud.accountId, B.cloud.saveId, B.documentId, B.paperId, B.draftId, B.profileId].filter(needle => text.includes(needle));
 };
 
 test('every action with conference A credentials and conference B ids is refused and leaves B unchanged', { timeout: 180_000 }, async () => {

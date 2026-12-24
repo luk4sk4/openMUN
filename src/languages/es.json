@@ -4464,6 +4464,8 @@
   "flow": {
     "setupTitle": "Empieza por las delegaciones",
     "setupDesc": "Elige un comité de la ONU ya preparado o importa tu propia lista. Después podrás pasar lista y abrir la sala.",
+    "waitingTitle": "Aún no hay delegaciones",
+    "waitingDesc": "Aparecerán aquí en cuanto la Mesa cargue la lista del comité.",
     "setupTemplates": "Elegir una plantilla",
     "setupImport": "Importar lista o Excel",
     "templateDelegations_one": "{{count}} delegación",

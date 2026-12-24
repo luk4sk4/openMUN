@@ -81,3 +81,31 @@ test('it is told in English too, and a list can still be imported', { timeout: 6
     assert.deepEqual(errors, []);
   } finally { await close(); }
 });
+
+test('Staff, who cannot change the list, is told to wait instead of being offered templates', { timeout: 60_000 }, async () => {
+  const { page: organizer, close: closeOrganizer } = await open();
+  const id = 'staff-' + Math.random().toString(36).slice(2, 8);
+  await organizer.evaluate(async id => {
+    const { default: service } = await import('/src/services/conferenceService.js');
+    const { luaxAccess } = await import('/src/services/luaxAccess.js');
+    await service.crearConferencia({ id, nombre: 'Staff', pin_admin: 'org-pin-123' });
+    await service.verificarAdmin(id, 'org-pin-123');
+    await service.crearOActualizarComite(id, { id: id + '-a', nombre: 'Uno', pin_mesa: '654321', datos_json: { nombreComite: 'Uno', comision: 'Uno', paises: [] } });
+    await luaxAccess.configureParticipants(id + '-a', id, { staff: 'staff-pass-1' });
+  }, id);
+  const context = await app.browser.newContext({ viewport: { width: 375, height: 812 }, locale: 'es-ES' });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(15_000);
+    await page.addInitScript(() => localStorage.setItem('openmun_legal_accepted_v1', 'true'));
+    await page.goto(`${app.url}/?mode=join&room=${id}-a`);
+    await page.locator('.join-role', { hasText: 'Staff' }).click();
+    await page.locator('.join-page input[type="password"]').fill('staff-pass-1');
+    await page.locator('.join-submit').click();
+    await page.getByRole('button', { name: /Monitor/ }).first().click();
+    await page.getByRole('button', { name: /Matriz/ }).first().click();
+    await page.getByText('Aún no hay delegaciones').waitFor();
+    assert.equal(await page.locator('.committee-templates').count(), 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  } finally { await context.close(); await closeOrganizer(); }
+});

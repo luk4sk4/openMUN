@@ -450,6 +450,32 @@ test('two chairs: a delegation being scored does not change under the finger whe
   } finally { await ana.close(); await bea.close(); }
 });
 
+test('a JSON with only delegations, from the import dialog: the list changes and the committee and its scores stay', { timeout: 60_000 }, async () => {
+  const ana = await openPerson(app, LOCAL);
+  const { page } = ana;
+  try {
+    await ana.score('puntuarNota', 'p0', 0, 'ora', 8);
+    await goTo(page, 'Comienzo');
+    await page.locator('.country-matrix-add').click();
+    const dialog = page.locator('.country-import-dialog-content');
+    await dialog.getByRole('button', { name: 'Archivo' }).click();
+    await dialog.locator('input[accept*=".json"]').setInputFiles({ name: 'lista.json', mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify([{ nombre: 'Chile' }, { nombre: 'Kenia' }, { nombre: 'Perú' }])) });
+    await dialog.getByText('Revisión: 3 delegaciones').waitFor();
+    await dialog.getByRole('button', { name: 'Importar y Reemplazar' }).click();
+    const confirm = page.getByRole('dialog').getByRole('button', { name: /reemplazar|sustituir|confirmar/i }).last();
+    if (await confirm.isVisible().catch(() => false)) await confirm.click();
+    await ana.until(() => window.sesion().paises.some(p => p.nombre === 'Perú'));
+    const state = await page.evaluate(() => {
+      const s = window.sesion();
+      return { comite: s.nombreComite, tema: s.agendaSesion?.temaActual, discursos: s.registroIntervenciones.length, chile: s.paises.find(p => p.nombre === 'Chile').id, nombres: s.paises.map(p => p.nombre).sort() };
+    });
+    assert.deepEqual(state, { comite: 'Consejo', tema: 'Agua', discursos: 1, chile: 'p0', nombres: ['Chile', 'Kenia', 'Perú'] });
+    assert.equal(Object.values((await ana.scoring()).hojas)[0].d, 'p0');
+    assert.deepEqual(ana.errors, []);
+  } finally { await ana.close(); }
+});
+
 test('the panel follows the timer on screen: GSL, moderated caucus and amendments', { timeout: 60_000 }, async () => {
   const ana = await openPerson(app, { ...DEBATE, openmun_oradores_caucus: speakers([COUNTRIES[0]]), openmun_caucus: { activo: true, tema: 'Agua', tipo: 'Caucus Moderado', tiempoTotal: 600, tiempoOrador: 60 } });
   const { page } = ana;

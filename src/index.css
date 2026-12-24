@@ -1074,6 +1074,12 @@ nav, header {
 .dashboard-fixed-grid > .fixed-panel { border-radius: 0 !important; overflow: hidden; transition: none !important; }
 .country-matrix-add { display: flex; align-items: center; justify-content: center; gap: .4rem; flex-shrink: 0; padding: .55rem; border: 1px solid var(--border-color); border-radius: 6px; background: transparent; color: var(--text-color); font: inherit; font-size: .8rem; cursor: pointer; }
 .country-matrix-add:hover { background: var(--card-header-bg); }
+.committee-templates { flex: 0 1 auto; min-height: 0; width: 100%; margin: 16px 0 0; padding: 4px; box-sizing: border-box; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; list-style: none; }
+.committee-templates button { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; width: 100%; height: 100%; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; background: transparent; color: var(--text-color); font: inherit; text-align: left; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.committee-templates button:hover { background: var(--accent-soft); border-color: var(--accent-color); }
+.committee-templates button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.committee-template-name { font-size: .82rem; font-weight: 600; line-height: 1.4; }
+.committee-template-meta { display: flex; align-items: center; gap: 4px; font-size: .75rem; color: var(--muted-text); font-variant-numeric: tabular-nums; }
 .country-import-dialog { width: min(900px, calc(100vw - 32px)); height: min(760px, 85dvh); max-width: none; max-height: none; padding: 0; border: 1px solid var(--border-color); border-radius: 10px; background: var(--panel-color); color: var(--text-color); overflow: hidden; }
 .country-import-dialog::backdrop { background: rgba(0, 0, 0, .55); }
 .country-import-dialog-body { height: 100%; display: flex; flex-direction: column; }

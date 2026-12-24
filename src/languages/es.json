@@ -4466,6 +4466,8 @@
     "setupDesc": "Elige un comité de la ONU ya preparado o importa tu propia lista. Después podrás pasar lista y abrir la sala.",
     "setupTemplates": "Elegir una plantilla",
     "setupImport": "Importar lista o Excel",
+    "templateDelegations_one": "{{count}} delegación",
+    "templateDelegations_other": "{{count}} delegaciones",
     "useTemplate": "Usar esta plantilla",
     "quorumTooltip": "Delegaciones presentes y mayorías necesarias",
     "quorumPresent": "presentes",

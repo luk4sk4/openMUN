@@ -33,7 +33,7 @@ import {
   procesarImagenBandera,
   DICCIONARIO_PAISES_ISO
 } from '../../utils/flags';
-import { PLANTILLAS_COMITES as PLANTILLAS_PAISES } from '../../plantillas/comites';
+import { PLANTILLAS_COMITES as PLANTILLAS_PAISES, paisesDePlantilla } from '../../plantillas/comites';
 import { normalizarDatosComite } from '../../utils/sessionValidator';
 import { leerCSV } from '../../utils/csv';
 
@@ -872,13 +872,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
 
   // Cargar preset de comisión desde los archivos JSON
   const handleCargarPreset = (preset, aplicarDirecto = false) => {
-    const parsed = preset.paises.map((p, i) => ({
-      id: `preset_${preset.id}_${i}_${Date.now()}`,
-      nombre: p.nombre,
-      bandera: p.bandera,
-      veto: !!p.veto,
-      estatus: 'Ausente'
-    }));
+    const parsed = paisesDePlantilla(preset);
 
     if (preset.nombre && typeof setNombreComite === 'function') {
       setNombreComite(preset.nombre);

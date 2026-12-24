@@ -4466,6 +4466,8 @@
     "setupDesc": "Pick a ready-made UN committee or import your own list. Then take roll call and open the room.",
     "setupTemplates": "Choose a template",
     "setupImport": "Import a list or Excel",
+    "templateDelegations_one": "{{count}} delegation",
+    "templateDelegations_other": "{{count}} delegations",
     "useTemplate": "Use this template",
     "quorumTooltip": "Delegations present and required majorities",
     "quorumPresent": "present",

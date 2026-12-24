@@ -20,12 +20,16 @@ import EditarPaisModal from '../modals/EditarPaisModal';
 import EmptyState from '../common/EmptyState';
 import VirtualizedList from '../common/VirtualizedList';
 import ImportarPaises from './ImportarPaises';
+import { PLANTILLAS_COMITES, paisesDePlantilla } from '../../plantillas/comites';
 import { useTranslation } from 'react-i18next';
 
 const MatrizPaises = () => {
   const { t } = useTranslation();
   const {
     paises,
+    setPaises,
+    nombreComite,
+    setNombreComite,
     cambiarEstatusPais,
     actualizarPais,
     eliminarPais,
@@ -48,6 +52,16 @@ const MatrizPaises = () => {
     setTabImportador(tab);
     setMostrarImportador(true);
     importDialogRef.current?.showModal();
+  };
+
+  // Un comité que ya tiene nombre (el de una conferencia, por ejemplo) lo conserva.
+  const usarPlantilla = (plantilla) => {
+    const nuevos = paisesDePlantilla(plantilla);
+    setPaises(nuevos);
+    if (!nombreComite?.trim()) setNombreComite(plantilla.nombre);
+    window.dispatchEvent(new CustomEvent('openmun_toast', {
+      detail: { type: 'success', message: t('ui.committeeLoadedDelegations', { v0: plantilla.nombre, v1: nuevos.length }) }
+    }));
   };
 
   // Estado para Roll Call Nominal de Asistencia
@@ -703,12 +717,24 @@ const MatrizPaises = () => {
             icon={Globe2}
             title={t('flow.setupTitle', 'Empieza por las delegaciones')}
             description={t('flow.setupDesc', 'Elige un comité de la ONU ya preparado o importa tu propia lista. Después podrás pasar lista y abrir la sala.')}
-            actionLabel={t('flow.setupTemplates', 'Elegir una plantilla')}
-            onAction={() => abrirImportador('presets')}
             secondaryActionLabel={t('flow.setupImport', 'Importar lista o Excel')}
             onSecondaryAction={() => abrirImportador('archivo')}
-            style={{ flex: 1 }}
-          />
+            style={{ flex: 1, minHeight: 0, justifyContent: 'flex-start', padding: '8px 0' }}
+          >
+            <ul className="committee-templates" aria-label={t('flow.setupTemplates', 'Elegir una plantilla')}>
+              {PLANTILLAS_COMITES.map(plantilla => (
+                <li key={plantilla.id}>
+                  <button type="button" title={plantilla.descripcion} onClick={() => usarPlantilla(plantilla)}>
+                    <span className="committee-template-name">{plantilla.nombre}</span>
+                    <span className="committee-template-meta">
+                      {plantilla.paises.slice(0, 4).map(p => <CountryFlag key={p.nombre} bandera={p.bandera} nombre={p.nombre} size="xs" />)}
+                      {t('flow.templateDelegations', { count: plantilla.paises.length })}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </EmptyState>
         ) : paisesFiltrados.length === 0 ? (
           <EmptyState
             title={t('countries.noMatchFound', 'Sin coincidencias')}

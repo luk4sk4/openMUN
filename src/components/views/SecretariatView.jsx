@@ -8,6 +8,7 @@ import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { getCurrentSpeaker } from '../../utils/speakerNotes';
 import { LUAX_API_URL } from '../../services/luaxAccess';
 import { useAvisos } from '../../services/avisos';
+import { useGlobalHotkeys } from '../../hooks/useGlobalHotkeys';
 import { useAvisosIgnorados } from '../../utils/announcementHelpers';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useSession } from '../../context/SessionContext';
@@ -123,6 +124,14 @@ export default function SecretariatView({ isLight: propIsLight, onExit }) {
   ];
   const deSala = ['SOLICITUDES', 'DOCUMENTOS'];
   const activa = !enSala && deSala.includes(pestana) ? 'DEBATE' : pestana;
+
+  // Los mismos atajos que la pestaña principal.
+  useGlobalHotkeys({
+    tabs: pestanas.map(p => p.id),
+    onSwitchTab: tab => setPestana(tab === 'VOTING' ? 'VOTACION' : tab),
+    onTogglePuntuar: () => setPestana('DEBATE'),
+    onOpenQuickAddCountry: () => { setPestana('DEBATE'); setAnadiendo(true); }
+  });
 
   // ── Salir ──
   const irA = (destino) => {

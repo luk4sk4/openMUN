@@ -278,7 +278,7 @@ const ConsoleNavbar = ({
       >
         <aside id={sidebarId} className="dashboard-sidebar" aria-label={t('header.tools', 'Herramientas')}>
           {/* Información de sala y conexiones */}
-          {roomId && (
+          {roomId && liveRoom !== false && (
             <div className="dashboard-toolbar-actions">
               <div style={{
                 padding: '8px 10px',

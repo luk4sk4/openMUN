@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import CountryFlag from './CountryFlag';
-import { useRelojDebate } from '../../hooks/useRelojDebate';
+import { useCronometroMesa } from '../../hooks/useRelojDebate';
 import { turnoDe } from '../../../backend/luax/src/shared/debate.mjs';
 import { playTimerAlarm } from '../../utils/audioAlerts';
 import './SecretariatDebateTimer.css';
@@ -34,7 +34,7 @@ export default function SecretariatDebateTimer({
   const modoDebate = modoManual || modoSala;
   const caucus = modoDebate === 'CAUCUS';
 
-  const reloj = useRelojDebate(modoDebate);
+  const reloj = useCronometroMesa(modoDebate);
   const { corriendo, tiempoTotalSeg: tiempoTotalRestante } = reloj;
   const { tiempoAsignado: tiempoInicial, tiempoRestante: segundosRestantes } = turnoDe(reloj, reloj.timestamp, modoDebate,
     (caucus ? oradoresCaucus : oradoresGSL)?.[0]);

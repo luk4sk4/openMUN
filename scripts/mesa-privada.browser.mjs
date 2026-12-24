@@ -50,6 +50,14 @@ test('Local: both tabs run the same debate and scoring, and either can close', {
     await privada.locator('.secretariat-debate-timer-bar').getByRole('button', { name: /Iniciar|Reanudar/ }).click();
     await ana.page.locator('.dashboard-tabs-scroll button', { hasText: 'GSL' }).click();
     await ana.page.getByRole('button', { name: /Pausar/ }).first().waitFor();
+    // The shortcuts of the main tab work here too.
+    await privada.locator('main').click({ position: { x: 400, y: 500 } });
+    await privada.keyboard.press('Space');
+    await privada.locator('.secretariat-debate-timer-bar').getByRole('button', { name: 'Reanudar' }).waitFor();
+    await privada.keyboard.press('v');
+    await privada.locator('[aria-current="page"]', { hasText: 'Votación' }).waitFor();
+    await privada.keyboard.press('p');
+    await privada.locator('.pt-panel').waitFor();
     // Both at once.
     await Promise.all([ana, { page: privada }].map(({ page }, i) => page.evaluate(d => { for (let n = 0; n < 20; n++) window.sesion().puntuador.puntuarMarca(d, 'poi'); }, `p${i}`)));
     for (const page of [ana.page, privada]) await page.waitForFunction(() => Object.keys(window.sesion().puntuacion.marcas).length === 42);
@@ -63,7 +71,16 @@ test('Local: both tabs run the same debate and scoring, and either can close', {
     await privada.getByRole('button', { name: 'Añadir países' }).click();
     await privada.getByRole('button', { name: 'Cerrar añadir países' }).click();
     await shot(privada, 'debate-1440');
+    await privada.locator('.dashboard-sidebar-toggle').click();
+    await privada.getByRole('button', { name: 'Cambiar a modo claro' }).click();
+    await privada.locator('.dashboard-sidebar-toggle').click();
+    await privada.waitForTimeout(400);
+    await shot(privada, 'claro-1440');
     await privada.setViewportSize({ width: 375, height: 812 });
+    await tab(privada, 'Comité').click();
+    await noOverflow(privada, 'Comité 375');
+    await shot(privada, 'comite-375');
+    await tab(privada, 'Debate').click();
     await noOverflow(privada, '375');
     await shot(privada, 'debate-375');
     await privada.setViewportSize({ width: 1440, height: 900 });

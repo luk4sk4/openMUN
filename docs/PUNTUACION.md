@@ -1,6 +1,6 @@
 # Puntuar delegaciones: contrato técnico y de interfaz
 
-Estado: **fase 1 (motor, servidor, datos y exportación CSV y Excel) hecha; fase 2 (interfaz) pendiente**. Lo que la fase 2 usa está en [7.1](#71-lo-que-la-fase-2-encuentra-hecho). Base: `main` en `53391ae`. Las cifras de tamaño y coste marcadas «medido» salen de un script de usar y tirar contra `committeeState.js` y `debate.mjs` de esa versión, en un portátil; el resto son decisiones o estimaciones.
+Estado: **fases 1 (motor, servidor, datos y exportación) y 2 (interfaz) hechas**. Dónde está cada cosa: [7.1](#71-lo-que-la-fase-2-encuentra-hecho) y [7.2](#72-dónde-está-la-interfaz). Base: `main` en `53391ae`. Las cifras de tamaño y coste marcadas «medido» salen de un script de usar y tirar contra `committeeState.js` y `debate.mjs` de esa versión, en un portátil; el resto son decisiones o estimaciones.
 
 ## 1. Qué se construye
 
@@ -141,7 +141,7 @@ Límites que ya existen y hay que respetar:
 
 | Origen | Qué pasa |
 |---|---|
-| Respaldo antiguo sin `puntuacion` | Se carga con la puntuación vacía; un archivo que no trae un comité (solo el diseño) no la toca. **Falta en la fase 2:** si había notas o marcas, la confirmación dice cuántas se perderán y ofrece descargar antes un respaldo |
+| Respaldo antiguo sin `puntuacion` | Se carga con la puntuación vacía; un archivo que no trae un comité (solo el diseño) no la toca. Si había notas o marcas, la confirmación dice cuántas se sustituyen y descarga antes un respaldo; al cargar una copia de la nube, lo dice la confirmación que ya había |
 | Respaldo nuevo | Pasa por `normalizarPuntuacion`: descarta lo inválido, acota números y textos, conserva autores |
 | Edición del comité desde la organización | La puntuación del servidor **se conserva**. Solo se sustituye si `datos_json` trae la clave (con `null`, se vacía), y el editor nunca la envía: tendría la que leyó al abrirse |
 | Autoguardado tardío (`backupOnly`) | No la pisa: `backupState` excluye `CHAIR_ONLY_KEYS` |
@@ -399,7 +399,7 @@ Los criterios son `radiogroup` con nombre; los contadores se anuncian con `aria-
 
 ### 6.4 Vista completa
 
-**Delegaciones.** Tabla con delegación, final, rúbrica, participación, criterios evaluados, quién ha puntuado y avisos. Filtros: Todas, Sin evaluar, Me faltan, Con discrepancia. Al abrir una fila: notas por criterio, sesión y evaluador; participación con cuentas, topes y origen; notas de orador; comentarios; y la operación completa, «0,75 × 7,67 + 0,25 × 5,63 = 7,16». En móvil es una lista, sin desplazamiento horizontal. Con más de 60 filas se virtualiza.
+**Delegaciones.** Tabla con delegación, final, rúbrica, participación, criterios evaluados, quién ha puntuado y avisos. Filtros: Todas, Sin evaluar, Me faltan, Con discrepancia. Al abrir una fila: notas por criterio, sesión y evaluador; participación con cuentas, topes y origen; notas de orador; comentarios; y la operación completa, «0,75 × 7,67 + 0,25 × 5,63 = 7,16». En móvil es una lista, sin desplazamiento horizontal. Las filas fuera de la vista no se pintan (`content-visibility: auto`), sin lista virtual: así el buscador del navegador y los lectores las encuentran.
 
 **Clasificación y premios.** Puestos con empates, el bloque «Falta por evaluar», premios con Aceptar, Cambiar y Desierto, y «Cerrar evaluación».
 
@@ -453,11 +453,19 @@ Se da por buena cuando hay pruebas que demuestran:
 
 - `useSession()`: `puntuacion` (o `null` si nadie ha puntuado), `historicoEnmiendas` y `puntuador`, con `evaluador`, `puntuarMarca`, `quitarMarca`, `puntuarNota`, `anotarHoja`, `guardarElementoPuntuacion`, `ajustarPuntuacion`, `aplicarPlantillaPuntuacion`, `nombrarEvaluador` y `usarAsiento` (`src/hooks/usePuntuador.js`). Cada función devuelve `{ ok, motivo? }`, y el texto del motivo es `scoring.errors.<motivo>`. `liveRoom.luaxScoring.length` son los cambios por enviar.
 - `src/utils/puntuacion.js`: `calcularPuntuacion`, `proponerPremios`, `pendientesDe`, `ultimaMarcaDe`, `nombreElemento`.
-- `src/utils/puntuacionExport.js`: `puntuacionCSV`, `puntuacionExcel`, `criteriosParaCompartir`, `leerCriterios`. **Falta el PDF.**
+- `src/utils/puntuacionExport.js`: `puntuacionCSV`, `puntuacionExcel`, `criteriosParaCompartir`, `leerCriterios`. El PDF es de la fase 2: `src/utils/puntuacionPdf.js`.
 - Textos de serie en `scoring.*`, en español e inglés.
 - `scripts/scoring.browser.mjs`: dos Mesas reales y el resto de roles en Chromium.
 
 **Límite conocido.** Lo puntuado sin conexión se envía al volver, pero si la página se recarga antes de volver se pierde la cola, como el resto de acciones del debate: se ve en ese navegador hasta que entra en la sala y vale lo del servidor.
+
+### 7.2 Dónde está la interfaz
+
+- `src/components/scoring/`: `PanelRapido`, `VistaPuntuacion` (con `FichaDelegacion`, `ClasificacionPremios`, `CriteriosTicks` y `Exportar`), y lo común: `Rubrica`, `Evaluador`, `usePuntuacion` (un solo cálculo para todos) y `scoring.css`. Se descarga al abrir el panel o la vista.
+- `src/hooks/usePuntuarUi.js`: si las notas están ocultas y qué se ve en Info. `Dashboard` abre el panel y lo cierra al presentar.
+- `HistoricoYPuntuacion` es el widget de Info de la Mesa. Secretaría usa `HistoricoDelegaciones` directamente.
+- En el Histórico, + y − ponen y quitan un tick de POI. Con el filtro en otro día o sesión, o en Secretaría, siguen siendo un ajuste de ese navegador que no puntúa, y se suman a los ticks.
+- `scripts/scoring-panel.browser.mjs` recorre todo como lo haría una Mesa.
 
 ### Fase 2: interfaz
 
@@ -466,7 +474,7 @@ Panel rápido, vista completa, configuración, premios, PDF y botones de exporta
 Se da por buena cuando:
 
 1. Con el panel abierto, un tick a quien habla es **1 toque**; a otra delegación, **2**, o buscar y 1. Una nota de rúbrica, 1 toque con la rúbrica desplegada.
-2. A 375 × 812 el panel no tapa el reloj, no hay desplazamiento horizontal y los botones miden al menos 44 px.
+2. A 375 × 812 el panel lleva el reloj en su cabecera (tapa el del tablero), no hay desplazamiento horizontal y los botones miden al menos 44 px.
 3. Con 10, 60 y 200 delegaciones, el contador cambia en menos de 100 ms y la lista se desplaza sin saltos.
 4. Los atajos del debate funcionan con el panel abierto y Espacio nunca pone un tick.
 5. Los ocho estados de 6.5 se ven bien en claro y oscuro, en español e inglés, a 1440 y 375 px.

@@ -520,6 +520,8 @@ test('the panel leaves the timer in sight on a small laptop and stays usable wit
     await openPanel(ana);
     const main = await page.locator('.con-puntuar > main').boundingBox();
     assert.ok(main.x + main.width <= 1024 - 359, 'the panel covers nothing of the board');
+    const list = await page.locator('.con-puntuar [data-widget="lista_oradores"]').boundingBox();
+    assert.ok(list.width > 220, 'the names of the list fit in a line');
     assert.deepEqual(await overflow(page), []);
     // The arrows keep the chosen one in sight.
     await page.locator('.pt-panel input[type="search"]').fill('deleg');

@@ -99,11 +99,14 @@ Hay **un solo cronómetro por comité**, compartido por todas las Mesas y la Sec
 
 | Rol | Recibe del estado del debate | Además |
 |---|---|---|
-| Mesa | Todo | Registro de intervenciones e histórico de mociones |
-| Organización | Todo, en cualquier comité de su conferencia | Registro de intervenciones e histórico de mociones |
-| Secretaría | Todo lo público | — |
+| Mesa | Todo | Registro de intervenciones, histórico de mociones, ajustes de puntuación y notas medias |
+| Organización | Todo, en cualquier comité de su conferencia | Lo mismo que la Mesa |
+| Secretaría | Todo lo público | Las solicitudes y propuestas de enmienda pendientes, para resolverlas |
 | Staff | Todo lo público, sin cambiarlo: las listas, el caucus y el tipo de sesión los llevan la Mesa y la Secretaría | Las notas de delegaciones pendientes, para aprobarlas o rechazarlas |
-| Delegación | Todo lo público (listas, votación, cronómetro, enmiendas, solicitudes) | — |
+| Backroom | Todo lo público | La sala de crisis |
+| Delegación | Todo lo público (listas, votación, cronómetro, mociones y enmiendas ya aceptadas) | — |
+
+Lo que una delegación escribe a la Mesa (turnos por aprobar, puntos, mociones y propuestas de enmienda) solo lo reciben la Mesa, la organización y la Secretaría. Las demás delegaciones, Staff y Backroom no lo reciben en ningún mensaje; una moción o una enmienda pasa a ser pública cuando se acepta.
 
 ## Mensajería: notas y avisos
 

@@ -6,7 +6,7 @@
 const { httpError } = require('../services/auth');
 const { publicState, publicView, privateState, stateLimit, tooLarge } = require('../services/committeeState');
 const { reduceDebate, diffOps, followRenames, CHAIR_ONLY_KEYS, CHAIR_ONLY_LOGS } = require('../shared/debate.mjs');
-const { TOPE_PUNTUACION, MOTIVOS_PUNTUACION } = require('../shared/puntuacion.mjs');
+const { TOPE_PUNTUACION, MOTIVOS_PUNTUACION, recordarBajas } = require('../shared/puntuacion.mjs');
 const { rooms } = require('./rooms');
 
 const chairOnly = new Set(CHAIR_ONLY_KEYS);
@@ -185,6 +185,7 @@ function createDebate({ io, live }) {
       const { paises } = entry.state;
       // The logs follow a delegation the import renames, as they do when a chair renames it.
       const all = followRenames({ ...state, ...entry.private, ...privatePart }, paises);
+      if (all.puntuacion) all.puntuacion = recordarBajas(all.puntuacion, paises, all.paises);
       const pick = source => Object.fromEntries(Object.keys(source).map(key => [key, all[key]]));
       entry.private = pick({ ...entry.private, ...privatePart });
       state = pick(state);

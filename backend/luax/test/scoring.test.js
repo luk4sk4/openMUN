@@ -157,6 +157,55 @@ test('an import brings its scoring, replaces the old one when it says so, and le
   } finally { await r.close(); }
 });
 
+test('a tick undone by another chair does not come back when its lost answer makes the browser send it again', { timeout: 60_000 }, async () => {
+  const r = await room();
+  try {
+    const first = await r.ana.act('puntuarMarca', { id: mark(1), d: 'fr', t: 'poi' }, 'lost-1');
+    assert.ok((await r.bea.act('quitarMarca', { id: mark(1) })).ok);
+    const again = await r.ana.act('puntuarMarca', { id: mark(1), d: 'fr', t: 'poi' }, 'lost-1');
+    assert.deepEqual(again.data, first.data);
+    assert.deepEqual((await r.ana.state()).puntuacion.marcas, {});
+    // A refusal is not remembered: once it can be done, the same action is.
+    assert.equal((await r.ana.act('puntuarMarca', { id: mark(2), d: 'gone', t: 'poi' }, 'lost-2')).status, 409);
+    await r.ana.act('agregarPais', { pais: { id: 'gone', nombre: 'Gabon' } });
+    assert.ok((await r.ana.act('puntuarMarca', { id: mark(2), d: 'gone', t: 'poi' }, 'lost-2')).ok);
+  } finally { await r.close(); }
+});
+
+test('a chair with the PIN cannot rewrite through a backup what a personal profile signed; the organization can', { timeout: 60_000 }, async () => {
+  const r = await room();
+  try {
+    await r.ana.act('puntuarNota', { d: 'fr', s: 0, c: 'ora', v: 9 });
+    await r.pin.act('puntuarNota', { a: SEAT, d: 'fr', s: 0, c: 'ora', v: 6 });
+    const ana = claveHoja('fr', r.ana.joined.evaluador.id);
+    const file = structuredClone((await r.pin.state()).puntuacion);
+    file.hojas[ana].s[0].v[0][1] = 1;
+    file.hojas[claveHoja('fr', SEAT)].s[0].v[0][1] = 7;
+    const load = (who, puntuacion) => who.ok('committee.update', { comiteId: r.cid, datos_json: { puntuacion } });
+    await load(r.pin, file);
+    let { hojas } = (await r.ana.state()).puntuacion;
+    assert.equal(hojas[ana].s[0].v[0][1], 9);
+    assert.equal(hojas[claveHoja('fr', SEAT)].s[0].v[0][1], 7);
+    await load(r.pin, null);
+    ({ hojas } = (await r.ana.state()).puntuacion);
+    assert.deepEqual(Object.keys(hojas), [ana]);
+    await settle(300);
+    server.server.live.drop(r.cid);
+    assert.equal((await r.org.ok('committee.get', { comiteId: r.cid })).datos_json.puntuacion.hojas[ana].s[0].v[0][1], 9, 'nor in what is stored');
+    await load(r.org, file);
+    assert.equal((await r.org.ok('committee.get', { comiteId: r.cid })).datos_json.puntuacion.hojas[ana].s[0].v[0][1], 1);
+  } finally { await r.close(); }
+});
+
+test('an edit that brings the delegations with new ids keeps their scores', { timeout: 60_000 }, async () => {
+  const r = await room();
+  try {
+    await r.ana.act('puntuarMarca', { id: mark(1), d: 'fr', t: 'poi' });
+    await r.org.ok('committee.update', { comiteId: r.cid, datos_json: { paises: [{ id: 'new1', nombre: 'France' }, { id: 'new2', nombre: 'Peru' }] } });
+    assert.deepEqual((await r.ana.state()).paises.map(c => c.id), ['fr', 'new2']);
+  } finally { await r.close(); }
+});
+
 // 200 delegations with everything: what one committee may ever hold.
 function heavy(bytes) {
   const p = normalizarPuntuacion({ marcas: {} });

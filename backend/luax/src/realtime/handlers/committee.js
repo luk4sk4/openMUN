@@ -1,12 +1,13 @@
-const { createHash, randomUUID } = require('node:crypto');
+const { randomUUID } = require('node:crypto');
 const { field, httpError, isGlobal } = require('../../services/auth');
 const { privateState, chairState, publicView } = require('../../services/committeeState');
 const { commands, scoringActions, maySendSessionAction, SCORERS, has } = require('../../services/policy');
 const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse, solicitudCorta, enmiendasPendientes, LIMITES_DELEGACION } = require('../../shared/debate.mjs');
-const { aplicarPuntuacion, ASIENTO, MOTIVOS_PUNTUACION } = require('../../shared/puntuacion.mjs');
+const { aplicarPuntuacion, MOTIVOS_PUNTUACION } = require('../../shared/puntuacion.mjs');
 const { createBatcher } = require('../../services/batch');
 const { rooms, senderRooms } = require('../rooms');
 const { peerView, normalize } = require('../live');
+const { profileEvaluator, signScore } = require('../evaluators');
 
 const symbolicRoles = { CHAIR: 'chair', MESA: 'chair', STAFF: 'staff', BACKROOM: 'backroom', SECRETARIA: 'secretariat' };
 const statusView = { pending_approval: 'pending', delivered: 'approved', rejected: 'rejected' };
@@ -28,15 +29,17 @@ const heldCountryMessage = 'Esa delegación se desconectó hace un momento y se 
   'Si era el tuyo, vuelve a entrar desde él o espera unos minutos.';
 const profileCountryMessage = 'Esta delegación tiene código personal: entra con él.';
 
-// Who a score belongs to. A personal profile always scores as itself. Everyone who enters with a shared
-// PIN is the same user for the server, so each browser names its own seat (m…); it can never name a
-// profile (p…). A browser that names none gets one from its session.
-const short = text => createHash('sha256').update(text).digest('hex').slice(0, 12);
-const profileEvaluator = actor => actor.profileId ? { id: 'p' + short(actor.profileId), n: actor.name || '' } : null;
-function signScore(actor, digest, { a, an, ...body }) {
-  const profile = profileEvaluator(actor);
-  if (profile) return { ...body, a: profile.id, an: profile.n };
-  return { ...body, a: typeof a === 'string' && ASIENTO.test(a) ? a : 'm' + short('seat|' + digest) };
+// A browser sends a score again when its answer was lost. The last ones of each committee keep their
+// answer, so a tick another chair undid meanwhile does not come back.
+const rememberedScores = 500;
+function onceScored(entry, key, run) {
+  const done = entry.scored ??= new Map();
+  if (done.has(key)) return done.get(key);
+  const answer = run();
+  done.set(key, answer);
+  answer.catch(() => done.delete(key));
+  if (done.size > rememberedScores) done.delete(done.keys().next().value);
+  return answer;
 }
 
 // Who may read a committee note: its sender, staff while it awaits moderation, and after delivery
@@ -448,11 +451,15 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
         if (!inner || typeof inner !== 'object' || Array.isArray(inner)) throw httpError(400, 'Datos inválidos');
         if (scoringActions.has(payload.action)) {
           inner = signScore(actor, ctx.digest, inner);
-          // Refused with its reason (closed, a delegation that is gone…) instead of answered as done:
-          // the browser takes back what it was already showing.
-          const { motivo } = aplicarPuntuacion(entry.private.puntuacion, { type: payload.action, payload: inner, at: Date.now() },
-            { paises: entry.state.paises });
-          if (motivo) throw httpError(409, MOTIVOS_PUNTUACION[motivo]);
+          const score = async () => {
+            // Refused with its reason (closed, a delegation that is gone…) instead of answered as done:
+            // the browser takes back what it was already showing.
+            const { motivo } = aplicarPuntuacion(entry.private.puntuacion, { type: payload.action, payload: inner, at: Date.now() },
+              { paises: entry.state.paises });
+            if (motivo) throw httpError(409, MOTIVOS_PUNTUACION[motivo]);
+            return confirmed(apply(payload.action, inner, clientActionId(payload.id)));
+          };
+          return clientActionId(payload.id) ? onceScored(entry, inner.a + payload.id, score) : score();
         }
         return confirmed(apply(payload.action, inner, clientActionId(payload.id)));
       }

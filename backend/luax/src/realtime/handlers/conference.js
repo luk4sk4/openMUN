@@ -2,9 +2,10 @@ const { randomUUID } = require('node:crypto');
 const { field, id, httpError, hashPin, matchesPin, newPin, isGlobal } = require('../../services/auth');
 const { publicState, publicView, importedState, chairState, backupState, stateLimit, tooLarge } = require('../../services/committeeState');
 const { CHAIR_ONLY_KEYS } = require('../../shared/debate.mjs');
-const { TOPE_PUNTUACION, MOTIVOS_PUNTUACION } = require('../../shared/puntuacion.mjs');
+const { TOPE_PUNTUACION, MOTIVOS_PUNTUACION, conservarIds, importarPuntuacion } = require('../../shared/puntuacion.mjs');
 const { chairOnlyState } = require('../live');
 const { rooms } = require('../rooms');
+const { profileEvaluator } = require('../evaluators');
 
 const sessionRoles = ['chair', 'staff', 'delegate', 'backroom', 'secretariat'];
 
@@ -102,6 +103,7 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
       }
       const updatePublic = payload.datos_json !== undefined && payload.backupOnly !== true;
       const imported = updatePublic ? importedState(payload.datos_json) : null;
+      const scoringFile = imported?.puntuacion;
       if (payload.datos_json !== undefined) {
         // A browser's periodic backup (backupOnly) keeps only its private notes and settings: the
         // debate state, the logs and the scoring are the server's, and a tab saving
@@ -122,8 +124,20 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
       // An import goes through the committee held in memory, loading it when nobody is in it, in order
       // with the actions around it; the debounced queue stores it. Written to the database instead, it
       // would be lost to a room opening at that moment with the state it read before.
+      const fitScoring = entry => {
+        const { puntuacion } = entry.private;
+        // A list of delegations without its scoring: those already here keep their id, and their scores.
+        if (imported.puntuacion === undefined && imported.paises) {
+          imported.paises = importedPublic.paises = conservarIds(entry.state.paises, imported.paises, puntuacion);
+        }
+        // Only the organization is trusted with what a file says somebody else signed.
+        if (scoringFile !== undefined && actor.role !== 'org') {
+          imported.puntuacion = importedLogs.puntuacion = importarPuntuacion(puntuacion, scoringFile, { propio: profileEvaluator(actor)?.id });
+        }
+      };
       if (updatePublic) {
         const entry = await live.get(committeeId);
+        fitScoring(entry);
         growsTooLarge(entry.state, { ...entry.state, ...importedPublic });
         growsTooLarge(entry.private, { ...entry.private, ...importedLogs });
         const scoring = value => Buffer.byteLength(JSON.stringify(value ?? null));
@@ -138,6 +152,7 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
         // Loaded again if it left memory meanwhile; nothing awaits between the check and the change.
         let entry;
         do entry = await live.get(committeeId); while (live.peek(committeeId) !== entry);
+        fitScoring(entry);
         debate.replace(entry, { ...entry.state, ...importedPublic }, importedLogs);
         // An import is not in the action log: it is acknowledged once its snapshot is stored.
         await live.settle(committeeId);

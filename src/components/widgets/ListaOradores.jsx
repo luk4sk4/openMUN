@@ -270,7 +270,12 @@ const ListaOradores = () => {
                     #{index + 1}
                   </span>
                   <CountryFlag bandera={orador.bandera} nombre={orador.nombre} size="md" />
+                  {/* En una columna estrecha la etiqueta baja de línea: no tapa el botón de quitar. */}
+                  <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.2rem 0.5rem', minWidth: 0 }}>
                   <span style={{
+                    minWidth: 0,
+                    overflowWrap: 'break-word',
+                    hyphens: 'auto', hyphenateLimitChars: '10 5 4',
                     fontWeight: esActual ? '800' : (esSiguiente ? '750' : '600'),
                     fontSize: esActual ? '0.95rem' : '0.88rem',
                     color: 'var(--text-color)'
@@ -282,8 +287,9 @@ const ListaOradores = () => {
                       fontSize: '0.65rem',
                       backgroundColor: 'var(--success-solid)',
                       color: '#ffffff',
-                      padding: '0.1rem 0.4rem',
+                      padding: '0.1rem 0.3rem',
                       borderRadius: '3px',
+                      whiteSpace: 'nowrap',
                       fontWeight: '800'
                     }}>
                       {t('timers.speaking', 'HABLANDO')}
@@ -295,14 +301,16 @@ const ListaOradores = () => {
                       backgroundColor: 'var(--accent-soft)',
                       color: 'var(--accent-color)',
                       border: '1px solid var(--accent-color)',
-                      padding: '0.12rem 0.45rem',
+                      padding: '0.12rem 0.3rem',
                       borderRadius: '3px',
+                      whiteSpace: 'nowrap',
                       fontWeight: '800',
                       letterSpacing: '0.03em'
                     }}>
                       {t('timers.next', 'SIGUIENTE')}
                     </span>
                   )}
+                  </span>
                 </div>
 
                 {/* Botón de acción: Quitar de la lista */}

@@ -27,6 +27,7 @@ test('a notice leaves on time while the page keeps changing, and waits under the
     await page.locator('.timer-readout-digits').first().waitFor();
     await page.keyboard.press('Space'); // the running clock draws the page every second
     await page.locator('.dashboard-mode-option', { hasText: 'Online' }).click();
+    await page.getByRole('button', { name: 'Crear y pasar a Online' }).click();
     const notice = page.locator('.toast-region [role="status"]').first();
     await notice.waitFor();
     await notice.hover();
@@ -42,6 +43,7 @@ test('on a phone a notice does not cover the tabs', { timeout: 60_000 }, async (
   try {
     await page.locator('.dashboard-tabs-scroll button', { hasText: 'GSL' }).click();
     await page.locator('.dashboard-mode-option', { hasText: 'Online' }).click();
+    await page.getByRole('button', { name: 'Crear y pasar a Online' }).click();
     const notice = page.locator('.toast-region [role="status"]').first();
     await notice.waitFor();
     const [tabs, box] = [await page.locator('.dashboard-tabs-scroll').boundingBox(), await notice.boundingBox()];

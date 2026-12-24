@@ -151,25 +151,46 @@ export function forgetOtherConference(conferenceId, storage = localStorage) {
   } catch { storage.removeItem('openmun_active_conference'); }
 }
 
+// Cómo entra la Mesa de este navegador en la sala de su comité. sala: el código si aún no tiene uno.
+//   'abierta': esta pestaña ya tiene su sesión de Mesa.
+//   'organizacion': la sesión de la organización se la abre.
+//   'sala-rapida': la abre el PIN guardado de la sala rápida que creó este navegador.
+//   'caducada': es la Mesa de un comité que está en el servidor, pero su sesión terminó: necesita el PIN.
+//   'crear': el comité no es de ninguna conferencia; hay que crearle una.
+// Que el navegador recuerde una conferencia (openmun_current_conf_id) no dice que este comité sea
+// suyo: también queda tras mirarla o tras entrar en ella como delegación.
+export function entradaDeMesa(sala) {
+  const guardado = clave => (localStorage.getItem(clave) || '').toLowerCase();
+  const actual = guardado('openmun_current_comite_id');
+  const cid = actual || String(sala || '').toLowerCase();
+  const esMesa = (guardado('openmun_user_role') === 'chair' || guardado('openmun_mesa_activa') === 'true') &&
+    [actual, guardado('openmun_last_room_id')].includes(cid);
+  if (luaxAccess.hasChair(cid)) return 'abierta';
+  if ((actual || esMesa) && luaxAccess.hasOrganization(localStorage.getItem('openmun_current_conf_id'))) return 'organizacion';
+  if (salaRapida(cid)) return 'sala-rapida';
+  return esMesa ? 'caducada' : 'crear';
+}
+
 export async function connectLuax(service, { password, ...options } = {}) {
   const cid = service.roomId.toLowerCase();
   service.luaxSession = null;
   service.luaxCountry = null; // the delegation the server confirmed
   let conferenceId = localStorage.getItem('openmun_current_conf_id');
   if (service.isChair) {
-    if (!luaxAccess.hasChair(cid)) {
+    const entrada = entradaDeMesa(cid);
+    if (entrada === 'organizacion') {
+      await luaxAccess.enterChairWithoutPin(conferenceId, cid);
+    } else if (entrada === 'sala-rapida') {
+      // La sesión de Mesa caducó: el PIN de Mesa de la sala rápida la abre de nuevo.
       const rapida = salaRapida(cid);
-      if (conferenceId && luaxAccess.hasOrganization(conferenceId)) {
-        await luaxAccess.enterChairWithoutPin(conferenceId, cid);
-      } else if (rapida) {
-        // La sesión de Mesa caducó: el PIN de Mesa de la sala rápida la abre de nuevo.
-        await luaxAccess.verifyChair(cid, rapida.chairPin);
-        guardarSalaRapida(cid, rapida);
-        conferenceId = rapida.conferenceId;
-        localStorage.setItem('openmun_current_conf_id', conferenceId);
-      } else if (!conferenceId) {
-        conferenceId = await crearSalaRapida(service, cid);
-      } else throw Object.assign(new Error('Vuelve a entrar como Mesa con el PIN de Mesa: «Unirse a una sala» → Mesa.'), { status: 401 });
+      await luaxAccess.verifyChair(cid, rapida.chairPin);
+      guardarSalaRapida(cid, rapida);
+      conferenceId = rapida.conferenceId;
+      localStorage.setItem('openmun_current_conf_id', conferenceId);
+    } else if (entrada === 'crear') {
+      conferenceId = await crearSalaRapida(service, cid);
+    } else if (entrada === 'caducada') {
+      throw Object.assign(new Error('Vuelve a entrar como Mesa con el PIN de Mesa: «Unirse a una sala» → Mesa.'), { status: 401 });
     }
     // Solo se fijan las contraseñas que la sala aún no tiene: una segunda Mesa no cambia las de
     // la primera ni expulsa a quien ya entró con ellas. kept: las que fijó otra persona.

@@ -138,7 +138,7 @@ Las contraseñas, los PIN y las notas privadas de la Mesa no salen nunca del ser
 
 ## Un comité sin conferencia (sala rápida)
 
-Una Mesa puede abrir una sala en vivo sin haber creado una conferencia: prepara el comité en su navegador y, en «Sala en vivo», pulsa «Entrar en la sala». Su navegador crea en el servidor una conferencia con ese único comité y entra como Mesa. En «Sala en vivo» aparecen las **claves de esta sala**. Las guarda ese navegador y, si la Mesa tiene una cuenta en la nube, también cada copia que guarda (ver «Guardar la sesión online»); conviene apuntarlas igualmente:
+Una Mesa puede abrir una sala en vivo sin haber creado una conferencia: prepara el comité en su navegador y pulsa «Online». Se le pregunta «¿Quieres crear una conferencia para pasar a Online?» y, si acepta, su navegador crea en el servidor una conferencia con ese único comité y entra como Mesa. En «Sala en vivo» aparecen las **claves de esta sala**. Las guarda ese navegador y, si la Mesa tiene una cuenta en la nube, también cada copia que guarda (ver «Guardar la sesión online»); conviene apuntarlas igualmente:
 
 | Clave | Para qué sirve |
 |---|---|
@@ -153,6 +153,8 @@ Quién entra y cómo:
 - **Todo el debate** funciona igual que en una conferencia: listas, votación, mociones, enmiendas, notas, avisos de sala y cronómetro.
 
 El código de sala son 6 caracteres al azar (`MUN-` y seis letras o cifras): no se puede adivinar probando. Conferencia y comité se crean juntos en el servidor; si el código ya existiera, la Mesa recibe uno nuevo. Las claves se olvidan en ese navegador 30 días después de su último uso, o al pulsar «Eliminar sesión».
+
+La pregunta sale siempre que el comité no es de ninguna conferencia, aunque el navegador recuerde otra que se abrió antes (`entradaDeMesa`, en `src/services/luaxRealtime.js`). No sale a la Mesa de un comité que ya está en el servidor: si su sesión terminó, «Online» le ofrece «Entrar con el PIN de Mesa», que abre «Unirse a una sala» con su código ya escrito.
 
 ## Comités de una conferencia: el PIN de Mesa
 

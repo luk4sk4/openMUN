@@ -53,6 +53,7 @@ try {
   await checkWidths(page, 'Local');
 
   await page.locator('.dashboard-mode-option', { hasText: 'Online' }).click();
+  await page.getByRole('button', { name: 'Crear y pasar a Online' }).click();
   await page.locator('.dashboard-mode-count').waitFor({ timeout: 20_000 });
   await page.keyboard.press('Escape');
   await checkWidths(page, 'Online');

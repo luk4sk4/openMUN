@@ -203,6 +203,13 @@ test('schema 15 keeps the documents of schema 14, without endorsements and with 
     assert.equal((await db.query('SELECT minimo_avales FROM comites')).rows[0].minimo_avales, null);
     for (const bad of [0, 201]) await assert.rejects(db.query('UPDATE comites SET minimo_avales=$1::int', [bad]));
     await assert.rejects(db.query(`UPDATE documentos SET avales='[]'`));
+
+    // Back to schema 14 and forward again: the signatures are still there.
+    const signed = { spain: { pais: 'Spain', tipo: 'firma' } };
+    await db.query('UPDATE documentos SET avales=$1::jsonb', [JSON.stringify(signed)]);
+    await db.query('DELETE FROM openmun_schema_versions WHERE version=15');
+    await migrate(db);
+    assert.deepEqual((await db.query('SELECT avales FROM documentos')).rows[0].avales, signed);
   } finally {
     await db.end();
   }

@@ -171,7 +171,7 @@ Las delegaciones patrocinan o firman los borradores de resolución y cada comit�
 - **Avisos agrupados.** Las firmas, y los cambios de asistencia que mueven el mínimo, avisan con `documents.changed` como mucho una vez por segundo y comité. Subir, revisar o borrar avisa siempre al momento.
 - **Renombrar una delegación** mueve también sus firmas en todas las resoluciones del comité.
 
-**Despliegue y vuelta atrás.** Aplicar la migración 15 ([`endorsements.sql`](src/db/endorsements.sql)) y después `app-grants.sql` (permisos sobre `documentos.avales` y `comites.minimo_avales`) antes de arrancar la release; `/readyz` exige el esquema 15. Para volver a una release del esquema 14: `DELETE FROM openmun_schema_versions WHERE version=15` y arrancar la release anterior, que ignora las dos columnas. Para volver a migrar después hay que quitarlas antes (`ALTER TABLE documentos DROP COLUMN avales; ALTER TABLE comites DROP COLUMN minimo_avales;`), y eso borra las firmas. Un frontend nuevo funciona con un backend del esquema 14: no muestra las firmas.
+**Despliegue y vuelta atrás.** Aplicar la migración 15 ([`endorsements.sql`](src/db/endorsements.sql)) y después `app-grants.sql` (permisos sobre `documentos.avales` y `comites.minimo_avales`) antes de arrancar la release; `/readyz` exige el esquema 15. Para volver a una release del esquema 14: `DELETE FROM openmun_schema_versions WHERE version=15` y arrancar la release anterior, que ignora las dos columnas. Las columnas se quedan, y al migrar de nuevo las firmas siguen ahí. Un frontend nuevo funciona con un backend del esquema 14: no muestra las firmas.
 
 ## Verificación
 

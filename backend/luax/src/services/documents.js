@@ -349,26 +349,6 @@ function createDocuments(db, settings, { statfs = fsp.statfs, sweepAge = 60 * 60
   };
 }
 
-// The delegations that changed name from one committee list to the next, as [[old, new]]. The same id
-// with a name that is new in the list, while the old one is gone from it: a name that another
-// delegation has, before or after, stays with whoever has it (two names exchanged move nothing).
-function renamedDelegations(before, after) {
-  if (before === after || !Array.isArray(before) || !Array.isArray(after)) return [];
-  const names = list => new Set(list.map(pais => normalize(pais?.nombre)).filter(Boolean));
-  const taken = names(before);
-  const present = names(after);
-  const old = new Map(before.filter(pais => pais?.id != null && normalize(pais.nombre)).map(pais => [pais.id, pais.nombre]));
-  const renamed = [];
-  for (const pais of after) {
-    const from = pais?.id != null && old.get(pais.id);
-    const to = normalize(pais?.nombre);
-    if (!from || !to || present.has(normalize(from)) || taken.has(to)) continue;
-    taken.add(to);
-    renamed.push([from, pais.nombre]);
-  }
-  return renamed;
-}
-
 // Moves a delegation's position paper and resolution drafts to its new name. A paper already under
 // that name belongs to a delegation no longer on the list: it is kept, as "Name (2)", for the Mesa.
 // Doing it again finds nothing to move. Returns how many documents changed.
@@ -459,4 +439,4 @@ async function sweepDocuments(db, dir, { olderThan = 60 * 60 * 1000, now = Date.
 }
 
 module.exports = { createDocuments, documentSettings, detectFormat, cleanName, contentDisposition, canSee, view,
-  sweepDocuments, renamedDelegations, moveDocuments, moveProfiles, createUploadBudget, createLocks, sizeLabel, TYPES, FORMATS, GUIDE_LIMIT, normalize };
+  sweepDocuments, moveDocuments, moveProfiles, createUploadBudget, createLocks, sizeLabel, TYPES, FORMATS, GUIDE_LIMIT, normalize };

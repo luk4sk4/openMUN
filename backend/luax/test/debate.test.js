@@ -41,7 +41,7 @@ const names = items => items.map(item => item.nombre);
 
 test('the server accepts exactly the actions the shared rules know', () => {
   assert.deepEqual([...sessionActions].sort(), [...SESSION_ACTIONS].sort());
-  assert.deepEqual(CHAIR_ONLY_KEYS, ['registroIntervenciones', 'historicoMociones']);
+  assert.deepEqual(CHAIR_ONLY_KEYS, ['registroIntervenciones', 'historicoMociones', 'historicoEnmiendas', 'puntuacion']);
 });
 
 test('an unknown action or a malformed one changes nothing', () => {

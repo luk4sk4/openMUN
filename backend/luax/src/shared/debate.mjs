@@ -9,6 +9,7 @@
 // ESM so Vite can import it; the backend loads it with require() (Node >= 22.12).
 
 import { aplicarEnmiendaAArticulos, reconstruirTextoResolucion } from './resolution.mjs';
+import { PUNTUACION_ACTIONS, esAccionPuntuacion, reducePuntuacion } from './puntuacion.mjs';
 
 export const DEFAULT_ROOM_SETTINGS = Object.freeze({
   privacyMode: 'normal',          // 'normal' | 'hidden'
@@ -21,10 +22,13 @@ export const DEFAULT_ROOM_SETTINGS = Object.freeze({
   allowLiveVoting: true
 });
 
-// State only the chairs and the organization receive.
-export const CHAIR_ONLY_KEYS = Object.freeze(['registroIntervenciones', 'historicoMociones']);
+// State only the chairs and the organization receive: the logs (lists, newest first) and the scoring
+// of the delegations (shared/puntuacion.mjs).
+export const CHAIR_ONLY_LOGS = Object.freeze(['registroIntervenciones', 'historicoMociones', 'historicoEnmiendas']);
+export const CHAIR_ONLY_KEYS = Object.freeze([...CHAIR_ONLY_LOGS, 'puntuacion']);
 
-// Actions the chairs, the secretariat and the organization send (SESSION_ACTION).
+// Actions the chairs, the secretariat and the organization send (SESSION_ACTION). The secretariat
+// projects the debate, so it neither receives nor sends the scoring ones (services/policy.js).
 export const SESSION_ACTIONS = Object.freeze(['cambiarTipoSesion', 'registrarVotoPais', 'registrarVotos', 'configurarVotacion',
   'resetearVotacion', 'setPaises', 'cambiarEstatusPais', 'actualizarPais', 'eliminarPais', 'resetearAsistencia',
   'toggleVetoPais', 'ordenarPaisesAlfabetico', 'reordenarPaises', 'agregarOrador', 'removerOrador', 'moverOrador',
@@ -36,7 +40,7 @@ export const SESSION_ACTIONS = Object.freeze(['cambiarTipoSesion', 'registrarVot
   'ordenarMocionesDisruptividad', 'registrarIntervencion', 'actualizarRelojGSL', 'setEnmiendasSesion',
   'guardarResolucionEnmiendas', 'agregarEnmiendaResolucion', 'resolverEnmiendaResolucion',
   'eliminarEnmiendaResolucion', 'eliminar_propuesta_enmienda', 'controlarRelojDebate', 'aceptarPropuestaEnmienda',
-  'editarArticulo', 'eliminarArticulo', 'agregarArticulo', 'agregarPais']);
+  'editarArticulo', 'eliminarArticulo', 'agregarArticulo', 'agregarPais', ...PUNTUACION_ACTIONS]);
 
 export const VOTES = Object.freeze(['favor', 'contra', 'abstencion', 'pasar', 'favor_derechos', 'contra_derechos']);
 export const SPEECHES = Object.freeze(['GSL', 'CAUCUS', 'MOTION', 'POINT_MOTION', 'POINT']);
@@ -659,10 +663,90 @@ function cederTiempo(state, payload, id, at) {
   return state;
 }
 
+// The delegations that changed name from one committee list to the next, as [[old, new]]. The same id
+// with a name that is new in the list, while the old one is gone from it: a name that another
+// delegation has, before or after, stays with whoever has it (two names exchanged move nothing).
+const nameKey = value => typeof value === 'string' ? value.trim().toLocaleLowerCase('es') : null;
+export function renamedDelegations(before, after) {
+  if (before === after || !Array.isArray(before) || !Array.isArray(after)) return [];
+  const names = items => new Set(items.map(pais => nameKey(pais?.nombre)).filter(Boolean));
+  const taken = names(before);
+  const present = names(after);
+  const old = new Map(before.filter(pais => pais?.id != null && nameKey(pais.nombre)).map(pais => [pais.id, pais.nombre]));
+  const renamed = [];
+  for (const pais of after) {
+    const from = pais?.id != null && old.get(pais.id);
+    const to = nameKey(pais?.nombre);
+    if (!from || !to || present.has(nameKey(from)) || taken.has(to)) continue;
+    taken.add(to);
+    renamed.push([from, pais.nombre]);
+  }
+  return renamed;
+}
+
+// Speeches, motions, amendments and requests name their delegation: when it is renamed they follow,
+// so what it did stays its own.
+const NAMED_LISTS = [['registroIntervenciones', 'pais'], ['historicoMociones', 'proponente'], ['mociones', 'proponente'],
+  ['historicoEnmiendas', 'paisProponente'], ['enmiendasPropuestas', 'paisProponente'], ['speakingRequests', 'country'],
+  ['oradoresCola', 'nombre'], ['oradoresCaucus', 'nombre']];
+export function followRenames(state, before) {
+  const renamed = renamedDelegations(before, state.paises);
+  if (!renamed.length) return state;
+  const names = new Map(renamed.map(([from, to]) => [nameKey(from), to]));
+  const rename = (items, field) => mapItems(items, item => {
+    const to = isObject(item) ? names.get(nameKey(item[field])) : undefined;
+    return to === undefined ? item : { ...item, [field]: to };
+  });
+  const changes = {};
+  for (const [key, field] of NAMED_LISTS) if (Array.isArray(state[key])) changes[key] = rename(state[key], field);
+  const enmiendas = object(state.enmiendasSesion).enmiendas;
+  if (Array.isArray(enmiendas)) {
+    const next = rename(enmiendas, 'paisProponente');
+    if (next !== enmiendas) changes.enmiendasSesion = { ...state.enmiendasSesion, enmiendas: next };
+  }
+  if (isObject(state.caucusActivo)) {
+    const [caucus] = rename([state.caucusActivo], 'proponente');
+    if (caucus !== state.caucusActivo) changes.caucusActivo = caucus;
+  }
+  return set(state, changes);
+}
+
+// Opening another draft empties the amendments of the previous one. Who proposed each, and what became
+// of it, is kept here, as historicoMociones does with the motions. Newest first.
+function recordAmendments(state, before) {
+  const antes = list(object(before).enmiendas);
+  const ahora = list(object(state.enmiendasSesion).enmiendas);
+  if (antes === ahora) return state;
+  const historico = list(state.historicoEnmiendas);
+  const conocidas = new Map(historico.map(item => [item?.id, item]));
+  const vistas = new Map();
+  // The current copy of an amendment wins over the one before this change.
+  for (const e of [...ahora, ...antes]) {
+    if (!isObject(e) || e.id == null || vistas.has(e.id)) continue;
+    const item = { id: e.id, paisProponente: text(e.paisProponente || e.proponente), estado: text(e.estado) || 'pendiente',
+      ...(e.fecha != null && { fecha: e.fecha }) };
+    const previa = conocidas.get(e.id);
+    vistas.set(e.id, previa && previa.paisProponente === item.paisProponente && previa.estado === item.estado ? previa : item);
+  }
+  const next = [...[...vistas.values()].filter(item => !conocidas.has(item.id)),
+    ...historico.map(item => vistas.get(item?.id) ?? item)].slice(0, MAX_LIST);
+  return sameList(historico, next) ? state : { ...state, historicoEnmiendas: next };
+}
+
 // Apply one change. Unknown actions and malformed payloads leave the state as it was.
 export function reduceDebate(state, action) {
   const current = isObject(state) ? state : {};
   if (!isObject(action) || typeof action.type !== 'string') return current;
+  if (esAccionPuntuacion(action.type)) {
+    return set(current, { puntuacion: reducePuntuacion(current.puntuacion, action, { paises: current.paises }) });
+  }
+  let next = reduceAction(current, action);
+  if (next.paises !== current.paises) next = followRenames(next, current.paises);
+  if (next.enmiendasSesion !== current.enmiendasSesion) next = recordAmendments(next, current.enmiendasSesion);
+  return next;
+}
+
+function reduceAction(current, action) {
   const p = object(action.payload);
   const at = Number.isFinite(action.at) ? action.at : 0;
   const id = text(action.id ?? at);

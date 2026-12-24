@@ -77,7 +77,7 @@ export default function ClasificacionPremios({ datos, alAbrir }) {
     <div className="pt-dos">
       <section>
         <h3>{t('scoring.ui.ranking')}</h3>
-        {!calculo.clasificacion.length && <p className="pt-ayuda">{t('scoring.ui.rankingEmpty')}</p>}
+        {!calculo.clasificacion.length && <p className="pt-ayuda">{t(calculo.sinPesos ? 'scoring.ui.noWeights' : 'scoring.ui.rankingEmpty')}</p>}
         <ol className="pt-clasificacion">
           {calculo.clasificacion.map(c => (
             <li key={c.id}>

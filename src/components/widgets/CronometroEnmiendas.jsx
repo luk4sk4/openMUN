@@ -1,4 +1,5 @@
 import { useDebateRunning } from '../../hooks/useDebateRunning';
+import { useCronometroEnmiendas } from '../../hooks/useRelojDebate';
 import React, { useState, useEffect, useMemo, memo } from 'react';
 import {
   Play,
@@ -35,6 +36,7 @@ const CronometroEnmiendas = memo(({
   const [segundosRestantes, setSegundosRestantes] = useState(60);
   const [corriendo, setCorriendo] = useDebateRunning();
   const [paisSeleccionado, setPaisSeleccionado] = useState('');
+  useCronometroEnmiendas(paisSeleccionado);
   const [sonidoHabilitado, setSonidoHabilitado] = useState(true);
   const [intervencionGuardadaFeedback, setIntervencionGuardadaFeedback] = useState(false);
 

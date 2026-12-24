@@ -96,6 +96,45 @@ test('automatic facts: once each, following the motion, apart from the ticks by 
   assert.deepEqual(contar({ historicoMociones: [mocion('Aprobada')] }, [['guardarElementoPuntuacion', { lista: 'tipos', id: 'moc', cambios: { x: true } }]]), { mocok: [1, 0, 0] });
 });
 
+test('what happens just before the first clock is part of the first session', () => {
+  const estado = comite([...todos('fr', 8), tick('fr', 'poi', S1 - 60_000)], { registroIntervenciones: [discurso('Francia', S1, 1)],
+    historicoMociones: [{ id: 'm1', proponente: 'Francia', estado: 'Pendiente', fecha: new Date(S1 - 90_000).toISOString() }] });
+  const f = ficha(calcularPuntuacion(estado), 'fr');
+  assert.deepEqual(f.sesiones.map(s => [s.s, s.puntos]), [[S1, 4]]);
+  const vieja = calcularPuntuacion(comite([tick('fr', 'poi', S1 - 13 * 3600_000)]));
+  assert.deepEqual(ficha(vieja, 'fr').sesiones.map(s => s.s), [0], 'the day before is not');
+});
+
+test('a speaker skipped without speaking and a motion deleted before the vote do not score by themselves', () => {
+  const saltado = { ...discurso('Francia', S1, 1), tiempoHablado: 0 };
+  const retirada = { id: 'm1', proponente: 'Francia', estado: 'Retirada', fecha: new Date(S1 + 5).toISOString() };
+  const calculo = calcularPuntuacion(comite([], { registroIntervenciones: [saltado], historicoMociones: [retirada] }));
+  const f = ficha(calculo, 'fr');
+  assert.deepEqual(f.sesiones, [], 'nor do they make the session count for the others');
+  assert.deepEqual(f.hechos.map(h => h.fuera), ['sinHablar', 'retirada'], 'they are still shown');
+  assert.equal(ficha(calcularPuntuacion(comite([], { registroIntervenciones: [{ ...saltado, tiempoHablado: 12 }] })), 'fr').sesiones[0].puntos, 2);
+});
+
+test('a criterion made single-score counts one score per person, never a mean with old ones out of sight', () => {
+  const unico = ['guardarElementoPuntuacion', { lista: 'criterios', id: 'ora', cambios: { u: true } }];
+  const antes = [nota('fr', S1, 'ora', 4), nota('fr', S2, 'ora', 6), nota('fr', S2, 'ora', 8, BEA), unico];
+  const ora = acciones => ficha(calcularPuntuacion(comite(acciones)), 'fr').criterios[0];
+  assert.deepEqual(ora(antes).sesiones.map(s => [s.s, s.notas]), [[0, [{ a: ANA, nota: 6 }, { a: BEA, nota: 8 }]]]);
+  const estado = comite([...antes, nota('fr', S2, 'ora', 9)]);
+  assert.deepEqual(ficha(calcularPuntuacion(estado), 'fr').criterios[0].sesiones[0].notas.find(n => n.a === ANA).nota, 9);
+  const borrada = comite([...antes, nota('fr', 0, 'ora', null)]);
+  assert.deepEqual(ficha(calcularPuntuacion(borrada), 'fr').criterios[0].sesiones[0].notas.map(n => n.a), [BEA], 'removed, no older one comes back');
+});
+
+test('with every weight at 0 it says so, and a removed delegation keeps its name', () => {
+  const ceros = ['ora', 'con', 'dip', 'lid', 'red', 'pro'].map(id => ['guardarElementoPuntuacion', { lista: 'criterios', id, cambios: { p: 0 } }]);
+  assert.equal(calcularPuntuacion(comite([...ceros, ...todos('fr', 8)])).sinPesos, true);
+  assert.equal(calcularPuntuacion(comite([...ceros, ['ajustarPuntuacion', { cambios: { pesoRubrica: 0 } }]])).sinPesos, false);
+  const estado = comite(todos('fr', 8));
+  const sin = { ...estado, paises: paises.slice(1), puntuacion: { ...estado.puntuacion, bajas: [{ d: 'fr', n: 'Francia' }] } };
+  assert.equal(calcularPuntuacion(sin).eliminadas[0].nombre, 'Francia');
+});
+
 test('two delegations with one name get no automatic fact; unknown names and removed delegations are kept apart', () => {
   const estado = comite([...todos('fr', 7), tick('fr', 'poi')], { registroIntervenciones: [discurso('Francia', S1, 1), discurso('Narnia', S1, 2)] });
   estado.paises = [{ id: 'cl', nombre: 'Chile' }, { id: 'x1', nombre: 'Francia' }, { id: 'x2', nombre: 'francia ' }];

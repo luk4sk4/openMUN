@@ -1,5 +1,5 @@
-import { delegacionDe, HECHOS, puntuacionDeOtraVersion, puntuacionInicial } from '../../backend/luax/src/shared/puntuacion.mjs';
-import { normalizarSesionesDebate, sesionDelRegistro } from './debateSessions.js';
+import { ANTES_DE_EMPEZAR, delegacionDe, HECHOS, puntuacionDeOtraVersion, puntuacionInicial } from '../../backend/luax/src/shared/puntuacion.mjs';
+import { fechaRegistro, normalizarSesionesDebate, sesionDelRegistro } from './debateSessions.js';
 
 // La nota de cada delegación, calculada al mostrarla: nada de esto se guarda (docs/PUNTUACION.md, 4 y 5).
 //
@@ -27,13 +27,23 @@ const unirPorId = (...listas) => {
   return listas.flat().filter(item => item && typeof item === 'object' && (item.id == null || (!vistos.has(item.id) && vistos.add(item.id))));
 };
 
-// Lo que openMUN ya sabe de cada delegación: [{ auto, nombre, s, ref, item }].
+// La sesión en la que cae un momento. Lo que pasa justo antes del primer reloj (una moción, un tick) es ya
+// de la primera sesión: si no, partiría la participación en dos.
+const sesionDe = (momento, sesiones) => sesiones.findLast(inicio => inicio <= momento)
+  ?? (sesiones.length && momento >= sesiones[0] - ANTES_DE_EMPEZAR ? sesiones[0] : 0);
+
+// Por qué un hecho no cuenta por sí solo: un orador al que se pasó sin hablar, o una moción borrada antes
+// de votarse. Los registros antiguos sin tiempo cuentan.
+const fueraDe = (auto, item) => auto === 'discurso' && item.tiempoHablado === 0 ? 'sinHablar'
+  : auto === 'mocion' && item.estado === 'Retirada' ? 'retirada' : null;
+
+// Lo que openMUN ya sabe de cada delegación: [{ auto, nombre, s, ref, fuera, item }].
 export function hechosAutomaticos({ registroIntervenciones, historicoMociones, mociones, historicoEnmiendas, enmiendasSesion }, sesiones) {
   const hechos = [];
   const anotar = (auto, nombre, item) => {
     const s = sesionDelRegistro(item, sesiones);
-    hechos.push({ auto, nombre: typeof nombre === 'string' ? nombre : '', s: s === 'SIN_SESION' ? 0 : s,
-      ref: item.id == null ? null : HECHOS[auto] + ':' + item.id, item });
+    hechos.push({ auto, nombre: typeof nombre === 'string' ? nombre : '', s: s === 'SIN_SESION' ? sesionDe(fechaRegistro(item) ?? 0, sesiones) : s,
+      fuera: fueraDe(auto, item), ref: item.id == null ? null : HECHOS[auto] + ':' + item.id, item });
   };
   for (const item of lista(registroIntervenciones)) if (item && typeof item === 'object') anotar('discurso', item.pais || item.orador, item);
   for (const item of unirPorId(lista(mociones), lista(historicoMociones))) {
@@ -54,6 +64,7 @@ export function hechosAutomaticos({ registroIntervenciones, historicoMociones, m
 //   eliminadas     fichas de delegaciones puntuadas que ya no están en la lista
 //   avisos         nombresRepetidos: sus hechos no se asignan a ninguna; sinDelegacion: nombres de los
 //                  registros que no están en la lista
+//   sinPesos       la rúbrica cuenta, pero ningún criterio tiene peso
 // Si la puntuación es de una versión más nueva de openMUN, devuelve { otraVersion: true } y todo vacío.
 export function calcularPuntuacion(estado) {
   const otraVersion = puntuacionDeOtraVersion(estado.puntuacion);
@@ -86,7 +97,7 @@ export function calcularPuntuacion(estado) {
     }
   }
   const marcas = Object.entries(p.marcas).map(([id, marca]) => ({ id, ...marca,
-    s: sesiones.findLast(inicio => inicio <= marca.h) ?? 0 })).sort((a, b) => b.h - a.h || (a.id < b.id ? -1 : 1));
+    s: sesionDe(marca.h, sesiones) })).sort((a, b) => b.h - a.h || (a.id < b.id ? -1 : 1));
   const descartes = new Map(marcas.filter(m => m.x).map(m => [m.x, m.id]));
   for (const marca of marcas) paraDe(marca.d).marcas.push(marca);
   for (const hoja of Object.values(p.hojas)) paraDe(hoja.d).hojas.push(hoja);
@@ -97,7 +108,7 @@ export function calcularPuntuacion(estado) {
   for (const hecho of hechosAutomaticos(estado, sesiones)) {
     const tipo = tipoPorHecho.get(hecho.auto);
     const descarte = hecho.ref !== null && descartes.get(hecho.ref);
-    if (tipo?.p && !descarte) activas.add(hecho.s);
+    if (tipo?.p && !descarte && !hecho.fuera) activas.add(hecho.s);
     const id = porNombre.get(clave(hecho.nombre));
     if (id) paraDe(id).hechos.push({ ...hecho, tipo: tipo?.id ?? null, descarte: descarte || null });
     else if (id === undefined && hecho.nombre) sinDelegacion.set(clave(hecho.nombre), hecho.nombre.trim());
@@ -106,16 +117,22 @@ export function calcularPuntuacion(estado) {
 
   // ── La ficha de cada una ──
   const pesoTotal = suma(criterios, c => c.p);
+  const nombresDeBajas = new Map(lista(p.bajas).map(baja => [baja.d, baja.n]));
   const ficha = ([id, { pais, hechos, marcas: suyas, hojas }]) => {
     const partes = hojas.flatMap(hoja => hoja.s.map(parte => ({ ...parte, a: hoja.a })));
     const ausencias = new Set(partes.filter(parte => parte.f).map(parte => parte.s));
 
     const porCriterio = criterios.map((criterio) => {
       const enSesion = new Map();
+      const unica = new Map(); // evaluador → { s, nota }
       for (const { s, v, a } of partes) {
         const nota = v.find(([c]) => c === criterio.id)?.[1];
-        if (nota !== undefined) enSesion.set(s, [...(enSesion.get(s) || []), { a, nota }]);
+        if (nota === undefined) continue;
+        if (!criterio.u) enSesion.set(s, [...(enSesion.get(s) || []), { a, nota }]);
+        // De nota única: la suya, o la última que puso por sesión antes de que el criterio lo fuera.
+        else if (!unica.has(a) || s === 0 || (unica.get(a).s !== 0 && s > unica.get(a).s)) unica.set(a, { s, nota });
       }
+      if (unica.size) enSesion.set(0, [...unica].map(([a, { nota }]) => ({ a, nota })));
       const detalle = [...enSesion].sort(([a], [b]) => a - b).map(([s, notas]) => {
         const valores = notas.map(n => n.nota);
         return { s, notas, nota: media(valores), discrepancia: Math.max(...valores) - Math.min(...valores) >= DISCREPANCIA };
@@ -135,7 +152,7 @@ export function calcularPuntuacion(estado) {
       const cuenta = suyo.get(s) || suyo.set(s, { automaticas: 0, aMano: 0, descartadas: 0 }).get(s);
       cuenta[campo]++;
     };
-    for (const hecho of hechos) contar(hecho.tipo, hecho.s, hecho.descarte ? 'descartadas' : 'automaticas');
+    for (const hecho of hechos) if (!hecho.fuera) contar(hecho.tipo, hecho.s, hecho.descarte ? 'descartadas' : 'automaticas');
     for (const marca of suyas) if (!marca.x) contar(marca.t, marca.s, 'aMano');
     const puntosPorSesion = new Map();
     const porTipo = tipos.map((tipo) => {
@@ -172,7 +189,7 @@ export function calcularPuntuacion(estado) {
       estadoNota = cobertura < COBERTURA_MINIMA ? 'provisional' : cobertura < 1 ? 'incompleta' : 'completa';
     }
     return {
-      id, pais, nombre: pais?.nombre ?? null,
+      id, pais, nombre: pais?.nombre ?? nombresDeBajas.get(id) ?? null,
       final: redondearNota(final), estado: estadoNota, clasifica: ['completa', 'incompleta'].includes(estadoNota),
       rubrica, participacion, cobertura,
       criterios: porCriterio, criteriosConNota: conNota.length, criteriosQuePesan: criterios.filter(c => c.p > 0).length,
@@ -187,6 +204,8 @@ export function calcularPuntuacion(estado) {
   const delegaciones = fichas.filter(f => f.pais);
   return {
     otraVersion, ajustes, sesiones, delegaciones,
+    // Con todos los pesos a 0 no hay nota que calcular, por muchas que se pongan.
+    sinPesos: ajustes.pesoRubrica > 0 && pesoTotal === 0,
     criterios, tipos, premios: p.premios.filter(premio => !premio.x), evaluadores: p.evaluadores,
     clasificacion: clasificar(delegaciones),
     eliminadas: otraVersion ? [] : fichas.filter(f => !f.pais),

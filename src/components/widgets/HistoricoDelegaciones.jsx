@@ -20,8 +20,10 @@ import {
   NotebookPen,
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { delegacionDe } from '../../../backend/luax/src/shared/puntuacion.mjs';
+import { useToast } from '../../context/ToastContext';
 import { useLiveRoom } from '../../context/LiveRoomContext';
-import { normalizeSpeakerNote, calculateSpeakerScoreStats } from '../../utils/speakerNotes';
+import { calculateSpeakerScoreStats, reunirNotasOradores } from '../../utils/speakerNotes';
 import CountryFlag from '../common/CountryFlag';
 import ConfirmModal from '../modals/ConfirmModal';
 import GraficosParticipacion from '../dashboard/GraficosParticipacion';
@@ -88,8 +90,11 @@ const HistoricoDelegaciones = () => {
     comiteConfig,
     agendaSesion,
     votacionSesion,
-    notasOradores = []
+    notasOradores = [],
+    puntuacion,
+    puntuador
   } = useSession();
+  const { addToast } = useToast();
 
   let p2pNotes = [];
   try {
@@ -147,28 +152,7 @@ const HistoricoDelegaciones = () => {
   }, [tiempoExtra]);
 
   // Consolidar todas las notas de oradores provenientes de useLiveRoom, SessionContext y localStorage
-  const todasLasNotas = useMemo(() => {
-    const rawList = [];
-    if (Array.isArray(p2pNotes) && p2pNotes.length > 0) rawList.push(...p2pNotes);
-    if (Array.isArray(notasOradores) && notasOradores.length > 0) rawList.push(...notasOradores);
-    try {
-      const savedOradores = JSON.parse(localStorage.getItem('openmun_notas_oradores') || '[]');
-      if (Array.isArray(savedOradores)) rawList.push(...savedOradores);
-    } catch {}
-    try {
-      const savedNotes = JSON.parse(localStorage.getItem('openmun_notes') || '[]');
-      if (Array.isArray(savedNotes)) rawList.push(...savedNotes);
-    } catch {}
-
-    const mapa = new Map();
-    rawList.forEach(item => {
-      const norm = normalizeSpeakerNote(item);
-      if (norm && norm.pais && !mapa.has(norm.id)) {
-        mapa.set(norm.id, norm);
-      }
-    });
-    return Array.from(mapa.values());
-  }, [p2pNotes, notasOradores]);
+  const todasLasNotas = useMemo(() => reunirNotasOradores(p2pNotes, notasOradores), [p2pNotes, notasOradores]);
 
   const listaMocionesFuente = (historicoMociones && historicoMociones.length > 0) ? historicoMociones : mociones;
   const listaEnmiendasFuente = useMemo(() => enmiendasSesion?.enmiendas || [], [enmiendasSesion]);
@@ -260,8 +244,24 @@ const HistoricoDelegaciones = () => {
     });
   };
 
-  const handleIncrementarPregunta = (paisId) => {
-    const key = getAdjustmentKey(paisId);
+  // Los POI son ticks de la puntuación: los comparten todas las Mesas y cuentan para la nota. Lo que se
+  // corrige de otro día o sesión (un tick es de ahora) y lo de Secretaría, que no puntúa, sigue siendo
+  // un ajuste de este navegador, como los que ya había.
+  const enElFiltro = item => (diaSeleccionado === 'TODOS' || extraerClaveFecha(item) === diaSeleccionado) &&
+    (sesionSeleccionada === 'TODAS' || String(sesionDelRegistro(item, sesionesDebate)) === sesionSeleccionada);
+  const marcasPoi = useMemo(() => Object.entries(puntuacion?.marcas || {}).filter(([, m]) => m.t === 'poi' && !m.x)
+    .map(([id, m]) => ({ id, d: m.d, fecha: m.h })).sort((a, b) => a.fecha - b.fecha), [puntuacion]);
+  const soloAjuste = enElFiltro({ fecha: Date.now() }) ? '' : `. ${t('scoring.ui.adjustOnly')}`;
+  // true: hecho o rechazado con su motivo. false: aquí no se puntúa.
+  const comoTick = (resultado) => {
+    if (resultado.motivo === 'permiso') return false;
+    if (!resultado.ok) addToast({ type: 'error', title: t('scoring.ui.notSaved'), message: t('scoring.errors.' + resultado.motivo) });
+    return true;
+  };
+
+  const handleIncrementarPregunta = (pais) => {
+    if (enElFiltro({ fecha: Date.now() }) && comoTick(puntuador.puntuarMarca(delegacionDe(pais), 'poi'))) return;
+    const key = getAdjustmentKey(pais.id);
     setPreguntasExtras(prev => {
       const next = {
         ...prev,
@@ -273,8 +273,10 @@ const HistoricoDelegaciones = () => {
     });
   };
 
-  const handleDecrementarPregunta = (paisId) => {
-    const key = getAdjustmentKey(paisId);
+  const handleDecrementarPregunta = (pais) => {
+    const ultima = marcasPoi.findLast(m => m.d === delegacionDe(pais) && enElFiltro(m));
+    if (ultima && comoTick(puntuador.quitarMarca(ultima.id))) return;
+    const key = getAdjustmentKey(pais.id);
     setPreguntasExtras(prev => {
       const next = {
         ...prev,
@@ -372,9 +374,10 @@ const HistoricoDelegaciones = () => {
       const discursosGlobalBase = todasIntervencionesPais.length || (Number.isFinite(Number(p.discursos)) ? Number(p.discursos) : 0);
       const totalDiscursosGlobal = Math.max(0, discursosGlobalBase + (discursosExtras[`TODOS_${p.id}`] || 0));
 
-      // Preguntas / POIs (ajustes directos con botones +/-)
-      const totalPreguntas = Math.max(0, preguntasExtras[getAdjustmentKey(p.id)] || 0);
-      const totalPreguntasGlobal = Math.max(0, preguntasExtras[`TODOS_${p.id}`] || 0);
+      // Preguntas / POIs: ticks de la puntuación más los ajustes de este navegador
+      const suyas = marcasPoi.filter(m => m.d === delegacionDe(p));
+      const totalPreguntas = suyas.filter(enElFiltro).length + Math.max(0, preguntasExtras[getAdjustmentKey(p.id)] || 0);
+      const totalPreguntasGlobal = suyas.length + Math.max(0, preguntasExtras[`TODOS_${p.id}`] || 0);
 
       // Media de notas otorgadas por los Chairs
       const statsNotas = calculateSpeakerScoreStats(notasFiltradas, p.nombre);
@@ -417,7 +420,7 @@ const HistoricoDelegaciones = () => {
         notasPais
       };
     });
-  }, [paises, intervencionesFiltradas, mocionesFiltradas, enmiendasFiltradas, registroIntervenciones, tiempoExtra, preguntasExtras, discursosExtras, notasFiltradas, todasLasNotas, diaSeleccionado, sesionSeleccionada]);
+  }, [paises, intervencionesFiltradas, mocionesFiltradas, enmiendasFiltradas, registroIntervenciones, tiempoExtra, preguntasExtras, marcasPoi, discursosExtras, notasFiltradas, todasLasNotas, diaSeleccionado, sesionSeleccionada]);
 
   const notasDelPaisAbierto = paisNotasAbierto !== null
     ? (datosPaises.find(p => p.nombre === paisNotasAbierto)?.notasPais || [])
@@ -1255,7 +1258,7 @@ const HistoricoDelegaciones = () => {
                           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem' }}>
                               <button
-                                onClick={() => handleDecrementarPregunta(p.id)}
+                                onClick={() => handleDecrementarPregunta(p)}
                                 style={{
                                   background: 'var(--input-bg)',
                                   border: '1px solid var(--border-color)',
@@ -1271,7 +1274,7 @@ const HistoricoDelegaciones = () => {
                                   lineHeight: 1,
                                   transition: 'all 0.15s ease'
                                 }}
-                                title={t('ui.subtract1Question')}
+                                title={t('ui.subtract1Question') + soloAjuste}
                                 aria-label={t('ui.subtract1Question')}
                               >
                                 -
@@ -1280,7 +1283,7 @@ const HistoricoDelegaciones = () => {
                                 {p.totalPreguntas}
                               </span>
                               <button
-                                onClick={() => handleIncrementarPregunta(p.id)}
+                                onClick={() => handleIncrementarPregunta(p)}
                                 style={{
                                   background: 'var(--input-bg)',
                                   border: '1px solid var(--border-color)',
@@ -1297,7 +1300,7 @@ const HistoricoDelegaciones = () => {
                                   fontWeight: '700',
                                   transition: 'all 0.15s ease'
                                 }}
-                                title={t('ui.add1QuestionAsked')}
+                                title={t('ui.add1QuestionAsked') + soloAjuste}
                                 aria-label={t('ui.add1QuestionAsked')}
                               >
                                 +

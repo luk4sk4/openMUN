@@ -343,7 +343,7 @@ function aplicarPlantilla(p, datos, contexto) {
     const puestos = [];
     for (const nuevo of datos[lista]) {
       if (!isObject(nuevo) || typeof nuevo.id !== 'string' || !ID.test(nuevo.id) || repetido(nuevo.id)) return rechazo('valor');
-      const { auto, ...cambios } = nuevo; // only the built-in types count what the room logs
+      const { auto: _auto, ...cambios } = nuevo; // only the built-in types count what the room logs
       const { item, motivo } = cambiarElemento(lista, p[lista].find(i => i.id === nuevo.id) || { id: nuevo.id, ...NUEVO[lista] },
         { x: false, ...cambios }, contexto);
       if (motivo) return rechazo(motivo);

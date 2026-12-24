@@ -44,7 +44,7 @@ const DEBATE_KEYS = ['ajustes', 'articulo', 'articuloId', 'articulos', 'bandera'
   'mocionData', 'nombre', 'nombreComite', 'nuevoEstado', 'nuevoEstatus', 'nuevoTema', 'nuevosCampos', 'oradorId', 'oradorNombre',
   'overtime', 'pais', 'paisObj', 'paises', 'payload', 'prefijo', 'ronda', 'segundosRestantes', 'sesiones', 'settings',
   'temaActual', 'temasPropuestos', 'texto', 'tiempoAsignado', 'tiempoHablado', 'tiempoInicial', 'tipo', 'titulo', 'toIndex',
-  'ultimaActividad', 'vote', 'voto'];
+  'ultimaActividad', 'vote', 'voto', 'a', 'antesDe', 'c', 'cambios', 'criterios', 'd', 'f', 'h', 'lista', 'm', 'n', 's', 't', 'tipos', 'v', 'x'];
 const plausible = fc.oneof(fc.constantFrom('France', 'Spain', 'Italy', 'fr', 0, 1, 2, 60, 'favor', 'GSL', 'formal'),
   fc.integer({ min: -3, max: 5 }), fc.string({ maxLength: 8 }));
 const debatePayload = fc.oneof(

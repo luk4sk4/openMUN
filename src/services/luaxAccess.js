@@ -327,6 +327,8 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
     reviewDocument: (id, conferenceId, body) => call(committeeScope(id, conferenceId), 'documents.review', { comiteId: id, ...body }).then(done),
     setDocumentVisibility: (id, conferenceId, body) => call(committeeScope(id, conferenceId), 'documents.visibility', { comiteId: id, ...body }),
     deleteDocument: (id, conferenceId, documentId) => call(committeeScope(id, conferenceId), 'documents.delete', { comiteId: id, id: documentId }).then(done),
+    endorseDocument: (id, conferenceId, body) => call(committeeScope(id, conferenceId), 'documents.endorse', { comiteId: id, ...body }),
+    setEndorsementThreshold: (id, conferenceId, minimo) => call(committeeScope(id, conferenceId), 'documents.threshold', { comiteId: id, minimo }),
     async uploadDocument(id, conferenceId, { tipo, file, nombre, pais, titulo, publico }) {
       const params = new URLSearchParams({ tipo, nombre: nombre || file?.name || 'documento' });
       if (pais) params.set('pais', pais);

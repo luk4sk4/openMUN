@@ -47,6 +47,10 @@ export const subirDocumento = (comiteId, conferenciaId, datos) => luaxAccess.upl
 export const revisarDocumento = (comiteId, conferenciaId, datos) => luaxAccess.reviewDocument(comiteId, conferenciaId, datos);
 // { id, publico } para una guía o un documento de posición; { tipo: 'posicion', publico } para todos.
 export const cambiarVisibilidad = (comiteId, conferenciaId, datos) => luaxAccess.setDocumentVisibility(comiteId, conferenciaId, datos);
+// Patrocinar ('patrocina'), firmar ('firma') o retirar (null) un borrador de resolución.
+export const avalarResolucion = (comiteId, conferenciaId, id, tipo) => luaxAccess.endorseDocument(comiteId, conferenciaId, { id, tipo });
+// Firmas necesarias para presentar un borrador; null vuelve al mínimo automático.
+export const fijarMinimoAvales = (comiteId, conferenciaId, minimo) => luaxAccess.setEndorsementThreshold(comiteId, conferenciaId, minimo);
 export const borrarDocumento = (comiteId, conferenciaId, id) => luaxAccess.deleteDocument(comiteId, conferenciaId, id);
 
 // Descarga el archivo con la sesión de la sala y lo guarda con su nombre.

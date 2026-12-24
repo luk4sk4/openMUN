@@ -36,7 +36,7 @@ export default function LiveRoomModal({ isOpen, onClose, initialTab }) {
   const {
     connectionStatus, chairInRoom, error, roomId, roomSettings, updateRoomSettings,
     connectedPeers = [], kick, speakingRequests = [], enmiendasPropuestas = [], liveModalTab,
-    enterRoomAsChair, leaveRoomAsChair, salaRapidaInfo,
+    enterRoomAsChair, leaveRoomAsChair, faltaPinMesa, entrarConPinDeMesa, salaRapidaInfo,
     secretPassword, setSecretPassword, staffPassword, setStaffPassword, backroomPassword, setBackroomPassword,
     passwordsAjenas = [], aplicarPasswordsRoles
   } = useLiveRoom();
@@ -169,6 +169,10 @@ export default function LiveRoomModal({ isOpen, onClose, initialTab }) {
                 </div>
                 {chairInRoom ? (
                   <button type="button" className="live-btn" onClick={salir}><LogOut size={15} aria-hidden="true" />{t('liveRoom.leave')}</button>
+                ) : faltaPinMesa ? (
+                  <button type="button" className="live-btn live-btn-primary" onClick={entrarConPinDeMesa}>
+                    <Key size={15} aria-hidden="true" />{t('liveRoom.enterWithPin')}
+                  </button>
                 ) : (
                   <button type="button" className="live-btn live-btn-primary" onClick={() => enterRoomAsChair()} disabled={connectionStatus === 'connecting'}>
                     <LogIn size={15} aria-hidden="true" />{connectionStatus === 'connecting' ? t('ui.connecting') : t('liveRoom.enter')}

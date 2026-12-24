@@ -32,7 +32,7 @@ const texto = { margin: '0.2rem 0 0', fontSize: '0.8rem', lineHeight: 1.45, colo
 // con la explicación cuando su sesión termina, así que aquí solo aparece el aviso de la Mesa.
 export default function AvisoConexion() {
   const { t } = useTranslation();
-  const { avisoConexion, role, error, volverAEntrar } = useLiveRoom();
+  const { avisoConexion, role, error, volverAEntrar, faltaPinMesa, entrarConPinDeMesa } = useLiveRoom();
   const [entrando, setEntrando] = useState(false);
 
   if (avisoConexion === 'sesion' || avisoConexion === 'fuera') {
@@ -48,6 +48,7 @@ export default function AvisoConexion() {
           type="button"
           disabled={entrando}
           onClick={async () => {
+            if (faltaPinMesa) return entrarConPinDeMesa();
             setEntrando(true);
             await volverAEntrar();
             setEntrando(false);
@@ -69,7 +70,7 @@ export default function AvisoConexion() {
           }}
         >
           {sesion ? <LogIn size={14} aria-hidden="true" /> : <RefreshCw size={14} aria-hidden="true" />}
-          {entrando ? t('ui.connecting') : sesion ? t('connection.reenter') : t('connection.retry')}
+          {entrando ? t('ui.connecting') : faltaPinMesa ? t('liveRoom.enterWithPin') : sesion ? t('connection.reenter') : t('connection.retry')}
         </button>
       </div>
     );

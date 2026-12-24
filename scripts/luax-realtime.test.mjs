@@ -131,3 +131,29 @@ test('entering a room of another conference forgets the one opened before in thi
   assert.equal(after('{"id":"Alpha"}'), 1);
   assert.equal(after('not json'), 0);
 });
+
+// The chair's way in, with what this browser remembers and the sessions open in this tab.
+const entrada = ({ saved = {}, chairs = [], organizations = [] }, room = 'MUN-NEW234') => vm.runInNewContext(source + '\nentradaDeMesa(' + JSON.stringify(room) + ')', {
+  JSON, Map, Set, Object, Date, String,
+  localStorage: { getItem: key => saved[key] ?? null, setItem: () => {}, removeItem: () => {} },
+  luaxAccess: { hasChair: id => chairs.includes(id), hasOrganization: id => organizations.includes(id) }
+});
+
+test('a conference this browser remembers does not make its committee that conference\'s', () => {
+  assert.equal(entrada({}), 'crear');
+  assert.equal(entrada({ saved: { openmun_current_conf_id: 'old-conf' } }), 'crear', 'a conference only looked at');
+  assert.equal(entrada({ saved: { openmun_current_conf_id: 'old-conf' }, organizations: ['old-conf'] }), 'crear', 'an organizer with a committee of their own');
+  assert.equal(entrada({ saved: { openmun_current_conf_id: 'old-conf', openmun_current_comite_id: 'old-room', openmun_last_room_id: 'OLD-ROOM',
+    openmun_user_role: 'delegate' } }, 'OLD-ROOM'), 'crear', 'a room entered as a delegation');
+});
+
+test('the chair of a committee on the server is never offered a second conference', () => {
+  const saved = { openmun_current_conf_id: 'conf', openmun_current_comite_id: 'room', openmun_last_room_id: 'room', openmun_user_role: 'chair', openmun_mesa_activa: 'true' };
+  assert.equal(entrada({ saved, chairs: ['room'] }), 'abierta');
+  assert.equal(entrada({ saved, organizations: ['conf'] }), 'organizacion');
+  assert.equal(entrada({ saved }), 'caducada', 'the session ended: the Chair PIN opens it again');
+  // Opening the conference panel forgets the committee, not that this browser is its chair.
+  assert.equal(entrada({ saved: { openmun_current_conf_id: 'conf', openmun_last_room_id: 'room', openmun_user_role: 'chair' } }, 'room'), 'caducada');
+  const keys = JSON.stringify({ 'mun-abc234': { conferenceId: 'sala-mun-abc234', chairPin: '123456', usadaEn: Date.now() } });
+  assert.equal(entrada({ saved: { openmun_current_conf_id: 'sala-mun-abc234', openmun_current_comite_id: 'mun-abc234', openmun_salas_rapidas: keys } }), 'sala-rapida');
+});

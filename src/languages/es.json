@@ -4853,7 +4853,7 @@
       "replaceWith": "El archivo los sustituye por los suyos: {{notas}} notas o comentarios y {{ticks}} ticks. Antes se descarga un respaldo de lo que hay ahora.",
       "replaceWithNothing": "El archivo no trae puntuación, así que se perderán. Antes se descarga un respaldo de lo que hay ahora.",
       "replaceByCopy": "Se sustituirán por los de la copia.",
-      "adjustOnly": "De otro día o sesión: ajusta el Histórico en este navegador, sin puntuar"
+      "adjustOnly": "De otro día o sesión: ajusta el Histórico, sin puntuar"
     }
   }
 }

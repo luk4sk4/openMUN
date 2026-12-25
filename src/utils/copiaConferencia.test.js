@@ -68,7 +68,7 @@ test('closing the committee editor saves only when something changed', () => {
   assert.equal(cambiosDelComite(inicial, { ...inicial, tipo_sesion: 'informal' }).tipo_sesion, 'informal');
   assert.deepEqual(cambiosDelComite(null, inicial).datos_json, inicial.datos, 'without a starting point everything is sent');
   // The scores belong to the room: the copy the editor read when it opened never goes back.
-  const leidas = { ...inicial, datos: { ...inicial.datos, puntuacion: { v: 1 }, historicoEnmiendas: [{ id: 'e' }] } };
+  const leidas = { ...inicial, datos: { ...inicial.datos, puntuacion: { v: 1 }, historicoEnmiendas: [{ id: 'e' }], ajustesHistorico: { discursosExtra: { TODOS_1: 1 } } } };
   assert.deepEqual(cambiosDelComite(null, leidas).datos_json, inicial.datos);
   assert.equal(cambiosDelComite(inicial, leidas), null);
 });

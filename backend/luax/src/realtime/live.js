@@ -2,7 +2,7 @@ const { httpError } = require('../services/auth');
 const { createDebateQueue } = require('../services/debateQueue');
 const { createBatcher } = require('../services/batch');
 const { publicState, privateState } = require('../services/committeeState');
-const { CHAIR_ONLY_KEYS, CHAIR_ONLY_LOGS, renamedDelegations } = require('../shared/debate.mjs');
+const { CHAIR_ONLY_KEYS, CHAIR_ONLY_LOGS, normalizarAjustes, renamedDelegations } = require('../shared/debate.mjs');
 const { normalizarPuntuacion } = require('../shared/puntuacion.mjs');
 const { moveDocuments, moveProfiles } = require('../services/documents');
 const { step } = require('./debate');
@@ -12,12 +12,14 @@ const notLogged = () => httpError(503, 'No se pudo confirmar que este cambio que
 
 const normalize = value => typeof value === 'string' ? value.trim().toLocaleLowerCase('es') : null;
 
-// The logs and the scoring of the delegations: kept with the private state, sent to chairs only.
+// The logs, the scoring of the delegations and the corrections of the history table: kept with the private state, sent to chairs only.
 // options: { limit: false } for what the server stored itself (see committeeState.js).
 // A value that names `puntuacion` replaces it, also with nothing (null): a backup made before scoring.
 function chairOnlyState(value, options) {
   const picked = Object.fromEntries(CHAIR_ONLY_LOGS.filter(key => Array.isArray(value?.[key])).map(key => [key, value[key]]));
   if (value?.puntuacion !== undefined) picked.puntuacion = normalizarPuntuacion(value.puntuacion);
+  // null too: the column answers it for a committee without any.
+  if (value?.ajustesHistorico != null) picked.ajustesHistorico = normalizarAjustes(value.ajustesHistorico);
   return privateState(picked, options);
 }
 

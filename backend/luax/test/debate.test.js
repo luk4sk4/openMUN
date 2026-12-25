@@ -2,7 +2,7 @@
 // checked on its own: what it changes, and that it leaves its input untouched.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { reduceDebate, SESSION_ACTIONS, CHAIR_ONLY_KEYS, speakingOutcome, normalizarVoto, diffOps, applyOps,
+const { reduceDebate, normalizarAjustes, SESSION_ACTIONS, CHAIR_ONLY_KEYS, speakingOutcome, normalizarVoto, diffOps, applyOps,
   compararMocionesDisruptividad, relojEn, RELOJ_INICIAL, resultadoVotacion, puedeAbstenerse, turnoDe } = require('../src/shared/debate.mjs');
 const { sessionActions } = require('../src/services/policy');
 
@@ -41,7 +41,7 @@ const names = items => items.map(item => item.nombre);
 
 test('the server accepts exactly the actions the shared rules know', () => {
   assert.deepEqual([...sessionActions].sort(), [...SESSION_ACTIONS].sort());
-  assert.deepEqual(CHAIR_ONLY_KEYS, ['registroIntervenciones', 'historicoMociones', 'historicoEnmiendas', 'puntuacion']);
+  assert.deepEqual(CHAIR_ONLY_KEYS, ['registroIntervenciones', 'historicoMociones', 'historicoEnmiendas', 'puntuacion', 'ajustesHistorico']);
 });
 
 test('an unknown action or a malformed one changes nothing', () => {
@@ -52,6 +52,21 @@ test('an unknown action or a malformed one changes nothing', () => {
     assert.doesNotThrow(() => reduceDebate(state, { type, payload: null, id: 'x', at: AT }), type);
     assert.doesNotThrow(() => reduceDebate({}, { type, payload: { paises: 'x', id: 5, index: 'a' }, id: 'x', at: AT }), type);
   }
+});
+
+test('the corrections of the history table add up, and a malformed one changes nothing', () => {
+  const adjust = (state, tipo, clave, cambio) => run('ajustarHistorico', { tipo, clave, cambio }, state);
+  let state = base();
+  for (const by of [1, 1, -3]) state = adjust(state, 'discursosExtra', 'TODOS_es', by);
+  state = adjust(state, 'tiempoExtra', '2026-12-25_sesion_5_es', 30);
+  assert.deepEqual(state.ajustesHistorico, { discursosExtra: { TODOS_es: -1 }, tiempoExtra: { '2026-12-25_sesion_5_es': 30 } });
+  assert.equal(adjust(state, 'preguntasExtra', 'TODOS_es', -1), state, 'questions never go below zero');
+  for (const [tipo, clave, cambio] of [['otro', 'TODOS_es', 1], ['discursosExtra', '', 1], ['discursosExtra', '__proto__', 1],
+    ['discursosExtra', 'TODOS_es', '1'], ['discursosExtra', 'TODOS_es', 0.5], ['tiempoExtra', 'TODOS_es', 1e9]]) {
+    assert.equal(adjust(state, tipo, clave, cambio), state, [tipo, clave, cambio].join());
+  }
+  assert.deepEqual(normalizarAjustes({ discursosExtra: { a: 1, b: 'x' }, tiempoExtra: [], otro: { a: 1 } }), { discursosExtra: { a: 1 } });
+  assert.deepEqual(normalizarAjustes('x'), {});
 });
 
 test('session type', () => {

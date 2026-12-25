@@ -106,7 +106,7 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
       const scoringFile = imported?.puntuacion;
       if (payload.datos_json !== undefined) {
         // A browser's periodic backup (backupOnly) keeps only its private notes and settings: the
-        // debate state, the logs and the scoring are the server's, and a tab saving
+        // debate state, the logs, the scoring and the corrections of the history are the server's, and a tab saving
         // late, or while nobody has the room open, must never write an older copy over them.
         updates.private_state = updatePublic ? imported : backupState(payload.datos_json, CHAIR_ONLY_KEYS);
       }
@@ -155,8 +155,7 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
         let entry;
         do entry = await live.get(committeeId); while (live.peek(committeeId) !== entry);
         fitScoring(entry);
-        debate.replace(entry, { ...entry.state, ...importedPublic }, importedLogs,
-          imported.ajustesHistorico && { ajustesHistorico: imported.ajustesHistorico });
+        debate.replace(entry, { ...entry.state, ...importedPublic }, importedLogs);
         // An import is not in the action log: it is acknowledged once its snapshot is stored.
         await live.settle(committeeId);
       }

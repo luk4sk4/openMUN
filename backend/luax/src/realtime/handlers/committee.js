@@ -403,10 +403,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
       const cid = entry.id;
 
       if (type === 'REQUEST_FULL_SYNC') {
-        // Read first: the state and its revision below belong to one instant.
-        const backup = SCORERS.includes(actor.role)
-          ? (await db.query("SELECT private_state->'ajustesHistorico' AS ajustes FROM comites WHERE id=$1", [cid])).rows[0]?.ajustes : null;
-        const state = { ...(backup && { ajustesHistorico: backup }), ...debate.stateFor(entry, actor.role) };
+        const state = debate.stateFor(entry, actor.role);
         send(socket, cid, 'SYNC_STATE', state);
         return { revision: entry.revision, at: Date.now(), state };
       }

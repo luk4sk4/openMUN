@@ -21,7 +21,7 @@ import {
 import { validateSessionJSON, normalizarDatosComite, SESSION_STORAGE_KEYS } from '../utils/sessionValidator';
 import { getFlagEmoji } from '../utils/flags';
 import { parsearResolucion, etiquetasResolucion } from '../utils/resolutionUtils';
-import { reduceDebate, RELOJ_INICIAL, resultadoVotacion, SESSION_ACTIONS, turnoDe } from '../../backend/luax/src/shared/debate.mjs';
+import { normalizarAjustes, reduceDebate, RELOJ_INICIAL, resultadoVotacion, SESSION_ACTIONS, turnoDe } from '../../backend/luax/src/shared/debate.mjs';
 import { luaxAccess } from '../services/luaxAccess';
 import { olvidarSalasRapidas, salaRapida, recordarSalaRapida } from '../services/luaxRealtime';
 import liveRoom from '../services/liveRoom';
@@ -44,7 +44,7 @@ const PAISES_INICIALES = [];
 const CLAVES_DEBATE = ['tipoSesion', 'paises', 'oradoresCola', 'oradoresCaucus', 'registroIntervenciones', 'mociones',
   'historicoMociones', 'caucusActivo', 'votacionSesion', 'agendaSesion', 'nombreComite', 'enmiendasSesion', 'relojDebateState',
   // Solo de la Mesa y la organización: el servidor no se las envía a nadie más.
-  'puntuacion', 'historicoEnmiendas'];
+  'puntuacion', 'historicoEnmiendas', 'ajustesHistorico'];
 const CAMPOS_RELOJ = ['modo', 'corriendo', 'segundosRestantes', 'tiempoInicial', 'tiempoTotalSeg', 'tiempoTotalInicial',
   'tiempoOradorSeg', 'limiteOradorSeg', 'ajusteGSL', 'ajusteOrador'];
 // El mismo reloj, con el punto de partida a menos de 1,5 s (la confirmación del servidor de un cambio propio).
@@ -81,6 +81,17 @@ const enmiendasGuardadas = () => {
 const puntuacionGuardada = () => {
   try { return normalizarPuntuacion(JSON.parse(localStorage.getItem('openmun_puntuacion'))); } catch { return null; }
 };
+// Correcciones a mano del Histórico, por tipo: su clave en este navegador.
+const CLAVES_AJUSTES = { discursosExtra: 'openmun_historico_discursos_extra', preguntasExtra: 'openmun_historico_preguntas_extra', tiempoExtra: 'openmun_historico_tiempo_extra' };
+const SIN_AJUSTES = Object.freeze({});
+// leer(clave): el valor guardado de una de ellas, ya leído o como texto.
+const ajustesDe = leer => normalizarAjustes(Object.fromEntries(Object.entries(CLAVES_AJUSTES).map(([tipo, clave]) => {
+  try {
+    const valor = leer(clave);
+    return [tipo, typeof valor === 'string' ? JSON.parse(valor) : valor];
+  } catch { return [tipo, null]; }
+})));
+const ajustesGuardados = () => ajustesDe(clave => localStorage.getItem(clave));
 const debateDe = estado => Object.fromEntries(CLAVES_DEBATE.map(clave => [clave, estado[clave]]));
 const nuevoIdAccion = () => globalThis.crypto?.randomUUID?.() || `a-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 // Una delegación que entra en una lista viaja con su bandera conocida o sugerida.
@@ -172,6 +183,9 @@ export const SessionProvider = ({ children }) => {
   const ocultaRef = useRef(null);
   if (ocultaRef.current === null) ocultaRef.current = !vistaDeMesa();
   const [historicoEnmiendas, setHistoricoEnmiendasState] = useState(() => (vistaDeMesa() ? enmiendasGuardadas() : []));
+
+  // Correcciones a mano del Histórico de delegaciones: del comité, como el registro que corrigen.
+  const [ajustesHistorico, setAjustesHistoricoState] = useState(() => (vistaDeMesa() ? ajustesGuardados() : SIN_AJUSTES));
 
   // Puntuación de las delegaciones (docs/PUNTUACION.md). null: este comité aún no ha puntuado nada.
   const [puntuacion, setPuntuacionState] = useState(() => (vistaDeMesa() ? puntuacionGuardada() : null));
@@ -303,7 +317,8 @@ export const SessionProvider = ({ children }) => {
     notasOradores,
     relojDebateState,
     puntuacion,
-    historicoEnmiendas
+    historicoEnmiendas,
+    ajustesHistorico
   });
 
   // Otra sesión en pantalla (importada o vaciada): al pintarse, las demás pestañas de la Mesa la reciben.
@@ -328,13 +343,14 @@ export const SessionProvider = ({ children }) => {
       notasOradores,
       relojDebateState,
       puntuacion,
-      historicoEnmiendas
+      historicoEnmiendas,
+      ajustesHistorico
     };
     if (reemplazoRef.current) {
       reemplazoRef.current = false;
       canalLocal.reemplazo(debateDe(stateRef.current));
     }
-  }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion, notasOradores, relojDebateState, puntuacion, historicoEnmiendas]);
+  }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion, notasOradores, relojDebateState, puntuacion, historicoEnmiendas, ajustesHistorico]);
 
   // PERSISTENCIA EN LOCALSTORAGE: cada parte se guarda cuando cambia ella, no con cada cambio de otra.
   useGuardado('openmun_tipo_sesion', tipoSesion);
@@ -352,6 +368,9 @@ export const SessionProvider = ({ children }) => {
   useGuardado('openmun_reloj_debate', relojDebateState);
   useGuardado('openmun_puntuacion', puntuacion, ocultaRef);
   useGuardado('openmun_historico_enmiendas', historicoEnmiendas, ocultaRef);
+  useGuardado(CLAVES_AJUSTES.discursosExtra, ajustesHistorico.discursosExtra ?? SIN_AJUSTES, ocultaRef);
+  useGuardado(CLAVES_AJUSTES.preguntasExtra, ajustesHistorico.preguntasExtra ?? SIN_AJUSTES, ocultaRef);
+  useGuardado(CLAVES_AJUSTES.tiempoExtra, ajustesHistorico.tiempoExtra ?? SIN_AJUSTES, ocultaRef);
   useEffect(() => { localStorage.removeItem('sesion_activa.json'); }, []); // copia de todo lo anterior que ya nadie lee
 
   // Cada acción del debate hecha aquí va a la sala en vivo (LiveRoomContext la envía al servidor,
@@ -394,7 +413,8 @@ export const SessionProvider = ({ children }) => {
       enmiendasSesion: setEnmiendasSesionState,
       relojDebateState: setRelojDebateState,
       puntuacion: setPuntuacionState,
-      historicoEnmiendas: setHistoricoEnmiendasState
+      historicoEnmiendas: setHistoricoEnmiendasState,
+      ajustesHistorico: setAjustesHistoricoState
     };
     for (const [clave, setter] of Object.entries(setters)) {
       if (siguiente[clave] !== undefined && siguiente[clave] !== actual[clave]) {
@@ -507,7 +527,7 @@ export const SessionProvider = ({ children }) => {
       historicoEnmiendas: nuevoHistoricoEnmiendas,
       notes,
       notasOradores: nuevasNotasOradores,
-      ajustesHistorico,
+      ajustesHistorico: nuevosAjustes,
       roomSettings,
       config
     } = normalizado;
@@ -523,6 +543,7 @@ export const SessionProvider = ({ children }) => {
     setHistoricoMocionesState(nuevoHistorico);
     setHistoricoEnmiendasState(nuevoHistoricoEnmiendas);
     setPuntuacionState(nuevaPuntuacion);
+    setAjustesHistoricoState(normalizarAjustes(nuevosAjustes));
     setCaucusActivoState(nuevoCaucus);
     setTipoSesionState(nuevoTipo);
     setRelojDebateState(relojGuardado(datosComite?.relojDebateState)); // el reloj de la sesión anterior no sigue en esta
@@ -578,17 +599,6 @@ export const SessionProvider = ({ children }) => {
       if (nuevasNotasOradores && nuevasNotasOradores.length > 0) {
         localStorage.setItem('openmun_notas_oradores', JSON.stringify(nuevasNotasOradores));
       }
-      if (ajustesHistorico) {
-        if (ajustesHistorico.discursosExtra) {
-          localStorage.setItem('openmun_historico_discursos_extra', JSON.stringify(ajustesHistorico.discursosExtra));
-        }
-        if (ajustesHistorico.preguntasExtra) {
-          localStorage.setItem('openmun_historico_preguntas_extra', JSON.stringify(ajustesHistorico.preguntasExtra));
-        }
-        if (ajustesHistorico.tiempoExtra) {
-          localStorage.setItem('openmun_historico_tiempo_extra', JSON.stringify(ajustesHistorico.tiempoExtra));
-        }
-      }
       if (roomSettings) {
         localStorage.setItem('openmun_room_settings', JSON.stringify(roomSettings));
       }
@@ -626,15 +636,7 @@ export const SessionProvider = ({ children }) => {
         const currentTipo = stateRef.current.tipoSesion || 'formal';
         const currentAgenda = stateRef.current.agendaSesion || {};
 
-        const discursosExtra = (() => {
-          try { return JSON.parse(localStorage.getItem('openmun_historico_discursos_extra') || '{}'); } catch { return {}; }
-        })();
-        const preguntasExtra = (() => {
-          try { return JSON.parse(localStorage.getItem('openmun_historico_preguntas_extra') || '{}'); } catch { return {}; }
-        })();
-        const tiempoExtra = (() => {
-          try { return JSON.parse(localStorage.getItem('openmun_historico_tiempo_extra') || '{}'); } catch { return {}; }
-        })();
+        const { discursosExtra = {} } = stateRef.current.ajustesHistorico;
 
         // Computar discursos de cada país para reflejarlo en la BD
         const intervencionesContadas = new Map();
@@ -670,11 +672,7 @@ export const SessionProvider = ({ children }) => {
           agendaSesion: currentAgenda,
           enmiendasSesion: stateRef.current.enmiendasSesion || null,
           notasOradores: stateRef.current.notasOradores || [],
-          ajustesHistorico: {
-            discursosExtra,
-            preguntasExtra,
-            tiempoExtra
-          }
+          ajustesHistorico: stateRef.current.ajustesHistorico
         };
 
         // Guardar snapshot local indexado por id de comité
@@ -686,7 +684,7 @@ export const SessionProvider = ({ children }) => {
         await conferenceService.actualizarComite(comiteId, {
           tipo_sesion: currentTipo,
           topico_actual: currentAgenda?.topico || currentAgenda?.tema || undefined,
-          datos_json: { notasOradores: sesionData.notasOradores, ajustesHistorico: sesionData.ajustesHistorico },
+          datos_json: { notasOradores: sesionData.notasOradores },
           backupOnly: true
         });
 
@@ -707,7 +705,7 @@ export const SessionProvider = ({ children }) => {
     if (!estadoRecibido || typeof estadoRecibido !== 'object') return;
     // Un comité que aún no ha puntuado llega sin estas claves: decirlo permite que un tick rechazado
     // deje de verse. A quien no es Mesa nunca le llegan.
-    if (meta?.servidor && liveRoom.esDeMesa) estadoRecibido = { puntuacion: null, historicoEnmiendas: [], ...estadoRecibido };
+    if (meta?.servidor && liveRoom.esDeMesa) estadoRecibido = { puntuacion: null, historicoEnmiendas: [], ajustesHistorico: SIN_AJUSTES, ...estadoRecibido };
     let nuevoEstado = estadoRecibido;
     if (meta?.servidor && liveRoom.isChair) {
       ocultaRef.current = false;
@@ -718,7 +716,7 @@ export const SessionProvider = ({ children }) => {
     } else if (meta?.servidor && !ocultaRef.current) {
       // Este navegador entra con otro rol: lo que la Mesa puntuó aquí sigue guardado, pero no a la vista.
       ocultaRef.current = true;
-      estadoRecibido = { ...estadoRecibido, puntuacion: null, historicoEnmiendas: [] };
+      estadoRecibido = { ...estadoRecibido, puntuacion: null, historicoEnmiendas: [], ajustesHistorico: SIN_AJUSTES };
       nuevoEstado = estadoRecibido;
     }
     if (meta?.servidor) {
@@ -776,6 +774,10 @@ export const SessionProvider = ({ children }) => {
     if (Array.isArray(nuevoEstado.historicoEnmiendas)) {
       setHistoricoEnmiendasState(nuevoEstado.historicoEnmiendas);
       stateRef.current.historicoEnmiendas = nuevoEstado.historicoEnmiendas;
+    }
+    if (nuevoEstado.ajustesHistorico && typeof nuevoEstado.ajustesHistorico === 'object') {
+      setAjustesHistoricoState(nuevoEstado.ajustesHistorico);
+      stateRef.current.ajustesHistorico = nuevoEstado.ajustesHistorico;
     }
     if (nuevoEstado.puntuacion !== undefined) {
       setPuntuacionState(nuevoEstado.puntuacion);
@@ -919,6 +921,11 @@ export const SessionProvider = ({ children }) => {
 
   const moverOrador = useCallback((index, direccion, emitir = true) => {
     despachar('moverOrador', { id: idEn(stateRef.current.oradoresCola, index), index, direccion }, emitir);
+  }, [despachar]);
+
+  // tipo: 'discursosExtra' | 'preguntasExtra' | 'tiempoExtra' (segundos); clave: día, sesión y delegación.
+  const ajustarHistorico = useCallback((tipo, clave, cambio) => {
+    despachar('ajustarHistorico', { tipo, clave, cambio });
   }, [despachar]);
 
   const vaciarOradoresGSL = useCallback((emitir = true) => {
@@ -1391,6 +1398,7 @@ export const SessionProvider = ({ children }) => {
       ocultaRef.current = false;
       setPuntuacionState(puntuacionGuardada());
       setHistoricoEnmiendasState(enmiendasGuardadas());
+      setAjustesHistoricoState(ajustesGuardados());
     };
 
     const handleSessionCleared = () => {
@@ -1403,6 +1411,7 @@ export const SessionProvider = ({ children }) => {
       setHistoricoMocionesState([]);
       setHistoricoEnmiendasState([]);
       setPuntuacionState(null);
+      setAjustesHistoricoState(SIN_AJUSTES);
       setCaucusActivoState({
         activo: false,
         proponente: '',
@@ -1477,23 +1486,13 @@ export const SessionProvider = ({ children }) => {
       notasOradoresExport = notasOradores;
     }
 
-    // Recuperar ajustes de histórico (discursos, preguntas, tiempo)
-    let ajustesHistoricoExport = {};
-    try {
-      ajustesHistoricoExport = {
-        discursosExtra: JSON.parse(localStorage.getItem('openmun_historico_discursos_extra') || '{}'),
-        preguntasExtra: JSON.parse(localStorage.getItem('openmun_historico_preguntas_extra') || '{}'),
-        tiempoExtra: JSON.parse(localStorage.getItem('openmun_historico_tiempo_extra') || '{}')
-      };
-    } catch {}
-
     // Computar discursos por país en el snapshot para que queden reflejados en el JSON
     const intervencionesContadas = new Map();
     (registroIntervenciones || []).forEach(i => {
       const pNorm = (i.pais || i.orador || '').toLowerCase().trim();
       if (pNorm) intervencionesContadas.set(pNorm, (intervencionesContadas.get(pNorm) || 0) + 1);
     });
-    const discursosExtra = ajustesHistoricoExport.discursosExtra || {};
+    const discursosExtra = ajustesHistorico.discursosExtra || {};
     const paisesExport = (paises || []).map(p => {
       const pNorm = (p.nombre || '').toLowerCase().trim();
       const base = intervencionesContadas.get(pNorm) || 0;
@@ -1548,7 +1547,7 @@ export const SessionProvider = ({ children }) => {
       relojCrisis: crisisRelojExport,
       notes: notesExport,
       notasOradores: notasOradoresExport,
-      ajustesHistorico: ajustesHistoricoExport,
+      ajustesHistorico,
       roomSettings: roomSettingsExport,
       config: configExport,
       // Claves de la sala rápida de este comité (si es uno sin conferencia): con ellas la Mesa vuelve a
@@ -1559,7 +1558,7 @@ export const SessionProvider = ({ children }) => {
         return claves ? { salaRapida: { comiteId: cid, conferenceId: claves.conferenceId, orgPin: claves.orgPin, chairPin: claves.chairPin, creadaEn: claves.creadaEn } } : {};
       })()
     };
-  }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion, notasOradores, puntuacion, historicoEnmiendas]);
+  }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion, notasOradores, puntuacion, historicoEnmiendas, ajustesHistorico]);
 
   // 2. EXPORTAR sesion_activa.json A ARCHIVO LOCAL
   const descargarSesionJSON = (customFileName) => {
@@ -1916,19 +1915,12 @@ export const SessionProvider = ({ children }) => {
         localStorage.setItem('openmun_notas_oradores', JSON.stringify(notasOradoresData));
       }
 
-      // Ajustes de Histórico (discursos, preguntas, tiempo)
-      const ajustesData = sesionData.ajustesHistorico || snapshot.openmun_ajustes_historico;
-      if (ajustesData && typeof ajustesData === 'object') {
-        if (ajustesData.discursosExtra) {
-          localStorage.setItem('openmun_historico_discursos_extra', JSON.stringify(ajustesData.discursosExtra));
-        }
-        if (ajustesData.preguntasExtra) {
-          localStorage.setItem('openmun_historico_preguntas_extra', JSON.stringify(ajustesData.preguntasExtra));
-        }
-        if (ajustesData.tiempoExtra) {
-          localStorage.setItem('openmun_historico_tiempo_extra', JSON.stringify(ajustesData.tiempoExtra));
-        }
-      }
+      // Correcciones del Histórico. Como la puntuación: la copia de un comité trae las suyas, o ninguna.
+      const ajustesDelArchivo = sesionData.ajustesHistorico || snapshot.openmun_ajustes_historico;
+      const ajustesSueltos = ajustesDe(clave => sesionData[clave] ?? snapshot[clave]);
+      const ajustesData = ajustesDelArchivo && typeof ajustesDelArchivo === 'object' ? normalizarAjustes(ajustesDelArchivo)
+        : Object.keys(ajustesSueltos).length || puntuacionData !== undefined ? ajustesSueltos : undefined;
+      if (ajustesData) setAjustesHistoricoState(ajustesData);
 
       // Ajustes de Sala P2P / WebSocket
       const roomSettingsData = sesionData.roomSettings || sesionData.openmun_room_settings || snapshot.openmun_room_settings;
@@ -1979,7 +1971,8 @@ export const SessionProvider = ({ children }) => {
         votacionSesion: votacionData,
         agendaSesion: agendaData,
         enmiendasSesion: resolucionImportada,
-        roomSettings: roomSettingsData
+        roomSettings: roomSettingsData,
+        ajustesHistorico: ajustesData
       };
       // Una copia con las claves de su sala rápida: este navegador las recuerda. Fuera de esa sala, la
       // Mesa vuelve a ella con «Entrar en la sala» (la sala sigue en el servidor y es más reciente que
@@ -2131,6 +2124,8 @@ export const SessionProvider = ({ children }) => {
     removerOrador,
     moverOrador,
     vaciarOradoresGSL,
+    ajustesHistorico,
+    ajustarHistorico,
     ordenarOradoresGSLAlfabetico,
     reordenarOradoresGSL,
     cederTiempo,
@@ -2226,6 +2221,8 @@ export const SessionProvider = ({ children }) => {
     removerOrador,
     moverOrador,
     vaciarOradoresGSL,
+    ajustesHistorico,
+    ajustarHistorico,
     ordenarOradoresGSLAlfabetico,
     reordenarOradoresGSL,
     cederTiempo,

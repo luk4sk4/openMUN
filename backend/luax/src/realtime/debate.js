@@ -190,8 +190,7 @@ function createDebate({ io, live, documents }) {
 
     // An import or an organization edit replaces part of the state at once.
     // The caller checks the size of what it imports (see handlers/conference.js).
-    // chairBackup: what the chairs also receive now but is only kept in their backup (ajustesHistorico).
-    replace(entry, state, privatePart, chairBackup) {
+    replace(entry, state, privatePart) {
       flush(entry);
       entry.sizes = null;
       const revision = entry.revision + 1;
@@ -207,7 +206,7 @@ function createDebate({ io, live, documents }) {
       minimumMoved(entry, paises);
       entry.lastFlush = Date.now();
       const at = Date.now();
-      toChairs(entry.id).emit('luax-state', { comiteId: entry.id, revision, at, state: viewFor(SCORERS[0], state, { ...chairBackup, ...entry.private }) });
+      toChairs(entry.id).emit('luax-state', { comiteId: entry.id, revision, at, state: viewFor(SCORERS[0], state, entry.private) });
       toOthers(entry.id).emit('luax-state', { comiteId: entry.id, revision, at, state: viewFor(null, state) });
       return revision;
     }

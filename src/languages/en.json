@@ -4853,7 +4853,7 @@
       "replaceWith": "The file replaces them with its own: {{notas}} scores or comments and {{ticks}} ticks. A backup of what is there now is downloaded first.",
       "replaceWithNothing": "The file has no scoring, so they will be lost. A backup of what is there now is downloaded first.",
       "replaceByCopy": "They will be replaced by those in the copy.",
-      "adjustOnly": "From another day or session: it adjusts the history in this browser, without scoring"
+      "adjustOnly": "From another day or session: it adjusts the history, without scoring"
     }
   }
 }

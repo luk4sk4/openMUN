@@ -1,6 +1,7 @@
 const { httpError, withinDepth } = require('./auth');
 const { SCORERS } = require('./policy');
 const { normalizarPuntuacion, puntuacionDeOtraVersion, MOTIVOS_PUNTUACION } = require('../shared/puntuacion.mjs');
+const { normalizarAjustes } = require('../shared/debate.mjs');
 
 // The debate state, which the server owns. Not all of it reaches everyone: see viewFor.
 const publicKeys = new Set(['comision', 'nombreComite', 'tipoSesion', 'paises', 'oradoresCola',
@@ -9,7 +10,7 @@ const publicKeys = new Set(['comision', 'nombreComite', 'tipoSesion', 'paises', 
 // What delegations write to the Mesa (turns, points, motions and amendments awaiting an answer).
 const REQUEST_KEYS = ['speakingRequests', 'enmiendasPropuestas'];
 const secretKey = /(?:pin|password|passwd|secret|token|credential|^__proto__$|^constructor$|^prototype$)/i;
-const privateKey = /^(notes|openmun_notes|notas|speakerNotes|notasOradores|registroIntervenciones|historicoMociones|historicoEnmiendas|puntuacion|mediaNotas|config|email|correo|telefono)$/i;
+const privateKey = /^(notes|openmun_notes|notas|speakerNotes|notasOradores|registroIntervenciones|historicoMociones|historicoEnmiendas|puntuacion|ajustesHistorico|mediaNotas|config|email|correo|telefono)$/i;
 
 // previous: what this same value was cleaned into last time (same publicOnly), or undefined. The
 // debate rules change state without touching the parts they keep, so an object found again is the
@@ -94,6 +95,7 @@ function importedState(value) {
   if (puntuacionDeOtraVersion(value.puntuacion)) throw httpError(400, MOTIVOS_PUNTUACION.version);
   const state = cleanJson(value);
   if (state.puntuacion !== undefined) state.puntuacion = normalizarPuntuacion(state.puntuacion);
+  if (state.ajustesHistorico !== undefined) state.ajustesHistorico = normalizarAjustes(state.ajustesHistorico);
   for (const isPublic of [true, false]) {
     const part = Object.fromEntries(Object.entries(state).filter(([key]) => publicKeys.has(key) === isPublic));
     if (Buffer.byteLength(JSON.stringify(part)) > stateLimit) throw tooLarge();

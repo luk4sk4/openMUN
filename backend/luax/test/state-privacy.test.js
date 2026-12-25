@@ -154,15 +154,30 @@ test('people who do not see a change still receive its revision, in order and wi
   }
 });
 
-test('the adjustments a chair saves after an import replace the imported ones', { timeout: 60_000 }, async () => {
+test('the adjustments are the room\'s: every chair receives an import and each correction, and no late backup undoes them', { timeout: 60_000 }, async () => {
   const r = await room();
   try {
     await r.join();
     await r.people.chair.ok('committee.update', { comiteId: cid, datos_json: { nombreComite: 'P1', paises, ajustesHistorico: adjustments(-2) } });
-    assert.deepEqual((await r.get('chair')).ajustesHistorico, adjustments(-2));
+    const adjust = (name, cambio) => r.command(name, 'SESSION_ACTION', { action: 'ajustarHistorico', payload: { tipo: 'discursosExtra', clave: 'TODOS_es', cambio } });
+    await Promise.all([adjust('chair', 1), adjust('secretariat', 1), adjust('org', 3)]);
     await r.people.chair.ok('committee.update', { comiteId: cid, backupOnly: true, datos_json: { ajustesHistorico: adjustments(7) } });
-    assert.deepEqual((await r.get('chair')).ajustesHistorico, adjustments(7));
-    assert.deepEqual((await r.people.org.ok('committee.join', { comiteId: cid })).sessionState.ajustesHistorico, adjustments(7));
+    // An import that brings none leaves them as they are.
+    await r.people.org.ok('committee.update', { comiteId: cid, datos_json: { nombreComite: 'P1', paises } });
+    await settle(300);
+    const expected = { discursosExtra: { TODOS_es: 3 }, tiempoExtra: { TODOS_es: -20 } };
+    for (const name of ['chair', 'secretariat', 'org']) {
+      assert.deepEqual(rebuild(r.people[name], r.joined[name]).state.ajustesHistorico, expected, name + ' pushes');
+      assert.deepEqual((await r.sync(name)).ajustesHistorico, expected, name + ' full sync');
+    }
+    for (const name of outsiders) {
+      assertClean(r.people[name].events, name + ' pushes');
+      await assert.rejects(adjust(name, 1), name + ' may not correct them');
+    }
+    // Read back from the database.
+    await r.server.server.live.settle(cid);
+    r.server.server.live.drop(cid);
+    assert.deepEqual((await r.get('chair')).ajustesHistorico, expected);
   } finally {
     await r.close();
   }

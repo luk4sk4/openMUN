@@ -95,6 +95,11 @@ function comiteDeEsteNavegador(roomSettings) {
     registroIntervenciones: leer('openmun_intervenciones', []),
     historicoEnmiendas: leer('openmun_historico_enmiendas', []),
     puntuacion: leer('openmun_puntuacion', null),
+    ajustesHistorico: {
+      discursosExtra: leer('openmun_historico_discursos_extra', {}),
+      preguntasExtra: leer('openmun_historico_preguntas_extra', {}),
+      tiempoExtra: leer('openmun_historico_tiempo_extra', {})
+    },
     caucusActivo: leer('openmun_caucus', null),
     agendaSesion: leer('openmun_agenda', null),
     votacionSesion: leer('openmun_votacion', null),

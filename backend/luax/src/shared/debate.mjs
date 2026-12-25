@@ -22,10 +22,31 @@ export const DEFAULT_ROOM_SETTINGS = Object.freeze({
   allowLiveVoting: true
 });
 
-// State only the chairs and the organization receive: the logs (lists, newest first) and the scoring
-// of the delegations (shared/puntuacion.mjs).
+// State only the chairs and the organization receive: the logs (lists, newest first), the scoring
+// of the delegations (shared/puntuacion.mjs) and the manual corrections of the history table.
 export const CHAIR_ONLY_LOGS = Object.freeze(['registroIntervenciones', 'historicoMociones', 'historicoEnmiendas']);
-export const CHAIR_ONLY_KEYS = Object.freeze([...CHAIR_ONLY_LOGS, 'puntuacion']);
+export const CHAIR_ONLY_KEYS = Object.freeze([...CHAIR_ONLY_LOGS, 'puntuacion', 'ajustesHistorico']);
+
+// Manual corrections of the history table: { discursosExtra, preguntasExtra, tiempoExtra }, each one
+// { '<day or TODOS>[_sesion_<start>]_<delegation id>': amount } (amounts in units, or in seconds).
+export const TIPOS_AJUSTE = Object.freeze(['discursosExtra', 'preguntasExtra', 'tiempoExtra']);
+const MAX_AJUSTES = 5000;
+const esClaveAjuste = clave => typeof clave === 'string' && clave.length > 0 && clave.length <= 300 && clave !== '__proto__';
+export function normalizarAjustes(valor) {
+  const origen = object(valor);
+  return Object.fromEntries(TIPOS_AJUSTE.filter(tipo => isObject(origen[tipo])).map(tipo => [tipo,
+    Object.fromEntries(Object.entries(origen[tipo]).filter(([clave, n]) => esClaveAjuste(clave) && Number.isFinite(n)).slice(0, MAX_AJUSTES))]));
+}
+// A change, not a total: two chairs correcting the same cell at once both count.
+function ajustarHistorico(ajustes, { tipo, clave, cambio }) {
+  const previos = object(ajustes);
+  if (!TIPOS_AJUSTE.includes(tipo) || !esClaveAjuste(clave) || !Number.isSafeInteger(cambio) || Math.abs(cambio) > 86400) return ajustes;
+  const parte = object(previos[tipo]);
+  const antes = Object.hasOwn(parte, clave) ? parte[clave] : 0;
+  const ahora = tipo === 'preguntasExtra' ? Math.max(0, antes + cambio) : antes + cambio;
+  if (ahora === antes || (!Object.hasOwn(parte, clave) && Object.keys(parte).length >= MAX_AJUSTES)) return ajustes;
+  return { ...previos, [tipo]: { ...parte, [clave]: ahora } };
+}
 
 // Actions the chairs, «Mesa privada» (secretariat) and the organization send (SESSION_ACTION).
 export const SESSION_ACTIONS = Object.freeze(['cambiarTipoSesion', 'registrarVotoPais', 'registrarVotos', 'configurarVotacion',
@@ -39,7 +60,7 @@ export const SESSION_ACTIONS = Object.freeze(['cambiarTipoSesion', 'registrarVot
   'ordenarMocionesDisruptividad', 'registrarIntervencion', 'actualizarRelojGSL', 'setEnmiendasSesion',
   'guardarResolucionEnmiendas', 'agregarEnmiendaResolucion', 'resolverEnmiendaResolucion',
   'eliminarEnmiendaResolucion', 'eliminar_propuesta_enmienda', 'controlarRelojDebate', 'aceptarPropuestaEnmienda',
-  'editarArticulo', 'eliminarArticulo', 'agregarArticulo', 'agregarPais', ...PUNTUACION_ACTIONS]);
+  'editarArticulo', 'eliminarArticulo', 'agregarArticulo', 'agregarPais', 'ajustarHistorico', ...PUNTUACION_ACTIONS]);
 
 export const VOTES = Object.freeze(['favor', 'contra', 'abstencion', 'pasar', 'favor_derechos', 'contra_derechos']);
 export const SPEECHES = Object.freeze(['GSL', 'CAUCUS', 'MOTION', 'POINT_MOTION', 'POINT']);
@@ -901,6 +922,8 @@ function reduceAction(current, action) {
     case 'ordenarMocionesDisruptividad':
       return set(current, { mociones: sorted(list(current.mociones), compararMocionesDisruptividad) });
 
+    case 'ajustarHistorico':
+      return set(current, { ajustesHistorico: ajustarHistorico(current.ajustesHistorico, p) });
     case 'registrarIntervencion':
       return intervencion(current, at, p.oradorNombre, p.tiempoAsignado, p.tiempoHablado, p.overtime);
     case 'controlarRelojDebate':

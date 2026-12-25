@@ -234,7 +234,7 @@ La primera vez que alguien puntúa, el panel pide su nombre en una línea, sin b
 | `teams.performance` (faculty) | Devuelve una lista blanca, pero lee todas las `CHAIR_ONLY_KEYS` | Lista explícita: ni siquiera lee la puntuación |
 | `paises` públicos | **Fuga actual**: `mediaNotas` está permitida; al importar un respaldo antiguo, la nota media del orador llegaría a todos | Quitarla de la lista pública. Nadie la lee de ahí |
 | Aviso de cambios | Quien no es Mesa recibe un envío vacío con el número de revisión, como ya pasa con las intervenciones: sabe que algo cambió, no qué | Ninguno |
-| `ajustesHistorico` | **Fuga actual**: es pública; al importar un respaldo, los ajustes de discursos y preguntas llegarían a todos | Quitarla de lo que se entrega a otros roles en `stateFor`, `replace` y `committee.get`, sin cambiar dónde se guarda, para no perder datos |
+| `ajustesHistorico` | Solo de la Mesa y la organización, como la puntuación (`CHAIR_ONLY_KEYS`). Cada corrección viaja como un cambio (+1, −15 s), así que dos Mesas a la vez no se pisan | — |
 
 En pantalla: `RoomScreen`, los modos de presentación a pantalla completa y la ventana flotante no importan nada de puntuación. `RoomScreen` se dibuja desde el navegador de la Mesa, donde los datos sí están, y por eso la prueba mira también su contenido. El portátil de la Mesa se proyecta a menudo: el panel nunca se abre solo, se oculta al entrar en presentación y tiene «Ocultar notas».
 
@@ -474,7 +474,7 @@ Se da por buena cuando hay pruebas que demuestran:
 - `src/components/scoring/`: `PanelRapido`, `VistaPuntuacion` (con `FichaDelegacion`, `ClasificacionPremios`, `CriteriosTicks` y `Exportar`), y lo común: `Rubrica`, `Evaluador`, `usePuntuacion` (un solo cálculo para todos) y `scoring.css`. Se descarga al abrir el panel o la vista.
 - `src/hooks/usePuntuarUi.js`: si las notas están ocultas y qué se ve en Info. `Dashboard` abre el panel y lo cierra al presentar.
 - `HistoricoYPuntuacion` es el widget de Info de la Mesa. Mesa privada usa `HistoricoDelegaciones` y `VistaPuntuacion` en pestañas distintas, y `PanelRapido` fijo junto al debate.
-- En el Histórico, + y − ponen y quitan un tick de POI. Con el filtro en otro día o sesión, siguen siendo un ajuste de ese navegador que no puntúa, y se suman a los ticks.
+- En el Histórico, + y − ponen y quitan un tick de POI. Con el filtro en otro día o sesión, son un ajuste del Histórico que no puntúa, y se suman a los ticks. Los ajustes (`ajustesHistorico`, acción `ajustarHistorico`) son del comité: el servidor los guarda y los reparte solo a la Mesa y la organización.
 - `src/hooks/useConfirmarSustitucion.js`: la confirmación, con respaldo previo, antes de que un archivo sustituya la puntuación.
 - `scripts/scoring-panel.browser.mjs` recorre todo como lo haría una Mesa.
 

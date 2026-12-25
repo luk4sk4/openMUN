@@ -78,6 +78,8 @@ const formatTiempoCompacto = (totalSeg) => {
   return `${mins}m ${secs.toString().padStart(2, '0')}s`;
 };
 
+const SIN_AJUSTES = Object.freeze({});
+
 const HistoricoDelegaciones = () => {
   const { t } = useTranslation();
   const { 
@@ -91,7 +93,9 @@ const HistoricoDelegaciones = () => {
     votacionSesion,
     notasOradores = [],
     puntuacion,
-    puntuador
+    puntuador,
+    ajustesHistorico,
+    ajustarHistorico
   } = useSession();
   const { addToast } = useToast();
 
@@ -113,50 +117,8 @@ const HistoricoDelegaciones = () => {
   const [exportandoPdf, setExportandoPdf] = useState(false);
   const [paisNotasAbierto, setPaisNotasAbierto] = useState(null); // nombre del país cuyas notas se ven
 
-  // Ajustes manuales persistentes por país y por día (o global)
-  const [discursosExtras, setDiscursosExtras] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('openmun_historico_discursos_extra')) || {};
-    } catch {
-      return {};
-    }
-  });
-
-  const [preguntasExtras, setPreguntasExtras] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('openmun_historico_preguntas_extra')) || {};
-    } catch {
-      return {};
-    }
-  });
-
-  const [tiempoExtra, setTiempoExtra] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('openmun_historico_tiempo_extra')) || {};
-    } catch {
-      return {};
-    }
-  });
-
-  useEffect(() => {
-    localStorage.setItem('openmun_historico_discursos_extra', JSON.stringify(discursosExtras));
-  }, [discursosExtras]);
-
-  useEffect(() => {
-    localStorage.setItem('openmun_historico_preguntas_extra', JSON.stringify(preguntasExtras));
-  }, [preguntasExtras]);
-
-  useEffect(() => {
-    localStorage.setItem('openmun_historico_tiempo_extra', JSON.stringify(tiempoExtra));
-  }, [tiempoExtra]);
-
-  // Otra pestaña de la Mesa los ha cambiado.
-  useEffect(() => {
-    const ponerDe = { openmun_historico_discursos_extra: setDiscursosExtras, openmun_historico_preguntas_extra: setPreguntasExtras, openmun_historico_tiempo_extra: setTiempoExtra };
-    const alCambiar = (e) => { if (ponerDe[e.key] && e.newValue) ponerDe[e.key](JSON.parse(e.newValue)); };
-    window.addEventListener('storage', alCambiar);
-    return () => window.removeEventListener('storage', alCambiar);
-  }, []);
+  // Correcciones a mano por país y por día (o global): del comité, las comparten todas las Mesas.
+  const { discursosExtra: discursosExtras = SIN_AJUSTES, preguntasExtra: preguntasExtras = SIN_AJUSTES, tiempoExtra = SIN_AJUSTES } = ajustesHistorico;
 
   // Consolidar todas las notas de oradores provenientes de useLiveRoom, SessionContext y localStorage
   const todasLasNotas = useMemo(() => reunirNotasOradores(p2pNotes, notasOradores), [p2pNotes, notasOradores]);
@@ -223,37 +185,16 @@ const HistoricoDelegaciones = () => {
     ? `${diaSeleccionado}_${paisId}`
     : `${diaSeleccionado}_sesion_${sesionSeleccionada}_${paisId}`;
 
-  const handleIncrementarDiscurso = (paisId) => {
-    const key = getAdjustmentKey(paisId);
-    setDiscursosExtras(prev => {
-      const next = {
-        ...prev,
-        [key]: (prev[key] || 0) + 1
-      };
-      localStorage.setItem('openmun_historico_discursos_extra', JSON.stringify(next));
-      if (typeof window !== 'undefined') window.dispatchEvent(new Event('storage'));
-      return next;
-    });
-  };
+  const handleIncrementarDiscurso = (paisId) => ajustarHistorico('discursosExtra', getAdjustmentKey(paisId), 1);
 
   const handleDecrementarDiscurso = (paisId) => {
-    const key = getAdjustmentKey(paisId);
     const del = datosPaises.find(d => d.id === paisId);
     if (del && del.totalDiscursos <= 0) return;
-    setDiscursosExtras(prev => {
-      const next = {
-        ...prev,
-        [key]: (prev[key] || 0) - 1
-      };
-      localStorage.setItem('openmun_historico_discursos_extra', JSON.stringify(next));
-      if (typeof window !== 'undefined') window.dispatchEvent(new Event('storage'));
-      return next;
-    });
+    ajustarHistorico('discursosExtra', getAdjustmentKey(paisId), -1);
   };
 
   // Los POI son ticks de la puntuación: los comparten todas las Mesas y cuentan para la nota. Lo que se
-  // corrige de otro día o sesión (un tick es de ahora) y lo de Secretaría, que no puntúa, sigue siendo
-  // un ajuste de este navegador, como los que ya había.
+  // corrige de otro día o sesión (un tick es de ahora) es un ajuste del Histórico, que no puntúa.
   const enElFiltro = item => (diaSeleccionado === 'TODOS' || extraerClaveFecha(item) === diaSeleccionado) &&
     (sesionSeleccionada === 'TODAS' || String(sesionDelRegistro(item, sesionesDebate)) === sesionSeleccionada);
   const marcasPoi = useMemo(() => Object.entries(puntuacion?.marcas || {}).filter(([, m]) => m.t === 'poi' && !m.x)
@@ -268,45 +209,16 @@ const HistoricoDelegaciones = () => {
 
   const handleIncrementarPregunta = (pais) => {
     if (enElFiltro({ fecha: Date.now() }) && comoTick(puntuador.puntuarMarca(delegacionDe(pais), 'poi'))) return;
-    const key = getAdjustmentKey(pais.id);
-    setPreguntasExtras(prev => {
-      const next = {
-        ...prev,
-        [key]: (prev[key] || 0) + 1
-      };
-      localStorage.setItem('openmun_historico_preguntas_extra', JSON.stringify(next));
-      if (typeof window !== 'undefined') window.dispatchEvent(new Event('storage'));
-      return next;
-    });
+    ajustarHistorico('preguntasExtra', getAdjustmentKey(pais.id), 1);
   };
 
   const handleDecrementarPregunta = (pais) => {
     const ultima = marcasPoi.findLast(m => m.d === delegacionDe(pais) && enElFiltro(m));
     if (ultima && comoTick(puntuador.quitarMarca(ultima.id))) return;
-    const key = getAdjustmentKey(pais.id);
-    setPreguntasExtras(prev => {
-      const next = {
-        ...prev,
-        [key]: Math.max(0, (prev[key] || 0) - 1)
-      };
-      localStorage.setItem('openmun_historico_preguntas_extra', JSON.stringify(next));
-      if (typeof window !== 'undefined') window.dispatchEvent(new Event('storage'));
-      return next;
-    });
+    ajustarHistorico('preguntasExtra', getAdjustmentKey(pais.id), -1);
   };
 
-  const handleAjustarTiempo = (paisId, deltaSeg) => {
-    const key = getAdjustmentKey(paisId);
-    setTiempoExtra(prev => {
-      const next = {
-        ...prev,
-        [key]: (prev[key] || 0) + deltaSeg
-      };
-      localStorage.setItem('openmun_historico_tiempo_extra', JSON.stringify(next));
-      if (typeof window !== 'undefined') window.dispatchEvent(new Event('storage'));
-      return next;
-    });
-  };
+  const handleAjustarTiempo = (paisId, deltaSeg) => ajustarHistorico('tiempoExtra', getAdjustmentKey(paisId), deltaSeg);
 
   // 2. Filtrar intervenciones, mociones, enmiendas y notas según el día y sesión seleccionados
   const intervencionesFiltradas = useMemo(() => {
@@ -381,7 +293,7 @@ const HistoricoDelegaciones = () => {
       const discursosGlobalBase = todasIntervencionesPais.length || (Number.isFinite(Number(p.discursos)) ? Number(p.discursos) : 0);
       const totalDiscursosGlobal = Math.max(0, discursosGlobalBase + (discursosExtras[`TODOS_${p.id}`] || 0));
 
-      // Preguntas / POIs: ticks de la puntuación más los ajustes de este navegador
+      // Preguntas / POIs: ticks de la puntuación más los ajustes a mano
       const suyas = marcasPoi.filter(m => m.d === delegacionDe(p));
       const totalPreguntas = suyas.filter(enElFiltro).length + Math.max(0, preguntasExtras[getAdjustmentKey(p.id)] || 0);
       const totalPreguntasGlobal = suyas.length + Math.max(0, preguntasExtras[`TODOS_${p.id}`] || 0);

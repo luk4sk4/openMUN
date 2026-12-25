@@ -157,13 +157,21 @@ export const LiveRoomProvider = ({ children }) => {
 
   // Quien muestra el debate (SessionContext) recibe aquí cada estado del servidor.
   const stateReceiverRef = useRef(null);
-  const setStateReceiver = useCallback(receiver => { stateReceiverRef.current = receiver; }, []);
+  // El estado que llega antes de que la vista del rol esté montada (se carga al entrar) la espera aquí.
+  const estadoEnEsperaRef = useRef(null);
+  const setStateReceiver = useCallback(receiver => {
+    stateReceiverRef.current = receiver;
+    if (!receiver || !estadoEnEsperaRef.current) return;
+    receiver(estadoEnEsperaRef.current, { servidor: true });
+    estadoEnEsperaRef.current = null;
+  }, []);
   const entregarEstado = useCallback((state, meta) => {
     setRemoteSessionState(state);
     if (Array.isArray(state?.enmiendasPropuestas)) setEnmiendasPropuestas(state.enmiendasPropuestas);
     if (state?.speakingRequests) setSpeakingRequests(state.speakingRequests);
     if (state?.roomSettings) setRoomSettings(prev => ({ ...prev, ...state.roomSettings }));
-    stateReceiverRef.current?.(state, meta);
+    if (stateReceiverRef.current) stateReceiverRef.current(state, meta);
+    else if (meta?.servidor) estadoEnEsperaRef.current = state;
   }, []);
 
   // Solicitudes y propuestas ya vistas, para avisar a la Mesa y a la Secretaría solo de las nuevas.
@@ -487,6 +495,7 @@ export const LiveRoomProvider = ({ children }) => {
         setSpeakingRequests([]);
         setEnmiendasPropuestas([]);
         setRemoteSessionState(null);
+        estadoEnEsperaRef.current = null;
         window.dispatchEvent(new CustomEvent('openmun_session_cleared'));
       }
 
@@ -593,6 +602,7 @@ export const LiveRoomProvider = ({ children }) => {
     setSpeakingRequests([]);
     setEnmiendasPropuestas([]);
     setRemoteSessionState(null);
+    estadoEnEsperaRef.current = null;
     try {
       const url = new URL(window.location.href);
       url.searchParams.delete('mode');

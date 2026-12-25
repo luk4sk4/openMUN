@@ -412,11 +412,20 @@ function limpiarLineaTexto(txt) {
     .trim();
 }
 
+// «Korea, Republic of», como lo escriben las listas de la ONU, es un país y no dos.
+const esPaisConComa = linea => /,\s*(the\s+)?(rep|dem|fed|isl|bol|plur|united|state|estado|kingdom|reino|prov|north|south|norte|sur)/i.test(linea) &&
+  esNombreDePais(linea);
+
 function parsearTexto(texto) {
   if (!texto || !texto.trim()) return [];
 
   const lineas = texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   if (lineas.length === 0) return [];
+
+  // Una lista con un país por línea, donde las comas que hay son parte del nombre.
+  if (lineas.some(esPaisConComa) && lineas.every(l => !/[,;\t]/.test(l) || esPaisConComa(l))) {
+    return lineas.map((l, i) => filaAPais(limpiarLineaTexto(l), i)).filter(Boolean);
+  }
 
   const primera = lineas[0];
   const separador = primera.includes('\t') ? '\t' : primera.includes(';') ? ';' : primera.includes(',') ? ',' : null;

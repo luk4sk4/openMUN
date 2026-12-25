@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
 import { useLiveRoomOptional } from '../../context/LiveRoomContext';
 import { nombreElemento, nombreEvaluador } from '../../utils/puntuacion';
 import { calculateSpeakerScoreStats, reunirNotasOradores } from '../../utils/speakerNotes';
 import CountryFlag from '../common/CountryFlag';
+import { ComentarioPuesto } from './Comentarios';
 import Rubrica from './Rubrica';
 import { sinFocoAlPulsar } from './usePuntuacion';
 
@@ -132,10 +133,26 @@ function NotasPuestas({ datos, ficha }) {
         );
       })}
     </ul>
-    {ficha.comentarios.map(c => (
-      <blockquote key={c.a + c.s} className="pt-comentario"><p>{c.texto}</p><footer className="pt-tenue">{nombreEvaluador(calculo, c.a, t)} · {nombreSesion(c.s)}</footer></blockquote>
-    ))}
+    {ficha.comentarios.map(c => <ComentarioPuesto key={c.a + c.s} comentario={c} datos={datos} />)}
   </>;
+}
+
+// Una rúbrica que no puntúa el position paper lo añade de un toque: el suyo si estaba archivado o, si no, uno
+// que pesa como la media de los demás.
+function SinPositionPaper({ datos }) {
+  const { t, calculo, puntuacion, puntuador, avisar } = datos;
+  const anadir = () => {
+    const pesos = calculo.criterios.map(c => c.p).filter(Boolean);
+    const media = pesos.length ? Math.round(pesos.reduce((a, b) => a + b, 0) / pesos.length * 2) / 2 : 1;
+    const archivado = puntuacion?.criterios.some(c => c.id === 'pp');
+    avisar(puntuador.guardarElementoPuntuacion('criterios', 'pp', archivado ? { x: false } : { p: media || 0.5, u: true }));
+  };
+  return (
+    <div className="pt-aviso">
+      <p>{t('scoring.ui.noPositionPaper')}</p>
+      <button type="button" className="pt-boton" onClick={anadir}><Plus size={14} aria-hidden="true" /> {t('scoring.ui.addPositionPaper')}</button>
+    </div>
+  );
 }
 
 // Todo lo de una delegación: poner notas en cualquier sesión y ver de dónde sale la nota final.
@@ -186,6 +203,7 @@ export default function FichaDelegacion({ datos, ficha, alCerrar, alAnterior, al
                 </div>
               )}
               <Rubrica datos={datos} ficha={ficha} sesion={sesion} />
+              {!cerrada && ficha.pais && !calculo.criterios.some(c => c.id === 'pp') && <SinPositionPaper datos={datos} />}
             </section>
             <div>
               <section>

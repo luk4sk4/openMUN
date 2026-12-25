@@ -14,12 +14,15 @@ const fecha = ms => new Date(ms).toISOString().replace('T', ' ').slice(0, 16);
 
 export function textosDe(calculo, { t, nombres = true }) {
   const alias = new Map(calculo.evaluadores.map((e, i) => [e.id, t('scoring.export.evaluatorNumber', { n: i + 1 })]));
+  const sesion = (s) => {
+    const n = calculo.sesiones.indexOf(s);
+    return n === -1 ? t('scoring.noSession') : t('scoring.sessionNumber', { n: n + 1 });
+  };
   return {
     quien: id => (nombres ? nombreEvaluador(calculo, id, t) : alias.get(id) || t('scoring.chairWithoutName')),
-    sesion: s => {
-      const n = calculo.sesiones.indexOf(s);
-      return n === -1 ? t('scoring.noSession') : t('scoring.sessionNumber', { n: n + 1 });
-    }
+    // Un comentario sin sesión es general, no uno al que le falte.
+    origen: s => (s ? sesion(s) : t('scoring.generalComment')),
+    sesion
   };
 }
 
@@ -27,8 +30,8 @@ export function textosDe(calculo, { t, nombres = true }) {
 const MAX_CELDA = 32_000;
 const recortado = (texto, t) => (texto.length > MAX_CELDA ? `${texto.slice(0, MAX_CELDA)}… ${t('scoring.export.trimmed')}` : texto);
 
-const comentariosDe = (ficha, { quien, sesion }, soloComentarios) => ficha.comentarios
-  .map(({ a, s, texto }) => (soloComentarios ? texto : `${sesion(s)}, ${quien(a)}: ${texto}`)).join('\n');
+const comentariosDe = (ficha, { quien, origen }, soloComentarios) => ficha.comentarios
+  .map(({ a, s, texto }) => (soloComentarios ? texto : `${origen(s)}, ${quien(a)}: ${texto}`)).join('\n');
 
 export function filasResumen(calculo, opciones) {
   const { t, soloComentarios = false } = opciones;
@@ -73,7 +76,7 @@ export function hojasDelLibro(calculo, opciones) {
     return [[resumen[0], [cabecera, ...filas.flatMap((fila, i) => (fila[1].length <= MAX_CELDA ? [fila]
       : calculo.delegaciones[i].comentarios.map(({ texto }) => [fila[0], texto])))]]];
   }
-  const { quien, sesion } = textosDe(calculo, opciones);
+  const { quien, sesion, origen } = textosDe(calculo, opciones);
   const criterio = new Map(calculo.criterios.map(c => [c.id, nombreElemento('criterios', c, t)]));
   const tipo = new Map(calculo.tipos.map(x => [x.id, nombreElemento('tipos', x, t)]));
   const deTodas = [...calculo.delegaciones, ...calculo.eliminadas];
@@ -96,7 +99,7 @@ export function hojasDelLibro(calculo, opciones) {
     ]],
     [t('scoring.export.comments'), [
       [t('scoring.export.delegation'), t('scoring.export.session'), t('scoring.export.evaluator'), t('scoring.export.comments')],
-      ...deTodas.flatMap(ficha => ficha.comentarios.map(({ a, s, texto }) => [nombre(ficha), sesion(s), quien(a), texto]))
+      ...deTodas.flatMap(ficha => ficha.comentarios.map(({ a, s, texto }) => [nombre(ficha), origen(s), quien(a), texto]))
     ]],
     [t('scoring.export.criteria'), [
       [t('scoring.export.criterion'), t('scoring.export.weightColumn'), t('scoring.export.description')],

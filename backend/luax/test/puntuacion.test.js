@@ -23,7 +23,7 @@ const refusal = (state, type, payload, at = AT) => P.aplicarPuntuacion(state.pun
 test('a tick is one entry; sent again it changes nothing, and undoing it leaves no trace', () => {
   const once = run(base(), 'puntuarMarca', { a: ANA, id: mark(1), d: 'fr', t: 'poi', h: AT - 1000 });
   assert.deepEqual(once.puntuacion.marcas, { [mark(1)]: { d: 'fr', t: 'poi', a: ANA, h: AT - 1000 } });
-  assert.deepEqual(once.puntuacion.criterios.map(c => c.id), ['ora', 'con', 'dip', 'lid', 'red', 'pro'], 'the first change writes the defaults');
+  assert.deepEqual(once.puntuacion.criterios.map(c => c.id), ['ora', 'con', 'dip', 'lid', 'red', 'pro', 'pp'], 'the first change writes the defaults');
   assert.equal(run(once, 'puntuarMarca', { a: BEA, id: mark(1), d: 'cl', t: 'roi' }), once, 'the same id is the same tick');
   const undone = run(once, 'quitarMarca', { a: BEA, id: mark(1) });
   assert.deepEqual(undone.puntuacion.marcas, {});
@@ -246,11 +246,11 @@ test('a renamed delegation keeps its speeches, motions, amendments and place in 
 const nota = (d, s, c, v, a = ANA) => ['puntuarNota', { a, d, s, c, v }];
 const partes = (state, d, a = ANA) => state.puntuacion.hojas[P.claveHoja(d, a)]?.s;
 
-test('the scores given before the first clock move to the first session; single-score criteria stay', () => {
+test('the scores given before the first clock move to the first session; single-score criteria and the general comment stay', () => {
   const antes = chain(base(), ['guardarElementoPuntuacion', { lista: 'criterios', id: 'pp', cambios: { u: true } }],
     nota('fr', 0, 'ora', 8), nota('fr', 0, 'pp', 7), ['anotarHoja', { a: ANA, d: 'fr', s: 0, c: 'Bien' }]);
   const despues = run(antes, 'actualizarSesionesDebate', { sesiones: [AT + 1000], ultimaActividad: AT + 1000 });
-  assert.deepEqual(partes(despues, 'fr'), [{ s: 0, v: [['pp', 7]] }, { s: AT + 1000, v: [['ora', 8]], c: 'Bien' }]);
+  assert.deepEqual(partes(despues, 'fr'), [{ s: 0, v: [['pp', 7]], c: 'Bien' }, { s: AT + 1000, v: [['ora', 8]] }]);
   const segunda = run(chain(despues, nota('fr', 0, 'con', 5)), 'actualizarSesionesDebate', { sesiones: [AT + 1000, AT + 9000], ultimaActividad: AT + 9000 });
   assert.ok(partes(segunda, 'fr')[0].v.some(([c]) => c === 'con'), 'only the first one');
 });

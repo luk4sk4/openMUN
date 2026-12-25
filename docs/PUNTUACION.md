@@ -81,7 +81,7 @@ El orden de `criterios`, `tipos` y `premios` es el orden en pantalla. `evaluador
 
 ### 2.3 Valores de serie
 
-**Criterios (plantilla General)**, todos con peso 1: `ora` Oratoria, `con` Conocimiento y política exterior, `dip` Diplomacia e inclusión, `lid` Liderazgo y negociación, `red` Redacción, `pro` Procedimiento y decoro.
+**Criterios (plantilla General)**, todos con peso 1: `ora` Oratoria, `con` Conocimiento y política exterior, `dip` Diplomacia e inclusión, `lid` Liderazgo y negociación, `red` Redacción, `pro` Procedimiento y decoro, `pp` *Position paper* (de nota única). Si el comité no pide *position paper* se archiva y deja de contar. Los comités que ya puntuaban con la General anterior siguen con sus seis criterios: su ficha ofrece «Añadir position paper».
 
 **Otras plantillas** (pesos en ese orden; `pp`, *position paper*, es de nota única):
 
@@ -173,7 +173,7 @@ Todas reciben `a` (evaluador) sellado, ver 3.4.
 | `puntuarMarca` | `{ id, d, t, h?, m?, x? }` | Añade. Si `id` existe, no cambia nada |
 | `quitarMarca` | `{ id }` | Borra. Si no existe, no cambia nada. Cualquier Mesa puede quitar cualquier marca |
 | `puntuarNota` | `{ d, s, c, v }` | Pone la nota `v` del criterio `c`; `null` la quita. Solo en la hoja de `a` |
-| `anotarHoja` | `{ d, s, c?, f? }` | Comentario o «no asistió». Solo en la hoja de `a` |
+| `anotarHoja` | `{ d, s, c?, f? }` | Comentario o «no asistió». Con `s: 0`, el comentario es el general de la delegación. Solo en la hoja de `a` |
 | `guardarElementoPuntuacion` | `{ lista, id, cambios, antesDe? }` | Crea o edita **solo los campos enviados**. `lista`: `criterios`, `tipos` o `premios`. `antesDe` recoloca (`null`: al final). Archivar es `cambios: { x: true }` |
 | `ajustarPuntuacion` | `{ cambios }` | Mezcla campos de `ajustes` |
 | `aplicarPlantillaPuntuacion` | `{ criterios, tipos?, ajustes? }` | Añade o actualiza por id y archiva los criterios ausentes. No borra notas |
@@ -183,7 +183,7 @@ Todas reciben `a` (evaluador) sellado, ver 3.4.
 
 Una acción rechazada responde **409 con su motivo**, y el navegador deja de mostrarla. Los motivos están en `MOTIVOS_PUNTUACION` y sus traducciones en `scoring.errors.*`.
 
-La hora la pone el servidor. `h` del cliente solo se acepta si está entre 7 días antes y 1 minuto después: un tick hecho sin conexión cae en su sesión al reconectar. Lo puntuado en las 12 horas anteriores a abrir la primera sesión pasa a ella.
+La hora la pone el servidor. `h` del cliente solo se acepta si está entre 7 días antes y 1 minuto después: un tick hecho sin conexión cae en su sesión al reconectar. Lo puntuado en las 12 horas anteriores a abrir la primera sesión pasa a ella, salvo lo que no es de ninguna: los criterios de nota única y el comentario general.
 
 Se rechaza sin cambiar nada: delegación que no está en `paises`, tipo o criterio desconocido, número fuera de rango o evaluación cerrada (excepto reabrirla con `ajustarPuntuacion`).
 
@@ -409,7 +409,11 @@ Los criterios son `radiogroup` con nombre; los contadores se anuncian con `aria-
 
 ### 6.4 Vista completa
 
-**Delegaciones.** Tabla con delegación, final, rúbrica, participación, criterios evaluados, quién ha puntuado y avisos. Filtros: Todas, Sin evaluar, Me faltan, Con discrepancia. Al abrir una fila: notas por criterio, sesión y evaluador; participación con cuentas, topes y origen; notas de orador; comentarios; y la operación completa, «0,75 × 7,67 + 0,25 × 5,63 = 7,16». En móvil es una lista, sin desplazamiento horizontal. Las filas fuera de la vista no se pintan (`content-visibility: auto`), sin lista virtual: así el buscador del navegador y los lectores las encuentran.
+**Delegaciones.** Tabla con delegación, final, rúbrica, participación, criterios evaluados, quién ha puntuado y avisos. Filtros: Todas, Sin evaluar, Me faltan, Con discrepancia y Sin position paper (las que aún no ha puntuado quien mira). Al abrir una fila: notas por criterio, sesión y evaluador; participación con cuentas, topes y origen; notas de orador; comentarios; y la operación completa, «0,75 × 7,67 + 0,25 × 5,63 = 7,16». En móvil es una lista, sin desplazamiento horizontal. Las filas fuera de la vista no se pintan (`content-visibility: auto`), sin lista virtual: así el buscador del navegador y los lectores las encuentran.
+
+**Comentarios.** Los de todas las delegaciones, agrupados por delegación, con quién lo escribió y si es general o de qué sesión. Se filtran por sesión y por persona y se buscan por texto o delegación; tocar una delegación abre su ficha. Con las notas ocultas, tampoco se ven.
+
+**De ninguna sesión.** Bajo la rúbrica de la sesión, en la ficha y en el panel, van aparte los criterios de nota única (*position paper*) y el comentario general.
 
 **Clasificación y premios.** Puestos con empates, el bloque «Falta por evaluar», premios con Aceptar, Cambiar y Desierto, y «Cerrar evaluación».
 
@@ -471,12 +475,12 @@ Se da por buena cuando hay pruebas que demuestran:
 
 ### 7.2 Dónde está la interfaz
 
-- `src/components/scoring/`: `PanelRapido`, `VistaPuntuacion` (con `FichaDelegacion`, `ClasificacionPremios`, `CriteriosTicks` y `Exportar`), y lo común: `Rubrica`, `Evaluador`, `usePuntuacion` (un solo cálculo para todos) y `scoring.css`. Se descarga al abrir el panel o la vista.
+- `src/components/scoring/`: `PanelRapido`, `VistaPuntuacion` (con `Comentarios`, `FichaDelegacion`, `ClasificacionPremios`, `CriteriosTicks` y `Exportar`), y lo común: `Rubrica`, `Evaluador`, `usePuntuacion` (un solo cálculo para todos) y `scoring.css`. Se descarga al abrir el panel o la vista.
 - `src/hooks/usePuntuarUi.js`: si las notas están ocultas y qué se ve en Info. `Dashboard` abre el panel y lo cierra al presentar.
 - `HistoricoYPuntuacion` es el widget de Info de la Mesa. Mesa privada usa `HistoricoDelegaciones` y `VistaPuntuacion` en pestañas distintas, y `PanelRapido` fijo junto al debate. Ahí el panel solo enseña a quien habla, sin buscador ni otras delegaciones: si cambia el orador, cambia con él, salvo que se esté escribiendo un comentario o un motivo. A las demás se las puntúa en la pestaña Puntuación.
 - En el Histórico, + y − ponen y quitan un tick de POI. Con el filtro en otro día o sesión, son un ajuste del Histórico que no puntúa, y se suman a los ticks. Los ajustes (`ajustesHistorico`, acción `ajustarHistorico`) son del comité: el servidor los guarda y los reparte solo a la Mesa y la organización.
 - `src/hooks/useConfirmarSustitucion.js`: la confirmación, con respaldo previo, antes de que un archivo sustituya la puntuación.
-- `scripts/scoring-panel.browser.mjs` recorre todo como lo haría una Mesa.
+- `scripts/scoring-panel.browser.mjs` recorre todo como lo haría una Mesa; `scripts/scoring-comments.browser.mjs`, los comentarios y el *position paper*.
 
 ### Fase 2: interfaz
 

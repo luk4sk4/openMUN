@@ -82,7 +82,7 @@ function Criterio({ criterio, mia, otras, ciego, calculo, alPoner, desactivado, 
 }
 
 // El comentario se guarda al salir del campo, al cambiar de delegación o al cerrar.
-export function Comentario({ guardado, alGuardar, alEscribir, desactivado, t }) {
+function Comentario({ etiqueta, ayuda, guardado, alGuardar, alEscribir, desactivado }) {
   const id = useId();
   const [texto, setTexto] = useState(null); // null: lo guardado, sin tocar
   const pendiente = useRef(null);
@@ -95,48 +95,61 @@ export function Comentario({ guardado, alGuardar, alEscribir, desactivado, t }) 
   useEffect(() => () => pendiente.current?.(), []);
   return (
     <div className="pt-campo">
-      <label htmlFor={id}>{t('scoring.ui.comment')}</label>
+      <label htmlFor={id}>{etiqueta}</label>
       <textarea id={id} rows={2} maxLength={LIMITES_PUNTUACION.comentario} value={texto ?? guardado} disabled={desactivado}
-        placeholder={t('scoring.ui.commentHint')} onChange={(e) => { setTexto(e.target.value); alEscribir?.(); }} onBlur={guardar} />
+        placeholder={ayuda} onChange={(e) => { setTexto(e.target.value); alEscribir?.(); }} onBlur={guardar} />
     </div>
   );
 }
 
-// La hoja de quien puntúa desde aquí, para una delegación y una sesión.
+// La hoja de quien puntúa desde aquí, para una delegación y una sesión. Debajo, lo que no es de ninguna sesión:
+// los criterios de nota única, como el position paper, y el comentario general. Se guarda en la sesión 0.
 // alPuntuar({ s, criterio, previa, nota }): se ha puesto o quitado una nota. listo(): si se puede tocar ya.
 export default function Rubrica({ datos, ficha, sesion, alEscribir, alGuardar, alPuntuar, listo }) {
   const { t, calculo, puntuacion, puntuador, avisar, formato, yo, cerrada } = datos;
   const parte = parteDe(puntuacion, ficha.id, yo, sesion);
   const desactivado = Boolean(cerrada) || !ficha.pais;
-  if (!calculo.criterios.length) return <p className="pt-ayuda">{t('scoring.ui.noCriteria')}</p>;
+  const unicos = calculo.criterios.filter(c => c.u);
+  const porSesion = calculo.criterios.filter(c => !c.u);
+
+  const criterioEn = (criterio, s) => {
+    const notas = ficha.criterios.find(c => c.id === criterio.id)?.sesiones.find(x => x.s === s)?.notas || [];
+    return (
+      <Criterio key={criterio.id} criterio={criterio} calculo={calculo} ciego={calculo.ajustes.ciego} desactivado={desactivado} t={t} formato={formato}
+        mia={notas.find(n => n.a === yo)?.nota ?? null} otras={notas.filter(n => n.a !== yo)}
+        alPoner={(nota) => {
+          if (listo && !listo()) return;
+          const previa = notas.find(n => n.a === yo)?.nota ?? null;
+          if (previa !== nota && avisar(puntuador.puntuarNota(ficha.id, s, criterio.id, nota))) alPuntuar?.({ s, criterio, previa, nota });
+        }} />
+    );
+  };
+  const comentarioEn = (s, etiqueta, ayuda) => (
+    <Comentario key={`${ficha.id}|${s}|${yo}`} etiqueta={etiqueta} ayuda={ayuda} guardado={parteDe(puntuacion, ficha.id, yo, s)?.c || ''} desactivado={desactivado} alEscribir={alEscribir}
+      alGuardar={(comentario) => {
+        const guardado = avisar(puntuador.anotarHoja(ficha.id, s, { comentario }));
+        if (guardado) alGuardar?.();
+        return guardado;
+      }} />
+  );
+
   return (
     <div className="pt-rubrica">
-      {calculo.criterios.map((criterio) => {
-        const s = criterio.u ? 0 : sesion;
-        const notas = ficha.criterios.find(c => c.id === criterio.id)?.sesiones.find(x => x.s === s)?.notas || [];
-        return (
-          <Criterio key={criterio.id} criterio={criterio} calculo={calculo} ciego={calculo.ajustes.ciego} desactivado={desactivado} t={t} formato={formato}
-            mia={notas.find(n => n.a === yo)?.nota ?? null} otras={notas.filter(n => n.a !== yo)}
-            alPoner={(nota) => {
-              if (listo && !listo()) return;
-              const previa = notas.find(n => n.a === yo)?.nota ?? null;
-              if (previa !== nota && avisar(puntuador.puntuarNota(ficha.id, s, criterio.id, nota))) alPuntuar?.({ s, criterio, previa, nota });
-            }} />
-        );
-      })}
-      <Comentario key={`${ficha.id}|${sesion}|${yo}`} guardado={parte?.c || ''} desactivado={desactivado} t={t} alEscribir={alEscribir}
-        alGuardar={(comentario) => {
-          const guardado = avisar(puntuador.anotarHoja(ficha.id, sesion, { comentario }));
-          if (guardado) alGuardar?.();
-          return guardado;
-        }} />
-      {sesion !== 0 && (
+      {!calculo.criterios.length && <p className="pt-ayuda">{t('scoring.ui.noCriteria')}</p>}
+      {porSesion.map(criterio => criterioEn(criterio, sesion))}
+      {sesion !== 0 && <>
+        {comentarioEn(sesion, t('scoring.ui.sessionComment'), t('scoring.ui.commentHint'))}
         <label className="pt-casilla">
           <input type="checkbox" checked={Boolean(parte?.f)} disabled={desactivado}
             onChange={e => avisar(puntuador.anotarHoja(ficha.id, sesion, { ausente: e.target.checked }))} />
           <span>{t('scoring.ui.absent')}</span>
         </label>
-      )}
+      </>}
+      <div className="pt-general" role="group" aria-label={t('scoring.ui.wholeCommittee')}>
+        <h4>{t('scoring.ui.wholeCommittee')}</h4>
+        {unicos.map(criterio => criterioEn(criterio, 0))}
+        {comentarioEn(0, t('scoring.generalComment'), t('scoring.ui.generalCommentHint'))}
+      </div>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { nombreEvaluador, pendientesDe } from '../../utils/puntuacion';
 import CountryFlag from '../common/CountryFlag';
 import EmptyState from '../common/EmptyState';
 import ClasificacionPremios from './ClasificacionPremios';
+import Comentarios from './Comentarios';
 import CriteriosTicks from './CriteriosTicks';
 import Evaluador from './Evaluador';
 import Exportar from './Exportar';
@@ -12,7 +13,7 @@ import FichaDelegacion from './FichaDelegacion';
 import { buscarDelegaciones, usePorEnviar, usePuntuacion } from './usePuntuacion';
 import './scoring.css';
 
-const PARTES = ['delegaciones', 'clasificacion', 'criterios'];
+const PARTES = ['delegaciones', 'comentarios', 'clasificacion', 'criterios'];
 
 function Fila({ ficha, datos, ocultas, alAbrir }) {
   const { t, calculo, formato } = datos;
@@ -40,11 +41,13 @@ function Delegaciones({ datos, alAbrir }) {
   const [orden, setOrden] = useState('lista');
   const [busqueda, setBusqueda] = useState('');
   const mias = pendientesDe(calculo, yo);
+  const paperMio = f => f.criterios.find(c => c.id === 'pp').sesiones.some(x => x.notas.some(n => n.a === yo));
   const listas = {
     todas: calculo.delegaciones, sinEvaluar: calculo.delegaciones.filter(f => f.estado === 'sinEvaluar'),
-    meFaltan: mias, discrepancia: calculo.delegaciones.filter(f => f.discrepancias.length)
+    meFaltan: mias, discrepancia: calculo.delegaciones.filter(f => f.discrepancias.length),
+    ...(calculo.criterios.some(c => c.id === 'pp') && { sinPaper: calculo.delegaciones.filter(f => !paperMio(f)) })
   };
-  const vistas = [...buscarDelegaciones(listas[filtro], busqueda)];
+  const vistas = [...buscarDelegaciones(listas[filtro] || listas.todas, busqueda)];
   if (orden === 'nota' && !ocultas) vistas.sort((a, b) => (b.final ?? -1) - (a.final ?? -1));
   if (orden === 'nombre') vistas.sort((a, b) => a.nombre.localeCompare(b.nombre));
   const abrir = id => alAbrir(id, vistas.map(f => f.id));
@@ -124,6 +127,7 @@ export default function VistaPuntuacion() {
       {porEnviar > 0 && <p className="pt-atencion" role="status">{t('scoring.ui.toSend', { count: porEnviar })}</p>}
       <div id="pt-parte" className="pt-parte" role="tabpanel" aria-labelledby={'pt-tab-' + parte}>
         {parte === 'delegaciones' && <Delegaciones datos={datos} alAbrir={abrir} />}
+        {parte === 'comentarios' && <Comentarios datos={datos} alAbrir={abrir} />}
         {parte === 'clasificacion' && <ClasificacionPremios datos={datos} alAbrir={abrir} />}
         {parte === 'criterios' && <CriteriosTicks datos={datos} />}
       </div>

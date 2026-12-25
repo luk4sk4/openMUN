@@ -7,13 +7,11 @@ import {
   Mic,
   Clock,
   MessageSquare,
-  FileText,
-  CheckCircle,
+  FileText,
   Layers,
   Hand,
   HelpCircle,
-  Vote,
-  Zap,
+  Vote,
   CheckCircle2,
   Lock,
   X,
@@ -43,6 +41,8 @@ import {
   Siren
 } from 'lucide-react';
 import TarjetaVotacion from '../live/TarjetaVotacion';
+import TarjetaTurno from '../live/TarjetaTurno';
+import MisSolicitudes from '../live/MisSolicitudes';
 import RoomStatus from '../room/RoomStatus';
 import { useDialog } from '../../hooks/useDialog';
 import CountryFlag from '../common/CountryFlag';
@@ -85,6 +85,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     connectionStatus,
     notes,
     requestSpeaking,
+    misSolicitudes,
+    retirarSolicitud,
     remoteSessionState,
     roomSettings,
     castVote,
@@ -135,7 +137,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const [temaMocion, setTemaMocion] = useState('');
   const [tiempoTotalMinMocion, setTiempoTotalMinMocion] = useState(10);
   const [tiempoOradorSegMocion, setTiempoOradorSegMocion] = useState(45);
-  const [solicitudMocionHecha, setSolicitudMocionHecha] = useState(false);
 
   // Estados para Puntos Parlamentarios & POI
   const [pedirPuntoOpen, setPedirPuntoOpen] = useState(false);
@@ -144,8 +145,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const [tipoPunto, setTipoPunto] = useState('Punto de Información (POI)');
   const [motivoPunto, setMotivoPunto] = useState('');
 
-  const [solicitudGSLHecha, setSolicitudGSLHecha] = useState(false);
-  const [solicitudCaucusHecha, setSolicitudCaucusHecha] = useState(false);
 
   // Estados de Enmiendas de Delegados y Visor de Resolución
   const [subTabEnmiendas, setSubTabEnmiendas] = useState('DOCUMENTO'); // 'DOCUMENTO' | 'ARTICULOS' | 'PROPONER' | 'HISTORIAL'
@@ -161,9 +160,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
   // Si cambia el roomId de la sesión, limpiar estados y selecciones locales del delegado
   useEffect(() => {
-    setSolicitudGSLHecha(false);
-    setSolicitudCaucusHecha(false);
-    setSolicitudMocionHecha(false);
     setMisEnmiendasEnviadas([]);
   }, [roomId]);
 
@@ -205,8 +201,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     );
   }, [articulosOperativosDoc, busquedaDocEnmiendas]);
 
-  const estaEnGSL = oradoresCola.some(o => (typeof o === 'string' ? o : o.nombre)?.toLowerCase() === clientCountry?.toLowerCase());
-  const estaEnCaucus = oradoresCaucus.some(o => (typeof o === 'string' ? o : o.nombre)?.toLowerCase() === clientCountry?.toLowerCase());
   const paisesDisponibles = state.paises || [];
 
   const miPaisObj = useMemo(() => {
@@ -268,22 +262,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     } finally {
       setIsSubmittingCountry(false);
     }
-  };
-
-  // Manejador de Solicitud de Turno GSL
-  const handlePedirGSL = async () => {
-    if (settings.speakerRequestMode === 'disabled') return;
-    if (!await requestSpeaking('GSL', { country: clientCountry })) return;
-    setSolicitudGSLHecha(true);
-    setTimeout(() => setSolicitudGSLHecha(false), 4000);
-  };
-
-  // Manejador de Solicitud de Turno Caucus
-  const handlePedirCaucus = async () => {
-    if (settings.caucusRequestMode === 'disabled') return;
-    if (!await requestSpeaking('CAUCUS', { country: clientCountry })) return;
-    setSolicitudCaucusHecha(true);
-    setTimeout(() => setSolicitudCaucusHecha(false), 4000);
   };
 
   const presetsTotalMinMocion = [5, 10, 12, 15, 20];
@@ -394,8 +372,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     setPedirMocionOpen(false);
     setTemaMocion('');
     setNombrePersonalizadaMocion('');
-    setSolicitudMocionHecha(true);
-    setTimeout(() => setSolicitudMocionHecha(false), 5000);
   };
 
   const handleEnviarPunto = async (e) => {
@@ -979,250 +955,36 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
             {/* 1. La votación mientras está abierta y, al cerrarse, su resultado */}
             <TarjetaVotacion state={state} pais={miPaisObj} puedeVotar={settings.allowLiveVoting !== false} votar={castVote} />
 
-            {/* 2. Panel de Acciones de Orador (GSL y Caucus) adaptativo */}
+            <MisSolicitudes />
+
+            {/* 2. Pedir la palabra en cada lista */}
             <div className="openmun-grid-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-              {/* Botón / Estado GSL */}
-              <div style={{
-                backgroundColor: 'var(--panel-color)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '12px',
-                padding: '1rem',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: '0.75rem'
-              }}>
-                <div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <Zap size={16} color="#3b82f6" /> {t('ui.generalSpeakersListGsl')}
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '3px' }}>
-                    {settings.speakerRequestMode === 'direct'
-                      ? t('ui.directModeJoinImmediately')
-                      : (settings.speakerRequestMode === 'approval'
-                          ? t('ui.requiresChairApproval')
-                          : t('ui.requestsClosedByTheChair'))}
-                  </div>
-                </div>
-
-                {estaEnGSL ? (
-                  <div style={{
-                    backgroundColor: 'rgba(34, 197, 94, 0.12)',
-                    border: '1px solid rgba(34, 197, 94, 0.3)',
-                    color: '#22c55e',
-                    borderRadius: '8px',
-                    padding: '0.5rem',
-                    textAlign: 'center',
-                    fontSize: '0.78rem',
-                    fontWeight: '800',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem'
-                  }}>
-                    <CheckCircle size={14} /> {t('ui.youAreAlreadyOnTheGsl')}
-                  </div>
-                ) : (
-                  <button
-                    disabled={settings.speakerRequestMode === 'disabled' || solicitudGSLHecha}
-                    onClick={handlePedirGSL}
-                    style={{
-                      backgroundColor: settings.speakerRequestMode === 'disabled'
-                        ? 'rgba(255,255,255,0.05)'
-                        : (solicitudGSLHecha ? '#22c55e' : 'var(--btn-bg)'),
-                      color: settings.speakerRequestMode === 'disabled' ? 'var(--muted-text)' : 'var(--btn-text)',
-                      border: 'none',
-                      borderRadius: '8px',
-                      padding: '0.6rem',
-                      fontWeight: '800',
-                      fontSize: '0.82rem',
-                      cursor: settings.speakerRequestMode === 'disabled' ? 'not-allowed' : 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.35rem',
-                      boxShadow: settings.speakerRequestMode === 'disabled' ? 'none' : '0 4px 12px rgba(0,0,0,0.2)',
-                      transition: 'all 0.15s ease'
-                    }}
-                  >
-                    {settings.speakerRequestMode === 'disabled' ? (
-                      <><Lock size={14} /> {t('ui.closed')}</>
-                    ) : (
-                      solicitudGSLHecha ? <><Check size={14} /> {t('ui.requestSent')}</> : <><Mic size={14} /> {t('ui.requestGslSpeakingTurn')}</>
-                    )}
-                  </button>
-                )}
-              </div>
-
-              {/* Botón / Estado Debate */}
-              <div style={{
-                backgroundColor: 'var(--panel-color)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '12px',
-                padding: '1rem',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: '0.75rem'
-              }}>
-                <div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <Clock size={16} color="var(--info-color)" aria-hidden="true" /> {t('flow.caucusCardTitle', 'Caucus moderado')}
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '3px' }}>
-                    {settings.caucusRequestMode === 'direct'
-                      ? t('ui.directModeJoinImmediately')
-                      : (settings.caucusRequestMode === 'approval'
-                          ? t('ui.requiresChairApproval')
-                          : t('ui.requestsClosed'))}
-                  </div>
-                </div>
-
-                {estaEnCaucus ? (
-                  <div style={{
-                    backgroundColor: 'rgba(168, 85, 247, 0.12)',
-                    border: '1px solid rgba(168, 85, 247, 0.3)',
-                    color: '#c084fc',
-                    borderRadius: '8px',
-                    padding: '0.5rem',
-                    textAlign: 'center',
-                    fontSize: '0.78rem',
-                    fontWeight: '800',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem'
-                  }}>
-                    <CheckCircle size={14} /> {t('ui.onTheDebateList')}
-                  </div>
-                ) : (
-                  <button
-                    disabled={settings.caucusRequestMode === 'disabled' || solicitudCaucusHecha}
-                    onClick={handlePedirCaucus}
-                    style={{
-                      backgroundColor: settings.caucusRequestMode === 'disabled'
-                        ? 'rgba(255,255,255,0.05)'
-                        : (solicitudCaucusHecha ? '#a855f7' : 'var(--btn-bg)'),
-                      color: settings.caucusRequestMode === 'disabled' ? 'var(--muted-text)' : 'var(--btn-text)',
-                      border: 'none',
-                      borderRadius: '8px',
-                      padding: '0.6rem',
-                      fontWeight: '800',
-                      fontSize: '0.82rem',
-                      cursor: settings.caucusRequestMode === 'disabled' ? 'not-allowed' : 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.35rem',
-                      boxShadow: settings.caucusRequestMode === 'disabled' ? 'none' : '0 4px 12px rgba(0,0,0,0.2)',
-                      transition: 'all 0.15s ease'
-                    }}
-                  >
-                    {settings.caucusRequestMode === 'disabled' ? (
-                      <><Lock size={14} /> {t('ui.closed')}</>
-                    ) : (
-                      solicitudCaucusHecha ? <><Check size={14} /> {t('ui.requestSent')}</> : <><Mic size={14} /> {t('flow.requestCaucusTurn', 'Pedir turno en el caucus')}</>
-                    )}
-                  </button>
-                )}
-              </div>
+              <TarjetaTurno titulo={t('ui.generalSpeakersListGsl')} icon={Mic} ajuste={settings.speakerRequestMode} cola={oradoresCola} pais={clientCountry}
+                solicitud={misSolicitudes.find(s => s.speechType === 'GSL')} onPedir={() => requestSpeaking('GSL', { country: clientCountry })} onRetirar={retirarSolicitud} />
+              <TarjetaTurno titulo={t('flow.caucusCardTitle', 'Caucus moderado')} icon={Clock} ajuste={settings.caucusRequestMode} cola={oradoresCaucus} pais={clientCountry}
+                solicitud={misSolicitudes.find(s => s.speechType === 'CAUCUS')} onPedir={() => requestSpeaking('CAUCUS', { country: clientCountry })} onRetirar={retirarSolicitud} />
             </div>
 
-            {/* 3. Panel Separado: Mociones de Debate y Puntos Parlamentarios */}
+            {/* 3. Mociones y puntos parlamentarios */}
             <div className="openmun-grid-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-              {/* Card A: Mociones de Debate */}
-              <div style={{
-                backgroundColor: 'var(--panel-color)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '12px',
-                padding: '1rem',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: '0.75rem'
-              }}>
+              <section className="live-turn" aria-label={t('ui.debateMotion')}>
                 <div>
-                  <div style={{ fontWeight: '800', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#3b82f6' }}>
-                    <FileText size={16} /> {t('ui.debateMotion')}
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '4px', lineHeight: '1.4' }}>
-                    {settings.allowMotions
-                      ? t('ui.proposeADebateUnmoderatedCaucusConsultationOrRoundRobin')
-                      : t('ui.motionsDisabledByTheChair')}
-                  </div>
+                  <h3 className="live-section-title"><FileText size={16} aria-hidden="true" />{t('ui.debateMotion')}</h3>
+                  <p className="live-help">{settings.allowMotions ? t('ui.proposeADebateUnmoderatedCaucusConsultationOrRoundRobin') : t('ui.motionsDisabledByTheChair')}</p>
                 </div>
-
-                <button
-                  disabled={!settings.allowMotions}
-                  onClick={() => setPedirMocionOpen(true)}
-                  style={{
-                    backgroundColor: settings.allowMotions ? 'var(--card-header-bg)' : 'rgba(255,255,255,0.04)',
-                    border: '1px solid var(--subborder-color)',
-                    color: settings.allowMotions ? 'var(--text-color)' : 'var(--muted-text)',
-                    borderRadius: '8px',
-                    padding: '0.55rem 0.75rem',
-                    fontWeight: '700',
-                    fontSize: '0.8rem',
-                    cursor: settings.allowMotions ? 'pointer' : 'not-allowed',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  {settings.allowMotions ? (
-                    solicitudMocionHecha ? (
-                      <><Check size={14} style={{ color: '#22c55e' }} /> {t('ui.motionSent')}</>
-                    ) : (
-                      <><Plus size={14} /> {t('views.delegate.raiseMotion')}</>
-                    )
-                  ) : (
-                    <><Lock size={14} /> {t('ui.blocked')}</>
-                  )}
+                <button type="button" className="live-btn live-turn-ask" disabled={!settings.allowMotions} onClick={() => setPedirMocionOpen(true)}>
+                  {settings.allowMotions ? <><Plus size={16} aria-hidden="true" />{t('views.delegate.raiseMotion')}</> : <><Lock size={16} aria-hidden="true" />{t('ui.blocked')}</>}
                 </button>
-              </div>
-
-              {/* Card B: Puntos Parlamentarios & POI */}
-              <div style={{
-                backgroundColor: 'var(--panel-color)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '12px',
-                padding: '1rem',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: '0.75rem'
-              }}>
+              </section>
+              <section className="live-turn" aria-label={t('ui.pointsPoi')}>
                 <div>
-                  <div style={{ fontWeight: '800', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#eab308' }}>
-                    <HelpCircle size={16} /> {t('ui.pointsPoi')}
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '4px', lineHeight: '1.4' }}>
-                    {t('ui.pointOfInformationPoiPersonalPrivilegeOrderOrParliamentaryInquiry')}
-                  </div>
+                  <h3 className="live-section-title"><HelpCircle size={16} aria-hidden="true" />{t('ui.pointsPoi')}</h3>
+                  <p className="live-help">{t('ui.pointOfInformationPoiPersonalPrivilegeOrderOrParliamentaryInquiry')}</p>
                 </div>
-
-                <button
-                  onClick={() => setPedirPuntoOpen(true)}
-                  style={{
-                    backgroundColor: 'rgba(234, 179, 8, 0.12)',
-                    border: '1px solid rgba(234, 179, 8, 0.35)',
-                    color: '#eab308',
-                    borderRadius: '8px',
-                    padding: '0.55rem 0.75rem',
-                    fontWeight: '800',
-                    fontSize: '0.8rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem'
-                  }}
-                >
-                  <Hand size={14} /> {t('ui.raisePointPoi')}
+                <button type="button" className="live-btn live-turn-ask" onClick={() => setPedirPuntoOpen(true)}>
+                  <Hand size={16} aria-hidden="true" />{t('ui.raisePointPoi')}
                 </button>
-              </div>
+              </section>
             </div>
           </>
         )}

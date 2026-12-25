@@ -67,6 +67,8 @@ export const MSG_TYPES = {
   REQUEST_SPEAKING: 'REQUEST_SPEAKING',
   SPEAKING_PROCESSED: 'SPEAKING_PROCESSED',
   PROCESS_SPEAKING_REQUEST: 'PROCESS_SPEAKING_REQUEST',
+  WITHDRAW_REQUEST: 'WITHDRAW_REQUEST',
+  MY_REQUESTS: 'MY_REQUESTS',
   SEND_NOTE: 'SEND_NOTE',
   NOTE_RECEIVED: 'NOTE_RECEIVED',
   REVIEW_NOTE: 'REVIEW_NOTE',
@@ -226,6 +228,10 @@ class LiveRoom {
 
   requestSpeaking(speechType, details = {}) {
     return this.send(MSG_TYPES.REQUEST_SPEAKING, { speechType, details, timestamp: Date.now() });
+  }
+
+  withdrawRequest(requestId) {
+    return this.send(MSG_TYPES.WITHDRAW_REQUEST, { requestId });
   }
 
   processSpeakingRequest(requestId, action, requestData = {}) {

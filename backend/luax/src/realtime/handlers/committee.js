@@ -2,7 +2,7 @@ const { randomUUID } = require('node:crypto');
 const { field, httpError, isGlobal } = require('../../services/auth');
 const { privateState, chairState, viewFor } = require('../../services/committeeState');
 const { commands, scoringActions, maySendSessionAction, SCORERS, has } = require('../../services/policy');
-const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse, soloObserva, solicitudCorta, enmiendasPendientes, LIMITES_DELEGACION, DEFAULT_ROOM_SETTINGS } = require('../../shared/debate.mjs');
+const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse, soloObserva, solicitudCorta, enmiendasPendientes, LIMITES_DELEGACION, DEFAULT_ROOM_SETTINGS, solicitudesDe } = require('../../shared/debate.mjs');
 const { aplicarPuntuacion, MOTIVOS_PUNTUACION } = require('../../shared/puntuacion.mjs');
 const { createBatcher } = require('../../services/batch');
 const { rooms, senderRooms, isDesk, readersOf } = require('../rooms');
@@ -81,6 +81,11 @@ const trayFull = () => httpError(409, 'La bandeja de la Mesa está llena. Espera
 function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, crisis }) {
   const noteView = row => ({ ...JSON.parse(row.contenido), id: row.client_id, serverId: row.id, status: statusView[row.estado] });
   const send = (target, cid, type, payload) => target.emit('luax-message', { comiteId: cid, type, payload });
+
+  // A delegation's own requests, and what the chairs decided about one: nobody else in the room sees them.
+  function ownRequests(entry, country, extra = {}) {
+    send(io.to(rooms.liveCountry(entry.id, normalize(country))), entry.id, 'MY_REQUESTS', { requests: solicitudesDe(entry.state, country), ...extra });
+  }
 
   function membership(ctx) {
     const entry = live.peek(ctx.committeeId);
@@ -388,6 +393,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
         ...(countryMessage && { countryMessage }),
         sessionState: state, roomSettings: state.roomSettings || {},
         ...(SCORERS.includes(actor.role) && { evaluador: profileEvaluator(current), speakingRequests: state.speakingRequests || [] }),
+        ...(country && { requests: solicitudesDe(entry.state, country) }),
         connectedPeers: live.peers(entry), notes, crisis: crisis.view(entry, current.role, country) };
     },
 
@@ -425,8 +431,8 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
         }
         await assignCountry(entry, ctx.digest, selected);
         const notes = history(entry, actor, selected);
-        send(socket, cid, 'SELECT_COUNTRY_RESULT', { success: true, country: selected, notes });
-        return { country: selected, notes };
+        send(socket, cid, 'SELECT_COUNTRY_RESULT', { success: true, country: selected, notes, requests: solicitudesDe(entry.state, selected) });
+        return { country: selected, notes, requests: solicitudesDe(entry.state, selected) };
       }
       if (type === 'SEND_NOTE') return sendNote(entry, member, actor, payload);
       if (type === 'REVIEW_NOTE') return reviewNote(ctx, entry, payload);
@@ -474,8 +480,12 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
         return confirmed(result);
       }
       if (type === 'PROCESS_SPEAKING_REQUEST') {
-        if (!['accept', 'reject'].includes(payload.action) || typeof payload.requestId !== 'string') throw httpError(400, 'Solicitud inválida');
-        return confirmed(apply('procesarSolicitud', { requestId: payload.requestId, decision: payload.action }, clientActionId(payload.id)));
+        // answer: a point of the delegation's, answered with a note.
+        if (!['accept', 'reject', 'answer'].includes(payload.action) || typeof payload.requestId !== 'string') throw httpError(400, 'Solicitud inválida');
+        const request = entry.state.speakingRequests?.find(item => item?.id === payload.requestId);
+        const result = apply('procesarSolicitud', { requestId: payload.requestId, decision: payload.action }, clientActionId(payload.id));
+        if (request && result.changed) ownRequests(entry, request.country, { resolved: { ...solicitudesDe({ speakingRequests: [request] }, request.country)[0], outcome: payload.action } });
+        return confirmed(result);
       }
       // Votes, requests and amendments carry the sender's delegation, whatever the payload claims,
       // and only while it is still on the committee's list: a vote stored under a renamed or removed
@@ -517,7 +527,14 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
         const result = apply('solicitarPalabra', { country, speechType: payload.speechType, details: { ...details, country } });
         // Unchanged is fine for a delegation already on the list it joins directly; a request that needs the chairs did not fit.
         if (processed.success && processed.mode !== 'direct' && !result.changed) throw trayFull();
+        if (result.changed && processed.mode !== 'direct') ownRequests(entry, country);
         return confirmed(result, { processed });
+      }
+      if (type === 'WITHDRAW_REQUEST') {
+        if (typeof payload.requestId !== 'string') throw httpError(400, 'Solicitud inválida');
+        const result = apply('retirarSolicitud', { country, requestId: payload.requestId });
+        ownRequests(entry, country); // also when the chairs had just answered it: the browser learns it is gone
+        return confirmed(result);
       }
       if (type === 'SUBMIT_AMENDMENT') {
         if (!solicitudCorta(payload)) throw httpError(400, 'El texto es demasiado largo. Acórtalo y vuelve a enviarlo.');

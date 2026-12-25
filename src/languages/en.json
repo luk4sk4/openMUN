@@ -1631,13 +1631,8 @@
     "proceduralVoteAbstentionsAreNotAllowed": "ℹ️ Procedural vote: Abstentions are not allowed.",
     "pass": "Pass",
     "generalSpeakersListGsl": "General speakers list (GSL)",
-    "youAreAlreadyOnTheGsl": "You are already on the GSL!",
     "closed": "Closed",
-    "requestSent": "Request sent",
-    "requestGslSpeakingTurn": "Request GSL speaking turn",
-    "onTheDebateList": "On the debate list!",
     "debateMotion": "Debate motion",
-    "motionSent": "Motion sent",
     "blocked": "Blocked",
     "pointsPoi": "Points & POI",
     "pointOfInformationPoiPersonalPrivilegeOrderOrParliamentaryInquiry": "Point of Information (POI), Personal Privilege, Order or Parliamentary Inquiry.",
@@ -2024,9 +2019,7 @@
     "couldNotApplyTheSession": "Could not apply the session.",
     "amendmentSentToTheChairForReview": "Amendment sent to the chair for review!",
     "theChairHasClosedSpeakersListRequests": "The chair has closed speakers list requests.",
-    "youHaveJoinedTheSpeakersList": "You have joined the speakers list!",
     "theChairHasClosedModeratedCaucusRequests": "The chair has closed moderated caucus requests.",
-    "youHaveJoinedTheCaucusList": "You have joined the caucus list!",
     "theChairHasDisabledMotionSubmissions": "The chair has disabled motion submissions.",
     "entireConference": "Entire conference",
     "allStaff2": "All staff",
@@ -2142,7 +2135,6 @@
     "directModeJoinImmediately": "Direct mode: Join immediately",
     "requiresChairApproval": "Requires chair approval",
     "requestsClosedByTheChair": "Requests closed by the chair",
-    "requestsClosed": "Requests closed",
     "proposeADebateUnmoderatedCaucusConsultationOrRoundRobin": "Propose a debate, unmoderated caucus, consultation or round robin.",
     "motionsDisabledByTheChair": "Motions disabled by the chair.",
     "pleaseEnterTheRoomCode": "Please enter the room code",
@@ -3265,8 +3257,6 @@
       "gsl": "speakers list"
     },
     "newAmendmentProposal": "New amendment proposal from {{v0}}",
-    "pointSent": "Point of order sent to the Chair.",
-    "requestSentForApproval": "Request sent to the Chair for approval.",
     "crisisAlert": "CRISIS ALERT: {{v0}}",
     "synced": "Synced with the server.",
     "settingsSavedForLater": "Settings saved. They will apply when you go Online.",
@@ -3593,8 +3583,7 @@
     "rolePassword": "{{role}} password",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "caucusCardTitle": "Moderated caucus",
-    "requestCaucusTurn": "Ask to speak in the caucus"
+    "caucusCardTitle": "Moderated caucus"
   },
   "faculty": {
     "title": "Faculty access",
@@ -4012,5 +4001,26 @@
     "browserFull": "This browser has no room left to save. Export the session: reloading the page would lose the latest changes.",
     "recover": "Back to {{name}}",
     "recoverDesc": "It was in this browser on {{when}}. The current one is kept in its place."
+  },
+  "myTurn": {
+    "title": "Your requests",
+    "ask": "Ask to speak",
+    "waiting": "Waiting for the chair",
+    "withdraw": "Withdraw",
+    "now": "You have the floor",
+    "next": "You speak after the current speaker",
+    "position_one": "On the list: {{count}} delegation before you",
+    "position_other": "On the list: {{count}} delegations before you",
+    "dismiss": "Remove from the list: {{what}}",
+    "outcome": {
+      "accepted": "Accepted",
+      "answered": "Answered by note",
+      "refused": "Not accepted"
+    },
+    "toast": {
+      "listed": "The chair added you to the speakers list.",
+      "accepted": "The chair accepted: {{what}}.",
+      "refused": "The chair did not accept: {{what}}."
+    }
   }
 }

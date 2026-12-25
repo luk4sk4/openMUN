@@ -87,6 +87,7 @@ const commands = Object.freeze({
   PROCESS_SPEAKING_REQUEST: { roles: PRIVILEGED },
   CAST_VOTE: { roles: ['delegate'], country: true },
   REQUEST_SPEAKING: { roles: ['delegate'], country: true },
+  WITHDRAW_REQUEST: { roles: ['delegate'], country: true },
   SUBMIT_AMENDMENT: { roles: ['delegate'], country: true },
   // The crisis room (src/realtime/crisis.js). The Backroom runs it from its own device, without a
   // chair relaying; everyone in the room reads what reaches them; a delegation acknowledges and

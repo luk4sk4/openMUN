@@ -245,6 +245,27 @@
 }
 .live-tag[data-tone='accent'] { color: var(--accent-color); border-color: var(--accent-color); }
 .live-tag[data-tone='warning'] { color: var(--warning-color); border-color: var(--warning-color); }
+.live-tag[data-tone='success'] { color: var(--success-color); border-color: var(--success-color); }
+.live-tag[data-tone='danger'] { color: var(--danger-color); border-color: var(--danger-color); }
+
+/* Delegación: pedir la palabra (TarjetaTurno) y lo que ha pedido a la Mesa (MisSolicitudes) */
+.live-turn,
+.live-mine { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--border-color); border-radius: var(--border-radius, 6px); background: var(--panel-color); }
+.live-turn { justify-content: space-between; }
+.live-turn .live-help { margin-top: 4px; }
+.live-turn-ask { min-height: 44px; }
+.live-turn-waiting { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.live-turn-state { margin: 0; min-height: 44px; display: flex; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.live-turn-state svg { flex-shrink: 0; }
+.live-turn-state[data-tone='accent'] { color: var(--accent-color); }
+.live-turn-state[data-tone='success'] { color: var(--success-color); }
+.live-turn-state[data-tone='warning'] { color: var(--warning-color); }
+.live-mine-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.live-mine-list li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--subborder-color); }
+.live-mine-list li:first-child { border-top: 0; padding-top: 0; }
+.live-mine-list li:last-child { padding-bottom: 0; }
+.live-mine-what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.86rem; overflow-wrap: anywhere; }
+.live-mine-what > span { color: var(--muted-text); font-size: 0.8rem; }
 .live-empty {
   padding: 32px 16px;
   border: 1px dashed var(--border-color);

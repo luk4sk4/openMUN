@@ -13,7 +13,7 @@ import i18n from '../languages/index.js';
 
 // Messages only the server produces, from its own state; a browser never sends them.
 const serverOwned = new Set(['SYNC_STATE', 'DELTA_STATE', 'PEER_LIST_UPDATED', 'AUTH_RESULT', 'NOTE_RECEIVED',
-  'SPEAKING_PROCESSED', 'SPEAKING_REQUESTS_UPDATED', 'ROOM_SETTINGS_UPDATED', 'AMENDMENTS_PROPOSALS_UPDATED']);
+  'SPEAKING_PROCESSED', 'SPEAKING_REQUESTS_UPDATED', 'MY_REQUESTS', 'ROOM_SETTINGS_UPDATED', 'AMENDMENTS_PROPOSALS_UPDATED']);
 // What a chair does in the debate can be repeated without counting twice (the server knows each action by
 // its id), and a chair may click faster than the server lets one connection send. The actions wait in one
 // line and go one at a time, each until the server answers it, so a cut, a dead link or a "too many
@@ -318,7 +318,7 @@ export async function connectLuax(service, { password, ...options } = {}) {
       service.emit('notes_replaced', result.notes);
       if (service.role === 'delegate' && result.country) {
         // A personal profile arrives with its delegation already assigned.
-        receive({ type: 'SELECT_COUNTRY_RESULT', payload: { success: true, country: result.country, notes: result.notes } });
+        receive({ type: 'SELECT_COUNTRY_RESULT', payload: { success: true, country: result.country, notes: result.notes, requests: result.requests, alEntrar: true } });
       }
       // Everyone, the Mesa too, enters the same way and starts from the server's state.
       service.emit('connected', { ...result, role: service.role, roomId: service.roomId, roomSettings: service.roomSettings,

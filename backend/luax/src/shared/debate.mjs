@@ -752,13 +752,29 @@ function solicitarPalabra(state, payload, id, at) {
       ? agregarOrador(state, pais || { nombre: payload.country }, id)
       : agregarOradorCaucus(state, pais || { nombre: payload.country }, id);
   }
+  const esLaMisma = r => r?.country === payload.country && (r?.speechType || r?.type) === payload.speechType;
+  // Asking again changes the request but keeps its place: the chairs attend them in the order they came.
+  const previa = list(state.speakingRequests).find(esLaMisma);
   const req = { id, country: payload.country, bandera: pais?.bandera || null, speechType: payload.speechType,
-    type: payload.speechType, details: object(payload.details), timestamp: at };
-  const rest = list(state.speakingRequests).filter(r => !(r?.country === req.country && (r?.speechType || r?.type) === req.speechType));
+    type: payload.speechType, details: object(payload.details), timestamp: number(previa?.timestamp, at) };
+  const rest = list(state.speakingRequests).filter(r => !esLaMisma(r));
   // Full: the oldest requests are never dropped without anyone seeing them; the new one waits.
   if (rest.length >= MAX_REQUESTS) return state;
   return set(state, { speakingRequests: [req, ...rest] });
 }
+
+// A delegation takes back what it asked for, while the chairs have not answered it.
+function retirarSolicitud(state, payload) {
+  const solicitudes = list(state.speakingRequests);
+  const rest = without(solicitudes, r => !(r?.id === payload.requestId && lower(r?.country) === lower(payload.country)));
+  return rest === solicitudes ? state : set(state, { speakingRequests: rest });
+}
+
+// What a delegation sees of its own requests, in the order the chairs received them.
+export const solicitudesDe = (state, pais) => (pais ? list(state?.speakingRequests) : [])
+  .filter(r => lower(r?.country) === lower(pais))
+  .sort((a, b) => number(a.timestamp) - number(b.timestamp))
+  .map(r => ({ id: r.id, speechType: r.speechType || r.type, tipo: object(r.details).tipo || '', tema: object(r.details).tema || '', timestamp: number(r.timestamp) }));
 
 function proponerEnmienda(state, payload, id, at) {
   if (!payload.country) return state;
@@ -1156,6 +1172,8 @@ function reduceAction(current, action) {
       return registrarVotoPais(current, p.country, p.vote);
     case 'solicitarPalabra':
       return solicitarPalabra(current, p, id, at);
+    case 'retirarSolicitud':
+      return retirarSolicitud(current, p);
     case 'proponerEnmienda':
       return proponerEnmienda(current, p, id, at);
     case 'procesarSolicitud':

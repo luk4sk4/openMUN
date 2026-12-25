@@ -100,7 +100,12 @@ export const LiveRoomProvider = ({ children }) => {
     }
   });
   const [unreadNotesCount, setUnreadNotesCount] = useState(0);
-  const [speakingRequests, setSpeakingRequests] = useState([]);
+  const [bandeja, setSpeakingRequests] = useState([]);
+  // Las que llevan más tiempo esperando, primero: así las atiende la Mesa.
+  const speakingRequests = useMemo(() => [...bandeja].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0)), [bandeja]);
+  // Las de esta delegación: las que esperan y lo que la Mesa decidió de las demás.
+  const [misSolicitudes, setMisSolicitudes] = useState([]);
+  const [solicitudesResueltas, setSolicitudesResueltas] = useState([]);
   const [enmiendasPropuestas, setEnmiendasPropuestas] = useState([]);
   const [remoteSessionState, setRemoteSessionState] = useState(null);
   const [isLiveModalOpen, setIsLiveModalOpen] = useState(false);
@@ -232,7 +237,8 @@ export const LiveRoomProvider = ({ children }) => {
         if (Array.isArray(data.connectedPeers)) setConnectedPeers(data.connectedPeers);
         if (data.roomSettings) setRoomSettings(prev => ({ ...prev, ...data.roomSettings }));
         if (data.speakingRequests) setSpeakingRequests(data.speakingRequests);
-        addNotification(volvio ? t('connection.restored')
+        // Quien aún tiene que elegir su delegación ya ve que ha entrado; al elegirla se le confirma.
+        if (volvio || data.role !== 'delegate' || data.country) addNotification(volvio ? t('connection.restored')
           : data.role === 'chair' ? t('ui.liveRoomStartedSuccessfully', { v0: data.roomId })
             : data.country ? t('ui.connectedToTheRoomAs', { v0: data.country })
               : t('connection.connectedAs', { v0: t(`connection.roles.${data.role}`, { defaultValue: data.role }) }), 'success');
@@ -288,6 +294,7 @@ export const LiveRoomProvider = ({ children }) => {
       if (event !== 'message') return;
       const message = data;
       if (message.type === MSG_TYPES.SELECT_COUNTRY_RESULT) {
+        if (message.payload?.success) setMisSolicitudes(message.payload.requests || []);
         const pais = delegacionTrasRespuesta(message.payload);
         if (pais !== null) {
           setClientCountry(pais);
@@ -295,7 +302,7 @@ export const LiveRoomProvider = ({ children }) => {
         }
         if (!message.payload?.success) {
           addNotification(message.payload?.message ? mensajeErrorSala(message.payload, t) : t('ui.errorSelectingCountry'), 'error');
-        } else if (pais) addNotification(t('ui.assignedDelegation', { v0: pais }), 'success');
+        } else if (pais && !message.payload.alEntrar) addNotification(t('ui.assignedDelegation', { v0: pais }), 'success');
       } else if (message.type === MSG_TYPES.SYNC_STATE) {
         entregarEstado(message.payload, message.servidor ? { servidor: true, applied: message.applied } : undefined);
         if (['chair', 'secretariat'].includes(liveRoom.role)) {
@@ -318,16 +325,28 @@ export const LiveRoomProvider = ({ children }) => {
       } else if (message.type === MSG_TYPES.ROOM_SETTINGS_UPDATED) {
         setRoomSettings(prev => ({ ...prev, ...message.payload }));
         addNotification(t('ui.roomSettingsAndPermissionsUpdated'), 'info');
+      } else if (message.type === MSG_TYPES.MY_REQUESTS) {
+        const { requests = [], resolved } = message.payload || {};
+        setMisSolicitudes(requests);
+        if (resolved) {
+          const enLista = resolved.outcome === 'accept' && ['GSL', 'CAUCUS'].includes(resolved.speechType);
+          // Un turno concedido ya se ve en su tarjeta, y una respuesta avisa al llegar su nota.
+          if (!enLista) setSolicitudesResueltas(prev => [resolved, ...prev.filter(s => s.id !== resolved.id)].slice(0, 5));
+          if (resolved.outcome !== 'answer') {
+            const que = resolved.tipo ? t(`sessionValues.${resolved.tipo}`, { defaultValue: resolved.tipo }) : tipoSolicitud(resolved.speechType);
+            addNotification(t(enLista ? 'myTurn.toast.listed' : resolved.outcome === 'accept' ? 'myTurn.toast.accepted' : 'myTurn.toast.refused', { what: que }),
+              resolved.outcome === 'accept' ? 'success' : 'warning');
+          }
+        }
       } else if (message.type === MSG_TYPES.SPEAKING_PROCESSED) {
         // El servidor responde con el resultado (modo); el texto se elige aquí, en el idioma de cada persona.
         const { success, mode, speechType, message: msgText } = message.payload || {};
         const textoPorModo = mode === 'disabled'
           ? (speechType === 'CAUCUS' ? t('ui.theChairHasClosedModeratedCaucusRequests')
             : speechType === 'GSL' ? t('ui.theChairHasClosedSpeakersListRequests') : t('ui.theChairHasDisabledMotionSubmissions'))
-          : mode === 'direct' ? (speechType === 'CAUCUS' ? t('ui.youHaveJoinedTheCaucusList') : t('ui.youHaveJoinedTheSpeakersList'))
-            : mode === 'amendment' ? t('ui.amendmentSentToTheChairForReview')
-              : mode === 'point' ? t('liveRoom.pointSent')
-                : mode === 'approval' ? t('liveRoom.requestSentForApproval') : null;
+          : mode === 'amendment' ? t('ui.amendmentSentToTheChairForReview') : null;
+        // Un turno, una moción o un punto que llegó se ve en «Tus solicitudes» y en la tarjeta de la lista.
+        if (success && mode !== 'amendment') return;
         addNotification(msgText || textoPorModo || (success ? t('ui.requestProcessed') : t('ui.couldNotProcess')), success ? 'success' : 'warning');
       } else if (message.type === MSG_TYPES.NOTE_RECEIVED) {
         const nota = message.payload;
@@ -640,6 +659,8 @@ export const LiveRoomProvider = ({ children }) => {
 
   const resetCountrySelection = useCallback(() => {
     setClientCountry('');
+    setMisSolicitudes([]);
+    setSolicitudesResueltas([]);
     guardarDelegacion(liveRoom.roomId || localStorage.getItem('openmun_last_room_id'), '');
     liveRoom.releaseCountry();
   }, []);
@@ -658,6 +679,8 @@ export const LiveRoomProvider = ({ children }) => {
     setViewMode('join');
     setNotes([]);
     setSpeakingRequests([]);
+    setMisSolicitudes([]);
+    setSolicitudesResueltas([]);
     setEnmiendasPropuestas([]);
     setRemoteSessionState(null);
     estadoEnEsperaRef.current = null;
@@ -695,6 +718,12 @@ export const LiveRoomProvider = ({ children }) => {
     addNotification(t('ui.approvalSentFor', { v0: req.country }), 'info');
   }, [addNotification, avisarNoEnviado, t]);
 
+  // La delegación retira lo que pidió; la lista se pone al día cuando el servidor lo confirma.
+  const retirarSolicitud = useCallback(async (id) => {
+    if (!await liveRoom.withdrawRequest(id)) avisarNoEnviado();
+  }, [avisarNoEnviado]);
+  const olvidarSolicitud = useCallback(id => setSolicitudesResueltas(prev => prev.filter(s => s.id !== id)), []);
+
   const rejectSpeakingRequest = useCallback(async (reqId) => {
     const enviado = await liveRoom.processSpeakingRequest(reqId, 'reject');
     if (!enviado) return avisarNoEnviado();
@@ -706,7 +735,7 @@ export const LiveRoomProvider = ({ children }) => {
   const respondToPointWithNote = useCallback(async (pointReq, noteText) => {
     if (!pointReq || !noteText) return false;
     if (!await sendNote(pointReq.country, noteText, 'urgente')) return false;
-    await liveRoom.processSpeakingRequest(pointReq.id, 'reject');
+    await liveRoom.processSpeakingRequest(pointReq.id, 'answer');
     setSpeakingRequests(prev => prev.filter(r => r.id !== pointReq.id));
     addNotification(t('ui.replySentToByNote', { v0: pointReq.country }), 'success');
     return true;
@@ -803,6 +832,7 @@ export const LiveRoomProvider = ({ children }) => {
     connectedPeers, kick,
     notes, unreadNotesCount, markNotesAsRead, sendNote, reviewNote,
     speakingRequests, approveSpeakingRequest, rejectSpeakingRequest, respondToPointWithNote, requestSpeaking,
+    misSolicitudes, solicitudesResueltas, retirarSolicitud, olvidarSolicitud,
     enmiendasPropuestas, submitAmendment, eliminarEnmiendaPropuesta,
     castVote, remoteSessionState, requestFullSync, setStateReceiver,
     isLiveModalOpen, liveModalTab, setLiveModalTab, openLiveModal, closeLiveModal,
@@ -816,6 +846,7 @@ export const LiveRoomProvider = ({ children }) => {
     connectedPeers, kick,
     notes, unreadNotesCount, markNotesAsRead, sendNote, reviewNote,
     speakingRequests, approveSpeakingRequest, rejectSpeakingRequest, respondToPointWithNote, requestSpeaking,
+    misSolicitudes, solicitudesResueltas, retirarSolicitud, olvidarSolicitud,
     enmiendasPropuestas, submitAmendment, eliminarEnmiendaPropuesta,
     castVote, remoteSessionState, requestFullSync, setStateReceiver,
     isLiveModalOpen, liveModalTab, openLiveModal, closeLiveModal,

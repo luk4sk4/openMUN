@@ -213,3 +213,52 @@ test('notes between delegations arrive at once unless the chairs ask for approva
     await r.close();
   }
 });
+
+test('a delegation follows its own requests: waiting, answered or taken back, and nobody else is told', { timeout: 60_000 }, async () => {
+  const r = await room();
+  try {
+    const [france, spain] = [await r.delegate(), await r.delegate()];
+    for (const [client, country] of [[france, 'France'], [spain, 'Spain']]) {
+      await client.ok('committee.join', { comiteId: 'd1' });
+      await client.ok('committee.command', { comiteId: 'd1', type: 'SELECT_COUNTRY', payload: { country } });
+    }
+    const told = client => client.pushes('luax-message', 'MY_REQUESTS').map(message => message.payload);
+    assert.ok((await r.command(france, 'REQUEST_SPEAKING', { speechType: 'GSL' })).ok);
+    assert.ok((await r.command(spain, 'REQUEST_SPEAKING', { speechType: 'GSL' })).ok);
+    assert.ok((await r.command(france, 'REQUEST_SPEAKING', { speechType: 'MOTION', details: { tipo: 'Caucus Moderado', tema: 'Agua' } })).ok);
+    await settle();
+    assert.deepEqual(told(france).at(-1).requests.map(q => [q.speechType, q.tema]), [['GSL', ''], ['MOTION', 'Agua']]);
+    assert.equal(told(spain).length, 1, 'only its own');
+
+    // Asking again keeps the place it had.
+    const [first] = told(france).at(-1).requests;
+    await r.command(france, 'REQUEST_SPEAKING', { speechType: 'GSL' });
+    await settle();
+    const [again] = told(france).at(-1).requests;
+    assert.deepEqual([again.speechType, again.timestamp], ['GSL', first.timestamp]);
+
+    // Another device of the same delegation, or this one after a reload, finds them.
+    const back = await r.reconnect(france.token);
+    assert.equal((await back.ok('committee.join', { comiteId: 'd1' })).requests.length, 2);
+
+    // Spain cannot take back what France asked for; France can.
+    await r.command(spain, 'WITHDRAW_REQUEST', { requestId: again.id });
+    assert.equal((await r.state()).speakingRequests.length, 3);
+    assert.ok((await r.command(france, 'WITHDRAW_REQUEST', { requestId: again.id })).ok);
+    await settle();
+    assert.deepEqual(told(france).at(-1).requests.map(q => q.speechType), ['MOTION']);
+
+    // The chairs answer: the delegation is told what they decided.
+    const motion = told(france).at(-1).requests[0];
+    assert.ok((await r.command(r.chair, 'PROCESS_SPEAKING_REQUEST', { requestId: motion.id, action: 'accept' })).ok);
+    await settle();
+    assert.deepEqual([told(france).at(-1).requests, told(france).at(-1).resolved.outcome, told(france).at(-1).resolved.tema], [[], 'accept', 'Agua']);
+    assert.ok((await r.command(france, 'REQUEST_SPEAKING', { speechType: 'POINT', details: { tema: 'No se oye' } })).ok);
+    await settle();
+    await r.command(r.chair, 'PROCESS_SPEAKING_REQUEST', { requestId: told(france).at(-1).requests[0].id, action: 'answer' });
+    await settle();
+    assert.equal(told(france).at(-1).resolved.outcome, 'answer');
+    assert.ok(told(spain).every(payload => !payload.resolved), 'nobody else is told');
+    assert.equal(r.chair.pushes('luax-message', 'MY_REQUESTS').length, 0);
+  } finally { await r.close(); }
+});

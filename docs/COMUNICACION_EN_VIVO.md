@@ -84,6 +84,13 @@ Ctrl+Z (o el botón de la barra, o Ctrl+K) deshace lo último que hizo **esa** p
 
 La sala sigue funcionando. Las delegaciones pueden votar, pedir la palabra y proponer enmiendas, y Mesa privada puede aprobar solicitudes y registrar votos. Cuando una Mesa vuelve a entrar, recibe el estado actual.
 
+### Lo que pide una delegación
+
+- Un turno de palabra, una moción o un punto quedan **«Esperando a la Mesa»** en la pantalla de quien lo pidió, también si recarga. Puede **Retirar** cada uno mientras nadie lo atienda.
+- La Mesa ve primero lo que lleva más tiempo esperando. Volver a pedir lo mismo lo cambia, pero conserva el puesto.
+- Al decidir la Mesa, solo esa delegación lo sabe: «Aceptada», «No aceptada» o «Respondida por nota». Si entró en una lista, su tarjeta dice cuántas delegaciones van antes.
+- El servidor lo manda como `MY_REQUESTS` a los dispositivos de esa delegación; las solicitudes de las demás nunca les llegan.
+
 ### Sin conexión durante un momento
 
 - Todas las pantallas muestran arriba **«Sin conexión con el servidor. Reintentando…»** y qué pasa con lo que se envía; al volver, «Conexión recuperada».

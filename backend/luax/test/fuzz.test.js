@@ -174,6 +174,7 @@ const COMMAND_BASE = w => ({
   PROCESS_SPEAKING_REQUEST: { requestId: w.requestId, action: 'accept' },
   CAST_VOTE: { vote: 'favor' },
   REQUEST_SPEAKING: { speechType: 'GSL', details: { tema: 'x' } },
+  WITHDRAW_REQUEST: { requestId: w.requestId },
   SUBMIT_AMENDMENT: { texto: 'Amendment', articulo: 1, tipo: 'modificar' },
   CRISIS_STATE: {},
   CRISIS_PUBLISH: { item: { title: 'Crisis', severity: 'ultima', topic: 'militar', source: 'Gabinete', text: 'Now', scope: 'sala', countries: ['France'] } },

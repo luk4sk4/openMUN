@@ -1631,13 +1631,8 @@
     "proceduralVoteAbstentionsAreNotAllowed": "ℹ️ Votación de procedimiento: No se permiten abstenciones.",
     "pass": "Pase",
     "generalSpeakersListGsl": "Lista General (GSL)",
-    "youAreAlreadyOnTheGsl": "¡Ya estás en la lista GSL!",
     "closed": "Cerrado",
-    "requestSent": "Solicitud Enviada",
-    "requestGslSpeakingTurn": "Pedir Turno GSL",
-    "onTheDebateList": "¡En lista de Debate!",
     "debateMotion": "Moción de Debate",
-    "motionSent": "Moción Transmitida",
     "blocked": "Bloqueado",
     "pointsPoi": "Puntos & POI",
     "pointOfInformationPoiPersonalPrivilegeOrderOrParliamentaryInquiry": "Punto de Información (POI), Privilegio personal, Orden o Duda de procedimiento.",
@@ -2024,9 +2019,7 @@
     "couldNotApplyTheSession": "No se pudo aplicar la sesión.",
     "amendmentSentToTheChairForReview": "¡Enmienda enviada a la Mesa para su revisión!",
     "theChairHasClosedSpeakersListRequests": "Las solicitudes a la Lista de Oradores están cerradas por la Mesa.",
-    "youHaveJoinedTheSpeakersList": "¡Te has añadido a la Lista de Oradores!",
     "theChairHasClosedModeratedCaucusRequests": "Las solicitudes para Caucus Moderado están cerradas por la Mesa.",
-    "youHaveJoinedTheCaucusList": "¡Te has añadido a la lista del Caucus!",
     "theChairHasDisabledMotionSubmissions": "La presentación de mociones está deshabilitada por la Mesa.",
     "entireConference": "Toda la Conferencia",
     "allStaff2": "Todo el Staff",
@@ -2142,7 +2135,6 @@
     "directModeJoinImmediately": "Modo Directo: Ingreso inmediato",
     "requiresChairApproval": "Requiere validación de la Mesa",
     "requestsClosedByTheChair": "Solicitudes cerradas por la Mesa",
-    "requestsClosed": "Solicitudes cerradas",
     "proposeADebateUnmoderatedCaucusConsultationOrRoundRobin": "Propón Debate, Caucus No Moderado, Consulta o Tour de Table.",
     "motionsDisabledByTheChair": "Mociones deshabilitadas por la Mesa.",
     "pleaseEnterTheRoomCode": "Por favor introduce el código de la sala",
@@ -3265,8 +3257,6 @@
       "gsl": "lista de oradores"
     },
     "newAmendmentProposal": "Nueva propuesta de enmienda de {{v0}}",
-    "pointSent": "Punto parlamentario enviado a la Mesa.",
-    "requestSentForApproval": "Solicitud enviada a la Mesa para su aprobación.",
     "crisisAlert": "ALERTA DE CRISIS: {{v0}}",
     "synced": "Sincronizado con el servidor.",
     "settingsSavedForLater": "Ajustes guardados. Se aplicarán al pasar a Online.",
@@ -3593,8 +3583,7 @@
     "rolePassword": "Contraseña de {{role}}",
     "showPassword": "Mostrar contraseña",
     "hidePassword": "Ocultar contraseña",
-    "caucusCardTitle": "Caucus moderado",
-    "requestCaucusTurn": "Pedir turno en el caucus"
+    "caucusCardTitle": "Caucus moderado"
   },
   "faculty": {
     "title": "Acceso de Faculty",
@@ -4012,5 +4001,26 @@
     "browserFull": "Este navegador no tiene sitio para guardar más. Exporta la sesión: si recargas la página, se pierde lo último.",
     "recover": "Volver a {{name}}",
     "recoverDesc": "Estaba en este navegador el {{when}}. El de ahora se guarda en su lugar."
+  },
+  "myTurn": {
+    "title": "Tus solicitudes",
+    "ask": "Pedir la palabra",
+    "waiting": "Esperando a la Mesa",
+    "withdraw": "Retirar",
+    "now": "Tienes la palabra",
+    "next": "Hablas después de quien habla ahora",
+    "position_one": "En la lista: {{count}} delegación antes que tú",
+    "position_other": "En la lista: {{count}} delegaciones antes que tú",
+    "dismiss": "Quitar de la lista: {{what}}",
+    "outcome": {
+      "accepted": "Aceptada",
+      "answered": "Respondida por nota",
+      "refused": "No aceptada"
+    },
+    "toast": {
+      "listed": "La Mesa te ha añadido a la lista de oradores.",
+      "accepted": "La Mesa ha aceptado: {{what}}.",
+      "refused": "La Mesa no ha aceptado: {{what}}."
+    }
   }
 }

@@ -1,6 +1,6 @@
 import i18n from '../../languages/index.js';
 import { useTranslation } from 'react-i18next';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import {
   CheckCircle2,
   AlertOctagon,
@@ -29,6 +29,8 @@ export const ToastNotification = ({ toasts, onDismiss }) => {
   const { currentTheme } = useAccessibility();
   const isLight = currentTheme === 'light';
 
+  const movil = useMovil();
+
   if (!toasts || toasts.length === 0) return null;
 
   const hasLargeToast = toasts.some(t => t.isLarge || t.type === 'confirm' || t.onConfirm || t.action);
@@ -49,7 +51,7 @@ export const ToastNotification = ({ toasts, onDismiss }) => {
         transition: 'max-width 0.2s ease'
       }}
     >
-      {toasts.map(toast => (
+      {(movil ? unoCadaVez(toasts) : toasts).map(toast => (
         <ToastItem
           key={toast.id}
           toast={toast}
@@ -60,6 +62,22 @@ export const ToastNotification = ({ toasts, onDismiss }) => {
     </div>
   );
 };
+
+// En un móvil los avisos salen abajo, sobre los botones: de los que se van solos se ve uno cada vez (los
+// errores primero) y los demás esperan su turno, con su tiempo entero. Los que piden algo se ven siempre.
+const MOVIL = '(max-width: 767px)';
+const useMovil = () => useSyncExternalStore(avisar => {
+  const consulta = window.matchMedia(MOVIL);
+  consulta.addEventListener('change', avisar);
+  return () => consulta.removeEventListener('change', avisar);
+}, () => window.matchMedia(MOVIL).matches);
+
+function unoCadaVez(toasts) {
+  const seQueda = toast => toast.type === 'confirm' || typeof toast.onConfirm === 'function' || toast.duration === 0;
+  const pasajeros = toasts.filter(toast => !seQueda(toast));
+  const visible = pasajeros.find(toast => toast.type === 'error') || pasajeros[0];
+  return toasts.filter(toast => seQueda(toast) || toast === visible);
+}
 
 const ToastItem = ({ toast, isLight, onDismiss }) => {
   const { t } = useTranslation();

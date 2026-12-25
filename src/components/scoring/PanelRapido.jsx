@@ -60,7 +60,8 @@ function PedirMotivo({ nombre, delegacion, alPoner, alCancelar, t }) {
   );
 }
 
-// fijo: siempre a la vista en «Mesa privada» (no toma el foco, no se cierra, y el reloj ya está al lado).
+// fijo: siempre a la vista junto al debate de «Mesa privada» (no toma el foco, no se cierra, y el reloj ya está al
+// lado). Ahí solo sale quien habla: para puntuar a las demás está su pestaña Puntuación.
 export default function PanelRapido({ onClose = () => {}, fijo = false }) {
   const datos = usePuntuacion();
   const { t, session, puntuacion, puntuador, calculo, sesionActual, avisar, formato, nombreSesion, yo, cerrada } = datos;
@@ -129,8 +130,9 @@ export default function PanelRapido({ onClose = () => {}, fijo = false }) {
     if (hablaAntes.current === habla?.id) return;
     hablaAntes.current = habla?.id;
     if (!fijada && performance.now() - propio.current > TRAS_CAMBIO_AJENO) cambioAjeno.current = performance.now();
+    if (fijo) setAviso(habla && !fijada ? { texto: t('scoring.ui.nowSpeaking', { name: habla.nombre }) } : null);
     setFijada(actual => (actual?.por === 'elegida' && habla ? null : actual));
-  }, [habla, fijada]);
+  }, [habla, fijada, fijo, t]);
   const listo = () => {
     if (!cambioAjeno.current || performance.now() - cambioAjeno.current > TRAS_CAMBIO_AJENO) return true;
     setAviso({ texto: t('scoring.ui.justChanged', { name: ficha?.nombre ?? '' }) });
@@ -167,7 +169,7 @@ export default function PanelRapido({ onClose = () => {}, fijo = false }) {
     // Un POI de otra delegación mientras alguien habla: puesto el tick, se vuelve a quien habla.
     const vuelve = (!antes || antes.por === 'elegida') && Boolean(habla) && ficha !== habla;
     setFijada(vuelve ? null : antes);
-    setAviso({ volver: vuelve ? ficha.id : null, texto: reciente
+    setAviso({ volver: vuelve && !fijo ? ficha.id : null, texto: reciente
       ? `${hecho}. ${t('scoring.ui.alsoTicked', { who: nombreEvaluador(calculo, reciente.a, t), n: Math.max(1, Math.round((Date.now() - reciente.h) / 1000)) })}` : hecho });
   };
   const alPuntuar = ({ s, criterio, previa, nota }) => {
@@ -176,7 +178,7 @@ export default function PanelRapido({ onClose = () => {}, fijo = false }) {
     apuntar({ d: ficha.id, s, c: criterio.id, previa, que });
     setAviso({ texto: t('scoring.ui.tickDone', { type: que, name: ficha.nombre }) });
     // Con una nota puesta, la siguiente es de la misma delegación aunque otra Mesa pase de orador.
-    setFijada(actual => (!actual || actual.por === 'elegida' ? { id: ficha.id, por: 'nota' } : actual));
+    if (!fijo) setFijada(actual => (!actual || actual.por === 'elegida' ? { id: ficha.id, por: 'nota' } : actual));
   };
   // Solo lo de esta Mesa desde que abrió el panel: lo de antes se quita en la ficha, viendo qué es.
   const deshacible = pila.findLast(hecho => hecho.c || puntuacion?.marcas[hecho.id]);
@@ -210,7 +212,7 @@ export default function PanelRapido({ onClose = () => {}, fijo = false }) {
   teclas.current = (e) => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
     if (!atajoPermitido(e, document.activeElement, document.querySelector('[aria-modal="true"], dialog[open]'))) return;
-    if (e.key === '/') buscador.current?.focus();
+    if (e.key === '/' && buscador.current) buscador.current.focus();
     else if (e.key.toLowerCase() === 'u') deshacer();
     else if (e.key.toLowerCase() === 'c') {
       const criterios = [...(panel.current?.querySelectorAll('.pt-notas-diez') || [])];
@@ -262,6 +264,7 @@ export default function PanelRapido({ onClose = () => {}, fijo = false }) {
     }
   };
 
+  const verTodo = () => { cambiarPuntuarUi({ vista: 'puntuacion' }); irAPestana('INFO'); onClose(); };
   const conLista = Boolean(busqueda) || !ficha;
   const automaticos = ficha ? calculo.tipos.filter(tipo => tipo.auto && cuentaDe(tipo, 'automaticas')) : [];
   const hechos = ficha ? ficha.hechos.filter(h => h.tipo && h.s === sesionActual) : [];
@@ -283,7 +286,7 @@ export default function PanelRapido({ onClose = () => {}, fijo = false }) {
         <button type="button" className="pt-icono" aria-pressed={ocultas} aria-label={t('scoring.ui.hideScores')} title={t('scoring.ui.hideScores')} onClick={() => cambiarPuntuarUi({ ocultas: !ocultas })}>
           {ocultas ? <EyeOff size={16} /> : <Eye size={16} />}
         </button>
-        <button type="button" className="pt-icono" aria-label={t('scoring.ui.fullView')} title={t('scoring.ui.fullView')} onClick={() => { cambiarPuntuarUi({ vista: 'puntuacion' }); irAPestana('INFO'); onClose(); }}><Maximize2 size={16} /></button>
+        <button type="button" className="pt-icono" aria-label={t('scoring.ui.fullView')} title={t('scoring.ui.fullView')} onClick={verTodo}><Maximize2 size={16} /></button>
         {!fijo && <button type="button" className="pt-icono" aria-label={t('common.close')} title={t('common.close')} onClick={onClose}><X size={18} /></button>}
       </header>
       {!fijo && (modo === 'ENMIENDAS'
@@ -297,7 +300,7 @@ export default function PanelRapido({ onClose = () => {}, fijo = false }) {
             <button type="button" className="pt-boton pt-principal" onClick={() => { irAPestana('COMIENZO'); onClose(); }}>{t('scoring.ui.addDelegations')}</button>
           </div>
         ) : <>
-          {tarjetas.length > 0 && (
+          {!fijo && tarjetas.length > 0 && (
             <div className="pt-tarjetas" role="group" aria-label={t('scoring.ui.inDebate')}>
               {tarjetas.map(([f, papel]) => (
                 <button key={f.id} type="button" className="pt-tarjeta" aria-pressed={ficha === f} title={f.nombre} onClick={() => elegir(f)}>
@@ -306,10 +309,16 @@ export default function PanelRapido({ onClose = () => {}, fijo = false }) {
               ))}
             </div>
           )}
-          <input ref={buscador} type="search" className="pt-buscador" role="combobox" aria-expanded={conLista} aria-controls={idLista} aria-autocomplete="list"
+          {!fijo && <input ref={buscador} type="search" className="pt-buscador" role="combobox" aria-expanded={conLista} aria-controls={idLista} aria-autocomplete="list"
             aria-activedescendant={busqueda && resultados[marcada] ? `${idLista}-${marcada}` : undefined} aria-label={t('scoring.ui.search')} placeholder={t('scoring.ui.search')}
-            value={busqueda} autoComplete="off" onChange={(e) => { setBusqueda(e.target.value); setMarcada(0); }} onKeyDown={alPulsarBuscador} />
-          {conLista && (
+            value={busqueda} autoComplete="off" onChange={(e) => { setBusqueda(e.target.value); setMarcada(0); }} onKeyDown={alPulsarBuscador} />}
+          {fijo && !ficha && (
+            <div className="pt-aviso">
+              <p>{t('scoring.ui.nobodySpeaks')}</p>
+              <button type="button" className="pt-boton" onClick={verTodo}>{t('scoring.ui.fullView')}</button>
+            </div>
+          )}
+          {!fijo && conLista && (
             <div className="pt-resultados" id={idLista} role="listbox" aria-label={t('scoring.ui.search')}>
               {resultados.slice(0, EN_LISTA).map((f, i) => (
                 <button key={f.id} id={`${idLista}-${i}`} type="button" role="option" aria-selected={Boolean(busqueda) && i === marcada} tabIndex={-1} onClick={() => elegir(f)}>
@@ -364,7 +373,7 @@ export default function PanelRapido({ onClose = () => {}, fijo = false }) {
               : conRubrica && <Rubrica datos={datos} ficha={ficha} sesion={sesion} alPuntuar={alPuntuar} listo={listo}
                 // Mientras se escribe, el panel no salta a quien habla después.
                 alEscribir={() => { if (fijada?.por !== 'comentario' && fijada?.por !== 'fija') setFijada({ id: ficha.id, por: 'comentario' }); }}
-                alGuardar={() => { if (fijada?.por === 'comentario') setFijada({ id: ficha.id, por: 'nota' }); }} />}
+                alGuardar={() => { if (fijada?.por === 'comentario') setFijada(fijo ? null : { id: ficha.id, por: 'nota' }); }} />}
           </>}
           <Evaluador datos={datos} />
         </>}
@@ -375,7 +384,7 @@ export default function PanelRapido({ onClose = () => {}, fijo = false }) {
         {aviso?.volver && <button type="button" className="pt-boton" onClick={() => { elegir(fichas.find(f => f.id === aviso.volver), 'fija'); setAviso({ texto: aviso.texto }); }}>{t('scoring.ui.stayWith', { name: nombreDe(aviso.volver) })}</button>}
         {deshacible && !cerrada && <button type="button" className="pt-boton" aria-keyshortcuts="u" onClick={deshacer}><Undo2 size={14} aria-hidden="true" /> {t('scoring.ui.undo')}</button>}
         {porEnviar > 0 && <p className="pt-atencion">{t('scoring.ui.toSend', { count: porEnviar })}</p>}
-        {fichas.length > 0 && !ocultas && (pendientes.length > 0
+        {!fijo && fichas.length > 0 && !ocultas && (pendientes.length > 0
           ? <button type="button" className="pt-enlace" onClick={irASiguientePendiente}>{t('scoring.ui.nextPending', { count: pendientes.length })}</button>
           : <p className="pt-tenue">{t('scoring.ui.allDone')}</p>)}
       </footer>

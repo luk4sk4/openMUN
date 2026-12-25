@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Plus, Check, X, Clock, MessageSquare, Users, Mic, RotateCcw, AlertCircle, ArrowUpDown, GripVertical, Hourglass, BarChart2, Timer, ChevronDown, Search, Trash2, StopCircle, PencilLine } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { filtrarDelegaciones } from '../../utils/paises';
 import CountryFlag from '../common/CountryFlag';
 import EmptyState from '../common/EmptyState';
 import { useTranslation } from 'react-i18next';
@@ -91,20 +92,12 @@ const PizarraMociones = () => {
   }, [paises, proponente]);
 
   const paisesFiltrados = useMemo(() => {
-    const q = busquedaPais.toLowerCase().trim();
-    if (!q) return paises;
-    return paises.filter(p =>
-      p.nombre.toLowerCase().includes(q) ||
-      (p.estatus && p.estatus.toLowerCase().includes(q))
-    );
+    return filtrarDelegaciones(paises, busquedaPais, p => [p.estatus]);
   }, [paises, busquedaPais]);
 
   const paisesDisponiblesOrador = useMemo(() => {
-    const q = busquedaOrador.toLowerCase().trim();
-    return paises.filter(p =>
-      !oradoresCaucus.some(o => o.nombre === p.nombre) &&
-      (!q || p.nombre.toLowerCase().includes(q))
-    );
+    return filtrarDelegaciones(paises, busquedaOrador)
+      .filter(p => !oradoresCaucus.some(o => o.nombre === p.nombre));
   }, [paises, oradoresCaucus, busquedaOrador]);
 
   const handleSubmitMocion = (e) => {

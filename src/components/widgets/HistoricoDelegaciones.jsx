@@ -19,6 +19,7 @@ import {
   NotebookPen
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { filtrarDelegaciones } from '../../utils/paises';
 import { delegacionDe } from '../../../backend/luax/src/shared/puntuacion.mjs';
 import { useToast } from '../../context/ToastContext';
 import { useLiveRoom } from '../../context/LiveRoomContext';
@@ -482,11 +483,7 @@ const HistoricoDelegaciones = () => {
 
   // Filtrar por búsqueda y equipo
   const paisesFiltrados = useMemo(() => {
-    return datosPaises.filter(p => {
-      const q = busqueda.toLowerCase().trim();
-      const matchSearch = !q || p.nombre.toLowerCase().includes(q) || (p.equipo && p.equipo.toLowerCase().includes(q));
-      if (!matchSearch) return false;
-
+    return filtrarDelegaciones(datosPaises, busqueda, p => [p.equipo]).filter(p => {
       if (filtroEquipo !== 'TODOS') {
         if ((p.equipo || '').trim() !== filtroEquipo) return false;
       }

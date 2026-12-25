@@ -30,34 +30,19 @@ import CountryFlag from '../common/CountryFlag';
 import {
   emojiToIso,
   normalizarBandera,
-  procesarImagenBandera,
-  DICCIONARIO_PAISES_ISO
+  procesarImagenBandera
 } from '../../utils/flags';
+import { filtrarDelegaciones, identificarPais, mismoPais, normalizarTexto, sugerirPaises, tieneVeto } from '../../utils/paises';
 import { PLANTILLAS_COMITES as PLANTILLAS_PAISES, paisesDePlantilla } from '../../plantillas/comites';
 import { esSoloLista, normalizarDatosComite } from '../../utils/sessionValidator';
 import { leerCSV } from '../../utils/csv';
 
-const P5_SET = new Set([
-  'estados unidos', 'eeuu', 'usa', 'united states', 'ee.uu.',
-  'reino unido', 'uk', 'united kingdom', 'gran bretaña', 'gran bretana',
-  'francia', 'france',
-  'rusia', 'federacion rusa', 'federación rusa', 'russia',
-  'china'
-]);
-
-function normalizarTexto(texto) {
-  return String(texto || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim();
-}
+// Para saber qué celda es el país solo cuentan los nombres bien escritos: «No» también es el código
+// de Noruega y hay apellidos que se parecen a un país.
+const esNombreDePais = texto => identificarPais(texto)?.tipo === 'nombre';
 
 function autodetectarBanderaYVeto(nombre) {
-  const norm = normalizarTexto(nombre);
-  const bandera = normalizarBandera('', nombre);
-  const veto = P5_SET.has(norm);
-  return { bandera, veto };
+  return { bandera: normalizarBandera('', nombre), veto: tieneVeto(nombre) };
 }
 
 // ── Funciones detectoras de columnas para ignorar datos no requeridos ────────
@@ -186,9 +171,11 @@ function detectarColumnasTabla(filas) {
     r.forEach((cell, colIdx) => {
       const val = String(cell ?? '').trim();
       if (!val) return;
-      const norm = normalizarTexto(val);
-      if (DICCIONARIO_PAISES_ISO[norm] !== undefined || P5_SET.has(norm)) {
-        scorePais[colIdx] += 4; // Fuerte preferencia para países reconocidos en diccionario
+      const pais = identificarPais(val);
+      if (pais?.tipo === 'nombre') {
+        scorePais[colIdx] += 4; // Fuerte preferencia para países reconocidos
+      } else if (pais && !/^(si|no)$/i.test(val)) {
+        scorePais[colIdx] += pais.tipo === 'parecido' ? 3 : 2;
       } else if (!/^\d+$/.test(val) && !/@/.test(val) && !/^(true|false|si|no)$/i.test(val) && val.length > 2) {
         scorePais[colIdx] += 1;
       }
@@ -273,10 +260,7 @@ function procesarFilaArray(fila, index, indicesCol = null) {
   if (celdas.length === 0) return null;
 
   // 1. Buscar celda que coincida con país conocido en el diccionario
-  let cellPais = celdas.find(c => {
-    const norm = normalizarTexto(c.val);
-    return DICCIONARIO_PAISES_ISO[norm] !== undefined || P5_SET.has(norm);
-  });
+  let cellPais = celdas.find(c => esNombreDePais(c.val));
 
   // 2. Si no coincide con país conocido, descartar valores numéricos, emails, urls, booleans
   if (!cellPais) {
@@ -370,10 +354,7 @@ function filaAPais(fila, index, indicesCol = null) {
     colNombre = allKeys.find(k => esHeaderNombreGenerico(k));
   }
   if (!colNombre && !keyPais) {
-    colNombre = allKeys.find(k => {
-      const val = normalizarTexto(fila[k]);
-      return DICCIONARIO_PAISES_ISO[val] !== undefined || P5_SET.has(val);
-    });
+    colNombre = allKeys.find(k => esNombreDePais(fila[k]));
   }
   if (!colNombre && !keyPais) {
     colNombre = allKeys.find(k => {
@@ -656,21 +637,9 @@ const ImportarPaises = ({ initialTab } = {}) => {
   // Sugerencias de autocompletado para el formulario individual
   const sugerenciasNombres = useMemo(() => {
     if (!nuevoNombre.trim() || nuevoNombre.length < 2) return [];
-    const q = normalizarTexto(nuevoNombre);
-    const resultados = [];
-    const vistos = new Set();
-
-    for (const [clave, iso] of Object.entries(DICCIONARIO_PAISES_ISO)) {
-      if (clave.includes(q)) {
-        const nombreFormateado = clave.charAt(0).toUpperCase() + clave.slice(1);
-        if (!vistos.has(nombreFormateado)) {
-          vistos.add(nombreFormateado);
-          resultados.push({ nombre: nombreFormateado, iso });
-        }
-      }
-      if (resultados.length >= 6) break;
-    }
-    return resultados;
+    const sugerencias = sugerirPaises(nuevoNombre, i18n.language);
+    // Si ya está escrito tal cual, no hay nada que proponer.
+    return sugerencias[0]?.nombre === nuevoNombre.trim() ? [] : sugerencias;
   }, [nuevoNombre]);
 
   // Actualización automática de bandera e indicación de veto al escribir nombre individual
@@ -903,12 +872,12 @@ const ImportarPaises = ({ initialTab } = {}) => {
       estatus: 'Ausente'
     };
 
-    // Validar duplicado exacto
-    const existe = paises.some(p => p.nombre.toLowerCase() === nuevo.nombre.toLowerCase());
+    // Avisar si ya está, aunque sea con otro nombre («UK» y «Reino Unido»)
+    const existe = paises.find(p => p.nombre.toLowerCase() === nuevo.nombre.toLowerCase() || mismoPais(p.nombre, nuevo.nombre));
     if (existe) {
       const ok = await confirm({
         title: t('common.notice', 'Aviso'),
-        message: t('ui.alreadyExistsInTheSessionAddItAnyway', { v0: nuevo.nombre }),
+        message: t('ui.alreadyExistsInTheSessionAddItAnyway', { v0: existe.nombre }),
         confirmText: t('common.add', 'Añadir de todos modos'),
         cancelText: t('common.cancel', 'Cancelar'),
         type: 'warning'
@@ -1050,10 +1019,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
   // Filtrado de la previsualización
   const previewFiltrada = useMemo(() => {
     if (!preview) return [];
-    const q = normalizarTexto(busquedaPreview);
-    return preview.filter(p => {
-      const matchNombre = normalizarTexto(p.nombre).includes(q);
-      if (!matchNombre) return false;
+    return filtrarDelegaciones(preview, busquedaPreview).filter(p => {
       if (filtroPreview === 'VETO') return p.veto;
       if (filtroPreview === 'SIN_VETO') return !p.veto;
       return true;

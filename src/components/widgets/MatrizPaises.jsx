@@ -15,6 +15,7 @@ import {
   Globe2,
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { filtrarDelegaciones } from '../../utils/paises';
 import CountryFlag from '../common/CountryFlag';
 import EditarPaisModal from '../modals/EditarPaisModal';
 import EmptyState from '../common/EmptyState';
@@ -152,11 +153,7 @@ const MatrizPaises = ({ soloMira = false }) => {
 
   // Filtrado
   const paisesFiltrados = React.useMemo(() => {
-    return paises.filter(p => {
-      const q = busqueda.toLowerCase().trim();
-      const coincideTexto = !q || p.nombre.toLowerCase().includes(q) || (p.equipo && p.equipo.toLowerCase().includes(q));
-      if (!coincideTexto) return false;
-
+    return filtrarDelegaciones(paises, busqueda, p => [p.equipo]).filter(p => {
       if (filtroEstatus === 'VETO' && !p.veto) return false;
       if (filtroEstatus !== 'TODOS' && filtroEstatus !== 'VETO' && p.estatus !== filtroEstatus) return false;
 

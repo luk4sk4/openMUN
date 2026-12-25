@@ -1,5 +1,6 @@
 // Helpers for individual profiles (personal sign-in codes) on the OpenMUN server.
 // Pure functions: the profile manager and the join screen share them, and tests run them in Node.
+import { mismoPais } from './paises.js';
 
 // faculty: a team's faculty advisor. The form sets it with a checkbox next to the team, not in the
 // role list (FORM_ROLES); lists and filters show it like any other role.
@@ -84,7 +85,7 @@ export function committeeMatcher(committees = []) {
   return value => byKey.get(simplify(value)) || null;
 }
 
-// Validates one profile. countries: Map(committeeId -> Set of simplified country names), optional.
+// Validates one profile. countries: what countryIndex returns (or Map(committeeId -> Set of simplified names)), optional.
 export function validateProfile({ role, name, committeeId, country, team = '' }, { committeeKnown = true, countries } = {}) {
   const errors = [];
   const warnings = [];
@@ -125,6 +126,7 @@ export function parseProfileRows(matrix, committees = [], { countries } = {}) {
     const committee = committeeText ? findCommittee(committeeText) : null;
     const role = roleFromText(roleText);
     const profile = { role, name: read('name'), committeeId: committee?.id || null, country: read('country'), team: read('team') };
+    profile.country = committeeCountry(profile.country, countries?.get(profile.committeeId));
     const { errors, warnings } = validateProfile(profile, { committeeKnown: !committeeText || Boolean(committee), countries });
     if (!errors.length && role === 'delegate' && profile.country && profile.committeeId) {
       const key = profile.committeeId + '\n' + simplify(profile.country);
@@ -152,6 +154,20 @@ export function parseProfileRows(matrix, committees = [], { countries } = {}) {
 }
 
 export const countryKey = simplify;
+
+// The delegations of each committee, as validateProfile and committeeCountry expect them.
+export const countryIndex = byCommittee => new Map([...byCommittee]
+  .map(([id, names]) => [id, new Map(names.map(name => [simplify(name), name]))]));
+
+// The committee's own spelling of a country: a profile for "UK" must land on its "Reino Unido", because
+// the server joins them by name. Two delegations of the same country are left as written.
+export function committeeCountry(country, known) {
+  const key = simplify(country);
+  if (!country || !(known instanceof Map)) return country;
+  if (known.has(key)) return known.get(key);
+  const same = [...known.values()].filter(name => mismoPais(name, country));
+  return same.length === 1 ? same[0] : country;
+}
 
 export function chunk(items, size = MAX_PROFILES_PER_IMPORT) {
   const parts = [];

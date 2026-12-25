@@ -7,7 +7,9 @@ import {
   parseProfileRows,
   buildCsv,
   chunk,
-  countryKey
+  countryKey,
+  countryIndex,
+  committeeCountry
 } from './profileCodes.js';
 
 const committees = [
@@ -102,4 +104,19 @@ test('CSV export quotes values and neutralises spreadsheet formulas', () => {
 test('imports are split into batches the server accepts', () => {
   assert.deepEqual(chunk([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
   assert.equal(chunk(Array.from({ length: 2500 })).length, 3);
+});
+
+test('a country written another way joins the delegation of its committee', () => {
+  const countries = countryIndex(new Map([['ag', ['Reino Unido', 'Côte d\'Ivoire', 'China']]]));
+  const { rows } = parseProfileRows([
+    ['rol', 'nombre', 'comite', 'pais'],
+    ['delegado', 'Ana', 'ag', 'UK'],
+    ['delegado', 'Luis', 'ag', 'United Kindgom'],
+    ['delegado', 'Eva', 'ag', 'Costa de Marfil'],
+    ['delegado', 'Pau', 'ag', 'Chile']
+  ], committees, { countries });
+  assert.deepEqual(rows.map(row => row.input.pais), ['Reino Unido', 'Reino Unido', 'Côte d\'Ivoire', 'Chile']);
+  assert.deepEqual(rows.map(row => row.warnings), [[], ['duplicateCountry'], [], ['countryUnknown']]);
+  // Two delegations of the same country: nobody can tell which one, so it stays as written.
+  assert.equal(committeeCountry('UK', new Map([['reino unido', 'Reino Unido'], ['great britain', 'Great Britain']])), 'UK');
 });

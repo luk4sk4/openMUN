@@ -24,6 +24,8 @@ import {
   FORM_ROLES,
   PROFILE_ROLES,
   chunk,
+  committeeCountry,
+  countryIndex,
   countryKey,
   roleAllowsCommittee,
   roleAllowsCountry,
@@ -161,7 +163,7 @@ const PerfilesTab = ({ conferenceId, conferenceName }) => {
     if (editing?.rol === 'delegate' && editing.comiteId) loadCountries([editing.comiteId]);
   }, [editing?.rol, editing?.comiteId, loadCountries]);
 
-  const countrySets = useMemo(() => new Map([...countries].map(([id, list]) => [id, new Set(list.map(countryKey))])), [countries]);
+  const countrySets = useMemo(() => countryIndex(countries), [countries]);
 
   const addCodes = useCallback(created => {
     const fresh = created.filter(profile => profile?.codigo);
@@ -210,7 +212,7 @@ const PerfilesTab = ({ conferenceId, conferenceName }) => {
   const handleCreate = async event => {
     event.preventDefault();
     const name = form.name.trim();
-    const country = form.country.trim();
+    const country = committeeCountry(form.country.trim(), countrySets.get(form.committeeId));
     const team = roleAllowsTeam(formRole) ? form.team.trim() : '';
     const committeeId = roleAllowsCommittee(formRole) ? form.committeeId || null : null;
     const { errors } = validateProfile({ role: formRole, name, committeeId, country: roleAllowsCountry(formRole) ? country : '', team });
@@ -320,7 +322,7 @@ const PerfilesTab = ({ conferenceId, conferenceName }) => {
     event.preventDefault();
     if (!editing) return;
     const name = editing.nombre.trim();
-    const country = editing.pais.trim();
+    const country = committeeCountry(editing.pais.trim(), countrySets.get(editing.comiteId));
     const team = roleAllowsTeam(editing.rol) ? editing.equipo.trim() : '';
     const committeeId = roleAllowsCommittee(editing.rol) ? editing.comiteId || null : null;
     const { errors } = validateProfile({ role: editing.rol, name, committeeId, country: roleAllowsCountry(editing.rol) ? country : '', team });

@@ -2,17 +2,9 @@ import React, { useState, useMemo } from 'react';
 import { Search, Users, Timer, Plus, X, Crown, Trash2, ArrowUpDown, Globe } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import CountryFlag from '../common/CountryFlag';
+import { filtrarDelegaciones } from '../../utils/paises';
 import { useTranslation } from 'react-i18next';
 import './AnadirPaises.css';
-
-// Normalizar texto para búsqueda sin distinguir tildes ni mayúsculas
-function normalizar(texto) {
-  return String(texto || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim();
-}
 
 const PRESETS_RAPIDOS = [
   {
@@ -76,11 +68,7 @@ const AnadirPaises = ({ fixedDestino = null }) => {
 
   // Filtrado por búsqueda y vista sobre la lista de países
   const paisesFiltrados = useMemo(() => {
-    const q = normalizar(busqueda);
-    return paises.filter(p => {
-      const coincideNombre = normalizar(p.nombre).includes(q);
-      if (!coincideNombre) return false;
-
+    return filtrarDelegaciones(paises, busqueda).filter(p => {
       const estaEnLista = mapaEnLista.has(p.nombre);
       if (filtroVista === 'DISPONIBLES') return !estaEnLista;
       if (filtroVista === 'EN_LISTA') return estaEnLista;

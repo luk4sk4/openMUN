@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Search, Trash2, Plus, ArrowUpDown, GripVertical, Mic } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { filtrarDelegaciones } from '../../utils/paises';
 import CountryFlag from '../common/CountryFlag';
 import EmptyState from '../common/EmptyState';
 import { useTranslation } from 'react-i18next';
@@ -22,8 +23,7 @@ const ListaOradores = () => {
   const [dragOverIndex, setDragOverIndex] = useState(null);
 
   // Filtrar lista de países disponibles que no estén en la cola
-  const paisesDisponibles = paises.filter(p => 
-    p.nombre.toLowerCase().includes(busqueda.toLowerCase()) &&
+  const paisesDisponibles = filtrarDelegaciones(paises, busqueda).filter(p =>
     !oradoresCola.some(o => o.nombre === p.nombre)
   );
 

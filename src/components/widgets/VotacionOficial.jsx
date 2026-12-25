@@ -20,6 +20,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { filtrarDelegaciones } from '../../utils/paises';
 import { ListaDerechos } from './VotosConDerechos';
 import CountryFlag from '../common/CountryFlag';
 import { useTranslation } from 'react-i18next';
@@ -145,11 +146,7 @@ const VotacionOficial = () => {
 
   // Lista de Países procesada para vista principal
   const listaPaisesProcesada = useMemo(() => {
-    let result = [...paises];
-
-    if (busqueda.trim()) {
-      result = result.filter(p => p.nombre.toLowerCase().includes(busqueda.toLowerCase()));
-    }
+    const result = [...filtrarDelegaciones(paises, busqueda)];
 
     result.sort((a, b) => {
       if (criterioOrden === 'alphabetical_asc') return a.nombre.localeCompare(b.nombre, 'es');

@@ -3,16 +3,8 @@ import { Search, Plus, Check, Globe, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
 import CountryFlag from '../common/CountryFlag';
+import { filtrarDelegaciones } from '../../utils/paises';
 import { useDialog } from '../../hooks/useDialog';
-
-// Normalizar texto para búsqueda sin tildes ni mayúsculas
-function normalizar(texto) {
-  return String(texto || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim();
-}
 
 /**
  * Modal rápido para buscar y añadir una delegación directamente al debate/cola activa.
@@ -58,13 +50,7 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
   }, [isDebateContext, oradoresCaucus, oradoresCola]);
 
   // Filtrar países según consulta
-  const paisesFiltrados = useMemo(() => {
-    const q = normalizar(query);
-    if (!q) {
-      return paises;
-    }
-    return paises.filter(p => normalizar(p.nombre).includes(q));
-  }, [paises, query]);
+  const paisesFiltrados = useMemo(() => filtrarDelegaciones(paises, query), [paises, query]);
 
   // Enfocar input al abrir
   useEffect(() => {

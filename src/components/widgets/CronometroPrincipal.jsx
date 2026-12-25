@@ -3,6 +3,7 @@ import { useCronometroMesa } from '../../hooks/useRelojDebate';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Play, Pause, RotateCcw, CheckCircle2, ArrowRightLeft, Shield, HelpCircle, SkipForward, AlertTriangle, ChevronUp, ChevronDown, PictureInPicture2, Search, X, Users } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { filtrarDelegaciones } from '../../utils/paises';
 import CountryFlag from '../common/CountryFlag';
 import FloatingPipTimer from '../common/FloatingPipTimer';
 import FullscreenButtonDropdown from '../common/FullscreenButtonDropdown';
@@ -40,9 +41,7 @@ const CronometroPrincipal = ({
   // Lista de delegaciones disponibles para ceder tiempo con filtrado por búsqueda
   const delegacionesCeder = useMemo(() => {
     const lista = (paises || []).filter(p => p.nombre !== oradorActual.nombre);
-    if (!delegacionBusqueda.trim()) return lista;
-    const q = delegacionBusqueda.toLowerCase().trim();
-    return lista.filter(p => (p.nombre || '').toLowerCase().includes(q));
+    return filtrarDelegaciones(lista, delegacionBusqueda);
   }, [paises, oradorActual.nombre, delegacionBusqueda]);
 
   const handleStartPause = () => ordenar(corriendo ? 'stop' : 'start');

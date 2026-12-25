@@ -6,6 +6,7 @@ import { useToast } from '../../context/ToastContext';
 import liveRoom from '../../services/liveRoom';
 import { pendientesDeEnviar } from '../../services/colaPuntuacion';
 import { calcularPuntuacion } from '../../utils/puntuacion';
+import { filtrarDelegaciones } from '../../utils/paises';
 
 const DE_LA_SESION = ['paises', 'puntuacion', 'registroIntervenciones', 'historicoMociones', 'mociones', 'historicoEnmiendas', 'enmiendasSesion', 'agendaSesion'];
 
@@ -69,10 +70,7 @@ export function usePorEnviar() {
 
 // «Côte d'Ivoire» se encuentra con «cote d».
 export const sinAcentos = texto => String(texto ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
-export const buscarDelegaciones = (fichas, consulta) => {
-  const q = sinAcentos(consulta);
-  return q ? fichas.filter(f => sinAcentos(f.nombre).includes(q) || sinAcentos(f.pais?.equipo).includes(q)) : fichas;
-};
+export const buscarDelegaciones = (fichas, consulta) => filtrarDelegaciones(fichas, consulta, f => [f.pais?.equipo]);
 
 // Con el ratón o el dedo un botón no se queda el foco: si no, Espacio (el reloj) pondría otro tick.
 export function sinFocoAlPulsar(e) {

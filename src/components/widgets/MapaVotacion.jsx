@@ -27,7 +27,8 @@ import { useConfirm } from '../../context/ConfirmContext';
 import { useToast } from '../../context/ToastContext';
 import { ListaDerechos } from './VotosConDerechos';
 import CountryFlag from '../common/CountryFlag';
-import { normalizarBandera, DICCIONARIO_PAISES_ISO } from '../../utils/flags';
+import { normalizarBandera } from '../../utils/flags';
+import { identificarPais } from '../../utils/paises';
 import worldSvgRaw from '../../assets/world.svg?raw';
 
 // Normalizador estricto de texto
@@ -114,6 +115,11 @@ const SVG_NAME_TO_ISO = {
   'suriname': 'sr', 'trinidad and tobago': 'tt'
 };
 
+const isoExacto = nombre => {
+  const pais = identificarPais(nombre);
+  return pais?.tipo === 'nombre' ? pais.iso : null;
+};
+
 // Función para obtener ISO a partir de los atributos del SVG
 function resolvePathIso(id, className, name) {
   if (id) {
@@ -123,12 +129,12 @@ function resolvePathIso(id, className, name) {
   }
   if (className) {
     const norm = normalizar(className);
-    const iso = SVG_NAME_TO_ISO[norm] || DICCIONARIO_PAISES_ISO[norm];
+    const iso = SVG_NAME_TO_ISO[norm] || isoExacto(norm);
     if (iso) return iso.toLowerCase();
   }
   if (name) {
     const norm = normalizar(name);
-    const iso = SVG_NAME_TO_ISO[norm] || DICCIONARIO_PAISES_ISO[norm];
+    const iso = SVG_NAME_TO_ISO[norm] || isoExacto(norm);
     if (iso) return iso.toLowerCase();
   }
   return null;
@@ -293,10 +299,8 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
       const normName = normalizar(p.nombre);
       map.set(normName, p);
 
-      const isoFromDict = DICCIONARIO_PAISES_ISO[normName] || SVG_NAME_TO_ISO[normName];
-      if (isoFromDict) {
-        map.set(isoFromDict.toLowerCase(), p);
-      }
+      const isoPorNombre = identificarPais(p.nombre)?.iso;
+      if (isoPorNombre) map.set(isoPorNombre, p);
     });
 
     return map;

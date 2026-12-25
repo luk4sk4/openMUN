@@ -7,7 +7,7 @@ import { nombreElemento, nombreEvaluador } from '../../utils/puntuacion';
 import { calculateSpeakerScoreStats, reunirNotasOradores } from '../../utils/speakerNotes';
 import CountryFlag from '../common/CountryFlag';
 import Rubrica from './Rubrica';
-import { parteDe, sinFocoAlPulsar } from './usePuntuacion';
+import { sinFocoAlPulsar } from './usePuntuacion';
 
 const segundosDe = hechos => hechos.filter(h => h.auto === 'discurso').reduce((total, { item }) => total + (Number(item.tiempoHabladoExacto ?? item.tiempoHablado) || 0), 0);
 
@@ -21,6 +21,28 @@ export function operacion({ ficha, ajustes, formato, t }) {
   return `${peso(ajustes.pesoRubrica)} × ${formato.nota(rubrica)} + ${peso(100 - ajustes.pesoRubrica)} × ${formato.nota(participacion)} = ${formato.nota(final)}`;
 }
 
+// Los hechos que openMUN ha contado solo, uno a uno, con «No contar» y «Contar». alCambiar(id): el tick que
+// descarta el hecho (para «Deshacer»), o null al volver a contarlo.
+export function Hechos({ datos, ficha, hechos, alCambiar }) {
+  const { t, calculo, puntuador, avisar, nombreSesion, cerrada } = datos;
+  const bloqueado = Boolean(cerrada) || !ficha.pais;
+  const cambiar = (hecho) => {
+    if (hecho.descarte) {
+      for (const marca of ficha.marcas) if (marca.x === hecho.ref) avisar(puntuador.quitarMarca(marca.id));
+      return alCambiar?.(null, hecho);
+    }
+    const resultado = puntuador.puntuarMarca(ficha.id, hecho.tipo, { descarta: hecho.ref });
+    if (avisar(resultado)) alCambiar?.(resultado.id, hecho);
+  };
+  return hechos.map((h, i) => (
+    <li key={h.ref || i} className={h.descarte || h.fuera ? 'es-descartado' : undefined}>
+      <span>{nombreElemento('tipos', calculo.tipos.find(tipo => tipo.id === h.tipo), t)}</span>
+      <span className="pt-tenue">{[nombreSesion(h.s), h.auto !== 'discurso' && (h.item.tema || h.item.tipo), t(h.descarte ? 'scoring.export.discarded' : h.fuera ? 'scoring.facts.' + h.fuera : 'scoring.export.automatic')].filter(Boolean).join(' · ')}</span>
+      {h.ref && !h.fuera && <button type="button" className="pt-boton" disabled={bloqueado} onClick={() => cambiar(h)}>{h.descarte ? t('scoring.ui.countAgain') : t('scoring.ui.dontCount')}</button>}
+    </li>
+  ));
+}
+
 function Participacion({ datos, ficha, sesion }) {
   const { t, calculo, puntuador, avisar, formato, nombreSesion, cerrada } = datos;
   const { ajustes } = calculo;
@@ -31,10 +53,6 @@ function Participacion({ datos, ficha, sesion }) {
   const marcas = ficha.marcas.filter(m => !m.x);
   const bloqueado = Boolean(cerrada) || !ficha.pais;
   const automaticos = calculo.tipos.filter(tipo => tipo.auto);
-  const descartar = (hecho) => {
-    if (!hecho.descarte) return avisar(puntuador.puntuarMarca(ficha.id, hecho.tipo, { descarta: hecho.ref }));
-    for (const marca of ficha.marcas) if (marca.x === hecho.ref) avisar(puntuador.quitarMarca(marca.id));
-  };
   return (
     <section>
       <h3>{t('scoring.export.participation')} <span className="pt-tenue">{formato.nota(ficha.participacion)}</span></h3>
@@ -68,13 +86,7 @@ function Participacion({ datos, ficha, sesion }) {
         <details>
           <summary>{t('scoring.ui.oneByOne', { count: hechos.length + marcas.length })}</summary>
           <ul className="pt-lista">
-            {hechos.map((h, i) => (
-              <li key={h.ref || i} className={h.descarte ? 'es-descartado' : undefined}>
-                <span>{nombre(h.tipo)}</span>
-                <span className="pt-tenue">{nombreSesion(h.s)} · {t(h.descarte ? 'scoring.export.discarded' : 'scoring.export.automatic')}</span>
-                {h.ref && <button type="button" className="pt-boton" disabled={bloqueado} onClick={() => descartar(h)}>{h.descarte ? t('scoring.ui.countAgain') : t('scoring.ui.dontCount')}</button>}
-              </li>
-            ))}
+            <Hechos datos={datos} ficha={ficha} hechos={hechos} />
             {marcas.map(m => (
               <li key={m.id}>
                 <span>{deTipo.has(m.t) ? nombre(m.t) : t('scoring.ui.archivedTick')}{m.m && <small> · {m.m}</small>}</span>
@@ -99,12 +111,12 @@ function Participacion({ datos, ficha, sesion }) {
 }
 
 function NotasPuestas({ datos, ficha }) {
-  const { t, calculo, puntuacion, formato, nombreSesion, yo } = datos;
+  const { t, calculo, formato, nombreSesion, yo } = datos;
   const puestas = ficha.criterios.flatMap(c => c.sesiones.map(x => ({ ...x, criterio: calculo.criterios.find(k => k.id === c.id) })));
   if (!puestas.length && !ficha.comentarios.length) return <p className="pt-ayuda">{t('scoring.ui.noScoresYet')}</p>;
   const oculta = (n, x) => {
     if (!calculo.ajustes.ciego || n.a === yo) return false;
-    return !parteDe(puntuacion, ficha.id, yo, x.s)?.v.some(([c]) => c === x.criterio.id);
+    return !x.notas.some(suya => suya.a === yo);
   };
   return <>
     <ul className="pt-lista">

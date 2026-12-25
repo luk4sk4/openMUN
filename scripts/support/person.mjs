@@ -44,7 +44,7 @@ export async function openPerson(app, data = {}, options = {}) {
     // person.score('puntuarNota', 'p0', 0, 'ora', 8) → { ok, motivo? }
     score: (name, ...args) => page.evaluate(([n, a]) => window.sesion().puntuador[n](...a), [name, args]),
     scoring: () => page.evaluate(() => window.sesion().puntuacion),
-    until: (test, arg) => page.waitForFunction(test, arg),
+    until: (test, arg, options) => page.waitForFunction(test, arg, options),
     cut: async () => { wire.cut = true; for (const socket of wire.sockets) await socket.close(); wire.sockets.clear(); }
   };
   return person;

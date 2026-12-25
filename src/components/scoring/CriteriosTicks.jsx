@@ -25,7 +25,7 @@ function Campo({ etiqueta, valor, alGuardar, numero, oculta, ...props }) {
   );
 }
 
-function Lista({ datos, lista, items, children, titulo, ayuda, nuevoTexto }) {
+function Lista({ datos, lista, items, children, titulo, ayuda, aviso, nuevoTexto }) {
   const { t, puntuador, avisar, cerrada } = datos;
   const raiz = useRef(null);
   const foco = useRef(null);
@@ -49,6 +49,7 @@ function Lista({ datos, lista, items, children, titulo, ayuda, nuevoTexto }) {
     <section ref={raiz}>
       <h3>{titulo}</h3>
       {ayuda && <p className="pt-ayuda">{ayuda}</p>}
+      {aviso && <p className="pt-aviso" role="status">{aviso}</p>}
       <ul className="pt-editor">
         {activos.map((item, i) => {
           const nombre = nombreElemento(lista, item, t);
@@ -138,7 +139,7 @@ export default function CriteriosTicks({ datos }) {
   return (
     <div className="pt-dos">
       <div>
-        <Lista datos={datos} lista="criterios" items={p.criterios} titulo={t('scoring.ui.criteriaTitle')} ayuda={t('scoring.ui.criteriaNote')} nuevoTexto={t('scoring.ui.newCriterion')}>
+        <Lista datos={datos} lista="criterios" items={p.criterios} titulo={t('scoring.ui.criteriaTitle')} ayuda={t('scoring.ui.criteriaNote')} nuevoTexto={t('scoring.ui.newCriterion')} aviso={calculo.sinPesos && t('scoring.ui.noWeights')}>
           {(c, guardar, nombre) => <>
             <Campo {...campos} etiqueta={t('scoring.ui.nameOf', { name: nombre })} oculta valor={nombre} alGuardar={n => guardar({ n: n || null })} />
             <Campo {...campos} numero etiqueta={t('scoring.export.weightColumn')} valor={c.p} min={0} max={100} step={0.5} alGuardar={n => guardar({ p: n })} />

@@ -137,14 +137,15 @@ test('Online: the room keeps what was scored in Local, two chairs end equal afte
     await bea.score('puntuarNota', 'p1', 0, 'dip', 4);
     assert.equal(marks(await ana.scoring()), 40, 'what she did offline stays on her screen');
     ana.wire.cut = false;
-    await bea.until(() => Object.keys(window.sesion().puntuacion.marcas).length === 50);
+    await bea.until(() => Object.keys(window.sesion().puntuacion.marcas).length === 50, null, { timeout: 60_000 });
     await sameScoring(ana, bea);
     const both = Object.values((await bea.scoring()).hojas).filter(h => h.d === 'p1').map(h => h.s[0].v[0][1]).sort();
     assert.deepEqual(both, [4, 9]);
 
-    // Many ticks in a row: more than one connection may send per second, and none is lost.
+    // Many ticks in a row: more than one connection may send per second, and none is lost. They go one by
+    // one, each with its answer, so how long it takes depends on the machine: only the result is checked.
     await ana.page.evaluate(() => { for (let i = 0; i < 90; i++) window.sesion().puntuador.puntuarMarca('p2', 'poi'); });
-    await bea.until(() => Object.keys(window.sesion().puntuacion.marcas).length === 140);
+    await bea.until(() => Object.keys(window.sesion().puntuacion.marcas).length === 140, null, { timeout: 60_000 });
     await sameScoring(ana, bea);
 
     await privada.until(() => Object.keys(window.sesion().puntuacion.marcas).length === 140);

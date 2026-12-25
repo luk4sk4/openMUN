@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useId } from 'react';
+import React, { useState, useId } from 'react';
 import { LUAX_API_URL, luaxAccess } from '../../services/luaxAccess.js';
 import { useEntrarComoMesa } from '../../hooks/useEntrarComoMesa';
 import { mensajeErrorServidor } from '../../utils/mensajesServidor';
@@ -32,6 +32,15 @@ const readLastJoinedRoom = () => {
   }
 };
 
+// ?room=MUN-XXXX comes from the chair's link or QR; otherwise reuse the last room joined here. Read before
+// the first paint, so the field is never seen empty and then filled in.
+const initialRoom = () => (new URLSearchParams(window.location.search).get('room') || readLastJoinedRoom()).toUpperCase();
+const initialRole = () => {
+  const params = new URLSearchParams(window.location.search);
+  const role = params.get('role') || params.get('mode');
+  return ['delegate', 'secretariat', 'staff', 'backroom', ...(LUAX_API_URL ? ['chair'] : [])].includes(role) ? role : 'delegate';
+};
+
 const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
   const { t } = useTranslation();
   const { joinRoom, enterRoomAsChair, error } = useLiveRoom();
@@ -43,24 +52,12 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
   const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
   const fieldId = useId();
 
-  const [roomIdInput, setRoomIdInput] = useState('');
-  const [selectedRole, setSelectedRole] = useState('delegate'); // 'delegate' | 'secretariat' | 'staff' | 'backroom' | 'chair'
+  const [roomIdInput, setRoomIdInput] = useState(initialRoom);
+  const [selectedRole, setSelectedRole] = useState(initialRole); // 'delegate' | 'secretariat' | 'staff' | 'backroom' | 'chair'
   const [passwordInput, setPasswordInput] = useState('');
   const [mostrarPassword, setMostrarPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [roomError, setRoomError] = useState('');
-
-  useEffect(() => {
-    // ?room=MUN-XXXX comes from the chair's link or QR; otherwise reuse the last room joined here.
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const urlRoom = params.get('room');
-    const urlRole = params.get('role') || params.get('mode');
-    setRoomIdInput((urlRoom || readLastJoinedRoom()).toUpperCase());
-    if (urlRole && ['delegate', 'secretariat', 'staff', 'backroom', ...(LUAX_API_URL ? ['chair'] : [])].includes(urlRole)) {
-      setSelectedRole(urlRole);
-    }
-  }, []);
 
   const roles = [
     { key: 'delegate', label: t('liveSession.roles.delegate'), Icon: User },

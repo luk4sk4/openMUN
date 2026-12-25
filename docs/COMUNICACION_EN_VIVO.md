@@ -177,6 +177,8 @@ Cada comité tiene un panel **Documentos** (pestaña en la vista de delegación,
 
 Cómo se revisa un documento de posición: la Mesa lo abre en su lista, escribe un comentario y lo marca como **revisado** o **aprobado**; si quiere, sube el archivo corregido. La delegación ve el estado, el comentario y la corrección en su panel y sube una nueva versión, que reemplaza a la anterior y vuelve a quedar **pendiente de revisión**.
 
+Cómo se apoya un borrador de resolución: cada delegación puede **patrocinarlo** (lo apoya como autora) o **firmarlo** (pide que se debata, sin comprometer su voto) desde su móvil, y cambiar de idea mientras sea borrador. Quien lo sube consta como patrocinador. Cada borrador muestra cuántas firmas tiene de las que necesita y, al llegar, **Lista para presentar**; toda la sala lo ve en uno o dos segundos. El mínimo es el 20 % de las delegaciones presentes hasta que la Mesa, la Secretaría o la organización ponen otro número. Es una ayuda para contar: la Mesa puede aprobar un borrador con menos firmas, tras confirmarlo.
+
 Cuánto duran: la guía, los documentos de posición, sus correcciones y la resolución aprobada se conservan con el comité, es decir, un año desde la última actividad de la conferencia. Los borradores de resolución que no se aprueban se borran un mes después de su último cambio. Cada conferencia tiene hasta 2 GB para documentos; el panel de la Mesa y de la organización muestra cuánto lleva usado.
 
 ## Mesa privada
@@ -232,6 +234,6 @@ Fuera de esto, la sesión se guarda en el navegador (`localStorage`) y se puede 
 | Avisos | [`backend/luax/src/realtime/handlers/notices.js`](../backend/luax/src/realtime/handlers/notices.js), [`src/services/avisos.js`](../src/services/avisos.js) |
 | Estado del debate en la interfaz | [`src/context/SessionContext.jsx`](../src/context/SessionContext.jsx) |
 
-Si la Mesa **cambia el nombre de una delegación**, quien la representa sigue en ella con el nombre nuevo, y con ella sus documentos y su código personal.
+Si la Mesa **cambia el nombre de una delegación**, quien la representa sigue en ella con el nombre nuevo, y con ella sus documentos, sus firmas y su código personal.
 
 Pruebas: `npm test` en `backend/luax` comprueba cada acción para cada rol y que dos Mesas trabajan a la vez. `npm run test:load` conecta a 5.192 personas a la vez y comprueba que todas terminan viendo exactamente el mismo estado que el servidor.

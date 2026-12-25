@@ -8,6 +8,7 @@ const { publicState, privateState, viewFor, REQUEST_KEYS, stateLimit, tooLarge }
 const { reduceDebate, diffOps, followRenames, CHAIR_ONLY_KEYS, CHAIR_ONLY_LOGS } = require('../shared/debate.mjs');
 const { TOPE_PUNTUACION, MOTIVOS_PUNTUACION, recordarBajas } = require('../shared/puntuacion.mjs');
 const { SCORERS } = require('../services/policy');
+const { automaticMinimum } = require('../services/documents');
 const { rooms } = require('./rooms');
 
 const chairOnly = new Set(CHAIR_ONLY_KEYS);
@@ -116,7 +117,7 @@ function step(entry, action, revision = entry.revision + 1) {
   return { changed: true, revision, ops };
 }
 
-function createDebate({ io, live }) {
+function createDebate({ io, live, documents }) {
   // The two audiences of a room; each member is in exactly one role room, so a role nobody listed
   // receives the least.
   const chairRooms = cid => SCORERS.map(role => rooms.liveRole(cid, role));
@@ -159,6 +160,12 @@ function createDebate({ io, live }) {
   const documentsMoved = entry => () => io.to([rooms.member(entry.conferenceId, entry.id), rooms.global(entry.conferenceId)])
     .emit('conf-event', { type: 'documents.changed', data: { comiteId: entry.id } });
 
+  // The signatures a draft resolution needs follow the attendance: open lists refresh when it changes.
+  const minimumMoved = (entry, before) => {
+    const { paises } = entry.state;
+    if (paises !== before && automaticMinimum(paises) !== automaticMinimum(before)) documents.changedGrouped(entry.conferenceId, entry.id);
+  };
+
   return {
     flush,
 
@@ -177,6 +184,7 @@ function createDebate({ io, live }) {
       live.apply(entry, result.revision, entry.state);
       queue(entry, result.revision, result.ops, echo ? action.id : null);
       live.followRenames(entry, paises, documentsMoved(entry));
+      minimumMoved(entry, paises);
       return { changed: true, revision: result.revision, stored };
     },
 
@@ -196,6 +204,7 @@ function createDebate({ io, live }) {
       state = pick(state);
       live.apply(entry, revision, state);
       live.followRenames(entry, paises, documentsMoved(entry));
+      minimumMoved(entry, paises);
       entry.lastFlush = Date.now();
       const at = Date.now();
       toChairs(entry.id).emit('luax-state', { comiteId: entry.id, revision, at, state: viewFor(SCORERS[0], state, { ...chairBackup, ...entry.private }) });

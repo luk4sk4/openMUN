@@ -12,6 +12,7 @@ const MOTIVOS = [
   [/figura como ausente/i, 'connection.errors.markedAbsent'],
   [/votación cambió mientras votabas/i, 'connection.errors.voteChanged'],
   [/ya no está en la lista del comité/i, 'connection.errors.delegationGone'],
+  [/no admite cambios en sus firmas/i, 'documents.endorsements.approvedMeanwhile'],
   [/bandeja de la Mesa está llena/i, 'connection.errors.trayFull'],
   [/demasiadas (enmiendas|propuestas) pendientes/i, 'connection.errors.tooManyPending'],
   [/texto es demasiado largo/i, 'connection.errors.textTooLong']

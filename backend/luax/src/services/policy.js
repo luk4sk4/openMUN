@@ -60,6 +60,9 @@ const actions = Object.freeze({
   // Public or private: study guides and position papers.
   'documents.visibility': { roles: PRIVILEGED, committee: true },
   'documents.delete': { roles: ['org', 'chair', 'secretariat', 'delegate'], committee: true },
+  // Draft resolutions: a delegation sponsors or signs one; the Mesa sets how many signatures it needs.
+  'documents.endorse': { roles: ['delegate'], committee: true },
+  'documents.threshold': { roles: PRIVILEGED, committee: true },
   // Cloud saves of a Mesa's session (handlers/cloud.js). Only a cloud account's session reaches them,
   // always on its own account, and such a session reaches nothing else.
   'cloud.list': { roles: ['cloud'] },

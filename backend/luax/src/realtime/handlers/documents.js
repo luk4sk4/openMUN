@@ -1,5 +1,5 @@
-const { httpError } = require('../../services/auth');
-const { normalize } = require('../../services/documents');
+const { httpError, isGlobal } = require('../../services/auth');
+const { normalize, ENDORSEMENTS, presentIn, automaticMinimum, delegationsOf, delegationOf } = require('../../services/documents');
 const { rooms } = require('../rooms');
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -11,7 +11,7 @@ const STAFF = ['org', 'chair', 'secretariat'];
 // src/routes/documents.js). Who sees what is decided in src/services/documents.js (canSee). Every
 // committee list also carries the conference's rules (tipo 'normas', no committee), and those are
 // reached and deleted through any committee of the conference.
-function createDocumentHandlers({ io, db, documents }) {
+function createDocumentHandlers({ io, db, live, documents }) {
   // A committee's documents go to its members and to the organization and conference-wide staff;
   // the conference's rules to everyone in the conference.
   documents.onChange = (conferenceId, committeeId) => io.to(committeeId == null ? rooms.conference(conferenceId)
@@ -26,6 +26,14 @@ function createDocumentHandlers({ io, db, documents }) {
     return row;
   }
 
+  // The signatures a draft needs in this committee: the number the Mesa set, or the automatic one.
+  async function minimumOf(committeeId) {
+    const [stored, paises] = await Promise.all([
+      db.query('SELECT minimo_avales FROM comites WHERE id=$1', [committeeId]), delegationsOf(db, live, committeeId)]);
+    const fixed = stored.rows[0]?.minimo_avales ?? null;
+    return { minimo: fixed ?? automaticMinimum(paises), automatico: fixed === null, presentes: presentIn(paises) };
+  }
+
   return {
     async 'documents.list'({ actor, committeeId }) {
       const result = await db.query(`SELECT * FROM documentos WHERE conferencia_id=$2
@@ -33,7 +41,9 @@ function createDocumentHandlers({ io, db, documents }) {
         ORDER BY subido_en,id`, [committeeId, actor.conferenceId]);
       const quota = STAFF.includes(actor.role) ? { usado: await documents.used(actor.conferenceId), total: documents.quota } : null;
       return { documentos: result.rows.filter(row => documents.canSee(actor, row)).map(documents.view),
-        limites: { ...documents.limits }, cuota: quota };
+        limites: { ...documents.limits }, cuota: quota,
+        // Only for whoever reads the committee's resolutions (canSee).
+        avales: actor.committeeId === committeeId || isGlobal(actor) ? await minimumOf(committeeId) : null };
     },
 
     // Position papers: state (pendiente, revisado, aprobado) and/or a comment for the delegation.
@@ -69,6 +79,49 @@ function createDocumentHandlers({ io, db, documents }) {
       if (!updated) throw unavailable();
       documents.changed(actor.conferenceId, committeeId);
       return { documento: documents.view(updated) };
+    },
+
+    // A delegation sponsors ('patrocina') or signs ('firma') a draft resolution of its committee, or
+    // withdraws (null). It is always the session's own delegation, whatever the request says. Each
+    // signature changes only its own key in one statement, so simultaneous ones are all kept.
+    async 'documents.endorse'(ctx) {
+      const { actor, payload, committeeId } = ctx;
+      const { tipo } = payload;
+      if (tipo !== null && !ENDORSEMENTS.includes(tipo)) throw httpError(400, 'Indica si patrocinas, firmas o retiras tu firma.');
+      const closed = () => httpError(409, 'Esta resolución ya está aprobada: no admite cambios en sus firmas.');
+      // Again only when the row was rewritten meanwhile (its delegation was renamed, see moveDocuments).
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const row = await visible(ctx);
+        if (row.tipo !== 'resolucion') throw httpError(400, 'Solo se patrocinan o firman los borradores de resolución.');
+        if (row.estado !== 'borrador') throw closed();
+        if (!actor.country) throw httpError(409, 'Elige primero tu delegación para firmar un borrador de resolución.');
+        const pais = await delegationOf(db, live, committeeId, actor);
+        const key = normalize(pais);
+        if (key === normalize(row.pais)) {
+          if (tipo === 'patrocina') return { documento: documents.view(row) };
+          throw httpError(409, 'Tu delegación subió este borrador: consta como patrocinadora y no puede retirarse.');
+        }
+        if ((row.avales[key]?.tipo ?? null) === tipo) return { documento: documents.view(row) };
+        const updated = (await db.query(`UPDATE documentos SET actualizado_en=now(), avales=CASE WHEN $4::text IS NULL THEN avales - $3::text
+              ELSE avales || jsonb_build_object($3::text, jsonb_build_object('pais', $5::text, 'tipo', $4::text)) END
+            WHERE id=$1 AND comite_id=$2 AND estado='borrador' RETURNING *`, [row.id, committeeId, key, tipo, pais])).rows[0];
+        if (!updated) continue;
+        documents.changedGrouped(actor.conferenceId, committeeId);
+        return { documento: documents.view(updated) };
+      }
+      throw unavailable();
+    },
+
+    // The signatures a draft needs to be presented: a whole number, or null for the automatic one. It
+    // informs the room; the Mesa may approve a draft below it.
+    async 'documents.threshold'({ actor, payload, committeeId }) {
+      const { minimo } = payload;
+      if (minimo !== null && !(Number.isInteger(minimo) && minimo >= 1 && minimo <= 200)) {
+        throw httpError(400, 'El mínimo de firmas debe ser un número entero entre 1 y 200.');
+      }
+      await db.query('UPDATE comites SET minimo_avales=$2::smallint WHERE id=$1', [committeeId, minimo]);
+      documents.changed(actor.conferenceId, committeeId);
+      return { avales: await minimumOf(committeeId) };
     },
 
     // Public or private, for a study guide or a position paper ({ id, publico }), or for every

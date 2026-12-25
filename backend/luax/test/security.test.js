@@ -60,6 +60,8 @@ const EXPECTED = {
   'documents.review': [...ORG, ...CHAIRS, 'secA1'],
   'documents.visibility': [...ORG, ...CHAIRS, 'secA1'],
   'documents.delete': [...ORG, ...CHAIRS, 'secA1', ...DELEGATES],
+  'documents.endorse': DELEGATES,
+  'documents.threshold': [...ORG, ...CHAIRS, 'secA1'],
   // Cloud saves belong to cloud accounts: no conference session reaches them (and a cloud session
   // reaches nothing of a conference, see 'a cloud account reaches only its own saves…').
   'cloud.list': [],
@@ -105,6 +107,8 @@ const PROBES = {
   'documents.review': name => ({ comiteId: HOME[name], id: randomUUID(), estado: 'aprobada' }),
   'documents.visibility': name => ({ comiteId: HOME[name], id: randomUUID(), publico: true }),
   'documents.delete': name => ({ comiteId: HOME[name], id: randomUUID() }),
+  'documents.endorse': name => ({ comiteId: HOME[name], id: randomUUID(), tipo: 'firma' }),
+  'documents.threshold': name => ({ comiteId: HOME[name], minimo: 3 }),
   'cloud.list': () => ({}),
   'cloud.load': () => ({ id: randomUUID() }),
   'cloud.save': () => ({ nombre: 'Probe', datos: { paises: [] } }),
@@ -115,7 +119,7 @@ const PROBES = {
 
 const COMMITTEE_ACTIONS = ['committee.get', 'committee.update', 'committee.delete', 'committee.credentials',
   'committee.session', 'committee.join', 'committee.leave', 'committee.command', 'speakerNotes.create', 'speakerNotes.list',
-  'documents.review', 'documents.visibility', 'documents.delete'];
+  'documents.review', 'documents.visibility', 'documents.delete', 'documents.endorse', 'documents.threshold'];
 
 const permitted = result => result.ok || ![401, 403].includes(result.status);
 

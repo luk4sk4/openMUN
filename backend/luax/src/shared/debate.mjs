@@ -27,8 +27,7 @@ export const DEFAULT_ROOM_SETTINGS = Object.freeze({
 export const CHAIR_ONLY_LOGS = Object.freeze(['registroIntervenciones', 'historicoMociones', 'historicoEnmiendas']);
 export const CHAIR_ONLY_KEYS = Object.freeze([...CHAIR_ONLY_LOGS, 'puntuacion']);
 
-// Actions the chairs, the secretariat and the organization send (SESSION_ACTION). The secretariat
-// projects the debate, so it neither receives nor sends the scoring ones (services/policy.js).
+// Actions the chairs, «Mesa privada» (secretariat) and the organization send (SESSION_ACTION).
 export const SESSION_ACTIONS = Object.freeze(['cambiarTipoSesion', 'registrarVotoPais', 'registrarVotos', 'configurarVotacion',
   'resetearVotacion', 'setPaises', 'cambiarEstatusPais', 'actualizarPais', 'eliminarPais', 'resetearAsistencia',
   'toggleVetoPais', 'ordenarPaisesAlfabetico', 'reordenarPaises', 'agregarOrador', 'removerOrador', 'moverOrador',

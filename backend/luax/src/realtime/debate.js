@@ -4,13 +4,15 @@
 // as small operations. Any chair can run the room, several at once, and nothing stops when one
 // closes the tab.
 const { httpError } = require('../services/auth');
-const { publicState, publicView, privateState, stateLimit, tooLarge } = require('../services/committeeState');
+const { publicState, privateState, viewFor, REQUEST_KEYS, stateLimit, tooLarge } = require('../services/committeeState');
 const { reduceDebate, diffOps, followRenames, CHAIR_ONLY_KEYS, CHAIR_ONLY_LOGS } = require('../shared/debate.mjs');
 const { TOPE_PUNTUACION, MOTIVOS_PUNTUACION, recordarBajas } = require('../shared/puntuacion.mjs');
 const { SCORERS } = require('../services/policy');
 const { rooms } = require('./rooms');
 
 const chairOnly = new Set(CHAIR_ONLY_KEYS);
+// What the pushes leave out for whoever is not a chair or the organization, as viewFor does.
+const restricted = new Set([...CHAIR_ONLY_KEYS, ...REQUEST_KEYS]);
 const publicKeyCache = new Map();
 const isPublicKey = key => {
   if (typeof key !== 'string' || chairOnly.has(key)) return false;
@@ -115,7 +117,11 @@ function step(entry, action, revision = entry.revision + 1) {
 }
 
 function createDebate({ io, live }) {
+  // The two audiences of a room; each member is in exactly one role room, so a role nobody listed
+  // receives the least.
   const chairRooms = cid => SCORERS.map(role => rooms.liveRole(cid, role));
+  const toChairs = cid => io.to(chairRooms(cid));
+  const toOthers = cid => io.to(rooms.live(cid)).except(chairRooms(cid));
 
   // A push carries its changes per revision ({ from, revision, steps: [[revision, ops], ...] }), so a
   // member who just joined or re-synced skips the revisions its state already includes.
@@ -127,14 +133,15 @@ function createDebate({ io, live }) {
     entry.lastFlush = Date.now();
     // at: the server's time, so each browser can count the debate clock down with the same reference.
     const base = { comiteId: entry.id, from: out.from, revision: out.revision, ids: out.ids, at: Date.now() };
-    if (!out.steps.some(([, ops]) => ops.some(op => chairOnly.has(op[0][0])))) {
+    if (!out.steps.some(([, ops]) => ops.some(op => restricted.has(op[0][0])))) {
       io.to(rooms.live(entry.id)).emit('luax-state', { ...base, steps: out.steps });
       return;
     }
-    const shared = out.steps.map(([revision, ops]) => [revision, ops.filter(op => !chairOnly.has(op[0][0]))])
-      .filter(([, ops]) => ops.length);
-    io.to(chairRooms(entry.id)).emit('luax-state', { ...base, steps: out.steps });
-    io.to(rooms.live(entry.id)).except(chairRooms(entry.id)).emit('luax-state', { ...base, steps: shared });
+    // Whoever does not see a change still receives its revision (with fewer steps, or none), so
+    // nobody finds a gap and asks for the whole state again.
+    toChairs(entry.id).emit('luax-state', { ...base, steps: out.steps });
+    toOthers(entry.id).emit('luax-state', { ...base, steps: out.steps
+      .map(([revision, ops]) => [revision, ops.filter(op => !restricted.has(op[0][0]))]).filter(([, ops]) => ops.length) });
   }
 
   function queue(entry, revision, ops, id) {
@@ -156,9 +163,7 @@ function createDebate({ io, live }) {
     flush,
 
     // What one member is allowed to see of the committee's state.
-    stateFor(entry, role) {
-      return SCORERS.includes(role) ? { ...entry.state, ...entry.private } : publicView(entry.state);
-    },
+    stateFor: (entry, role) => viewFor(role, entry.state, entry.private),
 
     // Apply one action. Returns the revision it produced, or the current one when nothing changed,
     // and `stored`: a promise that settles once the action is in the debate log (live.record). The
@@ -177,7 +182,8 @@ function createDebate({ io, live }) {
 
     // An import or an organization edit replaces part of the state at once.
     // The caller checks the size of what it imports (see handlers/conference.js).
-    replace(entry, state, privatePart) {
+    // chairBackup: what the chairs also receive now but is only kept in their backup (ajustesHistorico).
+    replace(entry, state, privatePart, chairBackup) {
       flush(entry);
       entry.sizes = null;
       const revision = entry.revision + 1;
@@ -192,8 +198,8 @@ function createDebate({ io, live }) {
       live.followRenames(entry, paises, documentsMoved(entry));
       entry.lastFlush = Date.now();
       const at = Date.now();
-      io.to(chairRooms(entry.id)).emit('luax-state', { comiteId: entry.id, revision, at, state: { ...state, ...entry.private } });
-      io.to(rooms.live(entry.id)).except(chairRooms(entry.id)).emit('luax-state', { comiteId: entry.id, revision, at, state: publicView(state) });
+      toChairs(entry.id).emit('luax-state', { comiteId: entry.id, revision, at, state: viewFor(SCORERS[0], state, { ...chairBackup, ...entry.private }) });
+      toOthers(entry.id).emit('luax-state', { comiteId: entry.id, revision, at, state: viewFor(null, state) });
       return revision;
     }
   };

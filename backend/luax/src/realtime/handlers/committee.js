@@ -1,6 +1,6 @@
 const { randomUUID } = require('node:crypto');
 const { field, httpError, isGlobal } = require('../../services/auth');
-const { privateState, chairState, publicView } = require('../../services/committeeState');
+const { privateState, chairState, viewFor } = require('../../services/committeeState');
 const { commands, scoringActions, maySendSessionAction, SCORERS, has } = require('../../services/policy');
 const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse, solicitudCorta, enmiendasPendientes, LIMITES_DELEGACION } = require('../../shared/debate.mjs');
 const { aplicarPuntuacion, MOTIVOS_PUNTUACION } = require('../../shared/puntuacion.mjs');
@@ -377,12 +377,11 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
         // After the join answer, so the browser already shows the room when it reads it.
         setImmediate(() => send(socket, cid, 'SELECT_COUNTRY_RESULT', { success: false, country: null, message: countryMessage }));
       }
-      const state = entry.state;
+      const state = viewFor(actor.role, privateRow ? chairState(privateRow.private_state, entry.state) : entry.state, entry.private);
       return { comiteId: cid, revision: entry.revision, at: Date.now(), role: current.role, country,
         ...(countryMessage && { countryMessage }),
-        sessionState: privateRow ? { ...chairState(privateRow.private_state, state), ...entry.private } : publicView(state),
-        ...(SCORERS.includes(current.role) && { evaluador: profileEvaluator(current) }),
-        roomSettings: state.roomSettings || {}, speakingRequests: state.speakingRequests || [],
+        sessionState: state, roomSettings: state.roomSettings || {},
+        ...(SCORERS.includes(actor.role) && { evaluador: profileEvaluator(current), speakingRequests: state.speakingRequests || [] }),
         connectedPeers: live.peers(entry), notes, crisis: crisis.view(entry, current.role, country) };
     },
 
@@ -404,7 +403,10 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
       const cid = entry.id;
 
       if (type === 'REQUEST_FULL_SYNC') {
-        const state = debate.stateFor(entry, actor.role);
+        // Read first: the state and its revision below belong to one instant.
+        const backup = SCORERS.includes(actor.role)
+          ? (await db.query("SELECT private_state->'ajustesHistorico' AS ajustes FROM comites WHERE id=$1", [cid])).rows[0]?.ajustes : null;
+        const state = { ...(backup && { ajustesHistorico: backup }), ...debate.stateFor(entry, actor.role) };
         send(socket, cid, 'SYNC_STATE', state);
         return { revision: entry.revision, at: Date.now(), state };
       }

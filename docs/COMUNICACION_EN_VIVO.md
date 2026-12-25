@@ -115,6 +115,8 @@ En «Mensajería» todos los roles ven lo mismo: **Notas** y **Avisos**.
 
 **Notas** (dentro de un comité): cada persona recibe las que escribe y las dirigidas a ella: a su rol, a su delegación o a toda la sala. Si la Mesa activa «Aprobación de Staff», las notas de las delegaciones esperan a que Staff las apruebe; hasta entonces solo las ven quien las escribió y Staff.
 
+La Mesa y Mesa privada son una sola mesa con dos pantallas: lo que se escribe a cualquiera de las dos llega a ambas, y lo que una contesta se ve también en la otra. Vale igual para los avisos a la Mesa (`CHAIR_<id>`, `CHAIRS_ALL`, `SECRETARIA_COMITE_<id>`), y el permiso «Notas a la Mesa» cubre a las dos.
+
 **Avisos:** hay un solo tipo. Los envían la organización, la Mesa y Staff, y van a:
 
 | Destino | Código |
@@ -125,7 +127,7 @@ En «Mensajería» todos los roles ven lo mismo: **Notas** y **Avisos**.
 | Todo un comité | `<id del comité>` |
 | Un rol de un comité | `CHAIR_<id>`, `SECRETARIA_COMITE_<id>`, `STAFF_COMITE_<id>`, `BACKROOM_<id>`, `DELEGADOS_<id>` |
 
-Quien está en un comité solo puede enviar a su comité o a destinos de toda la conferencia. Retiran un aviso la organización, quien lo envió y la Mesa del comité al que iba. El servidor manda cada aviso solo a quien puede verlo y la pantalla lo añade al momento: no se vuelven a pedir cada pocos segundos. Los antiguos «avisos de sala» son ahora avisos a un comité.
+Quien está en un comité solo puede enviar a su comité o a destinos de toda la conferencia. Retiran un aviso la organización, quien lo envió y la Mesa (o Mesa privada) del comité al que iba. El servidor manda cada aviso solo a quien puede verlo y la pantalla lo añade al momento: no se vuelven a pedir cada pocos segundos. Los antiguos «avisos de sala» son ahora avisos a un comité.
 
 Las contraseñas, los PIN y las notas privadas de la Mesa no salen nunca del servidor hacia las delegaciones.
 
@@ -187,7 +189,7 @@ La Mesa tiene tres pantallas, y usa las que quiera:
 
 - **La principal**, con todo. Es la que se suele proyectar.
 - **Pantalla de sala**, si prefiere proyectar solo quién habla, el tiempo y la votación.
-- **Mesa privada**, para los chairs mientras otra se proyecta: el debate, la puntuación, las solicitudes, la votación y el comité.
+- **Mesa privada**, para los chairs mientras otra se proyecta: el debate, la puntuación, las solicitudes, los mensajes, la votación y el comité. En «Mensajes» están los del comité (notas) y los de la conferencia (avisos); en Local explica que necesitan una sala.
 
 Mesa privada se abre de dos maneras:
 

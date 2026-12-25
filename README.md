@@ -77,7 +77,7 @@ openMUN se adapta a cada participante del debate:
 | Rol / Vista | Descripción |
 | :--- | :--- |
 | **Mesa Directiva (Chair)** | Panel de control integral con sistema drag-and-drop para gestionar tiempos, listas, mociones y votaciones. |
-| **Mesa privada** | La segunda pantalla de los chairs: llevan el debate y puntúan mientras la principal se proyecta, con sala o sin ella. |
+| **Mesa privada** | La segunda pantalla de los chairs: llevan el debate, puntúan y, con sala, atienden los mensajes del comité y de la conferencia mientras la principal se proyecta. |
 | **Delegación (Delegate View)** | Pantalla para delegados con información en vivo del orador actual, tiempos restantes, mociones activas y alertas. |
 | **Gabinete de Crisis (Backroom)** | Entorno especializado para el equipo de crisis para redactar actualizaciones, enviar alertas y gestionar noticias. |
 

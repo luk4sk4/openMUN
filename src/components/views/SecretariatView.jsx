@@ -14,6 +14,7 @@ import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useSession } from '../../context/SessionContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import conferenceService from '../../services/conferenceService';
+import EmptyState from '../common/EmptyState';
 import SecretariatDebateTimer from '../common/SecretariatDebateTimer';
 import ConferenceBanner from '../common/ConferenceBanner';
 import WidgetErrorBoundary from '../common/WidgetErrorBoundary';
@@ -62,7 +63,7 @@ export default function SecretariatView({ isLight: propIsLight, onExit }) {
   const session = useSession();
   const { paises, oradoresCola, oradoresCaucus, caucusActivo, agendaSesion, tipoSesion, cambiarTipoSesion, aplicarEstadoExterno } = session;
   const {
-    role, roomId, notes, connectedPeers, connectionStatus, leaveRoom, roomSettings, updateRoomSettings, speakingRequests = [],
+    role, roomId, notes, unreadNotesCount, connectedPeers, connectionStatus, leaveRoom, roomSettings, updateRoomSettings, speakingRequests = [],
     enmiendasPropuestas = [], kick, setStateReceiver, setViewMode, esPestanaDeMesa
   } = useLiveRoom();
 
@@ -71,6 +72,7 @@ export default function SecretariatView({ isLight: propIsLight, onExit }) {
   const [pestana, setPestana] = useState('DEBATE');
   const [anadiendo, setAnadiendo] = useState(false);
   const [parteSolicitudes, setParteSolicitudes] = useState('SOLICITUDES');
+  const [parteMensajes, setParteMensajes] = useState('NOTAS');
   const [parteVotacion, setParteVotacion] = useState('OFICIAL');
   const [parteComite, setParteComite] = useState('MATRIZ');
   const [accesoAbierto, setAccesoAbierto] = useState(false);
@@ -109,16 +111,16 @@ export default function SecretariatView({ isLight: propIsLight, onExit }) {
 
   // ── Lo que está pasando ──
   const orador = getCurrentSpeaker(oradoresCola, oradoresCaucus, caucusActivo);
-  const notasDeSala = notes.filter(n => n.type !== 'speaker_annotation').length;
   const solicitudes = speakingRequests.length + enmiendasPropuestas.length;
   // Los turnos se aprueban en su propia cola; el resto (puntos, mociones, enmiendas), en Solicitudes.
   const fueraDeLasColas = speakingRequests.filter(r => !['GSL', 'CAUCUS'].includes(r.speechType)).length + enmiendasPropuestas.length;
 
-  // Sin sala no hay solicitudes, mensajes ni documentos.
+  // Sin sala no hay solicitudes ni documentos; Mensajes explica cómo tenerlos.
   const pestanas = [
     { id: 'DEBATE', label: t('views.secretariat.tabDebate'), icon: Clock },
     { id: 'PUNTUACION', label: t('scoring.ui.title'), icon: ClipboardCheck },
     ...(enSala ? [{ id: 'SOLICITUDES', label: t('views.secretariat.tabRequests'), icon: Zap, badge: solicitudes }] : []),
+    { id: 'MENSAJES', label: t('mesaPrivada.messages'), icon: MessageSquare, badge: enSala ? unreadNotesCount + avisosPendientes : 0 },
     { id: 'VOTACION', label: t('views.secretariat.tabVoting'), icon: Vote },
     { id: 'COMITE', label: t('views.secretariat.tabManagement'), icon: BarChart3 }
   ];
@@ -200,7 +202,6 @@ export default function SecretariatView({ isLight: propIsLight, onExit }) {
         sidebarActions={<>
           {accion(Flame, t('views.secretariat.tabCrisis'), () => setPestana('CRISIS'))}
           {enSala && LUAX_API_URL && accion(FolderOpen, t('documents.tab'), () => setPestana('DOCUMENTOS'))}
-          {enSala && accion(MessageSquare, t('views.delegate.inbox'), () => { setPestana('SOLICITUDES'); setParteSolicitudes('NOTAS'); }, notasDeSala + avisosPendientes)}
           {enSala && accion(Sliders, t('views.secretariat.settingsPermissions'), () => setAjustesAbiertos(true))}
           {enSala && accion(Download, t('views.secretariat.exportCsv'), exportarNotas)}
         </>}
@@ -244,16 +245,26 @@ export default function SecretariatView({ isLight: propIsLight, onExit }) {
           <>
             <Partes etiqueta={t('views.secretariat.tabRequests')} actual={parteSolicitudes} alElegir={setParteSolicitudes} partes={[
               { id: 'SOLICITUDES', label: t('views.secretariat.speakingRequestsTab'), icon: Zap, count: solicitudes },
-              { id: 'NOTAS', label: t('avisos.tabNotes'), icon: MessageSquare, count: notasDeSala },
-              { id: 'AVISOS', label: t('avisos.tabNotices'), icon: Globe, count: avisosPendientes },
               { id: 'CONEXIONES', label: t('views.secretariat.connections'), icon: Users, count: connectedPeers.length }
             ]} />
             {parteSolicitudes === 'SOLICITUDES' && <div className="mesa-estrecho"><RequestsPanel /></div>}
             {parteSolicitudes === 'CONEXIONES' && <div className="mesa-estrecho"><ConnectedPeersPanel peers={connectedPeers} onKick={kick} /></div>}
-            {parteSolicitudes === 'NOTAS' && (
+          </>
+        )}
+
+        {activa === 'MENSAJES' && !enSala && (
+          <EmptyState icon={MessageSquare} title={t('mesaPrivada.messagesOffline')} description={t('mesaPrivada.messagesOfflineHelp')} />
+        )}
+        {activa === 'MENSAJES' && enSala && (
+          <>
+            <Partes etiqueta={t('mesaPrivada.messages')} actual={parteMensajes} alElegir={setParteMensajes} partes={[
+              { id: 'NOTAS', label: t('mesaPrivada.committeeMessages'), icon: MessageSquare, count: unreadNotesCount },
+              { id: 'AVISOS', label: t('mesaPrivada.conferenceMessages'), icon: Globe, count: avisosPendientes }
+            ]} />
+            {parteMensajes === 'NOTAS' && (
               <MensajeriaComite currentRole={rol} currentComiteId={comiteId} currentComiteNombre={nombreComite} paises={paises} layout="split" showHeader={false} />
             )}
-            {parteSolicitudes === 'AVISOS' && (
+            {parteMensajes === 'AVISOS' && (
               <MensajeriaConferencia currentRole={rol} conferenciaId={confId} currentComiteId={comiteId} currentComiteNombre={nombreComite} comites={comites} layout="split" showHeader={false} />
             )}
           </>

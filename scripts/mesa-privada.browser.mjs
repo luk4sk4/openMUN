@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { startApp } from './support/app.mjs';
-import { COUNTRIES, LOCAL, openPerson } from './support/person.mjs';
+import { COUNTRIES, LOCAL, live, openPerson } from './support/person.mjs';
 
 let app;
 before(async () => { app = await startApp(); });
@@ -35,7 +35,11 @@ test('Local: both tabs run the same debate and scoring, and either can close', {
   const ana = await openPerson(app, DEBATE);
   try {
     const { page: privada, errors } = await openPrivate(ana);
-    assert.deepEqual(await privada.locator('.dashboard-tabs-scroll button').allInnerTexts(), ['Debate', 'Puntuación', 'Votación', 'Comité'], 'nothing that needs a room');
+    assert.deepEqual(await privada.locator('.dashboard-tabs-scroll button').allInnerTexts(), ['Debate', 'Puntuación', 'Mensajes', 'Votación', 'Comité'], 'nothing that needs a room');
+    await tab(privada, 'Mensajes').click();
+    await privada.getByText('Los mensajes necesitan una sala').waitFor();
+    await shot(privada, 'mensajes-local-1440');
+    await tab(privada, 'Debate').click();
     await privada.waitForFunction(() => window.sesion?.()?.oradoresCola.length === 3);
 
     // From the private tab to the main one: the order, a tick, the clock.
@@ -124,4 +128,83 @@ test('Online: the private tab follows the main one into the room and out of it',
     await privada.waitForFunction(() => Object.keys(window.sesion().puntuacion?.marcas ?? {}).length === 2);
     assert.deepEqual([ana.errors, errors], [[], []]);
   } finally { await ana.close(); }
+});
+
+test('Messages: on another device it gets what is written to the Mesa, answers, and both screens see it', { timeout: 120_000 }, async () => {
+  const ana = await openPerson(app, DEBATE);
+  const others = [];
+  const join = async (roomId, role, options) => {
+    const context = await app.browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'es-ES', ...options });
+    others.push(context);
+    const page = await context.newPage();
+    page.setDefaultTimeout(15_000);
+    page.errors = [];
+    page.on('pageerror', error => page.errors.push(error.message));
+    await page.addInitScript(() => localStorage.setItem('openmun_legal_accepted_v1', 'true'));
+    await page.goto(`${app.url}/?mode=join&room=${roomId}`);
+    await page.locator('.join-role', { hasText: role }).click();
+    return page;
+  };
+  const section = (page, name) => page.locator('.secretariat-inbox-tabs button', { hasText: name });
+  try {
+    await ana.page.locator('.dashboard-mode-option', { hasText: 'Online' }).click();
+    await ana.page.getByRole('button', { name: 'Crear y pasar a Online' }).click();
+    await ana.until(() => localStorage.getItem('openmun_secret_pass') && localStorage.getItem('openmun_current_conf_id'));
+    await ana.page.waitForFunction(async () => (await import('/src/services/liveRoom.js')).default.connected);
+    const roomId = await live(ana, 'room => room.roomId');
+    const password = await ana.page.evaluate(() => localStorage.getItem('openmun_secret_pass'));
+
+    const privada = await join(roomId, 'Mesa privada');
+    await privada.locator('.join-page input[type="password"]').fill(password);
+    await privada.locator('.join-submit').click();
+    await tab(privada, 'Mensajes').waitFor();
+
+    // A delegation writes to the Mesa.
+    const chile = await join(roomId, 'Delega');
+    await chile.locator('.join-submit').click();
+    await chile.getByRole('button', { name: /Chile/ }).first().click();
+    await chile.locator('button[aria-pressed=true]', { hasText: 'Chile' }).waitFor();
+    await chile.keyboard.press('Enter');
+    await chile.locator('.room-status').waitFor();
+    await chile.evaluate(async () => (await import('/src/services/liveRoom.js')).default.sendNote('CHAIR', '¿Podemos aplazar?', 'general'));
+    await tab(privada, 'Mensajes').locator('.dashboard-unread').waitFor();
+    await tab(privada, 'Mensajes').click();
+    await privada.getByText('¿Podemos aplazar?').waitFor();
+    await shot(privada, 'mensajes-comite-1440');
+
+    // The answer reaches the delegation and shows on the main screen too, as the Mesa's own.
+    await privada.getByRole('button', { name: /Responder/ }).first().click();
+    await privada.locator('main textarea').fill('Sí, cinco minutos');
+    await privada.keyboard.press('Control+Enter');
+    const has = (page, text) => page.waitForFunction(async text => (await import('/src/services/liveRoom.js')).default.latestNotes.some(n => n.text === text), text);
+    await has(chile, 'Sí, cinco minutos');
+    await has(ana.page, 'Sí, cinco minutos');
+
+    // Conference notices: one for the chairs arrives, and one sent from here reaches the main screen.
+    await section(privada, 'De la conferencia').click();
+    await ana.page.evaluate(async () => (await import('/src/services/conferenceService.js')).default.crearAviso(
+      localStorage.getItem('openmun_current_conf_id'), { mensaje: 'Reunión de Mesas a las 12', tipo: 'info', comite_id: 'CHAIRS_ALL' }));
+    await privada.locator('main').getByText('Reunión de Mesas a las 12').first().waitFor();
+    await privada.locator('main textarea').fill('Falta agua en la sala');
+    await privada.locator('main form button[type="submit"]').click();
+    await privada.locator('main').getByText('Falta agua en la sala').first().waitFor();
+    await privada.waitForTimeout(300);
+    await shot(privada, 'mensajes-conferencia-1440');
+    await privada.setViewportSize({ width: 375, height: 812 });
+    for (const name of ['Del comité', 'De la conferencia']) {
+      await section(privada, name).click();
+      await privada.waitForTimeout(300);
+      await noOverflow(privada, name + ' 375');
+      await privada.locator('main').getByText(name === 'Del comité' ? '¿Podemos aplazar?' : 'Reunión de Mesas a las 12').first().waitFor();
+      assert.equal(await privada.locator('main textarea').count(), 0, name + ': on a phone what was received comes first');
+      await shot(privada, `mensajes-${name === 'Del comité' ? 'comite' : 'conferencia'}-375`);
+    }
+    await privada.setViewportSize({ width: 1440, height: 900 });
+    await privada.locator('.dashboard-sidebar-toggle').click();
+    await privada.getByRole('button', { name: 'Cambiar a modo claro' }).click();
+    await privada.locator('.dashboard-sidebar-toggle').click();
+    await privada.waitForTimeout(300);
+    await shot(privada, 'mensajes-claro-1440');
+    assert.deepEqual([ana.errors, privada.errors, chile.errors], [[], [], []]);
+  } finally { for (const context of others) await context.close(); await ana.close(); }
 });

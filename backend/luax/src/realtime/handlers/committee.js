@@ -6,6 +6,7 @@ const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse, soloObserva, solicitu
 const { aplicarPuntuacion, MOTIVOS_PUNTUACION } = require('../../shared/puntuacion.mjs');
 const { createBatcher } = require('../../services/batch');
 const { rooms, senderRooms, isDesk, readersOf } = require('../rooms');
+const { momentOf, actionKey } = require('../debate');
 const { peerView, normalize } = require('../live');
 const { profileEvaluator, signScore } = require('../evaluators');
 
@@ -29,16 +30,17 @@ const heldCountryMessage = 'Esa delegación se desconectó hace un momento y se 
   'Si era el tuyo, vuelve a entrar desde él o espera unos minutos.';
 const profileCountryMessage = 'Esta delegación tiene código personal: entra con él.';
 
-// A browser sends a score again when its answer was lost. The last ones of each committee keep their
-// answer, so a tick another chair undid meanwhile does not come back.
-const rememberedScores = 500;
-function onceScored(entry, key, run) {
-  const done = entry.scored ??= new Map();
+// A browser sends an action again when its answer was lost. The last ones of each committee keep their
+// answer, so a speaker is not passed twice and a tick another chair undid meanwhile does not come back.
+// Loading a committee puts here the ones its log already holds (realtime/live.js).
+const rememberedActions = 1000;
+function once(entry, key, run) {
+  const done = entry.answered ??= new Map();
   if (done.has(key)) return done.get(key);
   const answer = run();
   done.set(key, answer);
   answer.catch(() => done.delete(key));
-  if (done.size > rememberedScores) done.delete(done.keys().next().value);
+  if (done.size > rememberedActions) done.delete(done.keys().next().value);
   return answer;
 }
 
@@ -441,7 +443,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
       // Everything else changes the debate: the server applies it, whoever sends it. The room sees the
       // change at once; the sender's answer waits until the action is in the debate log, so an
       // acknowledged action survives the server dying right after (realtime/live.js, record).
-      const apply = (name, body, id = null) => debate.apply(entry, { type: name, payload: body, id: id ?? randomUUID(), at: Date.now() },
+      const apply = (name, body, id = null, at = Date.now()) => debate.apply(entry, { type: name, payload: body, id: id ?? randomUUID(), at },
         { echo: id !== null });
       const confirmed = async (result, extra = {}) => {
         await result.stored;
@@ -461,9 +463,10 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
             if (motivo) throw httpError(409, MOTIVOS_PUNTUACION[motivo]);
             return confirmed(apply(payload.action, inner, clientActionId(payload.id)));
           };
-          return clientActionId(payload.id) ? onceScored(entry, inner.a + payload.id, score) : score();
+          return clientActionId(payload.id) ? once(entry, actionKey(payload.action, inner, payload.id), score) : score();
         }
-        return confirmed(apply(payload.action, inner, clientActionId(payload.id)));
+        const act = async () => confirmed(apply(payload.action, inner, clientActionId(payload.id), momentOf(entry, payload.action, payload.at)));
+        return clientActionId(payload.id) ? once(entry, actionKey(payload.action, inner, payload.id), act) : act();
       }
       if (type === 'UPDATE_ROOM_SETTINGS') {
         const result = apply('actualizarAjustesSala', { settings: payload });

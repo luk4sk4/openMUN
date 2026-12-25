@@ -5,7 +5,7 @@ const { publicState, privateState } = require('../services/committeeState');
 const { CHAIR_ONLY_KEYS, CHAIR_ONLY_LOGS, normalizarAjustes, renamedDelegations } = require('../shared/debate.mjs');
 const { normalizarPuntuacion } = require('../shared/puntuacion.mjs');
 const { moveDocuments, moveProfiles } = require('../services/documents');
-const { step } = require('./debate');
+const { step, actionKey } = require('./debate');
 
 const notLogged = () => httpError(503, 'No se pudo confirmar que este cambio quedara guardado. La sala ya lo muestra: ' +
   'compruébalo antes de repetirlo.');
@@ -190,6 +190,8 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math
       try {
         step(entry, row.accion, revision);
         followRenames(entry, paises);
+        // Its sender may not have heard the answer before the restart, and will send it again.
+        (entry.answered ??= new Map()).set(actionKey(row.accion.type, row.accion.payload, row.accion.id), Promise.resolve({ revision }));
       } catch (error) {
         console.error('Logged action ' + revision + ' of committee ' + entry.id + ' could not be applied again:', error.message);
       }
@@ -256,9 +258,10 @@ function createLive(db, persistence, { idle = 10 * 60 * 1000, retryUnload = Math
         JOIN comites c ON c.id=a.comite_id WHERE a.revision>c.debate_revision`)).rows;
       for (const { id: cid } of pending) {
         try {
-          const entry = await get(cid);
+          // It stays in memory for as long as any empty committee: its people are about to come back, and may
+          // send again an action whose answer they never heard (entry.answered, see replay).
+          await get(cid);
           await persistence.settle(cid);
-          if (!entry.members.size && committees.get(cid) === entry && !persistence.pending(cid)) committees.delete(cid);
         } catch (error) {
           console.error('Logged actions of committee ' + cid + ' not recovered:', error.code || error.message);
         }

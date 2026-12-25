@@ -7,7 +7,7 @@ const { httpError } = require('../services/auth');
 const { publicState, privateState, viewFor, REQUEST_KEYS, stateLimit, tooLarge } = require('../services/committeeState');
 const { reduceDebate, diffOps, followRenames, parcheInverso, CHAIR_ONLY_KEYS, CHAIR_ONLY_LOGS } = require('../shared/debate.mjs');
 const { DESHACIBLES } = require('../shared/deshacer.mjs');
-const { TOPE_PUNTUACION, MOTIVOS_PUNTUACION, recordarBajas } = require('../shared/puntuacion.mjs');
+const { TOPE_PUNTUACION, MOTIVOS_PUNTUACION, recordarBajas, esAccionPuntuacion } = require('../shared/puntuacion.mjs');
 const { SCORERS } = require('../services/policy');
 const { automaticMinimum } = require('../services/documents');
 const { rooms } = require('./rooms');
@@ -117,6 +117,23 @@ function step(entry, action, revision = entry.revision + 1) {
   entry.revision = revision;
   return { changed: true, revision, ops };
 }
+
+// When a chair did something, as their browser says it in the server's time: what was done without
+// connection counts from then, not from when it arrived. Never in the future, nor from another day, nor
+// before the clock's last change. An old order for a clock that somebody moved since is refused: theirs stays.
+const LONGEST_CUT = 12 * 3600 * 1000;
+const SAME_MOMENT = 5000;
+function momentOf(entry, type, at, now = Date.now()) {
+  if (!Number.isFinite(at)) return now;
+  const moved = Math.min(now, entry.state.relojDebateState?.timestamp || 0);
+  if (type === 'controlarRelojDebate' && at < moved - SAME_MOMENT) {
+    throw httpError(409, 'Otra Mesa movió el reloj mientras no tenías conexión: queda como está en la sala.');
+  }
+  return Math.round(Math.min(now, Math.max(at, moved, now - LONGEST_CUT)));
+}
+
+// What tells an action from another: its id, and for the scoring who scores as well.
+const actionKey = (type, payload, id) => (esAccionPuntuacion(type) ? payload?.a ?? '' : '') + id;
 
 // The last actions of the chairs in a committee, with the state before and after each (references: what
 // did not change is shared). They live only in memory: after a restart there is nothing left to undo.
@@ -242,4 +259,4 @@ function createDebate({ io, live, documents }) {
   };
 }
 
-module.exports = { createDebate, step, isPublicKey, stateWindow, keyBytes, measure, totalBytes };
+module.exports = { createDebate, step, momentOf, actionKey, isPublicKey, stateWindow, keyBytes, measure, totalBytes };

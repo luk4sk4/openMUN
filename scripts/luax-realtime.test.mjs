@@ -16,13 +16,14 @@ const cola = {
 };
 // What the page hears from it (openmun_session_action_done, openmun_session_action_failed).
 const heard = [];
-const { sendLuax, applyState, localView, joinUntilDone, forgetOtherConference, flushScoring, settleAcked, restoreScoring } = vm.runInNewContext(
-  source + '\n({ sendLuax, applyState, localView, joinUntilDone, forgetOtherConference, flushScoring, settleAcked, restoreScoring })',
+const { sendLuax, applyState, localView, joinUntilDone, forgetOtherConference, flushQueue, settleAcked, restoreQueue } = vm.runInNewContext(
+  source + '\n({ sendLuax, applyState, localView, joinUntilDone, forgetOtherConference, flushQueue, settleAcked, restoreQueue })',
   { ...cola, setTimeout, clearTimeout, JSON, Map, Set, Object, Math, applyOps, esAccionPuntuacion, mensajeErrorServidor: error => error.message, i18n: { t: key => key },
-    CustomEvent: class { constructor(type, { detail }) { Object.assign(this, { type, detail }); } },
+    Number, CustomEvent: class { constructor(type, { detail }) { Object.assign(this, { type, detail }); } },
     window: { dispatchEvent: event => heard.push([event.type.replace('openmun_session_action_', ''), event.detail.id]) } });
 
 const channel = rpc => ({ connected: true, rpc });
+const quick = () => Promise.resolve();
 // Objects built inside the sandbox have its own prototypes; compare their plain shape.
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -53,14 +54,32 @@ test('state copies are never sent: the server owns the state', async () => {
   assert.deepEqual(sent, []);
 });
 
-test('debate actions made offline wait and go out in order once joined', async () => {
-  const service = { socket: { connected: false }, luaxJoined: false, luaxOutbox: [], emit: () => {} };
-  const first = { type: 'SESSION_ACTION', payload: { action: 'agregarOrador', payload: { paisObj: { nombre: 'Chad' } }, id: 'a1' } };
-  const second = { type: 'SESSION_ACTION', payload: { action: 'removerOrador', payload: { id: 'a1' }, id: 'a2' } };
+test('debate actions made offline are kept, go out in order once joined and say when they were done', async () => {
+  kept.clear();
+  const service = { roomId: 'A', socket: { connected: false }, luaxJoined: false, luaxRevision: 0, emit: () => {} };
+  const first = { type: 'SESSION_ACTION', payload: { action: 'agregarOrador', payload: { paisObj: { nombre: 'Chad' } }, id: 'a1', timestamp: 1000 } };
+  const second = { type: 'SESSION_ACTION', payload: { action: 'removerOrador', payload: { id: 'a1' }, id: 'a2', timestamp: 2000 } };
   assert.equal(await sendLuax(service, first), true);
   assert.equal(await sendLuax(service, second), true);
-  assert.deepEqual(plain(service.luaxOutbox.map(message => message.payload.id)), ['a1', 'a2']);
+  assert.deepEqual([...kept.keys()], ['Aa1', 'Aa2'], 'a reload does not lose them');
   assert.equal(await sendLuax(service, { type: 'CAST_VOTE', payload: { vote: 'favor' } }), false, 'a vote is not queued');
+
+  const sent = [];
+  Object.assign(service, { luaxJoined: true, luaxClockOffset: 500, socket: channel(async (action, body) => { sent.push([body.payload.id, body.payload.at]); return { revision: 1 }; }) });
+  await flushQueue(service, quick);
+  assert.deepEqual(sent, [['a1', 1500], ['a2', 2500]], 'in the server\'s time');
+  assert.equal(kept.size, 0);
+});
+
+test('a debate action whose answer was lost on a dead link is sent again, not dropped', async () => {
+  const sent = [];
+  const service = { roomId: 'A', luaxJoined: true, luaxRevision: 0, emit: (...event) => assert.fail(event.join()), socket: { connected: true, rpc: async () => { throw new Error('timeout'); } } };
+  const next = { type: 'SESSION_ACTION', payload: { action: 'siguienteOrador', payload: {}, id: 'n1', timestamp: 1 } };
+  const answer = sendLuax(service, next);
+  await quick();
+  service.socket = channel(async (action, body) => { sent.push(body.payload.id); return { revision: 1 }; });
+  assert.equal(await answer, true);
+  assert.deepEqual(sent, ['n1']);
 });
 
 test('requests to speak are answered by the server at once', async () => {
@@ -77,8 +96,13 @@ test('a refused action is reported', async () => {
   const events = [];
   const service = { socket: channel(async () => { throw new Error('Acción no permitida'); }), luaxJoined: true, latestNotes: [],
     emit: (...event) => events.push(event) };
-  assert.equal(await sendLuax(service, { type: 'SESSION_ACTION', payload: { action: 'x', id: 'a1' } }), false);
+  assert.equal(await sendLuax(service, { type: 'UPDATE_ROOM_SETTINGS', payload: {} }), false);
   assert.deepEqual(plain(events), [['error', { error: 'Acción no permitida' }]], 'the status (none here) travels with the message');
+  // An action of the debate without a status had no answer, and is sent again; the server's refusals always have one.
+  events.length = 0;
+  service.socket = channel(async () => { throw Object.assign(new Error('Acción no permitida'), { status: 403 }); });
+  assert.equal(await sendLuax(service, { type: 'SESSION_ACTION', payload: { action: 'x', id: 'a1' } }), false);
+  assert.deepEqual(plain(events), [['error', { error: 'Acción no permitida', status: 403 }]]);
 });
 
 test('the debate clock counts from the browser time even when its clock is off', () => {
@@ -148,14 +172,13 @@ test('entering a room of another conference forgets the one opened before in thi
 // ── Scoring: one at a time, in order, until the server answers ──
 const score = (id, v) => ({ type: 'SESSION_ACTION', payload: { action: 'puntuarNota', payload: { d: 'fr', s: 0, c: 'ora', v }, id } });
 const refused = (status, message = 'x') => Object.assign(new Error(message), { status });
-const quick = () => Promise.resolve();
 
 test('scores go one at a time and in order, and a "too many requests" loses none', async () => {
   heard.length = 0;
   const sent = [];
   let busy = 0;
   let turn = 0;
-  const service = { luaxJoined: true, luaxRevision: 9, emit: (...event) => assert.fail(event.join()), luaxFlushing: true,
+  const service = { luaxJoined: false, luaxRevision: 9, emit: (...event) => assert.fail(event.join()),
     socket: channel(async (action, body) => {
       assert.equal(++busy, 1, 'one at a time');
       await quick();
@@ -165,8 +188,8 @@ test('scores go one at a time and in order, and a "too many requests" loses none
       return { revision: 9 };
     }) };
   const answers = [1, 2, 3, 4, 5, 6, 7].map(v => sendLuax(service, score('s' + v, v)));
-  service.luaxFlushing = false;
-  await flushScoring(service, quick);
+  service.luaxJoined = true;
+  await flushQueue(service, quick);
   assert.deepEqual(await Promise.all(answers), Array(7).fill(true));
   assert.deepEqual(sent, [1, 2, 3, 4, 5, 6, 7]);
   assert.deepEqual(heard, [1, 2, 3, 4, 5, 6, 7].map(v => ['done', 's' + v]));
@@ -181,12 +204,12 @@ test('scores made offline, or cut while waiting for the answer, are sent again i
   // The connection drops with the first one on its way: it may or may not have arrived.
   service.luaxJoined = true;
   service.socket = { connected: true, rpc: async () => { service.socket.connected = false; throw new Error('timeout'); } };
-  await flushScoring(service, quick);
-  assert.equal(service.luaxScoring.length, 2);
+  await flushQueue(service, quick);
+  assert.equal(service.luaxQueue.length, 2);
   service.socket = channel(async (action, body) => { sent.push(body.payload.id); return { revision: 3 }; });
-  await flushScoring(service, quick);
+  await flushQueue(service, quick);
   assert.deepEqual(sent, ['a', 'b']);
-  assert.equal(service.luaxScoring.length, 0);
+  assert.equal(service.luaxQueue.length, 0);
 });
 
 test('a refused score is taken back and the next ones go on', async () => {
@@ -217,9 +240,9 @@ test('what was waiting when leaving a room never reaches the next one, and goes 
   sendLuax(service, score('old2', 1));
   await quick();
   const sent = [];
-  service.luaxScoring = []; // liveRoom.destroy()
+  service.luaxQueue = []; // liveRoom.destroy()
   service.roomId = 'B';
-  restoreScoring(service);
+  restoreQueue(service);
   service.socket = channel(async (action, body) => { sent.push(body.payload.id); return { revision: 1 }; });
   release({ revision: 1 });
   await new Promise(resolve => { setTimeout(resolve, 20); });
@@ -227,12 +250,12 @@ test('what was waiting when leaving a room never reaches the next one, and goes 
   assert.deepEqual([...kept.keys()], ['Aold2'], 'the first one was answered');
   // Somebody else with a profile, in the same browser: it would be signed as them.
   Object.assign(service, { roomId: 'A', evaluador: { id: 'p1' } });
-  restoreScoring(service);
-  assert.equal(service.luaxScoring.length, 0);
+  restoreQueue(service);
+  assert.equal(service.luaxQueue.length, 0);
   service.evaluador = null;
-  restoreScoring(service);
-  restoreScoring(service);
-  await flushScoring(service, quick);
+  restoreQueue(service);
+  restoreQueue(service);
+  await flushQueue(service, quick);
   assert.deepEqual(sent, ['old2']);
   assert.equal(kept.size, 0);
 });

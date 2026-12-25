@@ -215,9 +215,9 @@ export const LiveRoomProvider = ({ children }) => {
           const sala = String(data.roomId || '');
           setRoomId(sala);
           setSalaRapidaInfo(salaRapida(sala.toLowerCase()));
-          localStorage.setItem('openmun_last_room_id', sala);
+          guardar('openmun_last_room_id', sala);
           // Si se recarga la página, este navegador vuelve a entrar en la sala solo (ver más abajo).
-          localStorage.setItem(SALA_EN_VIVO, sala.toLowerCase());
+          guardar(SALA_EN_VIVO, sala.toLowerCase());
         }
         if (data.role === 'delegate') {
           // Solo la delegación que da el servidor. Si no da ninguna, se le pide la que esta persona
@@ -422,7 +422,8 @@ export const LiveRoomProvider = ({ children }) => {
 
   // La Mesa entra en la sala en vivo de su comité. Si es un comité sin conferencia, pregunta antes de
   // crearle una. alEmpezar: se llama cuando la entrada empieza (no, si la Mesa prefiere seguir en Local).
-  const enterRoomAsChair = useCallback(async ({ alEmpezar } = {}) => {
+  // enSilencio: un intento automático; mientras siga sin haber red, no avisa otra vez.
+  const enterRoomAsChair = useCallback(async ({ alEmpezar, enSilencio = false } = {}) => {
     let sala = roomId || generateRoomCode();
     if (luaxAccess && entradaDeMesa(sala) === 'crear') {
       const crear = await confirm({
@@ -455,13 +456,15 @@ export const LiveRoomProvider = ({ children }) => {
       if (codigoOcupado) {
         const nuevo = generateRoomCode();
         setRoomId(nuevo);
-        localStorage.setItem('openmun_last_room_id', nuevo);
+        guardar('openmun_last_room_id', nuevo);
       }
       const mensaje = codigoOcupado ? t('connection.roomCodeTaken') : mensajeErrorSala(err, t, 'chair');
       setError(mensaje);
       setFaltaPinMesa(err?.status === 401);
       setConnectionStatus('error');
-      addNotification(`${t('connection.startFailed')}: ${mensaje}`, 'error');
+      const red = !err?.status || err.status === 503;
+      setSinRed(red);
+      if (!enSilencio || !red) addNotification(`${t('connection.startFailed')}: ${mensaje}`, 'error');
       return false;
     }
   }, [roomId, secretPassword, backroomPassword, staffPassword, roomSettings, addNotification, confirm, t]);
@@ -494,6 +497,15 @@ export const LiveRoomProvider = ({ children }) => {
   // Una Mesa que recarga la página con la sala en vivo vuelve a entrar sola (también en una sala
   // rápida): así lo que haga después llega a la sala. SALA_EN_VIVO solo existe mientras este
   // navegador está en la sala como Mesa.
+  const [sinRed, setSinRed] = useState(false);
+  useEffect(() => {
+    if (!sinRed || connectionStatus !== 'error' || !esPestanaDeMesa || localStorage.getItem(SALA_EN_VIVO) !== comiteActual()) return;
+    // Recargó sin conexión: se vuelve a entrar en cuanto la hay, sin que la Mesa tenga que hacer nada.
+    const reintentar = () => enterRoomAsChair({ enSilencio: true });
+    const espera = setTimeout(reintentar, 10_000);
+    window.addEventListener('online', reintentar);
+    return () => { clearTimeout(espera); window.removeEventListener('online', reintentar); };
+  }, [sinRed, connectionStatus, esPestanaDeMesa, enterRoomAsChair]);
   const reentradaRef = useRef(false);
   useEffect(() => {
     if (!luaxAccess || reentradaRef.current) return;
@@ -561,10 +573,10 @@ export const LiveRoomProvider = ({ children }) => {
       if (!sameBrowser) localStorage.removeItem(SALA_EN_VIVO);
 
       if (sala) {
-        localStorage.setItem('openmun_last_room_id', sala);
+        guardar('openmun_last_room_id', sala);
         if (!sameBrowser) {
-          localStorage.setItem('openmun_current_comite_id', liveRoom.luaxSession?.committeeId || sala);
-          localStorage.setItem('openmun_user_role', targetRole);
+          guardar('openmun_current_comite_id', liveRoom.luaxSession?.committeeId || sala);
+          guardar('openmun_user_role', targetRole);
         }
         setRoomId(sala);
       }
@@ -735,9 +747,10 @@ export const LiveRoomProvider = ({ children }) => {
       const action = e.detail?.action;
       if (!action || !accionesServidor.has(action)) return;
       if (liveRoom.socket) liveRoom.sendSessionAction(action, e.detail.payload, e.detail.id);
-      // Fuera de la sala, lo que se puntúa espera a que esta Mesa vuelva a ella.
-      else if (esAccionPuntuacion(action)) {
-        guardarSinSala(comiteActual(), { type: MSG_TYPES.SESSION_ACTION, payload: { action, payload: e.detail.payload, id: e.detail.id } });
+      // Fuera de la sala, lo que se puntúa espera a que esta Mesa vuelva a ella. Y todo lo demás, si se
+      // recargó sin conexión y aún no ha podido volver a entrar.
+      else if (esAccionPuntuacion(action) || localStorage.getItem(SALA_EN_VIVO) === comiteActual()) {
+        guardarSinSala(comiteActual(), { type: MSG_TYPES.SESSION_ACTION, payload: { action, payload: e.detail.payload, id: e.detail.id, timestamp: Date.now() } });
       }
     };
     window.addEventListener('openmun_session_action', handleAction);

@@ -1,7 +1,7 @@
-import { VIDA_COLA } from '../../backend/luax/src/shared/puntuacion.mjs';
+import { esAccionPuntuacion, VIDA_COLA } from '../../backend/luax/src/shared/puntuacion.mjs';
 
-// Lo puntuado en un comité que el servidor aún no ha confirmado, guardado en este navegador: sobrevive a
-// recargar, a salir a Local y a que caduque la sesión de Mesa, y se envía al volver a esa sala
+// Lo que la Mesa hizo en un comité (el debate y la puntuación) y el servidor aún no ha confirmado, guardado
+// en este navegador: sobrevive a recargar y a que caduque la sesión de Mesa, y se envía al volver a esa sala
 // (luaxRealtime.js). Cada comité tiene lo suyo y nunca llega a otro.
 //
 // Cada cambio es una clave propia, así que dos pestañas no se pisan. Llevan «__»: ninguna copia de la
@@ -10,6 +10,11 @@ const COLA = 'openmun__cola_puntuacion:'; // + comité + ':' + id de la acción 
 // El comité del que es copia lo que hay en pantalla, y con qué perfil se entró: { cid, e }. Al cargar otra
 // sesión se olvida, y lo que se puntúe en ella ya no se envía a ninguna sala.
 const COMITE = 'openmun__cola_puntuacion_comite';
+
+// Puntuar vale días después; una orden del debate, solo en la misma jornada.
+const VIDA_DEBATE = 12 * 3600 * 1000;
+export const dePuntuar = message => esAccionPuntuacion(message?.payload?.action);
+const vida = ({ message }) => (dePuntuar(message) ? VIDA_COLA : VIDA_DEBATE);
 
 const limpio = cid => String(cid || '').trim().toLowerCase();
 const leer = (clave) => {
@@ -38,7 +43,7 @@ export function leerCola(cid, evaluador = null) {
   const suyos = [];
   for (const clave of claves(COLA + limpio(cid) + ':')) {
     const item = leer(clave);
-    if (!item?.message || !(Date.now() - item.at < VIDA_COLA)) localStorage.removeItem(clave);
+    if (!item?.message || !(Date.now() - item.at < vida(item))) localStorage.removeItem(clave);
     else if ((item.e ?? null) === evaluador) suyos.push(item);
   }
   return suyos.sort((a, b) => a.n - b.n);
@@ -53,16 +58,16 @@ export function olvidarCopia() {
   try { localStorage.removeItem(COMITE); } catch { /* sin almacenamiento */ }
 }
 
-// Puntuar en Local un comité que está en el servidor: se le enviará al volver a Online.
+// Lo hecho aquí sobre un comité que está en el servidor, sin estar en su sala: se le enviará al volver.
 export function guardarSinSala(cid, message) {
   const copia = comiteDeLaCopia();
   if (copia?.cid && copia.cid === limpio(cid)) guardarEnCola(cid, message, copia.e ?? null);
 }
 
-// Cuántos cambios esperan mientras se está fuera de la sala.
+// Cuántas puntuaciones esperan mientras se está fuera de la sala.
 export function pendientesDeEnviar() {
   const cid = comiteDeLaCopia()?.cid;
-  return cid ? claves(COLA + cid + ':').length : 0;
+  return cid ? claves(COLA + cid + ':').filter(clave => dePuntuar(leer(clave)?.message)).length : 0;
 }
 
 export function olvidarCola() {

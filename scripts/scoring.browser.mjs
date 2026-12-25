@@ -17,7 +17,7 @@ const open = data => openPerson(app, data);
 const marks = p => Object.keys(p?.marcas ?? {}).length;
 const sameScoring = async (a, b) => {
   for (let i = 0; i < 100; i++) {
-    if (JSON.stringify(await a.scoring()) === JSON.stringify(await b.scoring()) && await live(a, 'room => room.luaxScoring.length') === 0) return;
+    if (JSON.stringify(await a.scoring()) === JSON.stringify(await b.scoring()) && await live(a, 'room => room.luaxQueue.length') === 0) return;
     await new Promise(resolve => { setTimeout(resolve, 100); });
   }
   assert.deepEqual(await a.scoring(), await b.scoring());

@@ -446,10 +446,8 @@ export const SessionProvider = ({ children }) => {
     if (siguiente !== previo) aplicarDebate(siguiente);
     if (emitir) {
       if (servidorActivoRef.current && liveRoom.socket) {
-        // Las de puntuar esperan todas, aunque se hagan cientos sin conexión: ninguna deja de verse.
-        const enEspera = pendientesRef.current;
-        const sobran = enEspera.filter(a => !esAccionPuntuacion(a.type)).slice(0, -99);
-        pendientesRef.current = [...(sobran.length ? enEspera.filter(a => !sobran.includes(a)) : enEspera), accion];
+        // Esperan todas, aunque se hagan cientos sin conexión: ninguna deja de verse.
+        pendientesRef.current = [...pendientesRef.current, accion];
       }
       emitirAccion(type, payload, accion.id);
       canalLocal.accion(accion, previo, siguiente);
@@ -748,17 +746,15 @@ export const SessionProvider = ({ children }) => {
       servidorActivoRef.current = true;
       ultimoServidorRef.current = estadoRecibido;
       const confirmadas = new Set(meta.applied || []);
-      const ahora = Date.now();
-      // Las de puntuar siguen a la vista hasta que el servidor las confirma o las rechaza, también tras
-      // un corte: repetir una no cambia nada, y luaxRealtime las reenvía en orden.
-      pendientesRef.current = pendientesRef.current.filter(accion => !confirmadas.has(accion.id) &&
-        (esAccionPuntuacion(accion.type) || (Boolean(meta.applied) && ahora - accion.at < 15000)));
+      // Siguen a la vista hasta que el servidor las confirma o las rechaza, también tras un corte: repetir
+      // una no cambia nada, y luaxRealtime las reenvía en orden.
+      pendientesRef.current = pendientesRef.current.filter(accion => !confirmadas.has(accion.id));
       if (!meta.applied && liveRoom.esDeMesa) {
-        // Una copia completa (al entrar, tras un corte): se le suma lo puntuado en este comité que aún no
-        // tiene, también lo de antes de recargar o lo hecho en Local.
-        pendientesRef.current = [...(liveRoom.luaxScoring || []).map(({ message: { payload } }) =>
-          ({ type: payload.action, payload: payload.payload, id: payload.id, at: ahora })),
-        ...pendientesRef.current.filter(accion => !esAccionPuntuacion(accion.type))];
+        // Una copia completa (al entrar, tras un corte): se le suma lo hecho en este comité que aún no
+        // tiene, también lo de antes de recargar.
+        const aqui = new Map(pendientesRef.current.map(accion => [accion.id, accion]));
+        pendientesRef.current = (liveRoom.luaxQueue || []).map(({ message: { payload } }) => aqui.get(payload.id) ??
+          { type: payload.action, payload: payload.payload, id: payload.id, at: payload.timestamp ?? Date.now() });
       }
     }
     if (servidorActivoRef.current && pendientesRef.current.length) {
@@ -770,7 +766,7 @@ export const SessionProvider = ({ children }) => {
     if (nuevoEstado.tipoSesion && typeof nuevoEstado.tipoSesion === 'string') {
       setTipoSesionState(nuevoEstado.tipoSesion);
       stateRef.current.tipoSesion = nuevoEstado.tipoSesion;
-      localStorage.setItem('openmun_tipo_sesion', nuevoEstado.tipoSesion);
+      guardar('openmun_tipo_sesion', nuevoEstado.tipoSesion);
     }
     if (Array.isArray(nuevoEstado.paises)) {
       setPaisesState(nuevoEstado.paises);
@@ -1392,27 +1388,19 @@ export const SessionProvider = ({ children }) => {
     resolverEnmiendaResolucion, eliminarEnmiendaResolucion, controlarRelojDebate, despachar
   ]);
 
-  // Una acción que el servidor rechaza deja de mostrarse: vuelve su último estado confirmado.
+  // Una acción que el servidor rechaza, o que tiene ya sin que cambiara nada, deja de sumarse aquí: se ve
+  // lo que hay en la sala. (La que cambió algo ya dejó de esperar al llegar ese cambio.)
   useEffect(() => {
-    const alRechazar = (e) => {
+    const alResponder = (e) => {
       const id = e.detail?.id;
       if (!id || !pendientesRef.current.some(accion => accion.id === id)) return;
       pendientesRef.current = pendientesRef.current.filter(accion => accion.id !== id);
       if (ultimoServidorRef.current) aplicarEstadoExterno(ultimoServidorRef.current, { servidor: true, applied: [] });
     };
-    window.addEventListener('openmun_session_action_failed', alRechazar);
-    return () => window.removeEventListener('openmun_session_action_failed', alRechazar);
+    const eventos = ['openmun_session_action_failed', 'openmun_session_action_done'];
+    eventos.forEach(evento => window.addEventListener(evento, alResponder));
+    return () => eventos.forEach(evento => window.removeEventListener(evento, alResponder));
   }, [aplicarEstadoExterno]);
-
-  // El servidor ya la tiene: no espera más, aunque no llegue ningún cambio (no cambiaba nada).
-  useEffect(() => {
-    const alConfirmar = (e) => {
-      const id = e.detail?.id;
-      if (id) pendientesRef.current = pendientesRef.current.filter(accion => accion.id !== id);
-    };
-    window.addEventListener('openmun_session_action_done', alConfirmar);
-    return () => window.removeEventListener('openmun_session_action_done', alConfirmar);
-  }, []);
 
   // Lo que es solo de este navegador: las notas de oradores (otra pestaña de esta Mesa) y el
   // vaciado de la sesión al cambiar de sala. El debate y el reloj llegan del servidor.

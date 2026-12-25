@@ -87,7 +87,10 @@ La sala sigue funcionando. Las delegaciones pueden votar, pedir la palabra y pro
 ### Sin conexión durante un momento
 
 - Todas las pantallas muestran arriba **«Sin conexión con el servidor. Reintentando…»** y qué pasa con lo que se envía; al volver, «Conexión recuperada».
-- Las acciones de una Mesa se guardan en cola y se envían, en orden, al volver la conexión.
+- Todo lo que hace una Mesa espera en una cola, se envía en orden y no sale de ella hasta que el servidor responde. La cola se guarda en ese navegador: ni recargar la página sin conexión ni que la petición se pierda a medio camino borra nada. Lo del debate se guarda 12 horas; lo puntuado, 7 días.
+- Cada acción lleva la hora a la que se hizo: un turno pausado sin conexión se para en ese segundo, no cuando vuelve la wifi. Si mientras tanto otra Mesa movió el reloj, queda como está en la sala y se avisa a quien envió la orden vieja.
+- El servidor reconoce las acciones que ya aplicó (cada una lleva su identificador): reenviar una no pasa dos veces de orador.
+- Si la Mesa recarga sin conexión, sigue viendo su comité y vuelve a entrar en la sala sola en cuanto hay red.
 - Un voto, una solicitud de palabra o una propuesta de enmienda de una delegación **sin conexión no se envían**, y la pantalla lo dice: hay que repetirlo al volver. «Voto registrado» y «Enviada a la Mesa» solo aparecen cuando el servidor lo tiene.
 - Un reinicio del servidor no saca a nadie: las sesiones siguen y cada pantalla vuelve a entrar sola.
 

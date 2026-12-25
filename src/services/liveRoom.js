@@ -255,8 +255,9 @@ class LiveRoom {
     return this.send(MSG_TYPES.SUBMIT_AMENDMENT, amendment);
   }
 
-  sendSessionAction(action, payload, id) {
-    return this.send(MSG_TYPES.SESSION_ACTION, { action, payload, ...(id && { id }), timestamp: Date.now() });
+  // id: el servidor la reconoce por él si le llega dos veces.
+  sendSessionAction(action, payload, id = `s-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`) {
+    return this.send(MSG_TYPES.SESSION_ACTION, { action, payload, id, timestamp: Date.now() });
   }
 
   // Desconecta a alguien de la sala: el servidor cierra su sesión.
@@ -268,8 +269,7 @@ class LiveRoom {
   destroy() {
     if (this.roomId) crisisStore.left();
     this.luaxJoined = false;
-    this.luaxOutbox = [];
-    this.luaxScoring = [];
+    this.luaxQueue = [];
     this.luaxAcked = [];
     this.luaxResync = null;
     this.peerMetadata.clear();

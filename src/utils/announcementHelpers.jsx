@@ -242,7 +242,7 @@ export const puedeBorrarAviso = (aviso, rolActual = null, comiteActual = null) =
   if (esRolOrganizacion(rolActual)) return true;
   if (obtenerAvisosPropios().includes(String(aviso.id ?? aviso))) return true;
   const rol = String(rolActual || '').trim().toLowerCase();
-  if ((rol === 'chair' || rol === 'mesa') && comiteActual) {
+  if (['chair', 'mesa', 'secretariat'].includes(rol) && comiteActual) {
     const { comite } = desglosarDestino(aviso.comite_id);
     return Boolean(comite) && comite === String(comiteActual).toLowerCase();
   }

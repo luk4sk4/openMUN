@@ -193,9 +193,10 @@ test('PostgreSQL rehearsal: migrate twice, app role without DDL, profiles, scope
   await chairSocket.ok('documents.review', { comiteId: 'one', id: draft.data.documento.id, estado: 'aprobada' });
   assert.equal((await download(base, delegate.token, paper.data.documento.id)).status, 200);
   // A renamed delegation takes its paper and its approved resolution along, and back.
+  // A list sent again keeps the id each delegation already had: here, its name.
   await act('setPaises', { paises: [{ id: 'es', nombre: 'Spain' }] });
   for (const nombre of ['España', 'Spain']) {
-    await act('actualizarPais', { id: 'es', nuevosCampos: { nombre } });
+    await act('actualizarPais', { id: 'Spain', nuevosCampos: { nombre } });
     let names;
     for (let attempt = 0; attempt < 100 && names?.join() !== [nombre, nombre].join(); attempt++) {
       names = (await admin.query("SELECT pais FROM documentos WHERE tipo IN ('posicion','resolucion')")).rows.map(item => item.pais);

@@ -19,6 +19,7 @@ export const SESSION_STORAGE_KEYS = [
   'openmun_mociones',
   'openmun_historico_mociones',
   'openmun_historico_enmiendas',
+  'openmun_historico_votaciones',
   'openmun_puntuacion',
   'openmun_caucus',
   'openmun_votacion',
@@ -58,14 +59,14 @@ export const SESSION_STORAGE_KEYS = [
 /**
  * Limpia los datos de la sesión anterior en localStorage y sessionStorage
  * @param {Array<string>} conservarKeys - Claves que no deben ser eliminadas (opcional)
+ * Quien entra en otro comité usa dejarComite (almacen.js), que antes guarda una copia.
  */
-export function limpiarDatosSesionPrevia(conservarKeys = []) {
-  if (typeof window === 'undefined') return;
+export function limpiarDatosSesionPrevia(conservarKeys = [], almacen = localStorage) {
   const toKeep = new Set(conservarKeys);
   SESSION_STORAGE_KEYS.forEach(k => {
     if (!toKeep.has(k)) {
       try {
-        localStorage.removeItem(k);
+        almacen.removeItem(k);
       } catch (e) {
         console.warn('Error eliminando clave de almacenamiento:', k, e);
       }
@@ -85,6 +86,7 @@ export const ALLOWED_STORAGE_KEYS = new Set([
   'openmun_mociones',
   'openmun_historico_mociones',
   'openmun_historico_enmiendas',
+  'openmun_historico_votaciones',
   'openmun_puntuacion',
   'openmun_caucus',
   'openmun_votacion',

@@ -54,6 +54,8 @@ function routes(db, sessions, { bootstrapToken, pepper, live }) {
     const roomId = room && id(room.id);
     const roomName = room && field(room.nombre, 255);
     const roomState = room && importedState(room.datos_json || {});
+    // The browser sent its clock as it stood on leaving: it goes on from here, in the server's time.
+    if (roomState?.relojDebateState) roomState.relojDebateState.timestamp = Date.now();
     const admin = await hashPin(newPin(body.pin_admin, 'org'), pepper);
     const access = body.pin_acceso ? await hashPin(body.pin_acceso, pepper) : null;
     const chairPin = room?.pin_mesa == null ? null : await hashPin(newPin(room.pin_mesa, 'chair'), pepper);
@@ -64,10 +66,10 @@ function routes(db, sessions, { bootstrapToken, pepper, live }) {
       } else {
         await db.query(`WITH conference AS (
             INSERT INTO conferencias(id,nombre,pin_admin,pin_acceso,email_admin) VALUES($1,$2,$3,$4,$5) RETURNING id)
-          INSERT INTO comites(id,conferencia_id,nombre,pin_mesa,private_state,estado_debate,debate_revision)
-          SELECT $6::text, id, $7::text, $8::text, $9::jsonb, $10::jsonb, 1 FROM conference`,
+          INSERT INTO comites(id,conferencia_id,nombre,pin_mesa,private_state,estado_debate,debate_revision,tipo_sesion)
+          SELECT $6::text, id, $7::text, $8::text, $9::jsonb, $10::jsonb, 1, $11::text FROM conference`,
         [...conference, roomId, roomName, chairPin, JSON.stringify(roomState),
-          JSON.stringify({ version: 2, state: publicState(roomState, { limit: false }) })]);
+          JSON.stringify({ version: 2, state: publicState(roomState, { limit: false }) }), field(roomState.tipoSesion || 'formal', 32)]);
       }
     } catch (error) {
       if (error.code === '23505') throw httpError(409, room ? 'Ese código de sala ya está en uso' : 'Ese código de conferencia ya está en uso');

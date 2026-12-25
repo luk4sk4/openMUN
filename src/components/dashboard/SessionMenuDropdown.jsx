@@ -11,13 +11,15 @@ import {
   LogOut,
   ShieldCheck,
   Building2,
-  Save
+  Save,
+  History
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
 import { useLiveRoomOptional } from '../../context/LiveRoomContext';
 import { navigateTo } from '../../utils/router';
 import conferenceService from '../../services/conferenceService';
+import { comiteAnterior, recuperarComiteAnterior } from '../../utils/almacen';
 
 const SessionMenuDropdown = ({
   placement,
@@ -46,6 +48,7 @@ const SessionMenuDropdown = ({
     nombreComite
   } = useSession();
 
+  const anterior = sessionMenuOpen ? comiteAnterior() : null;
   const [quickSaveOpen, setQuickSaveOpen] = useState(false);
   const [quickSaveName, setQuickSaveName] = useState('');
   const [cloudLoading, setCloudLoading] = useState(false);
@@ -280,6 +283,60 @@ const SessionMenuDropdown = ({
                 </span>
               </div>
             </button>
+
+            {/* El comité que había aquí antes de entrar en el de ahora */}
+            {anterior && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setSessionMenuOpen(false);
+                  if (recuperarComiteAnterior()) window.location.assign('/');
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.85rem',
+                  padding: '0.65rem 0.75rem',
+                  borderRadius: 'var(--border-radius, 6px)',
+                  border: '1px solid transparent',
+                  backgroundColor: 'transparent',
+                  color: 'var(--text-color)',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  width: '100%',
+                  transition: 'background-color 0.15s ease'
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.backgroundColor = 'var(--card-hover)';
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.backgroundColor = 'transparent';
+                }}
+              >
+                <div style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: 'var(--border-radius, 6px)',
+                  backgroundColor: 'var(--accent-soft)',
+                  color: 'var(--accent-color)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}>
+                  <History size={18} />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
+                  <span style={{ fontSize: '0.92rem', fontWeight: '600', color: 'var(--text-color)', lineHeight: 1.25 }}>
+                    {t('session.recover', { name: anterior.nombre || t('ui.committee') })}
+                  </span>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--muted-text)', lineHeight: 1.3, marginTop: '3px' }}>
+                    {t('session.recoverDesc', { when: new Date(anterior.fecha).toLocaleString(i18n.resolvedLanguage, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })}
+                  </span>
+                </div>
+              </button>
+            )}
 
             {/* Botón Eliminar Sesión */}
             <button

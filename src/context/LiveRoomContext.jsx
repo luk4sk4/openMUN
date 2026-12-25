@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import liveRoom, { MSG_TYPES, generateRoomCode, DEFAULT_ROOM_SETTINGS, isOwnNote } from '../services/liveRoom';
 import { useConfirm } from './ConfirmContext';
-import { limpiarDatosSesionPrevia } from '../utils/sessionValidator';
+import { dejarComite, guardar } from '../utils/almacen';
+import { nombreEnNota } from '../utils/mensajeria';
 import { luaxAccess } from '../services/luaxAccess';
 import { salaRapida, leaveLuax, entradaDeMesa } from '../services/luaxRealtime';
 import { SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
@@ -65,7 +66,6 @@ export const LiveRoomProvider = ({ children }) => {
     if (typeof window === 'undefined') return generateRoomCode();
     const urlRoom = new URLSearchParams(window.location.search).get('room');
     const prevRoom = localStorage.getItem('openmun_last_room_id');
-    if (urlRoom && prevRoom && urlRoom.trim().toUpperCase() !== prevRoom.trim().toUpperCase()) limpiarDatosSesionPrevia();
     return urlRoom || prevRoom || generateRoomCode();
   });
 
@@ -107,7 +107,7 @@ export const LiveRoomProvider = ({ children }) => {
   const [liveModalTab, setLiveModalTab] = useState('SALA');
 
   useEffect(() => {
-    if (role === 'chair' || role === 'none') localStorage.setItem('openmun_notes', JSON.stringify(notes));
+    if (role === 'chair' || role === 'none') guardar('openmun_notes', notes);
   }, [notes, role]);
 
   // De vuelta al panel de Mesa desde otra pantalla: SessionContext recupera la puntuación guardada aquí.
@@ -336,7 +336,7 @@ export const LiveRoomProvider = ({ children }) => {
           : [nota, ...prev]);
         if (nota?.type !== 'speaker_annotation' && !isOwnNote(nota, roleRef.current, countryRef.current)) {
           setUnreadNotesCount(prev => prev + 1);
-          addNotification(t('ui.newNoteFrom', { v0: nota.from }), 'info');
+          addNotification(t('ui.newNoteFrom', { v0: nombreEnNota(nota.from, t) }), 'info');
         }
       } else if (message.type === 'CRISIS') {
         // A new event the room did not have: one notice, in each person's language.
@@ -347,15 +347,26 @@ export const LiveRoomProvider = ({ children }) => {
     return unsubscribe;
   }, [addNotification, entregarEstado, tipoSolicitud, t]);
 
+  useEffect(() => {
+    const alGuardar = ({ detail }) => addNotification(t('session.previousKept', { name: detail.nombre || t('ui.committee') }), 'info');
+    const sinEspacio = () => addNotification(t('session.browserFull'), 'error');
+    window.addEventListener('openmun_comite_guardado', alGuardar);
+    window.addEventListener('openmun_sin_espacio', sinEspacio);
+    return () => {
+      window.removeEventListener('openmun_comite_guardado', alGuardar);
+      window.removeEventListener('openmun_sin_espacio', sinEspacio);
+    };
+  }, [addNotification, t]);
+
   // Contraseñas y ajustes de esta Mesa: se guardan para la próxima vez que abra la sala.
   useEffect(() => {
-    localStorage.setItem('openmun_secret_pass', secretPassword);
-    localStorage.setItem('openmun_backroom_pass', backroomPassword);
-    localStorage.setItem('openmun_staff_pass', staffPassword);
+    guardar('openmun_secret_pass', secretPassword);
+    guardar('openmun_backroom_pass', backroomPassword);
+    guardar('openmun_staff_pass', staffPassword);
   }, [secretPassword, backroomPassword, staffPassword]);
 
   useEffect(() => {
-    localStorage.setItem('openmun_room_settings', JSON.stringify(roomSettings));
+    guardar('openmun_room_settings', roomSettings);
   }, [roomSettings]);
 
   const enSala = ['connected', 'reconnecting'].includes(connectionStatus);
@@ -523,17 +534,16 @@ export const LiveRoomProvider = ({ children }) => {
     setError(null);
     try {
       const sala = (targetRoomId || roomId || '').trim();
-      const anterior = localStorage.getItem('openmun_last_room_id');
-      // Otra sala: lo de la anterior se borra antes de entrar.
-      if (anterior && sala && anterior.trim().toUpperCase() !== sala.toUpperCase()) {
-        limpiarDatosSesionPrevia();
+      // Otra sala: lo de la anterior se aparta cuando el servidor deja entrar, y antes de que llegue lo suyo.
+      // Un código mal escrito no toca el comité que hay en este navegador.
+      const alAutorizar = () => {
+        if (sameBrowser || entrada !== entradaRef.current || !dejarComite(sala)) return;
         setNotes([]);
         setSpeakingRequests([]);
         setEnmiendasPropuestas([]);
         setRemoteSessionState(null);
         estadoEnEsperaRef.current = null;
-        window.dispatchEvent(new CustomEvent('openmun_session_cleared'));
-      }
+      };
 
       // La delegación de esta persona en esta sala, si ya tenía una.
       let pais = '';
@@ -545,7 +555,7 @@ export const LiveRoomProvider = ({ children }) => {
       const comite = comiteActual();
       const sigueDentro = sameBrowser && Boolean(sesionGuardada(luaxAccess, comite, targetRole, conferenciaActual()));
       await liveRoom.join({ roomId: sigueDentro ? comite : sala, role: targetRole, password: sigueDentro ? '' : password,
-        country: pais || null, sameBrowser: sameBrowser && !sigueDentro });
+        country: pais || null, sameBrowser: sameBrowser && !sigueDentro, alAutorizar });
       if (entrada !== entradaRef.current) return false;
       // Esta pestaña ya no es la Mesa de una sala: al recargar no vuelve a entrar como Mesa.
       if (!sameBrowser) localStorage.removeItem(SALA_EN_VIVO);

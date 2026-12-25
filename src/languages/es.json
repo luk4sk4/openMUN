@@ -4005,5 +4005,11 @@
       "ajustarHistorico": "corrección del histórico",
       "other": "última acción"
     }
+  },
+  "session": {
+    "previousKept": "Lo que había en este navegador ({{name}}) está guardado: puedes recuperarlo en el menú de sesión.",
+    "browserFull": "Este navegador no tiene sitio para guardar más. Exporta la sesión: si recargas la página, se pierde lo último.",
+    "recover": "Volver a {{name}}",
+    "recoverDesc": "Estaba en este navegador el {{when}}. El de ahora se guarda en su lugar."
   }
 }

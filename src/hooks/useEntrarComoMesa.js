@@ -4,7 +4,7 @@ import { luaxAccess } from '../services/luaxAccess.js';
 import { useLiveRoom } from '../context/LiveRoomContext';
 import { useSession } from '../context/SessionContext';
 import { useToast } from '../context/ToastContext';
-import { SESSION_STORAGE_KEYS } from '../utils/sessionValidator';
+import { dejarComite } from '../utils/almacen';
 
 export const limpiarParametrosDeEntrada = () => {
   try {
@@ -24,12 +24,7 @@ export function useEntrarComoMesa() {
 
   return useCallback(async ({ committeeId, conferenceId }) => {
     const committee = await luaxAccess.getCommittee(committeeId, conferenceId);
-    const previous = localStorage.getItem('openmun_current_comite_id') || localStorage.getItem('openmun_last_room_id');
-    if (previous && previous.toLowerCase() !== committeeId) {
-      SESSION_STORAGE_KEYS.forEach(key => { try { localStorage.removeItem(key); } catch { /* storage unavailable */ } });
-      window.dispatchEvent(new Event('storage'));
-      window.dispatchEvent(new CustomEvent('openmun_session_cleared'));
-    }
+    dejarComite(committeeId);
     localStorage.setItem('openmun_current_comite_id', committeeId);
     localStorage.setItem('openmun_current_conf_id', conferenceId);
     localStorage.setItem('openmun_mesa_activa', 'true');

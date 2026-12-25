@@ -171,6 +171,16 @@ test('a quick room creates its conference and its committee together or not at a
     delegateSocket.close();
     org.close();
 
+    // Going Online in the middle of a debate: the clock goes on and the committee stays in its mode.
+    const clock = { modo: 'GSL', corriendo: true, segundosRestantes: 73, tiempoInicial: 90, timestamp: 1 };
+    const live = await server.post('/conferencias/registro', { id: 'sala-reloj', nombre: 'Sala', pin_admin: 'sala-org-pin',
+      comite: { id: 'reloj', nombre: 'Reloj', datos_json: { tipoSesion: 'informal', relojDebateState: clock } } });
+    const orgClock = await server.connect(live.data.token);
+    const saved = await orgClock.ok('committee.get', { comiteId: 'reloj' });
+    assert.deepEqual([saved.tipo_sesion, saved.datos_json.tipoSesion, saved.datos_json.relojDebateState.segundosRestantes], ['informal', 'informal', 73]);
+    assert.ok(Math.abs(Date.now() - saved.datos_json.relojDebateState.timestamp) < 30_000, 'counted from now, in the server\'s time');
+    orgClock.close();
+
     // The room code is taken: nothing is created, not even the conference.
     const taken = await server.post('/conferencias/registro', { id: 'sala-other', nombre: 'Sala', pin_admin: 'sala-org-pin', comite: { ...room } });
     assert.deepEqual([taken.status, taken.data.error], [409, 'Ese código de sala ya está en uso']);

@@ -1,6 +1,6 @@
 import { connectLuax, sendLuax } from './luaxRealtime.js';
 import { crisisStore } from './crisisStore.js';
-import { DEFAULT_ROOM_SETTINGS } from '../../backend/luax/src/shared/debate.mjs';
+import { DEFAULT_ROOM_SETTINGS, relojEn } from '../../backend/luax/src/shared/debate.mjs';
 
 // La sala en vivo de un comité, vista desde este navegador.
 //
@@ -94,6 +94,9 @@ function comiteDeEsteNavegador(roomSettings) {
   return {
     comision: nombreComite || 'Comité',
     nombreComite,
+    tipoSesion: localStorage.getItem('openmun_tipo_sesion') || 'formal',
+    // El reloj, como está ahora: el servidor sigue contando desde que lo recibe.
+    relojDebateState: relojEn(leer('openmun_reloj_debate', null), Date.now()),
     paises: leer('openmun_paises', []),
     oradoresCola: leer('openmun_oradores', []),
     oradoresCaucus: leer('openmun_oradores_caucus', []),
@@ -180,7 +183,8 @@ class LiveRoom {
   // Cualquier otro rol entra con el código de sala y, según el rol, su contraseña.
   // sameBrowser: una pestaña de Secretaría o Staff que abrió la Mesa desde este navegador entra en el
   // comité de la Mesa con la contraseña que esta guardó.
-  async join({ roomId, role, password, country, sameBrowser = false }) {
+  // alAutorizar: se llama cuando el servidor ya dejó entrar y aún no ha llegado nada del comité.
+  async join({ roomId, role, password, country, sameBrowser = false, alAutorizar }) {
     const committee = sameBrowser ? localStorage.getItem('openmun_current_comite_id') : null;
     this.destroy();
     this.isChair = false;
@@ -191,7 +195,7 @@ class LiveRoom {
       const stored = { secretariat: 'openmun_secret_pass', staff: 'openmun_staff_pass', backroom: 'openmun_backroom_pass' }[role];
       password = stored ? localStorage.getItem(stored) : password;
     }
-    return connectLuax(this, { password });
+    return connectLuax(this, { password, alAutorizar });
   }
 
   // Envía una orden a la sala. true solo si el servidor la aceptó (o, si es una acción del debate

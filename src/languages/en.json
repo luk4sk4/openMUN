@@ -4005,5 +4005,11 @@
       "ajustarHistorico": "history correction",
       "other": "last action"
     }
+  },
+  "session": {
+    "previousKept": "What was in this browser ({{name}}) is saved: you can bring it back from the session menu.",
+    "browserFull": "This browser has no room left to save. Export the session: reloading the page would lose the latest changes.",
+    "recover": "Back to {{name}}",
+    "recoverDesc": "It was in this browser on {{when}}. The current one is kept in its place."
   }
 }

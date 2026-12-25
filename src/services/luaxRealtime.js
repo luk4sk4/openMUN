@@ -220,6 +220,7 @@ export async function connectLuax(service, { password, ...options } = {}) {
   }
   const session = luaxAccess.socketSession(cid, conferenceId, service.role);
   if (!session) throw new Error('Sesión no disponible');
+  options.alAutorizar?.();
   service.luaxSession = session;
   luaxAccess.enterScreen(cid, service.role);
   localStorage.setItem('openmun_current_conf_id', session.conferenceId);

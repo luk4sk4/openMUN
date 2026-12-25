@@ -53,7 +53,8 @@ import { useSession } from '../../context/SessionContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAvisos } from '../../services/avisos';
 import MensajeriaConferencia from '../messaging/MensajeriaConferencia';
-import { normalizarDatosComite, SESSION_STORAGE_KEYS } from '../../utils/sessionValidator';
+import { normalizarDatosComite } from '../../utils/sessionValidator';
+import { dejarComite } from '../../utils/almacen';
 import { restaurarComites, comitesGuardadosVigentes, cambiosDelComite, losQueFaltan, claveAviso, claveTarea } from '../../utils/copiaConferencia';
 import { mensajeErrorServidor } from '../../utils/mensajesServidor';
 import EstablecerAgenda from '../widgets/EstablecerAgenda';
@@ -1248,14 +1249,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         else await conferenceService.enterLuaxChairWithoutPin(conferencia.id, comite.id);
       }
 
-      const prevComiteId = localStorage.getItem('openmun_current_comite_id') || localStorage.getItem('openmun_last_room_id');
-      if (prevComiteId && prevComiteId !== comite.id) {
-        SESSION_STORAGE_KEYS.forEach(k => {
-          try { localStorage.removeItem(k); } catch {}
-        });
-        window.dispatchEvent(new Event('storage'));
-        window.dispatchEvent(new CustomEvent('openmun_session_cleared'));
-      }
+      dejarComite(comite.id);
 
       localStorage.setItem('openmun_current_comite_id', comite.id);
       localStorage.setItem('openmun_current_conf_id', conferencia.id);
@@ -1336,14 +1330,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
 
   // Entrar directamente como Staff a un comité específico
   const handleEntrarComoStaff = async (comite) => {
-    const prevComiteId = localStorage.getItem('openmun_current_comite_id') || localStorage.getItem('openmun_last_room_id');
-    if (prevComiteId && prevComiteId !== comite.id) {
-      SESSION_STORAGE_KEYS.forEach(k => {
-        try { localStorage.removeItem(k); } catch {}
-      });
-      window.dispatchEvent(new Event('storage'));
-      window.dispatchEvent(new CustomEvent('openmun_session_cleared'));
-    }
+    dejarComite(comite.id);
 
     localStorage.setItem('openmun_current_comite_id', comite.id);
     localStorage.setItem('openmun_current_conf_id', conferencia.id);

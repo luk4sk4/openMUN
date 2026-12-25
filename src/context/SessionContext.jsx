@@ -19,6 +19,7 @@ import {
   CLOUD_SIGNED_OUT_EVENT
 } from '../services/cloudService';
 import { validateSessionJSON, normalizarDatosComite, SESSION_STORAGE_KEYS } from '../utils/sessionValidator';
+import { guardar, olvidarComiteAnterior } from '../utils/almacen';
 import { getFlagEmoji } from '../utils/flags';
 import { parsearResolucion, etiquetasResolucion } from '../utils/resolutionUtils';
 import { normalizarAjustes, reduceDebate, RELOJ_INICIAL, resultadoVotacion, SESSION_ACTIONS, turnoDe } from '../../backend/luax/src/shared/debate.mjs';
@@ -63,11 +64,7 @@ const relojGuardado = (valor) => {
 const useGuardado = (clave, valor, oculto) => {
   useEffect(() => {
     if (oculto?.current) return;
-    try {
-      localStorage.setItem(clave, typeof valor === 'string' ? valor : JSON.stringify(valor));
-    } catch (err) {
-      console.warn(`[openMUN] No se pudo guardar ${clave} en este navegador:`, err?.message || err);
-    }
+    guardar(clave, valor);
   }, [clave, valor, oculto]);
 };
 // Una pestaña de Staff, Backroom o delegación abierta en el navegador de la Mesa comparte su
@@ -83,7 +80,7 @@ const enmiendasGuardadas = () => listaGuardada('openmun_historico_enmiendas');
 const votacionesGuardadas = () => listaGuardada('openmun_historico_votaciones');
 // El modo del comité (formal, votación, receso…) también va en su ficha de la conferencia.
 function avisarTipoSesion(tipo) {
-  localStorage.setItem('openmun_tipo_sesion', tipo);
+  guardar('openmun_tipo_sesion', tipo);
   const comiteId = localStorage.getItem('openmun_current_comite_id');
   if (localStorage.getItem('openmun_mesa_activa') !== 'true' || !comiteId) return;
   conferenceService.actualizarEstadoComite(comiteId, { tipo_sesion: tipo }).catch(err => {
@@ -704,7 +701,7 @@ export const SessionProvider = ({ children }) => {
         };
 
         // Guardar snapshot local indexado por id de comité
-        localStorage.setItem(`openmun_comite_data_${comiteId}`, JSON.stringify(sesionData));
+        guardar(`openmun_comite_data_${comiteId}`, sesionData);
 
         // El debate (listas, votos, mociones, registro de intervenciones) lo guarda el servidor al
         // aplicar cada cambio: la copia periódica lleva solo lo que el servidor no conoce de la Mesa.
@@ -2091,6 +2088,7 @@ export const SessionProvider = ({ children }) => {
     }
 
     // 3. Limpiar claves de almacenamiento registradas
+    olvidarComiteAnterior();
     const keysToRemove = [...SESSION_STORAGE_KEYS, CLAVE_ASIENTO];
     keysToRemove.forEach(k => {
       try {

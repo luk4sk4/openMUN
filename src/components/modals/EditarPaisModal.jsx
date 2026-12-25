@@ -18,6 +18,7 @@ import {
   normalizarBandera
 } from '../../utils/flags';
 import { useDialog } from '../../hooks/useDialog';
+import { filtrarDelegaciones } from '../../utils/paises';
 
 const PAISES_POPULARES_ISO = [
   { nombre: 'Naciones Unidas (ONU)', iso: 'un' },
@@ -168,13 +169,8 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
     onClose();
   };
 
-  const listaIsoFiltrada = PAISES_POPULARES_ISO.filter(p => {
-    const nombreTraducido = t(`editCountry.popularCountries.${p.iso}`, p.nombre);
-    const q = filtroIso.toLowerCase();
-    return p.nombre.toLowerCase().includes(q) ||
-      nombreTraducido.toLowerCase().includes(q) ||
-      p.iso.toLowerCase().includes(q);
-  });
+  const listaIsoFiltrada = filtrarDelegaciones(PAISES_POPULARES_ISO, filtroIso,
+    p => [t(`editCountry.popularCountries.${p.iso}`, p.nombre), p.iso]);
 
   return (
     <div

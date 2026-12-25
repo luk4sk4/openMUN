@@ -49,6 +49,7 @@ import CountryFlag from '../common/CountryFlag';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
 import { getFlagEmoji } from '../../utils/flags';
+import { filtrarDelegaciones } from '../../utils/paises';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import AccessibilityModal from '../modals/AccessibilityModal';
@@ -265,7 +266,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const paisesFiltrados = useMemo(() => {
     if (!busquedaPais.trim()) return listaPaisesNormalizada;
     const query = busquedaPais.toLowerCase().trim();
-    return listaPaisesNormalizada.filter(p => p.nombre.toLowerCase().includes(query));
+    return filtrarDelegaciones(listaPaisesNormalizada, query);
   }, [listaPaisesNormalizada, busquedaPais]);
 
   const handleConfirmCountrySelection = async (countryName) => {

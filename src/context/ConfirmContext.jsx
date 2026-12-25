@@ -1,7 +1,12 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import ConfirmModal from '../components/modals/ConfirmModal';
 
 const ConfirmContext = createContext(null);
+
+// Un <dialog> abierto con showModal() tapa y bloquea todo lo que está fuera de él, así que la pregunta
+// que sale de ahí tiene que pintarse dentro.
+const dialogoAbierto = () => [...document.querySelectorAll('dialog:modal')].pop() || null;
 
 export const ConfirmProvider = ({ children }) => {
   const [modalConfig, setModalConfig] = useState(null);
@@ -13,11 +18,13 @@ export const ConfirmProvider = ({ children }) => {
       if (typeof options === 'string') {
         setModalConfig({
           message: options,
+          dentroDe: dialogoAbierto(),
           isOpen: true
         });
       } else {
         setModalConfig({
           ...options,
+          dentroDe: dialogoAbierto(),
           isOpen: true
         });
       }
@@ -32,6 +39,7 @@ export const ConfirmProvider = ({ children }) => {
         ...base,
         isAlert: true,
         cancelText: null,
+        dentroDe: dialogoAbierto(),
         isOpen: true
       });
     });
@@ -74,25 +82,27 @@ export const ConfirmProvider = ({ children }) => {
   confirmFn.confirm = confirm;
   confirmFn.alert = alert;
 
+  const modal = modalConfig && (
+    <ConfirmModal
+      isOpen={modalConfig.isOpen}
+      onClose={handleClose}
+      onConfirm={handleConfirm}
+      title={modalConfig.title}
+      message={modalConfig.message}
+      highlightText={modalConfig.highlightText}
+      submessage={modalConfig.submessage}
+      confirmText={modalConfig.confirmText}
+      cancelText={modalConfig.cancelText}
+      type={modalConfig.type}
+      isAlert={modalConfig.isAlert}
+      loading={modalConfig.loading}
+    />
+  );
+
   return (
     <ConfirmContext.Provider value={confirmFn}>
       {children}
-      {modalConfig && (
-        <ConfirmModal
-          isOpen={modalConfig.isOpen}
-          onClose={handleClose}
-          onConfirm={handleConfirm}
-          title={modalConfig.title}
-          message={modalConfig.message}
-          highlightText={modalConfig.highlightText}
-          submessage={modalConfig.submessage}
-          confirmText={modalConfig.confirmText}
-          cancelText={modalConfig.cancelText}
-          type={modalConfig.type}
-          isAlert={modalConfig.isAlert}
-          loading={modalConfig.loading}
-        />
-      )}
+      {modalConfig?.dentroDe?.isConnected ? createPortal(modal, modalConfig.dentroDe) : modal}
     </ConfirmContext.Provider>
   );
 };

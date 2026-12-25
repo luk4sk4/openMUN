@@ -99,6 +99,54 @@ test('Local: both tabs run the same debate and scoring, and either can close', {
   } finally { await ana.close(); }
 });
 
+test('Debate scores only whoever is speaking; the rest are in Puntuación', { timeout: 120_000 }, async () => {
+  const ana = await openPerson(app, DEBATE);
+  try {
+    const { page: privada, errors } = await openPrivate(ana);
+    await privada.waitForFunction(() => window.sesion?.()?.oradoresCola.length === 3);
+    const panel = privada.locator('.mesa-debate .pt-panel');
+    const names = COUNTRIES.map(p => p.nombre);
+    const shows = async (speaker) => {
+      await panel.locator('.pt-delegacion h3', { hasText: speaker }).waitFor();
+      const text = await panel.innerText();
+      for (const other of names.filter(name => name !== speaker)) assert.ok(!text.includes(other), `${other} shows while ${speaker} speaks`);
+      assert.equal(await panel.locator('input[type="search"], .pt-tarjetas, .pt-resultados').count(), 0);
+    };
+    const first = await privada.evaluate(() => window.sesion().oradoresCola.map(o => o.nombre));
+    await shows(first[0]);
+    await shot(privada, 'solo-orador-1440');
+
+    // A score does not hold the panel on them: the main tab moves on and the panel goes along.
+    await panel.getByRole('radio', { name: '7', exact: true }).first().click();
+    await ana.page.evaluate(() => window.sesion().controlarRelojDebate('next_speaker', { modo: 'GSL' }));
+    await shows(first[1]);
+    assert.match(await panel.locator('footer').innerText(), new RegExp(`Ahora habla ${first[1]}`));
+
+    // A comment being written is not lost nor given to the next one.
+    await panel.locator('textarea').first().fill('Muy claro');
+    await ana.page.evaluate(() => window.sesion().controlarRelojDebate('next_speaker', { modo: 'GSL' }));
+    await panel.getByRole('button', { name: `Ahora habla ${first[2]}` }).waitFor();
+    assert.equal(await panel.locator('textarea').first().inputValue(), 'Muy claro');
+    await panel.locator('h2').click();
+    await panel.locator('textarea').first().blur();
+    await shows(first[2]);
+    assert.equal(await panel.locator('textarea').first().inputValue(), '');
+
+    // Nobody left: no list of countries either, only the way to the full scoring.
+    await ana.page.evaluate(() => window.sesion().vaciarOradoresGSL());
+    await panel.getByText('Nadie en la lista').waitFor();
+    for (const name of names) assert.ok(!(await panel.innerText()).includes(name), `${name} shows with nobody speaking`);
+    await shot(privada, 'sin-orador-1440');
+    await privada.setViewportSize({ width: 375, height: 812 });
+    await noOverflow(privada, 'nobody speaking 375');
+    await panel.scrollIntoViewIfNeeded();
+    await shot(privada, 'sin-orador-375');
+    await panel.locator('.pt-aviso').getByRole('button', { name: 'Ver la puntuación completa' }).click();
+    await privada.locator('.pt-vista').waitFor();
+    assert.deepEqual([ana.errors, errors], [[], []]);
+  } finally { await ana.close(); }
+});
+
 test('Online: the private tab follows the main one into the room and out of it', { timeout: 120_000 }, async () => {
   const ana = await openPerson(app, DEBATE);
   try {

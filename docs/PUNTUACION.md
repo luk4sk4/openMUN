@@ -473,7 +473,7 @@ Se da por buena cuando hay pruebas que demuestran:
 
 - `src/components/scoring/`: `PanelRapido`, `VistaPuntuacion` (con `FichaDelegacion`, `ClasificacionPremios`, `CriteriosTicks` y `Exportar`), y lo común: `Rubrica`, `Evaluador`, `usePuntuacion` (un solo cálculo para todos) y `scoring.css`. Se descarga al abrir el panel o la vista.
 - `src/hooks/usePuntuarUi.js`: si las notas están ocultas y qué se ve en Info. `Dashboard` abre el panel y lo cierra al presentar.
-- `HistoricoYPuntuacion` es el widget de Info de la Mesa. Mesa privada usa `HistoricoDelegaciones` y `VistaPuntuacion` en pestañas distintas, y `PanelRapido` fijo junto al debate.
+- `HistoricoYPuntuacion` es el widget de Info de la Mesa. Mesa privada usa `HistoricoDelegaciones` y `VistaPuntuacion` en pestañas distintas, y `PanelRapido` fijo junto al debate. Ahí el panel solo enseña a quien habla, sin buscador ni otras delegaciones: si cambia el orador, cambia con él, salvo que se esté escribiendo un comentario o un motivo. A las demás se las puntúa en la pestaña Puntuación.
 - En el Histórico, + y − ponen y quitan un tick de POI. Con el filtro en otro día o sesión, son un ajuste del Histórico que no puntúa, y se suman a los ticks. Los ajustes (`ajustesHistorico`, acción `ajustarHistorico`) son del comité: el servidor los guarda y los reparte solo a la Mesa y la organización.
 - `src/hooks/useConfirmarSustitucion.js`: la confirmación, con respaldo previo, antes de que un archivo sustituya la puntuación.
 - `scripts/scoring-panel.browser.mjs` recorre todo como lo haría una Mesa.

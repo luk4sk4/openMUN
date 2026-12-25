@@ -606,8 +606,13 @@ input[type="range"]::-moz-range-progress {
 
 /* One delegation's vote: name and buttons side by side, or one above the other when the list is narrow
    (a phone, or the panel beside the map). */
+.attendance-observer { padding: 2px 8px; border: 1px solid var(--border-color); border-radius: var(--border-radius); color: var(--muted-text); font-size: .68rem; font-weight: 600; white-space: nowrap; }
 .vote-list { container-type: inline-size; }
 .vote-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-shrink: 0; }
+/* With reservations: only the scales when the words would cover the delegation's name. */
+@container (min-width: 541px) and (max-width: 800px) {
+  .vote-rights-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 .vote-row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .35rem; flex-shrink: 0; }
 .vote-buttons { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--border-color); border-radius: var(--border-radius); background: var(--input-bg, var(--panel-color)); }
 @container (max-width: 540px) {
@@ -2156,26 +2161,9 @@ body.light-theme .dashboard-fixed-grid > .fixed-panel,
   color: var(--muted-text);
 }
 
-.motion-duration-fields input:focus-visible,
-.roll-call-actions button:focus-visible {
+.motion-duration-fields input:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 2px;
-}
-
-.roll-call-actions {
-  display: flex;
-  flex: 0 1 100%;
-  min-width: 0;
-  align-items: center;
-  gap: 4px;
-  overflow-x: auto;
-  padding: 4px;
-}
-
-.roll-call-actions > button {
-  flex: 0 0 auto;
-  padding: 6px 8px;
-  white-space: nowrap;
 }
 
 .timer-readout {

@@ -321,7 +321,7 @@ test('commands inside a committee follow the role table, for every chair alike',
 test('marks, scores, comments and adjustments never leave for anyone but the chairs and the organization', { timeout: 60_000 }, async () => {
   const w = await world({ limits: { rate: 10_000, burst: 10_000 } });
   const c = w.clients;
-  const SECRETS = ['puntuacion', 'historicoEnmiendas', 'ajustesHistorico', 'mediaNotas', 'evaluador', 'zz-comment', 'zz-reason', 'zz-criterion', 'zz-mark', 'abcdef0123456789'];
+  const SECRETS = ['puntuacion', 'historicoEnmiendas', 'historicoVotaciones', 'ajustesHistorico', 'mediaNotas', 'evaluador', 'zz-comment', 'zz-reason', 'zz-criterion', 'zz-mark', 'abcdef0123456789'];
   const leaks = value => SECRETS.filter(secret => (JSON.stringify(value) ?? '').includes(secret));
   try {
     const inside = ['globalStaff', 'staffA1', 'backA1', 'delFrance', 'delSpain', 'delPinA1'];
@@ -339,6 +339,8 @@ test('marks, scores, comments and adjustments never leave for anyone but the cha
     await c.orgPin.ok('committee.update', { comiteId: 'a1', datos_json: { nombreComite: 'A1', ajustesHistorico: { discursosExtra: { 'zz-mark': 4 } },
       paises: [{ nombre: 'France', mediaNotas: 9.5 }, { nombre: 'Spain' }, { nombre: 'Italy' }] } });
     await act('puntuarNota', { d: 'Spain', s: 0, c: 'ora', v: 4 });
+    await act('configurarVotacion', { ajustes: { decision: 'aprobada' } });
+    await act('cerrarVotacion', {});
     await settle(300);
     for (const name of PEOPLE) {
       if (w.clients[name] && HOME[name] === 'a1') {

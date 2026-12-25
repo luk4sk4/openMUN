@@ -21,6 +21,14 @@ test('scene, quorum and vote', () => {
   assert.deepEqual([voto.escena, voto.votacion.favor, voto.votacion.estado], ['votacion', 2, 'aprobada']);
 });
 
+test('the vote says who is being called, and its result stays a moment after closing', () => {
+  const sesion = { asunto: 'A/1', votos: {}, pase: { ronda: 1, indice: 1, pasados: [], terminado: false } };
+  const sala = s => resumenSala({ ...base, tipoSesion: 'votacion', votacionSesion: { ...sesion, ...s } }).votacion.enTurno?.nombre;
+  assert.deepEqual([sala({}), sala({ pase: { ...sesion.pase, indice: 9 } }), sala({ pase: null }), sala({ cerrada: { estado: 'aprobada' } })], ['Francia', 'Francia', undefined, undefined]);
+  const cerrada = { ...base, tipoSesion: 'formal', votacionSesion: { ...sesion, votos: { 1: 'favor' }, cerrada: { estado: 'aprobada' } } };
+  assert.deepEqual([resumenSala(cerrada).escena, resumenSala(cerrada, true).escena, resumenSala(cerrada, true).votacion.estado], ['debate', 'votacion', 'rechazada']);
+});
+
 test('an empty or missing state shows an empty room', () => {
   for (const state of [undefined, null, {}, { paises: null, oradoresCola: 'x' }]) {
     const r = resumenSala(state);

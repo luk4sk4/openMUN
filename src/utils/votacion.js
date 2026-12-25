@@ -1,8 +1,8 @@
 // The vote count and its rules live with the debate rules the server applies. Here: what only the
 // chairs' voting widgets need, kept out of the components so it can be tested.
-import { puedeAbstenerse, resultadoVotacion } from '../../backend/luax/src/shared/debate.mjs';
+import { puedeAbstenerse, puedeVotar, resultadoVotacion, soloObserva } from '../../backend/luax/src/shared/debate.mjs';
 
-export { puedeAbstenerse, resultadoVotacion };
+export { puedeAbstenerse, puedeVotar, resultadoVotacion, soloObserva };
 
 const porNombre = (a, b) => (a?.nombre || '').localeCompare(b?.nombre || '', 'es', { sensitivity: 'base' });
 
@@ -21,14 +21,4 @@ export function avanzarPaseLista(pase, paisId, voto, total) {
   if (pase.indice < total - 1) return { ...pase, pasados, indice: pase.indice + 1 };
   if (pase.ronda === 1 && pasados.length > 0) return { ronda: 2, indice: 0, pasados, terminado: false };
   return { ...pase, pasados, terminado: true };
-}
-
-// A show of hands counts hands, not names: one more takes a delegation that has not voted, never
-// one that already did. Against prefers one without a veto (a raised hand must not veto by
-// accident) and abstaining takes only one that may abstain. null when nobody is left.
-export function delegacionParaMano(asistentes, sesion, voto) {
-  const votos = sesion?.votos || {};
-  const libres = asistentes.filter(p => !['favor', 'contra', 'abstencion'].includes(votos[p.id]) &&
-    (voto !== 'abstencion' || puedeAbstenerse(p, sesion)));
-  return (voto === 'contra' && libres.find(p => !p.veto)) || libres[0] || null;
 }

@@ -2,7 +2,7 @@ const { randomUUID } = require('node:crypto');
 const { field, httpError, isGlobal } = require('../../services/auth');
 const { privateState, chairState, viewFor } = require('../../services/committeeState');
 const { commands, scoringActions, maySendSessionAction, SCORERS, has } = require('../../services/policy');
-const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse, solicitudCorta, enmiendasPendientes, LIMITES_DELEGACION } = require('../../shared/debate.mjs');
+const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse, soloObserva, solicitudCorta, enmiendasPendientes, LIMITES_DELEGACION } = require('../../shared/debate.mjs');
 const { aplicarPuntuacion, MOTIVOS_PUNTUACION } = require('../../shared/puntuacion.mjs');
 const { createBatcher } = require('../../services/batch');
 const { rooms, senderRooms, isDesk, readersOf } = require('../rooms');
@@ -499,6 +499,10 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
         if (ronda && entry.state.votacionSesion?.ronda && ronda !== entry.state.votacionSesion.ronda) {
           throw httpError(409, 'La votación cambió mientras votabas. Vota de nuevo en la votación actual.');
         }
+        // These would leave the state as it is: said out loud, or the phone would show a vote that does not count.
+        if (entry.state.votacionSesion?.cerrada) throw httpError(409, 'La Mesa ya ha cerrado esta votación.');
+        if (entry.state.votacionSesion?.manos) throw httpError(409, 'La Mesa está contando esta votación a mano alzada.');
+        if (soloObserva(delegation, entry.state.votacionSesion)) throw httpError(409, 'Tu delegación es observadora: no vota lo sustantivo.');
         return confirmed(apply('votoDelegacion', { country, vote: payload.vote, ronda }));
       }
       if (type === 'REQUEST_SPEAKING') {

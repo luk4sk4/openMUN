@@ -36,6 +36,8 @@
 .room-screen-result { font-size: clamp(1.3rem, 3vw, 3.8rem); font-weight: 700; }
 .room-screen-result.is-aprobada { color: var(--success-color); }
 .room-screen-result:is(.is-rechazada, .is-vetada) { color: var(--danger-color); }
+.room-screen-result small { margin-left: 1.5vw; color: var(--muted-text); font-size: .6em; font-weight: 600; }
+.room-screen-called { display: flex; align-items: center; gap: 1.5vw; font-size: clamp(1.2rem, 2.8vw, 3.4rem); font-weight: 700; }
 .room-screen-recess { text-align: center; font-size: min(14vw, 30vh); font-weight: 800; }
 .room-screen-full { position: absolute; right: 1.5vw; bottom: 1.5vh; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--panel-color); color: var(--text-color); font: inherit; font-size: .9rem; cursor: pointer; }
 .room-screen-full:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }

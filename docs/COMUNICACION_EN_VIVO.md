@@ -48,6 +48,18 @@ El estado de un comité es todo lo que se ve en sala: delegaciones y asistencia,
 2. El servidor apunta el voto **a nombre de la delegación de esa sesión**, diga lo que diga el mensaje: nadie puede votar por otra delegación.
 3. Todo el comité ve el voto en su siguiente actualización.
 
+### Una votación, de principio a fin
+
+1. La Mesa pulsa **«Abrir votación»** (o empieza el pase de lista, que la abre). El comité pasa al modo «Votando»: sale en la pantalla de sala y en los móviles de las delegaciones, que solo pueden votar mientras está abierta.
+2. En el **pase de lista** la sala ve a quién le toca. Por dónde va es parte del estado: cambiar de pestaña no lo pierde y dos presidentes ven lo mismo. A **mano alzada** se cuentan manos, sin apuntar el voto a ninguna delegación.
+3. **«Cerrar votación»** apunta el resultado en `historicoVotaciones` (privado de la Mesa y la organización; se ve en Info → Votaciones y en el acta), lo enseña en la sala y en los móviles y vuelve al modo de antes. «Ir a siguiente tema», empezar otra votación o cambiar de modo con todos los votos emitidos también lo apuntan.
+
+Las reglas son de cada comité, no de la ONU, y **la Mesa tiene la última palabra**:
+
+- «Resultado» deja aprobar o rechazar digan lo que digan los votos. Se ve como «Decisión de la Mesa» en todas partes y se puede deshacer.
+- «Mínimo a favor» pide un número de votos además de la mayoría (9 en algunos Consejos de Seguridad). Vacío no pide nada.
+- Una delegación puede marcarse como **observadora** en su ficha: habla y vota lo procedimental, pero no lo sustantivo.
+
 ### Varias Mesas a la vez
 
 Un comité puede tener varias Mesas conectadas (cuatro o las que haga falta). Todas trabajan a la vez: el servidor aplica las acciones en orden de llegada, una tras otra, y todas acaban viendo lo mismo. Lo que se pulsa dos veces, o dos personas a la vez, ocurre **una sola vez**:

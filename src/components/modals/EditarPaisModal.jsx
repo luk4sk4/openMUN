@@ -51,6 +51,7 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
   const [equipo, setEquipo] = useState('');
   const [bandera, setBandera] = useState('');
   const [veto, setVeto] = useState(false);
+  const [observador, setObservador] = useState(false);
   const [urlInput, setUrlInput] = useState('');
   const [filtroIso, setFiltroIso] = useState('');
   const [mostrarBuscadorIso, setMostrarBuscadorIso] = useState(false);
@@ -67,6 +68,7 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
       setEquipo(pais.equipo || '');
       setBandera(pais.bandera || 'un');
       setVeto(pais.veto || false);
+      setObservador(pais.observador === true);
       setUrlInput('');
       setFiltroIso('');
       setMostrarBuscadorIso(false);
@@ -164,6 +166,7 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
       nombre: nombre.trim(),
       bandera: bandera || 'un',
       veto,
+      observador,
       equipo: equipo.trim()
     });
     onClose();
@@ -608,6 +611,38 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
               checked={veto}
               onChange={(e) => setVeto(e.target.checked)}
               aria-label={t('editCountry.vetoPower', 'Derecho a Veto (P5 / Permanente)')}
+              style={{
+                width: '18px',
+                height: '18px',
+                cursor: 'pointer',
+                accentColor: 'var(--btn-bg)'
+              }}
+            />
+          </div>
+
+          {/* Observador: habla y vota lo procedimental, pero no lo sustantivo */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0.75rem 0.85rem',
+            backgroundColor: 'var(--card-header-bg)',
+            border: '1px solid var(--subborder-color)',
+            borderRadius: 'var(--border-radius, 6px)'
+          }}>
+            <div>
+              <div style={{ fontSize: '0.8rem', fontWeight: '650', color: 'var(--text-color)' }}>
+                {t('voting.observer')}
+              </div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '0.15rem' }}>
+                {t('voting.observerHint')}
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={observador}
+              onChange={(e) => setObservador(e.target.checked)}
+              aria-label={t('voting.observer')}
               style={{
                 width: '18px',
                 height: '18px',

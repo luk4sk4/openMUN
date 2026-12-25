@@ -41,7 +41,7 @@ const names = items => items.map(item => item.nombre);
 
 test('the server accepts exactly the actions the shared rules know', () => {
   assert.deepEqual([...sessionActions].sort(), [...SESSION_ACTIONS].sort());
-  assert.deepEqual(CHAIR_ONLY_KEYS, ['registroIntervenciones', 'historicoMociones', 'historicoEnmiendas', 'puntuacion', 'ajustesHistorico']);
+  assert.deepEqual(CHAIR_ONLY_KEYS, ['registroIntervenciones', 'historicoMociones', 'historicoEnmiendas', 'historicoVotaciones', 'puntuacion', 'ajustesHistorico']);
 });
 
 test('an unknown action or a malformed one changes nothing', () => {
@@ -111,6 +111,104 @@ test('a vote is counted by one rule: veto and abstention exist only in a substan
   assert.equal(count({ fr: 'contra_derechos', es: 'favor' }).vetada, true);
   assert.equal(count({ es: 'favor' }, {}, [{ ...room[0], estatus: 'Ausente' }, room[1]]).asistentes, 1);
   assert.equal(resultadoVotacion(undefined, undefined).estado, 'sin_votos');
+});
+
+test('the chair sets the rules of a vote: a minimum in favour, observers and the last word', () => {
+  const room = Array.from({ length: 15 }, (_, i) => ({ id: 'p' + i, nombre: 'P' + i, estatus: 'Presente', veto: i < 5 }));
+  const votes = (favor, contra) => Object.fromEntries(room.map((p, i) => [p.id, i < favor ? 'favor' : i < favor + contra ? 'contra' : 'abstencion']));
+  const count = (votos, sesion = {}, paises = room) => resultadoVotacion(paises, { tipoVotacion: 'substantive', tipoMayoria: 'simple', aplicarVeto: true, votos, ...sesion });
+  assert.equal(count(votes(8, 0)).estado, 'aprobada', 'no minimum unless the chair asks for one');
+  const minimum = count(votes(8, 0), { minimoFavor: 9 });
+  assert.deepEqual([minimum.estado, minimum.requeridos, minimum.porMinimo], ['rechazada', 9, true]);
+  assert.equal(count(votes(9, 0), { minimoFavor: 9 }).estado, 'aprobada');
+  assert.deepEqual([count(votes(15, 0), { minimoFavor: 3 }).requeridos, count(votes(15, 0), { minimoFavor: 3 }).porMinimo], [8, false], 'the majority still counts');
+
+  // Observers vote on procedure, not on the text; the others decide.
+  const observing = room.map((p, i) => i === 14 ? { ...p, observador: true } : p);
+  assert.equal(count({}, {}, observing).asistentes, 14);
+  assert.equal(count({}, { tipoVotacion: 'procedural' }, observing).asistentes, 15);
+  const state = { paises: observing, votacionSesion: { tipoVotacion: 'substantive', votos: {} } };
+  assert.equal(run('registrarVotoPais', { countryIdentifier: 'p14', voto: 'favor' }, state), state);
+  assert.equal(run('votoDelegacion', { country: 'P14', vote: 'contra' }, state), state);
+
+  // The chair has the last word: without consensus, without a majority, over a veto or before everybody votes.
+  assert.equal(count(votes(9, 1), { tipoMayoria: 'consensus' }).estado, 'rechazada');
+  const passed = count(votes(9, 1), { tipoMayoria: 'consensus', decision: 'aprobada' });
+  assert.deepEqual([passed.estado, passed.aprobada, passed.finalizada, passed.decidida, passed.contra], ['aprobada', true, true, true, 1]);
+  assert.equal(count({ p0: 'contra' }, { decision: 'aprobada' }).vetada, false);
+  assert.equal(count(votes(15, 0), { decision: 'rechazada' }).aprobada, false);
+  assert.equal(count(votes(15, 0), { decision: 'whatever' }).decidida, false);
+  const decided = run('configurarVotacion', { ajustes: { decision: 'rechazada', minimoFavor: 9 } }, state);
+  assert.deepEqual([decided.votacionSesion.decision, decided.votacionSesion.minimoFavor], ['rechazada', 9]);
+  const again = run('resetearVotacion', {}, decided).votacionSesion;
+  assert.deepEqual([again.decision, again.minimoFavor], [null, 9], 'the decision was for that vote; the minimum is a rule of the committee');
+  assert.equal(run('configurarVotacion', { ajustes: { minimoFavor: '9 votes' } }, decided).votacionSesion.minimoFavor, null);
+});
+
+test('a vote opens, closes and stays in the log, once', () => {
+  const start = deepFreeze({ ...base(), votacionSesion: { asunto: '', tipoVotacion: 'substantive', tipoMayoria: 'simple', votos: {}, derechos: {} } });
+  const open = run('abrirVotacion', { asunto: 'Resolution 1' }, start);
+  assert.deepEqual([open.tipoSesion, open.votacionSesion.asunto, typeof open.votacionSesion.ronda], ['votacion', 'Resolution 1', 'string']);
+  assert.equal(run('abrirVotacion', { asunto: 'Other' }, open), open, 'already open: two chairs pressing it at once');
+  const partial = run('votoDelegacion', { country: 'Francia', vote: 'favor' }, open);
+  const recess = run('cambiarTipoSesion', { tipo: 'receso' }, partial);
+  assert.deepEqual([recess.tipoSesion, recess.historicoVotaciones, recess.votacionSesion.votos], ['receso', undefined, { fr: 'favor' }], 'a half-done vote waits');
+
+  const voted = run('registrarVotoPais', { countryIdentifier: 'es', voto: 'favor_derechos' }, partial);
+  const closed = run('cerrarVotacion', {}, voted);
+  assert.equal(closed.tipoSesion, 'formal', 'back to where the debate was');
+  assert.deepEqual(closed.historicoVotaciones.map(({ asunto, estado, favor, contra, asistentes, votos, tema }) => ({ asunto, estado, favor, contra, asistentes, votos, tema })),
+    [{ asunto: 'Resolution 1', estado: 'aprobada', favor: 2, contra: 0, asistentes: 2, tema: 'A',
+      votos: [{ pais: 'Francia', voto: 'favor' }, { pais: 'España', voto: 'favor', conDerechos: true }] }]);
+  assert.deepEqual([closed.votacionSesion.cerrada.estado, closed.votacionSesion.cerrada.favor], ['aprobada', 2], 'the delegations see the result');
+  assert.equal(run('votoDelegacion', { country: 'Francia', vote: 'contra' }, closed), closed, 'too late');
+  assert.equal(run('cerrarVotacion', {}, closed), closed);
+
+  // A chair puts a vote right after closing it: the same vote is counted again, not one more.
+  const fixed = run('resetearVotacion', {}, run('registrarVotoPais', { countryIdentifier: 'es', voto: 'contra' }, closed));
+  assert.deepEqual(fixed.historicoVotaciones.map(v => [v.estado, v.favor, v.contra]), [['rechazada', 1, 1]]);
+  // The next vote starts clean when it is prepared or opened.
+  assert.deepEqual(run('configurarVotacion', { ajustes: { asunto: 'Resolution 2' } }, closed).votacionSesion.votos, {});
+  assert.deepEqual(run('abrirVotacion', {}, closed).votacionSesion.votos, {});
+  assert.equal(run('abrirVotacion', {}, closed).historicoVotaciones.length, 1);
+
+  // Without the button: a vote that ended is written down when the next one starts, or the next topic.
+  for (const next of ['resetearVotacion', 'irASiguienteTema']) assert.equal(run(next, {}, voted).historicoVotaciones.length, 1, next);
+  assert.equal(run('resetearVotacion', {}, partial).historicoVotaciones, undefined, 'one that did not end is not');
+  // Closed with votes missing: counted with the ones there are, over the whole room.
+  assert.equal(run('cerrarVotacion', {}, partial).historicoVotaciones[0].estado, 'rechazada');
+  assert.equal(run('cerrarVotacion', {}, open).historicoVotaciones, undefined, 'nobody voted');
+  assert.equal(run('cerrarVotacion', {}, run('configurarVotacion', { ajustes: { decision: 'aprobada' } }, open)).historicoVotaciones[0].decidida, true);
+});
+
+test('a show of hands is a count without names', () => {
+  const start = deepFreeze({ ...base(), votacionSesion: { asunto: 'X', tipoVotacion: 'substantive', tipoMayoria: 'simple', aplicarVeto: true, votos: { es: 'favor' }, derechos: {} } });
+  const one = run('contarManos', { voto: 'contra', cambio: 1 }, start);
+  assert.deepEqual([one.votacionSesion.manos, one.votacionSesion.votos], [{ favor: 1, contra: 1, abstencion: 0 }, {}], 'it goes on from the votes there were');
+  assert.equal(run('contarManos', { voto: 'contra', cambio: 1 }, one), one, 'never more hands than delegations');
+  assert.equal(resultadoVotacion(one.paises, one.votacionSesion).vetada, false, 'nobody knows whose hand it was');
+  assert.equal(run('votoDelegacion', { country: 'Francia', vote: 'favor' }, one), one);
+  assert.deepEqual(run('contarManos', { voto: 'favor', todos: true }, one).votacionSesion.manos, { favor: 2, contra: 0, abstencion: 0 });
+  assert.equal(run('contarManos', { voto: 'favor', cambio: -1 }, run('contarManos', { voto: 'favor', cambio: -1 }, one)).votacionSesion.manos.favor, 0);
+  const [log] = run('cerrarVotacion', {}, one).historicoVotaciones;
+  assert.deepEqual([log.aMano, log.votos, log.favor, log.contra], [true, undefined, 1, 1]);
+  assert.equal(run('registrarVotoPais', { countryIdentifier: 'es', voto: 'favor' }, one).votacionSesion.manos, null);
+  const procedural = run('configurarVotacion', { ajustes: { tipoVotacion: 'procedural' } }, start);
+  assert.equal(run('contarManos', { voto: 'abstencion', cambio: 1 }, procedural), procedural);
+});
+
+test('an amendment stays tied to its vote only while the title is its own', () => {
+  const amendment = run('configurarVotacion', { ajustes: { asunto: 'Amendment 1', enmiendaId: 'e1' } });
+  assert.equal(amendment.votacionSesion.enmiendaId, 'e1');
+  assert.equal(run('configurarVotacion', { ajustes: { tipoMayoria: '2/3' } }, amendment).votacionSesion.enmiendaId, 'e1');
+  assert.equal(run('configurarVotacion', { ajustes: { asunto: 'Whole draft' } }, amendment).votacionSesion.enmiendaId, null);
+});
+
+test('a losing vote with a P5 against is lost, not vetoed', () => {
+  const room = ['fr', 'es', 'cl'].map(id => ({ id, nombre: id, estatus: 'Presente', veto: id === 'fr' }));
+  const count = votos => resultadoVotacion(room, { tipoVotacion: 'substantive', tipoMayoria: 'simple', aplicarVeto: true, votos }).estado;
+  assert.equal(count({ fr: 'contra', es: 'contra', cl: 'favor' }), 'rechazada');
+  assert.equal(count({ fr: 'contra', es: 'favor', cl: 'favor' }), 'vetada');
 });
 
 test('abstaining is refused where the rules do not allow it', () => {

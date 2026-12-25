@@ -1,0 +1,217 @@
+.vote-open-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 12px;
+  border: 1px solid var(--btn-bg);
+  border-radius: var(--border-radius);
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  font-family: var(--font-family);
+  font-size: 0.74rem;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.vote-open-button-compact {
+  min-height: 24px;
+  padding: 2px 8px;
+  font-size: 0.68rem;
+}
+
+.vote-open-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.vote-rules {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--muted-text);
+  font-size: 0.72rem;
+}
+
+.vote-rules-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.vote-rules-options {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  background: var(--input-bg, var(--panel-color));
+}
+
+.vote-rules-options button {
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--border-radius) - 2px);
+  background: transparent;
+  color: var(--muted-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vote-rules-options button[aria-pressed="true"] {
+  border-color: var(--accent-color);
+  background: var(--accent-soft);
+  color: var(--accent-color);
+}
+
+.vote-rules input {
+  width: 56px;
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  background: var(--input-bg, var(--panel-color));
+  color: var(--text-color);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pase de lista: la delegación a la que se llama y sus votos, que saltan de línea en vez de cortarse. */
+.vote-call {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--accent-color);
+  border-radius: var(--border-radius);
+  background: var(--card-header-bg);
+}
+
+.vote-call[data-round="2"] { border-color: var(--warning-color); }
+
+.vote-call-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.vote-call-who > div { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.vote-call-who strong { display: inline-flex; align-items: center; gap: 6px; color: var(--text-color); font-size: 1.05rem; line-height: 1.2; overflow-wrap: anywhere; }
+.vote-call-who strong svg { flex-shrink: 0; color: var(--warning-color); }
+.vote-call-who span { color: var(--muted-text); font-size: 0.7rem; }
+.vote-call-who .vote-call-turn { flex-shrink: 0; font-variant-numeric: tabular-nums; font-weight: 650; }
+
+.vote-call-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.vote-call-buttons button {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  background: var(--input-bg, var(--panel-color));
+  color: var(--text-color);
+  font-family: var(--font-family);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.vote-call-buttons button[aria-label] { flex: 0 0 auto; padding-inline: 8px; }
+.vote-call-buttons [data-vote="favor"] { border-color: var(--success-color); background: var(--success-soft); color: var(--success-color); }
+.vote-call-buttons [data-vote="contra"] { border-color: var(--danger-color); background: var(--danger-soft); color: var(--danger-color); }
+.vote-call-buttons [data-vote="abstencion"] { border-color: var(--warning-color); background: var(--warning-soft); color: var(--warning-color); }
+.vote-call-buttons button:disabled { border-color: var(--border-color); background: transparent; color: var(--muted-text); opacity: 0.5; cursor: not-allowed; }
+.vote-call-rights button { min-height: 28px; color: var(--muted-text); font-size: 0.7rem; font-weight: 600; }
+
+.vote-text-button {
+  align-self: center;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--border-radius);
+  background: transparent;
+  color: var(--muted-text);
+  font: inherit;
+  font-size: 0.72rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.vote-map-dock {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  z-index: 45;
+  width: calc(100% - 2rem);
+  max-width: 620px;
+  transform: translateX(-50%);
+  border-radius: var(--border-radius);
+  background: var(--panel-color);
+}
+
+.vote-map-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--danger-color);
+  border-radius: var(--border-radius);
+  color: var(--text-color);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.vote-map-result strong { display: inline-flex; align-items: center; gap: 8px; color: var(--danger-color); font-size: 1.05rem; }
+.vote-map-result[data-state="aprobada"] { border-color: var(--success-color); }
+.vote-map-result[data-state="aprobada"] strong { color: var(--success-color); }
+
+@container (max-width: 420px) {
+  .vote-call-buttons button { padding-inline: 6px; }
+}
+
+.vote-call button:focus-visible,
+.vote-text-button:focus-visible,
+.vote-open-button:focus-visible,
+.vote-rules button:focus-visible,
+.vote-rules input:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .vote-open-button,
+  .vote-rules-options button,
+  .vote-rules input,
+  .vote-call-rights button { min-height: 36px; }
+  .vote-call-buttons button { min-height: 44px; }
+}
+
+/* Info: las votaciones que ya han terminado. */
+.vote-log { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.vote-log li { border-bottom: 1px solid var(--subborder-color); }
+.vote-log summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 4px; cursor: pointer; }
+.vote-log summary:hover { background: var(--card-hover, var(--card-header-bg)); }
+.vote-log summary:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
+.vote-log-result { display: inline-flex; align-items: center; gap: 6px; min-width: 92px; color: var(--danger-color); font-size: 0.78rem; font-weight: 700; }
+.vote-log [data-state="aprobada"] .vote-log-result { color: var(--success-color); }
+.vote-log-title { display: flex; flex: 1 1 160px; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.vote-log-title strong { font-size: 0.85rem; }
+.vote-log-title small { color: var(--muted-text); font-size: 0.72rem; }
+.vote-log-count { font-size: 0.9rem; font-variant-numeric: tabular-nums; font-weight: 700; }
+.vote-log dl { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0 4px 12px; font-size: 0.78rem; }
+.vote-log dt { color: var(--muted-text); font-weight: 650; }
+.vote-log dd { margin: 2px 0 0; line-height: 1.5; }
+.vote-log details > p, .vote-log-empty { margin: 0; padding: 0 4px 12px; color: var(--muted-text); font-size: 0.8rem; }
+.vote-log-empty { padding: 24px 12px; text-align: center; }

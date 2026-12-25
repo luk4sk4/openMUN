@@ -67,6 +67,7 @@ export async function exportCommitteeReportPdf({
   estadisticasDelegaciones = [],
   registroIntervenciones = [],
   mociones = [],
+  votaciones = [],
   enmiendasSesion = {},
   votacionSesion = {}
 }) {
@@ -530,7 +531,7 @@ export async function exportCommitteeReportPdf({
     drawMotionsTableHeader(cursorY);
     cursorY += 18;
 
-    mociones.slice(0, 30).forEach((m, mIdx) => {
+    mociones.forEach((m, mIdx) => {
       checkPageBreak(18, () => {
         drawMotionsTableHeader(cursorY);
         cursorY += 18;
@@ -575,6 +576,56 @@ export async function exportCommitteeReportPdf({
     });
 
     cursorY += 14;
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  // VOTACIONES: QUÉ SE VOTÓ, QUÉ SALIÓ Y QUIÉN VOTÓ QUÉ
+  // ══════════════════════════════════════════════════════════════
+  if (votaciones.length > 0) {
+    checkPageBreak(80);
+    drawSectionTitle(`${mociones?.length > 0 ? 5 : 4}. ${i18n.t('voting.log').toUpperCase()}`, i18n.t('voting.logCount', { count: votaciones.length }));
+    cursorY += 4;
+    // La más antigua primero, como se lee un acta.
+    [...votaciones].reverse().forEach(v => {
+      const recuento = [`${i18n.t('voting.inFavor')} ${v.favor}`, `${i18n.t('voting.against')} ${v.contra}`,
+        v.tipoVotacion === 'substantive' && `${i18n.t('voting.abstention')} ${v.abstencion}`].filter(Boolean).join(' · ');
+      const resultado = i18n.t(`roomScreen.result.${v.estado}`) + (v.decidida ? ` (${i18n.t('voting.decidedByChair')})` : '');
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      const nombres = ['favor', 'contra', 'abstencion'].map(sentido => {
+        const paises = (v.votos || []).filter(voto => voto.voto === sentido).map(voto => voto.pais);
+        return paises.length ? `${i18n.t({ favor: 'voting.inFavor', contra: 'voting.against', abstencion: 'voting.abstention' }[sentido])}: ${paises.join(', ')}` : null;
+      }).filter(Boolean).flatMap(linea => doc.splitTextToSize(linea, contentWidth - 12));
+      const asunto = doc.splitTextToSize(v.asunto || i18n.t('ui.draftResolutionMotion'), contentWidth - 170);
+
+      checkPageBreak(asunto.length * 10 + 24);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.setTextColor(...THEME.textMain);
+      doc.text(asunto, margin + 6, cursorY + 10);
+      doc.setTextColor(...(v.estado === 'aprobada' ? THEME.success : THEME.danger));
+      doc.text(resultado, pageWidth - margin - 6, cursorY + 10, { align: 'right' });
+      cursorY += asunto.length * 10 + 4;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...THEME.textMuted);
+      doc.text([v.tema, recuento, v.aMano && i18n.t('voting.logByHands')].filter(Boolean).join(' · ').substring(0, 130), margin + 6, cursorY + 8);
+      cursorY += 12;
+      nombres.forEach(linea => {
+        checkPageBreak(12);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(...THEME.textMain);
+        doc.text(linea, margin + 6, cursorY + 8);
+        cursorY += 10;
+      });
+      cursorY += 4;
+      doc.setDrawColor(...THEME.subborder);
+      doc.setLineWidth(0.5);
+      doc.line(margin, cursorY, margin + contentWidth, cursorY);
+      cursorY += 4;
+    });
+    cursorY += 10;
   }
 
   // ══════════════════════════════════════════════════════════════

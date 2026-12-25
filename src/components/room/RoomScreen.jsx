@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import CountryFlag from '../common/CountryFlag';
@@ -8,6 +8,19 @@ import { minutosSegundos, resumenSala } from '../../utils/estadoSala';
 import './RoomScreen.css';
 
 const SIGUIENTES = 5;
+const SEGUNDOS_DEL_RESULTADO = 15;
+
+// Al cerrar una votación la sala vuelve al debate: su resultado se queda un momento en pantalla.
+function useRecienCerrada(votacion, ventana) {
+  const cierre = votacion?.cerrada ? `${votacion.ronda}|${votacion.cerrada.fecha}` : null;
+  const [visto, setVisto] = useState(cierre);
+  useEffect(() => {
+    if (cierre === visto) return undefined;
+    const id = ventana.setTimeout(() => setVisto(cierre), cierre ? SEGUNDOS_DEL_RESULTADO * 1000 : 0);
+    return () => ventana.clearTimeout(id);
+  }, [cierre, visto, ventana]);
+  return Boolean(cierre) && cierre !== visto;
+}
 
 // What the whole room reads on the projector: who speaks, how long is left and who is next, or the
 // vote. The Mesa keeps its panel in its own window; this one has no controls and follows the state.
@@ -15,7 +28,7 @@ const SIGUIENTES = 5;
 export default function RoomScreen({ ventana }) {
   const { t } = useTranslation();
   const session = useSession();
-  const sala = resumenSala(session);
+  const sala = resumenSala(session, useRecienCerrada(session.votacionSesion, ventana));
   const reloj = useReloj(sala.reloj, sala.modo, ventana);
   const caucus = sala.modo === 'CAUCUS';
   const segundos = caucus ? reloj.tiempoOradorSeg : reloj.segundosRestantes;
@@ -41,6 +54,10 @@ export default function RoomScreen({ ventana }) {
       {sala.escena === 'votacion' && (
         <main className="room-screen-main">
           <h2 className="room-screen-question">{sala.votacion.asunto}</h2>
+          {sala.votacion.enTurno && (
+            <p className="room-screen-called"><CountryFlag bandera={sala.votacion.enTurno.bandera} nombre={sala.votacion.enTurno.nombre} width="clamp(40px, 5vw, 88px)" height="clamp(30px, 3.75vw, 66px)" />
+              {t('voting.votingNow', { country: sala.votacion.enTurno.nombre })}</p>
+          )}
           <dl className="room-screen-votes">
             {[['favor', t('voting.inFavor'), 'success'], ['contra', t('voting.against'), 'danger'], ['abstencion', t('voting.abstention'), 'warning'], ['pendientes', t('roomScreen.pending'), 'none']]
               .filter(([clave]) => clave !== 'abstencion' || sala.votacion.conAbstencion).map(([clave, nombre, tono]) => (
@@ -49,7 +66,7 @@ export default function RoomScreen({ ventana }) {
           </dl>
           <p className={`room-screen-result is-${sala.votacion.estado}`}>
             {['aprobada', 'rechazada', 'vetada'].includes(sala.votacion.estado)
-              ? t(`roomScreen.result.${sala.votacion.estado}`)
+              ? <>{t(`roomScreen.result.${sala.votacion.estado}`)}{sala.votacion.decidida && <small>{t('voting.decidedByChair')}</small>}</>
               : sala.votacion.requeridos > 0 ? t('roomScreen.needed', { count: sala.votacion.requeridos }) : t('voting.consensus')}
           </p>
         </main>

@@ -188,7 +188,7 @@ export function esSoloLista(json, norm) {
   if (datos?.localStorageSnapshot || /^openmun_/.test(datos?.tipo || '')) return false;
   const { agendaSesion: agenda } = norm;
   const listas = [norm.registroIntervenciones, norm.mociones, norm.historicoMociones, norm.oradoresCola, norm.oradoresCaucus,
-    norm.historicoEnmiendas, norm.notasOradores, norm.notes, norm.eventosCrisis, norm.enmiendasSesion?.articulos,
+    norm.historicoEnmiendas, norm.historicoVotaciones, norm.notasOradores, norm.notes, norm.eventosCrisis, norm.enmiendasSesion?.articulos,
     agenda?.temasPropuestos, agenda?.ordenDia, agenda?.sesionesDebate];
   return !norm.puntuacion && !agenda?.establecida && !agenda?.temaActual && !listas.some(lista => lista?.length);
 }
@@ -275,6 +275,7 @@ export function validateSessionJSON(rawInput) {
     'mociones',
     'historicoMociones',
     'historicoEnmiendas',
+    'historicoVotaciones',
     'puntuacion',
     'caucusActivo',
     'votacionSesion',
@@ -410,9 +411,11 @@ export function validateSessionJSON(rawInput) {
   if (rawPuntuacion != null || rawPaises !== undefined) {
     sanitized.puntuacion = normalizarPuntuacion(rawPuntuacion);
     sanitized.historicoEnmiendas = listaDe(leerValor(sanitized.historicoEnmiendas ?? sanitized.openmun_historico_enmiendas ?? snapshot.openmun_historico_enmiendas));
+    sanitized.historicoVotaciones = listaDe(leerValor(sanitized.historicoVotaciones ?? snapshot.openmun_historico_votaciones));
   } else {
     delete sanitized.puntuacion;
     delete sanitized.historicoEnmiendas;
+    delete sanitized.historicoVotaciones;
   }
   // Ya leídas arriba y con sus límites: el texto original no se guarda tal cual en este navegador.
   for (const clave of ['openmun_puntuacion', 'openmun_historico_enmiendas']) {
@@ -557,6 +560,7 @@ export function normalizarDatosComite(rawInput, fallbackNombre = '') {
   const historicoMociones = Array.isArray(rawHistorico) ? rawHistorico : [];
 
   const historicoEnmiendas = listaDe(leerValor(inner.historicoEnmiendas ?? snapshot.openmun_historico_enmiendas));
+  const historicoVotaciones = listaDe(leerValor(inner.historicoVotaciones ?? snapshot.openmun_historico_votaciones));
   const puntuacion = normalizarPuntuacion(leerValor(inner.puntuacion ?? snapshot.openmun_puntuacion));
 
   // 8. Caucus Activo
@@ -671,6 +675,7 @@ export function normalizarDatosComite(rawInput, fallbackNombre = '') {
     mociones,
     historicoMociones,
     historicoEnmiendas,
+    historicoVotaciones,
     puntuacion,
     caucusActivo,
     votacionSesion,

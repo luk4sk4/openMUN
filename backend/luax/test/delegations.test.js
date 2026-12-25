@@ -96,6 +96,20 @@ test('a delegation renamed, removed or absent cannot vote, and a stale vote roun
     await r.act('cambiarEstatusPais', { id: 'fr', nuevoEstatus: 'Presente' });
     assert.ok((await r.command(delegate, 'CAST_VOTE', { vote: 'abstencion' })).ok);
     assert.deepEqual((await r.state()).votacionSesion.votos, { fr: 'abstencion' });
+
+    // A vote that cannot count is refused out loud: the phone must not show it as cast.
+    const refused = async (why, action, payload) => {
+      await r.act(action, payload);
+      const answer = await r.command(delegate, 'CAST_VOTE', { vote: 'favor' });
+      assert.deepEqual([answer.ok, answer.status], [false, 409]);
+      assert.match(answer.error, why);
+    };
+    await r.act('resetearVotacion', {}, 'round-3');
+    await refused(/mano alzada/, 'contarManos', { voto: 'favor', cambio: 1 });
+    await refused(/ya ha cerrado/, 'cerrarVotacion', {});
+    await r.act('resetearVotacion', {}, 'round-4');
+    await refused(/observadora/, 'actualizarPais', { id: 'fr', nuevosCampos: { observador: true } });
+    assert.deepEqual((await r.state()).votacionSesion.votos, {});
   } finally {
     await r.close();
   }

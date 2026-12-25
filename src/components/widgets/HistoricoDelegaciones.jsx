@@ -13,6 +13,7 @@ import {
   Flame,
   FileSignature,
   BarChart3,
+  Vote,
   Table,
   Loader2,
   Users,
@@ -29,6 +30,7 @@ import ConfirmModal from '../modals/ConfirmModal';
 import GraficosParticipacion from '../dashboard/GraficosParticipacion';
 import { exportCommitteeReportPdf } from '../../utils/committeeReportGenerator';
 import { useTranslation } from 'react-i18next';
+import VotacionesRegistradas from './VotacionesRegistradas';
 
 // Helper para extraer la clave de fecha (YYYY-MM-DD) de cualquier entrada
 const extraerClaveFecha = (item) => {
@@ -87,6 +89,7 @@ const HistoricoDelegaciones = () => {
     paises, 
     mociones = [], 
     historicoMociones = [], 
+    historicoVotaciones = [],
     registroIntervenciones = [],
     enmiendasSesion,
     comiteConfig,
@@ -114,7 +117,7 @@ const HistoricoDelegaciones = () => {
   const [diaSeleccionado, setDiaSeleccionado] = useState('TODOS'); // 'TODOS' | 'YYYY-MM-DD'
   const [sesionSeleccionada, setSesionSeleccionada] = useState('TODAS');
   const [filtroEquipo, setFiltroEquipo] = useState('TODOS');
-  const [vistaModo, setVistaModo] = useState('tabla'); // 'tabla' | 'graficos'
+  const [vistaModo, setVistaModo] = useState('tabla'); // 'tabla' | 'graficos' | 'votaciones'
   const [exportandoPdf, setExportandoPdf] = useState(false);
   const [paisNotasAbierto, setPaisNotasAbierto] = useState(null); // nombre del país cuyas notas se ven
 
@@ -239,6 +242,12 @@ const HistoricoDelegaciones = () => {
       (diaSeleccionado === 'TODOS' || extraerClaveFecha(e) === diaSeleccionado) &&
       (sesionSeleccionada === 'TODAS' || String(sesionDelRegistro(e, sesionesDebate)) === sesionSeleccionada));
   }, [listaEnmiendasFuente, diaSeleccionado, sesionSeleccionada, sesionesDebate]);
+
+  const votacionesFiltradas = useMemo(() => {
+    return historicoVotaciones.filter(v =>
+      (diaSeleccionado === 'TODOS' || extraerClaveFecha(v) === diaSeleccionado) &&
+      (sesionSeleccionada === 'TODAS' || String(sesionDelRegistro(v, sesionesDebate)) === sesionSeleccionada));
+  }, [historicoVotaciones, diaSeleccionado, sesionSeleccionada, sesionesDebate]);
 
   const notasFiltradas = useMemo(() => {
     return todasLasNotas.filter(n =>
@@ -477,6 +486,7 @@ const HistoricoDelegaciones = () => {
         estadisticasDelegaciones: delegacionesParaReporte,
         registroIntervenciones: intervencionesFiltradas,
         mociones: mocionesFiltradas,
+        votaciones: votacionesFiltradas,
         enmiendasSesion: { ...enmiendasSesion, enmiendas: enmiendasFiltradas },
         votacionSesion
       });
@@ -577,6 +587,28 @@ const HistoricoDelegaciones = () => {
             >
               <BarChart3 size={13} />
               <span>{t('history.charts', 'Gráficos')}</span>
+            </button>
+            <button
+              role="tab"
+              aria-selected={vistaModo === 'votaciones'}
+              onClick={() => setVistaModo('votaciones')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                padding: '0.25rem 0.6rem',
+                fontSize: '0.74rem',
+                fontWeight: vistaModo === 'votaciones' ? '650' : '500',
+                border: vistaModo === 'votaciones' ? '1px solid var(--accent-color)' : '1px solid transparent',
+                borderRadius: 'calc(var(--border-radius) - 2px)',
+                backgroundColor: vistaModo === 'votaciones' ? 'var(--accent-soft)' : 'transparent',
+                color: vistaModo === 'votaciones' ? 'var(--accent-color)' : 'var(--muted-text)',
+                cursor: 'pointer',
+                transition: 'all 0.15s ease'
+              }}
+            >
+              <Vote size={13} />
+              <span>{t('voting.log')}</span>
             </button>
           </div>
 
@@ -765,7 +797,11 @@ const HistoricoDelegaciones = () => {
           </option>)}
         </select>
       </label>
-      {vistaModo === 'graficos' ? (
+      {vistaModo === 'votaciones' ? (
+        <div style={{ flex: 1, overflowY: 'auto', paddingRight: '4px' }}>
+          <VotacionesRegistradas votaciones={votacionesFiltradas} />
+        </div>
+      ) : vistaModo === 'graficos' ? (
         <div style={{ flex: 1, overflowY: 'auto', paddingRight: '4px' }}>
           <GraficosParticipacion
             paises={paises}

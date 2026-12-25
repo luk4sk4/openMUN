@@ -117,7 +117,6 @@ const ControladorEnmiendas = () => {
     agregarArticulo,
     aceptarPropuestaEnmienda,
     configurarVotacion,
-    resetearVotacion,
     registrarIntervencion
   } = useSession();
 
@@ -324,13 +323,8 @@ const ControladorEnmiendas = () => {
 
     const asuntoVoto = t('ui.amendmentSubject', { type: tipoBadge, article: enmienda.articuloNumero || 'Art.', country: enmienda.paisProponente });
 
-    configurarVotacion({
-      asunto: asuntoVoto,
-      tipoVotacion: 'substantive',
-      tipoMayoria: 'simple',
-      aplicarVeto: true
-    });
-    resetearVotacion();
+    // La mayoría y el veto son los que la Mesa tenga puestos. enmiendaId: la única que cambiará el resultado.
+    configurarVotacion({ asunto: asuntoVoto, tipoVotacion: 'substantive', enmiendaId: enmienda.id, votos: {} });
     showToast(t('ui.motionSentToVoting', { v0: asuntoVoto }));
   };
 

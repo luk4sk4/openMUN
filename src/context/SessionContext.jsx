@@ -45,7 +45,7 @@ const PAISES_INICIALES = [];
 const CLAVES_DEBATE = ['tipoSesion', 'paises', 'oradoresCola', 'oradoresCaucus', 'registroIntervenciones', 'mociones',
   'historicoMociones', 'caucusActivo', 'votacionSesion', 'agendaSesion', 'nombreComite', 'enmiendasSesion', 'relojDebateState',
   // Solo de la Mesa y la organización: el servidor no se las envía a nadie más.
-  'puntuacion', 'historicoEnmiendas', 'ajustesHistorico'];
+  'puntuacion', 'historicoEnmiendas', 'historicoVotaciones', 'ajustesHistorico'];
 const CAMPOS_RELOJ = ['modo', 'corriendo', 'segundosRestantes', 'tiempoInicial', 'tiempoTotalSeg', 'tiempoTotalInicial',
   'tiempoOradorSeg', 'limiteOradorSeg', 'ajusteGSL', 'ajusteOrador'];
 // El mismo reloj, con el punto de partida a menos de 1,5 s (la confirmación del servidor de un cambio propio).
@@ -73,12 +73,25 @@ const useGuardado = (clave, valor, oculto) => {
 // Una pestaña de Staff, Backroom o delegación abierta en el navegador de la Mesa comparte su
 // almacenamiento: la puntuación no se lee en ella ni se guarda desde ella.
 const vistaDeMesa = () => !['staff', 'backroom', 'delegate', 'join'].includes(new URLSearchParams(window.location.search).get('mode'));
-const enmiendasGuardadas = () => {
+const listaGuardada = clave => {
   try {
-    const guardado = JSON.parse(localStorage.getItem('openmun_historico_enmiendas'));
+    const guardado = JSON.parse(localStorage.getItem(clave));
     return Array.isArray(guardado) ? guardado : [];
   } catch { return []; }
 };
+const enmiendasGuardadas = () => listaGuardada('openmun_historico_enmiendas');
+const votacionesGuardadas = () => listaGuardada('openmun_historico_votaciones');
+// El modo del comité (formal, votación, receso…) también va en su ficha de la conferencia.
+function avisarTipoSesion(tipo) {
+  localStorage.setItem('openmun_tipo_sesion', tipo);
+  const comiteId = localStorage.getItem('openmun_current_comite_id');
+  if (localStorage.getItem('openmun_mesa_activa') !== 'true' || !comiteId) return;
+  conferenceService.actualizarEstadoComite(comiteId, { tipo_sesion: tipo }).catch(err => {
+    console.warn('Error al sincronizar tipo_sesion con servidor:', err);
+  });
+}
+// La votación con la que empieza un comité: un texto (con abstenciones y veto), por mayoría simple. La Mesa lo cambia.
+const votacionInicial = () => ({ asunto: i18n.t('ui.draftResolutionMotion'), tipoVotacion: 'substantive', tipoMayoria: 'simple', aplicarVeto: true, votos: {} });
 const puntuacionGuardada = () => {
   try { return normalizarPuntuacion(JSON.parse(localStorage.getItem('openmun_puntuacion'))); } catch { return null; }
 };
@@ -184,6 +197,8 @@ export const SessionProvider = ({ children }) => {
   const ocultaRef = useRef(null);
   if (ocultaRef.current === null) ocultaRef.current = !vistaDeMesa();
   const [historicoEnmiendas, setHistoricoEnmiendasState] = useState(() => (vistaDeMesa() ? enmiendasGuardadas() : []));
+  // Votaciones terminadas, con su resultado y quién votó qué. Solo de la Mesa y la organización.
+  const [historicoVotaciones, setHistoricoVotacionesState] = useState(() => (vistaDeMesa() ? votacionesGuardadas() : []));
 
   // Correcciones a mano del Histórico de delegaciones: del comité, como el registro que corrigen.
   const [ajustesHistorico, setAjustesHistoricoState] = useState(() => (vistaDeMesa() ? ajustesGuardados() : SIN_AJUSTES));
@@ -224,13 +239,6 @@ export const SessionProvider = ({ children }) => {
   });
 
   const [votacionSesion, setVotacionSesionState] = useState(() => {
-    const defaultVotacion = {
-      asunto: i18n.t('ui.draftResolutionMotion'),
-      tipoVotacion: 'procedural',
-      tipoMayoria: 'simple',
-      aplicarVeto: true,
-      votos: {}
-    };
     const saved = localStorage.getItem('openmun_votacion');
     if (saved) {
       try {
@@ -238,7 +246,7 @@ export const SessionProvider = ({ children }) => {
         if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
       } catch { /* ignore */ }
     }
-    return defaultVotacion;
+    return votacionInicial();
   });
 
   const [agendaSesion, setAgendaSesionState] = useState(() => {
@@ -319,6 +327,7 @@ export const SessionProvider = ({ children }) => {
     relojDebateState,
     puntuacion,
     historicoEnmiendas,
+    historicoVotaciones,
     ajustesHistorico
   });
 
@@ -345,13 +354,14 @@ export const SessionProvider = ({ children }) => {
       relojDebateState,
       puntuacion,
       historicoEnmiendas,
+      historicoVotaciones,
       ajustesHistorico
     };
     if (reemplazoRef.current) {
       reemplazoRef.current = false;
       canalLocal.reemplazo(debateDe(stateRef.current));
     }
-  }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion, notasOradores, relojDebateState, puntuacion, historicoEnmiendas, ajustesHistorico]);
+  }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion, notasOradores, relojDebateState, puntuacion, historicoEnmiendas, historicoVotaciones, ajustesHistorico]);
 
   // PERSISTENCIA EN LOCALSTORAGE: cada parte se guarda cuando cambia ella, no con cada cambio de otra.
   useGuardado('openmun_tipo_sesion', tipoSesion);
@@ -369,6 +379,7 @@ export const SessionProvider = ({ children }) => {
   useGuardado('openmun_reloj_debate', relojDebateState);
   useGuardado('openmun_puntuacion', puntuacion, ocultaRef);
   useGuardado('openmun_historico_enmiendas', historicoEnmiendas, ocultaRef);
+  useGuardado('openmun_historico_votaciones', historicoVotaciones, ocultaRef);
   useGuardado(CLAVES_AJUSTES.discursosExtra, ajustesHistorico.discursosExtra ?? SIN_AJUSTES, ocultaRef);
   useGuardado(CLAVES_AJUSTES.preguntasExtra, ajustesHistorico.preguntasExtra ?? SIN_AJUSTES, ocultaRef);
   useGuardado(CLAVES_AJUSTES.tiempoExtra, ajustesHistorico.tiempoExtra ?? SIN_AJUSTES, ocultaRef);
@@ -416,6 +427,7 @@ export const SessionProvider = ({ children }) => {
       relojDebateState: setRelojDebateState,
       puntuacion: setPuntuacionState,
       historicoEnmiendas: setHistoricoEnmiendasState,
+      historicoVotaciones: setHistoricoVotacionesState,
       ajustesHistorico: setAjustesHistoricoState
     };
     for (const [clave, setter] of Object.entries(setters)) {
@@ -545,6 +557,7 @@ export const SessionProvider = ({ children }) => {
       relojCrisis,
       puntuacion: nuevaPuntuacion,
       historicoEnmiendas: nuevoHistoricoEnmiendas,
+      historicoVotaciones: nuevoHistoricoVotaciones,
       notes,
       notasOradores: nuevasNotasOradores,
       ajustesHistorico: nuevosAjustes,
@@ -562,18 +575,13 @@ export const SessionProvider = ({ children }) => {
     setMocionesState(nuevasMociones);
     setHistoricoMocionesState(nuevoHistorico);
     setHistoricoEnmiendasState(nuevoHistoricoEnmiendas);
+    setHistoricoVotacionesState(nuevoHistoricoVotaciones);
     setPuntuacionState(nuevaPuntuacion);
     setAjustesHistoricoState(normalizarAjustes(nuevosAjustes));
     setCaucusActivoState(nuevoCaucus);
     setTipoSesionState(nuevoTipo);
     setRelojDebateState(relojGuardado(datosComite?.relojDebateState)); // el reloj de la sesión anterior no sigue en esta
-    setVotacionSesionState(nuevaVotacion || {
-      asunto: i18n.t('ui.draftResolutionMotion'),
-      tipoVotacion: 'procedural',
-      tipoMayoria: 'simple',
-      aplicarVeto: true,
-      votos: {}
-    });
+    setVotacionSesionState(nuevaVotacion || votacionInicial());
     setEnmiendasSesionState(nuevasEnmiendas || {
       tituloProyecto: i18n.t('ui.draftResolutionARes791'),
       textoResolucion: '',
@@ -725,7 +733,7 @@ export const SessionProvider = ({ children }) => {
     if (!estadoRecibido || typeof estadoRecibido !== 'object') return;
     // Un comité que aún no ha puntuado llega sin estas claves: decirlo permite que un tick rechazado
     // deje de verse. A quien no es Mesa nunca le llegan.
-    if (meta?.servidor && liveRoom.esDeMesa) estadoRecibido = { puntuacion: null, historicoEnmiendas: [], ajustesHistorico: SIN_AJUSTES, ...estadoRecibido };
+    if (meta?.servidor && liveRoom.esDeMesa) estadoRecibido = { puntuacion: null, historicoEnmiendas: [], historicoVotaciones: [], ajustesHistorico: SIN_AJUSTES, ...estadoRecibido };
     let nuevoEstado = estadoRecibido;
     if (meta?.servidor && liveRoom.isChair) {
       ocultaRef.current = false;
@@ -736,7 +744,7 @@ export const SessionProvider = ({ children }) => {
     } else if (meta?.servidor && !ocultaRef.current) {
       // Este navegador entra con otro rol: lo que la Mesa puntuó aquí sigue guardado, pero no a la vista.
       ocultaRef.current = true;
-      estadoRecibido = { ...estadoRecibido, puntuacion: null, historicoEnmiendas: [], ajustesHistorico: SIN_AJUSTES };
+      estadoRecibido = { ...estadoRecibido, puntuacion: null, historicoEnmiendas: [], historicoVotaciones: [], ajustesHistorico: SIN_AJUSTES };
       nuevoEstado = estadoRecibido;
     }
     if (meta?.servidor) {
@@ -795,6 +803,10 @@ export const SessionProvider = ({ children }) => {
       setHistoricoEnmiendasState(nuevoEstado.historicoEnmiendas);
       stateRef.current.historicoEnmiendas = nuevoEstado.historicoEnmiendas;
     }
+    if (Array.isArray(nuevoEstado.historicoVotaciones)) {
+      setHistoricoVotacionesState(nuevoEstado.historicoVotaciones);
+      stateRef.current.historicoVotaciones = nuevoEstado.historicoVotaciones;
+    }
     if (nuevoEstado.ajustesHistorico && typeof nuevoEstado.ajustesHistorico === 'object') {
       setAjustesHistoricoState(nuevoEstado.ajustesHistorico);
       stateRef.current.ajustesHistorico = nuevoEstado.ajustesHistorico;
@@ -841,9 +853,10 @@ export const SessionProvider = ({ children }) => {
   // ─────────────────────────────────────────────────────────────
 
   // Votación
-  const registrarVotoPais = useCallback((countryIdentifier, voto, emitir = true) => {
+  // pase: en un pase de lista, a quién le toca después de este voto.
+  const registrarVotoPais = useCallback((countryIdentifier, voto, pase) => {
     if (!countryIdentifier) return;
-    despachar('registrarVotoPais', { countryIdentifier, voto }, emitir);
+    despachar('registrarVotoPais', { countryIdentifier, voto, ...(pase && { pase }) });
   }, [despachar]);
 
   const registrarVotos = useCallback((votos, emitir = true) => {
@@ -856,6 +869,20 @@ export const SessionProvider = ({ children }) => {
 
   const resetearVotacion = useCallback((emitir = true) => {
     despachar('resetearVotacion', {}, emitir);
+  }, [despachar]);
+
+  const contarManos = useCallback((voto, cambio) => {
+    despachar('contarManos', cambio === 'todos' ? { voto, todos: true } : { voto, cambio });
+  }, [despachar]);
+
+  // Abrir la votación pone el comité en modo Votando: sale en la pantalla de sala y en los móviles de
+  // las delegaciones. Cerrarla apunta el resultado y vuelve al modo de antes.
+  const abrirVotacion = useCallback(() => {
+    avisarTipoSesion(despachar('abrirVotacion', { asunto: i18n.t('ui.draftResolutionMotion') }).tipoSesion);
+  }, [despachar]);
+
+  const cerrarVotacion = useCallback(() => {
+    avisarTipoSesion(despachar('cerrarVotacion', {}).tipoSesion);
   }, [despachar]);
 
   // Celebración al finalizar votación (mazo siempre + confeti si se aprueba)
@@ -1203,15 +1230,7 @@ export const SessionProvider = ({ children }) => {
   const cambiarTipoSesion = useCallback((nuevoTipo, emitir = true) => {
     const cleanTipo = String(nuevoTipo || 'formal').toLowerCase();
     despachar('cambiarTipoSesion', { tipo: cleanTipo }, emitir);
-    localStorage.setItem('openmun_tipo_sesion', cleanTipo);
-
-    const isMesaActiva = localStorage.getItem('openmun_mesa_activa') === 'true';
-    const activeComiteId = localStorage.getItem('openmun_current_comite_id');
-    if (isMesaActiva && activeComiteId) {
-      conferenceService.actualizarEstadoComite(activeComiteId, { tipo_sesion: cleanTipo }).catch(err => {
-        console.warn('Error al sincronizar tipo_sesion con servidor:', err);
-      });
-    }
+    avisarTipoSesion(cleanTipo);
   }, [despachar]);
 
   const eliminarEnmiendaResolucion = useCallback((enmiendaId, emitir = true) => {
@@ -1227,9 +1246,6 @@ export const SessionProvider = ({ children }) => {
     switch (accion) {
       case 'cambiarTipoSesion':
         if (payload?.tipo) cambiarTipoSesion(payload.tipo, false);
-        break;
-      case 'registrarVotoPais':
-        registrarVotoPais(payload.countryIdentifier, payload.voto, false);
         break;
       case 'configurarVotacion':
         configurarVotacion(payload.ajustes, false);
@@ -1368,7 +1384,7 @@ export const SessionProvider = ({ children }) => {
         else console.warn(`Acción desconocida en SessionContext: ${accion}`);
     }
   }, [
-    registrarVotoPais, configurarVotacion, resetearVotacion, setPaises, cambiarEstatusPais, actualizarPais,
+    configurarVotacion, resetearVotacion, setPaises, cambiarEstatusPais, actualizarPais,
     eliminarPais, resetearAsistencia, toggleVetoPais, ordenarPaisesAlfabetico, reordenarPaises,
     agregarOrador, removerOrador, moverOrador, vaciarOradoresGSL, ordenarOradoresGSLAlfabetico,
     reordenarOradoresGSL, cederTiempo, agregarOradorCaucus, removerOradorCaucus, avanzarOradorCaucus,
@@ -1418,6 +1434,7 @@ export const SessionProvider = ({ children }) => {
       ocultaRef.current = false;
       setPuntuacionState(puntuacionGuardada());
       setHistoricoEnmiendasState(enmiendasGuardadas());
+      setHistoricoVotacionesState(votacionesGuardadas());
       setAjustesHistoricoState(ajustesGuardados());
     };
 
@@ -1442,13 +1459,7 @@ export const SessionProvider = ({ children }) => {
         tiempoTotal: 600,
         tiempoOrador: 45
       });
-      setVotacionSesionState({
-        asunto: i18n.t('ui.draftResolutionMotion'),
-        tipoVotacion: 'procedural',
-        tipoMayoria: 'simple',
-        aplicarVeto: true,
-        votos: {}
-      });
+      setVotacionSesionState(votacionInicial());
       setAgendaSesionState({
         establecida: false,
         temaActual: '',
@@ -1557,6 +1568,7 @@ export const SessionProvider = ({ children }) => {
       mociones,
       historicoMociones,
       historicoEnmiendas,
+      historicoVotaciones,
       puntuacion,
       caucusActivo,
       votacionSesion,
@@ -1578,7 +1590,7 @@ export const SessionProvider = ({ children }) => {
         return claves ? { salaRapida: { comiteId: cid, conferenceId: claves.conferenceId, orgPin: claves.orgPin, chairPin: claves.chairPin, creadaEn: claves.creadaEn } } : {};
       })()
     };
-  }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion, notasOradores, puntuacion, historicoEnmiendas, ajustesHistorico]);
+  }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion, notasOradores, puntuacion, historicoEnmiendas, historicoVotaciones, ajustesHistorico]);
 
   // 2. EXPORTAR sesion_activa.json A ARCHIVO LOCAL
   const descargarSesionJSON = (customFileName) => {
@@ -1863,12 +1875,14 @@ export const SessionProvider = ({ children }) => {
 
       // Una copia de un comité trae su puntuación, o ninguna si es anterior a ella: la que había en
       // pantalla era de otras delegaciones. Un archivo que no es de un comité (solo el diseño) no la toca.
-      const { puntuacion: puntuacionData, historicoEnmiendas: historicoEnmiendasData } = sesionData;
+      const { puntuacion: puntuacionData, historicoEnmiendas: historicoEnmiendasData, historicoVotaciones: historicoVotacionesData } = sesionData;
       if (puntuacionData !== undefined) {
         setPuntuacionState(puntuacionData);
         setHistoricoEnmiendasState(historicoEnmiendasData);
+        setHistoricoVotacionesState(historicoVotacionesData);
         localStorage.setItem('openmun_puntuacion', JSON.stringify(puntuacionData));
         localStorage.setItem('openmun_historico_enmiendas', JSON.stringify(historicoEnmiendasData));
+        localStorage.setItem('openmun_historico_votaciones', JSON.stringify(historicoVotacionesData));
       }
 
       const caucusData = sesionData.caucusActivo || snapshot.openmun_caucus;
@@ -2009,7 +2023,7 @@ export const SessionProvider = ({ children }) => {
       }
       ultimaPublicacionRef.current = publicarEstadoComite({
         ...Object.fromEntries(Object.entries(importado).filter(([, valor]) => valor !== undefined && valor !== null)),
-        ...(puntuacionData !== undefined && { puntuacion: puntuacionData, historicoEnmiendas: historicoEnmiendasData })
+        ...(puntuacionData !== undefined && { puntuacion: puntuacionData, historicoEnmiendas: historicoEnmiendasData, historicoVotaciones: historicoVotacionesData })
       });
 
       return true;
@@ -2042,13 +2056,7 @@ export const SessionProvider = ({ children }) => {
       tiempoTotal: 600,
       tiempoOrador: 45
     });
-    setVotacionSesionState({
-      asunto: i18n.t('ui.draftResolutionMotion'),
-      tipoVotacion: 'procedural',
-      tipoMayoria: 'simple',
-      aplicarVeto: true,
-      votos: {}
-    });
+    setVotacionSesionState(votacionInicial());
     setAgendaSesionState({
       establecida: false,
       temaActual: '',
@@ -2171,6 +2179,7 @@ export const SessionProvider = ({ children }) => {
     mociones,
     historicoMociones,
     historicoEnmiendas,
+    historicoVotaciones,
     puntuacion,
     puntuador,
     agregarMocion,
@@ -2188,6 +2197,9 @@ export const SessionProvider = ({ children }) => {
     registrarVotos,
     configurarVotacion,
     resetearVotacion,
+    abrirVotacion,
+    cerrarVotacion,
+    contarManos,
     estadoFinVotacion,
     dispararCelebracionVoto,
     enmiendasSesion,
@@ -2270,6 +2282,7 @@ export const SessionProvider = ({ children }) => {
     mociones,
     historicoMociones,
     historicoEnmiendas,
+    historicoVotaciones,
     puntuacion,
     puntuador,
     agregarMocion,
@@ -2287,6 +2300,9 @@ export const SessionProvider = ({ children }) => {
     registrarVotos,
     configurarVotacion,
     resetearVotacion,
+    abrirVotacion,
+    cerrarVotacion,
+    contarManos,
     estadoFinVotacion,
     dispararCelebracionVoto,
     enmiendasSesion,

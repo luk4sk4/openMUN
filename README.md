@@ -43,7 +43,9 @@
   - Matriz de países con estados: *Presente*, *Presente y Votando* y *Ausente*.
   - Cálculo automático y en tiempo real de mayorías (Simple, 2/3, Mayoría Cualificada).
 - 🗳️ **Sistema Oficial de Votaciones y Mapas**:
-  - Modos de votación Procedimental y Sustantiva.
+  - Modos de votación Procedimental y Sustantiva, con pase de lista, mano alzada o voto desde el móvil.
+  - Las reglas las pone la Mesa: mínimo de votos, observadores, veto y la última palabra sobre el resultado.
+  - Cada votación queda registrada, con quién votó qué, en Info y en el acta.
   - Opciones de *A favor*, *En contra*, *Abstención* y *Pase* con registro de segundas rondas.
   - Visualización gráfica de resultados y Mapa de Votación interactivo.
 - 💡 **Pizarra de Mociones**:

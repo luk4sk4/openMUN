@@ -42,7 +42,7 @@ import {
   PencilLine,
   Siren
 } from 'lucide-react';
-import { BotonesConDerechos } from '../widgets/VotosConDerechos';
+import TarjetaVotacion from '../live/TarjetaVotacion';
 import RoomStatus from '../room/RoomStatus';
 import { useDialog } from '../../hooks/useDialog';
 import CountryFlag from '../common/CountryFlag';
@@ -61,7 +61,6 @@ import { useAvisosIgnorados } from '../../utils/announcementHelpers';
 import { useAvisos } from '../../services/avisos';
 import conferenceService from '../../services/conferenceService';
 
-import { motivoSinAbstencion } from '../../utils/salaEnVivo';
 import { enmiendaLista, parsearResolucion } from '../../utils/resolutionUtils';
 import { LUAX_API_URL } from '../../services/luaxAccess';
 import DocumentosComite from '../documentos/DocumentosComite';
@@ -147,7 +146,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
   const [solicitudGSLHecha, setSolicitudGSLHecha] = useState(false);
   const [solicitudCaucusHecha, setSolicitudCaucusHecha] = useState(false);
-  const [miVotoEmitido, setMiVotoEmitido] = useState(null);
 
   // Estados de Enmiendas de Delegados y Visor de Resolución
   const [subTabEnmiendas, setSubTabEnmiendas] = useState('DOCUMENTO'); // 'DOCUMENTO' | 'ARTICULOS' | 'PROPONER' | 'HISTORIAL'
@@ -163,7 +161,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
   // Si cambia el roomId de la sesión, limpiar estados y selecciones locales del delegado
   useEffect(() => {
-    setMiVotoEmitido(null);
     setSolicitudGSLHecha(false);
     setSolicitudCaucusHecha(false);
     setSolicitudMocionHecha(false);
@@ -175,7 +172,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const settings = roomSettings || {};
   const oradoresCola = state.oradoresCola || [];
   const oradoresCaucus = state.oradoresCaucus || [];
-  const votacionSesion = state.votacionSesion || {};
 
   // Resolución y Cláusulas estructuradas
   const resolucionData = state.enmiendasSesion || {};
@@ -217,22 +213,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     if (!clientCountry) return null;
     return (paisesDisponibles || []).find(p => (typeof p === 'string' ? p : p.nombre)?.toLowerCase() === clientCountry.toLowerCase());
   }, [paisesDisponibles, clientCountry]);
-
-  // Cuando la Mesa reinicia la votación (o pasa de tema), el voto de la anterior deja de mostrarse.
-  const rondaVotacion = votacionSesion?.ronda;
-  const votosVacios = !votacionSesion?.votos || Object.keys(votacionSesion.votos).length === 0;
-  useEffect(() => {
-    setMiVotoEmitido(null);
-  }, [rondaVotacion, votacionSesion?.asunto]);
-  useEffect(() => {
-    if (votosVacios) setMiVotoEmitido(null);
-  }, [votosVacios]);
-
-  // Voto registrado en la sesión
-  const miVotoRegistrado = useMemo(() => {
-    const targetKey = miPaisObj?.id || clientCountry;
-    return votacionSesion?.votos?.[targetKey] || (clientCountry ? votacionSesion?.votos?.[clientCountry] : null) || miVotoEmitido || null;
-  }, [votacionSesion, miPaisObj, clientCountry, miVotoEmitido]);
 
   // Países ocupados por otros peers conectados
   const paisesOcupadosSet = useMemo(() => {
@@ -432,13 +412,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   };
 
 
-
-  // El voto se muestra como emitido solo cuando el servidor lo registró.
-  const handleEmitirVoto = async (opcion) => {
-    if (await castVote(opcion)) setMiVotoEmitido(opcion);
-  };
-
-  const sinAbstencion = motivoSinAbstencion(miPaisObj, votacionSesion);
 
   const articuloEnmienda = artIdDel === null
     ? articulosDoc[0]
@@ -1003,70 +976,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
       <main className="openmun-main-content" style={{ padding: '1.25rem 1.5rem', flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1.25rem', maxWidth: '1300px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
         {activeTab === 'DEBATE' && (
           <>
-            {/* 1. Votación en Vivo si está activa y permitida */}
-            {settings.allowLiveVoting && votacionSesion?.asunto && (
-              <div style={{
-                backgroundColor: 'var(--info-soft)',
-                border: '1px solid var(--info-color)',
-                borderRadius: 'var(--border-radius, 6px)',
-                padding: '1rem',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.75rem'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: '800', fontSize: '0.9rem', color: 'var(--info-color)' }}>
-                    <Vote size={18} aria-hidden="true" /> {t('liveSession.allowLiveVoting')}
-                  </div>
-                  {miVotoRegistrado && (
-                    <span style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--success-color)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                      <Check size={13} aria-hidden="true" /> {t('ui.voteCast')} {
-                        miVotoRegistrado === 'favor_derechos' ? t('voting.inFavorWithRights') :
-                        miVotoRegistrado === 'contra_derechos' ? t('voting.againstWithRights') :
-                        miVotoRegistrado === 'favor' ? t('voting.inFavor') :
-                        miVotoRegistrado === 'contra' ? t('voting.against') :
-                        miVotoRegistrado === 'abstencion' ? t('voting.abstention') :
-                        miVotoRegistrado === 'pasar' ? t('ui.pass') : miVotoRegistrado
-                      }{votacionSesion.derechos?.[miPaisObj?.id || clientCountry] && ' · ' + t('voting.withRights')}
-                    </span>
-                  )}
-                </div>
-
-                <div style={{ fontSize: '1rem', fontWeight: '750', lineHeight: 1.35 }}>
-                  {votacionSesion.asunto}
-                </div>
-
-                {sinAbstencion === 'ui.proceduralVoteAbstentionsAreNotAllowed' && (
-                  <div style={{ fontSize: '0.75rem', color: 'var(--warning-color)', fontWeight: '600' }}>
-                    {t('ui.proceduralVoteAbstentionsAreNotAllowed')}
-                  </div>
-                )}
-
-                {/* Main choices first; 'with rights' options follow as a secondary row. */}
-                <div className="openmun-grid-4col delegate-vote-grid" role="group" aria-label={t('liveSession.allowLiveVoting')}>
-                  {[
-                    { value: 'favor', label: t('voting.inFavor'), tone: 'success' },
-                    { value: 'contra', label: t('voting.against'), tone: 'danger' },
-                    { value: 'abstencion', label: t('voting.abstention'), tone: 'warning', disabled: Boolean(sinAbstencion), title: sinAbstencion && t(sinAbstencion) },
-                    { value: 'pasar', label: t('ui.pass'), tone: 'neutral' }
-                  ].map(({ value, label, tone, disabled, title }) => (
-                    <button
-                      key={value}
-                      type="button"
-                      className={`delegate-vote-btn is-${tone}`}
-                      aria-pressed={miVotoRegistrado === value}
-                      disabled={disabled}
-                      title={disabled ? title : label}
-                      onClick={() => handleEmitirVoto(value)}
-                    >
-                      {miVotoRegistrado === value && <Check size={14} aria-hidden="true" />}
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <BotonesConDerechos tipoVotacion={votacionSesion.tipoVotacion} onVote={handleEmitirVoto} voto={miVotoRegistrado?.replace('_derechos', '')} conDerechos={votacionSesion.derechos?.[miPaisObj?.id || clientCountry] || miVotoRegistrado?.endsWith('_derechos')} />
-              </div>
-            )}
+            {/* 1. La votación mientras está abierta y, al cerrarse, su resultado */}
+            <TarjetaVotacion state={state} pais={miPaisObj} puedeVotar={settings.allowLiveVoting !== false} votar={castVote} />
 
             {/* 2. Panel de Acciones de Orador (GSL y Caucus) adaptativo */}
             <div className="openmun-grid-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>

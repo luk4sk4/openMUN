@@ -10,7 +10,7 @@ const publicKeys = new Set(['comision', 'nombreComite', 'tipoSesion', 'paises', 
 // What delegations write to the Mesa (turns, points, motions and amendments awaiting an answer).
 const REQUEST_KEYS = ['speakingRequests', 'enmiendasPropuestas'];
 const secretKey = /(?:pin|password|passwd|secret|token|credential|^__proto__$|^constructor$|^prototype$)/i;
-const privateKey = /^(notes|openmun_notes|notas|speakerNotes|notasOradores|registroIntervenciones|historicoMociones|historicoEnmiendas|puntuacion|ajustesHistorico|mediaNotas|config|email|correo|telefono)$/i;
+const privateKey = /^(notes|openmun_notes|notas|speakerNotes|notasOradores|registroIntervenciones|historicoMociones|historicoEnmiendas|historicoVotaciones|puntuacion|ajustesHistorico|mediaNotas|config|email|correo|telefono)$/i;
 
 // previous: what this same value was cleaned into last time (same publicOnly), or undefined. The
 // debate rules change state without touching the parts they keep, so an object found again is the
@@ -81,7 +81,7 @@ function publicState(value, { limit = stateLimit } = {}, previous) {
       if (known?.has(item)) return item;
       if (typeof item === 'string') return { nombre: item };
       if (!item || typeof item !== 'object' || Array.isArray(item)) throw httpError(400, 'Delegación inválida');
-      return Object.fromEntries(Object.entries(item).filter(([key]) => ['id', 'nombre', 'bandera', 'flag', 'estatus', 'veto', 'tieneVeto', 'discursos', 'discursosDados',
+      return Object.fromEntries(Object.entries(item).filter(([key]) => ['id', 'nombre', 'bandera', 'flag', 'estatus', 'veto', 'tieneVeto', 'observador', 'discursos', 'discursosDados',
         'esProponenteUltimo', 'tiempoCedido'].includes(key)));
     });
   }

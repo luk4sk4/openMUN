@@ -13,6 +13,7 @@
 // The actions a chair can take back. The clock alone, the scoring (which has its own corrections) and
 // what delegates send are not here.
 export const DESHACIBLES = new Set(['cambiarTipoSesion', 'registrarVotoPais', 'registrarVotos', 'configurarVotacion', 'resetearVotacion',
+  'abrirVotacion', 'cerrarVotacion', 'contarManos',
   'setPaises', 'agregarPais', 'cambiarEstatusPais', 'actualizarPais', 'eliminarPais', 'resetearAsistencia', 'toggleVetoPais',
   'ordenarPaisesAlfabetico', 'reordenarPaises', 'agregarOrador', 'removerOrador', 'moverOrador', 'vaciarOradoresGSL',
   'ordenarOradoresGSLAlfabetico', 'reordenarOradoresGSL', 'cederTiempo', 'pasarSiguienteOrador', 'agregarOradorCaucus',
@@ -25,7 +26,7 @@ export const DESHACIBLES = new Set(['cambiarTipoSesion', 'registrarVotoPais', 'r
 // The parts of the state an undo may touch. The clock goes apart (see debate.mjs).
 export const CLAVES_DESHACER = Object.freeze(['tipoSesion', 'paises', 'oradoresCola', 'oradoresCaucus', 'registroIntervenciones',
   'mociones', 'historicoMociones', 'caucusActivo', 'votacionSesion', 'agendaSesion', 'enmiendasSesion', 'enmiendasPropuestas',
-  'historicoEnmiendas', 'ajustesHistorico']);
+  'historicoEnmiendas', 'historicoVotaciones', 'ajustesHistorico']);
 
 const esObjeto = valor => valor !== null && typeof valor === 'object' && !Array.isArray(valor);
 const igual = (a, b) => a === b || (a !== null && b !== null && typeof a === 'object' && typeof b === 'object' && JSON.stringify(a) === JSON.stringify(b));

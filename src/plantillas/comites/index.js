@@ -30,4 +30,13 @@ export const PLANTILLAS_COMITES = [
   crisis
 ];
 
+// Las delegaciones de una plantilla, listas para la lista del comité.
+export const paisesDePlantilla = plantilla => plantilla.paises.map((p, i) => ({
+  id: `preset_${plantilla.id}_${i}_${Date.now()}`,
+  nombre: p.nombre,
+  bandera: p.bandera,
+  veto: Boolean(p.veto),
+  estatus: 'Ausente'
+}));
+
 export default PLANTILLAS_COMITES;

@@ -93,6 +93,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
   } = useSession();
 
   const {
+    role,
     roomId,
     notes,
     remoteSessionState,
@@ -1306,7 +1307,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                   overflow: 'hidden',
                   boxShadow: '0 4px 20px rgba(0,0,0,0.1)'
                 }}>
-                  <MatrizPaises />
+                  <MatrizPaises soloMira={role === 'staff'} />
                 </div>
               )}
 

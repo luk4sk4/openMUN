@@ -4,6 +4,8 @@ import { Monitor, Globe } from 'lucide-react';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import conferenceService from '../../services/conferenceService';
+import { luaxAccess } from '../../services/luaxAccess';
+import { entradaDeMesa } from '../../services/luaxRealtime';
 
 // Cómo trabaja esta Mesa, en dos formas:
 //   Local: todo se queda en este navegador. No llega a nadie más.
@@ -14,9 +16,10 @@ import conferenceService from '../../services/conferenceService';
 // Devuelve si es con conferencia y el texto que lo dice («Conferencia «X»» o «Sin conferencia»).
 export function useTipoOnline() {
   const { t } = useTranslation();
-  const { salaRapidaInfo } = useLiveRoom();
+  const { salaRapidaInfo, chairInRoom, roomId } = useLiveRoom();
   const activa = conferenceService.obtenerSesionActiva();
-  const conConferencia = Boolean(activa?.id) && !salaRapidaInfo;
+  // En Local, la conferencia que recuerda el navegador puede no ser la de este comité.
+  const conConferencia = Boolean(activa?.id) && !salaRapidaInfo && (chairInRoom || !luaxAccess || entradaDeMesa(roomId) !== 'crear');
   const nombre = conConferencia ? (activa?.nombre || '') : '';
   const detalle = conConferencia
     ? (nombre ? t('liveRoom.withConferenceNamed', { name: nombre }) : t('liveRoom.withConference'))
@@ -32,8 +35,8 @@ export default function ModoTrabajoSwitch() {
   const conectando = connectionStatus === 'connecting';
 
   const pasarAOnline = () => {
-    openLiveModal('SALA');
-    if (!chairInRoom && !conectando) enterRoomAsChair();
+    if (chairInRoom || conectando) openLiveModal('SALA');
+    else enterRoomAsChair({ alEmpezar: () => openLiveModal('SALA') });
   };
 
   const pasarALocal = async () => {

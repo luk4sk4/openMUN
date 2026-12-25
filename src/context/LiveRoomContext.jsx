@@ -2,9 +2,10 @@ import i18n from '../languages/index.js';
 import { useTranslation } from 'react-i18next';
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import liveRoom, { MSG_TYPES, generateRoomCode, DEFAULT_ROOM_SETTINGS, isOwnNote } from '../services/liveRoom';
+import { useConfirm } from './ConfirmContext';
 import { limpiarDatosSesionPrevia } from '../utils/sessionValidator';
 import { luaxAccess } from '../services/luaxAccess';
-import { salaRapida, leaveLuax } from '../services/luaxRealtime';
+import { salaRapida, leaveLuax, entradaDeMesa } from '../services/luaxRealtime';
 import { SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
 import { esAccionPuntuacion } from '../../backend/luax/src/shared/puntuacion.mjs';
 import { guardarSinSala } from '../services/colaPuntuacion';
@@ -40,6 +41,7 @@ const SALA_EN_VIVO = 'openmun_sala_en_vivo';
 
 export const LiveRoomProvider = ({ children }) => {
   const { t } = useTranslation();
+  const { confirm } = useConfirm();
   const [viewMode, setViewMode] = useState(() => {
     // Enlaces directos: ?room=… o ?mode=…
     if (typeof window === 'undefined') return 'chair';
@@ -55,6 +57,8 @@ export const LiveRoomProvider = ({ children }) => {
   // La sesión de la sala terminó (caducó, la Mesa u organización la cerró, cambió un PIN o
   // contraseña): { mesa: true } mientras la Mesa sigue en su panel sin llegar a la sala.
   const [sesionTerminada, setSesionTerminada] = useState(null);
+  // La Mesa solo puede volver a su sala identificándose de nuevo (ver entrarConPinDeMesa).
+  const [faltaPinMesa, setFaltaPinMesa] = useState(false);
   const connectionStatusRef = useRef(connectionStatus);
   useEffect(() => { connectionStatusRef.current = connectionStatus; }, [connectionStatus]);
   const [roomId, setRoomId] = useState(() => {
@@ -405,13 +409,30 @@ export const LiveRoomProvider = ({ children }) => {
     }
   }, [secretPassword, staffPassword, backroomPassword, addNotification, t]);
 
-  // La Mesa entra en la sala en vivo de su comité (y la crea si es un comité sin conferencia).
-  const enterRoomAsChair = useCallback(async () => {
+  // La Mesa entra en la sala en vivo de su comité. Si es un comité sin conferencia, pregunta antes de
+  // crearle una. alEmpezar: se llama cuando la entrada empieza (no, si la Mesa prefiere seguir en Local).
+  const enterRoomAsChair = useCallback(async ({ alEmpezar } = {}) => {
+    let sala = roomId || generateRoomCode();
+    if (luaxAccess && entradaDeMesa(sala) === 'crear') {
+      const crear = await confirm({
+        title: t('liveRoom.createTitle'),
+        message: t('liveRoom.createMessage'),
+        confirmText: t('liveRoom.createConfirm'),
+        cancelText: t('liveRoom.createCancel')
+      });
+      if (!crear) return false;
+      // Un código nuevo: el que recuerda este navegador puede ser de la sala de otras personas.
+      localStorage.removeItem('openmun_current_comite_id');
+      sala = generateRoomCode();
+      setRoomId(sala);
+    }
+    alEmpezar?.();
     setConnectionStatus('connecting');
     setError(null);
+    setFaltaPinMesa(false);
     try {
       await liveRoom.enterAsChair({
-        roomId: roomId || generateRoomCode(),
+        roomId: sala,
         roomSettings,
         passwords: { secretariat: secretPassword, staff: staffPassword, backroom: backroomPassword }
       });
@@ -427,11 +448,26 @@ export const LiveRoomProvider = ({ children }) => {
       }
       const mensaje = codigoOcupado ? t('connection.roomCodeTaken') : mensajeErrorSala(err, t, 'chair');
       setError(mensaje);
+      setFaltaPinMesa(err?.status === 401);
       setConnectionStatus('error');
       addNotification(`${t('connection.startFailed')}: ${mensaje}`, 'error');
       return false;
     }
-  }, [roomId, secretPassword, backroomPassword, staffPassword, roomSettings, addNotification, t]);
+  }, [roomId, secretPassword, backroomPassword, staffPassword, roomSettings, addNotification, confirm, t]);
+
+  // La Mesa de una conferencia cuya sesión terminó: la pantalla de entrada, con su sala ya escrita.
+  const entrarConPinDeMesa = useCallback(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('room', comiteActual() || roomId);
+    url.searchParams.set('role', 'chair');
+    window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+    setError(null);
+    setFaltaPinMesa(false);
+    setSesionTerminada(null);
+    setConnectionStatus('disconnected');
+    setIsLiveModalOpen(false);
+    setViewMode('join');
+  }, [roomId]);
 
   // Sale solo esta Mesa: la sala sigue abierta para las delegaciones y las demás Mesas.
   const leaveRoomAsChair = useCallback(() => {
@@ -739,7 +775,7 @@ export const LiveRoomProvider = ({ children }) => {
     viewMode, setViewMode, role, connectionStatus, chairInRoom, error, roomId, setRoomId,
     clientCountry, setClientCountry,
     secretPassword, setSecretPassword, backroomPassword, setBackroomPassword, staffPassword, setStaffPassword,
-    passwordsAjenas, aplicarPasswordsRoles, salaRapidaInfo, sesionTerminada, avisoConexion, volverAEntrar,
+    passwordsAjenas, aplicarPasswordsRoles, salaRapidaInfo, sesionTerminada, avisoConexion, volverAEntrar, faltaPinMesa, entrarConPinDeMesa,
     roomSettings, updateRoomSettings,
     connectedPeers, kick,
     notes, unreadNotesCount, markNotesAsRead, sendNote, reviewNote,
@@ -752,7 +788,7 @@ export const LiveRoomProvider = ({ children }) => {
     viewMode, role, connectionStatus, chairInRoom, error, roomId,
     clientCountry,
     secretPassword, backroomPassword, staffPassword,
-    passwordsAjenas, aplicarPasswordsRoles, salaRapidaInfo, sesionTerminada, avisoConexion, volverAEntrar,
+    passwordsAjenas, aplicarPasswordsRoles, salaRapidaInfo, sesionTerminada, avisoConexion, volverAEntrar, faltaPinMesa, entrarConPinDeMesa,
     roomSettings, updateRoomSettings,
     connectedPeers, kick,
     notes, unreadNotesCount, markNotesAsRead, sendNote, reviewNote,

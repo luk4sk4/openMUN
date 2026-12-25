@@ -160,25 +160,54 @@ export function forgetOtherConference(conferenceId, storage = localStorage) {
   } catch { storage.removeItem('openmun_active_conference'); }
 }
 
+// Cómo entra la Mesa de este navegador en la sala de su comité. sala: el código si aún no tiene uno.
+//   'abierta': esta pestaña ya tiene su sesión de Mesa.
+//   'organizacion': la sesión de la organización se la abre.
+//   'sala-rapida': la abre el PIN guardado de la sala rápida que creó este navegador.
+//   'caducada': es la Mesa de un comité que está en el servidor, pero su sesión terminó: necesita el PIN.
+//   'crear': el comité no es de ninguna conferencia; hay que crearle una.
+// Que el navegador recuerde una conferencia (openmun_current_conf_id) no dice que este comité sea
+// suyo: también queda tras mirarla o tras entrar en ella como delegación.
+export function entradaDeMesa(sala) {
+  const guardado = clave => (localStorage.getItem(clave) || '').toLowerCase();
+  const actual = guardado('openmun_current_comite_id');
+  const cid = actual || String(sala || '').toLowerCase();
+  const rol = guardado('openmun_user_role');
+  const esMesa = (rol === 'chair' || guardado('openmun_mesa_activa') === 'true') &&
+    [actual, guardado('openmun_last_room_id')].includes(cid);
+  if (luaxAccess.hasChair(cid)) return 'abierta';
+  // La organización solo abre los comités de su conferencia: ni una sala rápida de otra, ni una sala
+  // en la que este navegador entró como delegación.
+  const conferencia = localStorage.getItem('openmun_current_conf_id');
+  const rapida = salaRapida(cid);
+  const suyo = rapida ? rapida.conferenceId === conferencia : esMesa || (actual && rol !== 'delegate');
+  if (suyo && luaxAccess.hasOrganization(conferencia)) return 'organizacion';
+  if (rapida) return 'sala-rapida';
+  return esMesa ? 'caducada' : 'crear';
+}
+
 export async function connectLuax(service, { password, ...options } = {}) {
   const cid = service.roomId.toLowerCase();
+  const faltaPin = () => Object.assign(new Error('Vuelve a entrar como Mesa con el PIN de Mesa: «Unirse a una sala» → Mesa.'), { status: 401 });
   service.luaxSession = null;
   service.luaxCountry = null; // the delegation the server confirmed
   let conferenceId = localStorage.getItem('openmun_current_conf_id');
   if (service.isChair) {
-    if (!luaxAccess.hasChair(cid)) {
+    const entrada = entradaDeMesa(cid);
+    if (entrada === 'organizacion') {
+      // El comité puede ser de otra conferencia que la abierta en esta pestaña: entonces hace falta su PIN.
+      await luaxAccess.enterChairWithoutPin(conferenceId, cid).catch(error => { throw error?.status === 403 ? faltaPin() : error; });
+    } else if (entrada === 'sala-rapida') {
+      // La sesión de Mesa caducó: el PIN de Mesa de la sala rápida la abre de nuevo.
       const rapida = salaRapida(cid);
-      if (conferenceId && luaxAccess.hasOrganization(conferenceId)) {
-        await luaxAccess.enterChairWithoutPin(conferenceId, cid);
-      } else if (rapida) {
-        // La sesión de Mesa caducó: el PIN de Mesa de la sala rápida la abre de nuevo.
-        await luaxAccess.verifyChair(cid, rapida.chairPin);
-        guardarSalaRapida(cid, rapida);
-        conferenceId = rapida.conferenceId;
-        localStorage.setItem('openmun_current_conf_id', conferenceId);
-      } else if (!conferenceId) {
-        conferenceId = await crearSalaRapida(service, cid);
-      } else throw Object.assign(new Error('Vuelve a entrar como Mesa con el PIN de Mesa: «Unirse a una sala» → Mesa.'), { status: 401 });
+      await luaxAccess.verifyChair(cid, rapida.chairPin);
+      guardarSalaRapida(cid, rapida);
+      conferenceId = rapida.conferenceId;
+      localStorage.setItem('openmun_current_conf_id', conferenceId);
+    } else if (entrada === 'crear') {
+      conferenceId = await crearSalaRapida(service, cid);
+    } else if (entrada === 'caducada') {
+      throw faltaPin();
     }
     // Solo se fijan las contraseñas que la sala aún no tiene: una segunda Mesa no cambia las de
     // la primera ni expulsa a quien ya entró con ellas. kept: las que fijó otra persona.

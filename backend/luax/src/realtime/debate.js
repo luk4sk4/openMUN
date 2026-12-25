@@ -5,7 +5,8 @@
 // closes the tab.
 const { httpError } = require('../services/auth');
 const { publicState, privateState, viewFor, REQUEST_KEYS, stateLimit, tooLarge } = require('../services/committeeState');
-const { reduceDebate, diffOps, followRenames, CHAIR_ONLY_KEYS, CHAIR_ONLY_LOGS } = require('../shared/debate.mjs');
+const { reduceDebate, diffOps, followRenames, parcheInverso, CHAIR_ONLY_KEYS, CHAIR_ONLY_LOGS } = require('../shared/debate.mjs');
+const { DESHACIBLES } = require('../shared/deshacer.mjs');
 const { TOPE_PUNTUACION, MOTIVOS_PUNTUACION, recordarBajas } = require('../shared/puntuacion.mjs');
 const { SCORERS } = require('../services/policy');
 const { automaticMinimum } = require('../services/documents');
@@ -117,6 +118,25 @@ function step(entry, action, revision = entry.revision + 1) {
   return { changed: true, revision, ops };
 }
 
+// The last actions of the chairs in a committee, with the state before and after each (references: what
+// did not change is shared). They live only in memory: after a restart there is nothing left to undo.
+const MAX_UNDO = 60;
+const snapshot = entry => ({ ...entry.state, ...entry.private });
+function remember(entry, action, before) {
+  // The clock, because passing to the next speaker also moves it; an undo, to redo it.
+  if (!DESHACIBLES.has(action.type) && !['deshacer', 'controlarRelojDebate'].includes(action.type)) return;
+  entry.done = [...(entry.done ?? []), { id: action.id, at: action.at, before, after: snapshot(entry) }].slice(-MAX_UNDO);
+}
+// «Undo» names the actions; what they changed is worked out here, never taken from the browser, and
+// travels in the logged action so that replaying it reaches the same state.
+function resolveUndo(entry, action) {
+  const ids = Array.isArray(action.payload.acciones) ? action.payload.acciones.slice(0, 10) : [];
+  const done = (entry.done ?? []).filter(item => ids.includes(item.id));
+  if (!ids.length || done.length !== new Set(ids).size) throw httpError(409, 'Esto ya no se puede deshacer.');
+  const parches = done.reverse().map(item => parcheInverso(item.before, item.after, item.at)).filter(Boolean);
+  return { ...action, payload: { parches } };
+}
+
 function createDebate({ io, live, documents }) {
   // The two audiences of a room; each member is in exactly one role room, so a role nobody listed
   // receives the least.
@@ -178,8 +198,16 @@ function createDebate({ io, live, documents }) {
     // The room sees the change at once, as before. echo: the push names the action, for its sender.
     apply(entry, action, { echo = false } = {}) {
       const { paises } = entry.state;
+      const before = snapshot(entry);
+      const undone = action.type === 'deshacer' && action.payload.acciones;
+      if (action.type === 'deshacer') action = resolveUndo(entry, action);
       const result = step(entry, action);
-      if (!result.changed) return { changed: false, revision: entry.revision, stored: null };
+      if (!result.changed) {
+        if (undone) throw httpError(409, 'Alguien lo cambió después: no queda nada que deshacer.');
+        return { changed: false, revision: entry.revision, stored: null };
+      }
+      if (undone) entry.done = entry.done.filter(item => !undone.includes(item.id));
+      remember(entry, action, before);
       const stored = live.record(entry, result.revision, action);
       live.apply(entry, result.revision, entry.state);
       queue(entry, result.revision, result.ops, echo ? action.id : null);
@@ -193,6 +221,7 @@ function createDebate({ io, live, documents }) {
     replace(entry, state, privatePart) {
       flush(entry);
       entry.sizes = null;
+      entry.done = [];
       const revision = entry.revision + 1;
       const { paises } = entry.state;
       // The logs follow a delegation the import renames, as they do when a chair renames it.

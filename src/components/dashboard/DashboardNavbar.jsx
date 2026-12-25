@@ -7,6 +7,7 @@ import SessionMenuDropdown from './SessionMenuDropdown';
 import ModoTrabajoSwitch from './ModoTrabajoSwitch';
 import { TAB_CONFIG } from '../../utils/dashboardTabs';
 import DashboardSubheader from './DashboardSubheader';
+import BotonDeshacer from './BotonDeshacer';
 import conferenceService from '../../services/conferenceService';
 import useTabIndicator from '../../hooks/useTabIndicator';
 import { abrirMesaPrivada } from '../../services/canalLocal';
@@ -176,6 +177,7 @@ const DashboardNavbar = ({
         quorum={activeTab === 'COMIENZO' ? null : quorum}
         tipoSesion={tipoSesion} cambiarTipoSesion={cambiarTipoSesion}
         activeTab={activeTab}
+        deshacer={<BotonDeshacer />}
         togglePuntuar={togglePuntuar}
         isPuntuarOpen={isPuntuarOpen}
         fullscreenMode={fullscreenMode}

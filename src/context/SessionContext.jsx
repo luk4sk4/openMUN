@@ -26,6 +26,7 @@ import { luaxAccess } from '../services/luaxAccess';
 import { olvidarSalasRapidas, salaRapida, recordarSalaRapida } from '../services/luaxRealtime';
 import liveRoom from '../services/liveRoom';
 import { canalLocal } from '../services/canalLocal';
+import { historial } from '../services/historial';
 import { esAccionPuntuacion, normalizarPuntuacion } from '../../backend/luax/src/shared/puntuacion.mjs';
 import { copiaDe, olvidarCola, olvidarCopia } from '../services/colaPuntuacion';
 import { CLAVE_ASIENTO, usePuntuador } from '../hooks/usePuntuador';
@@ -393,6 +394,7 @@ export const SessionProvider = ({ children }) => {
     ultimoServidorRef.current = null;
     pendientesRef.current = [];
     reemplazoRef.current = true;
+    historial.vaciar();
     olvidarCopia();
   }, []);
 
@@ -431,6 +433,7 @@ export const SessionProvider = ({ children }) => {
     const accion = { type, payload, id: nuevoIdAccion(), at: Date.now() };
     const previo = debateDe(stateRef.current);
     const siguiente = reduceDebate(previo, accion);
+    if (emitir) historial.apuntar(accion, previo, siguiente);
     if (siguiente !== previo) aplicarDebate(siguiente);
     if (emitir) {
       if (servidorActivoRef.current && liveRoom.socket) {
@@ -444,6 +447,23 @@ export const SessionProvider = ({ children }) => {
     }
     return siguiente;
   }, [aplicarDebate, emitirAccion]);
+
+  // Deshacer y rehacer: devuelven qué fue, o null si no hay nada. En una sala, el servidor lo calcula con su
+  // copia: solo se le dice qué acciones son.
+  const revertir = useCallback((payload) => {
+    const accion = { type: 'deshacer', payload, id: nuevoIdAccion(), at: Date.now() };
+    const previo = debateDe(stateRef.current);
+    const siguiente = reduceDebate(previo, accion);
+    if (siguiente !== previo) {
+      aplicarDebate(siguiente);
+      if (servidorActivoRef.current && liveRoom.socket) pendientesRef.current = [...pendientesRef.current, accion];
+      emitirAccion('deshacer', { acciones: payload.acciones }, accion.id);
+      canalLocal.accion(accion, previo, siguiente);
+    }
+    return { accion, previo, siguiente };
+  }, [aplicarDebate, emitirAccion]);
+  const deshacer = useCallback(() => historial.deshacer(revertir), [revertir]);
+  const rehacer = useCallback(() => historial.rehacer(revertir), [revertir]);
 
   const actualizarSesionesDebate = useCallback((sesiones, ultimaActividad, emitir = true) => {
     despachar('actualizarSesionesDebate', {
@@ -2108,6 +2128,8 @@ export const SessionProvider = ({ children }) => {
   const puntuador = usePuntuador({ despachar, stateRef });
 
   const contextValue = useMemo(() => ({
+    deshacer,
+    rehacer,
     tipoSesion,
     cambiarTipoSesion,
     paises,
@@ -2205,6 +2227,8 @@ export const SessionProvider = ({ children }) => {
     cargarComiteCloud,
     eliminarComiteCloud
   }), [
+    deshacer,
+    rehacer,
     tipoSesion,
     cambiarTipoSesion,
     paises,

@@ -14,6 +14,7 @@ const DashboardSubheader = ({
   roomId,
   liveRoom = true,
   activeTab,
+  deshacer = null, // the chair's undo button (BotonDeshacer)
   togglePuntuar,
   isPuntuarOpen = false,
   isMaximized = false,
@@ -67,6 +68,7 @@ const DashboardSubheader = ({
           onClick={() => cambiarTipoSesion(state)}
         >{label}</button>)}
       </div>}
+      {deshacer}
       {togglePuntuar && (
         <button type="button" className="dashboard-puntuar" aria-pressed={isPuntuarOpen} title={t('scoring.ui.panelTooltip')} onClick={togglePuntuar}>
           <ClipboardCheck size={14} aria-hidden="true" /><span>{t('scoring.ui.panel')}</span>

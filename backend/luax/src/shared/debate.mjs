@@ -9,6 +9,7 @@
 // ESM so Vite can import it; the backend loads it with require() (Node >= 22.12).
 
 import { aplicarEnmiendaAArticulos, reconstruirTextoResolucion } from './resolution.mjs';
+import { CLAVES_DESHACER, aplicarInverso, inverso } from './deshacer.mjs';
 import { PUNTUACION_ACTIONS, abrirPrimeraSesion, conservarIds, esAccionPuntuacion, recordarBajas, reducePuntuacion } from './puntuacion.mjs';
 
 export const DEFAULT_ROOM_SETTINGS = Object.freeze({
@@ -60,7 +61,7 @@ export const SESSION_ACTIONS = Object.freeze(['cambiarTipoSesion', 'registrarVot
   'ordenarMocionesDisruptividad', 'registrarIntervencion', 'actualizarRelojGSL', 'setEnmiendasSesion',
   'guardarResolucionEnmiendas', 'agregarEnmiendaResolucion', 'resolverEnmiendaResolucion',
   'eliminarEnmiendaResolucion', 'eliminar_propuesta_enmienda', 'controlarRelojDebate', 'aceptarPropuestaEnmienda',
-  'editarArticulo', 'eliminarArticulo', 'agregarArticulo', 'agregarPais', 'ajustarHistorico', ...PUNTUACION_ACTIONS]);
+  'editarArticulo', 'eliminarArticulo', 'agregarArticulo', 'agregarPais', 'ajustarHistorico', 'deshacer', ...PUNTUACION_ACTIONS]);
 
 export const VOTES = Object.freeze(['favor', 'contra', 'abstencion', 'pasar', 'favor_derechos', 'contra_derechos']);
 export const SPEECHES = Object.freeze(['GSL', 'CAUCUS', 'MOTION', 'POINT_MOTION', 'POINT']);
@@ -413,6 +414,42 @@ function controlarReloj(state, comando, payload, at) {
   if (otroCorre && !corre) Object.assign(next, { modo: previo.modo, corriendo: true, timestamp: sigue });
   else Object.assign(next, { modo, corriendo: corre, timestamp: corre && corria ? sigue : at });
   return set(state, { relojDebateState: next });
+}
+
+// ── Undo ─────────────────────────────────────────────────────────────────────────────────────
+// What takes back one action, from the state before and after it (shared/deshacer.mjs). `at` is when it
+// happened. Null when it changed nothing an undo touches.
+export function parcheInverso(antes, despues, at) {
+  const parche = { at };
+  for (const clave of CLAVES_DESHACER) {
+    const parte = antes[clave] === despues[clave] ? null : inverso(antes[clave], despues[clave]);
+    if (parte) (parche.partes ??= {})[clave] = parte;
+  }
+  if (!mismaHora(antes.relojDebateState, despues.relojDebateState)) {
+    parche.reloj = { antes: { ...RELOJ_INICIAL, ...object(antes.relojDebateState) }, despues: { ...RELOJ_INICIAL, ...object(despues.relojDebateState) } };
+  }
+  return parche.partes || parche.reloj ? parche : null;
+}
+const mismaHora = (a, b) => Object.keys(RELOJ_INICIAL).every(campo => (object(a)[campo] ?? RELOJ_INICIAL[campo]) === (object(b)[campo] ?? RELOJ_INICIAL[campo]));
+
+// The patches of one gesture (passing to the next speaker moves the list and the clock), newest first.
+function deshacer(state, parches, at) {
+  let next = state;
+  for (const parche of list(parches).slice(0, 10)) {
+    if (!isObject(parche)) continue;
+    for (const [clave, parte] of Object.entries(object(parche.partes))) {
+      if (!CLAVES_DESHACER.includes(clave)) continue;
+      const valor = aplicarInverso(next[clave], parte);
+      if (valor !== undefined && valor !== next[clave]) next = { ...next, [clave]: valor };
+    }
+    if (!isObject(parche.reloj)) continue;
+    // The clock nobody touched goes on as if the action had never happened: the speaker who was cut
+    // off kept speaking. One that somebody moved since comes back stopped, with the time it had left.
+    const antes = { ...RELOJ_INICIAL, ...object(parche.reloj.antes) };
+    next = set(next, { relojDebateState: mismaHora(next.relojDebateState, parche.reloj.despues) ? antes
+      : { ...relojEn(antes, parche.at), corriendo: false, timestamp: at } });
+  }
+  return next;
 }
 
 function activarMocion(state, mocion, at) {
@@ -988,6 +1025,10 @@ function reduceAction(current, action) {
         enmiendasSesion: { ...prev, enmiendas: enmiendas.some(e => e?.id === nueva.id) ? enmiendas : [nueva, ...enmiendas].slice(0, MAX_LIST) }
       });
     }
+
+    // parches: worked out by whoever orders the changes (the server, realtime/debate.js; a browser in Local).
+    case 'deshacer':
+      return deshacer(current, p.parches, at);
 
     // Sent by delegates and the room's moderators through their own commands, never as SESSION_ACTION.
     case 'votoDelegacion':

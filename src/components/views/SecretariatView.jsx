@@ -9,6 +9,8 @@ import { getCurrentSpeaker } from '../../utils/speakerNotes';
 import { LUAX_API_URL } from '../../services/luaxAccess';
 import { useAvisos } from '../../services/avisos';
 import { useGlobalHotkeys } from '../../hooks/useGlobalHotkeys';
+import BotonDeshacer from '../dashboard/BotonDeshacer';
+import { useDeshacer } from '../../hooks/useDeshacer';
 import { useAvisosIgnorados } from '../../utils/announcementHelpers';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useSession } from '../../context/SessionContext';
@@ -128,7 +130,10 @@ export default function SecretariatView({ isLight: propIsLight, onExit }) {
   const activa = !enSala && deSala.includes(pestana) ? 'DEBATE' : pestana;
 
   // Los mismos atajos que la pestaña principal.
+  const { deshacer, rehacer } = useDeshacer();
   useGlobalHotkeys({
+    onUndo: deshacer,
+    onRedo: rehacer,
     tabs: pestanas.map(p => p.id),
     onSwitchTab: tab => setPestana(tab === 'VOTING' ? 'VOTACION' : tab),
     onTogglePuntuar: () => setPestana('DEBATE'),
@@ -179,6 +184,7 @@ export default function SecretariatView({ isLight: propIsLight, onExit }) {
       <SecretariatSettingsModal isOpen={ajustesAbiertos} onClose={() => setAjustesAbiertos(false)} roomSettings={roomSettings} updateRoomSettings={updateRoomSettings} />
 
       <ConsoleNavbar
+        deshacer={<BotonDeshacer />}
         title={t('views.secretariat.consoleTitle')}
         roleBadge={t('views.secretariat.badge')}
         roomId={enSala ? roomId : t('liveRoom.local')}

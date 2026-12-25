@@ -50,6 +50,7 @@ import { TAB_CONFIG, getDashboardTabs, updateDocumentTitleForTab } from '../util
 import { useFullscreen } from '../hooks/useFullscreen';
 import { useGridLayout } from '../hooks/useGridLayout';
 import { useGlobalHotkeys } from '../hooks/useGlobalHotkeys';
+import { useDeshacer } from '../hooks/useDeshacer';
 
 const Dashboard = () => {
   const { t } = useTranslation();
@@ -109,12 +110,16 @@ const Dashboard = () => {
   // Lo que se proyecta no lleva notas: al presentar, el panel se cierra y no vuelve solo.
   useEffect(() => { if (isMaximized || activeTab === 'HOME') setIsPuntuarOpen(false); }, [isMaximized, activeTab]);
 
+  const { deshacer, rehacer } = useDeshacer();
+
   // Hook de atajos de teclado globales
   useGlobalHotkeys({
     onOpenCommandPalette: () => setIsCommandPaletteOpen(prev => !prev),
     onOpenQuickAddCountry: () => setIsQuickCountryOpen(prev => !prev),
     onSwitchTab: (tab) => setActiveTab(tab),
     onTogglePuntuar: activeTab === 'HOME' || isMaximized ? undefined : togglePuntuar,
+    onUndo: deshacer,
+    onRedo: rehacer,
     tabs
   });
 

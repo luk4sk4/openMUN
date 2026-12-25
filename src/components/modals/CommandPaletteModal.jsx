@@ -27,11 +27,14 @@ import {
   Presentation,
   MessageSquare,
   ClipboardCheck,
-  Trophy
+  Trophy,
+  Undo2,
+  Redo2
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useSession } from '../../context/SessionContext';
+import { useDeshacer } from '../../hooks/useDeshacer';
 import { useDialog } from '../../hooks/useDialog';
 import { cambiarPuntuarUi } from '../../hooks/usePuntuarUi';
 import { abrirMesaPrivada } from '../../services/canalLocal';
@@ -53,20 +56,17 @@ const CommandPaletteModal = ({
   const { t } = useTranslation();
   const { isLight, toggleThemeMode } = useAccessibility();
   const { controlarRelojDebate } = useSession();
+  const { puede, puedeRehacer, deshacer, rehacer } = useDeshacer();
 
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const inputRef = useRef(null);
   const listRef = useRef(null);
 
-  // Enfocar input al abrir
+  // Cada vez que se abre empieza vacío (el foco lo pone useDialog)
   useEffect(() => {
     if (isOpen) {
       setQuery('');
       setSelectedIndex(0);
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 50);
     }
   }, [isOpen]);
 
@@ -80,7 +80,6 @@ const CommandPaletteModal = ({
         title: t('avisos.title'),
         desc: t('ui.issueAndReviewOfficialAnnouncementsBetweenChairsStaffAndOrganizers'),
         icon: Megaphone,
-        shortcut: 'V',
         action: () => {
           openAvisosModal?.();
         }
@@ -96,6 +95,8 @@ const CommandPaletteModal = ({
           openQuickAddCountry?.();
         }
       },
+      ...(puede ? [{ id: 'undo', category: 'Debate', title: t('undo.undoCommand'), desc: puede, icon: Undo2, shortcut: 'Ctrl Z', action: deshacer }] : []),
+      ...(puedeRehacer ? [{ id: 'redo', category: 'Debate', title: t('undo.redoCommand'), desc: puedeRehacer, icon: Redo2, action: rehacer }] : []),
       {
         id: 'puntuar',
         category: 'Debate',
@@ -314,7 +315,7 @@ const CommandPaletteModal = ({
         action: () => openExportModal?.()
       }
     ];
-  }, [t, isModular, setActiveTab, toggleThemeMode, isLight, openAccessModal, openLiveModal, openRoomScreen, openExportModal, openPuntuar]);
+  }, [t, isModular, setActiveTab, toggleThemeMode, isLight, openAccessModal, openLiveModal, openRoomScreen, openExportModal, openPuntuar, puede, puedeRehacer, deshacer, rehacer]);
 
   // Filtrar comandos según texto de búsqueda
   const filteredCommands = useMemo(() => {
@@ -410,7 +411,7 @@ const CommandPaletteModal = ({
         >
           <Search size={18} style={{ color: 'var(--muted-text)', flexShrink: 0 }} />
           <input
-            ref={inputRef}
+            data-autofocus
             type="text"
             value={query}
             onChange={(e) => {

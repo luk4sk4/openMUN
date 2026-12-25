@@ -15,6 +15,8 @@ const MOTIVOS = [
   [/no admite cambios en sus firmas/i, 'documents.endorsements.approvedMeanwhile'],
   [/bandeja de la Mesa está llena/i, 'connection.errors.trayFull'],
   [/demasiadas (enmiendas|propuestas) pendientes/i, 'connection.errors.tooManyPending'],
+  [/ya no se puede deshacer/i, 'undo.gone'],
+  [/no queda nada que deshacer/i, 'undo.changed'],
   [/texto es demasiado largo/i, 'connection.errors.textTooLong']
 ];
 const MOTIVOS_DE_PUNTUAR = new Map(Object.entries(MOTIVOS_PUNTUACION).map(([motivo, texto]) => [texto, 'scoring.errors.' + motivo]));

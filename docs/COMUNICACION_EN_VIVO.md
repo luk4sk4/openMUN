@@ -59,6 +59,15 @@ Un comité puede tener varias Mesas conectadas (cuatro o las que haga falta). To
 - Editar, borrar o añadir una cláusula cambia solo esa cláusula.
 - Cada votación tiene su ronda: un voto que llega después de que la Mesa reinicie la votación no cuenta en la nueva.
 
+### Deshacer
+
+Ctrl+Z (o el botón de la barra, o Ctrl+K) deshace lo último que hizo **esa** pestaña en el debate; Ctrl+Mayús+Z lo rehace. Un gesto es una sola cosa aunque sean varias acciones: «siguiente orador» devuelve a la delegación, la lista y el reloj.
+
+- No se vuelve a una foto antigua: cada acción guarda su **parche inverso** (qué cambió y cómo estaba) y solo se aplica a lo que sigue como esa acción lo dejó. Si otra Mesa añadió a Kenia después de que tú vaciaras la lista, al deshacer vuelve la lista y Kenia sigue en ella. Si no queda nada que devolver, lo dice.
+- El reloj sigue como si nada si nadie lo ha tocado desde entonces. Si lo han tocado, vuelve parado y con el tiempo que quedaba.
+- En una sala, el navegador solo manda *qué* acciones deshacer. El parche lo guarda y lo aplica el servidor (las últimas 60 acciones), y queda en el registro como una acción más: tras un reinicio el resultado es el mismo.
+- Se puede deshacer lo que cambia listas, asistencia, mociones, votos y resoluciones ([`DESHACIBLES`](../backend/luax/src/shared/deshacer.mjs)). Las notas, las puntuaciones y las peticiones de las delegaciones no.
+
 ### Si una Mesa cierra la pestaña, o no hay ninguna
 
 La sala sigue funcionando. Las delegaciones pueden votar, pedir la palabra y proponer enmiendas, y Mesa privada puede aprobar solicitudes y registrar votos. Cuando una Mesa vuelve a entrar, recibe el estado actual.

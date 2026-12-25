@@ -18,6 +18,8 @@ export function useGlobalHotkeys({
   onOpenQuickAddCountry,
   onSwitchTab,
   onTogglePuntuar,
+  onUndo,
+  onRedo,
   tabs = DASHBOARD_TABS
 }) {
   useEffect(() => {
@@ -41,6 +43,17 @@ export function useGlobalHotkeys({
       }
 
       if (!atajoPermitido(e, document.activeElement, document.querySelector(DIALOGO))) return;
+
+      // Ctrl+Z / Ctrl+Mayús+Z (o Ctrl+Y) -> deshacer y rehacer. En un campo de texto deshace lo escrito.
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && ['z', 'y'].includes(e.key.toLowerCase())) {
+        const rehace = e.shiftKey || e.key.toLowerCase() === 'y';
+        const orden = rehace ? onRedo : onUndo;
+        if (orden) {
+          e.preventDefault();
+          orden();
+        }
+        return;
+      }
 
       // 3.1 Tecla A -> Buscador rápido de país para añadir al debate activo
       if (e.key.toLowerCase() === 'a' && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -99,6 +112,8 @@ export function useGlobalHotkeys({
     onOpenQuickAddCountry,
     onSwitchTab,
     onTogglePuntuar,
+    onUndo,
+    onRedo,
     tabs
   ]);
 }

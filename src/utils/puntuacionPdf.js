@@ -23,7 +23,7 @@ export async function puntuacionPDF(calculo, opciones) {
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const { t, soloComentarios = false, comite = '', idioma = 'es' } = opciones;
-  const { quien, sesion } = textosDe(calculo, opciones);
+  const { quien, sesion, origen } = textosDe(calculo, opciones);
   const ancho = doc.internal.pageSize.getWidth();
   const alto = doc.internal.pageSize.getHeight();
   const util = ancho - 2 * MARGEN;
@@ -155,7 +155,7 @@ export async function puntuacionPDF(calculo, opciones) {
       }
       if (ficha.comentarios.length) {
         apartado(t('scoring.export.comments'), ficha.nombre);
-        for (const c of ficha.comentarios) { parrafo(`${sesion(c.s)}, ${quien(c.a)}: ${c.texto}`, ficha.nombre); y += 4; }
+        for (const c of ficha.comentarios) { parrafo(`${origen(c.s)}, ${quien(c.a)}: ${c.texto}`, ficha.nombre); y += 4; }
       }
     }
   }

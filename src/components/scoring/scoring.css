@@ -65,6 +65,9 @@
 .pt-criterio:has(.pt-notas-diez :focus) { background: var(--accent-soft); box-shadow: 0 0 0 5px var(--accent-soft); border-radius: 5px; }
 .pt-panel:has(.pt-notas-diez :focus) .pt-tick kbd { visibility: hidden; }
 
+/* Lo que no es de ninguna sesión: position paper y comentario general. */
+.pt-general { display: flex; flex-direction: column; gap: 14px; padding-top: 12px; border-top: 1px solid var(--subborder-color); }
+
 /* ── Panel rápido ── */
 .pt-panel { position: fixed; z-index: 990; top: 108px; right: 0; bottom: 0; width: 360px; display: flex; flex-direction: column; background: var(--panel-color); border-left: 1px solid var(--border-color); box-shadow: -12px 0 16px -16px rgba(0, 0, 0, .35); }
 .pt-panel-cabecera { display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--subborder-color); }
@@ -185,6 +188,8 @@
 .pt-lista > li > b { min-width: 48px; text-align: right; }
 .es-descartado > :first-child { text-decoration: line-through; }
 .pt-raiz .pt-comentario { padding: 4px 0 4px 12px; border-left: 2px solid var(--border-color); overflow-wrap: anywhere; white-space: pre-wrap; }
+.pt-raiz .pt-comentarios-de { padding-bottom: 12px; border-bottom: 1px solid var(--subborder-color); }
+.pt-comentarios-de .pt-enlace { gap: 8px; color: var(--text-color); overflow-wrap: anywhere; }
 .pt-comentario footer { font-size: .72rem; }
 
 /* Por el ancho de la vista, no el de la ventana: como widget puede ser estrecha en una pantalla grande. */
@@ -224,7 +229,7 @@
   .pt-notas-diez { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .pt-medio { flex-basis: 52px; }
   .pt-vista { height: auto; padding: 4px 0 0; }
-  .pt-pestanas { gap: 13px; }
+  .pt-pestanas { flex-wrap: wrap; gap: 0 13px; }
   .pt-parte { overflow: visible; }
   .pt-barra > .pt-buscador { max-width: none; margin-left: 0; flex-basis: 100%; }
   .pt-barra > .pt-pestanas { flex-basis: 100%; }

@@ -54,7 +54,7 @@ export const PREMIOS_SERIE = Object.freeze(['mejor', 'destac', 'mencion']);
 
 const pesos = lista => Object.freeze(lista.map(([id, p]) => Object.freeze(id === 'pp' ? { id, p, u: true } : { id, p })));
 export const PLANTILLAS_PUNTUACION = Object.freeze({
-  general: pesos([['ora', 1], ['con', 1], ['dip', 1], ['lid', 1], ['red', 1], ['pro', 1]]),
+  general: pesos([['ora', 1], ['con', 1], ['dip', 1], ['lid', 1], ['red', 1], ['pro', 1], ['pp', 1]]),
   asamblea: pesos([['ora', 20], ['lid', 20], ['red', 20], ['dip', 15], ['pp', 15], ['pro', 10]]),
   seguridad: pesos([['ora', 15], ['lid', 15], ['red', 20], ['dip', 25], ['pp', 15], ['pro', 10]]),
   crisis: pesos([['ora', 15], ['lid', 10], ['red', 35], ['dip', 15], ['pp', 15], ['pro', 10]]),
@@ -324,7 +324,8 @@ export function recordarBajas(p, antes, despues) {
 }
 
 // The first clock of the committee opens its first session. What was scored while there was none belongs
-// to it: left in «no session» it would seem to have been erased. Single-score criteria stay where they are.
+// to it: left in «no session» it would seem to have been erased. What belongs to no session stays where it
+// is: the single-score criteria and the general comment about the delegation.
 export function abrirPrimeraSesion(p, inicio) {
   if (!esNuestra(p) || !esSesion(inicio) || !inicio) return p;
   const unicos = new Set(list(p.criterios).filter(c => c.u).map(c => c.id));
@@ -332,11 +333,11 @@ export function abrirPrimeraSesion(p, inicio) {
   const hojas = Object.fromEntries(Object.entries(p.hojas).map(([clave, hoja]) => {
     const cero = hoja.s.find(parte => parte.s === 0);
     const mueve = cero?.v.filter(([c]) => !unicos.has(c)) ?? [];
-    if (!mueve.length && !cero?.c) return [clave, hoja];
+    if (!mueve.length) return [clave, hoja];
     cambia = true;
     const suya = hoja.s.find(parte => parte.s === inicio) || { s: inicio, v: [] };
-    const partes = [parteDeHoja(0, cero.v.filter(([c]) => unicos.has(c))),
-      parteDeHoja(inicio, [...suya.v, ...mueve.filter(([c]) => !suya.v.some(([x]) => x === c))], suya.c || cero.c, suya.f),
+    const partes = [parteDeHoja(0, cero.v.filter(([c]) => unicos.has(c)), cero.c),
+      parteDeHoja(inicio, [...suya.v, ...mueve.filter(([c]) => !suya.v.some(([x]) => x === c))], suya.c, suya.f),
       ...hoja.s.filter(parte => parte.s !== 0 && parte.s !== inicio)];
     return [clave, { ...hoja, s: partes.filter(Boolean).sort((a, b) => a.s - b.s) }];
   }));

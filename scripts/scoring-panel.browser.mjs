@@ -120,7 +120,7 @@ test('the panel: the speaker first, one tap per tick, the keyboard, and the deba
     assert.equal(await count(page, 'POI hecho'), '1', 'a digit inside a criterion is a score, not a tick');
 
     // A comment half written keeps its delegation when the speaker changes.
-    await panel.locator('textarea').fill('Escucha y responde');
+    await panel.getByLabel('Comentario de la sesión').fill('Escucha y responde');
     await panel.getByRole('button', { name: /siguiente orador/i }).click();
     await panel.getByRole('button', { name: /Ahora habla España/ }).click();
     await panel.locator('.pt-delegacion', { hasText: 'España' }).waitFor();
@@ -170,7 +170,7 @@ test('the full view: ranking, awards, criteria, closing, the history and the fil
     assert.equal(await card.getByRole('button', { name: 'No contar' }).count(), 3);
     for (const radio of await card.getByRole('radio', { name: '9', exact: true }).all()) await radio.click();
     await card.getByText(/0,75 × 9,00 \+ 0,25 × /).waitFor();
-    await card.locator('textarea').fill('Muy buena negociación');
+    await card.getByLabel('Comentario de la sesión').fill('Muy buena negociación');
     await card.getByRole('button', { name: 'Delegación siguiente' }).click();
     for (const radio of await page.getByRole('dialog').getByRole('radio', { name: '6', exact: true }).all()) await radio.click();
     await page.keyboard.press('Escape');
@@ -196,7 +196,7 @@ test('the full view: ranking, awards, criteria, closing, the history and the fil
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
     const order = () => criteria.locator('li .pt-editor-campos > label:first-child input').evaluateAll(inputs => inputs.map(input => input.value));
-    await page.waitForFunction(() => document.querySelectorAll('.pt-editor')[0].children[4].querySelector('input').value === 'Improvisación');
+    await page.waitForFunction(() => document.querySelectorAll('.pt-editor')[0].children[5].querySelector('input').value === 'Improvisación');
     await criteria.getByRole('button', { name: 'Archivar Improvisación' }).click();
     assert.ok(!(await order()).includes('Improvisación'));
     await criteria.getByText('Archivados (1)').click();
@@ -209,7 +209,7 @@ test('the full view: ranking, awards, criteria, closing, the history and the fil
     await page.getByRole('button', { name: 'Aplicar', exact: true }).click();
     await page.getByText(/Se usarán: .* Se archivarán: /).waitFor();
     await page.getByRole('button', { name: 'Cancelar' }).last().click();
-    assert.equal((await ana.scoring()).criterios.filter(c => !c.x).length, 6);
+    assert.equal((await ana.scoring()).criterios.filter(c => !c.x).length, 7);
 
     // The three files open and hold what the screen shows.
     const file = async (format) => {
@@ -252,7 +252,7 @@ test('the full view: ranking, awards, criteria, closing, the history and the fil
     // A backup of another committee says what is lost, and saves it first.
     const old = JSON.stringify({ version: '2.0', tipo: 'openmun_full_backup', comision: 'Viejo', paises: COUNTRIES });
     await page.locator('input[type="file"][accept*="json"]').first().setInputFiles({ name: 'viejo.json', mimeType: 'application/json', buffer: Buffer.from(old) });
-    await page.getByText(/El comité en pantalla tiene 13 notas o comentarios/).waitFor();
+    await page.getByText(/El comité en pantalla tiene 15 notas o comentarios/).waitFor();
     const [saved] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Descargar respaldo y cargar' }).click()]);
     assert.match(readFileSync(await saved.path(), 'utf8'), /Muy buena negociación/);
     await ana.until(() => window.sesion().puntuacion === null);

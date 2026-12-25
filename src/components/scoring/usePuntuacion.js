@@ -48,7 +48,8 @@ export function usePuntuacion() {
     const n = calculo.sesiones.indexOf(s);
     return n === -1 ? t('scoring.noSession') : t('scoring.sessionNumber', { n: n + 1 });
   };
-  return { t, session, puntuacion, puntuador, calculo, sesionActual, avisar, formato, nombreSesion, yo: puntuador.evaluador.id, cerrada: calculo.ajustes.cerrada };
+  const origenComentario = s => (s ? nombreSesion(s) : t('scoring.generalComment'));
+  return { t, session, puntuacion, puntuador, calculo, sesionActual, avisar, formato, nombreSesion, origenComentario, yo: puntuador.evaluador.id, cerrada: calculo.ajustes.cerrada };
 }
 
 // Lo que un evaluador ha apuntado de una delegación en una sesión: { v: [[criterio, nota]], c?, f? }, o null.

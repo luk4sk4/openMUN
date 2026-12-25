@@ -29,7 +29,7 @@ const nota = (d, s, c, v, a = ANA) => ['puntuarNota', { d, s, c, v, a }];
 const tick = (d, tipo, at) => ['puntuarMarca', { d, t: tipo }, at];
 const discurso = (pais, en, i) => ({ id: en + i, pais, fecha: new Date(en + i).toISOString() });
 const ficha = (calculo, delegacion) => calculo.delegaciones.find(f => f.id === delegacion);
-const todos = (d, v) => ['ora', 'con', 'dip', 'lid', 'red', 'pro'].map(c => nota(d, 0, c, v));
+const todos = (d, v) => ['ora', 'con', 'dip', 'lid', 'red', 'pro', 'pp'].map(c => nota(d, 0, c, v));
 
 test('the worked example of the contract gives 7.16', () => {
   const estado = comite([
@@ -57,8 +57,8 @@ test('what is missing is said, never counted as a zero', () => {
   assert.deepEqual([nada.final, nada.rubrica, nada.estado, nada.clasifica, nada.participacion], [null, null, 'sinEvaluar', false, 1.25]);
   const pocas = con([nota('fr', 0, 'ora', 9), nota('fr', 0, 'dip', 9)]);
   assert.deepEqual([pocas.final, pocas.estado, pocas.clasifica], [9, 'provisional', false]);
-  const mitad = con([nota('fr', 0, 'ora', 9), nota('fr', 0, 'dip', 9), nota('fr', 0, 'red', 9)]);
-  assert.deepEqual([mitad.final, mitad.estado, mitad.clasifica, mitad.criteriosConNota, mitad.criteriosQuePesan], [9, 'incompleta', true, 3, 6]);
+  const mitad = con([nota('fr', 0, 'ora', 9), nota('fr', 0, 'dip', 9), nota('fr', 0, 'red', 9), nota('fr', 0, 'pp', 9)]);
+  assert.deepEqual([mitad.final, mitad.estado, mitad.clasifica, mitad.criteriosConNota, mitad.criteriosQuePesan], [9, 'incompleta', true, 4, 7]);
   const sinHechos = con(todos('fr', 8));
   assert.deepEqual([sinHechos.final, sinHechos.participacion, sinHechos.estado], [8, null, 'completa']);
   const soloHechos = con([['ajustarPuntuacion', { cambios: { pesoRubrica: 0 } }], tick('cl', 'poi'), tick('fr', 'poi'), tick('fr', 'poi')]);
@@ -127,7 +127,7 @@ test('a criterion made single-score counts one score per person, never a mean wi
 });
 
 test('with every weight at 0 it says so, and a removed delegation keeps its name', () => {
-  const ceros = ['ora', 'con', 'dip', 'lid', 'red', 'pro'].map(id => ['guardarElementoPuntuacion', { lista: 'criterios', id, cambios: { p: 0 } }]);
+  const ceros = ['ora', 'con', 'dip', 'lid', 'red', 'pro', 'pp'].map(id => ['guardarElementoPuntuacion', { lista: 'criterios', id, cambios: { p: 0 } }]);
   assert.equal(calcularPuntuacion(comite([...ceros, ...todos('fr', 8)])).sinPesos, true);
   assert.equal(calcularPuntuacion(comite([...ceros, ['ajustarPuntuacion', { cambios: { pesoRubrica: 0 } }]])).sinPesos, false);
   const estado = comite(todos('fr', 8));
@@ -215,6 +215,14 @@ test('the CSV reads back as the same table, and a delegation called =1+1 is only
   assert.match(celda('Comentarios'), /^Sesión 1, Ana: Buen tono, "claro"/);
   assert.match(puntuacionCSV(calculo, { t, nombres: false }), /Sesión 1, Evaluador 1: /);
   assert.ok(!cabecera.some(texto => /scoring\./.test(texto)), 'every heading has its text');
+});
+
+test('a comment that belongs to no session is exported as general, not as one without a session', () => {
+  const calculo = calcularPuntuacion(comite([['nombrarEvaluador', { n: 'Ana' }], ['anotarHoja', { d: 'fr', s: S1, c: 'Hoy bien' }], ['anotarHoja', { d: 'fr', s: 0, c: 'Muy constante' }]]));
+  const csv = puntuacionCSV(calculo, { t });
+  assert.match(csv, /Comentario general, Ana: Muy constante\nSesión 1, Ana: Hoy bien/);
+  const comentarios = hojasDelLibro(calculo, { t }).find(([nombre]) => nombre === 'Comentarios')[1];
+  assert.deepEqual(comentarios.slice(1), [['Francia', 'Comentario general', 'Ana', 'Muy constante'], ['Francia', 'Sesión 1', 'Ana', 'Hoy bien']]);
 });
 
 test('the comments sheet for delegates carries no score, rank, tick or evaluator', async () => {

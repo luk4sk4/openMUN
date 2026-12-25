@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { avanzarPaseLista, listaPaseLista, PASE_INICIAL, puedeAbstenerse, resultadoVotacion } from '../../utils/votacion';
 import {
-  Vote,
   ZoomIn,
   ZoomOut,
   RotateCcw,
@@ -9,24 +8,13 @@ import {
   Minimize2,
   CheckCircle2,
   XCircle,
-  AlertTriangle,
-  HelpCircle,
   Crown,
   Search,
-  Users,
-  Eye,
-  Sliders,
-
-  Info,
   X,
-  Target,
-  Flame,
   Check,
-  Globe,
   Play,
   SkipForward,
   ChevronLeft,
-  ChevronRight,
   Square,
   Settings,
   ShieldAlert,
@@ -39,7 +27,7 @@ import { useConfirm } from '../../context/ConfirmContext';
 import { useToast } from '../../context/ToastContext';
 import { ListaDerechos } from './VotosConDerechos';
 import CountryFlag from '../common/CountryFlag';
-import { emojiToIso, normalizarBandera, DICCIONARIO_PAISES_ISO } from '../../utils/flags';
+import { normalizarBandera, DICCIONARIO_PAISES_ISO } from '../../utils/flags';
 import worldSvgRaw from '../../assets/world.svg?raw';
 
 // Normalizador estricto de texto
@@ -1756,7 +1744,6 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             {PARSED_WORLD_PATHS.map((p, idx) => {
               // 1. Identificar país del contexto
               const country = (p.iso && countryLookup.get(p.iso)) || countryLookup.get(p.normName) || null;
-              const countryIdentifier = country ? country.id : (p.iso || p.normName);
               const voto = country ? (votos[country.id] || votos[String(country.id)]) : null;
               const isPresente = country ? (country.estatus === 'Presente' || country.estatus === 'Presente y Votando') : false;
               const isCurrentRollCall = modoRollCall && paisActualRollCall && country && (country.id === paisActualRollCall.id);

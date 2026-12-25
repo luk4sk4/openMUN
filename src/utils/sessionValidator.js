@@ -74,7 +74,7 @@ export function limpiarDatosSesionPrevia(conservarKeys = []) {
   try {
     sessionStorage.removeItem('openmun_descartados_avisos');
     sessionStorage.removeItem('openmun_notes');
-  } catch (e) {}
+  } catch {}
 }
 
 export const ALLOWED_STORAGE_KEYS = new Set([

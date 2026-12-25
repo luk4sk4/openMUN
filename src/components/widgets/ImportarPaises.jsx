@@ -20,8 +20,7 @@ import {
   Download,
   ArrowUpDown,
   Check,
-  RotateCcw,
-  Users,
+  Users
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -178,9 +177,9 @@ function detectarColumnasTabla(filas) {
   }
 
   // 2. Si no hay fila de cabecera clara, detección por scoring estadístico de celdas
-  const scorePais = new Array(maxCols).fill(0);
-  const scoreVeto = new Array(maxCols).fill(0);
-  const scoreBandera = new Array(maxCols).fill(0);
+  const scorePais = Array.from({ length: maxCols }, () => 0);
+  const scoreVeto = Array.from({ length: maxCols }, () => 0);
+  const scoreBandera = Array.from({ length: maxCols }, () => 0);
 
   filas.forEach(r => {
     if (!Array.isArray(r)) return;
@@ -569,8 +568,6 @@ async function parsearXLSX(archivo) {
   return filasMatriz.map((fila, index) => filaAPais(fila, index, infoCols)).filter(Boolean);
 }
 
-const parsearExcel = parsearXLSX;
-
 // ── Componente Principal ────────────────────────────────────────────────────
 const ImportarPaises = ({ initialTab } = {}) => {
   const { t } = useTranslation();
@@ -607,10 +604,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
   const [confirmandoVaciar, setConfirmandoVaciar] = useState(false);
 
   const [urlInputIndividual, setUrlInputIndividual] = useState('');
-  const [filtroIsoIndividual, setFiltroIsoIndividual] = useState('');
-  const [mostrarBuscadorIsoIndividual, setMostrarBuscadorIsoIndividual] = useState(false);
   const [mostrarPersonalizarBandera, setMostrarPersonalizarBandera] = useState(false);
-  const [isDraggingIndividual, setIsDraggingIndividual] = useState(false);
   const [mensajeFeedbackIndividual, setMensajeFeedbackIndividual] = useState('');
 
   const fileInputRef = useRef(null);
@@ -973,22 +967,6 @@ const ImportarPaises = ({ initialTab } = {}) => {
     }
   };
 
-  const handleDropIndividual = async (e) => {
-    e.preventDefault();
-    setIsDraggingIndividual(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file && file.type.startsWith('image/')) {
-      try {
-        const base64 = await procesarImagenBandera(file);
-        setNuevaBandera(base64);
-        setMensajeFeedbackIndividual(t('ui.droppedImageProcessed'));
-        setTimeout(() => setMensajeFeedbackIndividual(''), 3000);
-      } catch (err) {
-        console.error('Error al procesar drop:', err);
-      }
-    }
-  };
-
   const handleAplicarUrlIndividual = () => {
     if (urlInputIndividual.trim()) {
       setNuevaBandera(urlInputIndividual.trim());
@@ -1092,12 +1070,6 @@ const ImportarPaises = ({ initialTab } = {}) => {
       normalizarTexto(p.categoria).includes(q)
     );
   }, [busquedaPreset]);
-
-  // Acciones en lote en la previsualización
-  const handleMarcarTodosVeto = (valor) => {
-    if (!preview) return;
-    setPreview(prev => prev.map(p => ({ ...p, veto: valor })));
-  };
 
   const handleOrdenarPreviewAZ = () => {
     if (!preview) return;

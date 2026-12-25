@@ -1,7 +1,7 @@
 import i18n from '../../languages/index.js';
 import { useCronometroMesa } from '../../hooks/useRelojDebate';
 import React, { useState } from 'react';
-import { Play, Pause, RotateCcw, SkipForward, Clock, ChevronUp, ChevronDown, PictureInPicture2, CheckCircle2, AlertTriangle, Maximize2, Minimize2 } from 'lucide-react';
+import { Play, Pause, RotateCcw, SkipForward, Clock, ChevronUp, ChevronDown, PictureInPicture2, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import CountryFlag from '../common/CountryFlag';
 import FloatingPipTimer from '../common/FloatingPipTimer';
@@ -24,14 +24,6 @@ const CronometroDual = ({
     oradoresCaucus,
     controlarRelojDebate
   } = useSession();
-
-  const handleToggleFullscreen = () => {
-    if (typeof toggleMaximize === 'function') {
-      toggleMaximize();
-    } else {
-      window.dispatchEvent(new CustomEvent('openmun_toggle_fullscreen'));
-    }
-  };
 
   const tipoMocion = (caucusActivo?.activo && caucusActivo.tipo) || modoInicial || caucusActivo?.tipo || 'Caucus Moderado';
   // Una moción personalizada sin turnos de palabra solo cuenta el tiempo total.

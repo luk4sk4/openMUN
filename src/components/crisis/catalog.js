@@ -1,16 +1,16 @@
 import i18n from '../../languages/index.js';
 import { Siren, AlertTriangle, Info, Shield, Landmark, TrendingDown, Cpu, HeartPulse, Vote } from 'lucide-react';
 import {
-  SEVERITIES, TOPICS, SCOPES, SPEEDS, LIMITS, DEFAULT_CHANNEL, DEFAULT_CLOCK, LEGACY_CATEGORIES,
-  clockMinutes, msUntil, splitMinutes, joinMinutes, formatMinutes, reaches, involves
+  SEVERITIES, TOPICS, SPEEDS, LIMITS,
+  clockMinutes, splitMinutes, joinMinutes, formatMinutes, involves
 } from '../../../backend/luax/src/shared/crisis.mjs';
 
 // The crisis room's one catalogue, shared with the server (backend/luax/src/shared/crisis.mjs).
 // Severity decides colour and sound and uses the state tokens; a topic only classifies and is shown
 // with an icon and a word, never a colour.
 export {
-  SEVERITIES, TOPICS, SCOPES, SPEEDS, LIMITS, DEFAULT_CHANNEL, DEFAULT_CLOCK, LEGACY_CATEGORIES,
-  clockMinutes, msUntil, splitMinutes, joinMinutes, formatMinutes, reaches, involves
+  SEVERITIES, TOPICS, SPEEDS, LIMITS,
+  clockMinutes, splitMinutes, joinMinutes, involves
 };
 
 export const SEVERITY = {

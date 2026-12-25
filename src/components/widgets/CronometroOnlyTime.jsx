@@ -1,6 +1,6 @@
 import { useDebateRunning } from '../../hooks/useDebateRunning';
 import React, { useState, useEffect, useRef } from 'react';
-import { Play, Pause, RotateCcw, Plus, Clock, ShieldAlert, Edit, Check, X, ChevronUp, ChevronDown } from 'lucide-react';
+import { Play, Pause, RotateCcw, Edit, Check, X, ChevronUp, ChevronDown } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import { useTranslation } from 'react-i18next';
 
@@ -84,13 +84,13 @@ const CronometroOnlyTime = () => {
   };
 
   const getTimerStyle = (seg, isRunning = false) => {
-    if (seg < 0 || seg === 0) {
+    if (seg <= 0) {
       return { className: 'timer-negative', style: {} };
     }
-    if (seg <= 5 && seg > 0) {
+    if (seg <= 5) {
       return { className: isRunning ? 'timer-blink-red' : 'timer-warning-red', style: {} };
     }
-    if (seg <= 10 && seg > 5) {
+    if (seg <= 10) {
       return { className: 'timer-orange', style: {} };
     }
     return {

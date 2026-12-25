@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, Users, Timer, Check, Plus, X, Crown, Trash2, ArrowUpDown, GripVertical, Globe } from 'lucide-react';
+import { Search, Users, Timer, Plus, X, Crown, Trash2, ArrowUpDown, Globe } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import CountryFlag from '../common/CountryFlag';
 import { useTranslation } from 'react-i18next';

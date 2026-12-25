@@ -143,28 +143,8 @@ export function normalizeSpeakerNote(item) {
 }
 
 export function calculateSpeakerScoreStats(notes, paisNombre) {
-  if (!Array.isArray(notes) || !paisNombre) {
-    return { average: null, count: 0, scores: [] };
-  }
-  const targetCountry = String(paisNombre).toLowerCase().trim();
-  const seenIds = new Set();
-  const matchingNotes = [];
-  for (const rawItem of notes) {
-    const note = normalizeSpeakerNote(rawItem);
-    if (!note || !note.pais || note.nota === null) continue;
-    if (note.id && seenIds.has(note.id)) continue;
-    if (note.id) seenIds.add(note.id);
-    if (note.pais.toLowerCase().trim() === targetCountry) {
-      matchingNotes.push(note.nota);
-    }
-  }
-  const count = matchingNotes.length;
-  if (count === 0) {
-    return { average: null, count: 0, scores: [] };
-  }
-  const sum = matchingNotes.reduce((acc, score) => acc + score, 0);
-  const average = Number((sum / count).toFixed(1));
-  return { average, count, scores: matchingNotes };
+  if (!paisNombre) return { average: null, count: 0, scores: [] };
+  return calculateAllSpeakersStats(notes).get(String(paisNombre).toLowerCase().trim()) || { average: null, count: 0, scores: [] };
 }
 
 export function calculateAllSpeakersStats(notes) {

@@ -165,7 +165,6 @@ const PizarraMociones = () => {
 
   const esModerado = tipo === 'Caucus Moderado';
   const esConsulta = tipo === 'Consulta General';
-  const esNoModerado = tipo === 'Caucus No Moderado';
   const esTour = tipo === 'Tour de Table';
   const esPersonalizada = tipo === 'Personalizada';
   const muestraTiempoTotal = !esTour && !(esPersonalizada && formatoPersonalizada === 'votacion');

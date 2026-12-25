@@ -1,7 +1,6 @@
 import i18n from '../../languages/index.js';
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import {
-  FileSignature,
   Layers,
   BookOpen,
   Upload,
@@ -9,18 +8,11 @@ import {
   Plus,
   Search,
   Filter,
-
   Inbox,
-  AlertCircle,
   Loader2,
   Edit3,
   Check,
   X,
-  RotateCcw,
-  Trash2,
-  Copy,
-  Download,
-  Vote,
   FilePlus,
   FileText,
   ScrollText,
@@ -32,12 +24,7 @@ import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useToast } from '../../context/ToastContext';
 import { useTranslation } from 'react-i18next';
-import {
-  extraerTextoDeArchivo,
-  descargarResolucionDocx,
-  descargarResolucionPdf,
-  descargarResolucionTxt
-} from '../../utils/documentHandlers';
+import { extraerTextoDeArchivo } from '../../utils/documentHandlers';
 import {
   parsearResolucion,
   reconstruirTextoResolucion
@@ -150,7 +137,6 @@ const ControladorEnmiendas = () => {
   // Pestañas principales: 'articulos' | 'consolidado' | 'importar'
   const [tabInterna, setTabInterna] = useState('articulos');
   const [filtroEstado, setFiltroEstado] = useState('todos'); // 'todos' | 'pendiente' | 'aceptada' | 'rechazada'
-  const [filtroTipo, setFiltroTipo] = useState('todos'); // 'todos' | 'adicion' | 'supresion' | 'modificacion'
   const [busqueda, setBusqueda] = useState('');
 
   // Modales
@@ -171,7 +157,6 @@ const ControladorEnmiendas = () => {
   const [rawInputTitulo, setRawInputTitulo] = useState(tituloProyecto || '');
   const [isDragging, setIsDragging] = useState(false);
   const [cargandoArchivo, setCargandoArchivo] = useState(false);
-  const [errorArchivo, setErrorArchivo] = useState(null);
   const fileInputRef = useRef(null);
 
   // Toast de retroalimentación visual no invasivo
@@ -257,7 +242,6 @@ const ControladorEnmiendas = () => {
   const enmiendasFiltradas = useMemo(() => {
     return enmiendas.filter(e => {
       if (filtroEstado !== 'todos' && e.estado?.toLowerCase() !== filtroEstado) return false;
-      if (filtroTipo !== 'todos' && e.tipo?.toLowerCase() !== filtroTipo) return false;
       if (busqueda.trim()) {
         const q = busqueda.toLowerCase();
         const coincidePais = e.paisProponente?.toLowerCase().includes(q);
@@ -268,7 +252,7 @@ const ControladorEnmiendas = () => {
       }
       return true;
     });
-  }, [enmiendas, filtroEstado, filtroTipo, busqueda]);
+  }, [enmiendas, filtroEstado, busqueda]);
 
   // Enmiendas generales / adiciones al final
   const enmiendasGeneralesOFinales = useMemo(() => {
@@ -450,7 +434,6 @@ const ControladorEnmiendas = () => {
   const procesarArchivoSubido = async (file) => {
     if (!file) return;
     setCargandoArchivo(true);
-    setErrorArchivo(null);
 
     try {
       const { texto, nombre } = await extraerTextoDeArchivo(file);
@@ -474,7 +457,6 @@ const ControladorEnmiendas = () => {
     } catch (err) {
       console.error('Error al procesar archivo:', err);
       const msg = err.message || i18n.t('ui.errorProcessingTheSelectedFile');
-      setErrorArchivo(msg);
       addToast({ type: 'error', message: t('ui.errorProcessingFile2', { v0: msg }) });
     } finally {
       setCargandoArchivo(false);

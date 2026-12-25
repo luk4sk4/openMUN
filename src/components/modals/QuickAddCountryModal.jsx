@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Search, Plus, Check, Globe, X, UserPlus, Flame, Users } from 'lucide-react';
+import { Search, Plus, Check, Globe, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
 import CountryFlag from '../common/CountryFlag';

@@ -11,17 +11,10 @@ import {
   Trash2,
   Download,
   Upload,
-  Image as ImageIcon,
-  Palette,
-  Maximize2,
-  Check,
-  ChevronDown,
   Layers,
   Target,
   Compass,
-  Grid,
-  FileImage,
-  RefreshCw
+  Grid
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAccessibility } from '../../context/AccessibilityContext';

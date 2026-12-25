@@ -10,8 +10,7 @@ import {
   Check,
   Search,
   BookOpen,
-  FileText,
-  Printer
+  FileText
 } from 'lucide-react';
 import { reconstruirTextoResolucion } from '../../../utils/resolutionUtils';
 import {
@@ -77,10 +76,6 @@ const VistaConsolidadaOficial = ({
     } finally {
       setDescargando(null);
     }
-  };
-
-  const handleImprimir = () => {
-    window.print();
   };
 
   const articulosFiltrados = articulos.filter(a => {

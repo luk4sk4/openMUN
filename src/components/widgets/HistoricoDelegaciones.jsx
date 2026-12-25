@@ -1,23 +1,22 @@
 import i18n from '../../languages/index.js';
 import { normalizarSesionesDebate, sesionDelRegistro } from '../../utils/debateSessions';
 import React, { useState, useMemo, useEffect } from 'react';
-import { 
-  Search, 
-  Trophy, 
-  Clock, 
-  FileText, 
-  CheckCircle, 
-  ArrowUpDown, 
-  Calendar, 
-  Layers, 
-  Mic, 
-  Flame, 
+import {
+  Search,
+  Clock,
+  FileText,
+  CheckCircle,
+  ArrowUpDown,
+  Calendar,
+  Layers,
+  Mic,
+  Flame,
   FileSignature,
   BarChart3,
   Table,
   Loader2,
   Users,
-  NotebookPen,
+  NotebookPen
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import { delegacionDe } from '../../../backend/luax/src/shared/puntuacion.mjs';
@@ -37,13 +36,13 @@ const extraerClaveFecha = (item) => {
     try {
       const d = new Date(item.fecha);
       if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
-    } catch (e) {}
+    } catch {}
   }
   if (item.id && !isNaN(Number(item.id)) && Number(item.id) > 1000000000000) {
     try {
       const d = new Date(Number(item.id));
       if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
-    } catch (e) {}
+    } catch {}
   }
   return null;
 };
@@ -100,7 +99,7 @@ const HistoricoDelegaciones = () => {
   try {
     const liveRoom = useLiveRoom();
     if (liveRoom?.notes) p2pNotes = liveRoom.notes;
-  } catch (e) {
+  } catch {
     p2pNotes = [];
   }
 

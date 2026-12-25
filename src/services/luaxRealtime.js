@@ -67,7 +67,7 @@ export function applyState(service, data) {
     service.latestSessionState = state;
   } else {
     if (data.revision !== service.luaxRevision + 1) return false;
-    const next = { ...(service.latestSessionState || {}), ...data.patch };
+    const next = { ...service.latestSessionState, ...data.patch };
     for (const name of data.removed || []) delete next[name];
     service.latestSessionState = next;
   }
@@ -520,7 +520,9 @@ export async function sendLuax(service, message) {
     return true;
   } catch (error) {
     // Cut while waiting for the answer: Socket.IO's own text says nothing to the person.
-    if (!error.status && !channel.connected) error = Object.assign(new Error('Sin conexión con el servidor'), { status: 503 });
-    return failed(message, error, service);
+    const err = (!error.status && !channel.connected)
+      ? Object.assign(new Error('Sin conexión con el servidor'), { status: 503 })
+      : error;
+    return failed(message, err, service);
   }
 }

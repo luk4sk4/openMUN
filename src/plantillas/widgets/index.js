@@ -5,16 +5,8 @@ import {
   FileCheck2,
   BarChart3,
   Hourglass,
-  FlaskConical,
   Layers,
-  LayoutTemplate,
-  Sliders,
-  Globe,
-  Star,
-  Zap,
-
-  Flame,
-  Dices
+  Flame
 } from 'lucide-react';
 
 import gslStandard from './gsl_standard.json';
@@ -32,19 +24,11 @@ const ICON_MAP = {
   FileCheck2,
   BarChart3,
   Hourglass,
-  FlaskConical,
   Layers,
-  LayoutTemplate,
-  Sliders,
-  Globe,
-  Star,
-  Zap,
-
-  Flame,
-  Dices
+  Flame
 };
 
-export const RAW_PLANTILLAS_WIDGETS = [
+export const PRESET_TEMPLATES = [
   gslStandard,
   debateModerado,
   votacionQuorum,
@@ -52,13 +36,7 @@ export const RAW_PLANTILLAS_WIDGETS = [
   estadisticasInfo,
   caucusSimple,
   crisisLab
-];
-
-export const PLANTILLAS_WIDGETS = RAW_PLANTILLAS_WIDGETS.map(tpl => ({
+].map(tpl => ({
   ...tpl,
   icon: typeof tpl.icon === 'string' ? (ICON_MAP[tpl.icon] || Layers) : tpl.icon
 }));
-
-export const PRESET_TEMPLATES = PLANTILLAS_WIDGETS;
-
-export default PLANTILLAS_WIDGETS;

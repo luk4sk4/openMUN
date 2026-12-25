@@ -16,7 +16,7 @@ export default function LegalBanner({ isLight = false }) {
       if (!accepted) {
         setIsVisible(true);
       }
-    } catch (e) {
+    } catch {
       setIsVisible(true);
     }
   }, []);
@@ -24,7 +24,7 @@ export default function LegalBanner({ isLight = false }) {
   const handleAccept = () => {
     try {
       localStorage.setItem(LEGAL_STORAGE_KEY, 'true');
-    } catch (e) {
+    } catch {
       // Ignore localstorage error
     }
     setIsVisible(false);

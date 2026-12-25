@@ -110,7 +110,7 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
       if (peticion !== ultimaPeticion.current) return;
       setDatos({
         documentos: Array.isArray(resultado?.documentos) ? resultado.documentos : [],
-        limites: { ...LIMITES_POR_DEFECTO, ...(resultado?.limites || {}) },
+        limites: { ...LIMITES_POR_DEFECTO, ...resultado?.limites },
         cuota: resultado?.cuota || null,
         avales: resultado?.avales || null // sin él, un servidor que aún no lleva firmas
       });

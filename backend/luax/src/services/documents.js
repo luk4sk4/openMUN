@@ -30,7 +30,6 @@ const FORMATS = {
   odt: { mime: 'application/vnd.oasis.opendocument.text', extension: 'odt' }
 };
 const knownExtensions = Object.keys(FORMATS);
-const unsupported = () => httpError(415, 'Solo se admiten PDF, Word (.docx, .doc) u OpenDocument (.odt).');
 
 // How each kind is named in messages ("el máximo para …").
 const KIND = {

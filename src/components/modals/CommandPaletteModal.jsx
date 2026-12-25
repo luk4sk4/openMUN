@@ -2,13 +2,12 @@ import i18n from '../../languages/index.js';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Search,
-  Command,
   Play,
-  Pause,
   SkipForward,
   RotateCcw,
   Plus,
-  Minus, Home,
+  Minus,
+  Home,
   Settings,
   Mic,
   Timer,
@@ -21,13 +20,8 @@ import {
   Eye,
   Radio,
   Download,
-  Shuffle,
   Users,
   X,
-  Keyboard,
-  PictureInPicture2,
-  FileSpreadsheet,
-  FileText,
   Megaphone,
   PanelsTopLeft,
   Presentation,
@@ -58,7 +52,7 @@ const CommandPaletteModal = ({
 }) => {
   const { t } = useTranslation();
   const { isLight, toggleThemeMode } = useAccessibility();
-  const { oradoresCola, oradoresCaucus, avanzarOradorCaucus, removerOrador, paises, controlarRelojDebate } = useSession();
+  const { controlarRelojDebate } = useSession();
 
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);

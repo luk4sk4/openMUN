@@ -317,7 +317,6 @@ const WidgetSidebar = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCategory, setFilterCategory] = useState('TODOS');
   const [currentView, setCurrentView] = useState('widgets'); // 'widgets' | 'templates'
-  const [feedbackToast, setFeedbackToast] = useState(null);
   const [templateFilterCategory, setTemplateFilterCategory] = useState('TODAS');
   const jsonFileInputRef = useRef(null);
 
@@ -325,9 +324,7 @@ const WidgetSidebar = ({
     addToast({ title: t('ui.widgetsTemplates'), message, type: type === 'error' ? 'error' : 'success' });
   };
 
-  const allWidgetIds = useMemo(() => {
-    return CANONICAL_WIDGET_IDS;
-  }, []);
+  const allWidgetIds = CANONICAL_WIDGET_IDS;
 
   const activeWidgetIds = useMemo(() => {
     return currentLayout.map(item => item.i);

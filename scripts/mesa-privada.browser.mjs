@@ -104,6 +104,7 @@ test('Online: the private tab follows the main one into the room and out of it',
   try {
     const { page: privada, errors } = await openPrivate(ana);
     await ana.page.locator('.dashboard-mode-option', { hasText: 'Online' }).click();
+    await ana.page.getByRole('button', { name: 'Crear y pasar a Online' }).click();
     await tab(privada, 'Solicitudes').waitFor();
     await privada.getByRole('button', { name: 'Bajar a Chile' }).click();
     await privada.locator('.pt-panel').getByRole('button', { name: /POI hecho/ }).click();

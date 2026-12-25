@@ -67,7 +67,7 @@ async function world(server) {
   const org = await server.connect(registered.data.token);
   for (const cid of ['f1', 'f2']) {
     await org.ok('committee.create', { id: cid, nombre: cid, pin_mesa: 'fuzz-chair-pin', datos_json: {
-      paises: [{ nombre: 'France' }, { nombre: 'Spain' }, { nombre: 'Italy' }], roomSettings: { allowLiveVoting: true } } });
+      paises: [{ nombre: 'France' }, { nombre: 'Spain' }, { nombre: 'Italy' }], roomSettings: { allowLiveVoting: true, requireStaffNoteApproval: true } } });
   }
   const { perfiles } = await org.ok('profiles.import', { perfiles: [
     { rol: 'org', nombre: 'Org' }, { rol: 'staff', nombre: 'Staff' }, { rol: 'chair', nombre: 'Chair', comiteId: 'f1' },

@@ -49,7 +49,7 @@ test('frames queued for one connection leave in one write, complete and in order
 test('moderators get pending and approved notes of a moment in one message, each note in its order', async t => {
   const { app, org } = await conference(t);
   const countries = ['Spain', 'France', 'Chile'];
-  await org.ok('committee.create', { id: 'transport-k', nombre: 'K', datos_json: { paises: countries.map(nombre => ({ nombre })) } });
+  await org.ok('committee.create', { id: 'transport-k', nombre: 'K', datos_json: { roomSettings: { requireStaffNoteApproval: true }, paises: countries.map(nombre => ({ nombre })) } });
   const { perfiles } = await org.ok('profiles.import', { perfiles: [
     { rol: 'staff', nombre: 'Staff', comiteId: 'transport-k' },
     { rol: 'chair', nombre: 'Chair', comiteId: 'transport-k' },

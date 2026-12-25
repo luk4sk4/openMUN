@@ -76,7 +76,7 @@ test('PostgreSQL rehearsal: migrate twice, app role without DDL, profiles, scope
   const orgSocket = await open(org.token);
   await orgSocket.ok('conference.update', { nombre: 'Renamed rehearsal' });
   assert.equal((await orgSocket.ok('conference.summary', {})).nombre, 'Renamed rehearsal');
-  await orgSocket.ok('committee.create', { id: 'one', nombre: 'One', pin_mesa: '000700', datos_json: {
+  await orgSocket.ok('committee.create', { id: 'one', nombre: 'One', pin_mesa: '000700', datos_json: { roomSettings: { requireStaffNoteApproval: true },
     paises: [{ nombre: 'Spain', delegado: 'private person' }], notes: [{ text: 'private note' }] } });
   let chair = await orgSocket.ok('committee.session', { comiteId: 'one', role: 'chair' });
   let chairSocket = await open(chair.token);

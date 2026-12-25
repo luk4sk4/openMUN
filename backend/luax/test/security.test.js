@@ -132,7 +132,7 @@ async function world(options) {
   const org = await server.connect(tokens.orgPin);
   await org.ok('committee.create', { id: 'a1', nombre: 'A1', pin_mesa: 'chair-a1-pin', datos_json: {
     paises: [{ nombre: 'France' }, { nombre: 'Spain' }, { nombre: 'Italy' }],
-    roomSettings: { allowLiveVoting: true }, notes: ['chair-only note'], speakerNotes: { France: 'private' } } });
+    roomSettings: { allowLiveVoting: true, requireStaffNoteApproval: true }, notes: ['chair-only note'], speakerNotes: { France: 'private' } } });
   await org.ok('committee.create', { id: 'a2', nombre: 'A2', pin_mesa: 'chair-a2-pin',
     datos_json: { paises: [{ nombre: 'Peru' }, { nombre: 'Chile' }] } });
   await org.ok('committee.create', { id: 'a3', nombre: 'A3' });

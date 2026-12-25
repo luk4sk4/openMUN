@@ -45,7 +45,7 @@ async function seedConference(server, tag) {
   const org = tracked(await server.connect(tokens.org), tag + ':seed');
   for (const cid of committeeIds) {
     await org.ok('committee.create', { id: cid, nombre: mark + 'Committee ' + cid, pin_mesa: tag + '-chair-pin',
-      datos_json: { paises: [{ nombre: land, equipo: 'Shared School' }, { nombre: 'France' }], roomSettings: { allowLiveVoting: true }, notes: [mark + 'chair note'] } });
+      datos_json: { paises: [{ nombre: land, equipo: 'Shared School' }, { nombre: 'France' }], roomSettings: { allowLiveVoting: true, requireStaffNoteApproval: true }, notes: [mark + 'chair note'] } });
   }
   const { perfiles } = await org.ok('profiles.import', { perfiles: [
     { rol: 'staff', nombre: mark + 'Staff' },

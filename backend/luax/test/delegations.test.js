@@ -188,3 +188,28 @@ test('one delegate cannot fill the room or be told that a lost request was sent'
     await r.close();
   }
 });
+
+// «Aprobación de Staff» is off until a chair turns it on. The room used to act as if it were on: notes
+// between delegations waited for a Staff nobody had, and their writer was told they had been sent.
+test('notes between delegations arrive at once unless the chairs ask for approval', { timeout: 60_000 }, async () => {
+  const r = await room();
+  try {
+    const [france, spain] = [await r.delegate(), await r.delegate()];
+    for (const [client, country] of [[france, 'France'], [spain, 'Spain']]) {
+      await client.ok('committee.join', { comiteId: 'd1' });
+      await client.ok('committee.command', { comiteId: 'd1', type: 'SELECT_COUNTRY', payload: { country } });
+    }
+    const send = (id, text) => france.ok('committee.command', { comiteId: 'd1', type: 'SEND_NOTE', payload: { id, to: 'Spain', text } });
+    const read = text => spain.pushes('luax-message', 'NOTE_RECEIVED').some(note => note.payload.text === text);
+    assert.equal((await send('n1', 'Shall we sponsor it?')).note.status, 'approved');
+    await settle();
+    assert.ok(read('Shall we sponsor it?'));
+
+    await r.chair.ok('committee.command', { comiteId: 'd1', type: 'UPDATE_ROOM_SETTINGS', payload: { requireStaffNoteApproval: true } });
+    assert.equal((await send('n2', 'And this one?')).note.status, 'pending');
+    await settle();
+    assert.ok(!read('And this one?'), 'it waits for Staff');
+  } finally {
+    await r.close();
+  }
+});

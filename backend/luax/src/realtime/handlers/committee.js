@@ -2,7 +2,7 @@ const { randomUUID } = require('node:crypto');
 const { field, httpError, isGlobal } = require('../../services/auth');
 const { privateState, chairState, viewFor } = require('../../services/committeeState');
 const { commands, scoringActions, maySendSessionAction, SCORERS, has } = require('../../services/policy');
-const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse, soloObserva, solicitudCorta, enmiendasPendientes, LIMITES_DELEGACION } = require('../../shared/debate.mjs');
+const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse, soloObserva, solicitudCorta, enmiendasPendientes, LIMITES_DELEGACION, DEFAULT_ROOM_SETTINGS } = require('../../shared/debate.mjs');
 const { aplicarPuntuacion, MOTIVOS_PUNTUACION } = require('../../shared/puntuacion.mjs');
 const { createBatcher } = require('../../services/batch');
 const { rooms, senderRooms, isDesk, readersOf } = require('../rooms');
@@ -307,7 +307,8 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
     const all = ['TODOS', 'ALL'].includes(target.toUpperCase());
     const symbolic = symbolicRoles[target.toUpperCase()];
     const targetRole = symbolic || 'delegate';
-    const settings = entry.state.roomSettings || {};
+    // What the chairs never touched is as they see it in «Ajustes y permisos», not something else.
+    const settings = { ...DEFAULT_ROOM_SETTINGS, ...entry.state.roomSettings };
     if (actor.role === 'delegate' && (!member.country || all)) throw httpError(403, 'Seleccione una delegación y un destinatario');
     if (actor.role === 'delegate' && (isDesk(targetRole) ? settings.allowChairNotes === false
       : targetRole !== 'backroom' && settings.allowDelegateNotes === false)) throw httpError(403, 'Notas desactivadas');
@@ -317,7 +318,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
     const clientId = field(payload.id || randomUUID(), 128);
     const note = { id: clientId, from: member.country || actor.role.toUpperCase(), fromRole: actor.role, to: target,
       text: content, type: field(payload.type || 'general', 64), timestamp: Date.now() };
-    const status = actor.role === 'delegate' && settings.requireStaffNoteApproval !== false ? 'pending_approval' : 'delivered';
+    const status = actor.role === 'delegate' && settings.requireStaffNoteApproval ? 'pending_approval' : 'delivered';
     const row = await insertMessages.add({ conferencia_id: entry.conferenceId, comite_id: entry.id, emisor_rol: actor.role,
       emisor_id: actor.userId, destino_tipo: all ? 'all' : symbolic ? 'role' : 'direct', destino_rol: all ? null : targetRole,
       destino_id: targetRole === 'delegate' && !all ? normalize(target) : null, contenido: JSON.stringify(note),

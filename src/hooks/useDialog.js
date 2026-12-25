@@ -7,7 +7,8 @@ import { useEffect, useRef } from 'react';
 //   const dialogRef = useDialog(isOpen, onClose);
 //   <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="…">
 //
-// Without onClose (an operation in progress) Escape does nothing.
+// Without onClose (an operation in progress) Escape does nothing. A field with data-autofocus gets the
+// focus as soon as the dialog opens: with a delay, the first letters typed after the shortcut are lost.
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 const abiertos = [];
 
@@ -30,7 +31,7 @@ export function useDialog(isOpen, onClose) {
     const anterior = document.activeElement;
     abiertos.push(dialogo);
     if (!dialogo.hasAttribute('tabindex')) dialogo.tabIndex = -1;
-    if (!dialogo.contains(anterior)) dialogo.focus({ preventScroll: true });
+    if (!dialogo.contains(anterior)) (dialogo.querySelector('[data-autofocus]') || dialogo).focus({ preventScroll: true });
 
     const alPulsar = e => {
       if (e.defaultPrevented || abiertos[abiertos.length - 1] !== dialogo) return;

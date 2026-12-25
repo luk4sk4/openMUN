@@ -135,7 +135,7 @@ Usar `lucide-react`, ya instalado. La navegación y las utilidades actuales empl
 
 ### Ventanas de diálogo
 
-Todas usan [`useDialog`](../src/hooks/useDialog.js): al abrir reciben el foco, el tabulador no sale de ellas, Escape cierra solo la de encima y el foco vuelve a donde estaba. El contenedor lleva `role="dialog"`, `aria-modal="true"` y un nombre (`aria-labelledby` o `aria-label`); con eso los atajos de una tecla dejan de actuar por detrás.
+Todas usan [`useDialog`](../src/hooks/useDialog.js): al abrir reciben el foco, el tabulador no sale de ellas, Escape cierra solo la de encima y el foco vuelve a donde estaba. El contenedor lleva `role="dialog"`, `aria-modal="true"` y un nombre (`aria-labelledby` o `aria-label`); con eso los atajos de una tecla dejan de actuar por detrás. Si se abre para escribir, el campo lleva `data-autofocus` y recibe el foco en ese instante, sin temporizador: con un retraso se pierden las primeras letras.
 
 ## 7. Adaptación y accesibilidad
 

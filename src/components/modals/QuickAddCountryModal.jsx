@@ -25,7 +25,6 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
 
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const inputRef = useRef(null);
   const listRef = useRef(null);
 
   // Determinar el contexto de debate activo:
@@ -52,14 +51,11 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
   // Filtrar países según consulta
   const paisesFiltrados = useMemo(() => filtrarDelegaciones(paises, query), [paises, query]);
 
-  // Enfocar input al abrir
+  // Cada vez que se abre empieza vacío (el foco lo pone useDialog)
   useEffect(() => {
     if (isOpen) {
       setQuery('');
       setSelectedIndex(0);
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 50);
     }
   }, [isOpen]);
 
@@ -172,7 +168,7 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
         >
           <Search size={18} style={{ color: 'var(--primary-color)', flexShrink: 0 }} />
           <input
-            ref={inputRef}
+            data-autofocus
             type="text"
             value={query}
             onChange={(e) => {

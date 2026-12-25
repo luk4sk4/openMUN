@@ -56,7 +56,7 @@ test('committee note rooms deliver to exactly the members that may read the note
     }
   }
   members.push({ conferenceId: 'conf', committeeId: null, role: 'staff', userId: 'global-staff', country: null });
-  const targets = [['all', null, null], ['role', 'chair', null], ['role', 'staff', null], ['role', 'backroom', null],
+  const targets = [['all', null, null], ['role', 'chair', null], ['role', 'secretariat', null], ['role', 'staff', null], ['role', 'backroom', null],
     ['direct', 'delegate', 'españa'], ['direct', 'delegate', 'perú']];
   for (const sender of members.filter(member => member.role !== 'org')) {
     for (const estado of ['pending_approval', 'delivered', 'rejected']) {
@@ -70,6 +70,22 @@ test('committee note rooms deliver to exactly the members that may read the note
       }
     }
   }
+});
+
+test('the Mesa and «Mesa privada» are one desk: what goes to either reaches both, and nobody else', () => {
+  const readers = row => ['org', 'staff', 'chair', 'secretariat', 'backroom', 'delegate'].filter(role =>
+    canReadNote({ role, userId: 'reader', country: 'Perú' }, { estado: 'delivered', emisor_rol: 'delegate', emisor_id: 'other', ...row }));
+  for (const destino_rol of ['chair', 'secretariat']) {
+    assert.deepEqual(readers({ destino_tipo: 'role', destino_rol }), ['chair', 'secretariat']);
+    assert.deepEqual(readers({ destino_tipo: 'role', destino_rol, estado: 'pending_approval' }), ['staff'], 'not before Staff approves it');
+  }
+  assert.deepEqual(readers({ emisor_rol: 'chair', destino_tipo: 'direct', destino_rol: 'delegate', destino_id: 'españa' }),
+    ['chair', 'secretariat'], 'an answer of the Mesa shows on both screens');
+  assert.deepEqual(readers({ destino_tipo: 'role', destino_rol: 'backroom' }), ['backroom']);
+  const notice = code => ({ conferencia_id: 'conf', comite_id: noticeTarget(code).committee, destino_rol: noticeTarget(code).role, emisor_rol: 'org', emisor_id: 'org' });
+  const privada = committeeId => ({ conferenceId: 'conf', committeeId, role: 'secretariat', userId: 's' });
+  for (const code of ['CHAIR_one', 'SECRETARIA_COMITE_one', 'CHAIRS_ALL', 'GLOBAL']) assert.equal(canReadNotice(privada('one'), notice(code)), true, code);
+  for (const code of ['CHAIR_two', 'STAFF_ALL', 'SECRETARIA']) assert.equal(canReadNotice(privada('one'), notice(code)), false, code);
 });
 
 // Migration 13: reading a conference's notices goes through their own index, not every note.

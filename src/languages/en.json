@@ -3587,8 +3587,13 @@
     "backroom": "Backroom"
   },
   "mesaPrivada": {
+    "messages": "Messages",
+    "committeeMessages": "Committee",
+    "conferenceMessages": "Conference",
+    "messagesOffline": "Messages need a room",
+    "messagesOfflineHelp": "In Local there is nobody to write to. Go Online on the main screen and the committee's messages and the conference notices will appear here.",
     "open": "Private Chair",
-    "tooltip": "The chairs' own screen: debate, scoring and requests, while the main tab is projected. It opens in another tab and both stay in step, with or without a room.",
+    "tooltip": "The chairs' own screen: debate, scoring, requests and messages, while the main tab is projected. It opens in another tab and both stay in step, with or without a room.",
     "openHelp": "A screen for the chairs only, in another tab of this browser: run the debate and score while the main tab is projected. On another device, enter with the room code, the “Private Chair” role and its password.",
     "addCountries": "Add countries",
     "closeAdd": "Close add countries",

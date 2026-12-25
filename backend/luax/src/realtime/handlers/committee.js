@@ -5,7 +5,7 @@ const { commands, scoringActions, maySendSessionAction, SCORERS, has } = require
 const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse, solicitudCorta, enmiendasPendientes, LIMITES_DELEGACION } = require('../../shared/debate.mjs');
 const { aplicarPuntuacion, MOTIVOS_PUNTUACION } = require('../../shared/puntuacion.mjs');
 const { createBatcher } = require('../../services/batch');
-const { rooms, senderRooms } = require('../rooms');
+const { rooms, senderRooms, isDesk, readersOf } = require('../rooms');
 const { peerView, normalize } = require('../live');
 const { profileEvaluator, signScore } = require('../evaluators');
 
@@ -42,24 +42,27 @@ function onceScored(entry, key, run) {
   return answer;
 }
 
-// Who may read a committee note: its sender, staff while it awaits moderation, and after delivery
-// the whole room, one role, or one delegation. noteRooms must deliver to exactly these members.
+// Who may read a committee note: its sender (for the Mesa, the whole desk: its answers show on both
+// screens), staff while it awaits moderation, and after delivery the whole room, one role, or one delegation. noteRooms must deliver to exactly these members.
 function canReadNote(member, row) {
   return (row.emisor_rol === member.role && row.emisor_id === member.userId) ||
+    (isDesk(member.role) && isDesk(row.emisor_rol)) ||
     (member.role === 'staff' && row.estado === 'pending_approval') ||
-    (row.estado === 'delivered' && (row.destino_tipo === 'all' || (row.destino_rol === member.role &&
+    (row.estado === 'delivered' && (row.destino_tipo === 'all' || (readersOf(row.destino_rol).includes(member.role) &&
       (row.destino_tipo === 'role' || (member.role === 'delegate' && row.destino_id === normalize(member.country))))));
 }
 
 function noteRooms(conferenceId, cid, row, { moderators = false } = {}) {
   const names = senderRooms(conferenceId, row.emisor_rol, row.emisor_id);
+  const toRole = role => readersOf(role).map(reader => rooms.liveRole(cid, reader));
+  if (isDesk(row.emisor_rol)) names.push(...toRole(row.emisor_rol));
   if (row.estado === 'pending_approval' || moderators) names.push(rooms.liveRole(cid, 'staff'));
   if (row.estado === 'delivered') {
     if (row.destino_tipo === 'all') names.push(rooms.live(cid));
-    else if (row.destino_tipo === 'role') names.push(rooms.liveRole(cid, row.destino_rol));
+    else if (row.destino_tipo === 'role') names.push(...toRole(row.destino_rol));
     else names.push(rooms.liveCountry(cid, row.destino_id));
   }
-  return names;
+  return [...new Set(names)];
 }
 
 // Rooms a joined member is in for one committee (besides its identity rooms).
@@ -306,7 +309,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
     const targetRole = symbolic || 'delegate';
     const settings = entry.state.roomSettings || {};
     if (actor.role === 'delegate' && (!member.country || all)) throw httpError(403, 'Seleccione una delegación y un destinatario');
-    if (actor.role === 'delegate' && (targetRole === 'chair' ? settings.allowChairNotes === false
+    if (actor.role === 'delegate' && (isDesk(targetRole) ? settings.allowChairNotes === false
       : targetRole !== 'backroom' && settings.allowDelegateNotes === false)) throw httpError(403, 'Notas desactivadas');
     if (!all && targetRole === 'delegate' && !delegationNamed(entry, target)) {
       throw httpError(400, 'Destinatario inválido');

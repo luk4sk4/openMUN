@@ -25,8 +25,15 @@ export function noteSenderRole(note) {
   return note?.fromRole || noteRoles[String(note?.from || '').trim().toUpperCase()] || 'delegate';
 }
 
-// Una nota que escribió esta misma persona (su rol y, si es una delegación, su país).
+// La Mesa y «Mesa privada» son la misma mesa en dos pantallas (isDesk en el servidor, realtime/rooms.js).
+const esMesa = role => role === 'chair' || role === 'secretariat';
+const mismoRol = (a, b) => a === b || (esMesa(a) && esMesa(b));
+
+// Una nota que escribió esta misma persona (su rol y, si es una delegación, su país). Entre las dos
+// pantallas de la Mesa, lo que una contesta a los demás es de las dos; lo que se escriben entre ellas, no.
 export function isOwnNote(note, role, country) {
+  const autor = noteSenderRole(note);
+  if (esMesa(role) && esMesa(autor) && autor !== role) return !esMesa(noteRoles[String(note?.to || '').trim().toUpperCase()]);
   return noteSenderRole(note) === role &&
     (role !== 'delegate' || String(note?.from || '').trim().toUpperCase() === String(country || '').trim().toUpperCase());
 }
@@ -37,14 +44,14 @@ export function canReceiveNote(note, role, country) {
   if (!note?.text) return false;
   const senderRole = noteSenderRole(note);
   const countryName = country?.trim().toUpperCase();
-  const isSender = senderRole === role && (role !== 'delegate' || (countryName && note.from?.trim().toUpperCase() === countryName));
+  const isSender = mismoRol(senderRole, role) && (role !== 'delegate' || (countryName && note.from?.trim().toUpperCase() === countryName));
   if (isSender) return true;
   if (role === 'staff' && senderRole === 'delegate') return true;
   if (['pending', 'rejected'].includes(note.status)) return false;
   const target = note.to?.trim().toUpperCase();
   if (target === 'TODOS' || target === 'ALL') return true;
   const targetRole = noteRoles[target];
-  if (targetRole) return role === targetRole;
+  if (targetRole) return mismoRol(role, targetRole);
   return role === 'delegate' && Boolean(countryName) && target === countryName;
 }
 

@@ -32,6 +32,12 @@ function identityRooms(actor) {
   return names;
 }
 
+// The Mesa and «Mesa privada» (role secretariat) are one desk with two screens: what is sent to either
+// reaches both.
+const DESK = ['chair', 'secretariat'];
+const isDesk = role => DESK.includes(role);
+const readersOf = role => (isDesk(role) ? DESK : [role]);
+
 const senderRooms = (c, role, userId) => [rooms.user(c, role, userId)];
 
-module.exports = { rooms, identityRooms, senderRooms };
+module.exports = { rooms, identityRooms, senderRooms, isDesk, readersOf };

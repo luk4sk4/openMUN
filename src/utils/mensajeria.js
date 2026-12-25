@@ -22,8 +22,8 @@ export function destinosPermitidos(rol, ajustes = {}) {
   const aOtros = !delegado || ajustes?.allowDelegateNotes !== false;
   return {
     roles: [
-      ...(!delegado || ajustes?.allowChairNotes !== false ? ['CHAIR'] : []),
-      ...(aOtros ? ['STAFF', 'SECRETARIA'] : []),
+      ...(!delegado || ajustes?.allowChairNotes !== false ? ['CHAIR', 'SECRETARIA'] : []),
+      ...(aOtros ? ['STAFF'] : []),
       'BACKROOM',
       ...(delegado ? [] : ['TODOS'])
     ],

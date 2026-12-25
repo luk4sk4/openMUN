@@ -20,3 +20,23 @@ test('every t(\'key\') in the code has its text in Spanish and English', () => {
   }
   assert.deepEqual(missing, []);
 });
+
+test('every text is used: the ones nobody shows still weigh in the first visit', () => {
+  const files = readdirSync(src, { recursive: true }).filter(name => /\.(jsx?|mjs)$/.test(name) && !/\.test\.js$/.test(name));
+  const code = files.map(name => readFileSync(new URL(name.replaceAll('\\', '/'), src), 'utf8')).join('\n');
+  const literals = new Set([...code.matchAll(/['"`]([\w-]+(?:\.[\w-]+)+)['"`]/g)].map(match => match[1]));
+  // Keys finished at run time: `voting.cast_${x}`, 'scoring.facts.' + x, or a table of 'scoring.types.'.
+  const starts = [...new Set([...code.matchAll(/`([\w-]+\.[\w.-]*)\$\{|'([\w-]+(?:\.[\w-]+)*\.)'/g)].map(match => match[1] || match[2]))];
+  const unused = [];
+  const walk = (node, path) => {
+    for (const [name, value] of Object.entries(node)) {
+      const key = path + name;
+      const base = key.replace(/_(one|other)$/, '');
+      if (literals.has(key) || literals.has(base) || starts.some(start => key.startsWith(start))) continue;
+      if (value && typeof value === 'object') walk(value, key + '.');
+      else unused.push(key);
+    }
+  };
+  walk(language('es'), '');
+  assert.deepEqual(unused, []);
+});

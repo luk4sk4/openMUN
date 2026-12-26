@@ -47,3 +47,35 @@ test('another resolution leaves neither the title nor the amendments of the one 
     assert.deepEqual(ana.errors, []);
   } finally { await ana.close(); }
 });
+
+// What a laptop screen used to cut: the title of the text under vote, the count next to the result and
+// the hint of the search box.
+test('on a laptop the vote panel and the search box show their whole texts', { timeout: 60_000 }, async () => {
+  const ana = await openPerson(app, { ...LOCAL, openmun_enmiendas: OLD }, { viewport: { width: 1280, height: 800 } });
+  const { page } = ana;
+  try {
+    const tab = name => page.locator('.dashboard-tabs-scroll button', { hasText: name }).first();
+    await tab('Enmiendas').click();
+    await page.getByRole('button', { name: 'Abrir votación' }).first().click();
+    const title = page.getByText('Proyecto de Resolución / Moción', { exact: true }).first();
+    assert.ok(await title.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight), 'the title is whole');
+    await page.getByRole('button', { name: 'Todos a favor' }).click();
+    await page.getByText('Ir a siguiente tema').first().waitFor();
+    const tops = await page.getByText('Ir a siguiente tema').first().evaluate(el => {
+      const count = el.closest('button').parentElement.previousElementSibling;
+      return { lines: Math.round(count.offsetHeight / parseFloat(getComputedStyle(count).fontSize)), tops: new Set([...count.children].map(x => x.offsetTop)).size };
+    });
+    assert.equal(tops.tops, 1);
+    assert.ok(tops.lines <= 2, `the count takes one line, not ${tops.lines}`);
+    for (const name of ['GSL', 'Debate']) {
+      await tab(name).click();
+      const box = page.locator('.anadir-paises-search-input').first();
+      assert.ok(await box.evaluate(el => {
+        const pen = document.createElement('canvas').getContext('2d');
+        pen.font = getComputedStyle(el).font;
+        return pen.measureText(el.placeholder).width <= el.clientWidth;
+      }), `the hint fits in ${name}`);
+    }
+    assert.deepEqual(ana.errors, []);
+  } finally { await ana.close(); }
+});

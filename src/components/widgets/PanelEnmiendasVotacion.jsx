@@ -54,12 +54,15 @@ const PanelEnmiendasVotacion = () => {
         flexShrink: 0
       }}>
         <div style={{ minWidth: 0, flex: '1 1 10rem' }}>
-          <div style={{
+          <div title={asunto} style={{
             fontSize: '0.88rem',
             fontWeight: '800',
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis'
+            lineHeight: 1.25,
+            overflowWrap: 'anywhere',
+            display: '-webkit-box',
+            WebkitBoxOrient: 'vertical',
+            WebkitLineClamp: 2,
+            overflow: 'hidden'
           }}>
             {asunto || t('ui.amendmentDebateAndVoting')}
           </div>

@@ -456,6 +456,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
         borderTop: '1px solid var(--subborder-color)',
         backgroundColor: 'var(--card-header-bg)',
         display: 'flex',
+        flexWrap: 'wrap',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: '0.3rem',
@@ -469,7 +470,8 @@ const MiniVotacion = ({ hideHeader = false }) => {
           fontSize: '0.74rem',
           fontWeight: '750',
           fontFamily: 'var(--font-family)',
-          fontVariantNumeric: 'tabular-nums'
+          fontVariantNumeric: 'tabular-nums',
+          whiteSpace: 'nowrap'
         }}>
           <span style={{ color: 'var(--success-color)' }}>{t('ui.f')} {favor}</span>
           <span style={{ color: 'var(--danger-color)' }}>{t('ui.ag')} {contra}</span>
@@ -478,7 +480,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
         </div>
 
         {/* Estado / Dictamen Interactivo y Reset */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: '0.35rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: '0.35rem', marginLeft: 'auto' }}>
           <BotonVotacion votacion={votacion} compacto />
           {votacionTerminada && (
             <button

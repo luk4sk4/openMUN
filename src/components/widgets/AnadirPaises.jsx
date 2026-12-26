@@ -203,7 +203,7 @@ const AnadirPaises = ({ fixedDestino = null }) => {
           <Search size={14} style={{ color: 'var(--muted-text)', flexShrink: 0 }} />
           <input
             type="text"
-            placeholder={esGSL ? t('timers.searchCountryGSLPlaceholder', 'Buscar país para añadir a GSL...') : t('timers.searchCountryDebatePlaceholder', 'Buscar país para añadir a Debate...')}
+            placeholder={esGSL ? t('timers.searchCountryGSLPlaceholder', 'Buscar país...') : t('timers.searchCountryDebatePlaceholder', 'Buscar país...')}
             value={busqueda}
             onChange={e => setBusqueda(e.target.value)}
             onKeyDown={handleKeyDownBusqueda}

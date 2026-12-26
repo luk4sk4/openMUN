@@ -9,7 +9,7 @@
     { "nombre": "Argentina", "bandera": "ar", "veto": false, "estatus": "Ausente" },
     { "nombre": "Australia", "bandera": "au", "veto": false, "estatus": "Ausente" },
     { "nombre": "Brasil", "bandera": "br", "veto": false, "estatus": "Ausente" },
-    { "nombre": "China", "bandera": "cn", "veto": true, "estatus": "Ausente" },
+    { "nombre": "China", "bandera": "cn", "veto": false, "estatus": "Ausente" },
     { "nombre": "Corea del Sur", "bandera": "kr", "veto": false, "estatus": "Ausente" },
     { "nombre": "Egipto", "bandera": "eg", "veto": false, "estatus": "Ausente" },
     { "nombre": "Emiratos Árabes Unidos", "bandera": "ae", "veto": false, "estatus": "Ausente" },

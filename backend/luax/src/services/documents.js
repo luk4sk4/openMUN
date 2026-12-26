@@ -1,5 +1,6 @@
 // Conference and committee documents: up to ten study guides per committee (public or private), one
-// position paper per delegation (public or private; the Mesa's correction replaces its file), resolution
+// position paper per delegation (public or private; the Mesa's correction replaces its file, and the
+// Mesa can add the one a delegation sent by another route), resolution
 // drafts of which one may be approved, at most one file of special rules per committee and one file of
 // rules for the whole conference. Files live on disk under
 // DOCUMENTS_DIR/<conference>/<storage uuid>; PostgreSQL holds what they are (table documentos).
@@ -200,18 +201,24 @@ async function delegationsOf(db, live, cid) {
     FROM comites WHERE id=$1`, [cid])).rows[0]?.paises;
 }
 
+// A delegation's name as the committee lists it, or null when it is not on the list.
+async function listedName(db, live, cid, name) {
+  const paises = await delegationsOf(db, live, cid);
+  const wanted = normalize(name);
+  const found = Array.isArray(paises) ? paises.find(pais => normalize(pais?.nombre) === wanted) : null;
+  return typeof found?.nombre === 'string' ? found.nombre : null;
+}
+
 // The session's delegation as the committee lists it, with the same check the vote path uses:
 // a document or a signature stored under a renamed or removed delegation would reach nobody.
 async function delegationOf(db, live, cid, actor) {
-  const paises = await delegationsOf(db, live, cid);
-  const wanted = normalize(actor.country);
-  const found = Array.isArray(paises) ? paises.find(pais => normalize(pais?.nombre) === wanted) : null;
-  if (typeof found?.nombre !== 'string') {
+  const name = await listedName(db, live, cid, actor.country);
+  if (!name) {
     throw httpError(409, actor.profileId
       ? 'Tu delegación ya no está en la lista del comité. Pide a la organización que actualice tu perfil.'
       : 'Tu delegación ya no está en la lista del comité. Vuelve a elegirla.');
   }
-  return found.nombre;
+  return name;
 }
 
 function view(row) {
@@ -219,6 +226,7 @@ function view(row) {
     id: row.id, tipo: row.tipo, pais: row.pais, titulo: row.titulo, nombre: row.nombre_archivo, mime: row.mime,
     tamano: Number(row.tamano), version: Number(row.version), estado: row.estado, comentario: row.comentario,
     publico: row.publico === true, subidoPorRol: row.subido_por_rol, subidoEn: row.subido_en, actualizadoEn: row.actualizado_en,
+    ...(row.tipo === 'posicion' && { recibido: row.recibido === true }),
     ...(row.tipo === 'resolucion' && { avales: endorsementsOf(row) })
   };
 }
@@ -516,4 +524,4 @@ async function sweepDocuments(db, dir, { olderThan = 60 * 60 * 1000, now = Date.
 
 module.exports = { createDocuments, documentSettings, detectFormat, cleanName, contentDisposition, canSee, view,
   sweepDocuments, moveDocuments, moveProfiles, createUploadBudget, createLocks, sizeLabel, TYPES, FORMATS, GUIDE_LIMIT, normalize,
-  ENDORSEMENTS, presentIn, automaticMinimum, delegationsOf, delegationOf };
+  ENDORSEMENTS, presentIn, automaticMinimum, delegationsOf, delegationOf, listedName };

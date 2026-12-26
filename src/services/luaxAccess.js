@@ -337,11 +337,15 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
     deleteDocument: (id, conferenceId, documentId) => call(committeeScope(id, conferenceId), 'documents.delete', { comiteId: id, id: documentId }).then(done),
     endorseDocument: (id, conferenceId, body) => call(committeeScope(id, conferenceId), 'documents.endorse', { comiteId: id, ...body }),
     setEndorsementThreshold: (id, conferenceId, minimo) => call(committeeScope(id, conferenceId), 'documents.threshold', { comiteId: id, minimo }),
-    async uploadDocument(id, conferenceId, { tipo, file, nombre, pais, titulo, publico }) {
+    async uploadDocument(id, conferenceId, { tipo, file, nombre, pais, titulo, publico, recibido, version }) {
       const params = new URLSearchParams({ tipo, nombre: nombre || file?.name || 'documento' });
       if (pais) params.set('pais', pais);
       if (titulo) params.set('titulo', titulo);
       if (typeof publico === 'boolean') params.set('publico', publico ? '1' : '0');
+      if (recibido) {
+        params.set('recibido', '1');
+        params.set('version', String(version ?? 0));
+      }
       const response = await fileRequest(committeePath(id) + '/documentos?' + params, committeeScope(id, conferenceId),
         { method: 'POST', body: file, type: file?.type || 'application/octet-stream' });
       const data = await response.json().catch(() => null);

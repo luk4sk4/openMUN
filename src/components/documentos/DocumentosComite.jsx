@@ -4,7 +4,7 @@ import {
   BookOpen, FileText, ScrollText, Download, Trash2, CheckCircle2, ChevronDown, ChevronRight, Search, HardDrive, AlertCircle,
   FileSignature, Eye, EyeOff, Scale, PenLine
 } from 'lucide-react';
-import ZonaArchivo from './ZonaArchivo';
+import ZonaArchivo, { BotonArchivo } from './ZonaArchivo';
 import ResolucionFila from './ResolucionFila';
 import MinimoAvales from './MinimoAvales';
 import { ayuda, botonSecundario, campo, fila, mismaDelegacion, pastilla } from './estilos';
@@ -71,7 +71,8 @@ const fecha = (valor, idioma) => {
 //     (las ve el comité) o privadas (solo Mesa y organización).
 //   · Documento de posición: lo sube cada delegación; la Mesa lo revisa (comentario, estado y, si
 //     quiere, un archivo corregido que sustituye al de la delegación) y decide si es público (lo ve
-//     todo el comité) o privado. La delegación sube una nueva versión que reemplaza la anterior.
+//     todo el comité) o privado. Si la delegación lo entregó por correo o en mano, la Mesa lo añade en
+//     su nombre y así consta. La delegación sube una nueva versión que reemplaza la anterior.
 //   · Resoluciones: borradores de delegaciones o de la Mesa, que las delegaciones patrocinan o
 //     firman hasta reunir el mínimo para presentarse (informativo); la Mesa aprueba una, que se conserva
 //     con el comité. Los borradores no aprobados se borran un mes después de su último cambio.
@@ -220,6 +221,18 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
     }
     await accion('revisar:' + doc.id, () => revisarDocumento(comiteId, conferenciaId, { id: doc.id, estado: aprobada ? 'borrador' : 'aprobada' }),
       aprobada ? t('documents.resolutions.unapproved') : t('documents.resolutions.approvedMsg', { v0: doc.titulo || doc.nombre }));
+  };
+
+  // El documento que una delegación entregó por correo o en mano: consta a su nombre. Lleva la versión que
+  // la Mesa tiene delante, para que el servidor no sustituya una que la delegación acabe de enviar.
+  const anadirRecibido = (nombre, doc, archivo) => subir('recibido:' + nombre, 'posicion', archivo,
+    { pais: nombre, recibido: true, version: doc?.version ?? 0 }, t('documents.position.receivedUploaded', { v0: nombre }));
+
+  // Quién subió un documento de posición, cuando no fue la propia delegación.
+  const autoria = (doc) => {
+    if (!doc.subidoPorRol || doc.subidoPorRol === 'delegate') return null;
+    if (!doc.recibido) return t('documents.position.correctedByChair');
+    return doc.subidoPorRol === 'org' ? t('documents.position.addedByOrg') : t('documents.position.addedByChair');
   };
 
   const visibilidad = (doc, publico, mensaje) =>
@@ -451,8 +464,8 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
                   </div>
                   <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)' }}>
                     {detalle(miPosicion)}
-                    {miPosicion.subidoPorRol && miPosicion.subidoPorRol !== 'delegate' && (
-                      <> · <PenLine size={11} aria-hidden="true" style={{ verticalAlign: '-1px' }} /> {t('documents.position.correctedByChair')}</>
+                    {autoria(miPosicion) && (
+                      <> · <PenLine size={11} aria-hidden="true" style={{ verticalAlign: '-1px' }} /> {autoria(miPosicion)}</>
                     )}
                   </span>
                   {miPosicion.comentario && (
@@ -533,13 +546,16 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
                           <Visibilidad publico={doc.publico} texto={textoVisibilidadPosicion(doc.publico)} />
                         </>
                       ) : <Estado estado="falta" texto={t('documents.position.missing')} />}
-                      {doc && botonBajar(doc)}
+                      {doc ? botonBajar(doc) : (
+                        <BotonArchivo etiqueta={t('documents.position.add')} descripcion={t('documents.position.addFor', { v0: nombre })} estilo={botonSecundario}
+                          ocupado={ocupado === 'recibido:' + nombre} onArchivo={(archivo) => anadirRecibido(nombre, null, archivo)} />
+                      )}
                     </div>
                     {expandida && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', paddingLeft: '1.6rem' }}>
                         <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', overflowWrap: 'anywhere' }}>
                           {doc.nombre} · {detalle(doc)}
-                          {doc.subidoPorRol && doc.subidoPorRol !== 'delegate' && ` · ${t('documents.position.correctedByChair')}`}
+                          {autoria(doc) && ` · ${autoria(doc)}`}
                         </span>
                         <label style={etiquetaCampo}>
                           {t('documents.position.commentLabel')}
@@ -570,6 +586,8 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
                             {doc.publico ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />}
                             {doc.publico ? t('documents.position.makePrivate') : t('documents.position.makePublic')}
                           </button>
+                          <BotonArchivo etiqueta={t('documents.position.replaceReceived')} descripcion={`${t('documents.position.replaceReceived')}: ${nombre}`}
+                            estilo={botonSecundario} ocupado={ocupado === 'recibido:' + nombre} onArchivo={(archivo) => anadirRecibido(nombre, doc, archivo)} />
                           {botonBorrar(doc, t('documents.position.deleteConfirm', { v0: nombre }))}
                         </div>
                       </div>

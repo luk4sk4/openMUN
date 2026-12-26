@@ -196,7 +196,7 @@ test('schema 15 keeps the documents of schema 14, without endorsements and with 
     await db.query(`INSERT INTO documentos(conferencia_id,comite_id,tipo,pais,titulo,archivo,nombre_archivo,mime,tamano,sha256,estado,subido_por_rol,subido_por)
       VALUES('conf','k1','resolucion','France','DR','00000001-0000-4000-8000-000000000000','a.pdf','application/pdf',10,$1,'borrador','delegate','u')`, ['a'.repeat(64)]);
     const { avales: _none, ...before } = (await db.query('SELECT * FROM documentos')).rows[0];
-    await migrate(db);
+    await migrate(db, { upTo: 15 });
     const { avales, ...after } = (await db.query('SELECT * FROM documentos')).rows[0];
     assert.deepEqual(after, before);
     assert.deepEqual(avales, {});
@@ -208,7 +208,7 @@ test('schema 15 keeps the documents of schema 14, without endorsements and with 
     const signed = { spain: { pais: 'Spain', tipo: 'firma' } };
     await db.query('UPDATE documentos SET avales=$1::jsonb', [JSON.stringify(signed)]);
     await db.query('DELETE FROM openmun_schema_versions WHERE version=15');
-    await migrate(db);
+    await migrate(db, { upTo: 15 });
     assert.deepEqual((await db.query('SELECT avales FROM documentos')).rows[0].avales, signed);
   } finally {
     await db.end();

@@ -3150,7 +3150,7 @@
     "position": {
       "title": "Position papers",
       "helpDelegate": "One per delegation. While private, your delegation, the Chair and the organization see it; if the Chair makes it public, the whole committee does. When the Chair reviews it you will see their comment here and, if they correct it, their file replaces yours. You can upload a new version, which replaces the previous one.",
-      "helpChair": "One per delegation. Review each paper: leave a comment, mark it reviewed or approved and, if you like, upload the corrected file, which replaces the delegation's. Private: the delegation, the Chair and the organization see it. Public: the whole committee.",
+      "helpChair": "One per delegation. If one gives it to you by email or by hand, add it yourself and it stays in their name. Review each paper: leave a comment, mark it reviewed or approved and, if you like, upload the corrected file, which replaces the delegation's. Private: the delegation, the Chair and the organization see it. Public: the whole committee.",
       "makePublic": "Make public",
       "makePrivate": "Make private",
       "allPublic": "Make all public",
@@ -3186,7 +3186,14 @@
       "correctionHelp": "Optional: replaces the delegation's file, and the delegation sees your version. Up to {{v0}}.",
       "correctionUploaded": "Corrected version of {{v0}} saved: it replaces the delegation's.",
       "deleteConfirm": "The position paper of {{v0}} will be deleted. Continue?",
-      "privateNote": "Private position papers are only visible to each delegation, the Chair and the organization."
+      "privateNote": "Private position papers are only visible to each delegation, the Chair and the organization.",
+      "add": "Add",
+      "addFor": "Add the paper of {{v0}}",
+      "replaceReceived": "Replace with one received",
+      "receivedUploaded": "Paper of {{v0}} added in their name.",
+      "addedByChair": "Added by the Chair",
+      "addedByOrg": "Added by the organization",
+      "changedMeanwhile": "This delegation's paper has just changed. Look at it before replacing it."
     },
     "resolutions": {
       "title": "Resolutions",

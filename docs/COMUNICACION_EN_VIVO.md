@@ -204,11 +204,13 @@ Cada comité tiene un panel **Documentos** (pestaña en la vista de delegación,
 | Documento | Cuántos | Quién lo sube | Quién lo ve | Tamaño máximo |
 |---|---|---|---|---|
 | **Guía de estudio** | Una por comité; subir otra la reemplaza | Mesa u organización | Toda la conferencia | 25 MB |
-| **Documento de posición** | Uno por delegación; cada versión nueva reemplaza la anterior | La propia delegación | Esa delegación, la Mesa y la organización | 5 MB |
+| **Documento de posición** | Uno por delegación; cada versión nueva reemplaza la anterior | La propia delegación, o la Mesa en su nombre | Esa delegación, la Mesa y la organización | 5 MB |
 | **Corrección de la Mesa** | Una por delegación (la última) | Mesa u organización | La delegación y quien revisa | 10 MB |
 | **Resolución** | Borradores (hasta 10 a la vez); la Mesa aprueba una | Delegaciones, Mesa u organización | Todo el comité y la organización | 5 MB |
 
 Cómo se revisa un documento de posición: la Mesa lo abre en su lista, escribe un comentario y lo marca como **revisado** o **aprobado**; si quiere, sube el archivo corregido. La delegación ve el estado, el comentario y la corrección en su panel y sube una nueva versión, que reemplaza a la anterior y vuelve a quedar **pendiente de revisión**.
+
+Si una delegación entrega su documento por otro medio (correo, papel), la Mesa pulsa **Añadir** en su fila y lo sube a su nombre: queda pendiente de revisión, la delegación lo ve en su panel como **Añadido por la Mesa** y puede subir después una versión nueva. Para uno que ya existe está **Sustituir por uno recibido**. Si la delegación envía el suyo mientras tanto, el servidor avisa y no sustituye nada.
 
 Cómo se apoya un borrador de resolución: cada delegación puede **patrocinarlo** (lo apoya como autora) o **firmarlo** (pide que se debata, sin comprometer su voto) desde su móvil, y cambiar de idea mientras sea borrador. Quien lo sube consta como patrocinador. Cada borrador muestra cuántas firmas tiene de las que necesita y, al llegar, **Lista para presentar**; toda la sala lo ve en uno o dos segundos. El mínimo es el 20 % de las delegaciones presentes hasta que la Mesa, la Secretaría o la organización ponen otro número. Es una ayuda para contar: la Mesa puede aprobar un borrador con menos firmas, tras confirmarlo.
 

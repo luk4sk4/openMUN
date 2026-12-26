@@ -3150,7 +3150,7 @@
     "position": {
       "title": "Documentos de posición",
       "helpDelegate": "Uno por delegación. Si es privado lo ven tu delegación, la Mesa y la organización; si la Mesa lo hace público, todo el comité. Cuando la Mesa lo revise verás aquí su comentario y, si lo corrige, su archivo sustituye al tuyo. Puedes subir una nueva versión, que reemplaza a la anterior.",
-      "helpChair": "Uno por delegación. Revisa cada documento: deja un comentario, márcalo como revisado o aprobado y, si quieres, sube el archivo corregido, que sustituye al de la delegación. Privado: lo ven la delegación, la Mesa y la organización. Público: todo el comité.",
+      "helpChair": "Uno por delegación. Si alguna te lo manda por correo o en mano, añádelo tú y quedará a su nombre. Revisa cada documento: deja un comentario, márcalo como revisado o aprobado y, si quieres, sube el archivo corregido, que sustituye al de la delegación. Privado: lo ven la delegación, la Mesa y la organización. Público: todo el comité.",
       "makePublic": "Hacer público",
       "makePrivate": "Hacer privado",
       "allPublic": "Hacer todos públicos",
@@ -3186,7 +3186,14 @@
       "correctionHelp": "Opcional: sustituye al archivo de la delegación, que verá tu versión. Hasta {{v0}}.",
       "correctionUploaded": "Versión corregida de {{v0}} guardada: sustituye a la de la delegación.",
       "deleteConfirm": "Se borrará el documento de posición de {{v0}}. ¿Continuar?",
-      "privateNote": "Los documentos de posición privados solo los ven cada delegación, la Mesa y la organización."
+      "privateNote": "Los documentos de posición privados solo los ven cada delegación, la Mesa y la organización.",
+      "add": "Añadir",
+      "addFor": "Añadir el documento de {{v0}}",
+      "replaceReceived": "Sustituir por uno recibido",
+      "receivedUploaded": "Documento de {{v0}} añadido en su nombre.",
+      "addedByChair": "Añadido por la Mesa",
+      "addedByOrg": "Añadido por la organización",
+      "changedMeanwhile": "El documento de esta delegación acaba de cambiar. Míralo antes de sustituirlo."
     },
     "resolutions": {
       "title": "Resoluciones",

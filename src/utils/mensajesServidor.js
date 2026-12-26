@@ -15,6 +15,7 @@ const MOTIVOS = [
   [/votación a mano alzada/i, 'voting.byHands'],
   [/delegación es observadora/i, 'voting.observerNoVote'],
   [/ya no está en la lista del comité/i, 'connection.errors.delegationGone'],
+  [/documento de esta delegación acaba de cambiar/i, 'documents.position.changedMeanwhile'],
   [/no admite cambios en sus firmas/i, 'documents.endorsements.approvedMeanwhile'],
   [/bandeja de la Mesa está llena/i, 'connection.errors.trayFull'],
   [/demasiadas (enmiendas|propuestas) pendientes/i, 'connection.errors.tooManyPending'],

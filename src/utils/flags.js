@@ -46,7 +46,7 @@ export function normalizarBandera(input, nombrePais = '') {
 
   // 2. Si es un emoji de bandera válido (incluyendo regionales Unicode)
   const isoFromEmoji = emojiToIso(raw);
-  if (isoFromEmoji) {
+  if (isoFromEmoji && isoFromEmoji !== 'un') {
     return isoFromEmoji;
   }
 
@@ -59,8 +59,8 @@ export function normalizarBandera(input, nombrePais = '') {
   const porNombre = identificarPais(nombreTrim);
   if (porNombre) return porNombre.iso;
 
-  // Si era un código de 2 letras 'un', retornarlo
-  if (raw.toLowerCase() === 'un') {
+  // 'un' es lo que se guarda cuando no hay bandera: vale si el nombre tampoco dice cuál es
+  if (raw.toLowerCase() === 'un' || isoFromEmoji) {
     return 'un';
   }
 

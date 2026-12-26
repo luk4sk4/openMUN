@@ -138,6 +138,8 @@ test('veto, banderas y comparación usan el mismo reconocimiento', () => {
   assert.equal(normalizarBandera('UK', 'Lo que sea'), 'gb');
   assert.equal(normalizarBandera('ESP'), 'es');
   assert.equal(normalizarBandera('un', 'Fracia'), 'fr');
+  assert.equal(normalizarBandera('🇺🇳', 'España'), 'es');
+  assert.equal(normalizarBandera('🇺🇳', 'Cruz Roja'), 'un');
   assert.equal(normalizarBandera('🇨🇦', 'Francia'), 'ca');
   assert.equal(normalizarBandera('', 'Cruz Roja'), 'un');
   assert.equal(normalizarBandera('https://ejemplo.org/a.png', 'Francia'), 'https://ejemplo.org/a.png');

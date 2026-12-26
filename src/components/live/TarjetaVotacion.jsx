@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, CheckCircle2, ShieldAlert, Vote, X, XCircle } from 'lucide-react';
 import { resumenSala } from '../../utils/estadoSala';
 import { motivoSinAbstencion } from '../../utils/salaEnVivo';
-import { soloObserva } from '../../utils/votacion';
+import { esSustantiva, soloObserva } from '../../utils/votacion';
 import { BotonesConDerechos } from '../widgets/VotosConDerechos';
 import './TarjetaVotacion.css';
 
@@ -34,7 +34,7 @@ export default function TarjetaVotacion({ state, pais, puedeVotar, votar }) {
           <strong>{t(`roomScreen.result.${cerrada.estado}`)}{cerrada.decidida && ` · ${t('voting.decidedByChair')}`}</strong>
           {asunto && <span>{asunto}</span>}
           <span>{t('voting.inFavor')}: {cerrada.favor} · {t('voting.against')}: {cerrada.contra}
-            {sesion.tipoVotacion === 'substantive' && <> · {t('voting.abstention')}: {cerrada.abstencion}</>}</span>
+            {esSustantiva(sesion) && <> · {t('voting.abstention')}: {cerrada.abstencion}</>}</span>
         </div>
         <button type="button" onClick={() => setVista(ronda)} aria-label={t('common.close')}><X size={16} /></button>
       </section>

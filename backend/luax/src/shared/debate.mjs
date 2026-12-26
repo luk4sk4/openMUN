@@ -64,6 +64,12 @@ export const SESSION_ACTIONS = Object.freeze(['cambiarTipoSesion', 'registrarVot
   'eliminarEnmiendaResolucion', 'eliminar_propuesta_enmienda', 'controlarRelojDebate', 'aceptarPropuestaEnmienda',
   'editarArticulo', 'eliminarArticulo', 'agregarArticulo', 'agregarPais', 'ajustarHistorico', 'deshacer', ...PUNTUACION_ACTIONS]);
 
+// The vote a committee starts with, in every browser and in the server: a text (abstentions and veto),
+// by simple majority. The chair changes it.
+export const VOTACION_INICIAL = Object.freeze({ tipoVotacion: 'substantive', tipoMayoria: 'simple', aplicarVeto: true });
+const votacionDe = state => ({ ...VOTACION_INICIAL, ...object(state.votacionSesion) });
+export const esSustantiva = sesion => (object(sesion).tipoVotacion || VOTACION_INICIAL.tipoVotacion) === 'substantive';
+
 export const VOTES = Object.freeze(['favor', 'contra', 'abstencion', 'pasar', 'favor_derechos', 'contra_derechos']);
 export const SPEECHES = Object.freeze(['GSL', 'CAUCUS', 'MOTION', 'POINT_MOTION', 'POINT']);
 
@@ -148,15 +154,7 @@ export function normalizarVoto(voto) {
 }
 
 export function registrarVotoConDerechos(sesion, paisId, voto) {
-  const safeSesion = sesion || {
-    asunto: 'Votación',
-    tipoVotacion: 'procedural',
-    tipoMayoria: 'simple',
-    aplicarVeto: true,
-    votos: {},
-    derechos: {}
-  };
-  const tipoVotacion = safeSesion.tipoVotacion || 'procedural';
+  const safeSesion = votacionDe({ votacionSesion: sesion || { asunto: 'Votación' } });
   const conDerechos = voto === 'favor_derechos' || voto === 'contra_derechos';
 
   const votoBase = conDerechos ? voto.replace('_derechos', '') : voto;
@@ -166,7 +164,7 @@ export function registrarVotoConDerechos(sesion, paisId, voto) {
   else votos[paisId] = votoBase;
   if (conDerechos) derechos[paisId] = true;
   else delete derechos[paisId];
-  return { ...safeSesion, tipoVotacion, votos, derechos };
+  return { ...safeSesion, votos, derechos };
 }
 
 // The only count of a vote: the widgets, the delegates' panel and the end-of-vote celebration read it.
@@ -176,16 +174,16 @@ export function registrarVotoConDerechos(sesion, paisId, voto) {
 // A MUN is not the UN: each committee has its own rules and the chair has the last word. So a minimum
 // of votes in favour (minimoFavor) and observers (observador, one delegation at a time) exist only if
 // the chair sets them, and decision ('aprobada' | 'rechazada') is the result whatever the count says.
-export const puedeAbstenerse = (pais, sesion) => object(sesion).tipoVotacion === 'substantive' && pais?.estatus !== 'Presente y Votando';
+export const puedeAbstenerse = (pais, sesion) => esSustantiva(sesion) && pais?.estatus !== 'Presente y Votando';
 const DECISIONES = ['aprobada', 'rechazada'];
 const minimo = value => Number.isSafeInteger(value) && value > 0 && value <= MAX_LIST ? value : null;
-export const soloObserva = (pais, sesion) => pais?.observador === true && object(sesion).tipoVotacion === 'substantive';
+export const soloObserva = (pais, sesion) => pais?.observador === true && esSustantiva(sesion);
 export const puedeVotar = (pais, sesion) => (pais?.estatus === 'Presente' || pais?.estatus === 'Presente y Votando') && !soloObserva(pais, sesion);
 
 export function resultadoVotacion(paises, sesion) {
-  const { votos: rawVotos, tipoVotacion = 'procedural', tipoMayoria = 'simple', aplicarVeto = true, decision, manos, cerrada } = object(sesion);
+  const { votos: rawVotos, tipoMayoria = 'simple', aplicarVeto = true, decision, manos, cerrada } = object(sesion);
   const votos = object(rawVotos);
-  const sustantiva = tipoVotacion === 'substantive';
+  const sustantiva = esSustantiva(sesion);
   const asistentes = list(paises).filter(p => puedeVotar(p, sesion));
   const vetos = [];
   let favor = 0, contra = 0, abstencion = 0;
@@ -235,7 +233,7 @@ function anotarVotacion(state, r, id, at) {
   const derechos = object(sesion.derechos);
   const nominal = list(state.paises).filter(p => puedeVotar(p, sesion) && votos[p.id ?? p.nombre]);
   const registro = { id: ronda, fecha: iso(at), asunto: text(sesion.asunto), tema: text(object(state.agendaSesion).temaActual),
-    tipoVotacion: sesion.tipoVotacion || 'procedural', tipoMayoria: sesion.tipoMayoria || 'simple', estado: r.estado, decidida: r.decidida,
+    tipoVotacion: sesion.tipoVotacion || VOTACION_INICIAL.tipoVotacion, tipoMayoria: sesion.tipoMayoria || 'simple', estado: r.estado, decidida: r.decidida,
     favor: r.favor, contra: r.contra, abstencion: r.abstencion, asistentes: r.asistentes, requeridos: r.requeridos,
     ...(isObject(sesion.manos) ? { aMano: true }
       : { votos: nominal.map(p => ({ pais: p.nombre, voto: votos[p.id ?? p.nombre], ...(derechos[p.id ?? p.nombre] && { conDerechos: true }) })) }) };
@@ -248,14 +246,14 @@ function anotarVotacion(state, r, id, at) {
 // The votes start again. ronda changes, so a late vote never lands in the next one.
 function votosNuevos(state, id, at) {
   const next = anotarVotacion(state, resultadoVotacion(state.paises, state.votacionSesion), id, at);
-  return { ...next, votacionSesion: { ...object(next.votacionSesion), votos: {}, derechos: {}, manos: null, decision: null, pase: null, cerrada: null, ronda: id } };
+  return { ...next, votacionSesion: { ...votacionDe(next), votos: {}, derechos: {}, manos: null, decision: null, pase: null, cerrada: null, ronda: id } };
 }
 
 // Opening the vote is putting the committee in voting mode: the room screen shows it and the
 // delegations can vote from their phones. asunto: the title it gets if it has none.
 function abrirVotacion(state, p, id, at) {
   const next = object(state.votacionSesion).cerrada ? votosNuevos(state, id, at) : state;
-  const sesion = object(next.votacionSesion);
+  const sesion = votacionDe(next);
   if (next.tipoSesion === 'votacion' && text(sesion.asunto).trim()) return next;
   return set(next, { tipoSesion: 'votacion', votacionSesion: { ...sesion, asunto: text(sesion.asunto).trim() ? sesion.asunto : text(p.asunto),
     ronda: sesion.ronda ?? id, modoPrevio: next.tipoSesion === 'votacion' ? 'formal' : next.tipoSesion || 'formal' } });
@@ -282,8 +280,8 @@ function paseLista(pase) {
 const VOTOS_A_MANO = ['favor', 'contra', 'abstencion'];
 // One more or one fewer hand, or the whole room at once; never more hands than delegations.
 function contarManos(state, { voto, cambio, todos }) {
-  const sesion = object(state.votacionSesion);
-  if (!VOTOS_A_MANO.includes(voto) || (voto === 'abstencion' && sesion.tipoVotacion !== 'substantive')) return state;
+  const sesion = votacionDe(state);
+  if (!VOTOS_A_MANO.includes(voto) || (voto === 'abstencion' && !esSustantiva(sesion))) return state;
   const { favor, contra, abstencion, asistentes } = resultadoVotacion(state.paises, sesion);
   const antes = { favor, contra, abstencion };
   const otros = todos ? 0 : favor + contra + abstencion - antes[voto];
@@ -960,7 +958,7 @@ function reduceAction(current, action) {
       const ajustes = object(p.ajustes);
       // Preparing the next vote: the old one is written down under its own title and rules, and its votes go.
       const estado = ajustes.votos || (object(current.votacionSesion).cerrada && !('pase' in ajustes)) ? votosNuevos(current, id, at) : current;
-      const prev = object(estado.votacionSesion);
+      const prev = votacionDe(estado);
       const siguiente = { ...prev, ...ajustes };
       if ('pase' in ajustes) siguiente.pase = paseLista(ajustes.pase);
       if ('minimoFavor' in ajustes) siguiente.minimoFavor = minimo(ajustes.minimoFavor);

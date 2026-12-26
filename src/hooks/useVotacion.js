@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../context/ConfirmContext';
 import { useSession } from '../context/SessionContext';
 import { useToast } from '../context/ToastContext';
-import { avanzarPaseLista, listaPaseLista, PASE_INICIAL, puedeVotar, resultadoVotacion } from '../utils/votacion';
+import { avanzarPaseLista, listaPaseLista, PASE_INICIAL, puedeVotar, resultadoVotacion, VOTACION_INICIAL } from '../utils/votacion';
 
 const objeto = value => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
 
@@ -19,7 +19,7 @@ export function useVotacion() {
 
   const paises = useMemo(() => (Array.isArray(rawPaises) ? rawPaises.filter(Boolean) : []), [rawPaises]);
   const sesion = objeto(votacionSesion);
-  const { tipoVotacion = 'procedural', tipoMayoria = 'simple', aplicarVeto = true } = sesion;
+  const { tipoVotacion, tipoMayoria, aplicarVeto } = { ...VOTACION_INICIAL, ...sesion };
   const votantes = useMemo(() => paises.filter(p => puedeVotar(p, votacionSesion)), [paises, votacionSesion]);
   const resultado = useMemo(() => resultadoVotacion(paises, votacionSesion), [paises, votacionSesion]);
   const abierta = tipoSesion === 'votacion';

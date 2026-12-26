@@ -90,6 +90,18 @@ test('votes from the chair', () => {
   assert.deepEqual(run('resetearVotacion').votacionSesion.votos, {});
 });
 
+test('the first vote of a new committee is on a text: abstentions and veto count before anybody chooses', () => {
+  const room = deepFreeze({ paises: base().paises, tipoSesion: 'formal' });
+  const vote = run('registrarVotoPais', { countryIdentifier: 'fr', voto: 'contra' }, run('abrirVotacion', { asunto: 'Resolution 1' }, room));
+  assert.deepEqual([vote.votacionSesion.tipoVotacion, vote.votacionSesion.tipoMayoria, vote.votacionSesion.aplicarVeto], ['substantive', 'simple', true]);
+  assert.equal(resultadoVotacion(vote.paises, vote.votacionSesion).vetada, true, 'France has the veto');
+  assert.equal(puedeAbstenerse({ estatus: 'Presente' }, vote.votacionSesion), true);
+  for (const [type, payload] of [['contarManos', { voto: 'abstencion', cambio: 1 }], ['configurarVotacion', { ajustes: { asunto: 'X' } }], ['resetearVotacion', {}],
+    ['registrarVotoPais', { countryIdentifier: 'fr', voto: 'abstencion' }]]) {
+    assert.equal(run(type, payload, room).votacionSesion.tipoVotacion, 'substantive', type);
+  }
+});
+
 test('a vote is counted by one rule: veto and abstention exist only in a substantive vote', () => {
   const room = ['fr', 'es', 'cl', 'pe'].map(id => ({ id, nombre: id, estatus: 'Presente', veto: id === 'fr' }));
   const count = (votos, sesion = {}, paises = room) => resultadoVotacion(paises, { tipoVotacion: 'substantive', tipoMayoria: 'simple', aplicarVeto: true, votos, ...sesion });

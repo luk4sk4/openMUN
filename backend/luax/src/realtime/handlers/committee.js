@@ -2,7 +2,7 @@ const { randomUUID } = require('node:crypto');
 const { field, httpError, isGlobal } = require('../../services/auth');
 const { privateState, chairState, viewFor } = require('../../services/committeeState');
 const { commands, scoringActions, maySendSessionAction, SCORERS, has } = require('../../services/policy');
-const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse, soloObserva, solicitudCorta, enmiendasPendientes, LIMITES_DELEGACION, DEFAULT_ROOM_SETTINGS, solicitudesDe } = require('../../shared/debate.mjs');
+const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse, soloObserva, esSustantiva, solicitudCorta, enmiendasPendientes, LIMITES_DELEGACION, DEFAULT_ROOM_SETTINGS, solicitudesDe } = require('../../shared/debate.mjs');
 const { aplicarPuntuacion, MOTIVOS_PUNTUACION } = require('../../shared/puntuacion.mjs');
 const { createBatcher } = require('../../services/batch');
 const { rooms, senderRooms, isDesk, readersOf } = require('../rooms');
@@ -503,7 +503,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
           throw httpError(409, 'Tu delegación figura como ausente. Pide a la Mesa que registre tu asistencia para votar.');
         }
         if (payload.vote === 'abstencion' && !puedeAbstenerse(delegation, entry.state.votacionSesion)) {
-          throw httpError(409, entry.state.votacionSesion?.tipoVotacion === 'substantive'
+          throw httpError(409, esSustantiva(entry.state.votacionSesion)
             ? 'Tu delegación está «presente y votando»: no puede abstenerse.'
             : 'En una votación procedimental no hay abstenciones.');
         }

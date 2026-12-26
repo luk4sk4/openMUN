@@ -1,11 +1,11 @@
 // Decisiones de la sala en vivo que toman las pantallas, sin React: así se pueden probar solas.
 import { mensajeErrorServidor } from './mensajesServidor.js';
-import { puedeAbstenerse } from './votacion.js';
+import { esSustantiva, puedeAbstenerse } from './votacion.js';
 
 // Por qué esta delegación no puede abstenerse en la votación abierta (clave de traducción), o null.
 export function motivoSinAbstencion(pais, votacionSesion) {
   if (puedeAbstenerse(pais, votacionSesion)) return null;
-  return votacionSesion?.tipoVotacion === 'substantive'
+  return esSustantiva(votacionSesion)
     ? 'ui.presentAndVotingCannotAbstain2'
     : 'ui.proceduralVoteAbstentionsAreNotAllowed';
 }

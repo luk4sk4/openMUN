@@ -22,7 +22,7 @@ import { validateSessionJSON, normalizarDatosComite, SESSION_STORAGE_KEYS } from
 import { guardar, olvidarComiteAnterior } from '../utils/almacen';
 import { getFlagEmoji } from '../utils/flags';
 import { parsearResolucion, etiquetasResolucion } from '../utils/resolutionUtils';
-import { normalizarAjustes, reduceDebate, RELOJ_INICIAL, resultadoVotacion, SESSION_ACTIONS, turnoDe } from '../../backend/luax/src/shared/debate.mjs';
+import { normalizarAjustes, reduceDebate, RELOJ_INICIAL, resultadoVotacion, SESSION_ACTIONS, turnoDe, VOTACION_INICIAL } from '../../backend/luax/src/shared/debate.mjs';
 import { luaxAccess } from '../services/luaxAccess';
 import { olvidarSalasRapidas, salaRapida, recordarSalaRapida } from '../services/luaxRealtime';
 import liveRoom from '../services/liveRoom';
@@ -87,8 +87,8 @@ function avisarTipoSesion(tipo) {
     console.warn('Error al sincronizar tipo_sesion con servidor:', err);
   });
 }
-// La votación con la que empieza un comité: un texto (con abstenciones y veto), por mayoría simple. La Mesa lo cambia.
-const votacionInicial = () => ({ asunto: i18n.t('ui.draftResolutionMotion'), tipoVotacion: 'substantive', tipoMayoria: 'simple', aplicarVeto: true, votos: {} });
+// La votación con la que empieza un comité: las reglas son las mismas que pone el servidor.
+const votacionInicial = () => ({ asunto: i18n.t('ui.draftResolutionMotion'), ...VOTACION_INICIAL, votos: {} });
 const puntuacionGuardada = () => {
   try { return normalizarPuntuacion(JSON.parse(localStorage.getItem('openmun_puntuacion'))); } catch { return null; }
 };

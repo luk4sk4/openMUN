@@ -1,8 +1,8 @@
 // The vote count and its rules live with the debate rules the server applies. Here: what only the
 // chairs' voting widgets need, kept out of the components so it can be tested.
-import { puedeAbstenerse, puedeVotar, resultadoVotacion, soloObserva } from '../../backend/luax/src/shared/debate.mjs';
+import { esSustantiva, puedeAbstenerse, puedeVotar, resultadoVotacion, soloObserva, VOTACION_INICIAL } from '../../backend/luax/src/shared/debate.mjs';
 
-export { puedeAbstenerse, puedeVotar, resultadoVotacion, soloObserva };
+export { esSustantiva, puedeAbstenerse, puedeVotar, resultadoVotacion, soloObserva, VOTACION_INICIAL };
 
 const porNombre = (a, b) => (a?.nombre || '').localeCompare(b?.nombre || '', 'es', { sensitivity: 'base' });
 

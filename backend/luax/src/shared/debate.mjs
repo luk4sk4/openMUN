@@ -533,8 +533,9 @@ function deshacer(state, parches, at) {
     if (!isObject(parche)) continue;
     for (const [clave, parte] of Object.entries(object(parche.partes))) {
       if (!CLAVES_DESHACER.includes(clave)) continue;
-      const valor = aplicarInverso(next[clave], parte);
-      if (valor !== undefined && valor !== next[clave]) next = { ...next, [clave]: valor };
+      // A part the committee did not have yet goes back to empty: without it, the screens would keep it.
+      const valor = aplicarInverso(next[clave], parte) ?? (Array.isArray(next[clave]) ? [] : isObject(next[clave]) ? {} : next[clave]);
+      if (valor !== next[clave]) next = { ...next, [clave]: valor };
     }
     if (!isObject(parche.reloj)) continue;
     // The clock nobody touched goes on as if the action had never happened: the speaker who was cut

@@ -38,6 +38,13 @@ test('every action that can be undone goes back exactly when nothing happened af
   }
 });
 
+test('undoing the first agenda of a committee leaves it without one', () => {
+  const before = { ...base(), agendaSesion: undefined };
+  const after = act(before, 'establecerAgenda', { temaActual: 'Agua' });
+  assert.equal(after.agendaSesion.temaActual, 'Agua');
+  assert.deepEqual(undo(after, before, after).agendaSesion, {});
+});
+
 test('undoing keeps what others did afterwards', () => {
   let before = base();
   let after = act(before, 'vaciarOradoresGSL');

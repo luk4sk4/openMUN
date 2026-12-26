@@ -313,7 +313,9 @@ export const LiveRoomProvider = ({ children }) => {
           // «Mesa privada» ya las tiene a la vista: en su cola o en la cuenta de «Solicitudes».
           if (vistos.solicitudes && viewModeRef.current !== 'secretariat') {
             for (const req of solicitudes.filter(r => !vistos.solicitudes.has(r.id))) {
-              addNotification(t('ui.requestedASpeakingTurn', { v0: req.country, v1: tipoSolicitud(req.speechType) }), 'info');
+              const clave = { POINT: 'liveRoom.newPoint', MOTION: 'liveRoom.newMotion', POINT_MOTION: 'liveRoom.newMotion' }[req.speechType];
+              const que = req.details?.tipo ? t(`sessionValues.${req.details.tipo}`, { defaultValue: req.details.tipo }) : tipoSolicitud(req.speechType);
+              addNotification(clave ? t(clave, { country: req.country, what: que }) : t('ui.requestedASpeakingTurn', { v0: req.country, v1: que }), 'info');
             }
             for (const prop of propuestas.filter(a => !vistos.propuestas.has(a.id))) {
               addNotification(t('liveRoom.newAmendmentProposal', { v0: prop.paisProponente }), 'info');
@@ -332,9 +334,12 @@ export const LiveRoomProvider = ({ children }) => {
           const enLista = resolved.outcome === 'accept' && ['GSL', 'CAUCUS'].includes(resolved.speechType);
           // Un turno concedido ya se ve en su tarjeta, y una respuesta avisa al llegar su nota.
           if (!enLista) setSolicitudesResueltas(prev => [resolved, ...prev.filter(s => s.id !== resolved.id)].slice(0, 5));
-          if (resolved.outcome !== 'answer') {
+          if (['passed', 'failed', 'notVoted', 'withdrawn'].includes(resolved.outcome)) {
+            addNotification(t(`myTurn.toast.${resolved.outcome}`, { what: resolved.tema || resolved.tipo }), resolved.outcome === 'passed' ? 'success' : 'info');
+          } else if (resolved.outcome !== 'answer') {
             const que = resolved.tipo ? t(`sessionValues.${resolved.tipo}`, { defaultValue: resolved.tipo }) : tipoSolicitud(resolved.speechType);
-            addNotification(t(enLista ? 'myTurn.toast.listed' : resolved.outcome === 'accept' ? 'myTurn.toast.accepted' : 'myTurn.toast.refused', { what: que }),
+            const enPizarra = resolved.outcome === 'accept' && ['MOTION', 'POINT_MOTION'].includes(resolved.speechType);
+            addNotification(t(enLista ? 'myTurn.toast.listed' : enPizarra ? 'myTurn.toast.onBoard' : resolved.outcome === 'accept' ? 'myTurn.toast.accepted' : 'myTurn.toast.refused', { what: que }),
               resolved.outcome === 'accept' ? 'success' : 'warning');
           }
         }

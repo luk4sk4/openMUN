@@ -49,7 +49,8 @@
     "present": "Present",
     "available": "Available",
     "activeSingular": "active",
-    "notice": "Notice"
+    "notice": "Notice",
+    "minutesShort": "{{count}} min"
   },
   "tabs": {
     "home": "Home",
@@ -2648,7 +2649,8 @@
     "delegate": "Delegate",
     "secretariat": "Private Chair",
     "staff": "Staff",
-    "backroom": "Backroom"
+    "backroom": "Backroom",
+    "Fallida": "Failed"
   },
   "mesaPrivada": {
     "messages": "Messages",
@@ -3364,7 +3366,13 @@
       "supresion": "Deletion"
     },
     "staffApprovalDesc": "Delegations' notes wait for Staff to approve them before they reach their recipient.",
-    "you": "You"
+    "you": "You",
+    "newPoint": "{{country}} raises a point: {{what}}",
+    "newMotion": "{{country}} raises a motion: {{what}}",
+    "pendingMotions": "Motions from delegations ({{count}})",
+    "toBoard": "To the board",
+    "admitMotionOf": "Put the motion from {{v0}} on the board",
+    "rejectMotionOf": "Reject the motion from {{v0}}"
   },
   "cloud": {
     "overwrite": "Overwrite",
@@ -4044,14 +4052,24 @@
     "position_other": "On the list: {{count}} delegations before you",
     "dismiss": "Remove from the list: {{what}}",
     "outcome": {
-      "accepted": "Accepted",
+      "accepted": "Admitted",
       "answered": "Answered by note",
-      "refused": "Not accepted"
+      "refused": "Not accepted",
+      "onBoard": "On the board, not voted yet",
+      "passed": "Passed",
+      "failed": "Failed",
+      "notVoted": "Not put to a vote",
+      "withdrawn": "Taken off the board"
     },
     "toast": {
       "listed": "The chair added you to the speakers list.",
       "accepted": "The chair accepted: {{what}}.",
-      "refused": "The chair did not accept: {{what}}."
+      "refused": "The chair did not accept: {{what}}.",
+      "onBoard": "The chair put your motion on the board: {{what}}. It is still to be voted.",
+      "passed": "The committee passed your motion: {{what}}.",
+      "failed": "The committee did not pass your motion: {{what}}.",
+      "notVoted": "Your motion was not voted because another one passed: {{what}}.",
+      "withdrawn": "The chair took your motion off the board: {{what}}."
     }
   },
   "chairPins": {

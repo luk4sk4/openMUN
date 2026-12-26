@@ -46,12 +46,26 @@ for (const width of [1440, 375]) {
 
       const pending = await live(chair, 'room => room.latestSessionState.speakingRequests.map(r => [r.id, r.speechType])');
       assert.equal(pending.length, 2);
+      // The chair sees the motion on the board where it would go, without looking for it in a menu.
+      await chair.page.locator('.dashboard-tabs-scroll button', { hasText: 'Debate' }).click();
+      const waiting = chair.page.locator('.live-inline-requests', { hasText: 'Acceso al agua' });
+      await waiting.waitFor();
+      if (process.env.SHOTS) await chair.page.screenshot({ path: `${process.env.SHOTS}/requests-board-${width}.png` });
       for (const [id, type] of pending) await live(chair, 'async (room, access, [id, action]) => room.processSpeakingRequest(id, action)', [id, type === 'GSL' ? 'accept' : 'reject']);
       await gsl.getByText('Tienes la palabra').waitFor();
       await mine.getByText('No aceptada').waitFor();
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/requests-answered-${width}.png` });
       await mine.getByRole('button', { name: /Quitar de la lista/ }).click();
       await mine.waitFor({ state: 'detached' });
+
+      // Admitted to the board is not approved: the delegation follows it until the committee votes it.
+      await live(spain, 'room => room.requestSpeaking("MOTION", { tipo: "Caucus No Moderado", tema: "Redacción", tiempoTotal: 600 })');
+      await waiting.or(chair.page.locator('.live-inline-requests', { hasText: 'Redacción' })).getByRole('button', { name: 'Poner en la pizarra la moción de España' }).click();
+      await mine.getByText('En la pizarra').waitFor();
+      await act(chair, () => { const { mociones, votarMocion } = window.sesion(); votarMocion(mociones.find(m => m.proponente === 'España').id, 'Fallida'); });
+      await mine.getByText('No aprobada').waitFor();
+      assert.equal(await mine.getByText('En la pizarra').count(), 0);
+      assert.ok(await fits(spain));
 
       await act(chair, () => window.sesion().agregarOrador({ nombre: 'Kenia' }));
       assert.ok(await fits(spain));

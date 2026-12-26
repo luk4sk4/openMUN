@@ -673,6 +673,7 @@ test('moderators process requests from the server copy, not from the client', ()
   assert.deepEqual(names(accepted.oradoresCola), ['Francia', 'España'], 'España was already listed');
   const motion = run('procesarSolicitud', { requestId: 'r2', decision: 'accept' });
   assert.equal(motion.mociones.find(m => m.id === 'act-1').tema, 'Energía');
+  assert.equal(motion.mociones.find(m => m.id === 'act-1').solicitudId, 'r2', 'the delegation can follow what becomes of its request');
   assert.equal(motion.mociones.find(m => m.id === 'act-1').personalizada, undefined);
   const custom = deepFreeze({ ...base(), speakingRequests: [{ id: 'r3', country: 'España', speechType: 'MOTION',
     details: { tipo: 'Suspender la sesión', personalizada: true, tema: 'Receso' } }] });

@@ -323,4 +323,5 @@
 .live-inline-request { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .live-inline-request .live-item-who { font-size: 0.84rem; }
 .live-inline-request-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-inline-request-detail { display: block; font-size: 0.76rem; font-weight: 500; color: var(--muted-text); white-space: normal; }
 .live-inline-request-actions { display: flex; gap: 6px; flex-shrink: 0; }

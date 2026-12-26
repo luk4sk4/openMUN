@@ -743,6 +743,7 @@ function procesarSolicitud(state, payload, id, at) {
       tema: details.tema || 'Tema de Debate',
       tiempoTotal: details.tiempoTotal || 0,
       tiempoOrador: details.tiempoOrador || 0,
+      solicitudId: req.id, // so the delegation can follow what becomes of what it asked
       bandera: pais?.bandera || req.bandera || UN_FLAG,
       ...(details.personalizada === true && { personalizada: true }),
       ...(details.ampliacion === true && { ampliacion: true })

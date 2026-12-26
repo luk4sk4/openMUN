@@ -4,6 +4,7 @@ import { useSession } from '../../context/SessionContext';
 import { filtrarDelegaciones } from '../../utils/paises';
 import CountryFlag from '../common/CountryFlag';
 import EmptyState from '../common/EmptyState';
+import TurnRequestsInline from '../live/TurnRequestsInline';
 import { useTranslation } from 'react-i18next';
 
 const PizarraMociones = () => {
@@ -1225,6 +1226,7 @@ const PizarraMociones = () => {
 
           {/* Lista de Tarjetas de Mociones */}
           <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.5rem', paddingRight: '2px' }}>
+            <TurnRequestsInline speechType="MOTION" />
             {mociones.length === 0 ? (
               <EmptyState
                 icon={MessageSquare}

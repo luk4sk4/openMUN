@@ -12,6 +12,7 @@ const { profileEvaluator, signScore } = require('../evaluators');
 
 const symbolicRoles = { CHAIR: 'chair', MESA: 'chair', STAFF: 'staff', BACKROOM: 'backroom', SECRETARIA: 'secretariat' };
 const statusView = { pending_approval: 'pending', delivered: 'approved', rejected: 'rejected' };
+const settledOutcome = { Aprobada: 'passed', Fallida: 'failed', 'No votada': 'notVoted', Retirada: 'withdrawn' };
 const messageIdPattern = /^[1-9][0-9]{0,18}$/;
 const actionIdPattern = /^[A-Za-z0-9_.:-]{1,64}$/;
 // A chair's browser names its actions, so its own copy and the server's give new items the same id;
@@ -85,6 +86,18 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
   // A delegation's own requests, and what the chairs decided about one: nobody else in the room sees them.
   function ownRequests(entry, country, extra = {}) {
     send(io.to(rooms.liveCountry(entry.id, normalize(country))), entry.id, 'MY_REQUESTS', { requests: solicitudesDe(entry.state, country), ...extra });
+  }
+
+  // A motion a delegation asked for leaves the board: it hears what the committee made of it (the
+  // log that says so is only for the chairs).
+  function tellSettledMotions(entry, before) {
+    if (!before || before === entry.state.mociones) return;
+    const onBoard = new Set((entry.state.mociones || []).map(motion => motion?.id));
+    for (const motion of before) {
+      if (!motion?.solicitudId || onBoard.has(motion.id)) continue;
+      const outcome = settledOutcome[entry.private.historicoMociones?.find(item => item?.id === motion.id)?.estado];
+      if (outcome) ownRequests(entry, motion.proponente, { resolved: { id: motion.solicitudId, speechType: 'MOTION', tipo: motion.tipo, tema: motion.tema, outcome } });
+    }
   }
 
   function membership(ctx) {
@@ -471,7 +484,12 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
           };
           return clientActionId(payload.id) ? once(entry, actionKey(payload.action, inner, payload.id), score) : score();
         }
-        const act = async () => confirmed(apply(payload.action, inner, clientActionId(payload.id), momentOf(entry, payload.action, payload.at)));
+        const act = async () => {
+          const motions = entry.state.mociones;
+          const result = apply(payload.action, inner, clientActionId(payload.id), momentOf(entry, payload.action, payload.at));
+          tellSettledMotions(entry, motions);
+          return confirmed(result);
+        };
         return clientActionId(payload.id) ? once(entry, actionKey(payload.action, inner, payload.id), act) : act();
       }
       if (type === 'UPDATE_ROOM_SETTINGS') {

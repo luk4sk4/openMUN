@@ -49,7 +49,8 @@
     "of": "de",
     "saveChanges": "Guardar cambios",
     "activeSingular": "activo",
-    "notice": "Aviso"
+    "notice": "Aviso",
+    "minutesShort": "{{count}} min"
   },
   "tabs": {
     "home": "Inicio",
@@ -2648,7 +2649,8 @@
     "delegate": "delegate",
     "secretariat": "Mesa privada",
     "staff": "staff",
-    "backroom": "backroom"
+    "backroom": "backroom",
+    "Fallida": "No aprobada"
   },
   "mesaPrivada": {
     "messages": "Mensajes",
@@ -3364,7 +3366,13 @@
       "supresion": "Supresión"
     },
     "staffApprovalDesc": "Las notas de las delegaciones esperan a que Staff las apruebe antes de llegar a su destino.",
-    "you": "Tú"
+    "you": "Tú",
+    "newPoint": "{{country}} plantea un punto: {{what}}",
+    "newMotion": "{{country}} presenta una moción: {{what}}",
+    "pendingMotions": "Mociones de las delegaciones ({{count}})",
+    "toBoard": "A la pizarra",
+    "admitMotionOf": "Poner en la pizarra la moción de {{v0}}",
+    "rejectMotionOf": "Rechazar la moción de {{v0}}"
   },
   "cloud": {
     "overwrite": "Sobrescribir",
@@ -4044,14 +4052,24 @@
     "position_other": "En la lista: {{count}} delegaciones antes que tú",
     "dismiss": "Quitar de la lista: {{what}}",
     "outcome": {
-      "accepted": "Aceptada",
+      "accepted": "Admitida",
       "answered": "Respondida por nota",
-      "refused": "No aceptada"
+      "refused": "No aceptada",
+      "onBoard": "En la pizarra, sin votar",
+      "passed": "Aprobada",
+      "failed": "No aprobada",
+      "notVoted": "No se llegó a votar",
+      "withdrawn": "Retirada de la pizarra"
     },
     "toast": {
       "listed": "La Mesa te ha añadido a la lista de oradores.",
       "accepted": "La Mesa ha aceptado: {{what}}.",
-      "refused": "La Mesa no ha aceptado: {{what}}."
+      "refused": "La Mesa no ha aceptado: {{what}}.",
+      "onBoard": "La Mesa ha puesto tu moción en la pizarra: {{what}}. Falta que se vote.",
+      "passed": "El comité ha aprobado tu moción: {{what}}.",
+      "failed": "El comité no ha aprobado tu moción: {{what}}.",
+      "notVoted": "Tu moción no se ha votado porque salió otra: {{what}}.",
+      "withdrawn": "La Mesa ha retirado tu moción de la pizarra: {{what}}."
     }
   },
   "chairPins": {

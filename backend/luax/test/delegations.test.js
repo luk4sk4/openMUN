@@ -253,6 +253,11 @@ test('a delegation follows its own requests: waiting, answered or taken back, an
     assert.ok((await r.command(r.chair, 'PROCESS_SPEAKING_REQUEST', { requestId: motion.id, action: 'accept' })).ok);
     await settle();
     assert.deepEqual([told(france).at(-1).requests, told(france).at(-1).resolved.outcome, told(france).at(-1).resolved.tema], [[], 'accept', 'Agua']);
+    // On the board is not passed: France hears the result too, from the same place.
+    const [onBoard] = (await r.state()).mociones;
+    assert.ok((await r.command(r.chair, 'SESSION_ACTION', { action: 'votarMocion', payload: { id: onBoard.id, nuevoEstado: 'Fallida' } })).ok);
+    await settle();
+    assert.deepEqual([told(france).at(-1).resolved.id, told(france).at(-1).resolved.outcome], [motion.id, 'failed']);
     assert.ok((await r.command(france, 'REQUEST_SPEAKING', { speechType: 'POINT', details: { tema: 'No se oye' } })).ok);
     await settle();
     await r.command(r.chair, 'PROCESS_SPEAKING_REQUEST', { requestId: told(france).at(-1).requests[0].id, action: 'answer' });

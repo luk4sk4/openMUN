@@ -1124,7 +1124,9 @@ nav, header {
   .dashboard-toolbar { position: sticky; top: 0; z-index: 1000; background: var(--header-bg); border-bottom: 1px solid var(--subborder-color); }
   .dashboard-committee-context { height: auto; flex-wrap: wrap; gap: 8px; padding: 8px 12px; overflow: visible; border-top: 0; border-bottom: 1px solid var(--border-color); }
   .dashboard-role-badge { max-width: 45%; min-width: 0; }
-  .dashboard-committee-name { flex: 1 1 4rem; min-width: 0; max-width: max-content; }
+  /* Whole, with the agenda on its own line if it must; the chair also has the tools here, and shares the row. */
+  .dashboard-committee-name { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+  .dashboard-committee-context:has(.dashboard-session-states) .dashboard-committee-name { flex: 1 1 6rem; max-width: max-content; }
   .dashboard-agenda { flex: 1 1 3rem; min-width: 0; padding-left: 0; border-left: 0; }
   .dashboard-quorum > span + span { display: none; }
   .dashboard-session-states { order: 1; flex: 1 0 14rem; display: flex; margin: 0; padding: 0; border: 0; background: transparent; }

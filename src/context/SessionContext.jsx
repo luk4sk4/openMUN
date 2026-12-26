@@ -719,7 +719,7 @@ export const SessionProvider = ({ children }) => {
         // Una pestaña desfasada no puede así pisar la sala.
         await conferenceService.actualizarComite(comiteId, {
           tipo_sesion: currentTipo,
-          topico_actual: currentAgenda?.topico || currentAgenda?.tema || undefined,
+          topico_actual: currentAgenda.temaActual || '',
           datos_json: { notasOradores: sesionData.notasOradores },
           backupOnly: true
         });

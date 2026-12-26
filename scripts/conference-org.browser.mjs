@@ -193,6 +193,32 @@ test('a chair with a personal code is in the room at once: the roll call it take
   } finally { await org.close(); await chair.close(); }
 });
 
+test('the panel of the organization says what each room is discussing', { timeout: 60_000 }, async () => {
+  const id = newId();
+  const org = await organizer(id, { mode: 'staff' });
+  const chair = await openPerson(app);
+  try {
+    const link = await org.page.evaluate(async committee => {
+      const { default: service } = await import('/src/services/conferenceService.js');
+      const { luaxAccess } = await import('/src/services/luaxAccess.js');
+      const { signInLink } = await import('/src/utils/profileCodes.js');
+      await service.actualizarComite(committee, { datos_json: { tipoSesion: 'informal', agendaSesion: { establecida: true, temaActual: 'El agua compartida', temasPropuestos: [] } } }, committee.slice(0, -2));
+      const { perfiles } = await luaxAccess.importProfiles(committee.slice(0, -2), [{ nombre: 'Marta Ruiz', rol: 'chair', comiteId: committee }]);
+      return signInLink(perfiles[0].codigo);
+    }, id + '-a');
+    await chair.page.clock.install();
+    await chair.page.goto(link);
+    await chair.page.locator('#personal-code-input + button').click();
+    await chair.page.locator('.dashboard-mode-option[aria-pressed="true"]', { hasText: 'Online' }).waitFor();
+    await chair.page.getByText('El agua compartida').first().waitFor();
+    await chair.page.clock.runFor(61_000); // the chair's page reports to the conference once a minute
+    await org.page.waitForTimeout(500);
+    await org.page.getByRole('button', { name: 'Refrescar Estados' }).click();
+    await org.page.locator('main').getByText('El agua compartida').waitFor();
+    assert.deepEqual([org.errors, chair.errors], [[], []]);
+  } finally { await org.close(); await chair.close(); }
+});
+
 test('a notice for a whole committee reaches Backroom, and names the committee', { timeout: 60_000 }, async () => {
   const id = newId();
   const org = await organizer(id);

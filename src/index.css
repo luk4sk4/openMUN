@@ -600,6 +600,10 @@ input[type="range"]::-moz-range-progress {
 /* The tabs, the session state and the menu are at the top: notices go at the bottom, on phones too. */
 .toast-region { position: fixed; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); right: 1rem; z-index: 99999; }
 .toast-region > #aviso-conexion:empty { display: none; }
+/* On a phone a notice is as wide as the screen: while there is one, what scrolls can be scrolled clear of it. */
+@media (max-width: 767px) {
+  body:has(.toast-region [role="status"], .toast-region [role="alert"]) :is(.openmun-main-content, .live-dialog)::after { content: ''; display: block; flex: none; height: 84px; }
+}
 .toast-progress {
   position: absolute; bottom: 0; left: 0; height: 2px; width: 100%; opacity: .75;
   transform-origin: left; animation: toastProgress linear forwards;

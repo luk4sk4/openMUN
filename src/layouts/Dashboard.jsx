@@ -21,6 +21,7 @@ const PanelRapido = lazyWithRetry(() => import('../components/scoring/PanelRapid
 const WidgetSidebar = lazyWithRetry(() => import('../components/panels/WidgetSidebar'), 'WidgetSidebar');
 
 
+import Campana from '../components/common/Campana';
 import CrisisBanner from '../components/crisis/CrisisBanner';
 import ConferenceBanner from '../components/common/ConferenceBanner';
 import LibreWidgetBanner from '../components/common/LibreWidgetBanner';
@@ -449,6 +450,7 @@ const Dashboard = () => {
 
 
           {/* Banner Permanente de Alerta de Crisis Activa */}
+          <Campana />
           <CrisisBanner isLight={isLight} />
 
           {/* Avisos para esta Mesa (de Staff, Secretaría, la organización…), como en las demás pantallas */}

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import CountryFlag from '../common/CountryFlag';
 import { useSession } from '../../context/SessionContext';
 import { useReloj } from '../../hooks/useRelojDebate';
-import { minutosSegundos, resumenSala } from '../../utils/estadoSala';
+import { cuentaAtras, minutosSegundos, resumenSala } from '../../utils/estadoSala';
 import './RoomScreen.css';
 
 const SIGUIENTES = 5;
@@ -31,10 +31,12 @@ export default function RoomScreen({ ventana }) {
   const sala = resumenSala(session, useRecienCerrada(session.votacionSesion, ventana));
   const reloj = useReloj(sala.reloj, sala.modo, ventana);
   const caucus = sala.modo === 'CAUCUS';
-  const segundos = caucus ? reloj.tiempoOradorSeg : reloj.segundosRestantes;
+  const segundos = cuentaAtras(sala.modo, session.caucusActivo, reloj);
+  const cifras = minutosSegundos(segundos);
+  const agotado = sala.libre && segundos <= 0;
   const estados = { formal: t('header.stateFormal'), informal: t('header.stateInformal'), receso: t('header.stateRecess'), votacion: t('header.stateVoting') };
   const siguientes = sala.cola.slice(1, 1 + SIGUIENTES);
-  const aviso = segundos < 0 ? 'is-over' : segundos <= 10 ? 'is-ending' : '';
+  const aviso = segundos < 0 || agotado ? 'is-over' : segundos <= 10 ? 'is-ending' : '';
 
   return (
     <div className="room-screen">
@@ -76,19 +78,19 @@ export default function RoomScreen({ ventana }) {
         <main className="room-screen-main room-screen-debate">
           <section className="room-screen-turn">
             <p className="room-screen-mode">{caucus ? (session.caucusActivo?.tipo ? t(`sessionValues.${session.caucusActivo.tipo}`, session.caucusActivo.tipo) : t('sessionValues.Caucus Moderado')) : t('roomScreen.gsl')}</p>
-            {sala.orador ? (
+            {sala.libre ? null : sala.orador ? (
               <div className="room-screen-speaker">
                 <CountryFlag bandera={sala.orador.bandera} nombre={sala.orador.nombre} width="clamp(64px, 11vw, 200px)" height="clamp(48px, 8.25vw, 150px)" />
                 <h2>{sala.orador.nombre}</h2>
               </div>
             ) : <h2 className="room-screen-empty">{t('roomScreen.noSpeaker')}</h2>}
-            <div className={`room-screen-clock ${aviso}`} role="timer">{minutosSegundos(segundos)}</div>
+            <div className={`room-screen-clock ${aviso}`} role="timer" style={{ '--cifras': Math.max(5, cifras.length) }}>{cifras}</div>
             <p className="room-screen-clock-note">
-              {segundos < 0 ? t('ui.overtime') : reloj.corriendo ? '' : t('roomScreen.stopped')}
-              {caucus && <span>{t('timers.totalTime')}: <b>{minutosSegundos(reloj.tiempoTotalSeg)}</b></span>}
+              {agotado ? t('roomScreen.timeUp') : segundos < 0 ? t('ui.overtime') : reloj.corriendo ? '' : t('roomScreen.stopped')}
+              {caucus && !sala.libre && <span>{t('timers.totalTime')}: <b>{minutosSegundos(reloj.tiempoTotalSeg)}</b></span>}
             </p>
           </section>
-          <aside className="room-screen-next">
+          {!sala.libre && <aside className="room-screen-next">
             <h3>{t('roomScreen.next')}</h3>
             {siguientes.length ? (
               <ol>{siguientes.map((o, i) => (
@@ -96,7 +98,7 @@ export default function RoomScreen({ ventana }) {
               ))}</ol>
             ) : <p>{t('roomScreen.emptyList')}</p>}
             {sala.cola.length > 1 + SIGUIENTES && <p>{t('roomScreen.more', { count: sala.cola.length - 1 - SIGUIENTES })}</p>}
-          </aside>
+          </aside>}
         </main>
       )}
 

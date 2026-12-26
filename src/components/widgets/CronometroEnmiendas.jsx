@@ -52,7 +52,7 @@ const CronometroEnmiendas = memo(({
       interval = setInterval(() => {
         setSegundosRestantes(prev => {
           if (prev === 1 && sonidoHabilitado) {
-            playTimerAlarm(0.3);
+            playTimerAlarm();
           }
           return prev - 1;
         });

@@ -107,3 +107,66 @@ test('caucus: speaker and total time run together and do not touch the general l
     assert.deepEqual(errors, []);
   } finally { await close(); }
 });
+
+test('an unmoderated caucus counts its total everywhere, rings once and can be extended or ended', { timeout: 90_000 }, async () => {
+  const caucus = { activo: true, tipo: 'Caucus No Moderado', tema: 'Borradores', proponente: 'Chile', tiempoTotal: 20, tiempoOrador: 0 };
+  const { page, errors, close } = await chair('Debate', { openmun_caucus: caucus,
+    openmun_reloj_debate: { modo: 'CAUCUS', corriendo: false, tiempoTotalSeg: 20, tiempoTotalInicial: 20, tiempoOradorSeg: 60, limiteOradorSeg: 60, timestamp: 1 } });
+  try {
+    // Each stroke of the bell is three tones.
+    await page.evaluate(() => { window.tones = 0; const start = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (...args) { window.tones++; return start.apply(this, args); }; });
+    const strokes = () => page.evaluate(() => window.tones / 3);
+    await shows(page, '00:20');
+    const opened = page.context().waitForEvent('page');
+    await page.locator('.dashboard-sidebar-toggle').last().click();
+    await page.locator('.dashboard-sidebar button', { hasText: 'Pantalla de sala' }).click();
+    const screen = await opened;
+    screen.setDefaultTimeout(10_000);
+    await screen.setViewportSize({ width: 1280, height: 720 });
+    const room = screen.locator('.room-screen-clock');
+    assert.equal(await room.innerText(), '00:20', 'the projector counts the same time');
+    assert.equal(await screen.locator('.room-screen-next, .room-screen-empty').count(), 0, 'nobody is waited for');
+    await page.keyboard.press('Escape');
+
+    // A clicked button keeps the focus: Space is still the clock's.
+    await page.getByRole('button', { name: '+1m' }).last().click();
+    await page.getByRole('button', { name: '-1m' }).last().click();
+    await page.keyboard.press('Space');
+    await page.clock.runFor(8_000);
+    await shows(page, '00:12');
+    assert.equal(await strokes(), 0);
+    await page.clock.runFor(4_000);
+    assert.equal(await strokes(), 1, 'ten seconds left');
+    await page.clock.runFor(10_000);
+    assert.equal(await strokes(), 3, 'and time is up');
+    await room.filter({ hasText: '00:00' }).waitFor();
+    await screen.getByText('Tiempo agotado').waitFor();
+    if (process.env.SHOTS) { await page.screenshot({ path: `${process.env.SHOTS}/caucus-up.png` }); await screen.screenshot({ path: `${process.env.SHOTS}/caucus-up-room.png` }); }
+
+    await page.getByRole('button', { name: 'Ampliar 5 min' }).click();
+    await shows(page, /0[45]:/);
+    await page.getByRole('switch', { name: 'Campana de los cronómetros' }).click();
+    await page.clock.runFor(310_000);
+    assert.equal(await strokes(), 3, 'muted');
+    await page.getByRole('button', { name: 'Terminar caucus' }).click();
+    await screen.getByText('Lista general de oradores').waitFor();
+    assert.equal((await stored(page, 'openmun_caucus')).activo, false);
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
+test('the digits of a long overtime fit in the projector', { timeout: 60_000 }, async () => {
+  const { page, close } = await chair('GSL', { openmun_reloj_debate: { modo: 'GSL', corriendo: false, segundosRestantes: -754, tiempoInicial: 60, timestamp: 1 } });
+  try {
+    const opened = page.context().waitForEvent('page');
+    await page.locator('.dashboard-sidebar-toggle').last().click();
+    await page.locator('.dashboard-sidebar button', { hasText: 'Pantalla de sala' }).click();
+    const screen = await opened;
+    for (const [width, height] of [[1280, 720], [1024, 768], [1920, 1080]]) {
+      await screen.setViewportSize({ width, height });
+      const [digits, queue] = [await screen.locator('.room-screen-clock').evaluate(el => { const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect().right; }),
+        await screen.locator('.room-screen-next').evaluate(el => el.getBoundingClientRect().left)];
+      assert.ok(digits <= queue, `${width}: the clock ends at ${Math.round(digits)}, the queue starts at ${Math.round(queue)}`);
+    }
+  } finally { await close(); }
+});

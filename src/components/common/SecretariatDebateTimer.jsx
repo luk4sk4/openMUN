@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { 
   Play, 
@@ -14,7 +14,8 @@ import { useSession } from '../../context/SessionContext';
 import CountryFlag from './CountryFlag';
 import { useCronometroMesa } from '../../hooks/useRelojDebate';
 import { turnoDe } from '../../../backend/luax/src/shared/debate.mjs';
-import { playTimerAlarm } from '../../utils/audioAlerts';
+import { BotonCampana } from './Campana';
+import { sinTurnos } from '../../utils/estadoSala';
 import './SecretariatDebateTimer.css';
 
 export default function SecretariatDebateTimer({
@@ -36,29 +37,19 @@ export default function SecretariatDebateTimer({
 
   const reloj = useCronometroMesa(modoDebate);
   const { corriendo, tiempoTotalSeg: tiempoTotalRestante } = reloj;
-  const { tiempoAsignado: tiempoInicial, tiempoRestante: segundosRestantes } = turnoDe(reloj, reloj.timestamp, modoDebate,
-    (caucus ? oradoresCaucus : oradoresGSL)?.[0]);
+  const turno = turnoDe(reloj, reloj.timestamp, modoDebate, (caucus ? oradoresCaucus : oradoresGSL)?.[0]);
+  const soloTotal = caucus && sinTurnos(caucusActivo);
+  const tiempoInicial = soloTotal ? reloj.tiempoTotalInicial : turno.tiempoAsignado;
+  const segundosRestantes = soloTotal ? reloj.tiempoTotalSeg : turno.tiempoRestante;
   const presetActual = caucus ? reloj.limiteOradorSeg : reloj.tiempoInicial;
   const tiempoTotalInit = reloj.tiempoTotalInicial;
-  const alarmPlayedRef = useRef(false);
-
-  // Alerta acústica cuando el contador llega exactamente a 0
-  useEffect(() => {
-    if (corriendo && segundosRestantes === 0 && !alarmPlayedRef.current) {
-      alarmPlayedRef.current = true;
-      try {
-        playTimerAlarm(0.35);
-      } catch { /* ignore */ }
-    }
-    if (!corriendo) {
-      alarmPlayedRef.current = false;
-    }
-  }, [corriendo, segundosRestantes]);
 
   const ordenar = (comando, payload) => controlarRelojDebate(comando, { ...payload, modo: modoDebate });
   const handleToggleTimer = () => ordenar(corriendo ? 'stop' : 'start');
   const handleResetTimer = () => ordenar('reset');
-  const handleAdjustTime = (delta) => ordenar('adjust', { delta });
+  const handleAdjustTime = delta => (soloTotal
+    ? ordenar('sync', { tiempoTotalSeg: Math.max(0, reloj.tiempoTotalSeg + delta), tiempoTotalInicial: Math.max(0, reloj.tiempoTotalInicial + delta) })
+    : ordenar('adjust', { delta }));
   const handleNextSpeaker = () => ordenar('next_speaker');
   const handleSetPreset = (segundos) => ordenar('set_preset', { segundos });
 
@@ -152,7 +143,7 @@ export default function SecretariatDebateTimer({
           </span>
         )}
 
-        {modoDebate === 'CAUCUS' && tiempoTotalRestante !== null && (
+        {caucus && !soloTotal && tiempoTotalRestante !== null && (
           <div className="secretariat-timer-caucus-total" title={t('motions.totalDuration', 'Duración total')}>
             <Clock size={11} />
             <span>{formatTime(tiempoTotalRestante)}</span>
@@ -186,6 +177,8 @@ export default function SecretariatDebateTimer({
         >
           <RotateCcw size={13} />
         </button>
+
+        <BotonCampana />
 
         {/* Ajuste fino -15s y +15s */}
         <div className="secretariat-timer-adjust-group">

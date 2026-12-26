@@ -14,6 +14,14 @@ function llamada(paises, sesion) {
   return ronda[pase.indice] || ronda.at(-1) || null;
 }
 
+// A caucus without speaking turns (unmoderated, consultation, a custom one with only a total) counts one
+// time, the total. Every screen asks here, so the chair, the projector and the delegates show the same.
+export function sinTurnos(caucus) {
+  const tipo = String(caucus?.tipo ?? '');
+  return tipo === 'Caucus No Moderado' || tipo.includes('Consulta General') || Boolean(caucus?.personalizada && !caucus.tiempoOrador);
+}
+export const cuentaAtras = (modo, caucus, reloj) => (modo !== 'CAUCUS' ? reloj.segundosRestantes : sinTurnos(caucus) ? reloj.tiempoTotalSeg : reloj.tiempoOradorSeg);
+
 // conResultado: the vote has just been closed and its result is still being shown.
 export function resumenSala(state, conResultado = false) {
   const { tipoSesion = 'formal', caucusActivo, relojDebateState, votacionSesion, agendaSesion } = state || {};
@@ -22,14 +30,15 @@ export function resumenSala(state, conResultado = false) {
   // The clock that runs or, when none does, the one of the debate in progress.
   const modo = reloj.corriendo ? reloj.modo : caucusActivo?.activo ? 'CAUCUS' : 'GSL';
   const caucus = modo === 'CAUCUS';
-  const cola = lista(caucus ? state?.oradoresCaucus : state?.oradoresCola);
+  const libre = caucus && sinTurnos(caucusActivo);
+  const cola = libre ? [] : lista(caucus ? state?.oradoresCaucus : state?.oradoresCola);
   return {
     escena: tipoSesion === 'receso' ? 'receso' : (tipoSesion === 'votacion' || conResultado) && votacionSesion?.asunto ? 'votacion' : 'debate',
     comite: state?.nombreComite || '',
     tema: (caucus && caucusActivo?.tema) || agendaSesion?.temaActual || '',
     presentes: paises.filter(p => p.estatus === 'Presente' || p.estatus === 'Presente y Votando').length,
     total: paises.length,
-    modo, reloj, cola,
+    modo, reloj, cola, libre,
     orador: cola[0] || null,
     votacion: votacionSesion?.asunto ? { ...resultadoVotacion(paises, votacionSesion), asunto: votacionSesion.asunto, enTurno: llamada(paises, votacionSesion), conAbstencion: votacionSesion.tipoVotacion === 'substantive' } : null
   };
@@ -37,7 +46,7 @@ export function resumenSala(state, conResultado = false) {
 
 // A delegation's place in the queue: 0 it has the floor, 1 it is next, n; null when it is not in it.
 export function puestoEnCola(cola, pais) {
-  const i = pais ? cola.findIndex(o => igual(o.nombre, pais)) : -1;
+  const i = pais ? lista(cola).findIndex(o => igual(o.nombre, pais)) : -1;
   return i < 0 ? null : i;
 }
 

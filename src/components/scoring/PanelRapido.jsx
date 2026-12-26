@@ -2,6 +2,7 @@ import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } f
 import { ArrowRight, Eye, EyeOff, Maximize2, Pause, Play, SkipForward, Undo2, X } from 'lucide-react';
 import { atajoPermitido } from '../../hooks/useGlobalHotkeys';
 import { useDebateEnUso, useRelojDebate } from '../../hooks/useRelojDebate';
+import { cuentaAtras } from '../../utils/estadoSala';
 import { cambiarPuntuarUi, irAPestana, usePuntuarUi } from '../../hooks/usePuntuarUi';
 import { esAccionPuntuacion } from '../../../backend/luax/src/shared/puntuacion.mjs';
 import { nombreElemento, nombreEvaluador, pendientesDe } from '../../utils/puntuacion';
@@ -26,7 +27,7 @@ const minutos = (seg) => {
 // El debate, sin salir del panel: en un móvil la hoja tapa los cronómetros.
 function Reloj({ session, modo, orador, t }) {
   const reloj = useRelojDebate(modo);
-  const queda = modo === 'CAUCUS' ? reloj.tiempoOradorSeg : reloj.segundosRestantes;
+  const queda = cuentaAtras(modo, session.caucusActivo, reloj);
   return (
     <div className="pt-reloj">
       <span className="pt-reloj-orador">{orador ? t('scoring.ui.hasTheFloor', { name: orador.nombre }) : t('scoring.ui.nobodySpeaks')}</span>

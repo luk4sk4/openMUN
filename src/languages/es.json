@@ -11,7 +11,6 @@
     "saved": "Guardado",
     "cancel": "Cancelar",
     "delete": "Eliminar",
-    "edit": "Editar",
     "close": "Cerrar",
     "open": "Abrir",
     "add": "Añadir",
@@ -727,7 +726,10 @@
     "addDelegatePlaceholder": "Añadir delegado al caucus...",
     "noSpeakersTitle": "Sin oradores en debate",
     "noSpeakersDescWithMotions": "Hay {{count}} mociones en la Pizarra de Mociones.",
-    "noSpeakersDesc": "Añade delegaciones usando el buscador superior o haciendo clic en el panel derecho."
+    "noSpeakersDesc": "Añade delegaciones usando el buscador superior o haciendo clic en el panel derecho.",
+    "caucusTimeUp": "El caucus ha gastado su tiempo",
+    "extendCaucus": "Ampliar 5 min",
+    "endCaucus": "Terminar caucus"
   },
   "countries": {
     "tabFile": "Archivo",
@@ -1801,7 +1803,6 @@
     "subtract10Seconds": "Restar 10 segundos",
     "add10Seconds": "Sumar 10 segundos",
     "resetToInitialTime": "Reiniciar a tiempo inicial",
-    "adjustTime": "Ajustar tiempo",
     "enterExactNumberOfSecondsForTheTimer": "Ingresar cantidad exacta de segundos para el cronómetro",
     "add5Seconds": "Aumentar 5 segundos",
     "subtract5Seconds": "Quitar 5 segundos",
@@ -2688,7 +2689,8 @@
     "yourTurn": "Tienes la palabra",
     "youAreNext": "Hablas después",
     "ahead": "Hablan {{count}} antes que tú",
-    "status": "Lo que pasa ahora en la sala"
+    "status": "Lo que pasa ahora en la sala",
+    "timeUp": "Tiempo agotado"
   },
   "pageTitles": {
     "createConference": "OpenMUN - Crear Conferencia",
@@ -4033,5 +4035,10 @@
     "instructions": "Cada Mesa escanea su QR y escribe su PIN. No lo compartas con las delegaciones.",
     "message": "Mesa de {{committee}}\nEntra aquí: {{link}}\nCódigo de sala: {{room}}\nPIN de Mesa: {{pin}}",
     "onlyOnce": "Guárdalos, descárgalos o imprímelos ahora: OpenMUN no puede volver a mostrarlos. Si se pierde uno, pon otro en «Gestionar Comité»."
+  },
+  "bell": {
+    "label": "Campana de los cronómetros",
+    "on": "La campana suena a los 10 segundos y al acabar el tiempo. Pulsa para silenciarla.",
+    "off": "Campana silenciada. Pulsa para que suene."
   }
 }

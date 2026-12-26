@@ -2178,3 +2178,13 @@ body.light-theme .dashboard-fixed-grid > .fixed-panel,
 /* Histórico: la nota media abre todas las notas del país */
 .historico-notas-btn:not(:disabled):hover { border-color: var(--border-color) !important; }
 .historico-notas-btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+
+/* La campana de los cronómetros (components/common/Campana.jsx) */
+.boton-campana { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--border-color); border-radius: var(--border-radius, 6px); background: transparent; color: var(--text-color); cursor: pointer; }
+.boton-campana[aria-checked='false'] { color: var(--muted-text); }
+@media (max-width: 767px) { .boton-campana { width: 44px; height: 44px; } }
+
+/* Aviso de que el caucus ha gastado su tiempo (CronometroDual) */
+.caucus-agotado { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; border: 1px solid var(--warning-color); border-radius: var(--border-radius, 6px); background: var(--warning-soft); font-size: 0.85rem; }
+.caucus-agotado strong { display: inline-flex; align-items: center; gap: 6px; margin-inline-end: 4px; }
+.caucus-agotado button { min-height: 36px; padding: 0 12px; border: 1px solid var(--border-color); border-radius: var(--border-radius, 6px); background: var(--panel-color); color: var(--text-color); font: inherit; font-weight: 700; cursor: pointer; }

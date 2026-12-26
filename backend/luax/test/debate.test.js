@@ -181,6 +181,15 @@ test('a vote opens, closes and stays in the log, once', () => {
   assert.equal(run('cerrarVotacion', {}, run('configurarVotacion', { ajustes: { decision: 'aprobada' } }, open)).historicoVotaciones[0].decidida, true);
 });
 
+test('a break stops the clock where it was; other states leave it running', () => {
+  const at = 1_000_000;
+  const running = { tipoSesion: 'formal', paises: [], relojDebateState: { modo: 'GSL', corriendo: true, segundosRestantes: 60, tiempoInicial: 60, timestamp: at } };
+  const go = tipo => reduceDebate(running, { type: 'cambiarTipoSesion', payload: { tipo }, id: 'x', at: at + 15_000 });
+  const rest = go('receso');
+  assert.deepEqual([rest.tipoSesion, rest.relojDebateState.corriendo, rest.relojDebateState.segundosRestantes], ['receso', false, 45]);
+  assert.equal(go('informal').relojDebateState, running.relojDebateState);
+});
+
 test('a show of hands is a count without names', () => {
   const start = deepFreeze({ ...base(), votacionSesion: { asunto: 'X', tipoVotacion: 'substantive', tipoMayoria: 'simple', aplicarVeto: true, votos: { es: 'favor' }, derechos: {} } });
   const one = run('contarManos', { voto: 'contra', cambio: 1 }, start);

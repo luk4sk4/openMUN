@@ -5,6 +5,7 @@ import { Play, Pause, RotateCcw, CheckCircle2, ArrowRightLeft, Shield, HelpCircl
 import { useSession } from '../../context/SessionContext';
 import { filtrarDelegaciones } from '../../utils/paises';
 import CountryFlag from '../common/CountryFlag';
+import { BotonCampana } from '../common/Campana';
 import FloatingPipTimer from '../common/FloatingPipTimer';
 import FullscreenButtonDropdown from '../common/FullscreenButtonDropdown';
 import { usePictureInPictureTimer } from '../../hooks/usePictureInPictureTimer';
@@ -165,6 +166,7 @@ const CronometroPrincipal = ({
 
         {/* Presets, Tiempo Exacto & PiP */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <BotonCampana />
           {/* Botón Picture-in-Picture */}
           {isPipSupported && (
             <button

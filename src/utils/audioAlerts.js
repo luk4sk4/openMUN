@@ -190,28 +190,45 @@ export function playChimeAlert(volume = 0.35) {
   }
 }
 
-/**
- * Pitido de aviso de finalización de tiempo para cronómetros
- */
-export function playTimerAlarm(volume = 0.35) {
+// La campana de los cronómetros. Cada navegador decide si suena (BotonCampana).
+const CLAVE_CAMPANA = 'openmun_campana';
+const oyentes = new Set();
+export const campanaActiva = () => {
+  try { return localStorage.getItem(CLAVE_CAMPANA) !== 'off'; } catch { return true; }
+};
+export function ponerCampana(activa) {
+  try { localStorage.setItem(CLAVE_CAMPANA, activa ? 'on' : 'off'); } catch { /* sin almacenamiento: vale hasta recargar */ }
+  oyentes.forEach(oyente => oyente());
+}
+export const alCambiarCampana = (oyente) => {
+  oyentes.add(oyente);
+  return () => oyentes.delete(oyente);
+};
+
+/** Golpes de campana: uno avisa de que queda poco; dos, de que el tiempo ha terminado. */
+export function playTimerAlarm(golpes = 2, volume = 0.45) {
+  if (!campanaActiva()) return;
   try {
     const ctx = getAudioContext();
     if (!ctx) return;
-
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(880, ctx.currentTime);
-    gain.gain.setValueAtTime(volume * 0.3, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 0.5);
+    for (let golpe = 0; golpe < golpes; golpe++) {
+      const inicio = ctx.currentTime + golpe * 0.38;
+      // Un golpe: la nota y dos parciales que se apagan antes, como el metal.
+      for (const [frecuencia, fuerza, dura] of [[740, 0.5, 1.4], [1486, 0.22, 0.8], [2230, 0.1, 0.45]]) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(frecuencia, inicio);
+        gain.gain.setValueAtTime(0.0001, inicio);
+        gain.gain.exponentialRampToValueAtTime(volume * fuerza, inicio + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, inicio + dura);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(inicio);
+        osc.stop(inicio + dura + 0.05);
+      }
+    }
   } catch (e) {
     console.debug('Audio playTimerAlarm error:', e);
   }
 }
-
-
-

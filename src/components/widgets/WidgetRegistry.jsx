@@ -6,7 +6,8 @@ const CronometroPrincipal = lazyWithRetry(() => import('./CronometroPrincipal'),
 const ListaOradores = lazyWithRetry(() => import('./ListaOradores'), 'ListaOradores');
 const PizarraMociones = lazyWithRetry(() => import('./PizarraMociones'), 'PizarraMociones');
 const CronometroDual = lazyWithRetry(() => import('./CronometroDual'), 'CronometroDual');
-const CronometroOnlyTime = lazyWithRetry(() => import('./CronometroOnlyTime'), 'CronometroOnlyTime');
+// El comité tiene un solo reloj: este es el del caucus, contando el tiempo total mientras no haya otro formato.
+const CronometroOnlyTime = props => <CronometroDual {...props} modoInicial="Caucus No Moderado" />;
 const MatrizPaises = lazyWithRetry(() => import('./MatrizPaises'), 'MatrizPaises');
 const HistoricoYPuntuacion = lazyWithRetry(() => import('./HistoricoYPuntuacion'), 'HistoricoYPuntuacion');
 const VistaPuntuacion = lazyWithRetry(() => import('../scoring/VistaPuntuacion'), 'VistaPuntuacion');

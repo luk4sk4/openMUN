@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { Play, Pause, RotateCcw, SkipForward, Clock, ChevronUp, ChevronDown, PictureInPicture2, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import CountryFlag from '../common/CountryFlag';
+import { BotonCampana } from '../common/Campana';
+import { sinTurnos } from '../../utils/estadoSala';
 import FloatingPipTimer from '../common/FloatingPipTimer';
 import FullscreenButtonDropdown from '../common/FullscreenButtonDropdown';
 import { usePictureInPictureTimer } from '../../hooks/usePictureInPictureTimer';
@@ -22,13 +24,12 @@ const CronometroDual = ({
   const {
     caucusActivo,
     oradoresCaucus,
+    setCaucusActivo,
     controlarRelojDebate
   } = useSession();
 
   const tipoMocion = (caucusActivo?.activo && caucusActivo.tipo) || modoInicial || caucusActivo?.tipo || 'Caucus Moderado';
-  // Una moción personalizada sin turnos de palabra solo cuenta el tiempo total.
-  const esPersonalizadaSinTurnos = caucusActivo?.personalizada && tipoMocion === caucusActivo.tipo && !caucusActivo.tiempoOrador;
-  const esTiempoSoloGeneral = tipoMocion === 'Caucus No Moderado' || tipoMocion.includes('Consulta General') || Boolean(esPersonalizadaSinTurnos);
+  const esTiempoSoloGeneral = sinTurnos(tipoMocion === caucusActivo?.tipo ? caucusActivo : { tipo: tipoMocion });
 
   // El tiempo es el del reloj compartido del comité: este cronómetro solo lo dibuja y le da órdenes.
   const reloj = useCronometroMesa('CAUCUS');
@@ -230,6 +231,7 @@ const CronometroDual = ({
             </div>
           )}
 
+          <BotonCampana />
           {isPipSupported && (
             <button
               type="button"
@@ -267,6 +269,15 @@ const CronometroDual = ({
           )}
         </div>
       </div>
+
+      {/* El caucus ha gastado su tiempo: la Mesa decide si sigue */}
+      {caucusActivo?.activo && tiempoTotalInicial > 0 && tiempoTotalSeg <= 0 && (
+        <div className="caucus-agotado" role="status">
+          <strong><AlertTriangle size={16} aria-hidden="true" />{t('timers.caucusTimeUp')}</strong>
+          <button type="button" onClick={() => handleModificarTiempoTotal(300)}>{t('timers.extendCaucus')}</button>
+          <button type="button" onClick={() => setCaucusActivo({ ...caucusActivo, activo: false })}>{t('timers.endCaucus')}</button>
+        </div>
+      )}
 
       {/* ── Banner de Tiempo Total Caucus (Pegado arriba, justo debajo de las banderas) ── */}
       {tipoMocion === 'Caucus Moderado' && (

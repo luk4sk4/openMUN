@@ -1,14 +1,14 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle, Hourglass, Lock, Mic } from 'lucide-react';
-import { puestoEnLista } from '../../utils/miTurno';
+import { puestoEnCola } from '../../utils/estadoSala';
 import './live.css';
 
 // Pedir la palabra en una lista (GSL o caucus) desde el dispositivo de una delegación, y saber cómo va:
 // pedir, esperando a la Mesa, o su puesto en la lista. ajuste: 'direct' | 'approval' | 'disabled'.
 export default function TarjetaTurno({ titulo, icon: Icon, ajuste, cola, pais, solicitud, onPedir, onRetirar }) {
   const { t } = useTranslation();
-  const puesto = puestoEnLista(cola, pais);
+  const puesto = puestoEnCola(cola, pais);
   const cerrada = ajuste === 'disabled';
   return (
     <section className="live-turn" aria-label={titulo}>

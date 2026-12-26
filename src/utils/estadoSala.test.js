@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { minutosSegundos, puestoEnCola, resumenSala } from './estadoSala.js';
+import { cuentaAtras, minutosSegundos, puestoEnCola, resumenSala, sinTurnos } from './estadoSala.js';
 
 const paises = [{ id: 1, nombre: 'Francia', estatus: 'Presente' }, { id: 2, nombre: 'China', estatus: 'Presente y Votando' }, { id: 3, nombre: 'Chile', estatus: 'Ausente' }];
 const base = { nombreComite: 'CS', paises, agendaSesion: { temaActual: 'Agua' }, oradoresCola: [{ nombre: 'Francia' }, 'China'], oradoresCaucus: [{ nombre: 'Chile' }] };
@@ -43,4 +43,23 @@ test('place in the queue, whatever the case', () => {
 
 test('minutes and seconds, overtime included', () => {
   assert.deepEqual([65, 0, -5, 3600].map(minutosSegundos), ['01:05', '00:00', '-00:05', '60:00']);
+});
+
+test('a caucus without turns counts the total, and has no speaker nor queue', () => {
+  const reloj = { segundosRestantes: 1, tiempoOradorSeg: 2, tiempoTotalSeg: 3 };
+  const cases = [[{ tipo: 'Caucus Moderado', tiempoOrador: 45 }, 2], [{ tipo: 'Tour de Table', tiempoOrador: 60 }, 2], [{ tipo: 'Caucus No Moderado' }, 3],
+    [{ tipo: 'Consulta General (abierta)' }, 3], [{ tipo: 'Foto', personalizada: true, tiempoOrador: 0 }, 3], [{ tipo: 'Ronda', personalizada: true, tiempoOrador: 30 }, 2]];
+  for (const [caucus, seconds] of cases) {
+    assert.equal(cuentaAtras('CAUCUS', caucus, reloj), seconds, caucus.tipo);
+    const sala = resumenSala({ ...base, caucusActivo: { ...caucus, activo: true } });
+    assert.deepEqual([sala.libre, sala.orador?.nombre], sinTurnos(caucus) ? [true, undefined] : [false, 'Chile'], caucus.tipo);
+  }
+  assert.equal(cuentaAtras('GSL', { tipo: 'Caucus No Moderado' }, reloj), 1);
+  assert.equal(sinTurnos(null), false);
+});
+
+test('the place in a list as the committee stores it: names or objects, or no list yet', () => {
+  const cola = [{ nombre: 'Chile' }, 'España', { nombre: 'Kenia' }, { nombre: 'España' }];
+  assert.deepEqual(['chile', ' España ', 'Kenia', 'Francia', undefined, ''].map(pais => puestoEnCola(cola, pais)), [0, 1, 2, null, null, null]);
+  assert.equal(puestoEnCola(undefined, 'Chile'), null);
 });

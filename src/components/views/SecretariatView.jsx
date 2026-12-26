@@ -18,6 +18,7 @@ import { useAccessibility } from '../../context/AccessibilityContext';
 import conferenceService from '../../services/conferenceService';
 import EmptyState from '../common/EmptyState';
 import SecretariatDebateTimer from '../common/SecretariatDebateTimer';
+import Campana from '../common/Campana';
 import ConferenceBanner from '../common/ConferenceBanner';
 import WidgetErrorBoundary from '../common/WidgetErrorBoundary';
 import ConsoleNavbar from '../dashboard/ConsoleNavbar';
@@ -215,6 +216,7 @@ export default function SecretariatView({ isLight: propIsLight, onExit }) {
         exitConfirmMessage={esPestanaDeMesa ? undefined : t('views.secretariat.confirmExit')}
       />
 
+      <Campana />
       {enSala && <ConferenceBanner isLight={isLight} role={rol} comiteId={comiteId} comiteNombre={nombreComite} comites={comites} />}
 
       <main className="openmun-main-content mesa-contenido">

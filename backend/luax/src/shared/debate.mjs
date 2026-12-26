@@ -932,7 +932,10 @@ function reduceAction(current, action) {
       // Leaving the voting mode closes a vote that has its result, as the button does; a half-done one waits.
       const { finalizada, vetada } = resultadoVotacion(current.paises, current.votacionSesion);
       return current.tipoSesion === 'votacion' && tipoSesion !== 'votacion' && (finalizada || vetada)
-        ? cerrarVotacion(current, id, at, tipoSesion) : set(current, { tipoSesion });
+        ? cerrarVotacion(current, id, at, tipoSesion)
+        // A break stops the clock: nobody is speaking.
+        : tipoSesion === 'receso' && object(current.relojDebateState).corriendo
+          ? controlarReloj(set(current, { tipoSesion }), 'stop', {}, at) : set(current, { tipoSesion });
     }
     case 'abrirVotacion':
       return abrirVotacion(current, p, id, at);

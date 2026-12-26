@@ -808,7 +808,9 @@ function pasarSiguienteOrador(state, payload, at) {
   // Two chairs pressing "next" at once advance the list once.
   if (!orador || (payload.oradorId != null && orador.id !== payload.oradorId)) return state;
   const nombre = orador.nombre || (typeof orador === 'string' ? orador : '');
-  const next = intervencion(state, at, nombre, number(payload.tiempoAsignado), number(payload.tiempoHablado), number(payload.overtime));
+  // Passed over without speaking (absent, or the turn was declined): that is not a speech.
+  const hablado = number(payload.tiempoHablado);
+  const next = hablado > 0 ? intervencion(state, at, nombre, number(payload.tiempoAsignado), hablado, number(payload.overtime)) : state;
   return set(next, caucus ? { oradoresCaucus: cola.slice(1) } : { oradoresCola: cola.filter(o => o !== orador) });
 }
 

@@ -323,6 +323,12 @@ test('next speaker advances once even when two chairs press it together', () => 
   assert.equal(caucus.registroIntervenciones[0].overtime, 5);
 });
 
+test('passing over a speaker who did not speak is not a speech', () => {
+  const skipped = run('pasarSiguienteOrador', { oradorId: 'o1', tiempoAsignado: 60, tiempoHablado: 0, overtime: 0 });
+  assert.deepEqual([skipped.oradoresCola.map(o => o.id), skipped.registroIntervenciones], [['o2'], []]);
+  assert.equal(run('pasarSiguienteOrador', { oradorId: 'o1', tiempoAsignado: 60, tiempoHablado: 1, overtime: 0 }).registroIntervenciones.length, 1);
+});
+
 test('caucus speakers list', () => {
   assert.deepEqual(names(run('agregarOradorCaucus', { paisObj: { nombre: 'España' } }).oradoresCaucus), ['Chile', 'Francia', 'España']);
   const last = run('agregarOradorCaucus', { paisObj: { nombre: 'España' } },

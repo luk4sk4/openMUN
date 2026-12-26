@@ -2759,7 +2759,7 @@
     "namePlaceholder": "Nombre y apellidos",
     "addTitle": "Añadir perfiles",
     "modeSingle": "Uno a uno",
-    "modeImport": "Importar CSV",
+    "modeImport": "Importar CSV o Excel",
     "create": "Crear perfil",
     "creating": "Creando...",
     "noCommittees": "Esta conferencia aún no tiene comités. Créalos en «Comités y Salas», o importa aquí una hoja que los nombre.",
@@ -2772,7 +2772,7 @@
       "allRoles": "Todos los roles"
     },
     "emptyTitle": "Todavía no hay perfiles",
-    "emptyDescription": "Crea perfiles uno a uno o importa un CSV con rol, nombre, comité y país.",
+    "emptyDescription": "Crea perfiles uno a uno o importa una hoja (CSV o Excel) con rol, nombre, comité y país.",
     "noMatches": "Ningún perfil coincide con la búsqueda o los filtros.",
     "showMore": "Mostrar más ({{shown}} de {{total}})",
     "status": {
@@ -2909,7 +2909,6 @@
       "badgeSpeaker": "Gran Oratoria",
       "badgeMotions": "Líder de Mociones",
       "badgeDrafter": "Redactor Clave",
-      "badgeQuorum": "Quórum Comprometido",
       "organizationPinError": "PIN de Organización incorrecto. Solo la secretaría general y administradores pueden acceder a esta vista.",
       "theConference": "la Conferencia",
       "previewBanner": "Simulación de Organización: Previsualizando vista del Faculty de <strong>{{team}}</strong>",

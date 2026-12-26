@@ -2759,7 +2759,7 @@
     "namePlaceholder": "Full name",
     "addTitle": "Add profiles",
     "modeSingle": "One by one",
-    "modeImport": "Import CSV",
+    "modeImport": "Import CSV or Excel",
     "create": "Create profile",
     "creating": "Creating...",
     "noCommittees": "This conference has no committees yet. Create them in “Committees and Rooms”, or import here a sheet that names them.",
@@ -2772,7 +2772,7 @@
       "allRoles": "All roles"
     },
     "emptyTitle": "No profiles yet",
-    "emptyDescription": "Create profiles one by one or import a CSV with role, name, committee and country.",
+    "emptyDescription": "Create profiles one by one or import a sheet (CSV or Excel) with role, name, committee and country.",
     "noMatches": "No profile matches the search or filters.",
     "showMore": "Show more ({{shown}} of {{total}})",
     "status": {
@@ -2909,7 +2909,6 @@
       "badgeSpeaker": "Outstanding speaker",
       "badgeMotions": "Motions leader",
       "badgeDrafter": "Key drafter",
-      "badgeQuorum": "Committed to quorum",
       "organizationPinError": "Incorrect Organization PIN. Only the secretariat and administrators can open this view.",
       "theConference": "the conference",
       "previewBanner": "Organization preview: you are seeing the faculty advisor view for <strong>{{team}}</strong>",

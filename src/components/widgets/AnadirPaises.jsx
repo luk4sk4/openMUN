@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Search, Users, Timer, Plus, X, Crown, Trash2, ArrowUpDown, Globe } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import CountryFlag from '../common/CountryFlag';
+import { useToast } from '../../context/ToastContext';
 import { filtrarDelegaciones } from '../../utils/paises';
 import { useTranslation } from 'react-i18next';
 import './AnadirPaises.css';
@@ -46,6 +47,7 @@ const AnadirPaises = ({ fixedDestino = null }) => {
     reordenarPaises
   } = useSession();
 
+  const { addToast } = useToast();
   // Switch de destino: 'GSL' (Lista General) o 'DEBATE' (Debate / Caucus)
   const [destinoState, setDestino] = useState(fixedDestino || 'GSL');
   const destino = fixedDestino || destinoState;
@@ -98,10 +100,16 @@ const AnadirPaises = ({ fixedDestino = null }) => {
 
   // Manejar submit con Enter en búsqueda
   const handleKeyDownBusqueda = (e) => {
-    if (e.key === 'Enter' && paisesFiltrados.length > 0) {
-      e.preventDefault();
-      // Si el primer resultado no está en lista, lo añade. Si ya está, lo retira.
-      handleTogglePais(paisesFiltrados[0]);
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    // Enter solo añade: quien ya está en la lista sigue en ella y se dice en qué puesto. Quitarla es un clic en su tarjeta.
+    const primera = busqueda.trim() ? paisesFiltrados[0] : null;
+    if (!primera) return;
+    const enLista = mapaEnLista.get(primera.nombre);
+    if (enLista) addToast(t('timers.alreadyInList', { country: primera.nombre, position: enLista.index }), 'info');
+    else {
+      handleTogglePais(primera);
+      setBusqueda('');
     }
   };
 

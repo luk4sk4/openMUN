@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Search, Plus, Check, Globe, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
+import { useToast } from '../../context/ToastContext';
 import CountryFlag from '../common/CountryFlag';
 import { filtrarDelegaciones } from '../../utils/paises';
 import { useDialog } from '../../hooks/useDialog';
@@ -23,6 +24,7 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
     removerOradorCaucus
   } = useSession();
 
+  const { addToast } = useToast();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const listRef = useRef(null);
@@ -100,9 +102,11 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
       setSelectedIndex(prev => (prev > 0 ? prev - 1 : Math.max(0, paisesFiltrados.length - 1)));
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (paisesFiltrados[selectedIndex]) {
-        handleToggleCountry(paisesFiltrados[selectedIndex]);
-      }
+      const elegido = paisesFiltrados[selectedIndex];
+      const enLista = elegido && mapaEnLista.get(elegido.nombre.toLowerCase());
+      // Enter solo añade: quitar a alguien de la lista es un clic en su fila.
+      if (enLista) addToast(t('timers.alreadyInList', { country: elegido.nombre, position: enLista.index }), 'info');
+      else handleToggleCountry(elegido);
     }
   };
 

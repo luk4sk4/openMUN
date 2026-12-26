@@ -729,7 +729,8 @@
     "noSpeakersDesc": "Añade delegaciones usando el buscador superior o haciendo clic en el panel derecho.",
     "caucusTimeUp": "El caucus ha gastado su tiempo",
     "extendCaucus": "Ampliar 5 min",
-    "endCaucus": "Terminar caucus"
+    "endCaucus": "Terminar caucus",
+    "alreadyInList": "{{country}} ya está en la lista, en el puesto {{position}}."
   },
   "countries": {
     "tabFile": "Archivo",

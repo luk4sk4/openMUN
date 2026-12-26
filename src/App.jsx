@@ -10,7 +10,7 @@ import AvisoConexion from './components/common/AvisoConexion';
 import LegalBanner from './components/common/LegalBanner';
 import RootErrorBoundary from './components/common/RootErrorBoundary';
 import { lazyWithRetry } from './utils/lazyWithRetry';
-import { useRouter } from './utils/router';
+import { getNormalizedRoute, useRouter } from './utils/router';
 import { luaxAccess } from './services/luaxAccess';
 import { sesionGuardada } from './utils/salaEnVivo';
 import {
@@ -52,13 +52,15 @@ function AppContent() {
           mode: e.detail.mode || 'explore'
         });
         setViewMode('conference');
+        // La página de crear conferencia tiene su propia dirección: sin salir de ella, seguiría encima.
+        if (getNormalizedRoute() === 'create-conference') navigateTo('/');
       } else if (e.detail?.view === 'create-conference') {
         setViewMode('create-conference');
       }
     };
     window.addEventListener('openmun_navigate_view', handleNavigateView);
     return () => window.removeEventListener('openmun_navigate_view', handleNavigateView);
-  }, [setViewMode]);
+  }, [setViewMode, navigateTo]);
 
   // index.html says canonical "/"; the pages in sitemap.xml with their own content point to themselves.
   useEffect(() => {

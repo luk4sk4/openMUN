@@ -7,7 +7,9 @@ Dos conferencias abiertas a la vez en local, con la base de datos en memoria, so
 - **Personas**: 2 organizaciones, 3 Mesas (dos en la misma sala de Sevilla) y 6 móviles de delegación, uno con el navegador en inglés. Los votos de las demás delegaciones los apuntó la Mesa.
 - **Duración**: unos 20 minutos con relojes reales. Las intervenciones fueron cortas, de segundos; un caucus de 5 minutos se agotó entero.
 
-Cada fallo lleva entre paréntesis dónde está la causa, si se ha localizado en el código.
+Cada fallo lleva entre paréntesis dónde estaba la causa, si se localizó en el código.
+
+**Estado: corregidos los 38**, y también los 87 que salieron al repetirla (ver «Segunda y tercera vuelta»). Las líneas de código citadas son las de antes de corregir. Todo está en la rama `mejora/nueva-sesion-manual`, sin fusionar ni publicar.
 
 ## Graves: cambian un resultado o echan a alguien
 
@@ -56,10 +58,26 @@ Cada fallo lleva entre paréntesis dónde está la causa, si se ha localizado en
 37. Recuentos que no cuadran: la delegación ve «5 cláusulas / artículos» y la Mesa «4 artículos • preámbulo»; «1 pendientes», «1 Comités».
 38. «Propuesta de … aprobada e incorporada» y «Lista actualizada: … delegaciones» están escritos en español en el código y no se traducen.
 
+## Segunda y tercera vuelta (el mismo día, con lo anterior ya corregido)
+
+La segunda añadió lo que faltaba por probar: Staff, Mesa privada, Backroom, profesorado, perfiles con código, configuración, copias, crisis y un comité en inglés. La tercera repasó lo corregido, y las últimas pegas salieron al grabar el vídeo de presentación. En total, 87 más: 55, 17 y 15. Los que cambiaban un resultado o dejaban a alguien fuera:
+
+- **«Todos a favor» pisaba sin preguntar los votos ya emitidos desde los móviles.** Un veto de Francia acabó en «Aprobada», 13–0.
+- **Una delegación que estaba en otra pestaña no se enteraba de que se abría una votación.**
+- **Una lista en CSV exportada desde Google Sheets rompía los acentos** y creaba la delegación «JapÃ³n».
+- **La Mesa que entraba con su código personal se quedaba en Local sin saberlo**, y al pasar a Online perdía la lista pasada y la agenda.
+- **Al finalizar un caucus con alguien hablando, esa intervención se perdía**, y el balance del debate siempre daba 0 % a los caucus.
+- **En el móvil, el recuadro de un aviso no enseñaba el texto.**
+- Un suceso de crisis para «Toda la sala» no salía en la pantalla de sala.
+- El panel de la organización nunca mostraba el tema que debatía cada comité.
+- Las mociones no aprobadas contaban como pendientes en los gráficos, y la nota media del histórico no leía la de Puntuación.
+- Una bandera pedida sin red se quedaba en iniciales para siempre.
+
+El resto son textos, aspecto, teclado y lectores de pantalla: avisos que tapaban botones, emojis que en Windows salían como letras, la letra para dislexia, que no cabía en las barras, o la mitad de los botones en Arial. Los arreglos van en 62 commits, y los fallos de lógica llevan una prueba que fallaba antes.
+
 ## Por decidir
 
-- En el roll call de una votación, una delegación puede votar desde el móvil antes de que le toque. Puede ser a propósito.
-- Al responder una delegación a un suceso de crisis, la Mesa no recibió ningún aviso. Estaba en la pestaña Crisis; falta mirarlo desde otra.
+- En el roll call de una votación, una delegación puede votar desde el móvil antes de que le toque. El voto cuenta y la llamada sigue donde estaba. Si vota la delegación a la que se está llamando, la llamada avanza sola.
 
 ## Lo que funcionó
 
@@ -71,4 +89,4 @@ Cada fallo lleva entre paréntesis dónde está la causa, si se ha localizado en
 
 ## Lo que no se probó
 
-La ventana flotante del reloj (PiP), el sonido, guardar en la nube, la vista Backroom, Staff aprobando notas, la entrada de profesores, el modo «solo perfiles», restaurar una copia, aceptar «Eliminar sesión», móviles de verdad y muchas personas conectadas a la vez.
+La ventana flotante del reloj (PiP), el sonido y móviles de verdad. Las 5.192 personas conectadas a la vez se comprueban con `npm --prefix backend/luax run test:load`.

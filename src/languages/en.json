@@ -228,6 +228,10 @@
         "pregunta": "What is OpenMUN and what is it used for?",
         "respuesta": "OpenMUN is an open-source web platform designed to facilitate the moderation and management of Model United Nations (MUN) simulations. It allows Dais Chairs to manage speakers, timers, motions, voting, quorum calculations, and broadcast the live session to delegates and projector screens."
       },
+      "sin-moviles": {
+        "pregunta": "Do delegations need to use their phones?",
+        "respuesta": "No. The Chair can run the whole committee from their own computer, in Local mode and without a room: they add whoever raises a placard, write down the motions and count the votes by show of hands or by roll call. On the projector, “Room screen” shows who is speaking, how much time is left and who is next. Phones are optional: if you open an Online room, you decide in “Settings and permissions” whether they can be used to ask for the floor, propose motions, vote or send notes."
+      },
       "gratuito": {
         "pregunta": "Is it really 100% free and open source?",
         "respuesta": "Yes, absolutely. OpenMUN is free software under the GNU AGPLv3 license. It contains no paywalls, premium tiers, or advertisements. All source code is publicly accessible on GitHub to be audited, used, or modified by any committee or institution."

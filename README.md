@@ -61,6 +61,9 @@
 - 🔄 **Salas en vivo**:
   - Se entra con un código QR o el código de la sala; el servidor guarda el estado y todos ven lo mismo.
   - Un solo reloj por comité: una recarga, otra pestaña u otra Mesa muestran siempre el mismo tiempo.
+- 📵 **Móviles opcionales**:
+  - La Mesa puede llevar el comité entero desde su ordenador, sin sala ni móviles: apunta a quien levanta la placa, anota las mociones y cuenta los votos.
+  - Con sala, decide si se puede pedir la palabra, proponer mociones, votar o mandar notas desde ellos.
 - 📽️ **Pantalla de sala**:
   - Una segunda ventana para el proyector con quién habla, el tiempo, los siguientes y la votación, mientras la Mesa sigue en su panel.
 - 🌐 **Internacionalización (i18n)**:

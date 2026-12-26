@@ -31,6 +31,12 @@ const FAQ_ITEMS = [
     respuesta: 'OpenMUN es una plataforma web de código abierto diseñada para facilitar la moderación y gestión de simulaciones de Modelos de Naciones Unidas (MUN). Permite a las Mesas de Presidencia llevar el control de oradores, cronómetros, mociones, votaciones, cálculo de quorum y transmitir el estado de la sesión en vivo a delegados y pantallas de proyección.'
   },
   {
+    id: 'sin-moviles',
+    categoria: 'Uso',
+    pregunta: '¿Hace falta que las delegaciones usen el móvil?',
+    respuesta: 'No. La Mesa puede llevar el comité entero desde su ordenador, en modo Local y sin sala: apunta a quien levanta la placa, anota las mociones y cuenta los votos a mano alzada o por lista. En el proyector, «Pantalla de sala» muestra quién habla, cuánto le queda y quién va después. Los móviles son opcionales: si abres una sala Online, decides en «Ajustes y Permisos» si se puede pedir la palabra, proponer mociones, votar o mandar notas desde ellos.'
+  },
+  {
     id: 'gratuito',
     categoria: 'Licencia',
     pregunta: '¿Es realmente 100% gratuito y de código abierto?',

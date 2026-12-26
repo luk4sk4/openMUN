@@ -27,9 +27,6 @@ import { BotonVotacion, PaseDeLista, ReglasVotacion } from './ControlVotacion';
 
 const VotacionOficial = () => {
   const { t } = useTranslation();
-  const vetoColor = 'var(--timer-orange-color, var(--warning-color))';
-  const vetoBg = 'var(--timer-orange-bg, var(--warning-soft))';
-  const vetoBorder = 'var(--timer-orange-border, var(--warning-color))';
   const { votacionSesion, registrarVotoPais, configurarVotacion, siguienteTemaAgenda } = useSession();
   const votacion = useVotacion();
   const { paises, votantes, votos, resultado, textoRequerido, tipoVotacion, tipoMayoria, aplicarVeto, hayVeto,
@@ -161,9 +158,9 @@ const VotacionOficial = () => {
               gap: '0.35rem',
               padding: '0.25rem 0.6rem',
               borderRadius: 'var(--border-radius)',
-              border: `1px solid ${aplicarVeto ? vetoBorder : 'var(--border-color)'}`,
-              backgroundColor: aplicarVeto ? vetoBg : 'var(--input-bg, var(--panel-color))',
-              color: aplicarVeto ? vetoColor : 'var(--muted-text)',
+              border: `1px solid ${aplicarVeto ? 'var(--warning-color)' : 'var(--border-color)'}`,
+              backgroundColor: aplicarVeto ? 'var(--warning-soft)' : 'var(--input-bg, var(--panel-color))',
+              color: aplicarVeto ? 'var(--warning-color)' : 'var(--muted-text)',
               fontSize: '0.73rem',
               fontWeight: '700',
               cursor: 'pointer',
@@ -173,7 +170,7 @@ const VotacionOficial = () => {
             }}
             title={t('ui.enableDisableP5VetoEvaluation')}
           >
-            <Crown size={12} color={aplicarVeto ? vetoColor : 'currentColor'} />
+            <Crown size={12} color={aplicarVeto ? 'var(--warning-color)' : 'currentColor'} />
             <span>{t('voting.vetoP5', 'Veto P5')}: {aplicarVeto ? t('common.activeOn', 'ON') : t('common.inactiveOff', 'OFF')}</span>
           </button>}
         </div>
@@ -640,7 +637,7 @@ const VotacionOficial = () => {
                     {p.nombre}
                   </span>
                   {p.veto && (
-                    <Crown size={14} color={vetoColor} fill={vetoColor} title={t('ui.permanentMemberWithVetoPowerP5')} />
+                    <Crown size={14} color="var(--warning-color)" fill="var(--warning-color)" title={t('ui.permanentMemberWithVetoPowerP5')} />
                   )}
                   <span style={{
                     fontSize: '0.65rem',

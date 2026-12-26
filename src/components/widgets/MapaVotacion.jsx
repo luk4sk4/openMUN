@@ -222,9 +222,6 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
   }, []);
 
   const isLight = propIsLight !== undefined ? propIsLight : internalIsLight;
-  const vetoOrange = 'var(--timer-orange-color, var(--warning-color))';
-  const vetoOrangeBg = 'var(--timer-orange-bg, var(--warning-soft))';
-  const vetoOrangeBorder = 'var(--timer-orange-border, var(--warning-color))';
 
   // Estados de Interacción del Mapa
   const [zoom, setZoom] = useState(1);
@@ -507,9 +504,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                     fontWeight: '700',
                     padding: '0.1rem 0.4rem',
                     borderRadius: '4px',
-                    backgroundColor: vetoOrangeBg,
-                    color: vetoOrange,
-                    border: `1px solid ${vetoOrangeBorder}`,
+                    backgroundColor: 'var(--warning-soft)',
+                    color: 'var(--warning-color)',
+                    border: `1px solid var(--warning-color)`,
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '3px'
@@ -781,10 +778,10 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             onClick={() => setFiltroVista(filtroVista === 'P5' ? 'TODOS' : 'P5')}
             style={{
               padding: '0.35rem 0.55rem',
-              backgroundColor: filtroVista === 'P5' ? vetoOrangeBg : 'var(--input-bg, var(--panel-color))',
-              border: `1px solid ${filtroVista === 'P5' ? vetoOrangeBorder : 'var(--border-color)'}`,
+              backgroundColor: filtroVista === 'P5' ? 'var(--warning-soft)' : 'var(--input-bg, var(--panel-color))',
+              border: `1px solid ${filtroVista === 'P5' ? 'var(--warning-color)' : 'var(--border-color)'}`,
               borderRadius: 'var(--border-radius)',
-              color: filtroVista === 'P5' ? vetoOrange : 'var(--muted-text)',
+              color: filtroVista === 'P5' ? 'var(--warning-color)' : 'var(--muted-text)',
               fontSize: '0.74rem',
               fontWeight: '800',
               cursor: 'pointer',
@@ -795,7 +792,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             }}
             title={t('ui.highlightSecurityCouncilCountriesWithVetoPowerP5')}
           >
-            <Crown size={12} color={filtroVista === 'P5' ? vetoOrange : 'currentColor'} />
+            <Crown size={12} color={filtroVista === 'P5' ? 'var(--warning-color)' : 'currentColor'} />
             <span>P5</span>
           </button>
 
@@ -1095,7 +1092,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
           {/* 4. Veto P5: solo si puede contar (sustantiva y alguien con veto en la sala) */}
           {hayVeto && <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0.75rem', borderRadius: 'var(--border-radius)', backgroundColor: 'var(--card-header-bg)', border: '1px solid var(--border-color)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Crown size={18} color={vetoOrange} fill={vetoOrange} />
+              <Crown size={18} color="var(--warning-color)" fill="var(--warning-color)" />
               <div>
                 <div style={{ fontSize: '0.78rem', fontWeight: '750', color: 'var(--text-color)' }}>
                   {t('voting.vetoRight', 'Derecho a Veto (P5)')}
@@ -1112,9 +1109,9 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
               style={{
                 padding: '0.35rem 0.8rem',
                 borderRadius: 'var(--border-radius)',
-                border: `1px solid ${aplicarVeto ? vetoOrangeBorder : 'var(--border-color)'}`,
-                backgroundColor: aplicarVeto ? vetoOrangeBg : 'transparent',
-                color: aplicarVeto ? vetoOrange : 'var(--muted-text)',
+                border: `1px solid ${aplicarVeto ? 'var(--warning-color)' : 'var(--border-color)'}`,
+                backgroundColor: aplicarVeto ? 'var(--warning-soft)' : 'transparent',
+                color: aplicarVeto ? 'var(--warning-color)' : 'var(--muted-text)',
                 fontSize: '0.75rem',
                 fontWeight: '750',
                 cursor: 'pointer',
@@ -1256,7 +1253,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                   opacity = 1.0;
                 } else if (voto === 'contra') {
                   fillColor = isLight ? '#974b43' : '#a95449'; // Danger solid
-                  strokeColor = country.veto && aplicarVeto ? vetoOrange : (isLight ? '#773a34' : '#edaaa1');
+                  strokeColor = country.veto && aplicarVeto ? 'var(--warning-color)' : (isLight ? '#773a34' : '#edaaa1');
                   strokeWidth = country.veto && aplicarVeto ? 2.5 : 1.2;
                   opacity = 1.0;
                 } else if (voto === 'abstencion') {
@@ -1367,7 +1364,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                 {tooltipData.name}
               </span>
               {tooltipData.isP5 && (
-                <Crown size={13} color={vetoOrange} fill={vetoOrange} title={t('ui.permanentMemberP5WithVeto')} />
+                <Crown size={13} color="var(--warning-color)" fill="var(--warning-color)" title={t('ui.permanentMemberP5WithVeto')} />
               )}
             </div>
 
@@ -1449,7 +1446,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                 <div>
                   <div style={{ fontSize: '0.85rem', fontWeight: '800', color: 'var(--text-color)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <span>{selectedCountryForVote.countryObj.nombre}</span>
-                    {selectedCountryForVote.countryObj.veto && <Crown size={13} color={vetoOrange} fill={vetoOrange} />}
+                    {selectedCountryForVote.countryObj.veto && <Crown size={13} color="var(--warning-color)" fill="var(--warning-color)" />}
                   </div>
                   <div style={{ fontSize: '0.68rem', color: 'var(--muted-text)' }}>
                     {t(`sessionValues.${selectedCountryForVote.countryObj.estatus}`, selectedCountryForVote.countryObj.estatus)}

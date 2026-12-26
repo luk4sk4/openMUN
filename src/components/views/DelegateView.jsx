@@ -796,11 +796,11 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
       {/* ── Cuerpo Principal del Delegado ── */}
       <main className="openmun-main-content" style={{ padding: '1.25rem 1.5rem', flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1.25rem', maxWidth: '1300px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+        {/* 1. La votación mientras está abierta y, al cerrarse, su resultado: en cualquier pestaña */}
+        <TarjetaVotacion state={state} pais={miPaisObj} puedeVotar={settings.allowLiveVoting !== false} votar={castVote} />
+
         {activeTab === 'DEBATE' && (
           <>
-            {/* 1. La votación mientras está abierta y, al cerrarse, su resultado */}
-            <TarjetaVotacion state={state} pais={miPaisObj} puedeVotar={settings.allowLiveVoting !== false} votar={castVote} />
-
             <MisSolicitudes />
 
             {/* 2. Pedir la palabra en cada lista */}

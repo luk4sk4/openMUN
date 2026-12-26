@@ -144,3 +144,42 @@ test('a phone votes only while the vote is open, and then reads the result', { t
     assert.deepEqual([ana.errors, phone.errors], [[], []]);
   } finally { await ana.close(); await phone.close(); }
 });
+
+test('a vote reaches a phone that is reading another tab, and counting hands asks before clearing it', { timeout: 90_000 }, async () => {
+  const ana = await openPerson(app, LOCAL);
+  const phone = await openPerson(app, {}, { viewport: { width: 375, height: 812 } });
+  try {
+    const room = 'MUN-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+    await live(ana, 'async (room, access, roomId) => { await room.enterAsChair({ roomId }); }', room);
+    await phone.page.goto(`${app.url}/?mode=join&room=${room}`);
+    await phone.page.locator('.join-role', { hasText: 'Delega' }).click();
+    await phone.page.locator('.join-submit').click();
+    await phone.page.getByRole('button', { name: /España/ }).first().click();
+    await phone.page.keyboard.press('Enter');
+    await phone.page.locator('.room-status').waitFor();
+    await phone.page.getByRole('button', { name: /^Avisos/ }).first().click();
+
+    await tab(ana, 'Votación');
+    await widget(ana).click();
+    await phone.page.locator('.toast-region').getByText('Votación abierta').waitFor();
+    const card = phone.page.locator('.live-vote');
+    await card.getByRole('button', { name: 'A Favor', exact: true }).click();
+    await ana.until(() => window.sesion().votacionSesion.votos.p1 === 'favor');
+    assert.ok(await fits(phone.page));
+
+    // A show of hands keeps no names: the vote with a name is cleared only if the chair says so.
+    await tab(ana, 'Enmiendas');
+    const { page } = ana;
+    const more = page.getByRole('button', { name: 'Una mano más: A Favor' }).first();
+    await more.click();
+    const dialog = page.getByRole('alertdialog').or(page.getByRole('dialog')).filter({ hasText: '¿Contar a mano alzada?' });
+    await dialog.getByRole('button', { name: 'Cancelar' }).click();
+    assert.equal(await page.evaluate(() => window.sesion().votacionSesion.votos.p1), 'favor');
+    await more.click();
+    await dialog.getByRole('button', { name: 'Contar manos' }).click();
+    await ana.until(() => window.sesion().votacionSesion.manos?.favor >= 1);
+    await more.click(); // from here on there is nothing to lose
+    await ana.until(() => window.sesion().votacionSesion.manos?.favor >= 2);
+    assert.deepEqual([ana.errors, phone.errors], [[], []]);
+  } finally { await ana.close(); await phone.close(); }
+});

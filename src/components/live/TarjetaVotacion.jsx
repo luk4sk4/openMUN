@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, CheckCircle2, ShieldAlert, Vote, X, XCircle } from 'lucide-react';
 import { resumenSala } from '../../utils/estadoSala';
 import { motivoSinAbstencion } from '../../utils/salaEnVivo';
+import { useToast } from '../../context/ToastContext';
 import { esSustantiva, soloObserva } from '../../utils/votacion';
 import { BotonesConDerechos } from '../widgets/VotosConDerechos';
 import './TarjetaVotacion.css';
@@ -14,6 +15,7 @@ const NOMBRE = { favor: 'voting.inFavor', contra: 'voting.against', abstencion: 
 // pais: su delegación en la lista del comité; votar: envía el voto y dice si el servidor lo registró.
 export default function TarjetaVotacion({ state, pais, puedeVotar, votar }) {
   const { t } = useTranslation();
+  const { addToast } = useToast();
   const sesion = state.votacionSesion || {};
   const { ronda, asunto, cerrada, manos, derechos } = sesion;
   const abierta = state.tipoSesion === 'votacion' && !cerrada;
@@ -24,6 +26,13 @@ export default function TarjetaVotacion({ state, pais, puedeVotar, votar }) {
   // Cuando la Mesa reinicia la votación (o pasa de tema), el voto de la anterior deja de mostrarse.
   useEffect(() => { setEmitido(null); }, [ronda, asunto]);
   useEffect(() => { if (sinVotos) setEmitido(null); }, [sinVotos]);
+
+  // La tarjeta sale arriba del todo: quien esté leyendo más abajo se entera por el aviso.
+  const avisada = useRef(abierta);
+  useEffect(() => {
+    if (abierta && !avisada.current) addToast({ title: t('voting.openNow'), description: asunto || t('ui.draftResolutionMotion'), type: 'info' });
+    avisada.current = abierta;
+  }, [abierta]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (cerrada && vista !== ronda) {
     const Icono = ICONO[cerrada.estado] || CheckCircle2;

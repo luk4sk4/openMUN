@@ -34,3 +34,17 @@ test('show of hands: one more hand never changes a vote already cast, nor vetoes
   assert.deepEqual(contar({ favor: 2, contra: 0, abstencion: 0 }, 'contra').votos, {}, 'nobody gets a vote under their name');
   assert.deepEqual(resultadoVotacion(sala, contar({ favor: 2, contra: 0, abstencion: 0 }, 'contra')).vetos, [], 'and no hand is a veto');
 });
+
+test('roll call: the delegation being called answers from its phone and the call moves on', () => {
+  const votar = (state, country, vote) => reduceDebate(state, { type: 'votoDelegacion', payload: { country, vote } });
+  let state = { paises: sala, votacionSesion: { asunto: 'Resolución', tipo: 'substantive', votos: {}, pase: { ...PASE_INICIAL, pasados: [] } } };
+  // Out of turn the vote counts, but nobody is skipped.
+  state = votar(state, 'España', 'favor');
+  assert.equal(state.votacionSesion.pase.indice, 0);
+  state = votar(state, 'Chile', 'favor');
+  assert.equal(state.votacionSesion.pase.indice, 1);
+  state = votar(state, 'España', 'contra');
+  state = votar(state, 'Estados Unidos', 'favor');
+  assert.equal(state.votacionSesion.pase.terminado, true);
+  assert.deepEqual(state.votacionSesion.votos, { cl: 'favor', es: 'contra', us: 'favor' });
+});

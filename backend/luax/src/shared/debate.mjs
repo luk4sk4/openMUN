@@ -281,6 +281,32 @@ function paseLista(pase) {
   return { ronda: pase.ronda, indice: Math.min(pase.indice, MAX_LIST), pasados: list(pase.pasados).filter(v => typeof v === 'string' || Number.isSafeInteger(v)).slice(0, MAX_LIST), terminado: pase.terminado === true };
 }
 
+// The roll call itself: the delegations by name, and in the second round only those who passed. One that
+// votes in the second round stays in `pasados`, so the list never moves under the chair.
+export const PASE_INICIAL = Object.freeze({ ronda: 1, indice: 0, pasados: Object.freeze([]), terminado: false });
+export function listaPaseLista(asistentes, { ronda, pasados }) {
+  const ordenados = [...asistentes].sort((a, b) => (a?.nombre || '').localeCompare(b?.nombre || '', 'es', { sensitivity: 'base' }));
+  return ronda === 1 ? ordenados : ordenados.filter(p => pasados.includes(p.id));
+}
+// After the one being called votes or passes (total: delegations in this round).
+export function avanzarPaseLista(pase, paisId, voto, total) {
+  const pasados = voto === 'pasar' && !pase.pasados.includes(paisId) ? [...pase.pasados, paisId] : pase.pasados;
+  if (pase.indice < total - 1) return { ...pase, pasados, indice: pase.indice + 1 };
+  if (pase.ronda === 1 && pasados.length > 0) return { ronda: 2, indice: 0, pasados, terminado: false };
+  return { ...pase, pasados, terminado: true };
+}
+
+// The delegation being called answers from its phone: the call moves on, as when the chair writes its vote down.
+function responderLlamada(state, pais, voto) {
+  const sesion = object(state.votacionSesion);
+  const pase = paseLista(sesion.pase);
+  if (!pase || pase.terminado) return state;
+  const ronda = listaPaseLista(list(state.paises).filter(p => puedeVotar(p, sesion)), pase);
+  const llamada = ronda[pase.indice] || ronda.at(-1);
+  if (!llamada || lower(llamada.nombre) !== lower(pais)) return state;
+  return set(state, { votacionSesion: { ...sesion, pase: avanzarPaseLista({ ...pase, indice: ronda.indexOf(llamada) }, llamada.id, normalizarVoto(voto), ronda.length) } });
+}
+
 const VOTOS_A_MANO = ['favor', 'contra', 'abstencion'];
 // One more or one fewer hand, or the whole room at once; never more hands than delegations.
 function contarManos(state, { voto, cambio, todos }) {
@@ -1220,7 +1246,7 @@ function reduceAction(current, action) {
       if (typeof p.ronda === 'string' && object(current.votacionSesion).ronda && p.ronda !== object(current.votacionSesion).ronda) return current;
       // Nor into one that is closed, or that the chairs are counting by hands.
       if (object(current.votacionSesion).cerrada || object(current.votacionSesion).manos) return current;
-      return registrarVotoPais(current, p.country, p.vote);
+      return responderLlamada(registrarVotoPais(current, p.country, p.vote), p.country, p.vote);
     case 'solicitarPalabra':
       return solicitarPalabra(current, p, id, at);
     case 'retirarSolicitud':

@@ -409,7 +409,7 @@ Los criterios son `radiogroup` con nombre; los contadores se anuncian con `aria-
 
 ### 6.4 Vista completa
 
-**Delegaciones.** Tabla con delegación, final, rúbrica, participación, criterios evaluados, quién ha puntuado y avisos. Filtros: Todas, Sin evaluar, Me faltan, Con discrepancia y Sin position paper (las que aún no ha puntuado quien mira). Al abrir una fila: notas por criterio, sesión y evaluador; participación con cuentas, topes y origen; notas de orador; comentarios; y la operación completa, «0,75 × 7,67 + 0,25 × 5,63 = 7,16». En móvil es una lista, sin desplazamiento horizontal. Las filas fuera de la vista no se pintan (`content-visibility: auto`), sin lista virtual: así el buscador del navegador y los lectores las encuentran.
+**Delegaciones.** Tabla con delegación, final, rúbrica, participación, criterios evaluados, quién ha puntuado y avisos. Filtros: Todas, Sin evaluar, Me faltan, Con discrepancia y Sin nota de position paper (las que aún no ha puntuado quien mira). Al abrir una fila: notas por criterio, sesión y evaluador; participación con cuentas, topes y origen; notas de orador; comentarios; y la operación completa, «0,75 × 7,67 + 0,25 × 5,63 = 7,16». En móvil es una lista, sin desplazamiento horizontal. Las filas fuera de la vista no se pintan (`content-visibility: auto`), sin lista virtual: así el buscador del navegador y los lectores las encuentran.
 
 **Comentarios.** Los de todas las delegaciones, agrupados por delegación, con quién lo escribió y si es general o de qué sesión. Se filtran por sesión y por persona y se buscan por texto o delegación; tocar una delegación abre su ficha. Con las notas ocultas, tampoco se ven.
 

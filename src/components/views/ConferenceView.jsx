@@ -61,12 +61,18 @@ import EstablecerAgenda from '../widgets/EstablecerAgenda';
 import ImportarPaises, { parsearXLSX, parsearTexto } from '../widgets/ImportarPaises';
 import RendimientoEquiposTab from '../conference/RendimientoEquiposTab';
 import PerfilesTab from '../conference/PerfilesTab';
+import PinesMesa from '../conference/PinesMesa';
+import { crearComiteNuevo } from '../../services/comitesNuevos';
+import { codigoComite } from '../../utils/codigoComite';
 import AccesoOrganizacionPin from '../conference/AccesoOrganizacionPin';
 import { luaxAccess } from '../../services/luaxAccess.js';
 import MatrizPaises from '../widgets/MatrizPaises';
 
 // The checklist is open to the organization and to conference-wide staff (a staff profile without a committee).
 const hasLuaxChecklist = id => conferenceService.hasLuaxOrganization(id) || Boolean(luaxAccess?.hasConferenceStaff(id));
+
+// Conferencia -> PIN de Mesa sin guardar: cambiar de pantalla no los pierde; recargar, sí.
+const pinesPendientes = new Map();
 
 const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, isLight: propIsLight }) => {
   const { t } = useTranslation();
@@ -597,7 +603,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   // Un comité del archivo, tal como se guarda: { id, nombre, pin_mesa, tipo_sesion, topico_actual, datos, mensajes }
   const comiteDelArchivo = (c, nombre, datos) => ({
     id: c.id ? String(c.id).toLowerCase().trim()
-      : `${conferencia.id.toLowerCase()}_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 8)}`,
+      : codigoComite(conferencia.id, nombre, comites.map(({ id }) => id)),
     nombre,
     pin_mesa: c.pin_mesa || datos.pin_mesa || null,
     tipo_sesion: c.tipo_sesion || c.tipoSesion || datos.tipoSesion || 'formal',
@@ -905,60 +911,40 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     }
   };
 
-  // Crear nuevo comité desde Secretaría (con estado independiente y aislado)
-  // PIN de Mesa recién generado para un comité nuevo: se muestra una vez para apuntarlo.
-  const [pinMesaGenerado, setPinMesaGenerado] = useState(null);
+  // Los PIN de Mesa generados y todavía sin guardar, de todos los comités creados: el siguiente no borra el anterior.
+  const [pinesMesa, setPinesMesa] = useState([]);
+  const guardarPinMesa = useCallback((conferenciaId, nuevo) => {
+    const lista = [...(pinesPendientes.get(conferenciaId) || []).filter(({ id }) => id !== nuevo.id), nuevo];
+    pinesPendientes.set(conferenciaId, lista);
+    setPinesMesa(lista);
+  }, []);
+  useEffect(() => { setPinesMesa(pinesPendientes.get(conferencia?.id) || []); }, [conferencia?.id]);
 
+  // Crear nuevo comité desde Secretaría (con estado independiente y aislado)
   const handleCrearComite = async (e) => {
     e.preventDefault();
     if (!nuevoNombreComite.trim() || !conferencia?.id) return;
     // Con el servidor, todo comité tiene PIN de Mesa: sin él, solo se entra como Mesa con la sesión de
     // organización, que se quedaría en el portátil de la Mesa, y la Mesa no podría volver a entrar
     // cuando caducara su sesión. Si se deja vacío, se genera uno.
-    let pinMesaNuevo = nuevoPinMesa.trim();
-    if (pinMesaNuevo && pinMesaNuevo.length < 6) {
+    const pinElegido = nuevoPinMesa.trim();
+    if (pinElegido && pinElegido.length < 6) {
       addToast({ type: 'error', message: t('ui.chairPinTooShort') });
       return;
     }
-    const pinGenerado = !pinMesaNuevo;
-    if (pinGenerado) {
-      pinMesaNuevo = Array.from(crypto.getRandomValues(new Uint32Array(6)), n => String(n % 10)).join('');
-    }
     setCreandoComite(true);
     try {
-      const cleanNom = nuevoNombreComite.trim();
-      const customId = `${conferencia.id.toLowerCase()}_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 8)}`;
-
-      const initialComiteState = {
-        comision: cleanNom,
-        nombreComite: cleanNom,
-        paises: [],
-        agendaSesion: {},
-        oradoresCola: [],
-        oradoresCaucus: [],
-        mociones: [],
-        tipoSesion: 'formal'
-      };
-
-      // Guardar localmente indexado por ID
+      const nuevo = await crearComiteNuevo(conferencia.id, { nombre: nuevoNombreComite.trim(), pin: pinElegido }, comites.map(({ id }) => id));
       try {
-        localStorage.setItem(`openmun_comite_data_${customId}`, JSON.stringify(initialComiteState));
-      } catch { }
-
-      // Guardar en la Base de Datos
-      const res = await conferenceService.crearOActualizarComite(conferencia.id, {
-        id: customId,
-        nombre: cleanNom,
-        pin_mesa: pinMesaNuevo || null,
-        datos_json: initialComiteState
-      });
+        localStorage.setItem(`openmun_comite_data_${nuevo.id}`, JSON.stringify(nuevo.datos));
+      } catch { /* sin espacio: el servidor lo tiene */ }
 
       const nuevoComiteObj = {
-        id: res?.comiteId || customId,
-        nombre: cleanNom,
+        id: nuevo.id,
+        nombre: nuevo.nombre,
         pin_mesa: null,
-        requierePinMesa: Boolean(pinMesaNuevo),
-        datos_json: initialComiteState,
+        requierePinMesa: true,
+        datos_json: nuevo.datos,
         tipo_sesion: 'formal'
       };
 
@@ -971,7 +957,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       });
       setNuevoNombreComite('');
       setNuevoPinMesa('');
-      setPinMesaGenerado(pinGenerado ? { comite: cleanNom, codigo: nuevoComiteObj.id, pin: pinMesaNuevo } : null);
+      if (!pinElegido) guardarPinMesa(conferencia.id, nuevo);
       fetchResumen();
     } catch (err) {
       addToast({ type: 'error', message: t('ui.errorCreatingCommittee') + mensajeErrorServidor(err, t) });
@@ -2782,8 +2768,13 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   })}
                 </div>
 
+                {pinesMesa.length > 0 && ['COMITES', 'PERFILES'].includes(secretariaSubTab) && (
+                  <PinesMesa pines={pinesMesa} conferenceName={conferencia.nombre}
+                    onDismiss={() => { pinesPendientes.delete(conferencia.id); setPinesMesa([]); }} />
+                )}
+
                 {secretariaSubTab === 'PERFILES' && (
-                  <PerfilesTab conferenceId={conferencia.id} conferenceName={conferencia.nombre} />
+                  <PerfilesTab conferenceId={conferencia.id} conferenceName={conferencia.nombre} onChairPin={guardarPinMesa} />
                 )}
 
                 {/* SUB-PESTAÑA 1: GESTIÓN DE COMITÉS */}
@@ -2933,67 +2924,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           <Upload size={16} /> {t('ui.importCommitteeJson')}
                         </button>
                       </form>
-
-                      {/* El PIN de Mesa generado: una sola vez, para dárselo a la Mesa */}
-                      {pinMesaGenerado && (
-                        <div role="status" style={{
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          alignItems: 'center',
-                          gap: '0.75rem',
-                          padding: '0.75rem 0.9rem',
-                          backgroundColor: 'var(--card-header-bg)',
-                          border: '1px solid var(--border-color)',
-                          borderRadius: 'var(--border-radius, 6px)'
-                        }}>
-                          <Key size={16} aria-hidden="true" style={{ color: 'var(--accent-color)', flexShrink: 0 }} />
-                          <div style={{ flex: '1 1 260px', minWidth: 0 }}>
-                            <div style={{ fontSize: '0.84rem', fontWeight: '700' }}>
-                              {t('ui.chairPinGeneratedTitle', { v0: pinMesaGenerado.comite })}{' '}
-                              <span style={{ fontFamily: 'monospace', fontSize: '1rem', letterSpacing: '0.08em', fontVariantNumeric: 'tabular-nums' }}>
-                                {pinMesaGenerado.pin}
-                              </span>
-                            </div>
-                            <p style={{ margin: '0.25rem 0 0', fontSize: '0.75rem', color: 'var(--muted-text)', lineHeight: 1.45 }}>
-                              {t('ui.chairPinGeneratedHelp', { v0: pinMesaGenerado.codigo })}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => navigator.clipboard?.writeText(pinMesaGenerado.pin).catch(() => {})}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.35rem',
-                              background: 'transparent',
-                              border: '1px solid var(--border-color)',
-                              borderRadius: 'var(--border-radius, 6px)',
-                              color: 'var(--text-color)',
-                              padding: '0.4rem 0.7rem',
-                              fontSize: '0.78rem',
-                              fontWeight: '700',
-                              cursor: 'pointer'
-                            }}
-                          >
-                            <Copy size={14} aria-hidden="true" /> {t('liveSession.copyValue')}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setPinMesaGenerado(null)}
-                            style={{
-                              background: 'transparent',
-                              border: 'none',
-                              color: 'var(--muted-text)',
-                              fontSize: '0.78rem',
-                              fontWeight: '700',
-                              cursor: 'pointer',
-                              textDecoration: 'underline'
-                            }}
-                          >
-                            {t('ui.chairPinGeneratedDone')}
-                          </button>
-                        </div>
-                      )}
                     </div>
 
                     {/* Lista de comités con botón para configurar widgets */}
@@ -3016,7 +2946,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                             }}
                           >
                             <div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.2rem' }}>
+                              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.35rem 0.6rem', marginBottom: '0.2rem' }}>
                                 <strong style={{ fontSize: '1rem', color: 'var(--text-color)' }}>{comite.nombre}</strong>
                                 <span style={{
                                   padding: '0.15rem 0.45rem',

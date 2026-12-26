@@ -8,6 +8,7 @@ const { rooms } = require('../rooms');
 const { profileEvaluator } = require('../evaluators');
 const { SCORERS } = require('../../services/policy');
 
+const maxCountries = 400;
 const sessionRoles = ['chair', 'staff', 'delegate', 'backroom', 'secretariat'];
 
 function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
@@ -164,6 +165,31 @@ function createConferenceHandlers({ io, db, sessions, live, pepper, debate }) {
         emit(committeeAudience(actor.conferenceId, committeeId), 'committees.changed', { comiteId: committeeId });
       }
       return { id: committeeId };
+    },
+
+    // Adds the delegations the list lacks, one by one, as a chair would: the attendance, the scores and
+    // the names of those already there stay as they are, also with the room open.
+    async 'committee.addCountries'({ actor, payload, committeeId }) {
+      if (!Array.isArray(payload.paises) || !payload.paises.length || payload.paises.length > maxCountries) {
+        throw httpError(400, 'Añade entre 1 y ' + maxCountries + ' delegaciones');
+      }
+      const asked = payload.paises.map(country => ({ nombre: field(country?.nombre, 128),
+        ...(country.bandera ? { bandera: field(country.bandera, 2048) } : {}), veto: country.veto === true }));
+      const nameOf = country => String(country?.nombre ?? country ?? '').trim().toLowerCase();
+      // Loaded again if it left memory meanwhile; nothing awaits between the check and the change.
+      let entry;
+      do entry = await live.get(committeeId); while (live.peek(committeeId) !== entry);
+      const known = new Set(entry.state.paises?.map(nameOf));
+      const stored = [];
+      for (const pais of asked) {
+        if (known.has(nameOf(pais))) continue;
+        known.add(nameOf(pais));
+        const result = debate.apply(entry, { type: 'agregarPais', payload: { pais }, id: randomUUID(), at: Date.now() });
+        if (result.changed) stored.push(result.stored);
+      }
+      await Promise.all(stored);
+      if (stored.length) emit(committeeAudience(actor.conferenceId, committeeId), 'committees.changed', { comiteId: committeeId });
+      return { added: stored.length };
     },
 
     async 'committee.delete'({ actor, committeeId }) {

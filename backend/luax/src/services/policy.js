@@ -28,6 +28,8 @@ const actions = Object.freeze({
   'committee.create': { roles: ['org'] },
   'committee.get': { roles: MEMBERS, committee: true },
   'committee.update': { roles: ['org', 'chair'], committee: true },
+  // Delegations an organizer's sheet names and the committee's list lacks.
+  'committee.addCountries': { roles: ['org'], committee: true },
   'committee.delete': { roles: ['org'], committee: true },
   'committee.credentials': { roles: ['org', 'chair'], committee: true },
   'committee.session': { roles: ['org'], committee: true },

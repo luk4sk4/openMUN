@@ -27,12 +27,14 @@ import {
   committeeCountry,
   countryIndex,
   countryKey,
+  parseProfileRows,
   roleAllowsCommittee,
   roleAllowsCountry,
   roleAllowsTeam,
   roleNeedsCommittee,
   validateProfile
 } from '../../utils/profileCodes';
+import { crearComiteNuevo, delegacionNueva } from '../../services/comitesNuevos';
 import './Perfiles.css';
 
 const LIST_STEP = 100;
@@ -45,7 +47,8 @@ const countryNames = committee => (Array.isArray(committee?.datos_json?.paises) 
   .map(country => (typeof country === 'string' ? country : country?.nombre))
   .filter(Boolean);
 
-const PerfilesTab = ({ conferenceId, conferenceName }) => {
+// onChairPin(conferenceId, committee): a committee the import created, with the chair PIN it was given.
+const PerfilesTab = ({ conferenceId, conferenceName, onChairPin }) => {
   const { t } = useTranslation();
   const confirm = useConfirm();
   const { addToast } = useToast();
@@ -206,6 +209,37 @@ const PerfilesTab = ({ conferenceId, conferenceName }) => {
       addCodes(created);
     }
   }, [addCodes, conferenceId, describeError]);
+
+  // The whole sheet: first the committees and delegations it names and the conference lacks, then its
+  // people. Read again at this moment, so a retry after a failure never repeats what is already done.
+  const importSheet = useCallback(async (matrix, { createCommittees, addCountries }) => {
+    try {
+      const { comites = [] } = await luaxAccess.getSummary(conferenceId);
+      const ids = new Set(parseProfileRows(matrix, comites).rows.filter(row => row.role === 'delegate' && row.committeeId).map(row => row.committeeId));
+      const lists = new Map(await Promise.all([...ids].map(async id =>
+        [id, countryNames(await luaxAccess.getCommittee(id, conferenceId, { organization: true }))])));
+      const plan = parseProfileRows(matrix, comites, { countries: countryIndex(lists), createCommittees });
+      const used = comites.map(committee => committee.id);
+      const made = new Map();
+      if (createCommittees) {
+        for (const { key, name, countries: names } of plan.newCommittees) {
+          const committee = await crearComiteNuevo(conferenceId, { nombre: name, paises: names }, used);
+          used.push(committee.id);
+          made.set(key, committee.id);
+          onChairPin?.(conferenceId, committee);
+        }
+      }
+      if (addCountries) {
+        for (const { committeeId, countries: names } of plan.newCountries) {
+          await luaxAccess.addCountries(committeeId, conferenceId, names.map(delegacionNueva));
+        }
+      }
+      return await importInputs(plan.rows.filter(row => row.input)
+        .map(row => (row.newCommittee ? { ...row.input, comiteId: made.get(row.newCommittee) } : row.input)));
+    } catch (error) {
+      return { created: [], error: { message: describeError(error) } };
+    }
+  }, [conferenceId, describeError, importInputs, onChairPin]);
 
   const errorText = errors => errors.map(code => t('profiles.errors.' + code)).join(' ');
 
@@ -534,7 +568,7 @@ const PerfilesTab = ({ conferenceId, conferenceName }) => {
             )}
           </form>
         ) : (
-          <PerfilesImportar committees={committees} countries={countrySets} loadCountries={loadCountries} roleLabel={roleLabel} onImport={importInputs} />
+          <PerfilesImportar committees={committees} countries={countrySets} loadCountries={loadCountries} roleLabel={roleLabel} onImport={importSheet} />
         )}
       </section>
 

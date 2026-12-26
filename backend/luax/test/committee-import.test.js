@@ -53,3 +53,32 @@ test('an import made while the room is opening is kept, and the room shows it', 
     await server.close();
   }
 });
+
+test('delegations an organizer adds join the list without touching the roll call', { timeout: 60_000 }, async () => {
+  const server = await startServer();
+  const clients = [];
+  try {
+    const registered = await server.post('/conferencias/registro', { id: 'add', nombre: 'Add', pin_admin: 'add-org-pin' });
+    const org = await server.connect(registered.data.token);
+    clients.push(org);
+    await org.ok('committee.create', { id: 'c1', nombre: 'C1', datos_json: { paises: [{ id: 'fr', nombre: 'France' }] } });
+    const chair = await server.connect((await org.ok('committee.session', { comiteId: 'c1', role: 'chair' })).token);
+    clients.push(chair);
+    await chair.ok('committee.join', { comiteId: 'c1' });
+    await chair.ok('committee.command', { comiteId: 'c1', type: 'SESSION_ACTION', payload: { action: 'cambiarEstatusPais', payload: { id: 'fr', nuevoEstatus: 'Presente' } } });
+
+    const add = paises => org.rpc('committee.addCountries', { comiteId: 'c1', paises });
+    assert.equal((await add([{ nombre: 'Kenya', bandera: 'ke' }, { nombre: ' france ' }, { nombre: 'Chile' }, { nombre: 'KENYA' }])).data.added, 2);
+    assert.equal((await add([{ nombre: 'Kenya' }])).data.added, 0);
+    assert.equal((await add([])).status, 400);
+    assert.equal((await add([{ nombre: '' }])).status, 400);
+
+    const { state } = await chair.ok('committee.command', { comiteId: 'c1', type: 'REQUEST_FULL_SYNC', payload: {} });
+    assert.deepEqual(state.paises.map(pais => [pais.nombre, pais.estatus]), [['France', 'Presente'], ['Kenya', 'Ausente'], ['Chile', 'Ausente']]);
+    assert.equal(new Set(state.paises.map(pais => pais.id)).size, 3);
+    assert.equal((await chair.rpc('committee.addCountries', { comiteId: 'c1', paises: [{ nombre: 'Peru' }] })).status, 403);
+  } finally {
+    clients.forEach(client => client.close());
+    await server.close();
+  }
+});

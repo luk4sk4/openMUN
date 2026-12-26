@@ -279,6 +279,7 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
     createCommittee: (id, body) => call(key('org', id), 'committee.create', body).then(done),
     updateCommittee: (id, conferenceId, body) => call(current(key('org', conferenceId)) ? key('org', conferenceId) : key('chair', id),
       'committee.update', { comiteId: id, ...body }).then(done),
+    addCountries: (id, conferenceId, paises) => call(key('org', conferenceId), 'committee.addCountries', { comiteId: id, paises }),
     deleteCommittee: (id, conferenceId) => call(key('org', conferenceId), 'committee.delete', { comiteId: id }).then(done),
     getCommitteeHistory: (id, conferenceId) =>
       request(committeePath(id) + '/historial-respaldo', { scope: key('org', conferenceId) }),

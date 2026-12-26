@@ -126,6 +126,7 @@ const ACTION_BASE = w => ({
   'committee.get': { comiteId: 'f1' },
   'committee.update': { comiteId: 'f1', nombre: 'F1', tipo_sesion: 'formal', topico_actual: 'Topic',
     datos_json: { paises: [{ nombre: 'France' }, { nombre: 'Spain' }, { nombre: 'Italy' }] } },
+  'committee.addCountries': { comiteId: 'f1', paises: [{ nombre: 'Italy', bandera: 'it', veto: false }, { nombre: 'Kenya' }] },
   'committee.delete': { comiteId: 'f2' },
   'committee.credentials': { comiteId: 'f1', staff: 'staff-pass', secretariat: 'sec-pass', backroom: 'back-pass' },
   'committee.session': { comiteId: 'f1', role: 'staff' },

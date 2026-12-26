@@ -32,6 +32,7 @@ const EXPECTED = {
   'committee.create': ORG,
   'committee.get': MEMBERS,
   'committee.update': [...ORG, ...CHAIRS],
+  'committee.addCountries': ORG,
   'committee.delete': ORG,
   'committee.credentials': [...ORG, ...CHAIRS],
   'committee.session': ORG,
@@ -80,6 +81,7 @@ const PROBES = {
   'committee.create': name => ({ id: 'probe-' + name.toLowerCase(), nombre: 'Probe' }),
   'committee.get': name => ({ comiteId: HOME[name] }),
   'committee.update': name => ({ comiteId: HOME[name], topico_actual: 'Probe topic' }),
+  'committee.addCountries': name => ({ comiteId: HOME[name], paises: [{ nombre: 'Probe' }] }),
   'committee.delete': name => ({ comiteId: ORG.includes(name) ? (name === 'betaOrg' ? 'b3' : 'a3') : HOME[name] }),
   'committee.credentials': name => ({ comiteId: HOME[name] }),
   'committee.session': name => ({ comiteId: HOME[name], role: 'chair' }),
@@ -117,7 +119,7 @@ const PROBES = {
   'session.signOut': () => ({})
 };
 
-const COMMITTEE_ACTIONS = ['committee.get', 'committee.update', 'committee.delete', 'committee.credentials',
+const COMMITTEE_ACTIONS = ['committee.get', 'committee.update', 'committee.addCountries', 'committee.delete', 'committee.credentials',
   'committee.session', 'committee.join', 'committee.leave', 'committee.command', 'speakerNotes.create', 'speakerNotes.list',
   'documents.review', 'documents.visibility', 'documents.delete', 'documents.endorse', 'documents.threshold'];
 

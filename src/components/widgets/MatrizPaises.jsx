@@ -24,8 +24,7 @@ import ImportarPaises from './ImportarPaises';
 import { PLANTILLAS_COMITES, paisesDePlantilla } from '../../plantillas/comites';
 import { useTranslation } from 'react-i18next';
 
-// soloMira: quien no puede crear la lista (el servidor no se la acepta al Staff) espera a la de la Mesa.
-const MatrizPaises = ({ soloMira = false }) => {
+const MatrizPaises = () => {
   const { t } = useTranslation();
   const {
     paises,
@@ -712,9 +711,7 @@ const MatrizPaises = ({ soloMira = false }) => {
         flexDirection: 'column',
         position: 'relative'
       }}>
-        {totalPaises === 0 && soloMira ? (
-          <EmptyState icon={Globe2} title={t('flow.waitingTitle')} description={t('flow.waitingDesc')} />
-        ) : totalPaises === 0 ? (
+        {totalPaises === 0 ? (
           <EmptyState
             icon={Globe2}
             title={t('flow.setupTitle', 'Empieza por las delegaciones')}

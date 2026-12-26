@@ -194,7 +194,7 @@ export default function SecretariatView({ isLight: propIsLight, onExit }) {
         liveRoom={enSala}
         connectedPeersCount={enSala ? connectedPeers.length : undefined}
         nombreComite={nombreComite}
-        agendaSesion={agendaSesion?.temaActual || t('ui.underDiscussion')}
+        agendaSesion={agendaSesion}
         tipoSesion={tipoSesion || 'formal'}
         cambiarTipoSesion={cambiarTipoSesion}
         activeTab={activa}
@@ -238,9 +238,9 @@ export default function SecretariatView({ isLight: propIsLight, onExit }) {
               </div>
               {anadiendo && widget(<AnadirPaises />)}
               <div className="mesa-colas">
-                <ColaOradores tipo="GSL" titulo={t('mesaPrivada.generalList')} vacia={t('ui.gslListEmpty')} oradores={oradoresCola}
+                <ColaOradores tipo="GSL" titulo={t('mesaPrivada.generalList')} vacia={t('ui.gslListEmpty')} oradores={oradoresCola} enTurno={!caucusActivo?.activo}
                   alReordenar={session.reordenarOradoresGSL} alMover={session.moverOrador} alQuitar={session.removerOrador} textoQuitar={t('ui.removeFromList')} />
-                <ColaOradores tipo="CAUCUS" titulo={t('mesaPrivada.caucus')} vacia={t('ui.noCaucusSpeakers')} oradores={oradoresCaucus}
+                <ColaOradores tipo="CAUCUS" titulo={t('mesaPrivada.caucus')} vacia={t('ui.noCaucusSpeakers')} oradores={oradoresCaucus} enTurno={Boolean(caucusActivo?.activo)}
                   detalle={caucusActivo?.activo ? [t('agenda.active'), caucusActivo.tema].filter(Boolean).join(' · ') : t('ui.inactive')}
                   alReordenar={session.reordenarOradoresDebate} alMover={session.moverOradorCaucus} alQuitar={session.removerOradorCaucus} textoQuitar={t('ui.removeFromCaucus')} />
               </div>

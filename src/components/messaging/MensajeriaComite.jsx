@@ -24,8 +24,8 @@ import { useTranslation } from 'react-i18next';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useSession } from '../../context/SessionContext';
 import { destinoRespuesta, destinosPermitidos, puedeEscribirA, nombreEnNota } from '../../utils/mensajeria';
-import { getFlagEmoji } from '../../utils/flags';
 import { playChimeAlert } from '../../utils/audioAlerts';
+import '../live/live.css';
 import './NoteModeration.css';
 
 /**
@@ -48,8 +48,8 @@ export const NOTE_TYPES_CONFIG = {
     get shortLabel() { return i18n.t('ui.page'); },
     icon: Mail,
     color: 'var(--info-color)',
-    bg: 'rgba(56, 189, 248, 0.12)',
-    border: 'rgba(56, 189, 248, 0.3)',
+    bg: 'var(--info-soft)',
+    border: 'var(--info-color)',
     get badgeText() { return i18n.t('ui.page2'); }
   },
   urgente: {
@@ -58,8 +58,8 @@ export const NOTE_TYPES_CONFIG = {
     get shortLabel() { return i18n.t('ui.urgent4'); },
     icon: Zap,
     color: 'var(--danger-color)',
-    bg: 'rgba(239, 68, 68, 0.12)',
-    border: 'rgba(239, 68, 68, 0.35)',
+    bg: 'var(--danger-soft)',
+    border: 'var(--danger-color)',
     get badgeText() { return i18n.t('ui.urgent5'); }
   },
   logistica: {
@@ -78,8 +78,8 @@ export const NOTE_TYPES_CONFIG = {
     get shortLabel() { return i18n.t('ui.crisis2'); },
     icon: Flame,
     color: 'var(--warning-color)',
-    bg: 'rgba(249, 115, 22, 0.12)',
-    border: 'rgba(249, 115, 22, 0.35)',
+    bg: 'var(--warning-soft)',
+    border: 'var(--warning-color)',
     get badgeText() { return i18n.t('ui.crisis3'); }
   },
   pregunta: {
@@ -88,8 +88,8 @@ export const NOTE_TYPES_CONFIG = {
     get shortLabel() { return i18n.t('ui.procedure'); },
     icon: HelpCircle,
     color: 'var(--warning-color)',
-    bg: 'rgba(234, 179, 8, 0.12)',
-    border: 'rgba(234, 179, 8, 0.35)',
+    bg: 'var(--warning-soft)',
+    border: 'var(--warning-color)',
     get badgeText() { return i18n.t('ui.procedure2'); }
   }
 };
@@ -101,6 +101,16 @@ const ETIQUETA_DESTINO = {
   BACKROOM: 'ui.backroomCrisisCabinet',
   TODOS: 'ui.entireRoomAllDelegations'
 };
+
+// [texto, tono] de una nota: lo que falta por aprobar o se rechazó, y si la escribió o la recibió esta
+// persona. Las que Staff solo vigila (de una delegación a otra) no llevan etiqueta.
+function estadoNota(nota, esPropia, rol) {
+  if (nota.status === 'pending') return ['ui.pendingStaffApproval', 'warning'];
+  if (nota.status === 'rejected') return ['ui.rejectedByStaffNotDelivered', 'danger'];
+  if (esPropia) return nota.status ? ['ui.delivered', 'success'] : ['ui.sent', 'success'];
+  const para = String(nota.to || '').trim().toUpperCase();
+  return rol === 'staff' && !['STAFF', 'TODOS', 'ALL'].includes(para) ? null : ['ui.received', 'accent'];
+}
 
 const MensajeriaComite = ({
   currentRole: propRole,
@@ -219,7 +229,8 @@ const MensajeriaComite = ({
       }
 
       return true;
-    });
+      // Staff: lo que espera su visto bueno, arriba.
+    }).sort((a, b) => (effectiveRole === 'staff') * ((b.status === 'pending') - (a.status === 'pending')));
   }, [notasRol, filtroDireccion, filtroTipo, busqueda, effectiveCountry, effectiveRole]);
 
   // Destinos que admite el servidor. Si la Mesa cierra el elegido, se pasa al primero que quede.
@@ -529,7 +540,7 @@ const MensajeriaComite = ({
                         .filter(p => !effectiveCountry || p.nombre.toLowerCase().trim() !== effectiveCountry.toLowerCase().trim())
                         .map(p => (
                           <option key={p.id} value={p.nombre}>
-                            {getFlagEmoji(p.bandera, p.nombre)} {p.nombre}
+                            {p.nombre}
                           </option>
                         ))}
                     </optgroup>
@@ -597,7 +608,7 @@ const MensajeriaComite = ({
                       ? t('ui.writeYourDiplomaticNoteOrQuestionToTheChair')
                       : destinatario === 'TODOS'
                       ? t('ui.writeTheAnnouncementForAllDelegations')
-                      : t('ui.writeTheMessageFor', { v0: destinatario })
+                      : t('ui.writeTheMessageFor', { v0: ETIQUETA_DESTINO[destinatario] ? t(ETIQUETA_DESTINO[destinatario]) : destinatario })
                   }
                   value={textoNota}
                   onChange={e => setTextoNota(e.target.value)}
@@ -617,7 +628,7 @@ const MensajeriaComite = ({
                     lineHeight: '1.4'
                   }}
                 />
-                <div style={{ fontSize: '0.68rem', color: 'var(--muted-text)', marginTop: '2px', display: 'flex', justifyContent: 'space-between' }}>
+                <div className="note-shortcut">
                   <span>{t('ui.shortcut')} <strong>Ctrl + Enter</strong> {t('ui.toSend')}</span>
                 </div>
               </div>
@@ -830,6 +841,8 @@ const MensajeriaComite = ({
                   const isOutgoing =
                     isOwnNote(nota, effectiveRole, effectiveCountry);
 
+                  const etiqueta = estadoNota(nota, isOutgoing, effectiveRole);
+
                   const fechaHora = new Date(nota.timestamp || Date.now()).toLocaleTimeString([], {
                     hour: '2-digit',
                     minute: '2-digit'
@@ -841,7 +854,7 @@ const MensajeriaComite = ({
                       style={{
                         backgroundColor: isOutgoing ? 'var(--accent-soft)' : 'var(--card-header-bg)',
                         border: `1px solid ${isOutgoing ? 'var(--border-color)' : 'var(--subborder-color)'}`,
-                        borderLeft: `3px solid ${typeCfg.color}`,
+                        borderLeft: `3px solid ${nota.status === 'pending' ? 'var(--warning-color)' : typeCfg.color}`,
                         borderRadius: 'var(--border-radius, 6px)',
                         padding: '0.85rem 1rem',
                         display: 'flex',
@@ -850,32 +863,11 @@ const MensajeriaComite = ({
                         transition: 'all 0.15s ease'
                       }}
                     >
-                      {(isOutgoing ? nota.status : ['pending', 'rejected'].includes(nota.status)) && (
-                        <div style={{ fontSize: '0.75rem', color: nota.status === 'pending' ? 'var(--warning-color)' : nota.status === 'rejected' ? 'var(--danger-color)' : 'var(--success-color)' }}>
-                          {nota.status === 'pending' ? t('ui.pendingStaffApproval') : nota.status === 'rejected' ? t('ui.rejectedByStaffNotDelivered') : t('ui.delivered')}
-                        </div>
-                      )}
-                      {effectiveRole === 'staff' && nota.status === 'pending' && (
-                        <div className="note-review-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                          <button type="button" onClick={() => liveRoom.reviewNote(nota.id, 'approved')} style={{ background: 'var(--btn-bg)', color: 'var(--btn-text)', border: '1px solid var(--border-color)', borderRadius: 'var(--border-radius, 6px)', padding: '8px 12px', cursor: 'pointer' }}>{t('ui.approveAndDeliver')}</button>
-                          <button type="button" onClick={() => liveRoom.reviewNote(nota.id, 'rejected')} style={{ background: 'transparent', color: 'var(--danger-color)', border: '1px solid var(--border-color)', borderRadius: 'var(--border-radius, 6px)', padding: '8px 12px', cursor: 'pointer' }}>{t('ui.reject')}</button>
-                        </div>
-                      )}
                       {/* Cabecera de la nota */}
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.4rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                          {/* Badge de Dirección */}
-                          <span style={{
-                            fontSize: '0.65rem',
-                            fontWeight: '800',
-                            padding: '0.1rem 0.4rem',
-                            borderRadius: '4px',
-                            backgroundColor: isOutgoing ? 'rgba(34, 197, 94, 0.12)' : 'var(--accent-soft)',
-                            color: isOutgoing ? 'var(--success-color)' : 'var(--accent-color)',
-                            border: `1px solid ${isOutgoing ? 'rgba(34, 197, 94, 0.25)' : 'var(--subborder-color)'}`
-                          }}>
-                            {isOutgoing ? t('ui.sent') : t('ui.received')}
-                          </span>
+                          {/* Una sola etiqueta: en qué punto está la nota para quien la lee */}
+                          {etiqueta && <span className="note-state" data-tone={etiqueta[1]}>{t(etiqueta[0])}</span>}
 
                           {/* Remitente y Destinatario */}
                           <span style={{ fontSize: '0.82rem', fontWeight: '800', color: 'var(--text-color)' }}>
@@ -942,6 +934,13 @@ const MensajeriaComite = ({
                       }}>
                         {nota.text}
                       </div>
+
+                      {effectiveRole === 'staff' && nota.status === 'pending' && (
+                        <div className="note-review-actions">
+                          <button type="button" className="live-btn live-btn-primary" onClick={() => liveRoom.reviewNote(nota.id, 'approved')}>{t('ui.approveAndDeliver')}</button>
+                          <button type="button" className="live-btn" onClick={() => liveRoom.reviewNote(nota.id, 'rejected')}>{t('ui.reject')}</button>
+                        </div>
+                      )}
                     </div>
                   );
                 })

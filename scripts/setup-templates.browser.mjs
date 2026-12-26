@@ -102,8 +102,7 @@ test('Staff, who cannot change the list, is told to wait instead of being offere
     await page.locator('.join-role', { hasText: 'Staff' }).click();
     await page.locator('.join-page input[type="password"]').fill('staff-pass-1');
     await page.locator('.join-submit').click();
-    await page.getByRole('button', { name: /Monitor/ }).first().click();
-    await page.getByRole('button', { name: /Matriz/ }).first().click();
+    await page.getByRole('button', { name: /^Sala/ }).first().click();
     await page.getByText('Aún no hay delegaciones').waitFor();
     assert.equal(await page.locator('.committee-templates').count(), 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

@@ -241,7 +241,7 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
             <span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--primary-color)' }}></span>
             <span>{t('quickAddCountry.target', 'Añadiendo a:')} <strong>{targetName}</strong></span>
           </div>
-          <span>{paisesFiltrados.length} {t('common.countries', 'países')}</span>
+          <span>{t('counts.countries', { count: paisesFiltrados.length })}</span>
         </div>
 
         {/* Lista de Resultados */}

@@ -384,14 +384,14 @@ const WidgetSidebar = ({
   const handleResetToDefault = () => {
     if (onResetDefault) {
       onResetDefault(activeTab);
-      showToast(`Layout restablecido al predeterminado de "${activeTab}"`);
+      showToast(t('ui.layoutReset'));
     }
   };
 
   const handleSelectTemplate = (template) => {
     if (onApplyTemplate) {
       onApplyTemplate(template.widgets, activeTab);
-      showToast(`Plantilla "${template.title}" aplicada en ${activeTab}`);
+      showToast(t('ui.templateApplied', { v0: template.title }));
       setCurrentView('widgets');
     }
   };
@@ -422,7 +422,7 @@ const WidgetSidebar = ({
         if (Array.isArray(parsed) && parsed.length > 0 && parsed.every(item => item.i)) {
           if (onApplyTemplate) {
             onApplyTemplate(parsed, activeTab);
-            showToast(`Plantilla importada con ${parsed.length} widgets`);
+            showToast(t('counts.widgetsImported', { count: parsed.length }));
             setCurrentView('widgets');
           }
         } else {

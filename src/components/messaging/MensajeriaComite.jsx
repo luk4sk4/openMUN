@@ -360,7 +360,7 @@ const MensajeriaComite = ({
                 })()}
               </div>
               <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--muted-text)', marginTop: '2px' }}>
-                {effectiveCountry ? t('ui.activeDelegation', { v0: effectiveCountry }) : t('ui.role2', { v0: effectiveRole.toUpperCase() })} • {notasRol.length} {t('ui.notesInInbox')}
+                {effectiveCountry ? t('ui.activeDelegation', { v0: effectiveCountry }) : t('ui.role2', { v0: effectiveRole.toUpperCase() })} • {t('counts.notes', { count: notasRol.length })}
               </p>
             </div>
           </div>

@@ -6,11 +6,10 @@ import {
   Mic,
   Clock,
   MessageSquare,
-  FileText,
+  FileText,
   Layers,
   Hand,
   HelpCircle,
-  Vote,
   CheckCircle2,
   Lock,
   X,
@@ -404,7 +403,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 <Globe size={14} /> {t('ui.officialSessionList')}
               </div>
               <span style={{ fontSize: '0.8rem', color: 'var(--muted-text)' }}>
-                {paisesFiltrados.length} {t('ui.delegationsAvailable')}
+                {t('counts.delegationsAvailable', { count: paisesFiltrados.length })}
               </span>
             </div>
 
@@ -873,9 +872,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     <span>{tituloResolucion}</span>
                   </div>
                   <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <span>{articulosDoc.length} {t('ui.clausesArticles')}</span>
+                    <span>{t('counts.articles', { count: articulosDoc.filter(a => !a.esPreambulo).length })}{articulosDoc.some(a => a.esPreambulo) && t('ui.preamble')}</span>
                     <span>•</span>
-                    <span>{enmiendasGlobales.length} {t('ui.amendmentsInSession')}</span>
+                    <span>{t('counts.amendments', { count: enmiendasGlobales.length })}</span>
                     <span>•</span>
                     <span style={{ color: 'var(--success-color)', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                       <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'var(--success-color)' }} />

@@ -607,7 +607,7 @@ const SelectorAleatorio = () => {
                 }}
               >
                 <RotateCcw size={13} />
-                {t('ui.resetRound')}{paisesExcluidosRonda.length} {t('ui.drawn')}
+                {t('counts.drawn', { count: paisesExcluidosRonda.length })}
               </button>
             )}
           </div>
@@ -778,7 +778,7 @@ const SelectorAleatorio = () => {
                   {paisSeleccionado.nombre}
                 </div>
                 <div style={{ fontSize: '0.68rem', color: 'var(--muted-text)' }}>
-                  {mapaIntervenciones[paisSeleccionado.nombre] || 0} {t('random.previousInterventions', 'intervenciones previas')}
+                  {t('counts.previousSpeeches', { count: mapaIntervenciones[paisSeleccionado.nombre] || 0 })}
                 </div>
               </div>
             </div>

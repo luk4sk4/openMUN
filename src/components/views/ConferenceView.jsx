@@ -1831,7 +1831,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         title={t('conferences.title', 'Conferencias')}
         nombreComite={conferencia.nombre}
         roleBadge={t('conferences.title', 'Conferencias')}
-        agendaSesion={`${listaComitesConsolidada.length} ${t('conferences.committees', 'Comités')}`}
+        agendaSesion={t('counts.committees', { count: listaComitesConsolidada.length })}
         roomId={conferencia.id}
         liveRoom={false}
         activeTab={activeMainTab}
@@ -2358,7 +2358,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 {/* Acciones del pie: Borrado masivo de completadas */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '0.6rem', borderTop: `1px solid ${borderCol}`, flexWrap: 'wrap', gap: '0.5rem' }}>
                   <span style={{ fontSize: '0.74rem', color: textMuted }}>
-                    {checklistFiltrada.filter(i => !i.completado).length} {t('ui.pending')}
+                    {t('counts.pending', { count: checklistFiltrada.filter(i => !i.completado).length })}
                   </span>
 
                   {checklistFiltrada.some(i => i.completado) && (
@@ -3661,7 +3661,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       alignItems: 'center',
                       gap: '0.3rem'
                     }}>
-                      <Users size={12} /> {paises.length} {t('ui.delegations')}
+                      <Users size={12} /> {t('counts.delegations', { count: paises.length })}
                     </span>
 
                     <span style={{
@@ -3675,7 +3675,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       alignItems: 'center',
                       gap: '0.3rem'
                     }}>
-                      <Globe size={12} /> {(agendaSesion?.temas || []).length} {t('ui.topics')}
+                      <Globe size={12} /> {t('counts.topics', { count: (agendaSesion?.temas || []).length })}
                     </span>
 
                     <span style={{

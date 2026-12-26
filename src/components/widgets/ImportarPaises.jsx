@@ -689,7 +689,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
                   copy[selectedPreviewIndex] = { ...copy[selectedPreviewIndex], bandera: base64 };
                   return copy;
                 });
-                setExito(`Imagen asignada a "${preview[selectedPreviewIndex].nombre}"`);
+                setExito(t('ui.imageAssigned', { v0: preview[selectedPreviewIndex].nombre }));
                 setTimeout(() => setExito(''), 3000);
               } else if (tab === 'individual') {
                 e.preventDefault();
@@ -928,7 +928,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
         copy[selectedPreviewIndex] = { ...copy[selectedPreviewIndex], bandera: base64 };
         return copy;
       });
-      setExito(`Imagen asignada a "${preview[selectedPreviewIndex].nombre}"`);
+      setExito(t('ui.imageAssigned', { v0: preview[selectedPreviewIndex].nombre }));
       setTimeout(() => setExito(''), 3000);
     } catch (err) {
       console.error(err);
@@ -1568,7 +1568,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
                 fontSize: '0.65rem',
                 color: 'var(--muted-text)'
               }}>
-                {textoPegar.split(/\r?\n/).filter(Boolean).length} {t('ui.lines')}
+                {t('counts.lines', { count: textoPegar.split(/\r?\n/).filter(Boolean).length })}
               </div>
             )}
           </div>
@@ -2079,7 +2079,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                       <span style={{ fontSize: '0.68rem', fontWeight: '700', color: 'var(--accent-color)' }}>
-                        {p.paises.length} {t('ui.delegations2')}
+                        {t('counts.delegations', { count: p.paises.length })}
                       </span>
                       {vetosCount > 0 && (
                         <span style={{ fontSize: '0.64rem', color: 'var(--success-color)', display: 'inline-flex', alignItems: 'center', gap: '1px', fontWeight: '700' }}>
@@ -2158,7 +2158,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
               <CheckCircle2 size={14} color="var(--accent-color)" />
               <span style={{ fontWeight: '800', fontSize: '0.8rem' }}>
-                {t('ui.review')} <strong style={{ color: 'var(--accent-color)' }}>{preview.length} {t('ui.delegations2')}</strong>
+                {t('ui.review')} <strong style={{ color: 'var(--accent-color)' }}>{t('counts.delegations', { count: preview.length })}</strong>
               </span>
             </div>
 

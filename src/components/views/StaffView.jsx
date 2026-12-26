@@ -1197,7 +1197,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
                       {presentesCount} / {totalPaises} {t('common.present', 'Presentes')}
                     </div>
                     <div style={{ fontSize: '0.78rem', color: 'var(--muted-text)', marginTop: '2px' }}>
-                      {connectedPeers.length} {t('views.staff.connectedDelegations', 'delegaciones conectadas')}
+                      {t('counts.delegationsConnected', { count: connectedPeers.length })}
                     </div>
                   </div>
                 </div>

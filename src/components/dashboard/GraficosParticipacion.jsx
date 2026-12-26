@@ -218,10 +218,10 @@ const GraficosParticipacion = ({
               {t('ui.contributions')}
             </div>
             <div style={{ fontSize: '1.2rem', fontWeight: '650', color: 'var(--text-color)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-              {totalDiscursos} {t('ui.speeches')}
+              {t('counts.speeches', { count: totalDiscursos })}
             </div>
             <div style={{ fontSize: '0.65rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums' }}>
-              {totalPreguntasGlobal} {t('ui.questionsPoi')}
+              {t('counts.questions', { count: totalPreguntasGlobal })}
             </div>
           </div>
         </div>
@@ -350,7 +350,7 @@ const GraficosParticipacion = ({
               {t('ui.motionOutcomes')}{totalMoc})
             </span>
             <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums' }}>
-              {mocAprobadas} {t('ui.approved2')} {mocRechazadas} {t('ui.rejected')}
+              {t('counts.approved', { count: mocAprobadas })} • {t('counts.rejected', { count: mocRechazadas })}
             </span>
           </div>
 

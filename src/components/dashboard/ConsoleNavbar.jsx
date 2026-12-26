@@ -300,7 +300,7 @@ const ConsoleNavbar = ({
                 </div>
                 {connectedPeersCount !== undefined && (
                   <div style={{ color: 'var(--muted-text)', fontSize: '0.7rem' }}>
-                    {connectedPeersCount} {t('liveSession.connectedCount', 'conectados')}
+                    {t('counts.connected', { count: connectedPeersCount })}
                   </div>
                 )}
               </div>

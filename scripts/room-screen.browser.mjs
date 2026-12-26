@@ -116,6 +116,24 @@ test('a missing piece of the page does not reload it while the room screen is op
   } finally { await close(); }
 });
 
+test('a flag asked for without network appears when the network is back', { timeout: 60_000 }, async () => {
+  const { context, page, errors, close } = await open({ width: 1440, height: 900 }, { openmun_paises: COUNTRIES, openmun_oradores: [speaker(COUNTRIES[0])] });
+  try {
+    await page.locator('.dashboard-tabs-scroll button', { hasText: 'GSL' }).click();
+    const add = page.locator('main').getByRole('button', { name: /^España/ }).last();
+    await add.waitFor();
+    await page.route('**/flags/**', route => route.abort());
+    await context.setOffline(true);
+    await add.click();
+    const initials = page.locator('main .country-flag-badge', { hasText: 'ES' });
+    await initials.first().waitFor();
+    await page.unroute('**/flags/**');
+    await context.setOffline(false);
+    await initials.first().waitFor({ state: 'detached' });
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
 test('a blocked window is explained', { timeout: 60_000 }, async () => {
   const { page, errors, close } = await open({ width: 1440, height: 900 }, { openmun_paises: COUNTRIES });
   try {

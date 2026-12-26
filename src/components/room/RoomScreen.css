@@ -7,6 +7,17 @@
 .room-screen-title p { margin-top: .6vh; color: var(--muted-text); font-size: clamp(1rem, 1.7vw, 2.1rem); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .room-screen-facts { display: flex; flex-direction: column; align-items: flex-end; gap: .6vh; flex-shrink: 0; color: var(--muted-text); font-size: clamp(1rem, 1.6vw, 2rem); font-variant-numeric: tabular-nums; }
 .room-screen-facts b { color: var(--text-color); }
+.room-screen-crisis { display: flex; align-items: flex-start; gap: 1.8vw; padding-bottom: 2.5vh; border-bottom: 1px solid var(--border-color); }
+.room-screen-crisis .crisis-badge { flex-shrink: 0; margin-top: .3vh; gap: .5vw; padding: .5vh .9vw; font-size: clamp(.9rem, 1.5vw, 1.9rem); }
+.room-screen-crisis .crisis-badge svg { width: 1.1em; height: 1.1em; }
+.room-screen-crisis > div { min-width: 0; }
+.room-screen-crisis h2 { font-size: clamp(1.3rem, 2.8vw, 3.5rem); font-weight: 750; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.room-screen-crisis p { margin-top: .8vh; color: var(--muted-text); font-size: clamp(1rem, 1.6vw, 2rem); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* The event takes its room from the biggest figures, so everything still fits without scrolling. */
+.room-screen.has-crisis { gap: 2.4vh; }
+.room-screen.has-crisis .room-screen-clock { font-size: min(calc(80vw / var(--cifras, 5)), 25vh); }
+.room-screen.has-crisis .room-screen-votes dd { font-size: min(10vw, 16vh); }
+.room-screen.has-crisis .room-screen-question { -webkit-line-clamp: 2; }
 .room-screen-main { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 4vh; }
 .room-screen-debate { flex-direction: row; justify-content: space-between; align-items: stretch; gap: 4vw; }
 .room-screen-turn { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2vh; }

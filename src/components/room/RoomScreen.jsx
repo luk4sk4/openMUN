@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import CountryFlag from '../common/CountryFlag';
+import { CrisisSeverity } from '../crisis/CrisisBadges';
+import { useCrisis } from '../crisis/useCrisis';
 import { useSession } from '../../context/SessionContext';
 import { useReloj, useRestante } from '../../hooks/useRelojDebate';
 import { cuentaAtras, haEmpezado, minutosSegundos, resumenSala } from '../../utils/estadoSala';
@@ -23,13 +25,16 @@ function useRecienCerrada(votacion, ventana) {
 }
 
 // What the whole room reads on the projector: who speaks, how long is left and who is next, or the
-// vote. The Mesa keeps its panel in its own window; this one has no controls and follows the state.
+// vote, with the crisis event that is on screen for the whole room on top. The Mesa keeps its panel in its own window; this one has no controls and follows the state.
 // ventana: the window it is drawn in (Dashboard.jsx opens it).
 export default function RoomScreen({ ventana }) {
   const { t } = useTranslation();
   const session = useSession();
   const sala = resumenSala(session, useRecienCerrada(session.votacionSesion, ventana));
   const reloj = useReloj(sala.reloj, sala.modo, ventana);
+  const crisis = useCrisis();
+  // Only what was sent to everybody: an event for some delegations never reaches the projector.
+  const suceso = crisis.events.find(event => event.id === crisis.onAir && event.scope === 'sala');
   const restanteAgenda = useRestante(sala.agenda?.reloj, ventana);
   const caucus = sala.modo === 'CAUCUS';
   const segundos = cuentaAtras(sala.modo, session.caucusActivo, reloj);
@@ -41,7 +46,7 @@ export default function RoomScreen({ ventana }) {
   const aviso = segundos < 0 || agotado ? 'is-over' : segundos <= 10 ? 'is-ending' : '';
 
   return (
-    <div className="room-screen">
+    <div className={`room-screen${suceso ? ' has-crisis' : ''}`}>
       <header className="room-screen-header">
         <div className="room-screen-title">
           <h1>{sala.comite || t('header.noCommittee')}</h1>
@@ -52,6 +57,16 @@ export default function RoomScreen({ ventana }) {
           {sala.total > 0 && <span><b>{sala.presentes}</b>/{sala.total} {t('flow.quorumPresent')}</span>}
         </div>
       </header>
+
+      {suceso && (
+        <section className="room-screen-crisis" aria-label={t('crisisRoom.banner.label')} aria-live="polite">
+          <CrisisSeverity event={suceso} />
+          <div>
+            <h2>{suceso.title}</h2>
+            {suceso.text && <p>{suceso.text}</p>}
+          </div>
+        </section>
+      )}
 
       {sala.escena === 'receso' && <main className="room-screen-main"><p className="room-screen-recess">{t('header.stateRecess')}</p></main>}
 

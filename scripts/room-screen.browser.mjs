@@ -66,6 +66,36 @@ test('the room screen shows the speaker, the clock and the vote, and closes with
   } finally { await close(); }
 });
 
+test('the room screen shows the crisis event sent to the whole room, never one for some delegations', { timeout: 60_000 }, async () => {
+  const { context, page, errors, close } = await open({ width: 1440, height: 900 }, { openmun_paises: COUNTRIES, openmun_oradores: COUNTRIES.map(speaker),
+    openmun_crisis_eventos: [{ id: 'privado', title: 'Mensaje reservado a Kenia', severity: 'ultima', topic: 'militar', scope: 'implicadas', countries: ['Kenia'], at: 480, status: 'activo' }],
+    openmun_crisis_ajustes: { onAir: 'privado' } });
+  try {
+    await page.locator('.dashboard-tabs-scroll button', { hasText: 'Crisis' }).click();
+    const opened = context.waitForEvent('page');
+    await openScreen(page);
+    const screen = await opened;
+    screen.setDefaultTimeout(10_000);
+    await screen.setViewportSize({ width: 1280, height: 720 });
+    await screen.locator('.room-screen-speaker', { hasText: 'Chile' }).waitFor();
+    assert.equal(await screen.getByText(/reservado/).count(), 0, 'an event for Kenya alone is not projected');
+    await page.getByRole('button', { name: 'Nuevo suceso' }).first().click();
+    const dialog = page.locator('dialog[open]');
+    await dialog.getByPlaceholder(/Qué ha pasado/).fill('Un ciclón corta el agua de la capital y deja a cuatro millones de personas sin suministro');
+    await dialog.getByPlaceholder(/Hechos, plazos/).fill('El comité tiene veinte minutos para responder.');
+    await dialog.getByRole('button', { name: 'Emitir ahora' }).click();
+    const crisis = screen.locator('.room-screen-crisis');
+    await crisis.getByText(/Un ciclón corta el agua/).waitFor();
+    assert.match(await crisis.innerText(), /Última hora[^]*veinte minutos/);
+    if (process.env.SHOTS) await screen.screenshot({ path: `${process.env.SHOTS}/crisis.png` });
+    assert.ok(await screen.locator('.room-screen').evaluate(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth), 'everything fits');
+    assert.ok(await screen.locator('.room-screen-turn').evaluate(el => el.scrollHeight <= el.clientHeight), 'the clock is whole');
+    await page.getByRole('button', { name: 'Quitar de pantalla' }).first().click();
+    await crisis.waitFor({ state: 'detached' });
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
 test('a missing piece of the page does not reload it while the room screen is open', { timeout: 60_000 }, async () => {
   const { context, page, close } = await open({ width: 1440, height: 900 }, { openmun_paises: COUNTRIES });
   try {

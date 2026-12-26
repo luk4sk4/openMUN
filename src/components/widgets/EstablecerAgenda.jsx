@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowUp, Check, MessageSquare, Play, Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
@@ -296,8 +297,8 @@ const EstablecerAgenda = () => {
         );
       })}
 
-      {/* Modal de Debate de Agenda */}
-      {temaEnModal && (
+      {/* Modal de Debate de Agenda, fuera del panel: dentro solo ocuparía su mitad de la pantalla */}
+      {temaEnModal && createPortal(
         <DebateAgendaModal
           isOpen={Boolean(modalTemaId)}
           onClose={() => setModalTemaId(null)}
@@ -309,7 +310,7 @@ const EstablecerAgenda = () => {
           onReiniciarDebate={() => reiniciarDebate(temaEnModal)}
           onCancelarDebate={() => cancelarDebate(temaEnModal)}
           onIrASiguienteTema={temas.length > 1 ? handleIrASiguienteTemaDesdeModal : null}
-        />
+        />, document.body
       )}
     </div>
   );

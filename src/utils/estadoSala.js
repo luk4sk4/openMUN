@@ -22,6 +22,14 @@ export function sinTurnos(caucus) {
 }
 export const cuentaAtras = (modo, caucus, reloj) => (modo !== 'CAUCUS' ? reloj.segundosRestantes : sinTurnos(caucus) ? reloj.tiempoTotalSeg : reloj.tiempoOradorSeg);
 
+// The debate on a point of the agenda, while a delegation has the floor in it or it is being voted.
+function debateDeAgenda(agendaSesion) {
+  const punto = (agendaSesion?.temasPropuestos || []).find(({ debate } = {}) => debate?.fase === 'votacion' || (debate?.fase === 'debate' && debate.turnoActivo));
+  if (!punto) return null;
+  const { fase, turnos, turnoActivo, reloj, favor, contra } = punto.debate;
+  return { titulo: punto.titulo, fase, reloj, favor, contra, orador: fase === 'debate' ? (turnos || []).find(turno => turno.id === turnoActivo) || null : null };
+}
+
 // conResultado: the vote has just been closed and its result is still being shown.
 export function resumenSala(state, conResultado = false) {
   const { tipoSesion = 'formal', caucusActivo, relojDebateState, votacionSesion, agendaSesion } = state || {};
@@ -32,8 +40,10 @@ export function resumenSala(state, conResultado = false) {
   const caucus = modo === 'CAUCUS';
   const libre = caucus && sinTurnos(caucusActivo);
   const cola = libre ? [] : lista(caucus ? state?.oradoresCaucus : state?.oradoresCola);
+  const agenda = reloj.corriendo ? null : debateDeAgenda(agendaSesion);
   return {
-    escena: tipoSesion === 'receso' ? 'receso' : (tipoSesion === 'votacion' || conResultado) && votacionSesion?.asunto ? 'votacion' : 'debate',
+    escena: tipoSesion === 'receso' ? 'receso' : (tipoSesion === 'votacion' || conResultado) && votacionSesion?.asunto ? 'votacion' : agenda ? 'agenda' : 'debate',
+    agenda,
     comite: state?.nombreComite || '',
     tema: (caucus && caucusActivo?.tema) || agendaSesion?.temaActual || '',
     presentes: paises.filter(p => p.estatus === 'Presente' || p.estatus === 'Presente y Votando').length,

@@ -10,6 +10,7 @@
 .room-status-time b.is-over { color: var(--danger-color); }
 .room-status-time small { color: var(--muted-text); }
 .room-status-turn { margin-left: auto; color: var(--accent-color); font-weight: 700; }
+.room-status-topic { flex: 1 1 200px; min-width: 0; color: var(--muted-text); }
 @media (max-width: 768px) {
   .room-status { padding: 8px 12px; }
   .room-status-mode { display: none; }

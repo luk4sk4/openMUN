@@ -3,7 +3,7 @@ import { Maximize2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import CountryFlag from '../common/CountryFlag';
 import { useSession } from '../../context/SessionContext';
-import { useReloj } from '../../hooks/useRelojDebate';
+import { useReloj, useRestante } from '../../hooks/useRelojDebate';
 import { cuentaAtras, minutosSegundos, resumenSala } from '../../utils/estadoSala';
 import './RoomScreen.css';
 
@@ -30,6 +30,7 @@ export default function RoomScreen({ ventana }) {
   const session = useSession();
   const sala = resumenSala(session, useRecienCerrada(session.votacionSesion, ventana));
   const reloj = useReloj(sala.reloj, sala.modo, ventana);
+  const restanteAgenda = useRestante(sala.agenda?.reloj, ventana);
   const caucus = sala.modo === 'CAUCUS';
   const segundos = cuentaAtras(sala.modo, session.caucusActivo, reloj);
   const cifras = minutosSegundos(segundos);
@@ -71,6 +72,26 @@ export default function RoomScreen({ ventana }) {
               ? <>{t(`roomScreen.result.${sala.votacion.estado}`)}{sala.votacion.decidida && <small>{t('voting.decidedByChair')}</small>}</>
               : sala.votacion.requeridos > 0 ? t('roomScreen.needed', { count: sala.votacion.requeridos }) : t('voting.consensus')}
           </p>
+        </main>
+      )}
+
+      {sala.escena === 'agenda' && (
+        <main className="room-screen-main">
+          <p className="room-screen-mode">{t(sala.agenda.fase === 'votacion' ? 'roomScreen.agendaVote' : 'roomScreen.agenda')}</p>
+          <h2 className="room-screen-question">{sala.agenda.titulo}</h2>
+          {sala.agenda.orador ? (
+            <>
+              <p className="room-screen-called"><CountryFlag bandera={sala.agenda.orador.bandera} nombre={sala.agenda.orador.nombre} width="clamp(40px, 5vw, 88px)" height="clamp(30px, 3.75vw, 66px)" />
+                {sala.agenda.orador.nombre} · {t(`agenda.${sala.agenda.orador.postura}`)}</p>
+              <div className={`room-screen-clock ${restanteAgenda <= 0 ? 'is-over' : restanteAgenda <= 10 ? 'is-ending' : ''}`} role="timer" style={{ '--cifras': 7 }}>{minutosSegundos(restanteAgenda)}</div>
+            </>
+          ) : (
+            <dl className="room-screen-votes">
+              {[['favor', 'success'], ['contra', 'danger']].map(([clave, tono]) => (
+                <div key={clave} className={`is-${tono}`}><dt>{t(`agenda.${clave}`)}</dt><dd>{sala.agenda[clave]}</dd></div>
+              ))}
+            </dl>
+          )}
         </main>
       )}
 

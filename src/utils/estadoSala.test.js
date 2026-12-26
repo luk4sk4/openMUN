@@ -74,3 +74,15 @@ test('the first of a list has the floor when their clock starts, not before', ()
   assert.equal(haEmpezado({ ...parado, corriendo: true }, 'GSL', undefined), false);
   assert.equal(haEmpezado({ ...parado, segundosRestantes: 20 }, 'GSL', { ...orador, tiempoCedido: 20 }), false, 'given 20 seconds, none used');
 });
+
+test('the room sees the debate on a point of the agenda while somebody speaks in it or it is voted', () => {
+  const con = debate => resumenSala({ ...base, agendaSesion: { temasPropuestos: [{ id: 'a', titulo: 'Agua' }, { id: 'b', titulo: 'Paz', debate }] } });
+  const turnos = [{ id: 't1', nombre: 'Francia', postura: 'favor' }];
+  assert.equal(con(undefined).escena, 'debate');
+  assert.equal(con({ fase: 'debate', turnos, turnoActivo: null }).escena, 'debate', 'nobody has the floor yet');
+  const hablando = con({ fase: 'debate', turnos, turnoActivo: 't1', reloj: { restante: 60, fin: null } });
+  assert.deepEqual([hablando.escena, hablando.agenda.titulo, hablando.agenda.orador.nombre], ['agenda', 'Paz', 'Francia']);
+  const votando = con({ fase: 'votacion', turnos, turnoActivo: null, favor: 1, contra: 0 });
+  assert.deepEqual([votando.escena, votando.agenda.orador, votando.agenda.favor], ['agenda', null, 1]);
+  assert.equal(con({ fase: 'resultado', turnos, turnoActivo: null }).escena, 'debate');
+});

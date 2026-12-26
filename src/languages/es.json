@@ -854,7 +854,8 @@
     "topicRejectedDesc": "El tema no ha alcanzado la mayoría necesaria ({{favor}} a favor, {{contra}} en contra de {{presentes}} presentes).",
     "reopenDebate": "Reabrir debate",
     "adjustTimeLess": "-15 segundos",
-    "adjustTimeMore": "+15 segundos"
+    "adjustTimeMore": "+15 segundos",
+    "timeUpHint": "El tiempo se ha acabado: añade segundos o concluye la intervención"
   },
   "random": {
     "allDelegations": "Todas las Delegaciones",
@@ -2705,7 +2706,9 @@
     "youAreNext": "Hablas después",
     "ahead": "Hablan {{count}} antes que tú",
     "status": "Lo que pasa ahora en la sala",
-    "timeUp": "Tiempo agotado"
+    "timeUp": "Tiempo agotado",
+    "agenda": "Debate de la agenda",
+    "agendaVote": "Votación de la agenda"
   },
   "pageTitles": {
     "createConference": "OpenMUN - Crear Conferencia",

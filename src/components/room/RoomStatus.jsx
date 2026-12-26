@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import CountryFlag from '../common/CountryFlag';
-import { useReloj } from '../../hooks/useRelojDebate';
+import { useReloj, useRestante } from '../../hooks/useRelojDebate';
 import { cuentaAtras, haEmpezado, minutosSegundos, puestoEnCola, resumenSala } from '../../utils/estadoSala';
 import './RoomStatus.css';
 
@@ -12,7 +12,30 @@ export default function RoomStatus({ state, pais }) {
   const reloj = useReloj(sala.reloj, sala.modo);
   const segundos = cuentaAtras(sala.modo, state?.caucusActivo, reloj);
   const puesto = puestoEnCola(sala.cola, pais);
+  const restanteAgenda = useRestante(sala.agenda?.reloj);
   const aviso = segundos < 0 || (sala.libre && segundos <= 0) ? 'is-over' : segundos <= 10 ? 'is-ending' : '';
+
+  if (sala.escena === 'agenda') {
+    const { titulo, orador, fase, favor, contra } = sala.agenda;
+    const mio = Boolean(orador) && orador.nombre === pais;
+    return (
+      <section className={`room-status${mio ? ' is-mine' : ''}`} aria-label={t('roomScreen.status')}>
+        <span className="room-status-mode">{t(fase === 'votacion' ? 'roomScreen.agendaVote' : 'roomScreen.agenda')}</span>
+        {orador ? (
+          <>
+            <span className="room-status-speaker">
+              <CountryFlag bandera={orador.bandera} nombre={orador.nombre} size="sm" />
+              <strong>{orador.nombre}</strong>
+              <small>{t(`agenda.${orador.postura}`)}</small>
+            </span>
+            <span className="room-status-time"><b className={restanteAgenda <= 10 ? 'is-ending' : ''} role="timer">{minutosSegundos(restanteAgenda)}</b></span>
+          </>
+        ) : <span className="room-status-time"><small>{t('agenda.favor')} <b>{favor}</b> · {t('agenda.contra')} <b>{contra}</b></small></span>}
+        <span className="room-status-topic">{titulo}</span>
+        <span className="room-status-turn" role="status">{mio ? t('roomScreen.yourTurn') : ''}</span>
+      </section>
+    );
+  }
 
   return (
     <section className={`room-status${puesto === 0 && sala.escena === 'debate' ? ' is-mine' : ''}`} aria-label={t('roomScreen.status')}>

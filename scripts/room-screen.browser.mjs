@@ -125,7 +125,7 @@ test('a delegate sees who speaks and when their turn comes', { timeout: 60_000 }
     await update([speaker(COUNTRIES[1]), speaker(COUNTRIES[2])]);
     await status.getByText('Hablas después').waitFor();
     await update([speaker(COUNTRIES[2])]);
-    await status.getByText('Tienes la palabra').waitFor();
+    await status.getByText('Te toca: la Mesa te dará la palabra').waitFor(); // the clock has not started
     assert.ok(await delegate.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
     for (const name of ['Proponer Moción', 'Levantar Punto']) {
       const button = delegate.getByRole('button', { name }).first();

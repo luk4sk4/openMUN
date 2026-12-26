@@ -1,3 +1,4 @@
+import { segundosRestantes } from '../utils/agendaDebate';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useSession } from '../context/SessionContext';
 import { RELOJ_INICIAL, relojEn } from '../../backend/luax/src/shared/debate.mjs';
@@ -8,6 +9,18 @@ import { RELOJ_INICIAL, relojEn } from '../../backend/luax/src/shared/debate.mjs
 // modo: 'GSL' or 'CAUCUS'; corriendo is true only while that one is counting.
 export function useRelojDebate(modo) {
   return useReloj(useSession().relojDebateState, modo);
+}
+
+// Seconds left of the clock of an agenda debate ({ restante, fin }), redrawn while it runs.
+export function useRestante(reloj, ventana = window) {
+  const [, dibujar] = useState(0);
+  const fin = reloj?.fin;
+  useEffect(() => {
+    if (!fin) return undefined;
+    const id = ventana.setInterval(() => dibujar(n => n + 1), 250);
+    return () => ventana.clearInterval(id);
+  }, [fin, ventana]);
+  return reloj ? segundosRestantes(reloj) : 0;
 }
 
 // The same for a clock that does not come from this browser's session (a delegate's room). ventana: the

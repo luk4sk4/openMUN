@@ -80,7 +80,8 @@ export default function ResolucionFila({ doc, pastillas, detalle, acciones, mini
             <button type="button" aria-expanded={abierta} aria-controls={lista} onClick={() => setAbierta(!abierta)}
               style={{ ...botonSecundario, border: 'none', minHeight: '40px', padding: '0.2rem 0.3rem 0.2rem 0', fontSize: '0.8rem', fontVariantNumeric: 'tabular-nums' }}>
               {abierta ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />}
-              {aprobada ? t('documents.endorsements.total', { count: total }) : t('documents.endorsements.progress', { v0: total, count: minimo })}
+              {aprobada ? t('documents.endorsements.total', { count: total }) : total > minimo ? t('documents.endorsements.overMinimum', { v0: minimo, count: total })
+                : t('documents.endorsements.progress', { v0: total, count: minimo })}
             </button>
             {!aprobada && (
               <div aria-hidden="true" style={{ flex: '1 1 90px', maxWidth: '220px', height: '6px', borderRadius: '100px', backgroundColor: 'var(--border-color)', overflow: 'hidden' }}>

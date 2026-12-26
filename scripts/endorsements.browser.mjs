@@ -116,7 +116,7 @@ test('a draft gathers signatures live, from a phone to the Mesa', { timeout: 240
   // The longest name, in English and in the light theme.
   const english = await delegate(room, 'Congo', 375, { language: 'en', theme: 'light' });
   await row(english).getByRole('button', { name: 'Sponsor', exact: true }).click();
-  await row(english).getByRole('button', { name: '3 of 2 signatures' }).click();
+  await row(english).getByRole('button', { name: '3 signatures (minimum 2)' }).click();
   await row(english).getByText('Ready to present').waitFor();
   assert.ok(await fits(english), 'English');
   await shot(english, 'avales-resoluciones-delegado-375-claro-en');
@@ -129,7 +129,7 @@ test('a draft gathers signatures live, from a phone to the Mesa', { timeout: 240
   const mesaPhone = await open(375, 812, { theme: 'light' });
   await mesaPhone.goto(app.url + '/');
   await enterAsChair(mesaPhone, id);
-  await row(mesaPhone).getByText('3 de 2 firmas').waitFor();
+  await row(mesaPhone).getByText('3 firmas (mínimo 2)').waitFor();
   assert.ok(await fits(mesaPhone), 'Mesa on a phone');
   await shot(mesaPhone, 'avales-resoluciones-mesa-375-claro');
   await mesaPhone.context().close();

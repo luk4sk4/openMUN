@@ -3219,7 +3219,9 @@
       "approveBelow_one": "“{{v0}}” needs {{count}} signature and has {{v1}}. You can approve it anyway.",
       "approveBelow_other": "“{{v0}}” has {{v1}} of the {{count}} signatures it needs. You can approve it anyway.",
       "approveAnyway": "Approve anyway",
-      "approvedMeanwhile": "The Chair has just approved this resolution: its signatures can no longer change."
+      "approvedMeanwhile": "The Chair has just approved this resolution: its signatures can no longer change.",
+      "overMinimum_one": "{{count}} signature (minimum {{v0}})",
+      "overMinimum_other": "{{count}} signatures (minimum {{v0}})"
     }
   },
   "amendmentsSync": {

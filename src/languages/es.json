@@ -3219,7 +3219,9 @@
       "approveBelow_one": "«{{v0}}» necesita {{count}} firma y tiene {{v1}}. Puedes aprobarlo de todos modos.",
       "approveBelow_other": "«{{v0}}» tiene {{v1}} de las {{count}} firmas necesarias. Puedes aprobarlo de todos modos.",
       "approveAnyway": "Aprobar igualmente",
-      "approvedMeanwhile": "La Mesa acaba de aprobar esta resolución: ya no admite cambios en sus firmas."
+      "approvedMeanwhile": "La Mesa acaba de aprobar esta resolución: ya no admite cambios en sus firmas.",
+      "overMinimum_one": "{{count}} firma (mínimo {{v0}})",
+      "overMinimum_other": "{{count}} firmas (mínimo {{v0}})"
     }
   },
   "amendmentsSync": {

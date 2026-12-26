@@ -8,6 +8,7 @@ import ModoTrabajoSwitch from './ModoTrabajoSwitch';
 import { TAB_CONFIG } from '../../utils/dashboardTabs';
 import DashboardSubheader from './DashboardSubheader';
 import BotonDeshacer from './BotonDeshacer';
+import RelojEnCurso from './RelojEnCurso';
 import conferenceService from '../../services/conferenceService';
 import useTabIndicator from '../../hooks/useTabIndicator';
 import { abrirMesaPrivada } from '../../services/canalLocal';
@@ -178,6 +179,7 @@ const DashboardNavbar = ({
         tipoSesion={tipoSesion} cambiarTipoSesion={cambiarTipoSesion}
         activeTab={activeTab}
         deshacer={<BotonDeshacer />}
+        reloj={<RelojEnCurso onIr={modo => setActiveTab(modo === 'CAUCUS' ? 'DEBATE' : 'GSL')} />}
         togglePuntuar={togglePuntuar}
         isPuntuarOpen={isPuntuarOpen}
         fullscreenMode={fullscreenMode}

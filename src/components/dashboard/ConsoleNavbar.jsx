@@ -23,6 +23,7 @@ const ConsoleNavbar = ({
   tipoSesion,
   cambiarTipoSesion,
   deshacer,
+  reloj,
   activeTab,
   setActiveTab,
   tabs = [],
@@ -269,6 +270,7 @@ const ConsoleNavbar = ({
           roomId={roomId}
           liveRoom={liveRoom}
           deshacer={deshacer}
+          reloj={reloj}
         />}
         {children}
       </header>

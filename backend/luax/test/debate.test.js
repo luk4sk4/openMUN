@@ -416,6 +416,19 @@ const enCaucus = (extra = {}) => deepFreeze({ ...base(), oradoresCaucus: [{ id: 
   relojDebateState: { ...RELOJ_INICIAL, modo: 'CAUCUS', corriendo: true, tiempoTotalSeg: 100, tiempoTotalInicial: 600, tiempoOradorSeg: 40, limiteOradorSeg: 60, timestamp: AT - 10_400 },
   ...extra });
 
+test('the committee is in informal debate during a caucus and back in formal after it', () => {
+  const abierto = run('activarMocion', { mocion: { tipo: 'Caucus Moderado', proponente: 'Francia', tiempoTotal: 600, tiempoOrador: 60 } }, deepFreeze({ ...base(), tipoSesion: 'formal' }));
+  assert.equal(abierto.tipoSesion, 'informal');
+  const cierre = state => run('setCaucusActivo', { caucus: { ...state.caucusActivo, activo: false } }, deepFreeze(state));
+  assert.equal(cierre(abierto).tipoSesion, 'formal');
+  assert.equal(cierre({ ...abierto, tipoSesion: 'receso' }).tipoSesion, 'receso', 'a break the chairs called stays');
+  assert.equal(run('activarMocion', { mocion: { tipo: 'Tour de Table' } }, deepFreeze({ ...base(), tipoSesion: 'receso' })).tipoSesion, 'receso');
+  // A vote opened during the caucus and closed after it.
+  const votando = run('abrirVotacion', { asunto: 'Acta' }, deepFreeze(abierto));
+  assert.equal(votando.tipoSesion, 'votacion');
+  assert.equal(run('cerrarVotacion', {}, deepFreeze(cierre(votando))).tipoSesion, 'formal');
+});
+
 test('a motion to extend the caucus adds time without stopping anybody', () => {
   const ampliado = run('votarMocion', { id: 'ext', nuevoEstado: 'Aprobada' }, enCaucus());
   const reloj = relojEn(ampliado.relojDebateState, AT);

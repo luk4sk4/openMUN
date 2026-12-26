@@ -731,7 +731,9 @@
     "caucusTimeUp": "El caucus ha gastado su tiempo",
     "extendCaucus": "Ampliar 5 min",
     "endCaucus": "Terminar caucus",
-    "alreadyInList": "{{country}} ya está en la lista, en el puesto {{position}}."
+    "alreadyInList": "{{country}} ya está en la lista, en el puesto {{position}}.",
+    "running": "Reloj en marcha",
+    "goToRunning": "Ir a su cronómetro"
   },
   "countries": {
     "tabFile": "Archivo",

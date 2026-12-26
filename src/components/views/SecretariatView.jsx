@@ -10,6 +10,7 @@ import { LUAX_API_URL } from '../../services/luaxAccess';
 import { useAvisos } from '../../services/avisos';
 import { useGlobalHotkeys } from '../../hooks/useGlobalHotkeys';
 import BotonDeshacer from '../dashboard/BotonDeshacer';
+import RelojEnCurso from '../dashboard/RelojEnCurso';
 import { useDeshacer } from '../../hooks/useDeshacer';
 import { useAvisosIgnorados } from '../../utils/announcementHelpers';
 import { useLiveRoom } from '../../context/LiveRoomContext';
@@ -186,6 +187,7 @@ export default function SecretariatView({ isLight: propIsLight, onExit }) {
 
       <ConsoleNavbar
         deshacer={<BotonDeshacer />}
+        reloj={<RelojEnCurso onIr={() => setPestana('DEBATE')} />}
         title={t('views.secretariat.consoleTitle')}
         roleBadge={t('views.secretariat.badge')}
         roomId={enSala ? roomId : t('liveRoom.local')}

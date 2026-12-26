@@ -170,3 +170,23 @@ test('the digits of a long overtime fit in the projector', { timeout: 60_000 }, 
     }
   } finally { await close(); }
 });
+
+test('a clock that runs stays in sight from another tab, and leads back to its timer', { timeout: 60_000 }, async () => {
+  const { page, errors, close } = await chair('GSL');
+  try {
+    const chip = page.locator('.dashboard-reloj');
+    await press(page, SPACE);
+    await page.clock.runFor(2_000);
+    assert.equal(await chip.count(), 0, 'its own timer is on screen');
+    await page.locator('.dashboard-tabs-scroll button', { hasText: 'Debate' }).click();
+    await chip.waitFor();
+    await page.clock.runFor(63_000);
+    assert.match(await chip.innerText(), /Chile\s*-00:0\d/);
+    assert.match(await chip.getAttribute('class'), /is-over/);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/timer-chip.png` });
+    await chip.click();
+    await page.locator('.dashboard-tabs-scroll button[aria-current="page"]', { hasText: 'GSL' }).waitFor();
+    assert.equal(await chip.count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});

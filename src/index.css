@@ -1009,6 +1009,11 @@ nav, header {
 .dashboard-undo { display: inline-grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; padding: 0; color: var(--text-color); background: transparent; border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; }
 .dashboard-undo:hover:not(:disabled) { background: var(--card-hover); }
 .dashboard-undo:disabled { opacity: .45; cursor: default; }
+.dashboard-reloj { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 30px; max-width: 220px; padding: 4px 10px; font: inherit; font-weight: 600; color: var(--text-color); background: var(--panel-color); border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; }
+.dashboard-reloj:hover { background: var(--card-hover); }
+.dashboard-reloj b { font-variant-numeric: tabular-nums; }
+.dashboard-reloj.is-ending { color: var(--warning-color); border-color: var(--warning-color); }
+.dashboard-reloj.is-over { color: var(--danger-color); border-color: var(--danger-color); }
 .dashboard-puntuar { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 30px; padding: 4px 10px; font: inherit; font-weight: 600; color: var(--text-color); background: transparent; border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; }
 .dashboard-puntuar:hover { background: var(--card-hover); }
 .dashboard-puntuar[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-color); }
@@ -1152,7 +1157,7 @@ nav, header {
   .dashboard-agenda { flex: 1 1 8rem; min-width: 0; padding-left: 0; border-left: 0; }
   .dashboard-session-states { flex: 1 0 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; border: 0; background: transparent; }
   .dashboard-session-state { min-height: 44px; padding: 4px; white-space: normal; overflow-wrap: anywhere; }
-  .dashboard-puntuar { min-height: 44px; }
+  .dashboard-puntuar, .dashboard-reloj { min-height: 44px; }
   .dashboard-undo { width: 44px; height: 44px; }
   .con-puntuar > main { padding-bottom: 62dvh !important; }
   .info-con-puntuacion, .info-contenido { height: auto; }

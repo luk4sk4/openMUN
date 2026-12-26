@@ -731,7 +731,9 @@
     "caucusTimeUp": "The caucus has used its time",
     "extendCaucus": "Extend 5 min",
     "endCaucus": "End caucus",
-    "alreadyInList": "{{country}} is already on the list, at number {{position}}."
+    "alreadyInList": "{{country}} is already on the list, at number {{position}}.",
+    "running": "Clock running",
+    "goToRunning": "Go to its timer"
   },
   "countries": {
     "tabFile": "File",

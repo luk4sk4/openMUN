@@ -534,6 +534,15 @@ function deshacer(state, parches, at) {
 
 // More time for the caucus under way: whoever is speaking, the list and the clock go on as they were. One
 // that was already closed opens again with the time that was voted. Without either, nothing opens.
+// A caucus is informal debate: the committee's mode follows it in and out, unless the chairs are in
+// another one (a break, a vote). A vote opened during the caucus goes back to formal once it is over.
+const enCaucus = state => (state.tipoSesion || 'formal') === 'formal' ? { ...state, tipoSesion: 'informal' } : state;
+function trasCaucus(state) {
+  if (state.tipoSesion === 'informal') return { ...state, tipoSesion: 'formal' };
+  return state.tipoSesion === 'votacion' && object(state.votacionSesion).modoPrevio === 'informal'
+    ? { ...state, votacionSesion: { ...state.votacionSesion, modoPrevio: 'formal' } } : state;
+}
+
 function ampliarCaucus(state, extra, at) {
   const caucus = object(state.caucusActivo);
   if (!sePuedeAmpliar(caucus) || extra <= 0) return state;
@@ -547,7 +556,7 @@ function ampliarCaucus(state, extra, at) {
   const turno = number(caucus.tiempoOrador) || 60;
   const { colaAlCerrar, ...reabierto } = caucus;
   const oradoresCaucus = list(state.oradoresCaucus).length ? state.oradoresCaucus : list(colaAlCerrar);
-  return { ...state, oradoresCaucus, caucusActivo: { ...reabierto, activo: true, tiempoTotal: extra, timestampActivacion: at },
+  return { ...enCaucus(state), oradoresCaucus, caucusActivo: { ...reabierto, activo: true, tiempoTotal: extra, timestampActivacion: at },
     relojDebateState: { ...reloj, modo: 'CAUCUS', corriendo: false, timestamp: at, ajusteOrador: 0,
       limiteOradorSeg: turno, tiempoOradorSeg: turno, tiempoTotalSeg: extra, tiempoTotalInicial: extra } };
 }
@@ -576,7 +585,7 @@ function activarMocion(state, mocion, at) {
     }
   }
   return {
-    ...state,
+    ...enCaucus(state),
     oradoresCaucus,
     historicoMociones,
     mociones,
@@ -1063,8 +1072,9 @@ function reduceAction(current, action) {
       // kept aside in case the committee votes to extend it (ampliarCaucus).
       const next = set(current, seCierra && cola.length ? { caucusActivo: { ...p.caucus, colaAlCerrar: cola }, oradoresCaucus: [] } : { caucusActivo: p.caucus });
       // Ending the caucus stops its clock and gives the general list's back.
+      const cerrado = seCierra && next !== current ? trasCaucus(next) : next;
       return p.caucus.activo === false && object(current.relojDebateState).modo === 'CAUCUS'
-        ? { ...next, relojDebateState: { ...relojEn(current.relojDebateState, at), modo: 'GSL', corriendo: false, timestamp: at } } : next;
+        ? { ...cerrado, relojDebateState: { ...relojEn(current.relojDebateState, at), modo: 'GSL', corriendo: false, timestamp: at } } : cerrado;
     }
 
     case 'actualizarSesionesDebate':

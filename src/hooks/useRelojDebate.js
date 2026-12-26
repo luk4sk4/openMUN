@@ -69,6 +69,14 @@ export function useDebateEnUso() {
   return { modo, cola, orador: typeof primero === 'string' ? { nombre: primero } : primero || null };
 }
 
+// The mode of the clock that runs while no timer of its own is on screen, or null.
+export function useRelojFueraDeVista() {
+  const { relojDebateState } = useSession();
+  const timers = useSyncExternalStore(suscribir, () => enPantalla);
+  const modo = relojDebateState?.corriendo ? relojDebateState.modo || 'GSL' : null;
+  return timers.some(c => c.modo === modo) ? null : modo;
+}
+
 // The amendments timer says it is on screen and who it has chosen.
 export function useCronometroEnmiendas(nombre) {
   useEffect(() => {

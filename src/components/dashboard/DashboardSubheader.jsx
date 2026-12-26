@@ -15,6 +15,7 @@ const DashboardSubheader = ({
   liveRoom = true,
   activeTab,
   deshacer = null, // the chair's undo button (BotonDeshacer)
+  reloj = null, // the clock that runs out of sight (RelojEnCurso)
   togglePuntuar,
   isPuntuarOpen = false,
   isMaximized = false,
@@ -41,6 +42,7 @@ const DashboardSubheader = ({
         </span>
       )}
       <span className="dashboard-agenda" title={agenda}><span>{agenda}</span></span>
+      {reloj}
       {quorum && quorum.total > 0 && (
         <span className="dashboard-quorum" title={t('flow.quorumTooltip', 'Delegaciones presentes y mayorías necesarias')}>
           <span><b>{quorum.present}</b>/{quorum.total} {t('flow.quorumPresent', 'presentes')}</span>

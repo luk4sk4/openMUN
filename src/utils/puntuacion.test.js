@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import * as XLSX from 'xlsx';
 import { MOTIVOS_PUNTUACION, normalizarPuntuacion, PLANTILLAS_PUNTUACION, puntuacionInicial, reducePuntuacion } from '../../backend/luax/src/shared/puntuacion.mjs';
-import { calcularPuntuacion, pendientesDe, proponerPremios, redondearNota, ultimaMarcaDe } from './puntuacion.js';
+import { calculateSpeakerScoreStats } from './speakerNotes.js';
+import { calcularPuntuacion, notasDeLaRubrica, pendientesDe, proponerPremios, redondearNota, ultimaMarcaDe } from './puntuacion.js';
 import { criteriosParaCompartir, hojasDelLibro, leerCriterios, puntuacionCSV, puntuacionExcel } from './puntuacionExport.js';
 import { leerCSV } from './csv.js';
 import { mensajeErrorServidor } from './mensajesServidor.js';
@@ -172,6 +173,15 @@ test('who is still to be assessed, and the last tick of each person', () => {
   assert.deepEqual(pendientesDe(calculo, ANA, S2).map(f => f.id), ['fr', 'cl', 'pe']);
   assert.equal(ultimaMarcaDe(estado.puntuacion, ANA).t, 'roi');
   assert.equal(ultimaMarcaDe(null, ANA), null);
+});
+
+test('the average of the history counts the scores given in Scoring, each in its session', () => {
+  const estado = comite([nota('fr', S1, 'ora', 8.5), nota('fr', S1, 'ora', 6, BEA), nota('fr', S2, 'con', 0), nota('fr', 0, 'pp', 9), nota('xx', S1, 'ora', 1)]);
+  const notas = notasDeLaRubrica({ puntuacion: estado.puntuacion, paises, sesiones: [S1, S2], t });
+  assert.deepEqual(calculateSpeakerScoreStats(notas, 'Francia'), { average: 5.9, count: 4, scores: notas.map(n => n.nota) });
+  assert.deepEqual(notas.filter(n => n.timestamp === S2).map(n => [n.pais, n.nota, n.tema]), [['Francia', 0, t('scoring.criteria.con')]]);
+  assert.equal(new Set(notas.map(n => n.id)).size, 4);
+  assert.deepEqual(notasDeLaRubrica({ puntuacion: null, paises, t }), []);
 });
 
 test('rounding follows the decimals a person would see; an empty or newer committee calculates without failing', () => {

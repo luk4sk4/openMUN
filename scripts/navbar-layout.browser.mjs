@@ -20,6 +20,8 @@ const measure = (page) => page.evaluate(() => {
   return {
     // On phones the tabs drop to their own row; side by side they must not meet.
     overlap: tabs.bottom > right.top && tabs.top < right.bottom ? Math.round(tabs.right - right.left) : 0,
+    // From 1440 px the seven tabs fit whole, whatever the name of the conference.
+    cut: innerWidth >= 1440 && !document.querySelector('.dashboard-modulation[aria-checked=true]') ? (el => el.scrollWidth - el.clientWidth)(document.querySelector('.dashboard-tabs-scroll')) : 0,
     clipped: [sw, ...sw.querySelectorAll('button')].some(el => el.scrollWidth > el.clientWidth + 1),
     offScreen: Math.round(right.right - document.documentElement.clientWidth),
     sideScroll: document.documentElement.scrollWidth - window.innerWidth
@@ -36,6 +38,7 @@ async function checkWidths(page, state) {
       const m = await measure(page);
       const label = `${state}, ${width}px${modular ? ', widgets' : ''}`;
       if (m.overlap > 0) failures.push(`${label}: the tabs run ${m.overlap}px under the Local | Online switch`);
+      if (m.cut > 1) failures.push(`${label}: the tabs are cut by ${m.cut}px`);
       if (m.clipped) failures.push(`${label}: the Local | Online switch is clipped`);
       if (m.offScreen > 0) failures.push(`${label}: the right-hand controls leave the screen by ${m.offScreen}px`);
       if (m.sideScroll > 0) failures.push(`${label}: the page scrolls sideways by ${m.sideScroll}px`);
@@ -57,6 +60,8 @@ try {
   await page.locator('.dashboard-mode-count').waitFor({ timeout: 20_000 });
   await page.keyboard.press('Escape');
   await checkWidths(page, 'Online');
+  await page.evaluate(() => { document.querySelector('.dashboard-mode-detail').textContent = '· Conferencia «Modelo de Naciones Unidas de Madrid»'; });
+  await checkWidths(page, 'Online in a conference');
 
   assert.deepEqual(failures, [], failures.join('\n'));
   console.log(`Navbar layout: tabs and Local | Online switch fit at ${WIDTHS.join(', ')} px, Local and Online, with and without widgets`);

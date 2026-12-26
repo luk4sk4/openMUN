@@ -30,7 +30,7 @@ const CronometroDual = ({
 
   const tipoMocion = (caucusActivo?.activo && caucusActivo.tipo) || modoInicial || 'Caucus Moderado';
   // El tema es del caucus en curso: el de uno que ya acabó no se queda en pantalla.
-  const tema = (caucusActivo?.activo && caucusActivo.tema) || t('ui.noTopicAssigned');
+  const tema = caucusActivo?.activo ? caucusActivo.tema : t('ui.noTopicAssigned');
   const esTiempoSoloGeneral = sinTurnos(tipoMocion === caucusActivo?.tipo ? caucusActivo : { tipo: tipoMocion });
 
   // El tiempo es el del reloj compartido del comité: este cronómetro solo lo dibuja y le da órdenes.
@@ -498,7 +498,7 @@ const CronometroDual = ({
           }}
         >
           {corriendo ? <Pause size={16} /> : <Play size={16} />}
-          {corriendo ? t('timers.pause', 'Pausar') : t('timers.start', 'Iniciar')}
+          {corriendo ? t('timers.pause', 'Pausar') : t((esTiempoSoloGeneral ? tiempoTotalSeg < tiempoTotalInicial : tiempoOradorSeg < tiempoAsignado) ? 'agenda.startTimer' : 'timers.start')}
         </button>
 
         {/* Reiniciar */}

@@ -96,6 +96,7 @@ export function createSpeakerNote(draft, autor = 'Secretaría') {
 
 export function normalizeSpeakerNote(item) {
   if (!item || typeof item !== 'object') return null;
+  if (item.rubrica) return item; // ya viene completa, y admite medios puntos
 
   // Caso 1: Objeto estructurado de nota de orador
   if (typeof item.pais === 'string' && item.pais.trim() && (item.texto !== undefined || item.nota !== undefined)) {

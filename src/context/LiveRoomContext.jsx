@@ -732,7 +732,7 @@ export const LiveRoomProvider = ({ children }) => {
     const enviado = await liveRoom.processSpeakingRequest(req.id, 'accept', req);
     if (!enviado) return avisarNoEnviado();
     setSpeakingRequests(prev => prev.filter(r => r.id !== req.id));
-    addNotification(t('ui.approvalSentFor', { v0: req.country }), 'info');
+    addNotification(t(/MOTION/.test(req.speechType) ? 'liveRoom.motionToBoard' : /POINT/.test(req.speechType) ? 'liveRoom.pointAttended' : 'liveRoom.addedToList', { country: req.country }), 'success');
   }, [addNotification, avisarNoEnviado, t]);
 
   // La delegación retira lo que pidió; la lista se pone al día cuando el servidor lo confirma.

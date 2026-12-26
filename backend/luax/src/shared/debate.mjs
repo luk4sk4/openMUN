@@ -775,7 +775,7 @@ function procesarSolicitud(state, payload, id, at) {
       proponente: req.country,
       posicionProponente: details.posicionProponente || 'Primero',
       varianteConsulta: details.varianteConsulta || '',
-      tema: details.tema || 'Tema de Debate',
+      tema: text(details.tema),
       tiempoTotal: details.tiempoTotal || 0,
       tiempoOrador: details.tiempoOrador || 0,
       solicitudId: req.id, // so the delegation can follow what becomes of what it asked
@@ -1099,10 +1099,11 @@ function reduceAction(current, action) {
       // Its speakers go with it: nobody is still waiting for a turn in a caucus that is over. They are
       // kept aside in case the committee votes to extend it (ampliarCaucus).
       const next = set(current, seCierra && cola.length ? { caucusActivo: { ...p.caucus, colaAlCerrar: cola }, oradoresCaucus: [] } : { caucusActivo: p.caucus });
-      // Ending the caucus stops its clock and gives the general list's back.
+      // Ending the caucus stops its clock, sets it back to its full time and gives the general list's back.
+      const reloj = relojEn({ ...RELOJ_INICIAL, ...object(current.relojDebateState) }, at);
       const cerrado = seCierra && next !== current ? trasCaucus(next) : next;
       return p.caucus.activo === false && object(current.relojDebateState).modo === 'CAUCUS'
-        ? { ...cerrado, relojDebateState: { ...relojEn(current.relojDebateState, at), modo: 'GSL', corriendo: false, timestamp: at } } : cerrado;
+        ? { ...cerrado, relojDebateState: { ...reloj, modo: 'GSL', corriendo: false, timestamp: at, tiempoTotalSeg: reloj.tiempoTotalInicial } } : cerrado;
     }
 
     case 'actualizarSesionesDebate':

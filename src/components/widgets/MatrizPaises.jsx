@@ -67,9 +67,7 @@ const MatrizPaises = () => {
 
   // Estado para Roll Call Nominal de Asistencia
   const [modoRollCall, setModoRollCall] = useState(false);
-  const [rondaRollCall, setRondaRollCall] = useState(1); // 1 = Primera Ronda, 2 = Segunda Ronda (Pasados)
   const [indiceRollCall, setIndiceRollCall] = useState(0);
-  const [paisesPasados, setPaisesPasados] = useState([]); // IDs de países que seleccionaron 'Pasar' en Ronda 1
 
   // Cálculo de Quórum
   const totalPaises = paises.length;
@@ -80,65 +78,24 @@ const MatrizPaises = () => {
   const totalAsistentes = presentes + presentesYVotando;
   const porcentajeAsistencia = totalPaises > 0 ? Math.round((totalAsistentes / totalPaises) * 100) : 0;
 
-  const mayoriaSimple = Math.floor(totalAsistentes / 2) + 1;
+  // Sin nadie en la sala no hay mayoría que alcanzar.
+  const mayoriaSimple = totalAsistentes ? Math.floor(totalAsistentes / 2) + 1 : 0;
   const mayoriaCualificada = Math.ceil((totalAsistentes * 2) / 3);
 
-  // Lista de Países para la Ronda de Roll Call Actual
-  const listaPaisesRondaRollCall = React.useMemo(() => {
-    const todosOrdenados = [...paises].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-    if (rondaRollCall === 1) {
-      return todosOrdenados;
-    } else {
-      // Ronda 2: Únicamente países que pasaron en Ronda 1 (lista estable)
-      return todosOrdenados.filter(p => paisesPasados.includes(p.id));
-    }
-  }, [paises, rondaRollCall, paisesPasados]);
+  // Paso de lista: se nombra a cada delegación por orden alfabético, y tras la última se cierra solo.
+  const listaRollCall = React.useMemo(() => [...paises].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), [paises]);
+  const paisActualRollCall = listaRollCall[indiceRollCall] || null;
 
-  const paisActualRollCall = listaPaisesRondaRollCall[indiceRollCall] || null;
-
-  // Iniciar / Resetear Modo Roll Call
   const toggleModoRollCall = () => {
-    if (!modoRollCall) {
-      setModoRollCall(true);
-      setRondaRollCall(1);
-      setIndiceRollCall(0);
-      setPaisesPasados([]);
-    } else {
-      setModoRollCall(false);
-    }
+    setIndiceRollCall(0);
+    setModoRollCall(abierto => !abierto);
   };
 
-  // Estatus en Roll Call Nominal con avance de ronda
   const registrarYAvanzarRollCall = (estatus) => {
     if (!paisActualRollCall) return;
-
-    let nuevosPasados = paisesPasados;
-    if (estatus === 'pasar') {
-      if (!paisesPasados.includes(paisActualRollCall.id)) {
-        nuevosPasados = [...paisesPasados, paisActualRollCall.id];
-        setPaisesPasados(nuevosPasados);
-      }
-    } else {
-      cambiarEstatusPais(paisActualRollCall.id, estatus);
-    }
-
-    // Avanzar dentro de la lista actual
-    if (indiceRollCall < listaPaisesRondaRollCall.length - 1) {
-      setIndiceRollCall(prev => prev + 1);
-    } else {
-      // Final de la ronda actual
-      if (rondaRollCall === 1) {
-        if (nuevosPasados.length > 0) {
-          setRondaRollCall(2);
-          setIndiceRollCall(0);
-        } else {
-          setModoRollCall(false);
-        }
-      } else {
-        // Final de la Ronda 2
-        setModoRollCall(false);
-      }
-    }
+    cambiarEstatusPais(paisActualRollCall.id, estatus);
+    if (indiceRollCall < listaRollCall.length - 1) setIndiceRollCall(prev => prev + 1);
+    else setModoRollCall(false);
   };
 
   // Lista única de equipos presentes en la sesión
@@ -586,17 +543,17 @@ const MatrizPaises = () => {
               alignItems: 'center',
               gap: '0.35rem',
               padding: '0.4rem 0.85rem',
-              backgroundColor: modoRollCall ? 'var(--danger-solid)' : 'var(--btn-bg)',
-              border: 'none',
+              backgroundColor: modoRollCall ? 'transparent' : 'var(--btn-bg)',
+              border: `1px solid ${modoRollCall ? 'var(--border-color)' : 'var(--btn-bg)'}`,
               borderRadius: '6px',
-              color: '#ffffff',
+              color: modoRollCall ? 'var(--text-color)' : 'var(--btn-text)',
               fontSize: '0.78rem',
               fontWeight: '700',
               cursor: 'pointer',
               boxShadow: '0 1px 2px rgba(0,0,0,0.08)'
             }}
           >
-            <Play size={13} fill="#ffffff" />
+            {modoRollCall ? <X size={13} /> : <Play size={13} fill="currentColor" />}
             <span>{modoRollCall ? t('countries.closeRollCall', 'Cerrar Paso Nominal') : t('countries.rollCall', 'Paso Nominal (Roll Call)')}</span>
           </button>
         </div>
@@ -618,13 +575,13 @@ const MatrizPaises = () => {
           {/* Banner de Ronda */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.35rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <UserCheck size={15} color={rondaRollCall === 2 ? 'var(--warning-color)' : 'var(--info-color)'} />
-              <span style={{ fontWeight: '800', fontSize: '0.82rem', color: rondaRollCall === 2 ? 'var(--warning-color)' : 'var(--info-color)' }}>
-                {rondaRollCall === 1 ? t('countries.round1', 'PRIMERA RONDA - PASO DE LISTA NOMINAL') : t('countries.round2', 'SEGUNDA RONDA - PASADOS / AUSENTES')}
+              <UserCheck size={15} color="var(--info-color)" />
+              <span style={{ fontWeight: '800', fontSize: '0.82rem', color: 'var(--info-color)' }}>
+                {t('countries.rollCallTitle')}
               </span>
             </div>
             <span style={{ fontSize: '0.7rem', opacity: 0.6 }}>
-              {paisActualRollCall ? `${t('countries.turn', 'Turno')} ${indiceRollCall + 1} ${t('common.of', 'de')} ${listaPaisesRondaRollCall.length}` : t('countries.rollCallFinished', 'Paso de Lista Finalizado')}
+              {paisActualRollCall ? `${t('countries.turn', 'Turno')} ${indiceRollCall + 1} ${t('common.of', 'de')} ${listaRollCall.length}` : t('countries.rollCallFinished', 'Paso de Lista Finalizado')}
             </span>
           </div>
 

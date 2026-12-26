@@ -162,7 +162,7 @@ const PizarraMociones = () => {
   const muestraTiempoTotal = !esTour && !(esPersonalizada && formatoPersonalizada === 'votacion');
   const muestraTiempoOrador = esModerado || esTour || (esPersonalizada && formatoPersonalizada === 'turnos');
   const puedeRegistrar = Boolean(proponente)
-    && (esPersonalizada ? Boolean(nombrePersonalizada.trim()) : Boolean(tema.trim()))
+    && (esPersonalizada ? Boolean(nombrePersonalizada.trim()) : !esModerado || Boolean(tema.trim()))
     && (!muestraTiempoTotal || duracionTotal > 0);
 
   const intervencionesEstimadas = useMemo(() => {
@@ -353,7 +353,8 @@ const PizarraMociones = () => {
                 backgroundColor: 'var(--success-soft)',
                 color: 'var(--success-color)',
                 border: '1px solid var(--success-color)',
-                lineHeight: 1.2
+                lineHeight: 1.2,
+                whiteSpace: 'nowrap'
               }}
               title={t('timers.inProgress', 'Debate en curso')}
             >
@@ -852,14 +853,14 @@ const PizarraMociones = () => {
                 {/* Tema / Propósito */}
                 <div>
                   <label style={{ fontSize: '0.68rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted-text)', display: 'block', marginBottom: '0.25rem' }}>
-                    {t('motions.topic', '3. Tema / Propósito del Debate *')}
+                    {t('motions.topic')}{esModerado ? ' *' : ` ${t('common.optional')}`}
                   </label>
                   <input
                     type="text"
                     placeholder={t('motions.topicPlaceholder', 'Ej. Estrategias de cooperación económica...')}
                     value={tema}
                     onChange={e => setTema(e.target.value)}
-                    required={!esPersonalizada}
+                    required={esModerado}
                     style={{
                       width: '100%',
                       padding: '0.45rem 0.65rem',
@@ -1216,8 +1217,8 @@ const PizarraMociones = () => {
                     borderRadius: 'var(--border-radius, 6px)',
                     fontSize: '0.82rem',
                     fontWeight: '700',
-                    cursor: (!proponente || !tema.trim()) ? 'not-allowed' : 'pointer',
-                    opacity: (!proponente || !tema.trim()) ? 0.45 : 1,
+                    cursor: puedeRegistrar ? 'pointer' : 'not-allowed',
+                    opacity: puedeRegistrar ? 1 : 0.45,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -1414,7 +1415,7 @@ const PizarraMociones = () => {
                     </div>
 
                     {/* Tema / Propósito */}
-                    <div style={{
+                    {m.tema && <div style={{
                       fontSize: '0.84rem',
                       fontWeight: '600',
                       color: 'var(--text-color)',
@@ -1423,7 +1424,7 @@ const PizarraMociones = () => {
                       padding: '0.1rem 0'
                     }}>
                       {m.tema}
-                    </div>
+                    </div>}
 
                     {/* Métricas y Botonera */}
                     <div style={{
@@ -1664,7 +1665,7 @@ const PizarraMociones = () => {
                   {caucusActivo.personalizada ? caucusActivo.tipo : t(`sessionValues.${caucusActivo.tipo}`, caucusActivo.tipo)}
                 </div>
                 <div style={{ fontWeight: '700', color: 'var(--text-color)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {caucusActivo.tema || t('ui.noTopicAssigned')}
+                  {caucusActivo.tema}
                 </div>
               </div>
               {caucusActivo.proponente && (

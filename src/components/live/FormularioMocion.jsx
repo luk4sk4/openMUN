@@ -68,7 +68,7 @@ export default function FormularioMocion({ abierta, onCerrar, pais, onPedir }) {
   const consulta = tipo === 'Consulta General';
   const conTotal = propia ? formato !== 'votacion' : tipo !== 'Tour de Table';
   const conTurnos = propia ? formato === 'turnos' : moderado || tipo === 'Tour de Table';
-  const falta = propia ? !nombre.trim() && t('motions.missingName') : !tema.trim() && t('motions.missingTopic');
+  const falta = propia ? !nombre.trim() && t('motions.missingName') : moderado && !tema.trim() && t('motions.missingTopic');
 
   const elegirTipo = nuevo => {
     setTipo(nuevo);
@@ -108,7 +108,7 @@ export default function FormularioMocion({ abierta, onCerrar, pais, onPedir }) {
         </>
       )}
       <label className="live-field">
-        <span className="live-label">{t('motions.topic')}{propia ? '' : ' *'}</span>
+        <span className="live-label">{t('motions.topic')}{moderado ? ' *' : ` ${t('common.optional')}`}</span>
         <input className="live-input" placeholder={t('motions.topicPlaceholder')} value={tema} onChange={e => setTema(e.target.value)} />
       </label>
       {moderado && (

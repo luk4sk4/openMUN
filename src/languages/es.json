@@ -748,8 +748,6 @@
     "inSession": "en sesión",
     "importReplace": "Importar y Reemplazar",
     "importAppend": "Importar y Añadir",
-    "round1": "PRIMERA RONDA - PASO DE LISTA NOMINAL",
-    "round2": "SEGUNDA RONDA - PASADOS / AUSENTES",
     "rollCall": "Paso Nominal (Roll Call)",
     "closeRollCall": "Cerrar Paso Nominal",
     "present": "Presente",
@@ -773,7 +771,8 @@
     "filterHelp": "Prueba con otro término de búsqueda o limpia el filtro de estatus.",
     "addCountries": "Añadir países",
     "noCountriesFound": "No se encontraron países",
-    "attendance": "Asistencia"
+    "attendance": "Asistencia",
+    "rollCallTitle": "Paso de lista nominal"
   },
   "agenda": {
     "title": "Comité y Agenda",
@@ -907,7 +906,6 @@
     "approvalRate": "de aprobación",
     "leaderDelegation": "DELEGACIÓN LÍDER",
     "noInterventions": "Sin intervenciones",
-    "minSpoken": "min hablados",
     "registerSpeakers": "Registra oradores",
     "totalMUN": "Total MUN",
     "country": "PAÍS",
@@ -937,7 +935,8 @@
     "quotaCol": "% CUOTA",
     "noMatchingDelegations": "No hay delegaciones que coincidan con los filtros aplicados.",
     "table": "Tabla",
-    "charts": "Gráficos"
+    "charts": "Gráficos",
+    "timeSpoken": "{{time}} hablados"
   },
   "whiteboard": {
     "eraser": "Borrador",
@@ -1419,14 +1418,10 @@
     "of": "de",
     "countries": "países",
     "motionSuccessRate": "Éxito mociones",
-    "approved": "aprobadas /",
-    "total": "total",
     "debateBalanceGslVsCaucuses": "Balance de debate: GSL vs Caucuses",
     "motionOutcomes": "Resolución de mociones (",
     "noMotionsHaveBeenRecordedInThisPeriodYet": "No se han registrado mociones aún en este periodo.",
-    "approved3": "Aprobadas (",
     "rejected2": "Rechazadas (",
-    "otherPending": "Otras / Pendientes (",
     "activeDelegationRanking": "Ranking de delegaciones activas",
     "rankingMetric": "Métrica de ranking",
     "speeches2": "Discursos",
@@ -2289,7 +2284,6 @@
     "requestedASpeakingTurn": "{{v0}} ha solicitado turno ({{v1}})",
     "assignedDelegation": "Delegación asignada: {{v0}}",
     "newNoteFrom": "Nueva nota de {{v0}}",
-    "approvalSentFor": "Aprobación enviada para {{v0}}",
     "replySentToByNote": "Respuesta enviada a {{v0}} por nota",
     "chairOf3": "Mesa de {{v0}}",
     "topic3": "Tópico: {{v0}}",
@@ -3322,7 +3316,10 @@
     "pendingMotions": "Mociones de las delegaciones ({{count}})",
     "toBoard": "A la pizarra",
     "admitMotionOf": "Poner en la pizarra la moción de {{v0}}",
-    "rejectMotionOf": "Rechazar la moción de {{v0}}"
+    "rejectMotionOf": "Rechazar la moción de {{v0}}",
+    "motionToBoard": "La moción de {{country}} está en la pizarra: falta votarla.",
+    "pointAttended": "Punto de {{country}} atendido.",
+    "addedToList": "{{country}} está en la lista de oradores."
   },
   "cloud": {
     "overwrite": "Sobrescribir",
@@ -4093,6 +4090,7 @@
     "widgetsImported_one": "Plantilla importada con {{count}} panel",
     "widgetsImported_other": "Plantilla importada con {{count}} paneles",
     "votesToPass_one": "Hace falta {{count}} voto a favor para aprobar.",
-    "votesToPass_other": "Hacen falta {{count}} votos a favor para aprobar."
+    "votesToPass_other": "Hacen falta {{count}} votos a favor para aprobar.",
+    "approvedOf": "{{count}} de {{total}} aprobadas"
   }
 }

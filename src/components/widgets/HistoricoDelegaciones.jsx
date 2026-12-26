@@ -26,6 +26,7 @@ import { delegacionDe } from '../../../backend/luax/src/shared/puntuacion.mjs';
 import { useToast } from '../../context/ToastContext';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { calculateSpeakerScoreStats, reunirNotasOradores } from '../../utils/speakerNotes';
+import { notasDeLaRubrica } from '../../utils/puntuacion';
 import CountryFlag from '../common/CountryFlag';
 import ConfirmModal from '../modals/ConfirmModal';
 import GraficosParticipacion from '../dashboard/GraficosParticipacion';
@@ -60,18 +61,6 @@ const formatearFechaCorta = (fechaStr) => {
   } catch {
     return fechaStr;
   }
-};
-
-// Formatear segundos a formato legible "Xh Ym Zs" o "Xm Ys"
-const formatTiempoLargo = (totalSeg) => {
-  if (!totalSeg || totalSeg <= 0) return '0 min 00 s';
-  const horas = Math.floor(totalSeg / 3600);
-  const mins = Math.floor((totalSeg % 3600) / 60);
-  const secs = totalSeg % 60;
-  if (horas > 0) {
-    return `${horas} h ${mins} min ${secs.toString().padStart(2, '0')} s`;
-  }
-  return `${mins} min ${secs.toString().padStart(2, '0')} s`;
 };
 
 // Formatear tiempo compacto "Xm Ys"
@@ -127,8 +116,9 @@ const HistoricoDelegaciones = () => {
   // Correcciones a mano por país y por día (o global): del comité, las comparten todas las Mesas.
   const { discursosExtra: discursosExtras = SIN_AJUSTES, preguntasExtra: preguntasExtras = SIN_AJUSTES, tiempoExtra = SIN_AJUSTES } = ajustesHistorico;
 
-  // Consolidar todas las notas de oradores provenientes de useLiveRoom, SessionContext y localStorage
-  const todasLasNotas = useMemo(() => reunirNotasOradores(p2pNotes, notasOradores), [p2pNotes, notasOradores]);
+  // Todas las notas puestas a una delegación: las del orador y las de Puntuación.
+  const todasLasNotas = useMemo(() => [...reunirNotasOradores(p2pNotes, notasOradores),
+    ...notasDeLaRubrica({ puntuacion, paises, sesiones: agendaSesion?.sesionesDebate, t })], [p2pNotes, notasOradores, puntuacion, paises, agendaSesion?.sesionesDebate, t]);
 
   const listaMocionesFuente = (historicoMociones && historicoMociones.length > 0) ? historicoMociones : mociones;
   const listaEnmiendasFuente = useMemo(() => enmiendasSesion?.enmiendas || [], [enmiendasSesion]);
@@ -324,8 +314,6 @@ const HistoricoDelegaciones = () => {
       const statsNotasGlobal = diaSeleccionado !== 'TODOS' ? calculateSpeakerScoreStats(todasLasNotas, p.nombre) : null;
       const mediaNotasGlobal = statsNotasGlobal?.average ?? null;
 
-      const minutosExactos = (segHablados / 60).toFixed(1);
-
       return {
         ...p,
         mocPresentadas,
@@ -334,7 +322,6 @@ const HistoricoDelegaciones = () => {
         enmAprobadas,
         segHablados,
         segGlobalHablados,
-        minutosExactos,
         totalDiscursos,
         totalDiscursosGlobal,
         discursos: totalDiscursos,
@@ -361,7 +348,6 @@ const HistoricoDelegaciones = () => {
   // Cómputo global de todo el comité para las métricas de cabecera
   const estadisticasGenerales = useMemo(() => {
     const totalSegundos = datosPaises.reduce((acc, p) => acc + p.segHablados, 0);
-    const totalMinutos = (totalSegundos / 60).toFixed(1);
     const totalIntervenciones = datosPaises.reduce((acc, p) => acc + p.intervencionesCount, 0);
     const totalDiscursos = totalIntervenciones;
     const totalMociones = mocionesFiltradas.length;
@@ -382,7 +368,6 @@ const HistoricoDelegaciones = () => {
 
     return {
       totalSegundos,
-      totalMinutos,
       totalIntervenciones,
       totalDiscursos,
       mediaGeneralNotas,
@@ -858,10 +843,7 @@ const HistoricoDelegaciones = () => {
                 <Clock size={13} style={{ color: 'var(--accent-color)' }} />
               </div>
               <div style={{ fontSize: '1.25rem', fontWeight: '650', color: 'var(--text-color)', marginTop: '2px', fontVariantNumeric: 'tabular-nums' }}>
-                {estadisticasGenerales.totalMinutos} <span style={{ fontSize: '0.72rem', fontWeight: '500', color: 'var(--muted-text)' }}>min</span>
-              </div>
-              <div style={{ fontSize: '0.64rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums' }}>
-                ≈ {formatTiempoLargo(estadisticasGenerales.totalSegundos)}
+                {formatTiempoCompacto(estadisticasGenerales.totalSegundos)}
               </div>
             </div>
 
@@ -958,7 +940,7 @@ const HistoricoDelegaciones = () => {
                 </div>
               )}
               <div style={{ fontSize: '0.64rem', color: 'var(--muted-text)', marginTop: '1px', fontVariantNumeric: 'tabular-nums' }}>
-                {estadisticasGenerales.paisLider ? `${estadisticasGenerales.paisLider.minutosExactos} ${t('history.minSpoken', 'min hablados')}` : t('history.registerSpeakers', 'Registra oradores')}
+                {estadisticasGenerales.paisLider ? t('history.timeSpoken', { time: formatTiempoCompacto(estadisticasGenerales.paisLider.segHablados) }) : t('history.registerSpeakers', 'Registra oradores')}
               </div>
             </div>
           </div>
@@ -1194,9 +1176,6 @@ const HistoricoDelegaciones = () => {
                                   fontVariantNumeric: 'tabular-nums'
                                 }}>
                                   {formatTiempoCompacto(p.segHablados)}
-                                </span>
-                                <span style={{ fontSize: '0.62rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums' }}>
-                                  ({p.minutosExactos} min)
                                 </span>
                               </div>
 

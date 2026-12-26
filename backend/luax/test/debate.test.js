@@ -794,6 +794,7 @@ test('approving a motion keeps the general list time that is left, and ending th
   const running = reduceDebate(active, { type: 'controlarRelojDebate', payload: { comando: 'start', payload: { modo: 'CAUCUS' } }, id: 'c', at: AT + 25_000 });
   const ended = reduceDebate(running, { type: 'setCaucusActivo', payload: { caucus: { ...running.caucusActivo, activo: false } }, id: 'e', at: AT + 30_000 });
   assert.deepEqual([ended.relojDebateState.corriendo, ended.relojDebateState.modo, ended.relojDebateState.segundosRestantes], [false, 'GSL', 35]);
+  assert.equal(ended.relojDebateState.tiempoTotalSeg, ended.relojDebateState.tiempoTotalInicial, 'what was left of that caucus does not stay on screen');
 });
 
 test('the log gives each speaker the time they had', () => {

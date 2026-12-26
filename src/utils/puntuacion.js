@@ -274,3 +274,18 @@ export function ultimaMarcaDe(puntuacion, evaluador) {
 const TEXTOS = { criterios: 'scoring.criteria.', tipos: 'scoring.types.', premios: 'scoring.awards.' };
 export const nombreElemento = (listaDe, item, t) => item.n || t(TEXTOS[listaDe] + item.id);
 export const nombreEvaluador = (calculo, id, t) => calculo.evaluadores.find(e => e.id === id)?.n || t('scoring.chairWithoutName');
+
+// Las notas de Puntuación, una por criterio, con la forma de las del orador: así la media del Histórico
+// cuenta todo lo que puso la Mesa. La nota única de un criterio (el position paper) va con la primera sesión.
+export function notasDeLaRubrica({ puntuacion, paises, sesiones, t }) {
+  const criterios = new Map((puntuacion?.criterios || []).filter(c => !c.x).map(c => [c.id, c]));
+  const nombres = new Map((paises || []).map(p => [delegacionDe(p), p.nombre]));
+  const autores = new Map((puntuacion?.evaluadores || []).map(e => [e.id, e.n]));
+  const inicio = Math.min(...(sesiones || []).map(Number).filter(Boolean), Date.now());
+  return Object.values(puntuacion?.hojas || {}).filter(hoja => nombres.has(hoja.d)).flatMap(hoja => hoja.s.flatMap(({ s, v }) =>
+    v.filter(([criterio]) => criterios.has(criterio)).map(([criterio, nota]) => ({
+      rubrica: true, id: ['r', hoja.d, hoja.a, s, criterio].join('_'), pais: nombres.get(hoja.d), nota, texto: '',
+      modalidad: t('scoring.ui.title'), tema: nombreElemento('criterios', criterios.get(criterio), t),
+      autor: autores.get(hoja.a) || t('scoring.chairWithoutName'), fecha: new Date(s || inicio).toISOString(), timestamp: s || inicio
+    }))));
+}

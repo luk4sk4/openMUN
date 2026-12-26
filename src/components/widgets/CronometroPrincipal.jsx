@@ -394,7 +394,7 @@ const CronometroPrincipal = ({
           }}
         >
           {corriendo ? <Pause size={16} /> : <Play size={16} />}
-          {corriendo ? t('timers.pause', 'Pausar') : t('timers.start', 'Iniciar')}
+          {corriendo ? t('timers.pause', 'Pausar') : t(segundosRestantes < tiempoAsignado ? 'agenda.startTimer' : 'timers.start')}
         </button>
 
         <button

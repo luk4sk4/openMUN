@@ -748,8 +748,6 @@
     "inSession": "in session",
     "importReplace": "Import & Replace",
     "importAppend": "Import & Append",
-    "round1": "ROUND 1 - ROLL CALL ATTENDANCE",
-    "round2": "ROUND 2 - PASSED / ABSENT",
     "rollCall": "Roll Call Mode",
     "closeRollCall": "Close Roll Call",
     "present": "Present",
@@ -773,7 +771,8 @@
     "filterHelp": "Try another search term or clear the status filter.",
     "addCountries": "Add countries",
     "noCountriesFound": "No countries found",
-    "attendance": "Attendance"
+    "attendance": "Attendance",
+    "rollCallTitle": "Roll call"
   },
   "agenda": {
     "title": "Committee & Agenda",
@@ -907,7 +906,6 @@
     "approvalRate": "approval rate",
     "leaderDelegation": "LEADER DELEGATION",
     "noInterventions": "No interventions",
-    "minSpoken": "min spoken",
     "registerSpeakers": "Register speakers",
     "totalMUN": "Total MUN",
     "country": "COUNTRY",
@@ -937,7 +935,8 @@
     "quotaCol": "% QUOTA",
     "noMatchingDelegations": "No delegations match the applied filters.",
     "table": "Table",
-    "charts": "Charts"
+    "charts": "Charts",
+    "timeSpoken": "{{time}} spoken"
   },
   "whiteboard": {
     "eraser": "Eraser",
@@ -1419,14 +1418,10 @@
     "of": "of",
     "countries": "countries",
     "motionSuccessRate": "Motion success rate",
-    "approved": "approved /",
-    "total": "total",
     "debateBalanceGslVsCaucuses": "Debate balance: GSL vs caucuses",
     "motionOutcomes": "Motion outcomes (",
     "noMotionsHaveBeenRecordedInThisPeriodYet": "No motions have been recorded in this period yet.",
-    "approved3": "Approved (",
     "rejected2": "Rejected (",
-    "otherPending": "Other / Pending (",
     "activeDelegationRanking": "Active delegation ranking",
     "rankingMetric": "Ranking metric",
     "speeches2": "Speeches",
@@ -2289,7 +2284,6 @@
     "requestedASpeakingTurn": "{{v0}} requested a speaking turn ({{v1}})",
     "assignedDelegation": "Assigned delegation: {{v0}}",
     "newNoteFrom": "New note from {{v0}}",
-    "approvalSentFor": "Approval sent for {{v0}}",
     "replySentToByNote": "Reply sent to {{v0}} by note",
     "chairOf3": "Chair of {{v0}}",
     "topic3": "Topic: {{v0}}",
@@ -3322,7 +3316,10 @@
     "pendingMotions": "Motions from delegations ({{count}})",
     "toBoard": "To the board",
     "admitMotionOf": "Put the motion from {{v0}} on the board",
-    "rejectMotionOf": "Reject the motion from {{v0}}"
+    "rejectMotionOf": "Reject the motion from {{v0}}",
+    "motionToBoard": "The motion from {{country}} is on the board, waiting for its vote.",
+    "pointAttended": "Point from {{country}} dealt with.",
+    "addedToList": "{{country}} is on the speakers list."
   },
   "cloud": {
     "overwrite": "Overwrite",
@@ -4093,6 +4090,7 @@
     "widgetsImported_one": "Template imported with {{count}} panel",
     "widgetsImported_other": "Template imported with {{count}} panels",
     "votesToPass_one": "{{count}} vote in favor is needed to pass.",
-    "votesToPass_other": "{{count}} votes in favor are needed to pass."
+    "votesToPass_other": "{{count}} votes in favor are needed to pass.",
+    "approvedOf": "{{count}} of {{total}} approved"
   }
 }

@@ -64,7 +64,11 @@ test('add a delegation', { timeout: 60_000 }, async () => {
   await walk(() => page.keyboard.press('a'), menu());
 });
 for (const name of ['Online', 'Mensajería', 'Documentos']) {
-  test(`menu: ${name}`, { timeout: 60_000 }, () => walk(fromMenu(name)));
+  test(`menu: ${name}`, { timeout: 60_000 }, async () => {
+    await walk(fromMenu(name), menu());
+    await page.waitForTimeout(250); // the panel slides away
+    assert.ok(await page.locator('.dashboard-sidebar').evaluate(el => el.getBoundingClientRect().left >= innerWidth - 8), 'the menu stayed on screen');
+  });
 }
 test('appearance and accessibility', { timeout: 60_000 }, () => walk(async () => {
   await menu().click();

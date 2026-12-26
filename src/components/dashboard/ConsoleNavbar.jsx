@@ -51,6 +51,13 @@ const ConsoleNavbar = ({
   const { tabsNavRef, indicatorStyle } = useTabIndicator(activeTab, tabs);
   const { toggleMaximize } = useFullscreen();
 
+  // Al elegir algo del panel, el foco pasa al botón del menú: un botón enfocado mantiene el panel a la vista
+  // (index.css), y el diálogo que se abra se lo devolvería al cerrarse con Escape.
+  const cerrarDesdeDentro = () => {
+    setIsToolsOpen(false);
+    toggleBtnRef.current?.focus({ preventScroll: true });
+  };
+
   // Cerrar el panel al cambiar de pestaña
   useEffect(() => {
     setIsToolsOpen(false);
@@ -108,7 +115,7 @@ const ConsoleNavbar = ({
   }, [backDropdownOpen, setBackDropdownOpen]);
 
   const handleExitClick = async () => {
-    setIsToolsOpen(false);
+    cerrarDesdeDentro();
     if (!onExit) return;
     if (exitConfirmMessage) {
       const confirmed = await confirm({
@@ -310,7 +317,7 @@ const ConsoleNavbar = ({
           {/* Acciones contextuales / personalizadas de la vista */}
           {sidebarActions && (
             <div className="dashboard-toolbar-actions" onClick={(event) => {
-              if (event.target.closest('button')) setIsToolsOpen(false);
+              if (event.target.closest('button')) cerrarDesdeDentro();
             }}>
               {sidebarActions}
             </div>
@@ -326,7 +333,7 @@ const ConsoleNavbar = ({
                     key={idx}
                     type="button"
                     onClick={() => {
-                      setIsToolsOpen(false);
+                      cerrarDesdeDentro();
                       opt.onClick();
                     }}
                     style={opt.danger ? { color: 'var(--danger-color)' } : {}}
@@ -359,7 +366,7 @@ const ConsoleNavbar = ({
             <button
               type="button"
               onClick={() => {
-                setIsToolsOpen(false);
+                cerrarDesdeDentro();
                 if (setIsAccessOpen) setIsAccessOpen(true);
               }}
               title={t('accessibility.title', 'Accesibilidad y tema')}

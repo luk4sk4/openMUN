@@ -90,6 +90,7 @@ export default function SecretariatDebateTimer({
     return typeof primer === 'string' ? { nombre: primer } : primer;
   }, [modoDebate, oradoresCaucus, oradoresGSL]);
 
+  const textoBoton = t(corriendo ? 'agenda.pauseTimer' : segundosRestantes < tiempoInicial ? 'agenda.startTimer' : 'timers.start');
   const presets = modoDebate === 'CAUCUS' ? [30, 45, 60, 90] : [30, 60, 90, 120];
 
   return (
@@ -160,11 +161,11 @@ export default function SecretariatDebateTimer({
           type="button"
           className="secretariat-timer-btn secretariat-timer-btn-primary"
           onClick={handleToggleTimer}
-          aria-label={corriendo ? t('agenda.pauseTimer', 'Pausar') : t('agenda.startTimer', 'Iniciar')}
-          title={corriendo ? t('agenda.pauseTimer', 'Pausar') : t('agenda.startTimer', 'Iniciar')}
+          aria-label={textoBoton}
+          title={textoBoton}
         >
           {corriendo ? <Pause size={13} /> : <Play size={13} />}
-          <span>{corriendo ? t('agenda.pauseTimer', 'Pausar') : t('agenda.startTimer', 'Iniciar')}</span>
+          <span>{textoBoton}</span>
         </button>
 
         {/* Reiniciar */}

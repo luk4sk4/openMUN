@@ -22,7 +22,6 @@ import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
 import { useVotacion } from '../../hooks/useVotacion';
 import { BotonVotacion, PaseDeLista, ReglasVotacion } from './ControlVotacion';
-import { ListaDerechos } from './VotosConDerechos';
 import CountryFlag from '../common/CountryFlag';
 import { normalizarBandera } from '../../utils/flags';
 import { identificarPais } from '../../utils/paises';
@@ -1195,8 +1194,6 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
           ) : <PaseDeLista votacion={votacion} />}
         </div>
       )}
-
-      <ListaDerechos paises={paises} sesion={votacionSesion} votacionTerminada={stats.finalizada && (!modoRollCall || rollCallFinalizado)} />
 
       {/* ─── CONTENEDOR DEL MAPA VECTORIAL INTERACTIVO PURO REACT ─── */}
       <div

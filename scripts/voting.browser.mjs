@@ -75,6 +75,34 @@ test('Local: the chair opens, calls the roll, decides and closes; the result sta
   } finally { await ana.close(); }
 });
 
+test('explaining the vote is one list with one clock, wherever the chair looks', { timeout: 60_000 }, async () => {
+  const ana = await openPerson(app, LOCAL);
+  const { page } = ana;
+  try {
+    await page.evaluate(() => {
+      const s = window.sesion();
+      s.registrarVotoPais('p0', 'favor_derechos');
+      s.registrarVotoPais('p1', 'contra_derechos');
+      s.registrarVotoPais('p2', 'favor');
+    });
+    await tab(ana, 'Votación');
+    const rights = page.locator('.rights-panel');
+    await rights.first().waitFor();
+    assert.equal(await rights.count(), 1, 'once in this tab');
+    await shot(page, 'vote-rights');
+    await rights.getByRole('button', { name: 'Concluir intervención' }).click();
+    await rights.getByRole('button', { name: 'Iniciar', exact: true }).click();
+    await rights.getByText(/: 1 de 2/).waitFor();
+    await tab(ana, 'Enmiendas');
+    await rights.getByText(/: 1 de 2/).waitFor();
+    await rights.locator('.rights-speaker-name', { hasText: 'España' }).waitFor();
+    if (process.env.SHOTS) await page.waitForTimeout(300);
+    await shot(page, 'vote-rights-amend');
+    await rights.getByRole('button', { name: 'Pausar' }).waitFor();
+    assert.deepEqual(ana.errors, []);
+  } finally { await ana.close(); }
+});
+
 test('a phone votes only while the vote is open, and then reads the result', { timeout: 90_000 }, async () => {
   const ana = await openPerson(app, LOCAL);
   const phone = await openPerson(app, {}, { viewport: { width: 375, height: 812 } });

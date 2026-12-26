@@ -680,7 +680,11 @@
     "createFirst": "+ Añadir Primera Moción",
     "dragToReorder": "Arrastrar para reordenar",
     "speaksLastBadge": "Habla al final",
-    "goToBoard": "Ir a Pizarra de Mociones"
+    "goToBoard": "Ir a Pizarra de Mociones",
+    "missingName": "Falta el nombre de la moción.",
+    "missingTopic": "Falta el tema de la moción.",
+    "fitsSpeakers_one": "Da para {{count}} intervención.",
+    "fitsSpeakers_other": "Da para unas {{count}} intervenciones."
   },
   "timers": {
     "title": "Cronómetro",
@@ -2622,7 +2626,9 @@
     "copyLinkShort": "Copiar enlace",
     "committeeJoinLinkCopied": "Enlace de la sala de {{v0}} copiado",
     "orgPinTooShort": "El PIN de organización debe tener al menos 8 caracteres.",
-    "orgPinMinHelp": "Al menos 8 caracteres. Abre toda la conferencia: no lo compartas con las Mesas."
+    "orgPinMinHelp": "Al menos 8 caracteres. Abre toda la conferencia: no lo compartas con las Mesas.",
+    "missingPointReason": "Falta explicar el motivo.",
+    "missingAmendment": "Falta el cambio: marca en el artículo lo que quieres cambiar y escribe el texto nuevo."
   },
   "sessionValues": {
     "Presente": "Presente",

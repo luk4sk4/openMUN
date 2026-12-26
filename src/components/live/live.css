@@ -325,3 +325,20 @@
 .live-inline-request-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .live-inline-request-detail { display: block; font-size: 0.76rem; font-weight: 500; color: var(--muted-text); white-space: normal; }
 .live-inline-request-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+/* La ventana con la que una delegación pide algo (VentanaPeticion.jsx) y sus opciones */
+.live-dialog-backdrop { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(0, 0, 0, 0.6); }
+.live-dialog { box-sizing: border-box; width: 520px; max-width: 100%; max-height: calc(100dvh - 24px); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 16px 18px; border: 1px solid var(--border-color); border-radius: var(--border-radius, 6px); background: var(--panel-color); color: var(--text-color); }
+.live-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.live-dialog > footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--subborder-color); }
+.live-dialog > footer .live-help { flex: 1 0 100%; }
+.live-dialog-close { padding: 0; width: 36px; justify-content: center; }
+.live-dialog textarea.live-input { padding: 8px 10px; resize: vertical; }
+.live-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.live-choices button { flex: 1 1 auto; min-height: 36px; padding: 4px 12px; border: 1px solid var(--border-color); border-radius: var(--border-radius, 6px); background: transparent; color: var(--text-color); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.live-choices button:hover { border-color: var(--accent-color); }
+.live-choices button:is([aria-checked='true'], [aria-pressed='true']) { border-color: var(--accent-color); background: var(--accent-soft); color: var(--accent-color); }
+.live-choices button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+/* From the top, so that nothing written moves when the end of the dialog grows to clear a notice. */
+@media (max-width: 767px) { .live-dialog-backdrop { align-items: flex-start; } .live-dialog > footer .live-btn { flex: 1 1 auto; justify-content: center; } }
+.live-times { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }

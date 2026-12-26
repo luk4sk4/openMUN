@@ -70,6 +70,33 @@ for (const width of [1440, 375]) {
       assert.equal(await mine.getByText('En la pizarra').count(), 0);
       assert.ok(await fits(spain));
 
+      // Written with the form: it says what is missing, cuts no name and sends what was chosen.
+      await page.getByRole('button', { name: 'Proponer Moción' }).first().click();
+      const form = page.getByRole('dialog', { name: 'Proponer Moción de Debate' });
+      const send = form.getByRole('button', { name: 'Transmitir Moción a la Mesa' });
+      await form.getByText('Falta el tema de la moción.').waitFor();
+      assert.equal(await send.isDisabled(), true);
+      assert.deepEqual(await form.locator('.live-choices button').evaluateAll(all => all.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent)), []);
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/motion-form-${width}.png` });
+      await form.getByLabel('Tema o Propósito *').fill('Acuíferos compartidos');
+      const perSpeaker = form.getByLabel('Tiempo por Orador');
+      await perSpeaker.fill('90');
+      await form.getByLabel('Tiempo Total').fill('9');
+      await form.getByText('Da para unas 6 intervenciones.').waitFor();
+      await perSpeaker.press('Enter');
+      await form.waitFor({ state: 'detached' });
+      const { details: sent } = (await live(chair, 'room => room.latestSessionState.speakingRequests')).find(r => r.speechType === 'MOTION');
+      assert.deepEqual([sent.tema, sent.tipo, sent.tiempoTotal, sent.tiempoOrador], ['Acuíferos compartidos', 'Caucus Moderado', 540, 90]);
+
+      await page.getByRole('button', { name: 'Levantar Punto' }).first().click();
+      const point = page.getByRole('dialog', { name: /Levantar Punto/ });
+      await point.getByText('Falta explicar el motivo.').waitFor();
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/point-form-${width}.png` });
+      await point.getByRole('combobox').selectOption('Punto de Orden');
+      await point.getByRole('textbox').fill('Falta el quórum');
+      await point.getByRole('button', { name: /Transmitir Punto/ }).click();
+      await point.waitFor({ state: 'detached' });
+
       await act(chair, () => window.sesion().agregarOrador({ nombre: 'Kenia' }));
       assert.ok(await fits(spain));
       assert.deepEqual(spain.errors, []);

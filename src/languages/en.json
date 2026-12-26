@@ -680,7 +680,11 @@
     "createFirst": "+ Add first motion",
     "dragToReorder": "Drag to reorder",
     "speaksLastBadge": "Speaks last",
-    "goToBoard": "Go to motions board"
+    "goToBoard": "Go to motions board",
+    "missingName": "The motion needs a name.",
+    "missingTopic": "The motion needs a topic.",
+    "fitsSpeakers_one": "Time for {{count}} speech.",
+    "fitsSpeakers_other": "Time for about {{count}} speeches."
   },
   "timers": {
     "title": "Timer",
@@ -2622,7 +2626,9 @@
     "copyLinkShort": "Copy link",
     "committeeJoinLinkCopied": "Link to the {{v0}} room copied",
     "orgPinTooShort": "The organization PIN must be at least 8 characters long.",
-    "orgPinMinHelp": "At least 8 characters. It opens the whole conference: do not share it with the Chairs."
+    "orgPinMinHelp": "At least 8 characters. It opens the whole conference: do not share it with the Chairs.",
+    "missingPointReason": "The reason is missing.",
+    "missingAmendment": "The change is missing: mark in the article what you want to change and write the new text."
   },
   "sessionValues": {
     "Presente": "Present",

@@ -53,6 +53,10 @@ export function getNormalizedRoute() {
   return null;
 }
 
+// openmun.app/conf/<id>: la dirección corta de una conferencia, la que se comparte al crearla.
+export const direccionConferencia = id => `${window.location.host}/conf/${id}`;
+export const conferenciaDeRuta = pathname => /^\/conf\/([a-z0-9][a-z0-9_-]{0,63})\/?$/i.exec(pathname)?.[1].toLowerCase() ?? '';
+
 /**
  * Navega a una ruta sin recargar la página.
  * @param {string} path - Ruta destino, e.g. '/privacy', '/terms', '/'

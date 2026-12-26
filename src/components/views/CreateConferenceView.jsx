@@ -15,10 +15,34 @@ import {
   HeartHandshake
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { codigoSugerido, LARGO_CODIGO } from '../../utils/codigoConferencia';
+import { direccionConferencia } from '../../utils/router';
 import conferenceService from '../../services/conferenceService';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import AccessibilityModal from '../modals/AccessibilityModal';
 import ConsoleNavbar from '../dashboard/ConsoleNavbar';
+
+// Algo que se comparte después de crear la conferencia, con su botón de copiar.
+function DatoCompartible({ etiqueta, ayuda, valor, copiar, textoCopiado = valor }) {
+  const { t } = useTranslation();
+  const [copiado, setCopiado] = useState(false);
+  const alCopiar = () => navigator.clipboard?.writeText(textoCopiado).then(() => {
+    setCopiado(true);
+    setTimeout(() => setCopiado(false), 1800);
+  }).catch(() => {});
+  return (
+    <div style={{ minWidth: 0 }}>
+      <span data-tooltip={ayuda} data-tooltip-align="left" style={{ fontSize: '0.74rem', color: 'var(--muted-text)', textTransform: 'uppercase', cursor: 'help' }}>{etiqueta}</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.15rem' }}>
+        <code style={{ fontFamily: 'monospace', fontWeight: '700', overflowWrap: 'anywhere' }}>{valor}</code>
+        <button type="button" onClick={alCopiar} aria-label={copiar} data-tooltip={copiado ? t('common.copied') : copiar}
+          style={{ background: 'none', border: 'none', color: 'var(--muted-text)', cursor: 'pointer', padding: '4px', display: 'inline-flex', alignItems: 'center' }}>
+          {copiado ? <Check size={14} style={{ color: 'var(--success-color)' }} /> : <Copy size={14} />}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreated }) => {
   const { t } = useTranslation();
@@ -38,33 +62,13 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
   const [creacionExitosa, setCreacionExitosa] = useState(null);
-  const [copiedKey, setCopiedKey] = useState(null);
-
-  const slugify = (text) => {
-    return text
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '') // 'México' -> 'mexico' instead of 'mxico'
-      .toLowerCase()
-      .trim()
-      .replace(/[^\w\s-]/g, '')
-      .replace(/[\s_-]+/g, '')
-      .substring(0, 16);
-  };
 
   const handleNombreChange = (e) => {
     const val = e.target.value;
     setNombre(val);
-    if (!confId || confId === slugify(nombre)) {
-      setConfId(slugify(val));
+    if (!confId || confId === codigoSugerido(nombre)) {
+      setConfId(codigoSugerido(val));
     }
-  };
-
-  const handleCopy = (text, key) => {
-    if (!navigator?.clipboard?.writeText) return;
-    navigator.clipboard.writeText(text).then(() => {
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey(null), 1800);
-    }).catch(() => {});
   };
 
   const handleSubmit = async (e) => {
@@ -248,119 +252,15 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                 </div>
               </div>
 
-              <div>
-                <span
-                  data-tooltip={t(
-                    'conferences.confIdShareTooltip',
-                    'Comparte este identificador único con delegados y mesas para que se unan a la conferencia.'
-                  )}
-                  data-tooltip-align="left"
-                  style={{
-                    fontSize: '0.74rem',
-                    color: 'var(--muted-text)',
-                    textTransform: 'uppercase',
-                    cursor: 'help'
-                  }}
-                >
-                  {t('conferences.confId', 'ID / Código')}
-                </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.15rem' }}>
-                  <code
-                    data-tooltip={`openmun.app/conf/${creacionExitosa.id}`}
-                    data-tooltip-align="left"
-                    style={{
-                      fontFamily: 'monospace',
-                      fontWeight: '700',
-                      color: 'var(--accent-color)',
-                      cursor: 'help'
-                    }}
-                  >
-                    {creacionExitosa.id}
-                  </code>
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(creacionExitosa.id, 'id')}
-                    data-tooltip={
-                      copiedKey === 'id'
-                        ? t('common.copied', '¡Copiado!')
-                        : t('conferences.copyIdTooltip', 'Copiar ID de la conferencia al portapapeles')
-                    }
-                    aria-label={t('conferences.copyIdTooltip', 'Copiar ID de la conferencia al portapapeles')}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: 'var(--muted-text)',
-                      cursor: 'pointer',
-                      padding: '2px',
-                      display: 'inline-flex',
-                      alignItems: 'center'
-                    }}
-                  >
-                    {copiedKey === 'id' ? <Check size={14} style={{ color: 'var(--success-color)' }} /> : <Copy size={14} />}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <span
-                  data-tooltip={t(
-                    'conferences.adminPinKeepSafeTooltip',
-                    'Guarda este PIN en un lugar seguro: es necesario para administrar comités y secretaría.'
-                  )}
-                  data-tooltip-align="left"
-                  style={{
-                    fontSize: '0.74rem',
-                    color: 'var(--muted-text)',
-                    textTransform: 'uppercase',
-                    cursor: 'help'
-                  }}
-                >
-                  PIN Admin
-                </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.15rem' }}>
-                  <code style={{ fontFamily: 'monospace', fontWeight: '700' }}>
-                    {creacionExitosa.pin_admin}
-                  </code>
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(creacionExitosa.pin_admin, 'pin_admin')}
-                    data-tooltip={
-                      copiedKey === 'pin_admin'
-                        ? t('common.copied', '¡Copiado!')
-                        : t('conferences.copyPinTooltip', 'Copiar PIN de administración al portapapeles')
-                    }
-                    aria-label={t('conferences.copyPinTooltip', 'Copiar PIN de administración al portapapeles')}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: 'var(--muted-text)',
-                      cursor: 'pointer',
-                      padding: '2px',
-                      display: 'inline-flex',
-                      alignItems: 'center'
-                    }}
-                  >
-                    {copiedKey === 'pin_admin' ? <Check size={14} style={{ color: 'var(--success-color)' }} /> : <Copy size={14} />}
-                  </button>
-                </div>
-              </div>
-
+              <DatoCompartible etiqueta={t('conferences.confId')} ayuda={t('conferences.confIdShareTooltip')} valor={creacionExitosa.id}
+                copiar={t('conferences.copyIdTooltip')} />
+              <DatoCompartible etiqueta={t('conferences.shortLink')} ayuda={t('conferences.shortLinkHelp')} valor={direccionConferencia(creacionExitosa.id)}
+                textoCopiado={`${window.location.protocol}//${direccionConferencia(creacionExitosa.id)}`} copiar={t('conferences.copyLink')} />
+              <DatoCompartible etiqueta={t('conferences.adminPin')} ayuda={t('conferences.adminPinKeepSafeTooltip')} valor={creacionExitosa.pin_admin}
+                copiar={t('conferences.copyPinTooltip')} />
               {creacionExitosa.pin_acceso && (
-                <div
-                  data-tooltip={t(
-                    'conferences.accessPinShareTooltip',
-                    'PIN general requerido para que los participantes puedan ver y entrar a los comités.'
-                  )}
-                  data-tooltip-align="left"
-                  style={{ cursor: 'help' }}
-                >
-                  <span style={{ fontSize: '0.74rem', color: 'var(--muted-text)', textTransform: 'uppercase' }}>
-                    PIN Acceso
-                  </span>
-                  <div style={{ marginTop: '0.15rem', fontFamily: 'monospace', fontWeight: '700' }}>
-                    {creacionExitosa.pin_acceso}
-                  </div>
-                </div>
+                <DatoCompartible etiqueta={t('conferences.accessPin')} ayuda={t('conferences.accessPinShareTooltip')} valor={creacionExitosa.pin_acceso}
+                  copiar={t('conferences.copyAccessPin')} />
               )}
             </div>
 
@@ -477,13 +377,7 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                     <span>{t('conferences.confName', 'Nombre de la Conferencia')} *</span>
                     <HelpCircle size={13} className="openmun-field-label-icon" />
                   </label>
-                  <div
-                    data-tooltip={t(
-                      'conferences.confNameInputTooltip',
-                      'Escribe el nombre del evento; el código ID se sugerirá automáticamente.'
-                    )}
-                    data-tooltip-align="left"
-                  >
+                  <div>
                     <input
                       id="conf-name-input"
                       type="text"
@@ -515,13 +409,7 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                     <span>{t('conferences.confId', 'Código / ID')} *</span>
                     <HelpCircle size={13} className="openmun-field-label-icon" />
                   </label>
-                  <div
-                    data-tooltip={t(
-                      'conferences.confIdInputTooltip',
-                      'Solo letras minúsculas, números, guiones (-) o guiones bajos (_), máx. 16 caracteres.'
-                    )}
-                    data-tooltip-align="left"
-                  >
+                  <div>
                     <input
                       id="conf-id-input"
                       type="text"
@@ -530,7 +418,7 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                       onChange={(e) =>
                         setConfId(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))
                       }
-                      maxLength={16}
+                      maxLength={LARGO_CODIGO}
                       aria-describedby="conf-id-rule"
                       autoCapitalize="none"
                       spellCheck={false}
@@ -547,7 +435,7 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                   </div>
                   {/* Visible rule: tooltips do not show on touch screens. */}
                   <span id="conf-id-rule" style={{ display: 'block', fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '0.25rem', lineHeight: 1.4 }}>
-                    {t('conferences.confIdInputTooltip', 'Solo letras minúsculas, números, guiones (-) o guiones bajos (_), máx. 16 caracteres.')}
+                    {t('conferences.confIdInputTooltip', 'Solo letras minúsculas, números, guiones (-) o guiones bajos (_), máx. 16 caracteres.')} <span style={{ fontVariantNumeric: 'tabular-nums' }}>({confId.length}/{LARGO_CODIGO})</span>
                   </span>
                   {confId && (
                     <span
@@ -565,7 +453,7 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                         cursor: 'help'
                       }}
                     >
-                      openmun.app/conf/{confId}
+                      {direccionConferencia(confId)}
                     </span>
                   )}
                 </div>
@@ -580,10 +468,7 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                     <span>{t('ui.secretariatEmailAddressOptional', 'Correo Electrónico de Secretaría (Opcional)')}</span>
                     <HelpCircle size={13} className="openmun-field-label-icon" />
                   </label>
-                  <div
-                    data-tooltip={t('conferences.emailInputTooltipNoMail')}
-                    data-tooltip-align="left"
-                  >
+                  <div>
                     <input
                       id="conf-email-input"
                       type="email"
@@ -631,13 +516,7 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                     <HelpCircle size={13} className="openmun-field-label-icon" />
                   </label>
                   <div style={{ position: 'relative' }}>
-                    <div
-                      data-tooltip={t(
-                        'conferences.adminPinInputTooltip',
-                        'Define una contraseña o PIN seguro exclusivo para el equipo organizador (Secretaría).'
-                      )}
-                      data-tooltip-align="left"
-                    >
+                    <div>
                       <input
                         id="conf-admin-pin"
                         type={mostrarPinAdmin ? 'text' : 'password'}
@@ -731,13 +610,7 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
 
                   {requierePinAcceso && (
                     <div style={{ position: 'relative' }}>
-                      <div
-                        data-tooltip={t(
-                          'conferences.accessPinInputTooltip',
-                          'PIN compartido con los delegados y observadores para entrar a la conferencia.'
-                        )}
-                        data-tooltip-align="left"
-                      >
+                      <div>
                         <input
                           type={mostrarPinAcceso ? 'text' : 'password'}
                           value={pinAcceso}

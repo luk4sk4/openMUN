@@ -10,7 +10,7 @@ import AvisoConexion from './components/common/AvisoConexion';
 import LegalBanner from './components/common/LegalBanner';
 import RootErrorBoundary from './components/common/RootErrorBoundary';
 import { lazyWithRetry } from './utils/lazyWithRetry';
-import { getNormalizedRoute, useRouter } from './utils/router';
+import { conferenciaDeRuta, getNormalizedRoute, useRouter } from './utils/router';
 import { luaxAccess } from './services/luaxAccess';
 import { sesionGuardada } from './utils/salaEnVivo';
 import {
@@ -117,10 +117,13 @@ function AppContent() {
       const params = new URLSearchParams(window.location.search);
       const isLocal = params.get('local') === 'true';
       const mode = params.get('mode');
+      const confDeRuta = conferenciaDeRuta(window.location.pathname);
+      // Ya se sabe cuál es: la dirección vuelve a la raíz, que es donde el resto de la aplicación escribe la suya.
+      if (confDeRuta) window.history.replaceState({}, document.title, `/?mode=conference&conf=${confDeRuta}`);
 
-      if (mode === 'conference' || params.get('conf')) {
+      if (mode === 'conference' || (!mode && params.get('conf')) || confDeRuta) {
         setConferenceParams({
-          confId: params.get('conf') || '',
+          confId: confDeRuta || params.get('conf') || '',
           mode: params.get('admin') === 'true' ? 'admin' : 'explore'
         });
         setViewMode('conference');
@@ -159,6 +162,18 @@ function AppContent() {
       }
     }
   }, [joinRoom, setViewMode, viewMode]);
+
+  // Al salir de la conferencia, su dirección se va con ella: recargar no vuelve a abrirla.
+  const vistaAnterior = useRef(viewMode);
+  useEffect(() => {
+    const salia = vistaAnterior.current === 'conference' && viewMode !== 'conference';
+    vistaAnterior.current = viewMode;
+    const url = new URL(window.location.href);
+    if (!salia || !url.searchParams.has('conf')) return;
+    url.searchParams.delete('conf');
+    if (url.searchParams.get('mode') === 'conference') url.searchParams.delete('mode');
+    window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+  }, [viewMode]);
 
   // Si la ruta solicitada es Privacidad o Términos, renderizamos su página específica
   if (route === 'privacy') {

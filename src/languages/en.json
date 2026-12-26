@@ -1287,7 +1287,11 @@
     "donationMath": "Paid-plan prices, without relying on free tiers and without counting development hours, which are volunteered. €320 equals 32 conferences of 100 delegates giving €10 each.",
     "createBtnTooltip": "Register conference on server and obtain access credentials",
     "cancelBtnTooltip": "Cancel conference creation and go back",
-    "emailInputTooltipNoMail": "Optional: the organization contact email. OpenMUN does not send emails: download the conference copy at the end of each day."
+    "emailInputTooltipNoMail": "Optional: the organization contact email. OpenMUN does not send emails: download the conference copy at the end of each day.",
+    "shortLink": "Link",
+    "shortLinkHelp": "Opens the conference straight away on any device.",
+    "copyLink": "Copy the conference link",
+    "copyAccessPin": "Copy the access PIN"
   },
   "palette": {
     "buttonTooltip": "Commands & Quick Actions (Ctrl+K)",

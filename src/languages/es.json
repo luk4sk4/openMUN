@@ -1287,7 +1287,11 @@
     "donationMath": "Tarifas de pago, sin depender de planes gratuitos y sin contar las horas de desarrollo, que son voluntarias. 320 € equivalen a 32 conferencias de 100 delegados que donen 10 €.",
     "createBtnTooltip": "Registrar la conferencia en el servidor y obtener las credenciales de acceso",
     "cancelBtnTooltip": "Cancelar la creación de la conferencia y volver atrás",
-    "emailInputTooltipNoMail": "Opcional: correo de contacto de la organización. OpenMUN no envía correos: descarga la copia de la conferencia al final de cada jornada."
+    "emailInputTooltipNoMail": "Opcional: correo de contacto de la organización. OpenMUN no envía correos: descarga la copia de la conferencia al final de cada jornada.",
+    "shortLink": "Enlace",
+    "shortLinkHelp": "Abre directamente la conferencia en cualquier dispositivo.",
+    "copyLink": "Copiar el enlace de la conferencia",
+    "copyAccessPin": "Copiar el PIN de acceso"
   },
   "avisos": {
     "loadFailed": "No se pudieron leer los avisos.",

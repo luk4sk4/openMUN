@@ -41,6 +41,15 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 
       await page.locator('#conf-id-input').fill(id);
       for (const field of await page.locator('form input[type=password]').all()) await field.fill('org-pin-12345');
       await page.locator('form button[type=submit]').click();
+      // The short link it gives opens the conference on another device, and leaving it does not come back.
+      const link = `${new URL(app.url).host}/conf/${id}`;
+      await page.getByText(link, { exact: true }).waitFor();
+      await org.fits('created');
+      await org.shot('created');
+      await chair.page.goto('http://' + link);
+      await chair.page.getByRole('heading', { name: 'Comités de la Conferencia' }).waitFor();
+      await chair.page.reload();
+      await chair.page.getByRole('heading', { name: 'Comités de la Conferencia' }).waitFor();
       await page.getByRole('button', { name: 'Ir al Panel de Organización' }).click();
       // The panel opens (it stayed behind the page that had just created the conference).
       const name = page.getByPlaceholder('Nombre del nuevo comité');

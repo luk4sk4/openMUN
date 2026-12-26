@@ -79,7 +79,7 @@ test('yielding to a delegation gives it only the time that was left', { timeout:
     await shows(page, '00:40');
     await page.getByTitle(/Ceder/).first().click();
     await page.getByRole('button', { name: /Seleccionar delegación/ }).click();
-    await page.getByRole('button', { name: 'Kenia' }).last().click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Kenia' }).click();
     await page.clock.runFor(30_000);
     await shows(page, '00:10');
     await press(page, { key: 'n' });
@@ -230,6 +230,16 @@ test('a clock that runs stays in sight from another tab, and leads back to its t
     await chip.click();
     await page.locator('.dashboard-tabs-scroll button[aria-current="page"]', { hasText: 'GSL' }).waitFor();
     assert.equal(await chip.count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
+test('a caucus that ended leaves neither its topic nor its kind on the timer', { timeout: 60_000 }, async () => {
+  const { page, errors, close } = await chair('Debate', { openmun_caucus: { activo: false, tipo: 'Tour de Table', tema: 'Pozos del Sahel', tiempoTotal: 300, tiempoOrador: 30 } });
+  try {
+    await page.getByText('Sin tema asignado').first().waitFor();
+    assert.equal(await page.getByText('Pozos del Sahel').count(), 0);
+    assert.equal(await page.locator('.timer-readout-digits').first().isVisible(), true);
     assert.deepEqual(errors, []);
   } finally { await close(); }
 });

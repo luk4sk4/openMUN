@@ -177,6 +177,8 @@
 /* Campos */
 .live-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .live-input-row { display: flex; gap: 6px; align-items: center; }
+.live-check { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.live-check input { width: 16px; height: 16px; accent-color: var(--accent-color); }
 .live-input {
   flex: 1;
   min-width: 0;

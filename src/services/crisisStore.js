@@ -333,6 +333,12 @@ function createCrisisStore() {
       if (change.channel) next.channel = change.channel;
       if (change.prepared) next.prepared = change.prepared;
       if (change.receipts) next.receipts = { ...state.receipts, ...change.receipts };
+      // A delegation has answered: whoever runs the crisis hears about it wherever they are.
+      if (change.replies && room.manager) for (const reply of change.replies) {
+        const event = state.events.find(item => item.id === reply.eventId);
+        if (event && !state.replies.some(other => other.id === reply.id)) window.dispatchEvent(new CustomEvent('openmun_toast', { detail: {
+          type: 'info', title: i18n.t('crisisRoom.replyFrom', { country: reply.country }), message: event.title } }));
+      }
       if (change.replies) next.replies = [...state.replies.filter(reply => !change.replies.some(other => other.id === reply.id)), ...change.replies];
       state = next;
       publish();

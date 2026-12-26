@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import AccessibilityModal from '../modals/AccessibilityModal';
+import ConferenceBanner from '../common/ConferenceBanner';
 import ConsoleNavbar from '../dashboard/ConsoleNavbar';
 import GestorCrisis from '../widgets/GestorCrisis';
 import TeleNoticiasCrisis from '../widgets/TeleNoticiasCrisis';
@@ -86,7 +87,9 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
         exitConfirmMessage={t('views.backroom.confirmExit', '¿Deseas desconectarte del Backroom?')}
       />
 
-{/* ── Contenido Principal ── */}
+      <ConferenceBanner role="backroom" comiteId={roomId} />
+
+      {/* ── Contenido Principal ── */}
       <main className="openmun-main-content" style={{ padding: '1.5rem', flex: 1, overflowY: 'auto' }}>
         {/* PESTAÑA: GESTOR DE CRISIS COMPLETO */}
         {activeTab === 'CRISIS' && (

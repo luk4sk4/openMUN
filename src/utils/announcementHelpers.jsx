@@ -29,8 +29,10 @@ export const desglosarDestino = (codigo) => {
     : { comite: raw.toLowerCase(), prefijo: null };
 };
 
-const nombreComite = (comiteId, comites = []) =>
-  (comites || []).find(c => String(c?.id).toLowerCase() === String(comiteId).toLowerCase())?.nombre || comiteId;
+// Mientras no han llegado los nombres de los comités no se enseña su código, que no le dice nada a nadie.
+const nombreComite = (comiteId, comites = []) => comites?.length
+  ? comites.find(c => String(c?.id).toLowerCase() === String(comiteId).toLowerCase())?.nombre || comiteId
+  : '…';
 
 // Opciones de un comité concreto, en el orden en que se ofrecen.
 const opcionesDeComite = (comiteId) => [

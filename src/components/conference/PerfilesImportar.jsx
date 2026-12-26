@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, AlertTriangle, CheckCircle2, Download, FileUp, Upload, X } from 'lucide-react';
+import { leerTexto } from '../../utils/leerTexto';
 import { buildCsv, parseProfileRows } from '../../utils/profileCodes';
 
 const PREVIEW_STEP = 100;
@@ -9,8 +10,10 @@ const PREVIEW_STEP = 100;
 async function readMatrix(source) {
   const module = await import('xlsx');
   const XLSX = module.default || module;
-  const workbook = typeof source === 'string'
-    ? XLSX.read(source, { type: 'string', raw: true })
+  // The library reads a text file without a byte order mark in the wrong alphabet: it gets it as text.
+  const text = typeof source === 'string' ? source : /\.(csv|tsv|txt)$/i.test(source.name) ? await leerTexto(source) : null;
+  const workbook = text !== null
+    ? XLSX.read(text, { type: 'string', raw: true })
     : XLSX.read(await source.arrayBuffer(), { type: 'array' });
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   return sheet ? XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false, blankrows: false }) : [];
@@ -201,7 +204,7 @@ const PerfilesImportar = ({ committees, countries, loadCountries, roleLabel, onI
               <p className="perfiles-help">{t('profiles.import.newCommitteesHelp')}</p>
               <ul>
                 {parsed.newCommittees.map(item => (
-                  <li key={item.key}><strong>{item.name}</strong> · {t('profiles.import.newCommitteeSize', { rows: item.rows, countries: item.countries.length })}</li>
+                  <li key={item.key}><strong>{item.name}</strong> · {[t('counts.people', { count: item.rows }), t('counts.delegations', { count: item.countries.length })].join(', ')}</li>
                 ))}
               </ul>
             </div>

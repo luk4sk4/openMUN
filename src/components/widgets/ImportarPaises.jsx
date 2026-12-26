@@ -25,6 +25,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useSession } from '../../context/SessionContext';
+import { leerTexto } from '../../utils/leerTexto';
 import { useConfirmarSustitucion } from '../../hooks/useConfirmarSustitucion';
 import CountryFlag from '../common/CountryFlag';
 import {
@@ -747,7 +748,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
           parsed = parsearJSON(rawText);
         }
       } else if (ext === 'csv' || ext === 'txt' || ext === 'tsv') {
-        parsed = parsearTexto(await archivo.text());
+        parsed = parsearTexto(await leerTexto(archivo));
       } else if (ext === 'xlsx' || ext === 'xls') {
         parsed = await parsearXLSX(archivo);
       } else {
@@ -850,15 +851,20 @@ const ImportarPaises = ({ initialTab } = {}) => {
   };
 
   // Cargar preset de comisión desde los archivos JSON
-  const handleCargarPreset = (preset, aplicarDirecto = false) => {
+  const handleCargarPreset = async (preset, aplicarDirecto = false) => {
     const parsed = paisesDePlantilla(preset);
 
-    if (preset.nombre && typeof setNombreComite === 'function') {
-      setNombreComite(preset.nombre);
-    }
-
     if (aplicarDirecto) {
+      if (paises.length && !await confirm({
+        title: t('importCountries.replaceTitle'),
+        message: t('importCountries.replaceMessage', { count: paises.length, template: preset.nombre }),
+        confirmText: t('importCountries.replaceConfirm'),
+        cancelText: t('common.cancel'),
+        type: 'warning'
+      })) return;
       setPaises(parsed);
+      // Un comité que ya tiene nombre (el de una conferencia, por ejemplo) lo conserva.
+      if (!nombreComite?.trim()) setNombreComite(preset.nombre);
       setExito(t('ui.committeeLoadedDelegations', { v0: preset.nombre, v1: parsed.length }));
       setTimeout(() => setExito(''), 3500);
     } else {

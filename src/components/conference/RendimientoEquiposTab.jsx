@@ -29,6 +29,7 @@ import AccesoFaculty from './AccesoFaculty';
 import PersonalCodeSignIn from './PersonalCodeSignIn';
 import conferenceService from '../../services/conferenceService';
 import { luaxAccess } from '../../services/luaxAccess.js';
+import '../live/live.css';
 
 // Props for <Trans> texts with <strong>: names are escaped so a "<" or "&" in them stays plain text
 const richText = {
@@ -123,7 +124,6 @@ const RendimientoEquiposTab = ({
   conferencia,
   listaComites = [],
   isAdmin = false,
-  isLight = false,
   onRefresh = null
 }) => {
   const { t } = useTranslation();
@@ -431,7 +431,7 @@ const RendimientoEquiposTab = ({
     const totalSegundos = datosEquipos.reduce((acc, e) => acc + e.totalSegundos, 0);
     const totalMocionesAprobadas = datosEquipos.reduce((acc, e) => acc + e.totalMocionesAprobadas, 0);
     const totalMociones = datosEquipos.reduce((acc, e) => acc + e.totalMociones, 0);
-    const equipoLider = [...equiposReales].sort((a, b) => b.totalSegundos - a.totalSegundos)[0] || null;
+    const equipoLider = equiposReales.filter(e => e.totalSegundos > 0).sort((a, b) => b.totalSegundos - a.totalSegundos)[0] || null;
 
     return {
       totalEquipos: equiposReales.length,
@@ -583,7 +583,7 @@ const RendimientoEquiposTab = ({
             flexWrap: 'wrap',
             gap: '0.75rem',
             padding: '0.75rem 1rem',
-            backgroundColor: isLight ? 'rgba(99, 102, 241, 0.08)' : 'rgba(99, 102, 241, 0.15)',
+            backgroundColor: 'var(--accent-soft)',
             border: `1px solid ${borderCol}`,
             borderRadius: 'var(--border-radius, 6px)',
             fontSize: '0.84rem'
@@ -597,7 +597,7 @@ const RendimientoEquiposTab = ({
               {nombresEquipos.length > 1 && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                   <span style={{ fontSize: '0.76rem', color: textMuted }}>{t('teams.performance.switchTeam')}</span>
-                  <select
+                  <select aria-label={t('teams.performance.switchTeam')}
                     value={previewTeam}
                     onChange={(e) => setPreviewTeam(e.target.value)}
                     style={{
@@ -629,9 +629,9 @@ const RendimientoEquiposTab = ({
                   gap: '0.35rem',
                   padding: '0.4rem 0.75rem',
                   borderRadius: '6px',
-                  border: '1px solid rgba(234, 179, 8, 0.4)',
-                  backgroundColor: isLight ? 'rgba(234, 179, 8, 0.08)' : 'rgba(234, 179, 8, 0.15)',
-                  color: isLight ? '#b45309' : '#fbbf24',
+                  border: `1px solid ${borderCol}`,
+                  backgroundColor: headerBg,
+                  color: 'var(--text-color)',
                   fontSize: '0.78rem',
                   fontWeight: '800',
                   cursor: 'pointer'
@@ -649,8 +649,8 @@ const RendimientoEquiposTab = ({
                   gap: '0.35rem',
                   padding: '0.4rem 0.75rem',
                   borderRadius: '6px',
-                  backgroundColor: '#6366f1',
-                  color: '#ffffff',
+                  backgroundColor: 'var(--btn-bg)',
+                  color: 'var(--btn-text)',
                   border: 'none',
                   fontSize: '0.78rem',
                   fontWeight: '800',
@@ -674,15 +674,14 @@ const RendimientoEquiposTab = ({
           backgroundColor: bgCard,
           border: `1px solid ${borderCol}`,
           borderRadius: 'var(--border-radius, 6px)',
-          boxShadow: isLight ? '0 2px 5px rgba(0,0,0,0.03)' : 'none'
         }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
               <div style={{
                 padding: '0.4rem',
                 borderRadius: 'var(--border-radius, 6px)',
-                backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                color: '#10b981',
+                backgroundColor: 'var(--accent-soft)',
+                color: 'var(--accent-color)',
                 display: 'flex'
               }}>
                 <GraduationCap size={20} />
@@ -693,8 +692,8 @@ const RendimientoEquiposTab = ({
                 textTransform: 'uppercase',
                 padding: '0.2rem 0.5rem',
                 borderRadius: '6px',
-                backgroundColor: isLight ? 'rgba(16, 185, 129, 0.1)' : 'rgba(16, 185, 129, 0.2)',
-                color: '#10b981'
+                backgroundColor: 'var(--accent-soft)',
+                color: 'var(--accent-color)'
               }}>
                 {t('teams.performance.facultyPanel')}
               </span>
@@ -785,9 +784,9 @@ const RendimientoEquiposTab = ({
                   gap: '0.4rem',
                   padding: '0.55rem 0.85rem',
                   borderRadius: 'var(--border-radius, 6px)',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
-                  backgroundColor: isLight ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.15)',
-                  color: isLight ? '#dc2626' : '#f87171',
+                  border: '1px solid var(--danger-color)',
+                  backgroundColor: 'var(--danger-soft)',
+                  color: 'var(--danger-color)',
                   fontSize: '0.82rem',
                   fontWeight: '700',
                   cursor: 'pointer'
@@ -804,15 +803,15 @@ const RendimientoEquiposTab = ({
         <div style={{
           padding: '0.85rem 1.1rem',
           borderRadius: 'var(--border-radius, 6px)',
-          backgroundColor: isLight ? 'rgba(16, 185, 129, 0.06)' : 'rgba(16, 185, 129, 0.12)',
-          border: '1px solid rgba(16, 185, 129, 0.25)',
+          backgroundColor: 'var(--info-soft)',
+          border: `1px solid ${borderCol}`,
           display: 'flex',
           alignItems: 'center',
           gap: '0.6rem',
           fontSize: '0.82rem',
           color: 'var(--text-color)'
         }}>
-          <Lock size={16} color="#10b981" style={{ flexShrink: 0 }} />
+          <Lock size={16} aria-hidden="true" color="var(--info-color)" style={{ flexShrink: 0 }} />
           <span>
             <Trans t={t} i18nKey="teams.performance.privateViewNotice" values={{ team: nombreEquipoActualFaculty }} {...richText} />
           </span>
@@ -864,7 +863,7 @@ const RendimientoEquiposTab = ({
                 display: 'flex',
                 flexDirection: 'column'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#10b981', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: textMuted, fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
                   <span>{t('teams.performance.studentsDelegations')}</span>
                   <Users size={16} />
                 </div>
@@ -885,11 +884,11 @@ const RendimientoEquiposTab = ({
                 display: 'flex',
                 flexDirection: 'column'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#3b82f6', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: textMuted, fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
                   <span>{t('teams.performance.debateTime')}</span>
                   <Clock size={16} />
                 </div>
-                <div style={{ fontSize: '1.55rem', fontWeight: '900', color: '#3b82f6', marginTop: '0.2rem' }}>
+                <div style={{ fontSize: '1.55rem', fontWeight: '900', fontVariantNumeric: 'tabular-nums', color: 'var(--text-color)', marginTop: '0.2rem' }}>
                   {formatTiempo(equipoActualFaculty.totalSegundos)}
                 </div>
                 <div style={{ fontSize: '0.74rem', color: textMuted }}>
@@ -906,11 +905,11 @@ const RendimientoEquiposTab = ({
                 display: 'flex',
                 flexDirection: 'column'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#8b5cf6', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: textMuted, fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
                   <span>{t('teams.performance.motionsApproved')}</span>
                   <FileText size={16} />
                 </div>
-                <div style={{ fontSize: '1.55rem', fontWeight: '900', color: '#8b5cf6', marginTop: '0.2rem' }}>
+                <div style={{ fontSize: '1.55rem', fontWeight: '900', fontVariantNumeric: 'tabular-nums', color: 'var(--text-color)', marginTop: '0.2rem' }}>
                   {equipoActualFaculty.totalMocionesAprobadas} <span style={{ fontSize: '0.88rem', fontWeight: '600', color: textMuted }}>/ {equipoActualFaculty.totalMociones}</span>
                 </div>
                 <div style={{ fontSize: '0.74rem', color: textMuted }}>
@@ -927,11 +926,11 @@ const RendimientoEquiposTab = ({
                 display: 'flex',
                 flexDirection: 'column'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#ec4899', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: textMuted, fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
                   <span>{t('teams.performance.amendmentsApproved')}</span>
                   <FileSignature size={16} />
                 </div>
-                <div style={{ fontSize: '1.55rem', fontWeight: '900', color: '#ec4899', marginTop: '0.2rem' }}>
+                <div style={{ fontSize: '1.55rem', fontWeight: '900', fontVariantNumeric: 'tabular-nums', color: 'var(--text-color)', marginTop: '0.2rem' }}>
                   {equipoActualFaculty.totalEnmiendasAprobadas} <span style={{ fontSize: '0.88rem', fontWeight: '600', color: textMuted }}>/ {equipoActualFaculty.totalEnmiendas}</span>
                 </div>
                 <div style={{ fontSize: '0.74rem', color: textMuted }}>
@@ -948,15 +947,15 @@ const RendimientoEquiposTab = ({
                 display: 'flex',
                 flexDirection: 'column'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#06b6d4', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: textMuted, fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
                   <span>{t('teams.performance.overallAttendance')}</span>
                   <CheckCircle size={16} />
                 </div>
-                <div style={{ fontSize: '1.55rem', fontWeight: '900', color: '#06b6d4', marginTop: '0.2rem' }}>
+                <div style={{ fontSize: '1.55rem', fontWeight: '900', fontVariantNumeric: 'tabular-nums', color: 'var(--text-color)', marginTop: '0.2rem' }}>
                   {equipoActualFaculty.tasaAsistencia}%
                 </div>
                 <div style={{ fontSize: '0.74rem', color: textMuted }}>
-                  {t('teams.performance.presentAbsent', { present: equipoActualFaculty.asistencia.presenteVotando + equipoActualFaculty.asistencia.presente, absent: equipoActualFaculty.asistencia.ausente })}
+                  {t('teams.performance.presentCount', { count: equipoActualFaculty.asistencia.presenteVotando + equipoActualFaculty.asistencia.presente })} · {t('teams.performance.absentCount', { count: equipoActualFaculty.asistencia.ausente })}
                 </div>
               </div>
             </div>
@@ -1024,7 +1023,7 @@ const RendimientoEquiposTab = ({
                 {/* Filtro por Asistencia */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                   <span style={{ fontSize: '0.78rem', fontWeight: '700', color: textMuted }}>{t('teams.performance.attendanceLabel')}</span>
-                  <select
+                  <select aria-label={t('teams.performance.attendanceLabel')}
                     value={filtroAsistenciaFaculty}
                     onChange={(e) => setFiltroAsistenciaFaculty(e.target.value)}
                     style={{
@@ -1048,7 +1047,7 @@ const RendimientoEquiposTab = ({
               {/* Ordenación */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                 <span style={{ fontSize: '0.78rem', fontWeight: '700', color: textMuted }}>{t('teams.performance.sortLabel')}</span>
-                <select
+                <select aria-label={t('teams.performance.sortLabel')}
                   value={ordenFaculty}
                   onChange={(e) => setOrdenFaculty(e.target.value)}
                   style={{
@@ -1074,7 +1073,6 @@ const RendimientoEquiposTab = ({
               border: `1px solid ${borderCol}`,
               borderRadius: 'var(--border-radius, 6px)',
               overflow: 'hidden',
-              boxShadow: isLight ? '0 2px 8px rgba(0,0,0,0.04)' : 'none'
             }}>
               <div style={{
                 padding: '1rem 1.25rem',
@@ -1103,7 +1101,7 @@ const RendimientoEquiposTab = ({
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem', textAlign: 'left' }}>
                     <thead>
                       <tr style={{
-                        backgroundColor: isLight ? '#f8fafc' : 'rgba(0,0,0,0.2)',
+                        backgroundColor: headerBg,
                         borderBottom: `1px solid ${borderCol}`,
                         color: textMuted,
                         fontSize: '0.72rem',
@@ -1123,8 +1121,7 @@ const RendimientoEquiposTab = ({
                         <tr
                           key={`${m.comiteId}_${m.paisId}`}
                           style={{
-                            borderBottom: idx < miembrosFiltradosFaculty.length - 1 ? `1px solid ${borderCol}` : 'none',
-                            backgroundColor: idx % 2 === 0 ? 'transparent' : (isLight ? 'rgba(0,0,0,0.015)' : 'rgba(255,255,255,0.015)')
+                            borderBottom: idx < miembrosFiltradosFaculty.length - 1 ? `1px solid ${borderCol}` : 'none'
                           }}
                         >
                           {/* Delegación & Alumno */}
@@ -1137,7 +1134,7 @@ const RendimientoEquiposTab = ({
                                   {m.veto && <Crown size={12} color="var(--warning-color)" aria-label={t('teams.performance.vetoPower')} />}
                                 </div>
                                 {m.delegado ? (
-                                  <div style={{ fontSize: '0.76rem', color: '#10b981', fontWeight: '700' }}>
+                                  <div style={{ fontSize: '0.76rem', color: textMuted, fontWeight: '700' }}>
                                     {m.delegado}
                                   </div>
                                 ) : (
@@ -1154,7 +1151,7 @@ const RendimientoEquiposTab = ({
                                           fontSize: '0.64rem',
                                           padding: '0.08rem 0.4rem',
                                           borderRadius: '4px',
-                                          backgroundColor: isLight ? '#f1f5f9' : 'rgba(255,255,255,0.08)',
+                                          backgroundColor: 'var(--input-bg)',
                                           color: textMuted,
                                           fontWeight: '700'
                                         }}
@@ -1174,8 +1171,8 @@ const RendimientoEquiposTab = ({
                               fontSize: '0.76rem',
                               padding: '0.25rem 0.55rem',
                               borderRadius: '6px',
-                              backgroundColor: isLight ? '#e0f2fe' : 'rgba(2, 132, 199, 0.15)',
-                              color: isLight ? '#0369a1' : '#38bdf8',
+                              backgroundColor: 'var(--input-bg)',
+                              color: 'var(--text-color)',
                               fontWeight: '700'
                             }}>
                               {m.comiteNombre}
@@ -1189,21 +1186,15 @@ const RendimientoEquiposTab = ({
                               padding: '0.2rem 0.55rem',
                               borderRadius: '999px',
                               fontWeight: '700',
-                              backgroundColor: m.estatus === 'Presente y Votando'
-                                ? (isLight ? '#dbeafe' : 'rgba(59, 130, 246, 0.15)')
-                                : (m.estatus === 'Presente'
-                                  ? (isLight ? '#dcfce7' : 'rgba(34, 197, 94, 0.15)')
-                                  : (isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.15)')),
-                              color: m.estatus === 'Presente y Votando'
-                                ? '#2563eb'
-                                : (m.estatus === 'Presente' ? '#16a34a' : '#dc2626')
+                              backgroundColor: String(m.estatus).startsWith('Presente') ? 'var(--success-soft)' : 'var(--danger-soft)',
+                              color: String(m.estatus).startsWith('Presente') ? 'var(--success-color)' : 'var(--danger-color)'
                             }}>
                               {t(`sessionValues.${m.estatus}`, m.estatus)}
                             </span>
                           </td>
 
                           {/* Tiempo Hablado */}
-                          <td style={{ padding: '0.7rem 0.85rem', textAlign: 'center', fontWeight: '800', color: m.segHablados > 0 ? '#3b82f6' : textMuted }}>
+                          <td style={{ padding: '0.7rem 0.85rem', textAlign: 'center', fontWeight: '800', color: m.segHablados > 0 ? 'var(--text-color)' : textMuted }}>
                             {formatTiempo(m.segHablados)}
                           </td>
 
@@ -1214,7 +1205,7 @@ const RendimientoEquiposTab = ({
 
                           {/* Mociones */}
                           <td style={{ padding: '0.7rem 0.85rem', textAlign: 'center' }}>
-                            <span style={{ fontWeight: '800', color: m.mocAprobadas > 0 ? '#10b981' : 'inherit' }}>
+                            <span style={{ fontWeight: '800' }}>
                               {m.mocAprobadas}
                             </span>
                             <span style={{ fontSize: '0.72rem', color: textMuted }}> / {m.mocPresentadas}</span>
@@ -1222,7 +1213,7 @@ const RendimientoEquiposTab = ({
 
                           {/* Enmiendas */}
                           <td style={{ padding: '0.7rem 0.85rem', textAlign: 'center' }}>
-                            <span style={{ fontWeight: '800', color: m.enmAprobadas > 0 ? '#8b5cf6' : 'inherit' }}>
+                            <span style={{ fontWeight: '800' }}>
                               {m.enmAprobadas}
                             </span>
                             <span style={{ fontSize: '0.72rem', color: textMuted }}> / {m.enmPresentadas}</span>
@@ -1258,15 +1249,14 @@ const RendimientoEquiposTab = ({
         backgroundColor: bgCard,
         border: `1px solid ${borderCol}`,
         borderRadius: 'var(--border-radius, 6px)',
-        boxShadow: isLight ? '0 2px 5px rgba(0,0,0,0.03)' : 'none'
       }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
             <div style={{
               padding: '0.4rem',
               borderRadius: 'var(--border-radius, 6px)',
-              backgroundColor: 'rgba(99, 102, 241, 0.15)',
-              color: '#6366f1',
+              backgroundColor: 'var(--accent-soft)',
+              color: 'var(--accent-color)',
               display: 'flex'
             }}>
               <Shield size={20} />
@@ -1277,8 +1267,8 @@ const RendimientoEquiposTab = ({
               textTransform: 'uppercase',
               padding: '0.2rem 0.5rem',
               borderRadius: '6px',
-              backgroundColor: isLight ? 'rgba(99, 102, 241, 0.1)' : 'rgba(99, 102, 241, 0.2)',
-              color: '#6366f1'
+              backgroundColor: 'var(--accent-soft)',
+              color: 'var(--accent-color)'
             }}>
               {t('teams.performance.organizationPanel')}
             </span>
@@ -1306,9 +1296,9 @@ const RendimientoEquiposTab = ({
                 gap: '0.45rem',
                 padding: '0.55rem 0.85rem',
                 borderRadius: 'var(--border-radius, 6px)',
-                border: '1px solid rgba(16, 185, 129, 0.35)',
-                backgroundColor: isLight ? 'rgba(16, 185, 129, 0.08)' : 'rgba(16, 185, 129, 0.15)',
-                color: '#10b981',
+                border: `1px solid ${borderCol}`,
+                backgroundColor: headerBg,
+                color: 'var(--text-color)',
                 fontSize: '0.82rem',
                 fontWeight: '800',
                 cursor: 'pointer'
@@ -1330,9 +1320,9 @@ const RendimientoEquiposTab = ({
               gap: '0.45rem',
               padding: '0.55rem 0.85rem',
               borderRadius: 'var(--border-radius, 6px)',
-              border: '1px solid rgba(234, 179, 8, 0.45)',
-              backgroundColor: isLight ? 'rgba(234, 179, 8, 0.08)' : 'rgba(234, 179, 8, 0.15)',
-              color: isLight ? '#b45309' : '#fbbf24',
+              border: `1px solid ${borderCol}`,
+              backgroundColor: headerBg,
+              color: 'var(--text-color)',
               fontSize: '0.82rem',
               fontWeight: '800',
               cursor: 'pointer'
@@ -1415,9 +1405,9 @@ const RendimientoEquiposTab = ({
                 gap: '0.4rem',
                 padding: '0.55rem 0.85rem',
                 borderRadius: 'var(--border-radius, 6px)',
-                border: '1px solid rgba(239, 68, 68, 0.3)',
-                backgroundColor: isLight ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.15)',
-                color: isLight ? '#dc2626' : '#f87171',
+                border: '1px solid var(--danger-color)',
+                backgroundColor: 'var(--danger-soft)',
+                color: 'var(--danger-color)',
                 fontSize: '0.82rem',
                 fontWeight: '700',
                 cursor: 'pointer'
@@ -1445,7 +1435,7 @@ const RendimientoEquiposTab = ({
           display: 'flex',
           flexDirection: 'column'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#10b981', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: textMuted, fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
             <span>{t('teams.performance.teamsSchools')}</span>
             <School size={16} />
           </div>
@@ -1466,11 +1456,11 @@ const RendimientoEquiposTab = ({
           display: 'flex',
           flexDirection: 'column'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#3b82f6', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: textMuted, fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
             <span>{t('teams.performance.totalSpeakingTime')}</span>
             <Clock size={16} />
           </div>
-          <div style={{ fontSize: '1.45rem', fontWeight: '900', color: '#3b82f6', marginTop: '0.2rem' }}>
+          <div style={{ fontSize: '1.45rem', fontWeight: '900', fontVariantNumeric: 'tabular-nums', color: 'var(--text-color)', marginTop: '0.2rem' }}>
             {formatTiempo(kpisGlobales.totalSegundos)}
           </div>
           <div style={{ fontSize: '0.74rem', color: textMuted }}>
@@ -1487,11 +1477,11 @@ const RendimientoEquiposTab = ({
           display: 'flex',
           flexDirection: 'column'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#8b5cf6', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: textMuted, fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
             <span>{t('teams.performance.motionsApproved')}</span>
             <FileText size={16} />
           </div>
-          <div style={{ fontSize: '1.45rem', fontWeight: '900', color: '#8b5cf6', marginTop: '0.2rem' }}>
+          <div style={{ fontSize: '1.45rem', fontWeight: '900', fontVariantNumeric: 'tabular-nums', color: 'var(--text-color)', marginTop: '0.2rem' }}>
             {kpisGlobales.totalMocionesAprobadas} <span style={{ fontSize: '0.85rem', fontWeight: '600', color: textMuted }}>/ {kpisGlobales.totalMociones}</span>
           </div>
           <div style={{ fontSize: '0.74rem', color: textMuted }}>
@@ -1508,7 +1498,7 @@ const RendimientoEquiposTab = ({
           display: 'flex',
           flexDirection: 'column'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#f59e0b', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: textMuted, fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
             <span>{t('teams.performance.mostSpeakingTime')}</span>
             <Trophy size={16} />
           </div>
@@ -1545,7 +1535,7 @@ const RendimientoEquiposTab = ({
           {/* Selector de Equipo */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
             <span style={{ fontSize: '0.78rem', fontWeight: '700', color: textMuted }}>{t('teams.performance.teamLabel')}</span>
-            <select
+            <select aria-label={t('teams.performance.teamLabel')}
               value={filtroEquipoOrg}
               onChange={(e) => setFiltroEquipoOrg(e.target.value)}
               style={{
@@ -1559,7 +1549,7 @@ const RendimientoEquiposTab = ({
                 cursor: 'pointer'
               }}
             >
-              <option value="TODOS">{t('ui.allTeams')} ({datosEquipos.length})</option>
+              <option value="TODOS">{t('ui.allTeams')} ({nombresEquipos.length})</option>
               {nombresEquipos.map(n => (
                 <option key={n} value={n}>{n}</option>
               ))}
@@ -1592,7 +1582,7 @@ const RendimientoEquiposTab = ({
           {/* Orden */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
             <span style={{ fontSize: '0.78rem', fontWeight: '700', color: textMuted }}>{t('teams.performance.sortLabel')}</span>
-            <select
+            <select aria-label={t('teams.performance.sortLabel')}
               value={ordenOrg}
               onChange={(e) => setOrdenOrg(e.target.value)}
               style={{
@@ -1669,17 +1659,18 @@ const RendimientoEquiposTab = ({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {equiposFiltradosOrg.map((equipo, index) => {
             const isExpandido = equiposExpandidos[equipo.nombre] !== false; // Abierto por defecto
-            const rank = index + 1;
+            // A place only in an order by figures, and only for who has any.
+            const cifra = { TIEMPO: equipo.totalSegundos, MOCIONES: equipo.totalMocionesAprobadas }[ordenOrg];
+            const rank = cifra > 0 ? index + 1 : null;
 
             return (
               <div
                 key={equipo.nombre}
                 style={{
                   backgroundColor: bgCard,
-                  border: `1px solid ${equipo.esSinEquipo ? 'rgba(239, 68, 68, 0.25)' : borderCol}`,
+                  border: `1px solid ${borderCol}`,
                   borderRadius: 'var(--border-radius, 6px)',
                   overflow: 'hidden',
-                  boxShadow: isLight ? '0 2px 8px rgba(0,0,0,0.04)' : 'none',
                   transition: 'all 0.15s ease'
                 }}
               >
@@ -1687,9 +1678,7 @@ const RendimientoEquiposTab = ({
                 <div
                   style={{
                     padding: '1rem 1.25rem',
-                    backgroundColor: equipo.esSinEquipo
-                      ? (isLight ? '#fff1f2' : 'rgba(239, 68, 68, 0.08)')
-                      : headerBg,
+                    backgroundColor: headerBg,
                     borderBottom: isExpandido ? `1px solid ${borderCol}` : 'none',
                     display: 'flex',
                     alignItems: 'center',
@@ -1703,13 +1692,14 @@ const RendimientoEquiposTab = ({
                     onClick={() => toggleExpandir(equipo.nombre)}
                     style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: '1 1 260px', cursor: 'pointer' }}
                   >
-                    {!equipo.esSinEquipo && (
+                    {!equipo.esSinEquipo && rank && (
                       <div style={{
                         width: '28px',
                         height: '28px',
                         borderRadius: '50%',
-                        backgroundColor: rank === 1 ? '#eab308' : (rank === 2 ? '#94a3b8' : (rank === 3 ? '#d97706' : 'rgba(99, 102, 241, 0.15)')),
-                        color: rank <= 3 ? '#ffffff' : '#6366f1',
+                        border: `1px solid ${borderCol}`,
+                        fontVariantNumeric: 'tabular-nums',
+                        color: textMuted,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -1727,7 +1717,7 @@ const RendimientoEquiposTab = ({
                           fontSize: '1.1rem',
                           fontWeight: '800',
                           margin: 0,
-                          color: equipo.esSinEquipo ? '#ef4444' : 'var(--text-color)'
+                          color: 'var(--text-color)'
                         }}>
                           {nombreVisible(equipo, t)}
                         </h3>
@@ -1735,7 +1725,7 @@ const RendimientoEquiposTab = ({
                           fontSize: '0.72rem',
                           padding: '0.15rem 0.5rem',
                           borderRadius: '999px',
-                          backgroundColor: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)',
+                          backgroundColor: 'var(--input-bg)',
                           color: textMuted,
                           fontWeight: '700'
                         }}>
@@ -1745,8 +1735,8 @@ const RendimientoEquiposTab = ({
                           fontSize: '0.72rem',
                           padding: '0.15rem 0.5rem',
                           borderRadius: '999px',
-                          backgroundColor: isLight ? 'rgba(59, 130, 246, 0.1)' : 'rgba(59, 130, 246, 0.2)',
-                          color: '#3b82f6',
+                          backgroundColor: 'var(--input-bg)',
+                          color: textMuted,
                           fontWeight: '700'
                         }}>
                           {t('teams.performance.committeesCount', { count: equipo.totalComites })}
@@ -1761,7 +1751,7 @@ const RendimientoEquiposTab = ({
                       <span style={{ fontSize: '0.68rem', color: textMuted, textTransform: 'uppercase', fontWeight: '700' }}>
                         {t('ui.speakingTime')}
                       </span>
-                      <span style={{ fontSize: '0.92rem', fontWeight: '800', color: '#3b82f6' }}>
+                      <span style={{ fontSize: '0.92rem', fontWeight: '800', fontVariantNumeric: 'tabular-nums', color: 'var(--text-color)' }}>
                         {formatTiempo(equipo.totalSegundos)}
                       </span>
                     </div>
@@ -1770,7 +1760,7 @@ const RendimientoEquiposTab = ({
                       <span style={{ fontSize: '0.68rem', color: textMuted, textTransform: 'uppercase', fontWeight: '700' }}>
                         {t('sidebar.categories.motions')}
                       </span>
-                      <span style={{ fontSize: '0.92rem', fontWeight: '800', color: '#10b981' }}>
+                      <span style={{ fontSize: '0.92rem', fontWeight: '800', fontVariantNumeric: 'tabular-nums', color: 'var(--text-color)' }}>
                         {equipo.totalMocionesAprobadas} <span style={{ fontSize: '0.72rem', color: textMuted }}>/ {equipo.totalMociones}</span>
                       </span>
                     </div>
@@ -1779,7 +1769,7 @@ const RendimientoEquiposTab = ({
                       <span style={{ fontSize: '0.68rem', color: textMuted, textTransform: 'uppercase', fontWeight: '700' }}>
                         {t('ui.speeches2')}
                       </span>
-                      <span style={{ fontSize: '0.92rem', fontWeight: '800', color: '#8b5cf6' }}>
+                      <span style={{ fontSize: '0.92rem', fontWeight: '800', fontVariantNumeric: 'tabular-nums', color: 'var(--text-color)' }}>
                         {equipo.totalIntervenciones}
                       </span>
                     </div>
@@ -1797,9 +1787,9 @@ const RendimientoEquiposTab = ({
                             gap: '0.35rem',
                             padding: '0.35rem 0.65rem',
                             borderRadius: '6px',
-                            border: '1px solid rgba(234, 179, 8, 0.4)',
-                            backgroundColor: isLight ? 'rgba(234, 179, 8, 0.08)' : 'rgba(234, 179, 8, 0.15)',
-                            color: isLight ? '#b45309' : '#fbbf24',
+                            border: `1px solid ${borderCol}`,
+                            backgroundColor: headerBg,
+                            color: 'var(--text-color)',
                             fontSize: '0.76rem',
                             fontWeight: '800',
                             cursor: 'pointer'
@@ -1822,9 +1812,9 @@ const RendimientoEquiposTab = ({
                             gap: '0.35rem',
                             padding: '0.35rem 0.65rem',
                             borderRadius: '6px',
-                            border: '1px solid rgba(16, 185, 129, 0.3)',
-                            backgroundColor: isLight ? 'rgba(16, 185, 129, 0.08)' : 'rgba(16, 185, 129, 0.15)',
-                            color: '#10b981',
+                            border: `1px solid ${borderCol}`,
+                            backgroundColor: headerBg,
+                            color: 'var(--text-color)',
                             fontSize: '0.76rem',
                             fontWeight: '800',
                             cursor: 'pointer'
@@ -1836,12 +1826,10 @@ const RendimientoEquiposTab = ({
                       </div>
                     )}
 
-                    <div
-                      onClick={() => toggleExpandir(equipo.nombre)}
-                      style={{ color: textMuted, display: 'flex', alignItems: 'center', cursor: 'pointer', padding: '4px' }}
-                    >
-                      {isExpandido ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                    </div>
+                    <button type="button" className="live-btn live-btn-small" onClick={() => toggleExpandir(equipo.nombre)}
+                      aria-expanded={Boolean(isExpandido)} aria-label={t('teams.performance.membersOf', { team: nombreVisible(equipo, t) })}>
+                      {isExpandido ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
+                    </button>
                   </div>
                 </div>
 
@@ -1851,7 +1839,7 @@ const RendimientoEquiposTab = ({
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
                       <thead>
                         <tr style={{
-                          backgroundColor: isLight ? '#f8fafc' : 'rgba(0,0,0,0.2)',
+                          backgroundColor: headerBg,
                           borderBottom: `1px solid ${borderCol}`,
                           color: textMuted,
                           fontSize: '0.72rem',
@@ -1871,8 +1859,7 @@ const RendimientoEquiposTab = ({
                           <tr
                             key={`${m.comiteId}_${m.paisId}`}
                             style={{
-                              borderBottom: idx < equipo.miembros.length - 1 ? `1px solid ${borderCol}` : 'none',
-                              backgroundColor: idx % 2 === 0 ? 'transparent' : (isLight ? 'rgba(0,0,0,0.015)' : 'rgba(255,255,255,0.015)')
+                              borderBottom: idx < equipo.miembros.length - 1 ? `1px solid ${borderCol}` : 'none'
                             }}
                           >
                             {/* Delegación & Alumno */}
@@ -1898,7 +1885,7 @@ const RendimientoEquiposTab = ({
                                             fontSize: '0.62rem',
                                             padding: '0.05rem 0.35rem',
                                             borderRadius: '4px',
-                                            backgroundColor: isLight ? '#f1f5f9' : 'rgba(255,255,255,0.06)',
+                                            backgroundColor: 'var(--input-bg)',
                                             color: textMuted,
                                             fontWeight: '600'
                                           }}
@@ -1918,8 +1905,8 @@ const RendimientoEquiposTab = ({
                                 fontSize: '0.76rem',
                                 padding: '0.2rem 0.45rem',
                                 borderRadius: '6px',
-                                backgroundColor: isLight ? '#e0f2fe' : 'rgba(2, 132, 199, 0.15)',
-                                color: isLight ? '#0369a1' : '#38bdf8',
+                                backgroundColor: 'var(--input-bg)',
+                                color: 'var(--text-color)',
                                 fontWeight: '700'
                               }}>
                                 {m.comiteNombre}
@@ -1933,21 +1920,15 @@ const RendimientoEquiposTab = ({
                                 padding: '0.2rem 0.5rem',
                                 borderRadius: '999px',
                                 fontWeight: '700',
-                                backgroundColor: m.estatus === 'Presente y Votando'
-                                  ? (isLight ? '#dbeafe' : 'rgba(59, 130, 246, 0.15)')
-                                  : (m.estatus === 'Presente'
-                                    ? (isLight ? '#dcfce7' : 'rgba(34, 197, 94, 0.15)')
-                                    : (isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.15)')),
-                                color: m.estatus === 'Presente y Votando'
-                                  ? '#2563eb'
-                                  : (m.estatus === 'Presente' ? '#16a34a' : '#dc2626')
+                                backgroundColor: String(m.estatus).startsWith('Presente') ? 'var(--success-soft)' : 'var(--danger-soft)',
+                                color: String(m.estatus).startsWith('Presente') ? 'var(--success-color)' : 'var(--danger-color)'
                               }}>
                                 {t(`sessionValues.${m.estatus}`, m.estatus)}
                               </span>
                             </td>
 
                             {/* Tiempo Hablado */}
-                            <td style={{ padding: '0.6rem 0.75rem', textAlign: 'center', fontWeight: '700', color: m.segHablados > 0 ? '#3b82f6' : textMuted }}>
+                            <td style={{ padding: '0.6rem 0.75rem', textAlign: 'center', fontWeight: '700', color: m.segHablados > 0 ? 'var(--text-color)' : textMuted }}>
                               {formatTiempo(m.segHablados)}
                             </td>
 
@@ -1958,7 +1939,7 @@ const RendimientoEquiposTab = ({
 
                             {/* Mociones */}
                             <td style={{ padding: '0.6rem 0.75rem', textAlign: 'center' }}>
-                              <span style={{ fontWeight: '700', color: m.mocAprobadas > 0 ? '#10b981' : 'inherit' }}>
+                              <span style={{ fontWeight: '700' }}>
                                 {m.mocAprobadas}
                               </span>
                               <span style={{ fontSize: '0.72rem', color: textMuted }}> / {m.mocPresentadas}</span>
@@ -1966,7 +1947,7 @@ const RendimientoEquiposTab = ({
 
                             {/* Enmiendas */}
                             <td style={{ padding: '0.6rem 0.75rem', textAlign: 'center' }}>
-                              <span style={{ fontWeight: '700', color: m.enmAprobadas > 0 ? '#8b5cf6' : 'inherit' }}>
+                              <span style={{ fontWeight: '700' }}>
                                 {m.enmAprobadas}
                               </span>
                               <span style={{ fontSize: '0.72rem', color: textMuted }}> / {m.enmPresentadas}</span>

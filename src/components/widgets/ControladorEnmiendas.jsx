@@ -342,7 +342,7 @@ const ControladorEnmiendas = () => {
     if (eliminarEnmiendaPropuesta) {
       eliminarEnmiendaPropuesta(prop.id);
     }
-    showToast(`Propuesta de ${prop.paisProponente || 'Delegado'} aprobada e incorporada`);
+    showToast(t('ui.proposalAdmitted', { v0: prop.paisProponente || t('ui.aDelegation') }));
   };
 
   // Cada cambio toca una sola cláusula del texto actual: si otra Mesa edita otra cláusula a la vez,
@@ -398,15 +398,10 @@ const ControladorEnmiendas = () => {
   };
 
   // Cargar borrador de ejemplo
-  const handleCargarEjemplo = () => {
-    const parsed = parsearResolucion(t('samples.resolution'));
-    guardarResolucionEnmiendas({
-      titulo: i18n.t('ui.draftResolutionARes79L4'),
-      texto: t('samples.resolution'),
-      articulos: parsed
-    });
+  const handleCargarEjemplo = async () => {
+    if (!await sync.sustituir(t('ui.draftResolutionARes79L4'), t('samples.resolution'))) return;
     setRawInputTexto(t('samples.resolution'));
-    setRawInputTitulo(i18n.t('ui.draftResolutionARes79L4'));
+    setRawInputTitulo(t('ui.draftResolutionARes79L4'));
     setTabInterna('articulos');
     showToast(t('ui.sampleResolutionLoaded'));
   };
@@ -435,19 +430,13 @@ const ControladorEnmiendas = () => {
         throw new Error(t('ui.couldNotExtractFileTextOrTheDocumentIsEmpty'));
       }
 
-      const parsed = parsearResolucion(texto);
       const tituloFinal = nombre || i18n.t('ui.draftResolution');
-
-      guardarResolucionEnmiendas({
-        titulo: tituloFinal,
-        texto: texto,
-        articulos: parsed
-      });
+      if (!await sync.sustituir(tituloFinal, texto)) return;
 
       setRawInputTexto(texto);
       setRawInputTitulo(tituloFinal);
       setTabInterna('articulos');
-      showToast(`Archivo "${file.name}" cargado y parseado`);
+      showToast(t('ui.fileLoaded', { v0: file.name }));
     } catch (err) {
       console.error('Error al procesar archivo:', err);
       const msg = err.message || i18n.t('ui.errorProcessingTheSelectedFile');
@@ -605,17 +594,17 @@ const ControladorEnmiendas = () => {
             flexWrap: 'wrap'
           }}>
             <span style={{ fontWeight: '700' }}>
-              {articulosOperativos.length} {articulosOperativos.length === 1 ? t('ui.article') : t('ui.articles')}
+              {t('counts.articles', { count: articulosOperativos.length })}
               {tienePreambulo && t('ui.preamble')}
             </span>
             <span>•</span>
-            <span style={{ color: 'var(--warning-color)', fontWeight: '700' }}>{enmiendasPendientes} {t('ui.pending')}</span>
+            <span style={{ color: 'var(--warning-color)', fontWeight: '700' }}>{t('counts.pending', { count: enmiendasPendientes })}</span>
             <span>•</span>
-            <span style={{ color: 'var(--success-color)', fontWeight: '700' }}>{enmiendasAceptadas} {t('ui.accepted')}</span>
+            <span style={{ color: 'var(--success-color)', fontWeight: '700' }}>{t('counts.accepted', { count: enmiendasAceptadas })}</span>
             {enmiendasRechazadas > 0 && (
               <>
                 <span>•</span>
-                <span style={{ color: 'var(--danger-color)', fontWeight: '700' }}>{enmiendasRechazadas} {t('ui.rejected')}</span>
+                <span style={{ color: 'var(--danger-color)', fontWeight: '700' }}>{t('counts.rejected', { count: enmiendasRechazadas })}</span>
               </>
             )}
             {sync.disponible && sync.documentoOrigen && (

@@ -53,6 +53,22 @@ export default function useResolucionesComite({ listar = true } = {}) {
     return () => window.removeEventListener('openmun_documentos_actualizados', alCambiar);
   }, [listar, cargar, comiteId]);
 
+  // Otro texto en el controlador: las enmiendas eran del anterior y se van con él, así que se pregunta.
+  const confirmarCambio = useCallback(titulo => {
+    const { articulos = [], enmiendas = [] } = sesionRef.current || {};
+    if (!articulos.length && !enmiendas.length) return true;
+    return confirm({
+      title: t('amendmentsSync.replaceTitle'),
+      message: t('amendmentsSync.replaceMessage', { v0: titulo }),
+      confirmText: t('amendmentsSync.open'),
+      cancelText: t('common.cancel', 'Cancelar'),
+      type: 'warning'
+    });
+  }, [confirm, t]);
+  const poner = useCallback((titulo, texto, documentoOrigen = null) => setEnmiendasSesion({
+    tituloProyecto: titulo, textoResolucion: texto, articulos: parsearResolucion(texto), enmiendas: [], documentoOrigen
+  }), [setEnmiendasSesion]);
+
   const abrir = useCallback(async (doc, { lanzar = false } = {}) => {
     const fallo = (mensaje) => {
       if (lanzar) throw new Error(mensaje);
@@ -60,38 +76,21 @@ export default function useResolucionesComite({ listar = true } = {}) {
       return false;
     };
     if (!resolucionSeAbre(doc)) return fallo(t('amendmentsSync.unsupported'));
-    const actual = sesionRef.current || {};
-    const hayTrabajo = (actual.articulos?.length || 0) > 0 || (actual.enmiendas?.length || 0) > 0;
-    if (hayTrabajo && actual.documentoOrigen?.id !== doc.id) {
-      const ok = await confirm({
-        title: t('amendmentsSync.replaceTitle'),
-        message: t('amendmentsSync.replaceMessage', { v0: doc.titulo || doc.nombre }),
-        confirmText: t('amendmentsSync.open'),
-        cancelText: t('common.cancel', 'Cancelar'),
-        type: 'warning'
-      });
-      if (!ok) return false;
-    }
+    if (sesionRef.current?.documentoOrigen?.id !== doc.id && !await confirmarCambio(doc.titulo || doc.nombre)) return false;
     setOcupado('abrir:' + doc.id);
     setError(null);
     try {
       const archivo = await leerDocumento(comiteId, conferenciaId, doc);
       const { texto } = await extraerTextoDeArchivo(archivo);
       if (!texto?.trim()) throw new Error(t('ui.couldNotExtractFileTextOrTheDocumentIsEmpty'));
-      setEnmiendasSesion({
-        tituloProyecto: doc.titulo || doc.nombre,
-        textoResolucion: texto,
-        articulos: parsearResolucion(texto),
-        enmiendas: [],
-        documentoOrigen: { id: doc.id, titulo: doc.titulo || doc.nombre }
-      });
+      poner(doc.titulo || doc.nombre, texto, { id: doc.id, titulo: doc.titulo || doc.nombre });
       return true;
     } catch (err) {
       return fallo(mensajeErrorServidor(err, t));
     } finally {
       setOcupado(null);
     }
-  }, [comiteId, conferenciaId, confirm, setEnmiendasSesion, t]);
+  }, [comiteId, conferenciaId, confirmarCambio, poner, t]);
 
   const guardar = useCallback(async () => {
     const actual = sesionRef.current || {};
@@ -122,6 +121,12 @@ export default function useResolucionesComite({ listar = true } = {}) {
     limpiarError: () => setError(null),
     documentoOrigen: enmiendasSesion?.documentoOrigen || null,
     abrir,
+    // Un texto que no es de «Resoluciones» (un archivo del equipo, el ejemplo). Devuelve si se cambió.
+    async sustituir(titulo, texto) {
+      if (!await confirmarCambio(titulo)) return false;
+      poner(titulo, texto);
+      return true;
+    },
     guardar,
     recargar: cargar
   };

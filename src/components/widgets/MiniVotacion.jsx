@@ -68,7 +68,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
   const totalAsistentes = paisesAsistentes.length;
   const { favor, contra, abstencion, emitidos: votosEmitidos, requeridos } = resultado;
   const estadoVotacion = { vetada: 'VETO EJERCIDO', aprobada: 'APROBADA', rechazada: 'RECHAZADA' }[resultado.estado] || 'EN CURSO';
-  const etiquetaEstado = { vetada: t('ui.vetoExercised'), aprobada: t('voting.stateApproved'), rechazada: t('voting.stateRejected') }[resultado.estado] || t('voting.stateInProgress');
+  const etiquetaEstado = { vetada: t('ui.vetoExercised'), aprobada: t('voting.stateApproved'), rechazada: t('voting.stateRejected') }[resultado.estado] || t(votacion.abierta && !votacion.cerrada ? 'voting.stateInProgress' : 'voting.stateNotOpen');
 
   // La enmienda que se vota, si la votación se abrió desde ella: es la única que su resultado cambia.
   const enmiendaAsociada = useMemo(() => {
@@ -1189,7 +1189,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
                 <div>
                   <div style={{ fontSize: '1rem', fontWeight: '800' }}>{asunto}</div>
                   <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)' }}>
-                    {totalAsistentes} {t('ui.delegationsMajority')} {tipoMayoria} · {tipoVotacion === 'substantive' ? t('voting.substantiveShort') : t('voting.proceduralShort')}
+                    {t('counts.delegationsMajority', { count: totalAsistentes })} {tipoMayoria} · {tipoVotacion === 'substantive' ? t('voting.substantiveShort') : t('voting.proceduralShort')}
                   </div>
                 </div>
               </div>

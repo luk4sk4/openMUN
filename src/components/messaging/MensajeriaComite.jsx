@@ -16,7 +16,9 @@ import {
   Volume2,
   VolumeX,
   Clock,
-  Download
+  Download,
+  X,
+  ArrowRight
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLiveRoom } from '../../context/LiveRoomContext';
@@ -751,11 +753,11 @@ const MensajeriaComite = ({
                     }}
                   />
                   {busqueda && (
-                    <button
+                    <button aria-label={t('avisos.clearSearch')}
                       onClick={() => setBusqueda('')}
                       style={{ background: 'transparent', border: 'none', color: 'var(--muted-text)', cursor: 'pointer', fontSize: '0.75rem' }}
                     >
-                      ✕
+                      <X size={14} aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -879,7 +881,7 @@ const MensajeriaComite = ({
                           <span style={{ fontSize: '0.82rem', fontWeight: '800', color: 'var(--text-color)' }}>
                             {nombreEnNota(nota.from, t)}
                           </span>
-                          <span style={{ fontSize: '0.75rem', color: 'var(--muted-text)' }}>➔</span>
+                          <ArrowRight size={13} aria-label={t('messaging.to')} style={{ color: 'var(--muted-text)' }} />
                           <span style={{ fontSize: '0.82rem', fontWeight: '800', color: 'var(--accent-color)' }}>
                             {nombreEnNota(nota.to, t)}
                           </span>

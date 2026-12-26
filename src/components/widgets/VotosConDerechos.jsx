@@ -169,8 +169,8 @@ function ListaDerechosContent({ delegaciones, sesion }) {
 
             <span className={`rights-side-badge ${safeVotos[paisActivo.id] === 'favor' ? 'favor' : 'contra'}`}>
               {safeVotos[paisActivo.id] === 'favor'
-                ? `✓ ${t('voting.inFavorWithRights', 'A favor con derechos')}`
-                : `✕ ${t('voting.againstWithRights', 'En contra con derechos')}`}
+                ? t('voting.inFavorWithRights')
+                : t('voting.againstWithRights')}
             </span>
           </div>
 

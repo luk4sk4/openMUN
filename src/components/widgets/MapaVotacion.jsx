@@ -959,7 +959,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                 {t('voting.voteType', 'Tipo de Votación')}
               </label>
               <span style={{ fontSize: '0.68rem', color: 'var(--muted-text)' }}>
-                {tipoVotacion === 'procedural' ? `🚫 ${t('voting.abstentionForbidden', 'Abstención prohibida')}` : `✅ ${t('voting.abstentionAllowed', 'Abstención permitida')}`}
+                {tipoVotacion === 'procedural' ? t('voting.abstentionForbidden') : t('voting.abstentionAllowed')}
               </span>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
@@ -1357,9 +1357,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: '800', fontSize: '0.85rem', color: 'var(--text-color)' }}>
               {tooltipData.countryObj ? (
                 <CountryFlag bandera={tooltipData.countryObj.bandera} nombre={tooltipData.name} size="xs" />
-              ) : (
-                <span style={{ fontSize: '0.75rem', opacity: 0.6 }}>🌐</span>
-              )}
+              ) : null}
               <span style={{ maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {tooltipData.name}
               </span>

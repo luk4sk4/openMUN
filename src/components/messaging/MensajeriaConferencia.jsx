@@ -13,7 +13,8 @@ import {
   RefreshCw,
   Bell,
   EyeOff,
-  RotateCcw
+  RotateCcw,
+  X
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -618,7 +619,7 @@ const MensajeriaConferencia = ({
                       aria-label={t('avisos.clearSearch')}
                       style={{ background: 'transparent', border: 'none', color: 'var(--muted-text)', cursor: 'pointer', fontSize: '0.75rem' }}
                     >
-                      ✕
+                      <X size={14} aria-hidden="true" />
                     </button>
                   )}
                 </div>

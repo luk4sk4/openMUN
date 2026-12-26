@@ -12,7 +12,8 @@ import {
   ShieldCheck,
   Building2,
   Save,
-  History
+  History,
+  X
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
@@ -716,7 +717,7 @@ const SessionMenuDropdown = ({
                       >
                         {cloudLoading ? '...' : t('ui.save')}
                       </button>
-                      <button
+                      <button aria-label={t('common.cancel')}
                         type="button"
                         onClick={() => setQuickSaveOpen(false)}
                         style={{
@@ -729,7 +730,7 @@ const SessionMenuDropdown = ({
                           cursor: 'pointer'
                         }}
                       >
-                        ✕
+                        <X size={14} aria-hidden="true" />
                       </button>
                     </div>
                   </div>

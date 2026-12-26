@@ -13,7 +13,8 @@ import {
   Trash2,
   Layers,
   Clock,
-  RotateCcw
+  RotateCcw,
+  X
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import { useColas } from '../../hooks/useColas';
@@ -188,13 +189,6 @@ const SelectorAleatorio = () => {
     ctx.strokeStyle = '#60a5fa';
     ctx.lineWidth = 3;
     ctx.stroke();
-
-    // Icono central
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '14px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('⚖️', 0, 1);
 
     ctx.restore();
 
@@ -461,9 +455,9 @@ const SelectorAleatorio = () => {
               outline: 'none'
             }}
           >
-            <option value="PRESENTES">🟢 {t('random.onlyPresent', 'Solo Presentes')}</option>
-            <option value="MENOS_INTERVENCIONES">📉 {t('random.leastInterventions', 'Menos Participación')}</option>
-            <option value="TODOS">🌐 {t('random.allDelegations', 'Todas las Delegaciones')}</option>
+            <option value="PRESENTES">{t('random.onlyPresent', 'Solo Presentes')}</option>
+            <option value="MENOS_INTERVENCIONES">{t('random.leastInterventions', 'Menos Participación')}</option>
+            <option value="TODOS">{t('random.allDelegations', 'Todas las Delegaciones')}</option>
           </select>
         </div>
 
@@ -936,7 +930,7 @@ const SelectorAleatorio = () => {
                   <Trash2 size={14} />
                 </button>
               )}
-              <button
+              <button aria-label={t('common.close')}
                 onClick={() => setMostrarHistorial(false)}
                 style={{
                   background: 'transparent',
@@ -948,7 +942,7 @@ const SelectorAleatorio = () => {
                   padding: '0 4px'
                 }}
               >
-                ✕
+                <X size={14} aria-hidden="true" />
               </button>
             </div>
           </div>

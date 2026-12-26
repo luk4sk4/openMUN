@@ -19,7 +19,8 @@ import {
   School,
   RefreshCw,
   GraduationCap,
-  LogOut
+  LogOut,
+  Crown
 } from 'lucide-react';
 import CountryFlag from '../common/CountryFlag';
 import { normalizarDatosComite } from '../../utils/sessionValidator';
@@ -1133,7 +1134,7 @@ const RendimientoEquiposTab = ({
                               <div>
                                 <div style={{ fontWeight: '700', color: 'var(--text-color)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                                   <span>{m.paisNombre}</span>
-                                  {m.veto && <span title={t('teams.performance.vetoPower')} style={{ fontSize: '0.7rem' }}>👑</span>}
+                                  {m.veto && <Crown size={12} color="var(--warning-color)" aria-label={t('teams.performance.vetoPower')} />}
                                 </div>
                                 {m.delegado ? (
                                   <div style={{ fontSize: '0.76rem', color: '#10b981', fontWeight: '700' }}>
@@ -1881,7 +1882,7 @@ const RendimientoEquiposTab = ({
                                 <div>
                                   <div style={{ fontWeight: '700', color: 'var(--text-color)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                                     <span>{m.paisNombre}</span>
-                                    {m.veto && <span title={t('teams.performance.vetoPower')} style={{ fontSize: '0.7rem' }}>👑</span>}
+                                    {m.veto && <Crown size={12} color="var(--warning-color)" aria-label={t('teams.performance.vetoPower')} />}
                                   </div>
                                   {m.delegado && (
                                     <div style={{ fontSize: '0.72rem', color: textMuted }}>

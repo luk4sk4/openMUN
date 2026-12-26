@@ -2139,7 +2139,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       <option value="GLOBAL">{t('ui.globalTasksOnlyVenue')}</option>
                       <optgroup label={t('ui.byCommittee')}>
                         {listaComitesConsolidada.map(c => (
-                          <option key={`FILTRO_${c.id}`} value={c.id}>🏛️ {c.nombre}</option>
+                          <option key={`FILTRO_${c.id}`} value={c.id}>{c.nombre}</option>
                         ))}
                       </optgroup>
                     </select>
@@ -2206,7 +2206,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       >
                         <option value="GLOBAL">{t('ui.globalVenue')}</option>
                         {listaComitesConsolidada.map(c => (
-                          <option key={`ADD_${c.id}`} value={c.id}>🏛️ {c.nombre}</option>
+                          <option key={`ADD_${c.id}`} value={c.id}>{c.nombre}</option>
                         ))}
                       </select>
 
@@ -2300,7 +2300,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                                       borderRadius: '4px',
                                       fontWeight: '600'
                                     }}>
-                                      🏛️ {nombreComite}
+                                      {nombreComite}
                                     </span>
                                   ) : (
                                     <span style={{
@@ -2323,7 +2323,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                                       borderRadius: '4px',
                                       fontWeight: '600'
                                     }}>
-                                      👤 {task.asignado_a}
+                                      {task.asignado_a}
                                     </span>
                                   )}
                                 </span>

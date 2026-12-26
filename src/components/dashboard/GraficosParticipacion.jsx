@@ -470,7 +470,7 @@ const GraficosParticipacion = ({
           {/* Lista de delegaciones en Podio */}
           {listaActivaParaPodio.slice(0, 8).map((del, idx) => {
             const pct = getPorcentajeSegunMetrica(del);
-            const medalla = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `#${idx + 1}`));
+            const medalla = `${idx + 1}.`;
             const colorBarra = idx === 0 
               ? 'var(--warning-color)' 
               : (idx === 1 ? 'var(--muted-text)' : (idx === 2 ? 'var(--accent-color)' : 'var(--info-color)'));

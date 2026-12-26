@@ -261,7 +261,7 @@ const MatrizPaises = ({ soloMira = false }) => {
 
           {p.observador && <span className="attendance-observer" title={t('voting.observerHint')}>{t('voting.observer')}</span>}
 
-          {/* Botón / Indicador de Veto 👑 */}
+          {/* Botón / Indicador de veto */}
           <button
             className={`attendance-veto${p.veto ? ' is-veto' : ''}`}
             onClick={() => toggleVetoPais(p.id)}

@@ -15,10 +15,12 @@ export const limpiarParametrosDeEntrada = () => {
 };
 
 // Entrar como Mesa en un comité con una sesión de Mesa ya abierta (código personal o PIN de
-// Mesa): carga el comité y lleva al panel de Mesa. Los mismos pasos que desde la conferencia.
+// Mesa): carga el comité, lleva al panel de Mesa y entra en su sala. Los mismos pasos que desde la
+// conferencia: un comité de conferencia se modera Online, y lo que se hiciera antes de entrar en la sala se
+// perdería al entrar, porque manda lo que tiene el servidor.
 export function useEntrarComoMesa() {
   const { t } = useTranslation();
-  const { setViewMode } = useLiveRoom();
+  const { setViewMode, enterRoomAsChair } = useLiveRoom();
   const { establecerEstadoComiteCompleto, cambiarTipoSesion } = useSession();
   const { addToast } = useToast();
 
@@ -49,5 +51,6 @@ export function useEntrarComoMesa() {
     limpiarParametrosDeEntrada();
     addToast({ type: 'success', title: t('ui.sessionLoadedSuccessfully'), message: t('ui.youHaveJoinedTheChairOf', { v0: name }), duration: 4000 });
     setViewMode('chair');
-  }, [t, setViewMode, establecerEstadoComiteCompleto, cambiarTipoSesion, addToast]);
+    await enterRoomAsChair();
+  }, [t, setViewMode, enterRoomAsChair, establecerEstadoComiteCompleto, cambiarTipoSesion, addToast]);
 }

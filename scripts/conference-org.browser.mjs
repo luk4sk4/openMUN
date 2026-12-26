@@ -168,6 +168,31 @@ test('the Staff panel names its fields and tells the time like a person', { time
   } finally { await org.close(); }
 });
 
+test('a chair with a personal code is in the room at once: the roll call it takes reaches everybody', { timeout: 60_000 }, async () => {
+  const id = newId();
+  const org = await organizer(id);
+  const chair = await openPerson(app);
+  try {
+    const link = await org.page.evaluate(async committee => {
+      const { luaxAccess } = await import('/src/services/luaxAccess.js');
+      const { signInLink } = await import('/src/utils/profileCodes.js');
+      const { perfiles } = await luaxAccess.importProfiles(committee.slice(0, -2), [{ nombre: 'Marta Ruiz', rol: 'chair', comiteId: committee }]);
+      return signInLink(perfiles[0].codigo);
+    }, id + '-a');
+    await chair.page.goto(link);
+    await chair.page.locator('#personal-code-input + button').click();
+    await chair.page.locator('.dashboard-mode-option[aria-pressed="true"]', { hasText: 'Online' }).waitFor();
+    await chair.page.getByRole('button', { name: 'Ausente', exact: true }).first().click();
+    const inServer = () => org.page.evaluate(async ([committee, conference]) => {
+      const { luaxAccess } = await import('/src/services/luaxAccess.js');
+      return (await luaxAccess.getCommittee(committee, conference, { organization: true })).datos_json.paises[0].estatus;
+    }, [id + '-a', id]);
+    for (let i = 0; i < 20 && await inServer() !== 'Ausente'; i++) await chair.page.waitForTimeout(150);
+    assert.equal(await inServer(), 'Ausente');
+    assert.deepEqual([org.errors, chair.errors], [[], []]);
+  } finally { await org.close(); await chair.close(); }
+});
+
 test('a notice for a whole committee reaches Backroom, and names the committee', { timeout: 60_000 }, async () => {
   const id = newId();
   const org = await organizer(id);

@@ -43,7 +43,7 @@ const initialRole = () => {
 
 const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
   const { t } = useTranslation();
-  const { joinRoom, enterRoomAsChair, error } = useLiveRoom();
+  const { joinRoom, error } = useLiveRoom();
   const entrarComoMesa = useEntrarComoMesa();
   const [errorMesa, setErrorMesa] = useState(null);
   const errorVisible = errorMesa || error;
@@ -89,7 +89,6 @@ const JoinSessionView = ({ isLight: propIsLight, onBackToChair }) => {
         await luaxAccess.verifyChair(committeeId, passwordInput.trim());
         const sesion = luaxAccess.socketSession(committeeId, null, 'chair');
         await entrarComoMesa({ committeeId, conferenceId: sesion.conferenceId });
-        await enterRoomAsChair();
       } catch (err) {
         setErrorMesa([400, 401, 403, 404].includes(err?.status) ? t('views.join.chairPinWrong') : mensajeErrorServidor(err, t, 'join'));
       }

@@ -55,6 +55,7 @@ test('Local: both tabs run the same debate and scoring, and either can close', {
     await ana.page.locator('.dashboard-tabs-scroll button', { hasText: 'GSL' }).click();
     await ana.page.getByRole('button', { name: /Pausar/ }).first().waitFor();
     // The shortcuts of the main tab work here too.
+    await privada.waitForTimeout(1200); // some time has to pass for it to be resumed and not started
     await privada.locator('main').click({ position: { x: 400, y: 500 } });
     await privada.keyboard.press('Space');
     await privada.locator('.secretariat-debate-timer-bar').getByRole('button', { name: 'Reanudar' }).waitFor();

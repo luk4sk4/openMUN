@@ -109,6 +109,7 @@ function crossProbes(A, B) {
     'committee.create': [{ confId: B.conferenceId, id: 'stolen', nombre: 'Stolen' }, { id: b2, nombre: 'Hijacked' }],
     'committee.get': [{ comiteId: b1 }, { comiteId: b2, confId: A.conferenceId }],
     'committee.update': [{ comiteId: b1, nombre: 'Hijacked', datos_json: { paises: [] } }],
+    'committee.addCountries': [{ comiteId: b1, paises: [{ nombre: 'Hijacked' }] }, { comiteId: b2, confId: A.conferenceId, paises: [{ nombre: 'Hijacked' }] }],
     'committee.delete': [{ comiteId: b2 }],
     'committee.credentials': [{ comiteId: b1, staff: 'hijacked-staff' }],
     'committee.session': [{ comiteId: b1, role: 'chair' }],

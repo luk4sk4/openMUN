@@ -89,6 +89,12 @@ function avisarTipoSesion(tipo) {
 }
 // La votación con la que empieza un comité: las reglas son las mismas que pone el servidor.
 const votacionInicial = () => ({ asunto: i18n.t('ui.draftResolutionMotion'), ...VOTACION_INICIAL, votos: {} });
+// Lo que hace falta para que una enmienda entre en el texto: las etiquetas en el idioma de la Mesa y, si la
+// resolución aún no está separada en cláusulas, las que tiene.
+const datosParaEnmendar = ({ articulos, textoResolucion } = {}) => ({
+  etiquetas: etiquetasResolucion(),
+  ...(!(Array.isArray(articulos) && articulos.length > 0) && textoResolucion && { articulosBase: parsearResolucion(textoResolucion) })
+});
 const puntuacionGuardada = () => {
   try { return normalizarPuntuacion(JSON.parse(localStorage.getItem('openmun_puntuacion'))); } catch { return null; }
 };
@@ -881,8 +887,13 @@ export const SessionProvider = ({ children }) => {
     avisarTipoSesion(despachar('abrirVotacion', { asunto: i18n.t('ui.draftResolutionMotion') }).tipoSesion);
   }, [despachar]);
 
+  // Si se votaba una enmienda, el resultado decide la enmienda: se devuelve cómo queda (o null).
   const cerrarVotacion = useCallback(() => {
-    avisarTipoSesion(despachar('cerrarVotacion', {}).tipoSesion);
+    const { enmiendasSesion: resolucion, votacionSesion: votacion } = stateRef.current;
+    const pendiente = (resolucion?.enmiendas || []).some(e => e.id === votacion?.enmiendaId && e.estado === 'pendiente');
+    const siguiente = despachar('cerrarVotacion', pendiente ? datosParaEnmendar(resolucion) : {});
+    avisarTipoSesion(siguiente.tipoSesion);
+    return pendiente && siguiente.votacionSesion?.cerrada ? siguiente.enmiendasSesion.enmiendas.find(e => e.id === votacion.enmiendaId) : null;
   }, [despachar]);
 
   // Celebración al finalizar votación (mazo siempre + confeti si se aprueba)
@@ -1198,11 +1209,7 @@ export const SessionProvider = ({ children }) => {
     const prev = stateRef.current.enmiendasSesion || {};
     const target = (prev.enmiendas || []).find(e => e.id === enmiendaId);
     if (!target) return false;
-    const payload = { enmiendaId, nuevoEstado, etiquetas: etiquetasResolucion() };
-    if (nuevoEstado === 'aceptada' && !(Array.isArray(prev.articulos) && prev.articulos.length > 0) && prev.textoResolucion) {
-      payload.articulosBase = parsearResolucion(prev.textoResolucion);
-    }
-    const siguiente = despachar('resolverEnmiendaResolucion', payload, emitir);
+    const siguiente = despachar('resolverEnmiendaResolucion', { enmiendaId, nuevoEstado, ...datosParaEnmendar(prev) }, emitir);
     const resultado = (siguiente.enmiendasSesion?.enmiendas || []).find(e => e.id === enmiendaId);
     return resultado?.estado === nuevoEstado ? true : (resultado?.conflicto || false);
   }, [despachar]);
@@ -1229,7 +1236,9 @@ export const SessionProvider = ({ children }) => {
 
   const cambiarTipoSesion = useCallback((nuevoTipo, emitir = true) => {
     const cleanTipo = String(nuevoTipo || 'formal').toLowerCase();
-    despachar('cambiarTipoSesion', { tipo: cleanTipo }, emitir);
+    const { tipoSesion: previo, votacionSesion: votacion, enmiendasSesion: resolucion } = stateRef.current;
+    // Salir de la votación puede cerrarla, y con ella decidir la enmienda que se votaba.
+    despachar('cambiarTipoSesion', { tipo: cleanTipo, ...(previo === 'votacion' && votacion?.enmiendaId && datosParaEnmendar(resolucion)) }, emitir);
     avisarTipoSesion(cleanTipo);
   }, [despachar]);
 

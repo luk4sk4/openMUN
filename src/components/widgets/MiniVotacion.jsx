@@ -99,8 +99,9 @@ const MiniVotacion = ({ hideHeader = false }) => {
 
   const handleAplicarDecisionEnmienda = (decision) => {
     if (enmiendaAsociada && resolverEnmiendaResolucion) {
-      if (!resolverEnmiendaResolucion(enmiendaAsociada.id, decision)) {
-        addToast(t('ui.amendmentSelectionOutdated'), 'error');
+      const resultado = resolverEnmiendaResolucion(enmiendaAsociada.id, decision);
+      if (resultado !== true) {
+        addToast(t(resultado === 'texto' ? 'ui.amendmentConflictText' : 'ui.amendmentSelectionOutdated'), 'error');
         return;
       }
     }

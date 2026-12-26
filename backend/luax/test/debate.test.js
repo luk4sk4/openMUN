@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const { reduceDebate, normalizarAjustes, SESSION_ACTIONS, CHAIR_ONLY_KEYS, speakingOutcome, normalizarVoto, diffOps, applyOps,
   relojEn, RELOJ_INICIAL, resultadoVotacion, puedeAbstenerse, turnoDe } = require('../src/shared/debate.mjs');
 const { AMPLIAR, TIPOS_BASE, compararMociones, sePuedeAmpliar, tipoDe, tiposDeMocion } = require('../src/shared/mociones.mjs');
+const { aplicarInverso, inverso } = require('../src/shared/deshacer.mjs');
 const { sessionActions } = require('../src/services/policy');
 
 const AT = Date.UTC(2026, 10, 27, 10, 0, 0);
@@ -224,6 +225,32 @@ test('an amendment stays tied to its vote only while the title is its own', () =
   assert.equal(amendment.votacionSesion.enmiendaId, 'e1');
   assert.equal(run('configurarVotacion', { ajustes: { tipoMayoria: '2/3' } }, amendment).votacionSesion.enmiendaId, 'e1');
   assert.equal(run('configurarVotacion', { ajustes: { asunto: 'Whole draft' } }, amendment).votacionSesion.enmiendaId, null);
+});
+
+test('closing the vote of an amendment settles the amendment, and one undo takes both back', () => {
+  const enmienda = { id: 'e1', tipo: 'modificacion', articuloId: 'a1', textoOriginal: 'uno', textoPropuesto: 'dos', estado: 'pendiente', paisProponente: 'España' };
+  const start = deepFreeze({ ...base(), enmiendasSesion: { tituloProyecto: 'R1', textoResolucion: 'uno', articulos: [{ id: 'a1', numero: 1, prefijo: 'Art. 1', texto: 'uno' }], enmiendas: [enmienda] } });
+  const open = run('abrirVotacion', {}, run('configurarVotacion', { ajustes: { asunto: 'Amendment 1', enmiendaId: 'e1', votos: {} } }, start));
+  const vote = votos => Object.entries(votos).reduce((state, [countryIdentifier, voto]) => run('registrarVotoPais', { countryIdentifier, voto }, state), open);
+  const texto = state => [state.enmiendasSesion.enmiendas[0].estado, state.enmiendasSesion.articulos[0].texto];
+
+  const voted = vote({ fr: 'favor', es: 'favor' });
+  assert.deepEqual(texto(voted), ['pendiente', 'uno'], 'not before the chair closes it');
+  const passed = run('cerrarVotacion', {}, voted);
+  assert.deepEqual(texto(passed), ['aceptada', 'dos']);
+  assert.deepEqual(texto(run('cambiarTipoSesion', { tipo: 'formal' }, voted)), ['aceptada', 'dos'], 'leaving the voting mode closes it too');
+  assert.deepEqual(texto(run('cerrarVotacion', {}, vote({ fr: 'contra', es: 'favor' }))), ['rechazada', 'uno'], 'vetoed');
+  assert.deepEqual(texto(run('cerrarVotacion', {}, open)), ['pendiente', 'uno'], 'nobody voted');
+
+  // The chair settled it by hand before closing: closing does not go back on it.
+  const byHand = run('resolverEnmiendaResolucion', { enmiendaId: 'e1', nuevoEstado: 'rechazada' }, voted);
+  assert.deepEqual(texto(run('cerrarVotacion', {}, byHand)), ['rechazada', 'uno']);
+  // Its clause changed meanwhile: it stays pending and marked, and the vote is closed all the same.
+  const edited = run('cerrarVotacion', {}, run('editarArticulo', { articuloId: 'a1', texto: 'otra cosa' }, voted));
+  assert.deepEqual([...texto(edited), edited.enmiendasSesion.enmiendas[0].conflicto, edited.votacionSesion.cerrada.estado], ['pendiente', 'otra cosa', 'texto', 'aprobada']);
+
+  const undone = aplicarInverso(passed, inverso(voted, passed));
+  assert.deepEqual([texto(undone), undone.tipoSesion], [['pendiente', 'uno'], 'votacion']);
 });
 
 test('a losing vote with a P5 against is lost, not vetoed', () => {

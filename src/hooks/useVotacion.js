@@ -7,6 +7,10 @@ import { avanzarPaseLista, listaPaseLista, PASE_INICIAL, puedeVotar, resultadoVo
 
 const objeto = value => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
 
+// Qué pasó con la enmienda al cerrar su votación.
+const AVISO_ENMIENDA = { aceptada: 'ui.amendmentAcceptedAndIncorporatedIntoTheText', rechazada: 'ui.amendmentRejected2',
+  texto: 'ui.amendmentConflictText', posterior: 'ui.amendmentConflictLater' };
+
 // Lo que comparten los paneles de votación de la Mesa (lista, mapa y rápida): quién vota, el recuento, el
 // pase de lista y abrir o cerrar la votación. Todo sale de la sala, así que cambiar de pestaña no pierde
 // el pase de lista y dos presidentes ven lo mismo.
@@ -52,7 +56,8 @@ export function useVotacion() {
         title: t('voting.closeEarlyTitle'), message: t('voting.closeEarlyMessage', { count: pendientes }),
         confirmText: t('voting.close'), cancelText: t('common.cancel'), type: 'warning'
       }))) return;
-      cerrarVotacion();
+      const enmienda = cerrarVotacion();
+      if (enmienda) addToast(t(AVISO_ENMIENDA[enmienda.conflicto || enmienda.estado]), enmienda.conflicto ? 'error' : 'success');
     },
     async reiniciar() {
       if (resultado.emitidos > 0 && !sesion.cerrada && !(await confirm({

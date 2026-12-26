@@ -259,16 +259,20 @@ function abrirVotacion(state, p, id, at) {
     ronda: sesion.ronda ?? id, modoPrevio: next.tipoSesion === 'votacion' ? 'formal' : next.tipoSesion || 'formal' } });
 }
 
-// Closing it writes the result down, shows it to the delegations and goes back to the debate.
+// Closing it writes the result down, shows it to the delegations and goes back to the debate. The vote
+// of an amendment settles the amendment too: passed, it enters the text; otherwise it is rejected.
 // modo: where the chair goes, when they left the vote by choosing another mode.
-function cerrarVotacion(state, id, at, modo) {
+function cerrarVotacion(state, p, id, at, modo) {
   const sesion = object(state.votacionSesion);
   const tipoSesion = modo || (state.tipoSesion === 'votacion' ? sesion.modoPrevio || 'formal' : state.tipoSesion);
   const r = resultadoVotacion(state.paises, { ...sesion, cerrada: true });
   const next = set(anotarVotacion(state, r, id, at), { tipoSesion });
   if (next.historicoVotaciones === state.historicoVotaciones) return next; // nobody voted, or it was already closed
   const { favor, contra, abstencion, estado, decidida } = r;
-  return { ...next, votacionSesion: { ...object(next.votacionSesion), cerrada: { favor, contra, abstencion, estado, decidida, fecha: iso(at) } } };
+  const cerrada = { ...next, votacionSesion: { ...object(next.votacionSesion), cerrada: { favor, contra, abstencion, estado, decidida, fecha: iso(at) } } };
+  if (list(object(state.enmiendasSesion).enmiendas).find(e => e?.id === sesion.enmiendaId)?.estado !== 'pendiente') return cerrada;
+  return resolverEnmienda(cerrada, { enmiendaId: sesion.enmiendaId, nuevoEstado: estado === 'aprobada' ? 'aceptada' : 'rechazada',
+    etiquetas: p.etiquetas, articulosBase: p.articulosBase }, id);
 }
 
 // Where the roll call of a vote is, shared by the chairs: { ronda, indice, pasados, terminado }.
@@ -934,7 +938,7 @@ function reduceAction(current, action) {
       // Leaving the voting mode closes a vote that has its result, as the button does; a half-done one waits.
       const { finalizada, vetada } = resultadoVotacion(current.paises, current.votacionSesion);
       return current.tipoSesion === 'votacion' && tipoSesion !== 'votacion' && (finalizada || vetada)
-        ? cerrarVotacion(current, id, at, tipoSesion)
+        ? cerrarVotacion(current, p, id, at, tipoSesion)
         // A break stops the clock: nobody is speaking.
         : tipoSesion === 'receso' && object(current.relojDebateState).corriendo
           ? controlarReloj(set(current, { tipoSesion }), 'stop', {}, at) : set(current, { tipoSesion });
@@ -942,7 +946,7 @@ function reduceAction(current, action) {
     case 'abrirVotacion':
       return abrirVotacion(current, p, id, at);
     case 'cerrarVotacion':
-      return cerrarVotacion(current, id, at);
+      return cerrarVotacion(current, p, id, at);
     case 'contarManos':
       return contarManos(current, p);
     case 'registrarVotoPais': {

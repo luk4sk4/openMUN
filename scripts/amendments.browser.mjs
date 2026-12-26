@@ -48,8 +48,8 @@ test('another resolution leaves neither the title nor the amendments of the one 
   } finally { await ana.close(); }
 });
 
-// What a laptop screen used to cut: the title of the text under vote, the count next to the result and
-// the hint of the search box.
+// What a laptop screen used to cut: the title of the text under vote, the count next to the result,
+// the hint of the search box and the kinds of motion.
 test('on a laptop the vote panel and the search box show their whole texts', { timeout: 60_000 }, async () => {
   const ana = await openPerson(app, { ...LOCAL, openmun_enmiendas: OLD }, { viewport: { width: 1280, height: 800 } });
   const { page } = ana;
@@ -76,6 +76,9 @@ test('on a laptop the vote panel and the search box show their whole texts', { t
         return pen.measureText(el.placeholder).width <= el.clientWidth;
       }), `the hint fits in ${name}`);
     }
+    await page.getByRole('button', { name: 'Nueva Moción' }).first().click();
+    const kind = page.getByText('Caucus No Moderado', { exact: true }).first();
+    assert.ok(await kind.evaluate(el => el.scrollWidth <= el.clientWidth), 'the kind of motion is whole');
     assert.deepEqual(ana.errors, []);
   } finally { await ana.close(); }
 });

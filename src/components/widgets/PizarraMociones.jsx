@@ -597,9 +597,8 @@ const PizarraMociones = () => {
                             fontSize: '0.78rem',
                             fontWeight: isSelected ? '700' : '600',
                             color: isSelected ? 'var(--accent-color)' : 'var(--text-color)',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis'
+                            lineHeight: 1.2,
+                            overflowWrap: 'anywhere'
                           }}>
                             {tItem.personalizada ? tItem.nombre : t(`sessionValues.${tItem.id}`, tItem.nombre)}
                           </div>

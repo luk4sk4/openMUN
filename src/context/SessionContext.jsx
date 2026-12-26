@@ -484,6 +484,13 @@ export const SessionProvider = ({ children }) => {
     if (agenda.sesionesDebate?.length) actualizarSesionesDebate(agenda.sesionesDebate, Date.now());
   }, [actualizarSesionesDebate]);
 
+  // La Mesa abre otra sesión a mano. La última actividad se queda como estaba: así el primer cronómetro
+  // sabe que esta sesión está sin estrenar y no pregunta, aunque se abriera antes de una pausa larga.
+  const iniciarSesionDebate = useCallback(() => {
+    const { sesionesDebate, ultimaActividadDebate } = stateRef.current.agendaSesion;
+    actualizarSesionesDebate([...normalizarSesionesDebate(sesionesDebate), Date.now()], ultimaActividadDebate);
+  }, [actualizarSesionesDebate]);
+
   const iniciarActividadDebate = useCallback(async () => {
     if (confirmarSesionRef.current) return confirmarSesionRef.current.promise;
     const agenda = stateRef.current.agendaSesion;
@@ -491,7 +498,7 @@ export const SessionProvider = ({ children }) => {
     const ultimaActividad = agenda.ultimaActividadDebate ?? stateRef.current.registroIntervenciones.reduce(
       (ultima, i) => Math.max(ultima, fechaRegistro(i) || 0), 0);
     let nueva = sesiones.length === 0;
-    if (ultimaActividad > 0 && necesitaConfirmarSesion(ultimaActividad)) {
+    if (ultimaActividad > 0 && necesitaConfirmarSesion(ultimaActividad, Date.now(), sesiones.at(-1))) {
       let resolve;
       const promise = new Promise(done => { resolve = done; });
       confirmarSesionRef.current = { promise, resolve };
@@ -2157,6 +2164,7 @@ export const SessionProvider = ({ children }) => {
     registrarIntervencion,
     notasOradores,
     setNotasOradores: setNotasOradoresState,
+    iniciarSesionDebate,
     iniciarActividadDebate,
     registrarActividadDebate,
     descargarSesionJSON,
@@ -2260,6 +2268,7 @@ export const SessionProvider = ({ children }) => {
     registrarIntervencion,
     notasOradores,
     setNotasOradoresState,
+    iniciarSesionDebate,
     iniciarActividadDebate,
     registrarActividadDebate,
     descargarSesionJSON,

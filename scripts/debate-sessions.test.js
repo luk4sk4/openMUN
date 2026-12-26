@@ -12,6 +12,9 @@ assert.equal(necesitaConfirmarSesion(primera, primera + DEBATE_BREAK_MS - 1), fa
 assert.equal(necesitaConfirmarSesion(primera, primera + DEBATE_BREAK_MS), true);
 assert.equal(necesitaConfirmarSesion(undefined, segunda), false);
 assert.equal(necesitaConfirmarSesion(segunda, primera), false);
+// A session the chair opened by hand after the last activity is already the new one; one in use still asks.
+assert.equal(necesitaConfirmarSesion(primera, segunda, primera + 60_000), false);
+assert.equal(necesitaConfirmarSesion(primera, segunda, primera), true);
 
 // Boundaries apply to speeches, motions and amendments, including old numeric IDs.
 assert.equal(sesionDelRegistro({ fecha: new Date(primera - 1).toISOString() }, sesiones), 'SIN_SESION');

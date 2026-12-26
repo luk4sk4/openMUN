@@ -17,7 +17,8 @@ import {
   Table,
   Loader2,
   Users,
-  NotebookPen
+  NotebookPen,
+  Plus
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import { filtrarDelegaciones } from '../../utils/paises';
@@ -99,7 +100,8 @@ const HistoricoDelegaciones = () => {
     puntuacion,
     puntuador,
     ajustesHistorico,
-    ajustarHistorico
+    ajustarHistorico,
+    iniciarSesionDebate
   } = useSession();
   const { addToast } = useToast();
 
@@ -119,6 +121,7 @@ const HistoricoDelegaciones = () => {
   const [filtroEquipo, setFiltroEquipo] = useState('TODOS');
   const [vistaModo, setVistaModo] = useState('tabla'); // 'tabla' | 'graficos' | 'votaciones'
   const [exportandoPdf, setExportandoPdf] = useState(false);
+  const [confirmarNuevaSesion, setConfirmarNuevaSesion] = useState(false);
   const [paisNotasAbierto, setPaisNotasAbierto] = useState(null); // nombre del país cuyas notas se ven
 
   // Correcciones a mano por país y por día (o global): del comité, las comparten todas las Mesas.
@@ -783,20 +786,42 @@ const HistoricoDelegaciones = () => {
       </div>
 
       {/* ─── CONTENIDO: VISTA GRÁFICOS O VISTA TABLA + KPIs ─── */}
-      <label style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', fontSize: '0.75rem' }}>
-        <Layers size={13} />
-        {t('history.filterBySession', 'FILTRAR POR SESIÓN:')}
-        <select value={sesionSeleccionada} onChange={e => setSesionSeleccionada(e.target.value)} style={{
-          padding: '0.3rem', borderRadius: '6px', border: '1px solid var(--border-color)',
-          background: 'var(--input-bg)', color: 'var(--text-color)', minWidth: 0
-        }}>
-          <option value="TODAS">{t('history.allSessions', 'Todas las sesiones')}</option>
-          {sesionesDisponibles.map(inicio => <option key={inicio} value={inicio}>
-            {inicio === 'SIN_SESION' ? t('history.unassignedSession', 'Sin sesión (registros anteriores)')
-              : `${t('history.sessionNumber', 'Sesión {{number}}', { number: sesionesDebate.indexOf(inicio) + 1 })} · ${new Date(inicio).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
-          </option>)}
-        </select>
-      </label>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+        <label style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', fontSize: '0.75rem' }}>
+          <Layers size={13} />
+          {t('history.filterBySession', 'FILTRAR POR SESIÓN:')}
+          <select value={sesionSeleccionada} onChange={e => setSesionSeleccionada(e.target.value)} style={{
+            padding: '0.3rem', borderRadius: '6px', border: '1px solid var(--border-color)',
+            background: 'var(--input-bg)', color: 'var(--text-color)', minWidth: 0
+          }}>
+            <option value="TODAS">{t('history.allSessions', 'Todas las sesiones')}</option>
+            {sesionesDisponibles.map(inicio => <option key={inicio} value={inicio}>
+              {inicio === 'SIN_SESION' ? t('history.unassignedSession', 'Sin sesión (registros anteriores)')
+                : `${t('history.sessionNumber', 'Sesión {{number}}', { number: sesionesDebate.indexOf(inicio) + 1 })} · ${new Date(inicio).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
+            </option>)}
+          </select>
+        </label>
+        <button
+          type="button"
+          onClick={() => setConfirmarNuevaSesion(true)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            padding: '0.3rem 0.65rem',
+            backgroundColor: 'var(--input-bg)',
+            border: '1px solid var(--border-color)',
+            color: 'var(--text-color)',
+            borderRadius: 'var(--border-radius)',
+            fontSize: '0.74rem',
+            fontWeight: '600',
+            cursor: 'pointer'
+          }}
+        >
+          <Plus size={13} aria-hidden="true" />
+          <span>{t('history.newSession')}</span>
+        </button>
+      </div>
       {vistaModo === 'votaciones' ? (
         <div style={{ flex: 1, overflowY: 'auto', paddingRight: '4px' }}>
           <VotacionesRegistradas votaciones={votacionesFiltradas} />
@@ -1351,6 +1376,19 @@ const HistoricoDelegaciones = () => {
         </>
       )}
 
+      <ConfirmModal
+        isOpen={confirmarNuevaSesion}
+        icon={Layers}
+        title={t('history.startSessionTitle', { number: sesionesDebate.length + 1 })}
+        message={t('history.startSessionMessage', { number: sesionesDebate.length + 1 })}
+        confirmText={t('history.startSessionConfirm')}
+        onClose={() => setConfirmarNuevaSesion(false)}
+        onConfirm={() => {
+          setConfirmarNuevaSesion(false);
+          iniciarSesionDebate();
+          addToast({ type: 'success', title: t('history.sessionStarted', { number: sesionesDebate.length + 1 }) });
+        }}
+      />
       <ConfirmModal
         isOpen={notasDelPaisAbierto !== null}
         isAlert

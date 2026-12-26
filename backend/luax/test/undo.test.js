@@ -15,7 +15,7 @@ const base = () => ({
   mociones: [{ id: 'm1', tipo: 'Caucus Moderado', proponente: 'Chile', tema: 'Agua', tiempoTotal: 600, tiempoOrador: 60 },
     { id: 'm2', tipo: 'Caucus No Moderado', proponente: 'España', tema: 'Pan', tiempoTotal: 300 }],
   historicoMociones: [{ id: 'm1', estado: 'Pendiente', tema: 'Agua' }],
-  caucusActivo: { activo: false },
+  caucusActivo: { activo: false }, agendaSesion: { establecida: true, temaActual: 'Agua', temasPropuestos: [] },
   votacionSesion: { asunto: 'DR 1', tipoVotacion: 'substantive', votos: { p0: 'favor', p1: 'contra' }, derechos: {}, ronda: 'r0' },
   relojDebateState: { ...RELOJ_INICIAL, corriendo: true, segundosRestantes: 60, timestamp: AT - 20_000 }
 });
@@ -25,7 +25,7 @@ const names = items => items.map(item => item.nombre);
 
 test('every action that can be undone goes back exactly when nothing happened after it', () => {
   const cases = { vaciarOradoresGSL: {}, removerOrador: { id: 'o1' }, resetearAsistencia: {}, resetearVotacion: {}, eliminarPais: { id: 'p1' },
-    eliminarMocion: { id: 'm1' }, votarMocion: { id: 'm1', nuevoEstado: 'Aprobada' }, cambiarEstatusPais: { id: 'p3', nuevoEstatus: 'Presente' },
+    eliminarMocion: { id: 'm1' }, vaciarMociones: { ids: ['m1', 'm2'] }, configurarMociones: { tipos: [{ id: 'Suspender la sesión' }] }, votarMocion: { id: 'm1', nuevoEstado: 'Aprobada' }, cambiarEstatusPais: { id: 'p3', nuevoEstatus: 'Presente' },
     activarMocion: { mocion: base().mociones[0] }, ordenarPaisesAlfabetico: {}, reordenarMociones: { id: 'm1', fromIndex: 0, toIndex: 1 },
     pasarSiguienteOrador: { modo: 'GSL', oradorId: 'o0', tiempoAsignado: 60, tiempoHablado: 20 }, registrarVotoPais: { countryIdentifier: 'p1', voto: 'favor' },
     actualizarPais: { id: 'p0', nuevosCampos: { nombre: 'República Francesa' } }, cederTiempo: { tipo: 'mesa', segundosRestantes: 30 } };
@@ -43,6 +43,17 @@ test('undoing the first agenda of a committee leaves it without one', () => {
   const after = act(before, 'establecerAgenda', { temaActual: 'Agua' });
   assert.equal(after.agendaSesion.temaActual, 'Agua');
   assert.deepEqual(undo(after, before, after).agendaSesion, {});
+});
+
+test('undoing an extension takes its time back while the caucus goes on', () => {
+  const before = { ...base(), mociones: [{ id: 'ext', tipo: 'Ampliar caucus', ampliacion: true, tiempoTotal: 300 }],
+    caucusActivo: { activo: true, tipo: 'Caucus Moderado', tiempoTotal: 600, tiempoOrador: 60 },
+    relojDebateState: { ...RELOJ_INICIAL, modo: 'CAUCUS', corriendo: true, tiempoTotalSeg: 100, tiempoTotalInicial: 600, timestamp: AT - 10_000 } };
+  const after = act(before, 'votarMocion', { id: 'ext', nuevoEstado: 'Aprobada' });
+  assert.equal(relojEn(after.relojDebateState, AT + 5000).tiempoTotalSeg, 385);
+  const undone = undo(after, before, after);
+  const reloj = relojEn(undone.relojDebateState, AT + 5000);
+  assert.deepEqual([reloj.tiempoTotalSeg, reloj.corriendo, undone.caucusActivo.tiempoTotal, undone.mociones.length], [85, true, 600, 1]);
 });
 
 test('undoing keeps what others did afterwards', () => {

@@ -3,7 +3,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { reduceDebate, normalizarAjustes, SESSION_ACTIONS, CHAIR_ONLY_KEYS, speakingOutcome, normalizarVoto, diffOps, applyOps,
-  compararMocionesDisruptividad, relojEn, RELOJ_INICIAL, resultadoVotacion, puedeAbstenerse, turnoDe } = require('../src/shared/debate.mjs');
+  relojEn, RELOJ_INICIAL, resultadoVotacion, puedeAbstenerse, turnoDe } = require('../src/shared/debate.mjs');
+const { AMPLIAR, TIPOS_BASE, compararMociones, sePuedeAmpliar, tipoDe, tiposDeMocion } = require('../src/shared/mociones.mjs');
 const { sessionActions } = require('../src/services/policy');
 
 const AT = Date.UTC(2026, 10, 27, 10, 0, 0);
@@ -333,7 +334,7 @@ test('motions', () => {
   assert.equal(conTiempo.caucusActivo.activo, true, 'a custom motion with time opens like a caucus');
   assert.equal(conTiempo.caucusActivo.personalizada, true);
   assert.deepEqual(conTiempo.oradoresCaucus, [], 'and starts with an empty speakers list');
-  assert.ok(compararMocionesDisruptividad({ tipo: 'Caucus Moderado largo', personalizada: true }, { tipo: 'Caucus Moderado' }) > 0,
+  assert.ok(compararMociones({ tipo: 'Caucus Moderado largo', personalizada: true }, { tipo: 'Caucus Moderado' }) > 0,
     'a custom motion goes after the standard ones whatever its name');
   const approved = run('votarMocion', { id: 'm1', nuevoEstado: 'Aprobada' });
   assert.equal(approved.caucusActivo.tema, 'Agua');
@@ -344,7 +345,84 @@ test('motions', () => {
   const two = deepFreeze({ ...base(), mociones: [{ id: 'a', tipo: 'Caucus Moderado' }, { id: 'b', tipo: 'Caucus No Moderado' }] });
   assert.deepEqual(run('reordenarMociones', { fromIndex: 1, toIndex: 0 }, two).mociones.map(m => m.id), ['b', 'a']);
   assert.deepEqual(run('ordenarMocionesDisruptividad', {}, two).mociones.map(m => m.id), ['b', 'a']);
-  assert.ok(compararMocionesDisruptividad({ tipo: 'X', fecha: '2026-01-01' }, { tipo: 'X', fecha: '2026-01-02' }) < 0, 'older first on a tie');
+  assert.ok(compararMociones({ tipo: 'X', fecha: '2026-01-01' }, { tipo: 'X', fecha: '2026-01-02' }) < 0, 'older first on a tie');
+});
+
+// What the chairs reported: approving more time used to start the caucus again, without its speakers.
+const enCaucus = (extra = {}) => deepFreeze({ ...base(), oradoresCaucus: [{ id: 'c1', nombre: 'Francia' }, { id: 'c2', nombre: 'España' }],
+  mociones: [{ id: 'ext', tipo: AMPLIAR, ampliacion: true, proponente: 'España', tema: 'Agua', tiempoTotal: 300, tiempoOrador: 0 }],
+  historicoMociones: [{ id: 'ext', tipo: AMPLIAR, ampliacion: true, estado: 'Pendiente' }],
+  caucusActivo: { activo: true, tipo: 'Caucus Moderado', tema: 'Agua', proponente: 'Francia', tiempoTotal: 600, tiempoOrador: 60, timestampActivacion: 5 },
+  relojDebateState: { ...RELOJ_INICIAL, modo: 'CAUCUS', corriendo: true, tiempoTotalSeg: 100, tiempoTotalInicial: 600, tiempoOradorSeg: 40, limiteOradorSeg: 60, timestamp: AT - 10_400 },
+  ...extra });
+
+test('a motion to extend the caucus adds time without stopping anybody', () => {
+  const ampliado = run('votarMocion', { id: 'ext', nuevoEstado: 'Aprobada' }, enCaucus());
+  const reloj = relojEn(ampliado.relojDebateState, AT);
+  assert.deepEqual([reloj.tiempoTotalSeg, reloj.tiempoTotalInicial, reloj.tiempoOradorSeg, reloj.corriendo], [390, 900, 30, true]);
+  assert.equal(relojEn(ampliado.relojDebateState, AT + 600).tiempoTotalSeg, 389, 'the fraction of a second already gone is not given back');
+  assert.deepEqual(names(ampliado.oradoresCaucus), ['Francia', 'España'], 'the list stays, and so does who is speaking');
+  assert.deepEqual([ampliado.caucusActivo.tipo, ampliado.caucusActivo.tiempoTotal, ampliado.caucusActivo.timestampActivacion], ['Caucus Moderado', 900, 5]);
+  assert.deepEqual([ampliado.mociones, ampliado.historicoMociones[0].estado], [[], 'Aprobada']);
+
+  // Time over: it counts from the new time, not from below zero.
+  const agotado = run('votarMocion', { id: 'ext', nuevoEstado: 'Aprobada' }, enCaucus({ relojDebateState: { ...enCaucus().relojDebateState, tiempoTotalSeg: 3 } }));
+  assert.equal(relojEn(agotado.relojDebateState, AT).tiempoTotalSeg, 300);
+
+  // Proposed once the caucus was closed: it opens again with the time that was voted, stopped.
+  const cerrado = enCaucus({ caucusActivo: { ...enCaucus().caucusActivo, activo: false }, relojDebateState: { ...RELOJ_INICIAL, modo: 'GSL', corriendo: true, timestamp: AT - 5000 } });
+  const reabierto = run('votarMocion', { id: 'ext', nuevoEstado: 'Aprobada' }, cerrado);
+  assert.deepEqual([reabierto.caucusActivo.activo, reabierto.caucusActivo.tema, reabierto.caucusActivo.tiempoTotal, reabierto.caucusActivo.timestampActivacion], [true, 'Agua', 300, AT]);
+  const parado = reabierto.relojDebateState;
+  assert.deepEqual([parado.modo, parado.corriendo, parado.tiempoTotalSeg, parado.tiempoOradorSeg, parado.segundosRestantes], ['CAUCUS', false, 300, 60, 55]);
+
+  // Nothing to extend: it is only approved.
+  const sinCaucus = run('votarMocion', { id: 'ext', nuevoEstado: 'Aprobada' }, enCaucus({ caucusActivo: { activo: false, tiempoTotal: 600 } }));
+  assert.deepEqual([sinCaucus.caucusActivo.activo, sinCaucus.historicoMociones[0].estado], [false, 'Aprobada']);
+  assert.deepEqual([{ activo: true, tiempoTotal: 0 }, null, { activo: true, tiempoTotal: 60 }].map(sePuedeAmpliar), [false, false, true], 'a tour de table has no total time');
+
+  // Asked for by a delegation, it reaches the board as what it is.
+  const pedida = deepFreeze({ ...enCaucus({ mociones: [] }), speakingRequests: [{ id: 'r1', country: 'Francia', speechType: 'MOTION',
+    details: { tipo: AMPLIAR, ampliacion: true, tema: 'Agua', tiempoTotal: 120 } }] });
+  const [enPizarra] = run('procesarSolicitud', { requestId: 'r1', decision: 'accept' }, pedida).mociones;
+  assert.deepEqual([enPizarra.tipo, enPizarra.ampliacion, enPizarra.tiempoTotal, enPizarra.proponente], [AMPLIAR, true, 120, 'Francia']);
+});
+
+test('each committee has its own motions, in its own order', () => {
+  assert.deepEqual(tiposDeMocion(undefined), TIPOS_BASE.map(tipo => ({ ...tipo })), 'nothing set: the usual ones');
+  const sucia = tiposDeMocion([{ id: ' Suspender la sesión ', formato: 'votacion', tiempoTotal: 60 }, { id: 'suspender LA sesión' }, null, 'x', { id: '' },
+    { id: 'Debate de clausura', formato: 'turnos', tiempoTotal: -1, tiempoOrador: 1e9 }, { id: 'Caucus Moderado', formato: 'votacion', oculto: true, tiempoTotal: 1200 }]);
+  assert.deepEqual(sucia.slice(0, 3), [
+    { id: 'Suspender la sesión', formato: 'votacion', tiempoTotal: 0, tiempoOrador: 0, personalizada: true },
+    { id: 'Debate de clausura', formato: 'turnos', tiempoTotal: 600, tiempoOrador: 60, personalizada: true },
+    { id: 'Caucus Moderado', formato: 'turnos', tiempoTotal: 1200, tiempoOrador: 60, oculto: true }]);
+  assert.equal(sucia.length, 2 + TIPOS_BASE.length, 'the usual ones are never lost');
+  assert.equal(tiposDeMocion(Array.from({ length: 500 }, (_, i) => ({ id: 'T' + i }))).length, 30 + TIPOS_BASE.length);
+
+  const configurado = run('configurarMociones', { tipos: [{ id: 'Suspender la sesión' }, { id: 'Caucus Moderado' }] });
+  assert.equal(configurado.agendaSesion.temaActual, base().agendaSesion.temaActual, 'the agenda stays');
+  const suspender = run('agregarMocion', { mocionData: { tipo: 'Suspender la sesión', personalizada: true, tema: 'Comida' } }, configurado);
+  assert.deepEqual(suspender.mociones.map(m => m.tipo), ['Suspender la sesión', 'Caucus Moderado'], 'the committee votes it first');
+  const otra = run('agregarMocion', { mocionData: { tipo: 'Otra cosa', personalizada: true } }, suspender);
+  assert.equal(otra.mociones.at(-1).tipo, 'Otra cosa', 'one that is not in the list goes last');
+  assert.equal(tipoDe({ tipo: 'Consulta General (Cadena / Ping-Pong)' }).id, 'Consulta General');
+  assert.equal(tipoDe({ tipo: 'Caucus Moderado', personalizada: true }), undefined, 'a name of its own is not a usual type');
+
+  // With turns, whoever proposed it opens the list, as in a moderated caucus.
+  const conTurnos = run('activarMocion', { mocion: { id: 'p3', tipo: 'Debate de clausura', personalizada: true, proponente: 'España', tiempoTotal: 300, tiempoOrador: 30 } });
+  assert.deepEqual(names(conTurnos.oradoresCaucus), ['España']);
+});
+
+test('the hands counted are kept, and the motions that were not voted leave the board together', () => {
+  const contada = run('votarMocion', { id: 'm1', nuevoEstado: 'Aprobada', votos: { favor: 4, contra: 9 } });
+  assert.deepEqual([contada.historicoMociones[0].votosFavor, contada.historicoMociones[0].votosContra, contada.historicoMociones[0].estado], [4, 9, 'Aprobada'],
+    'the chairs announce the result, whatever the count');
+  const rara = run('votarMocion', { id: 'm1', nuevoEstado: 'Fallida', votos: { favor: 'muchos', contra: -3 } }).historicoMociones[0];
+  assert.deepEqual([rara.votosFavor, rara.votosContra], [0, 0]);
+  const varias = deepFreeze({ ...base(), mociones: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], historicoMociones: ['a', 'b', 'c'].map(id => ({ id, estado: 'Pendiente' })) });
+  const limpia = run('vaciarMociones', { ids: ['a', 'c', 'zz'] }, varias);
+  assert.deepEqual([limpia.mociones.map(m => m.id), limpia.historicoMociones.map(m => m.estado)], [['b'], ['No votada', 'Pendiente', 'No votada']],
+    'one added meanwhile by another chair stays');
 });
 
 test('speech log and clock', () => {

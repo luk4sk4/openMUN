@@ -10,6 +10,7 @@
 
 import { aplicarEnmiendaAArticulos, reconstruirTextoResolucion } from './resolution.mjs';
 import { CLAVES_DESHACER, aplicarInverso, inverso } from './deshacer.mjs';
+import { compararMociones, sePuedeAmpliar, tiposDeMocion } from './mociones.mjs';
 import { PUNTUACION_ACTIONS, abrirPrimeraSesion, conservarIds, esAccionPuntuacion, recordarBajas, reducePuntuacion } from './puntuacion.mjs';
 
 export const DEFAULT_ROOM_SETTINGS = Object.freeze({
@@ -58,7 +59,7 @@ export const SESSION_ACTIONS = Object.freeze(['cambiarTipoSesion', 'registrarVot
   'ordenarOradoresDebateAlfabetico', 'reordenarOradoresDebate', 'moverOradorCaucus', 'setCaucusActivo',
   'actualizarSesionesDebate', 'establecerAgenda', 'cambiarTemaActual', 'irASiguienteTema', 'setNombreComite',
   'agregarMocion', 'activarMocion', 'votarMocion', 'eliminarMocion', 'reordenarMociones',
-  'ordenarMocionesDisruptividad', 'registrarIntervencion', 'actualizarRelojGSL', 'setEnmiendasSesion',
+  'ordenarMocionesDisruptividad', 'configurarMociones', 'vaciarMociones', 'registrarIntervencion', 'actualizarRelojGSL', 'setEnmiendasSesion',
   'guardarResolucionEnmiendas', 'agregarEnmiendaResolucion', 'resolverEnmiendaResolucion',
   'eliminarEnmiendaResolucion', 'eliminar_propuesta_enmienda', 'controlarRelojDebate', 'aceptarPropuestaEnmienda',
   'editarArticulo', 'eliminarArticulo', 'agregarArticulo', 'agregarPais', 'ajustarHistorico', 'deshacer', ...PUNTUACION_ACTIONS]);
@@ -80,6 +81,7 @@ const number = (value, fallback = 0) => Number.isFinite(Number(value)) && value 
 const iso = at => new Date(Number.isFinite(at) ? at : 0).toISOString();
 const byName = (a, b) => text(a?.nombre).localeCompare(text(b?.nombre), 'es', { sensitivity: 'base' });
 const isIndex = (value, length) => Number.isInteger(value) && value >= 0 && value < length;
+const conteo = value => Number.isSafeInteger(value) && value > 0 ? Math.min(value, MAX_LIST) : 0;
 const seconds = value => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 86400 ? Math.trunc(value) : undefined;
 
 function set(state, changes) {
@@ -296,27 +298,7 @@ export function normalizarSesionesDebate(value) {
   return [...new Set(value.filter(n => Number.isSafeInteger(n) && n > 0 && n <= 8640000000000000))].sort((a, b) => a - b);
 }
 
-// Motions sorted from most to least disruptive, then longest first, then oldest first.
-export function compararMocionesDisruptividad(a, b) {
-  // A custom motion (personalizada) goes after the standard ones, whatever it is called.
-  const prioridad = (mocion) => {
-    if (mocion?.personalizada) return 5;
-    const t = text(mocion?.tipo);
-    if (t.includes('Caucus No Moderado')) return 1;
-    if (t.includes('Consulta General')) return 2;
-    if (t.includes('Tour de Table')) return 3;
-    if (t.includes('Caucus Moderado')) return 4;
-    return 5;
-  };
-  const prioA = prioridad(a);
-  const prioB = prioridad(b);
-  if (prioA !== prioB) return prioA - prioB;
-  const durA = number(a?.tiempoTotal);
-  const durB = number(b?.tiempoTotal);
-  if (durA !== durB) return durB - durA;
-  const creado = m => Date.parse(m?.fecha) || number(m?.id);
-  return creado(a) - creado(b);
-}
+const tiposDelComite = state => tiposDeMocion(object(state.agendaSesion).tiposMocion);
 
 // What happens to a delegate's request to speak under the room settings.
 export function speakingOutcome(state, speechType) {
@@ -399,9 +381,10 @@ function agregarMocion(state, mocionData, id, at) {
     votosContra: 0,
     fecha: data.fecha || iso(at)
   };
-  // A new motion goes before the first one it is more disruptive than; the order the chairs set by
+  // A new motion goes before the first one that is voted after it; the order the chairs set by
   // hand for the others stays as it is.
-  const index = mociones.findIndex(m => compararMocionesDisruptividad(nueva, m) < 0);
+  const tipos = tiposDelComite(state);
+  const index = mociones.findIndex(m => compararMociones(nueva, m, tipos) < 0);
   return set(state, {
     mociones: index === -1 ? [...mociones, nueva] : [...mociones.slice(0, index), nueva, ...mociones.slice(index)],
     historicoMociones: [nueva, ...list(state.historicoMociones)].slice(0, MAX_LOG)
@@ -547,6 +530,24 @@ function deshacer(state, parches, at) {
   return next;
 }
 
+// More time for the caucus under way: whoever is speaking, the list and the clock go on as they were. One
+// that was already closed opens again with the time that was voted. Without either, nothing opens.
+function ampliarCaucus(state, extra, at) {
+  const caucus = object(state.caucusActivo);
+  if (!sePuedeAmpliar(caucus) || extra <= 0) return state;
+  const previo = { ...RELOJ_INICIAL, ...object(state.relojDebateState) };
+  const reloj = relojEn(previo, at);
+  if (caucus.activo) {
+    return { ...state, caucusActivo: { ...caucus, tiempoTotal: number(caucus.tiempoTotal) + extra },
+      relojDebateState: { ...reloj, timestamp: previo.timestamp + transcurrido(previo, at) * 1000,
+        tiempoTotalSeg: reloj.tiempoTotalSeg + extra, tiempoTotalInicial: reloj.tiempoTotalInicial + extra } };
+  }
+  const turno = number(caucus.tiempoOrador) || 60;
+  return { ...state, caucusActivo: { ...caucus, activo: true, tiempoTotal: extra, timestampActivacion: at },
+    relojDebateState: { ...reloj, modo: 'CAUCUS', corriendo: false, timestamp: at, ajusteOrador: 0,
+      limiteOradorSeg: turno, tiempoOradorSeg: turno, tiempoTotalSeg: extra, tiempoTotalInicial: extra } };
+}
+
 function activarMocion(state, mocion, at) {
   if (!isObject(mocion)) return state;
   const tipo = mocion.tipo;
@@ -554,6 +555,7 @@ function activarMocion(state, mocion, at) {
   const historicoMociones = mapItems(list(state.historicoMociones),
     m => (mocion.id != null ? m?.id === mocion.id : m?.tema === mocion.tema) && m.estado !== 'Aprobada' ? { ...m, estado: 'Aprobada' } : m);
   const mociones = without(list(state.mociones), m => m?.id !== mocion.id);
+  if (mocion.ampliacion === true) return ampliarCaucus({ ...state, historicoMociones, mociones }, number(mocion.tiempoTotal), at);
   // A custom motion with no time (to suspend the session, to vote on a draft…) is only approved.
   if (mocion.personalizada && !number(mocion.tiempoTotal) && !number(mocion.tiempoOrador)) {
     return { ...state, historicoMociones, mociones };
@@ -563,7 +565,7 @@ function activarMocion(state, mocion, at) {
   if (tipo === 'Tour de Table') {
     oradoresCaucus = paises.filter(p => p?.estatus !== 'Ausente').sort(byName)
       .map((p, idx) => ({ id: `tt-${idx}-${at}`, nombre: p.nombre, bandera: p.bandera }));
-  } else if (tipo === 'Caucus Moderado') {
+  } else if (tipo === 'Caucus Moderado' || (mocion.personalizada && number(mocion.tiempoOrador))) {
     const proponente = paises.find(p => p?.nombre === mocion.proponente);
     if (proponente) {
       oradoresCaucus = [{ id: `cauc-prop-${at}`, nombre: proponente.nombre, bandera: proponente.bandera, esProponenteUltimo: posicion === 'Ultimo' }];
@@ -738,7 +740,8 @@ function procesarSolicitud(state, payload, id, at) {
       tiempoTotal: details.tiempoTotal || 0,
       tiempoOrador: details.tiempoOrador || 0,
       bandera: pais?.bandera || req.bandera || UN_FLAG,
-      ...(details.personalizada === true && { personalizada: true })
+      ...(details.personalizada === true && { personalizada: true }),
+      ...(details.ampliacion === true && { ampliacion: true })
     }, id, at);
   }
   return next;
@@ -1073,14 +1076,16 @@ function reduceAction(current, action) {
     case 'votarMocion': {
       const mociones = list(current.mociones);
       const historico = list(current.historicoMociones);
+      // The hands, when the chairs count them: the result is always the one they announce.
+      const votos = isObject(p.votos) ? { votosFavor: conteo(p.votos.favor), votosContra: conteo(p.votos.contra) } : null;
       if (p.nuevoEstado === 'Fallida') {
         return set(current, { mociones: without(mociones, m => m?.id !== p.id),
-          historicoMociones: mapItems(historico, m => m?.id === p.id ? { ...m, estado: 'Fallida' } : m) });
+          historicoMociones: mapItems(historico, m => m?.id === p.id ? { ...m, ...votos, estado: 'Fallida' } : m) });
       }
       if (p.nuevoEstado === 'Aprobada') {
         const target = mociones.find(m => m?.id === p.id);
         const next = set(current, { mociones: without(mociones, m => m?.id !== p.id),
-          historicoMociones: mapItems(historico, m => m?.id === p.id ? { ...m, estado: 'Aprobada' } : m) });
+          historicoMociones: mapItems(historico, m => m?.id === p.id ? { ...m, ...votos, estado: 'Aprobada' } : m) });
         return target ? activarMocion(next, target, at) : next;
       }
       return current;
@@ -1093,7 +1098,16 @@ function reduceAction(current, action) {
     case 'reordenarMociones':
       return set(current, { mociones: moveItem(list(current.mociones), p) });
     case 'ordenarMocionesDisruptividad':
-      return set(current, { mociones: sorted(list(current.mociones), compararMocionesDisruptividad) });
+      return set(current, { mociones: sorted(list(current.mociones), (a, b) => compararMociones(a, b, tiposDelComite(current))) });
+    case 'configurarMociones':
+      return set(current, { agendaSesion: { ...agenda(current), tiposMocion: tiposDeMocion(p.tipos) } });
+    case 'vaciarMociones': {
+      // Another motion passed, so these are not voted. They were presented all the same: the log keeps
+      // them as such, and they still count for whoever proposed them (unlike one that was withdrawn).
+      const ids = new Set(list(p.ids));
+      return set(current, { mociones: without(list(current.mociones), m => !ids.has(m?.id)),
+        historicoMociones: mapItems(list(current.historicoMociones), m => ids.has(m?.id) && m.estado === 'Pendiente' ? { ...m, estado: 'No votada' } : m) });
+    }
 
     case 'ajustarHistorico':
       return set(current, { ajustesHistorico: ajustarHistorico(current.ajustesHistorico, p) });

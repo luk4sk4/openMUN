@@ -3996,6 +3996,8 @@
       "eliminarMocion": "motion withdrawn",
       "reordenarMociones": "order of the motions",
       "ordenarMocionesDisruptividad": "order of the motions",
+      "configurarMociones": "motion types",
+      "vaciarMociones": "unvoted motions removed",
       "guardarResolucionEnmiendas": "resolution text",
       "agregarEnmiendaResolucion": "amendment added",
       "resolverEnmiendaResolucion": "amendment result",

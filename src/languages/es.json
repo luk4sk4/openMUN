@@ -3996,6 +3996,8 @@
       "eliminarMocion": "moción retirada",
       "reordenarMociones": "orden de las mociones",
       "ordenarMocionesDisruptividad": "orden de las mociones",
+      "configurarMociones": "tipos de moción",
+      "vaciarMociones": "mociones no votadas retiradas",
       "guardarResolucionEnmiendas": "texto de la resolución",
       "agregarEnmiendaResolucion": "enmienda añadida",
       "resolverEnmiendaResolucion": "resultado de la enmienda",

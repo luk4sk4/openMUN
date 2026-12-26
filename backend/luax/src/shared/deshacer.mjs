@@ -19,7 +19,8 @@ export const DESHACIBLES = new Set(['cambiarTipoSesion', 'registrarVotoPais', 'r
   'ordenarOradoresGSLAlfabetico', 'reordenarOradoresGSL', 'cederTiempo', 'pasarSiguienteOrador', 'agregarOradorCaucus',
   'removerOradorCaucus', 'avanzarOradorCaucus', 'vaciarOradoresDebate', 'ordenarOradoresDebateAlfabetico', 'reordenarOradoresDebate',
   'moverOradorCaucus', 'setCaucusActivo', 'establecerAgenda', 'cambiarTemaActual', 'irASiguienteTema', 'agregarMocion', 'activarMocion',
-  'votarMocion', 'eliminarMocion', 'reordenarMociones', 'ordenarMocionesDisruptividad', 'guardarResolucionEnmiendas',
+  'votarMocion', 'eliminarMocion', 'reordenarMociones', 'ordenarMocionesDisruptividad', 'configurarMociones', 'vaciarMociones',
+  'guardarResolucionEnmiendas',
   'agregarEnmiendaResolucion', 'resolverEnmiendaResolucion', 'eliminarEnmiendaResolucion', 'eliminar_propuesta_enmienda',
   'aceptarPropuestaEnmienda', 'editarArticulo', 'eliminarArticulo', 'agregarArticulo', 'ajustarHistorico']);
 

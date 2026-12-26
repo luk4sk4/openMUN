@@ -4052,7 +4052,7 @@
     "help": "One per committee. The chair enters with the link, or the room code, and its PIN, and uses it to enter again when the session expires.",
     "instructions": "Each chair scans its QR and types its PIN. Do not share it with the delegations.",
     "message": "Chair of {{committee}}\nEnter here: {{link}}\nRoom code: {{room}}\nChair PIN: {{pin}}",
-    "onlyOnce": "Save, download or print them now: OpenMUN cannot show them again. If one is lost, set another in “Manage Committee”."
+    "onlyOnce": "Save, download or print them now: OpenMUN cannot show them again. If one is lost, set another in “Prepare committee”."
   },
   "bell": {
     "label": "Timer bell",

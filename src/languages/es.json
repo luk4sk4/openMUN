@@ -4052,7 +4052,7 @@
     "help": "Uno por comité. La Mesa entra con el enlace o el código de sala y su PIN, y con él vuelve a entrar cuando caduque su sesión.",
     "instructions": "Cada Mesa escanea su QR y escribe su PIN. No lo compartas con las delegaciones.",
     "message": "Mesa de {{committee}}\nEntra aquí: {{link}}\nCódigo de sala: {{room}}\nPIN de Mesa: {{pin}}",
-    "onlyOnce": "Guárdalos, descárgalos o imprímelos ahora: OpenMUN no puede volver a mostrarlos. Si se pierde uno, pon otro en «Gestionar Comité»."
+    "onlyOnce": "Guárdalos, descárgalos o imprímelos ahora: OpenMUN no puede volver a mostrarlos. Si se pierde uno, pon otro en «Preparar comité»."
   },
   "bell": {
     "label": "Campana de los cronómetros",

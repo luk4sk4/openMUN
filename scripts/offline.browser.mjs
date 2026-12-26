@@ -55,6 +55,8 @@ test('cut, act, reload and come back: the room gets everything, once, at its tim
     ana.wire.cut = false;
     await ana.page.evaluate(() => window.dispatchEvent(new Event('online')));
     await ana.until(() => !Object.keys(localStorage).some(key => key.startsWith('openmun__cola_puntuacion:')), null, { timeout: 60_000 });
+    // The server answers the chair at once and sends the room its changes together, a moment later.
+    for (let i = 0; i < 50 && (await speakers(seen)).length < 3; i++) await seen.page.waitForTimeout(100);
     assert.deepEqual(await speakers(seen), ['Kenia', 'Chile', 'España']);
     assert.deepEqual(await ana.page.evaluate(() => window.sesion().oradoresCola.map(o => o.nombre)), ['Kenia', 'Chile', 'España']);
     const clock = await live(seen, 'room => room.latestSessionState.relojDebateState');

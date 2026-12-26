@@ -8,9 +8,9 @@ const { importedState, publicState } = require('../services/committeeState');
 // HTTP exists only to sign in (each route returns a session token for the realtime gateway) and
 // to move committee history backups as files. Everything else goes through the socket gateway.
 // Cloud accounts (saved copies of a Mesa's session) sign in here too: routes/cloud.js.
-function routes(db, sessions, { bootstrapToken, pepper, live }) {
+function routes(db, sessions, { bootstrapToken, pepper, live, signInLimits }) {
   const router = Router();
-  const limiter = createLoginLimiter();
+  const limiter = createLoginLimiter(signInLimits);
   const session = req => sessions.get(/^Bearer (\S+)$/.exec(req.get('authorization') || '')?.[1]);
   async function issue(res, identity, status = 200, extra = {}) {
     const { token, expiresAt } = await sessions.issue(identity);

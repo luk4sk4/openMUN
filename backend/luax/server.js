@@ -92,7 +92,7 @@ function createServer(db, env = process.env, options = {}) {
   // The server owner's panel: load, memory, disk and tables (src/routes/admin.js).
   const stats = createServerStats({ db, io: () => io, sessions, live, documentsDir: documentConfig.dir });
   app.use('/api/admin', adminRoutes(stats, { password: env.ADMIN_PASSWORD }));
-  app.use('/api', routes(db, sessions, { bootstrapToken: env.BOOTSTRAP_TOKEN, pepper: env.PIN_PEPPER, live }));
+  app.use('/api', routes(db, sessions, { bootstrapToken: env.BOOTSTRAP_TOKEN, pepper: env.PIN_PEPPER, live, signInLimits: options.signInLimits }));
   app.use((_req, res) => res.status(404).json({ error: 'Ruta no encontrada' }));
   app.use((error, _req, res, next) => {
     if (res.headersSent) return next(error);

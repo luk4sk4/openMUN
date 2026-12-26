@@ -1115,11 +1115,20 @@ nav, header {
 @media (max-width: 768px) {
   .dashboard-navigation :is(.dashboard-sidebar-toggle, .dashboard-back-btn, .dashboard-modulation, button.dashboard-brand),
   .dashboard-sidebar :is(button, select, summary) { min-height: 44px; min-width: 44px; }
-  .dashboard-committee-context { height: auto; flex-wrap: wrap; gap: 8px; padding: 8px 12px; overflow: visible; }
-  .dashboard-committee-name, .dashboard-role-badge { max-width: 100%; min-width: 0; }
-  .dashboard-agenda { flex: 1 1 8rem; min-width: 0; padding-left: 0; border-left: 0; }
-  .dashboard-session-states { flex: 1 0 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; border: 0; background: transparent; }
-  .dashboard-session-state { min-height: 44px; padding: 4px; white-space: normal; overflow-wrap: anywhere; }
+  /* Only the tabs stay in sight: the committee, its state and its tools go up with the page, in two rows. */
+  .dashboard-navigation { display: contents; }
+  .dashboard-toolbar { position: sticky; top: 0; z-index: 1000; background: var(--header-bg); border-bottom: 1px solid var(--subborder-color); }
+  .dashboard-committee-context { height: auto; flex-wrap: wrap; gap: 8px; padding: 8px 12px; overflow: visible; border-top: 0; border-bottom: 1px solid var(--border-color); }
+  .dashboard-role-badge { max-width: 45%; min-width: 0; }
+  .dashboard-committee-name { flex: 1 1 4rem; min-width: 0; max-width: max-content; }
+  .dashboard-agenda { flex: 1 1 3rem; min-width: 0; padding-left: 0; border-left: 0; }
+  .dashboard-quorum > span + span { display: none; }
+  .dashboard-session-states { order: 1; flex: 1 0 14rem; display: flex; margin: 0; padding: 0; border: 0; background: transparent; }
+  .dashboard-session-state { flex: 1 0 auto; min-height: 44px; padding: 4px; }
+  .dashboard-puntuar { order: 1; }
+  .dashboard-fullscreen { margin-left: 0 !important; }
+  .dashboard-fullscreen > button:only-child { min-width: 44px; min-height: 44px; justify-content: center; }
+  .dashboard-fullscreen > button:only-child > :not(svg:first-child) { display: none !important; }
   .dashboard-puntuar, .dashboard-reloj { min-height: 44px; }
   .dashboard-undo { width: 44px; height: 44px; }
   .con-puntuar > main { padding-bottom: 62dvh !important; }

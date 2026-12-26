@@ -369,9 +369,11 @@ const FullscreenButtonDropdown = ({
         display: 'inline-block',
         ...style
       }}
+      className="dashboard-fullscreen"
     >
       <button
         type="button"
+        aria-label={t('header.fullscreenPresentation', 'Opciones de pantalla completa')}
         onClick={() => setDropdownOpen(prev => !prev)}
         aria-haspopup="true"
         aria-expanded={dropdownOpen}

@@ -51,6 +51,16 @@ test('GSL: the clock comes before the speakers list', { timeout: 60_000 }, async
   assert.ok(await top('cronometro_principal') < await top('lista_oradores'));
 });
 
+test('the bars take a quarter of the screen, and only the tabs stay when the page goes down', { timeout: 60_000 }, async () => {
+  await openTab('GSL');
+  const bottom = selector => page.locator(selector).evaluate(e => e.getBoundingClientRect().bottom);
+  assert.ok(await bottom('.dashboard-committee-context') <= 220, `the bars end at ${await bottom('.dashboard-committee-context')}`);
+  await page.evaluate(() => window.scrollTo(0, 300));
+  assert.ok(await bottom('.dashboard-committee-context') <= 0);
+  assert.ok(await bottom('.dashboard-tabs-scroll') > 90, 'the tabs are still there');
+  await page.evaluate(() => window.scrollTo(0, 0));
+});
+
 test('the tab bar says there is more, and no tab scrolls the page sideways', { timeout: 60_000 }, async () => {
   await openTab('Comienzo');
   const bar = page.locator('.dashboard-tabs-scroll');

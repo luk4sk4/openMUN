@@ -131,6 +131,11 @@
   text-align: center;
 }
 
+/* Las partes de una pestaña: se reparten el ancho y, si no caben, pasan a otra fila */
+.live-subtabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 4px; }
+.live-subtabs .live-tab { justify-content: center; min-height: 40px; }
+.live-subtabs svg { flex-shrink: 0; }
+
 /* Opciones excluyentes (radio) */
 .live-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
 .live-option {

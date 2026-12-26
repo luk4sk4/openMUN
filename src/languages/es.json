@@ -1105,7 +1105,7 @@
   "legalBanner": {
     "noCookiesBadge": "¡SIN COOKIES!",
     "title": "Aviso de Privacidad y Transparencia",
-    "description": "En OpenMUN priorizamos tu privacidad: esta web NO utiliza cookies de seguimiento ni de terceros. Tu sesión se guarda en tu navegador; las salas en vivo y las conferencias se guardan además en nuestro servidor (avisos y mensajes, un mes; conferencias, un año sin actividad).",
+    "description": "Esta web no usa cookies de seguimiento ni de terceros. Tu sesión se guarda en tu navegador; las salas en vivo y las conferencias, también en nuestro servidor (avisos y mensajes, un mes; conferencias, un año sin actividad).",
     "privacyLink": "Política de Privacidad",
     "termsLink": "Términos y Condiciones",
     "accept": "Entendido"
@@ -1642,17 +1642,15 @@
     "pointsPoi": "Puntos & POI",
     "pointOfInformationPoiPersonalPrivilegeOrderOrParliamentaryInquiry": "Punto de Información (POI), Privilegio personal, Orden o Duda de procedimiento.",
     "raisePointPoi": "Levantar Punto / POI",
-    "syncedLive": "Sincronizado en Vivo",
     "overtime": "Tiempo extra",
     "switchTimerMode": "Cambiar modo de cronómetro",
     "timerPresets": "Presets de tiempo",
     "copyFullResolutionText": "Copiar texto completo de la resolución",
     "copyText": "Copiar Texto",
-    "reloadTheLatestResolutionAndAmendmentStateFromTheChair": "Recargar el estado más reciente de la resolución y enmiendas desde la Mesa",
     "viewDocument": "Ver Documento",
     "byClause": "Por Cláusulas",
     "draftAmendment": "Redactar Enmienda",
-    "history": "Historial (",
+    "history": "Historial",
     "amendmentProposalSentToTheChairForReview": "¡Propuesta de enmienda enviada a la Mesa Directiva para su revisión!",
     "searchKeywordsArticlesOrTermsInTheResolution": "Buscar palabras clave, artículos o términos en la resolución...",
     "noResolutionDocument": "Sin Documento de Resolución",
@@ -1951,7 +1949,6 @@
     "amendmentMotions": "Mociones de Enmienda (",
     "delegateProposalInbox": "Buzón de Propuestas Telemáticas de Delegados (",
     "noPendingDelegateProposalsAtThisTime": "No hay propuestas pendientes de delegados en este momento.",
-    "approveAndIncorporate": "Aprobar e Incorporar",
     "sectionConfigurationAndOrdering": "Configurador y Reordenador de Apartados",
     "reclassifyPreambleAndArticlesSplitOrMergeClausesWithFull": "Ajusta la clasificación entre Preámbulo y Artículos, divide o fusiona cláusulas con control total.",
     "totalSections": "Total apartados:",
@@ -2565,7 +2562,8 @@
     "aDelegation": "una delegación",
     "noCommitteesYet": "Todavía no hay comités",
     "tryAnotherSearch": "Prueba con otro nombre o quita los filtros.",
-    "activeSessionJson": "comite.json"
+    "activeSessionJson": "comite.json",
+    "admitAmendment": "Admitir a debate"
   },
   "sessionValues": {
     "Presente": "Presente",

@@ -43,7 +43,7 @@ import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
 import { getFlagEmoji } from '../../utils/flags';
 import { filtrarDelegaciones } from '../../utils/paises';
-import { haEmpezado } from '../../utils/estadoSala';
+import { haEmpezado, sinTurnos } from '../../utils/estadoSala';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import AccessibilityModal from '../modals/AccessibilityModal';
@@ -55,7 +55,7 @@ import { useAvisosIgnorados } from '../../utils/announcementHelpers';
 import { useAvisos } from '../../services/avisos';
 import conferenceService from '../../services/conferenceService';
 
-import { enmiendaLista, parsearResolucion } from '../../utils/resolutionUtils';
+import { enmiendaDePropuesta, enmiendaLista, parsearResolucion } from '../../utils/resolutionUtils';
 import { LUAX_API_URL } from '../../services/luaxAccess';
 import DocumentosComite from '../documentos/DocumentosComite';
 import CrisisBanner from '../crisis/CrisisBanner';
@@ -65,6 +65,11 @@ import { useCrisis } from '../crisis/useCrisis';
 // Parser inteligente de resolución para la vista de delegado (utiliza el motor unificado de resolutionUtils)
 const parsearResolucionTexto = parsearResolucion;
 
+
+// [texto, tono] de una enmienda ya admitida, según lo que decidió el comité.
+const ESTADO_ENMIENDA = { pendiente: ['myTurn.outcome.accepted', 'accent'], aceptada: ['ui.accepted3', 'success'], rechazada: ['ui.rejected3', 'danger'] };
+// El de una propuesta de esta delegación: al admitirla la Mesa, pasa a las enmiendas del comité.
+const estadoPropuesta = (propuesta, enmiendas) => ESTADO_ENMIENDA[enmiendaDePropuesta(propuesta, enmiendas)?.estado] || ['ui.sentToTheChair', 'warning'];
 
 const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const { t } = useTranslation();
@@ -403,7 +408,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 <Globe size={14} /> {t('ui.officialSessionList')}
               </div>
               <span style={{ fontSize: '0.8rem', color: 'var(--muted-text)' }}>
-                {t('counts.delegationsAvailable', { count: paisesFiltrados.length })}
+                {t('counts.delegationsAvailable', { count: paisesFiltrados.filter(p => !paisesOcupadosSet.has(p.nombre.toLowerCase().trim())).length })}
               </span>
             </div>
 
@@ -641,31 +646,13 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     >
                       <span style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
                         <CountryFlag bandera={p.bandera} nombre={p.nombre} size="md" />
-                        <span style={{
-                          fontWeight: isSelected ? '800' : '700',
-                          fontSize: '0.88rem',
-                          color: isSelected ? 'var(--success-color)' : 'var(--text-color)',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis'
-                        }}>
+                        <span style={{ minWidth: 0, color: isSelected ? 'var(--success-color)' : 'var(--text-color)', fontSize: '0.88rem', fontWeight: '700', lineHeight: 1.25, overflowWrap: 'anywhere' }}>
                           {p.nombre}
+                          {estaOcupado && <small style={{ display: 'block', color: 'var(--danger-color)', fontSize: '0.7rem' }}>{t('ui.occupied')}</small>}
                         </span>
                       </span>
 
-                      {estaOcupado ? (
-                        <span style={{
-                          fontSize: '0.65rem',
-                          fontWeight: '800',
-                          color: 'var(--danger-color)',
-                          backgroundColor: 'var(--danger-soft)',
-                          padding: '0.15rem 0.45rem',
-                          borderRadius: '4px',
-                          whiteSpace: 'nowrap'
-                        }}>
-                          {t('ui.occupied')}
-                        </span>
-                      ) : isSelected ? (
+                      {isSelected ? (
                         <CheckCircle2 size={18} color="var(--success-color)" aria-hidden="true" style={{ flexShrink: 0 }} />
                       ) : null}
                     </button>
@@ -805,10 +792,11 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
             {/* 2. Pedir la palabra en cada lista */}
             <div className="openmun-grid-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-              <TarjetaTurno titulo={t('ui.generalSpeakersListGsl')} icon={Mic} ajuste={settings.speakerRequestMode} cola={oradoresCola} pais={clientCountry} hablando={haEmpezado(state.relojDebateState, 'GSL', oradoresCola[0])}
+              <TarjetaTurno titulo={t('ui.generalSpeakersListGsl')} icon={Mic} ajuste={settings.speakerRequestMode} cola={oradoresCola} pais={clientCountry} hablando={haEmpezado(state.relojDebateState, 'GSL', oradoresCola[0])} enPausa={Boolean(state.caucusActivo?.activo)}
                 solicitud={misSolicitudes.find(s => s.speechType === 'GSL')} onPedir={() => requestSpeaking('GSL', { country: clientCountry })} onRetirar={retirarSolicitud} />
-              <TarjetaTurno titulo={t('flow.caucusCardTitle', 'Caucus moderado')} icon={Clock} ajuste={settings.caucusRequestMode} cola={oradoresCaucus} pais={clientCountry} hablando={haEmpezado(state.relojDebateState, 'CAUCUS', oradoresCaucus[0])}
-                solicitud={misSolicitudes.find(s => s.speechType === 'CAUCUS')} onPedir={() => requestSpeaking('CAUCUS', { country: clientCountry })} onRetirar={retirarSolicitud} />
+              {/* Solo con un caucus abierto que tenga lista: en los demás momentos no hay nada que pedir */}
+              {state.caucusActivo?.activo && !sinTurnos(state.caucusActivo) && <TarjetaTurno titulo={t('flow.caucusCardTitle', 'Caucus moderado')} icon={Clock} ajuste={settings.caucusRequestMode} cola={oradoresCaucus} pais={clientCountry} hablando={haEmpezado(state.relojDebateState, 'CAUCUS', oradoresCaucus[0])}
+                solicitud={misSolicitudes.find(s => s.speechType === 'CAUCUS')} onPedir={() => requestSpeaking('CAUCUS', { country: clientCountry })} onRetirar={retirarSolicitud} />}
             </div>
 
             {/* 3. Mociones y puntos parlamentarios */}
@@ -875,11 +863,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     <span>{t('counts.articles', { count: articulosDoc.filter(a => !a.esPreambulo).length })}{articulosDoc.some(a => a.esPreambulo) && t('ui.preamble')}</span>
                     <span>•</span>
                     <span>{t('counts.amendments', { count: enmiendasGlobales.length })}</span>
-                    <span>•</span>
-                    <span style={{ color: 'var(--success-color)', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                      <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'var(--success-color)' }} />
-                      {t('ui.syncedLive')}
-                    </span>
                   </div>
                 </div>
 
@@ -911,151 +894,17 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     <Copy size={13} />
                     <span>{t('ui.copyText')}</span>
                   </button>
-
-                  <button
-                    onClick={requestFullSync}
-                    style={{
-                      backgroundColor: 'var(--card-header-bg)',
-                      border: '1px solid var(--subborder-color)',
-                      color: 'var(--text-color)',
-                      borderRadius: '7px',
-                      padding: '0.4rem 0.65rem',
-                      fontSize: '0.74rem',
-                      fontWeight: '700',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.3rem',
-                      transition: 'all 0.15s ease'
-                    }}
-                    title={t('ui.reloadTheLatestResolutionAndAmendmentStateFromTheChair')}
-                  >
-                    <RefreshCw size={13} />
-                    <span>{t('conferences.sync')}</span>
-                  </button>
                 </div>
               </div>
 
               {/* Sub-navegación interna de Enmiendas */}
-              <div style={{
-                display: 'flex',
-                gap: '0.35rem',
-                backgroundColor: 'var(--card-header-bg)',
-                padding: '0.25rem',
-                borderRadius: '8px',
-                border: '1px solid var(--subborder-color)',
-                overflowX: 'auto'
-              }}>
-                <button
-                  type="button"
-                  onClick={() => setSubTabEnmiendas('DOCUMENTO')}
-                  style={{
-                    flex: 1,
-                    minWidth: '130px',
-                    padding: '0.45rem 0.6rem',
-                    borderRadius: '6px',
-                    border: 'none',
-                    backgroundColor: subTabEnmiendas === 'DOCUMENTO' ? 'var(--btn-bg)' : 'transparent',
-                    color: subTabEnmiendas === 'DOCUMENTO' ? 'var(--btn-text)' : 'var(--muted-text)',
-                    fontWeight: '700',
-                    fontSize: '0.76rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <BookOpen size={13} />
-                  <span>{t('ui.viewDocument')}</span>
-                  {articulosDoc.length > 0 && (
-                    <span style={{
-                      fontSize: '0.65rem',
-                      padding: '0.05rem 0.35rem',
-                      borderRadius: '10px',
-                      backgroundColor: 'var(--subborder-color)',
-                      fontWeight: '800'
-                    }}>
-                      {articulosDoc.length}
-                    </span>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSubTabEnmiendas('ARTICULOS')}
-                  style={{
-                    flex: 1,
-                    minWidth: '120px',
-                    padding: '0.45rem 0.6rem',
-                    borderRadius: '6px',
-                    border: 'none',
-                    backgroundColor: subTabEnmiendas === 'ARTICULOS' ? 'var(--btn-bg)' : 'transparent',
-                    color: subTabEnmiendas === 'ARTICULOS' ? 'var(--btn-text)' : 'var(--muted-text)',
-                    fontWeight: '700',
-                    fontSize: '0.76rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <Layers size={13} />
-                  <span>{t('ui.byClause')}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSubTabEnmiendas('PROPONER')}
-                  style={{
-                    flex: 1,
-                    minWidth: '130px',
-                    padding: '0.45rem 0.6rem',
-                    borderRadius: '6px',
-                    border: 'none',
-                    backgroundColor: subTabEnmiendas === 'PROPONER' ? 'var(--btn-bg)' : 'transparent',
-                    color: subTabEnmiendas === 'PROPONER' ? 'var(--btn-text)' : 'var(--muted-text)',
-                    fontWeight: '700',
-                    fontSize: '0.76rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <Edit3 size={13} />
-                  <span>{t('ui.draftAmendment')}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSubTabEnmiendas('HISTORIAL')}
-                  style={{
-                    flex: 1,
-                    minWidth: '130px',
-                    padding: '0.45rem 0.6rem',
-                    borderRadius: '6px',
-                    border: 'none',
-                    backgroundColor: subTabEnmiendas === 'HISTORIAL' ? 'var(--btn-bg)' : 'transparent',
-                    color: subTabEnmiendas === 'HISTORIAL' ? 'var(--btn-text)' : 'var(--muted-text)',
-                    fontWeight: '700',
-                    fontSize: '0.76rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <Clock size={13} />
-                  <span>{t('ui.history')}{misEnmiendasEnviadas.length})</span>
-                </button>
+              <div className="live-subtabs" role="tablist" aria-label={t('views.delegate.amendments')}>
+                {[['DOCUMENTO', BookOpen, t('ui.viewDocument'), articulosDoc.length], ['ARTICULOS', Layers, t('ui.byClause')],
+                  ['PROPONER', Edit3, t('ui.draftAmendment')], ['HISTORIAL', Clock, t('ui.history'), misEnmiendasEnviadas.length]].map(([id, Icono, texto, cuenta]) => (
+                  <button key={id} type="button" role="tab" className="live-tab" aria-selected={subTabEnmiendas === id} onClick={() => setSubTabEnmiendas(id)}>
+                    <Icono size={14} aria-hidden="true" />{texto}{cuenta > 0 && ` (${cuenta})`}
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -1643,7 +1492,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                             >
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                                 <span style={{ fontWeight: '800', color: 'var(--info-color)' }}>
-                                  {e.tipo?.toUpperCase()} {t('ui.by')} {e.paisProponente}
+                                  {t(`liveRoom.amendmentTypes.${e.tipo}`, { defaultValue: e.tipo })} {t('ui.by')} {e.paisProponente}
                                 </span>
                                 <span style={{
                                   fontSize: '0.65rem',
@@ -1653,7 +1502,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                                   backgroundColor: e.estado === 'aceptada' ? 'var(--success-soft)' : e.estado === 'rechazada' ? 'var(--danger-soft)' : 'var(--warning-soft)',
                                   color: e.estado === 'aceptada' ? 'var(--success-color)' : e.estado === 'rechazada' ? 'var(--danger-color)' : 'var(--warning-color)'
                                 }}>
-                                  {e.estado?.toUpperCase() || t('ui.inDebate')}
+                                  {t(ESTADO_ENMIENDA[e.estado]?.[0] || 'ui.inDebate')}
                                 </span>
                               </div>
                               {e.textoPropuesto && (
@@ -1833,7 +1682,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       {t('ui.youHaveNotProposedAnyAmendmentsDuringThisSessionYet')}
                     </div>
                   ) : (
-                    misEnmiendasEnviadas.map(prop => (
+                    misEnmiendasEnviadas.map(prop => {
+                      const [estado, tono] = estadoPropuesta(prop, enmiendasGlobales);
+                      return (
                       <div
                         key={prop.id}
                         style={{
@@ -1852,19 +1703,10 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                             fontWeight: '800',
                             color: prop.tipo === 'supresion' ? 'var(--danger-color)' : prop.tipo === 'adicion' ? 'var(--success-color)' : 'var(--info-color)'
                           }}>
-                            {prop.tipo?.toUpperCase()} · {prop.articuloNumero}
+                            {t(`liveRoom.amendmentTypes.${prop.tipo}`, { defaultValue: prop.tipo })} · {prop.articuloNumero}
                           </span>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                            <span style={{
-                              fontSize: '0.65rem',
-                              fontWeight: '700',
-                              backgroundColor: 'var(--info-soft)',
-                              color: 'var(--info-color)',
-                              padding: '0.1rem 0.4rem',
-                              borderRadius: '4px'
-                            }}>
-                              {t('ui.sentToTheChair')}
-                            </span>
+                            <span className="live-tag" data-tone={tono}>{t(estado)}</span>
                             <button
                               onClick={() => handleEliminarPropuestaEnviada(prop.id)}
                               style={{
@@ -1903,7 +1745,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           {new Date(prop.timestamp || Date.now()).toLocaleTimeString()}
                         </div>
                       </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
 
@@ -1941,7 +1784,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       >
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                           <span style={{ fontSize: '0.76rem', fontWeight: '800', color: 'var(--text-color)' }}>
-                            {e.tipo?.toUpperCase()} {t('ui.on')} {e.articuloNumero || t('ui.article4')}
+                            {t(`liveRoom.amendmentTypes.${e.tipo}`, { defaultValue: e.tipo })} {t('ui.on')} {e.articuloNumero || t('ui.article4')}
                           </span>
                           <span style={{
                             fontSize: '0.68rem',
@@ -1951,7 +1794,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                             backgroundColor: e.estado === 'aceptada' ? 'var(--success-soft)' : e.estado === 'rechazada' ? 'var(--danger-soft)' : 'var(--warning-soft)',
                             color: e.estado === 'aceptada' ? 'var(--success-color)' : e.estado === 'rechazada' ? 'var(--danger-color)' : 'var(--warning-color)'
                           }}>
-                            {e.estado?.toUpperCase() || t('ui.inDebate')}
+                            {t(ESTADO_ENMIENDA[e.estado]?.[0] || 'ui.inDebate')}
                           </span>
                         </div>
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aplicarEnmiendaAArticulos, enmiendaLista } from './resolutionUtils.js';
+import { aplicarEnmiendaAArticulos, enmiendaDePropuesta, enmiendaLista } from './resolutionUtils.js';
 
 const articulo = { id: 'art1', texto: 'same phrase\nthen same phrase.' };
 const articulos = [articulo];
@@ -49,4 +49,12 @@ test('whole-clause deletion and existing unpositioned proposals still work', () 
   const nueva = { tipo: 'adicion', textoPropuesto: ' New clause ' };
   assert.equal(enmiendaLista(undefined, nueva), true);
   assert.equal(aplicarEnmiendaAArticulos(articulos, nueva)[1].texto, 'New clause');
+});
+
+test('a delegation finds its proposal among the amendments although the server gives it another id', () => {
+  const propuesta = { id: 'prop_1', paisProponente: 'España', tipo: 'adicion', articuloId: null, textoPropuesto: 'y potable', timestamp: 1 };
+  const admitida = { id: 'x9', paisProponente: 'España', tipo: 'adicion', articuloId: null, textoOriginal: '', textoPropuesto: 'y potable', justificacion: '', estado: 'pendiente' };
+  assert.equal(enmiendaDePropuesta(propuesta, [{ ...admitida, paisProponente: 'Chile' }, admitida]), admitida);
+  assert.equal(enmiendaDePropuesta(propuesta, [{ ...admitida, textoPropuesto: 'otra' }]), null);
+  assert.equal(enmiendaDePropuesta(propuesta), null);
 });

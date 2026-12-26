@@ -1105,7 +1105,7 @@
   "legalBanner": {
     "noCookiesBadge": "ZERO COOKIES!",
     "title": "Privacy & Transparency Notice",
-    "description": "At OpenMUN we prioritize your privacy: this website DOES NOT use tracking or third-party cookies. Your session is kept in your browser; live rooms and conferences are also kept on our server (notices and messages for a month; conferences for a year without activity).",
+    "description": "This website uses no tracking or third-party cookies. Your session is kept in your browser; live rooms and conferences are also kept on our server (notices and messages, one month; conferences, one year without activity).",
     "privacyLink": "Privacy Policy",
     "termsLink": "Terms & Conditions",
     "accept": "Got it"
@@ -1642,17 +1642,15 @@
     "pointsPoi": "Points & POI",
     "pointOfInformationPoiPersonalPrivilegeOrderOrParliamentaryInquiry": "Point of Information (POI), Personal Privilege, Order or Parliamentary Inquiry.",
     "raisePointPoi": "Raise point / POI",
-    "syncedLive": "Synced live",
     "overtime": "Overtime",
     "switchTimerMode": "Switch timer mode",
     "timerPresets": "Timer presets",
     "copyFullResolutionText": "Copy full resolution text",
     "copyText": "Copy text",
-    "reloadTheLatestResolutionAndAmendmentStateFromTheChair": "Reload the latest resolution and amendment state from the chair",
     "viewDocument": "View document",
     "byClause": "By clause",
     "draftAmendment": "Draft amendment",
-    "history": "History (",
+    "history": "History",
     "amendmentProposalSentToTheChairForReview": "Amendment proposal sent to the chair for review!",
     "searchKeywordsArticlesOrTermsInTheResolution": "Search keywords, articles or terms in the resolution...",
     "noResolutionDocument": "No resolution document",
@@ -1951,7 +1949,6 @@
     "amendmentMotions": "Amendment motions (",
     "delegateProposalInbox": "Delegate proposal inbox (",
     "noPendingDelegateProposalsAtThisTime": "No pending delegate proposals at this time.",
-    "approveAndIncorporate": "Approve and incorporate",
     "sectionConfigurationAndOrdering": "Section configuration and ordering",
     "reclassifyPreambleAndArticlesSplitOrMergeClausesWithFull": "Reclassify preamble and articles, split or merge clauses with full control.",
     "totalSections": "Total sections:",
@@ -2565,7 +2562,8 @@
     "aDelegation": "a delegation",
     "noCommitteesYet": "There are no committees yet",
     "tryAnotherSearch": "Try another name or remove the filters.",
-    "activeSessionJson": "committee.json"
+    "activeSessionJson": "committee.json",
+    "admitAmendment": "Admit for debate"
   },
   "sessionValues": {
     "Presente": "Present",

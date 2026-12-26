@@ -20,6 +20,8 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { useDialog } from '../../hooks/useDialog';
+import '../live/live.css';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useToast } from '../../context/ToastContext';
@@ -145,6 +147,7 @@ const ControladorEnmiendas = () => {
   const [modalConfigApartadosOpen, setModalConfigApartadosOpen] = useState(false);
   const [modalBuzonOpen, setModalBuzonOpen] = useState(false);
   const [modalNuevoArticuloOpen, setModalNuevoArticuloOpen] = useState(false);
+  const nuevaClausulaRef = useDialog(modalNuevoArticuloOpen, () => setModalNuevoArticuloOpen(false));
   const [nuevoArticuloPrefijo, setNuevoArticuloPrefijo] = useState('');
   const [nuevoArticuloTexto, setNuevoArticuloTexto] = useState('');
 
@@ -339,9 +342,6 @@ const ControladorEnmiendas = () => {
       textoPropuesto: prop.textoPropuesto || '',
       justificacion: prop.justificacion || ''
     });
-    if (eliminarEnmiendaPropuesta) {
-      eliminarEnmiendaPropuesta(prop.id);
-    }
     showToast(t('ui.proposalAdmitted', { v0: prop.paisProponente || t('ui.aDelegation') }));
   };
 
@@ -1251,9 +1251,7 @@ const ControladorEnmiendas = () => {
         isOpen={modalConfigApartadosOpen}
         onClose={() => setModalConfigApartadosOpen(false)}
         articulos={articulosActuales}
-        tituloResolucion={tituloProyecto}
         onGuardar={handleGuardarApartadosManuales}
-        isLight={isLight}
       />
 
       {/* ── MODAL: BUZÓN TELEMÁTICO DE DELEGADOS (P2P) ── */}
@@ -1268,38 +1266,16 @@ const ControladorEnmiendas = () => {
 
       {/* ── MODAL: AÑADIR NUEVA CLÁUSULA DIRECTAMENTE ── */}
       {modalNuevoArticuloOpen && (
-        <div style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(0,0,0,0.8)',
-          backdropFilter: 'blur(5px)',
-          zIndex: 140,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '1rem'
-        }}>
-          <div style={{
-            backgroundColor: 'var(--panel-color)',
-            border: '1px solid var(--subborder-color)',
-            borderRadius: '12px',
-            padding: '1.25rem',
-            width: '100%',
-            maxWidth: '500px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.85rem',
-            boxShadow: '0 20px 48px rgba(0,0,0,0.65)'
-          }}>
+        <div className="live-dialog-backdrop">
+          <div ref={nuevaClausulaRef} role="dialog" aria-modal="true" aria-labelledby="nueva-clausula" className="live-dialog">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.95rem', fontWeight: '800' }}>
                 <Plus size={16} style={{ color: 'var(--accent-color)' }} />
-                <span>{t('ui.addNewClauseToResolution')}</span>
+                <h2 id="nueva-clausula" style={{ margin: 0, fontSize: 'inherit' }}>{t('ui.addNewClauseToResolution')}</h2>
               </div>
               <button
+                type="button"
+                aria-label={t('common.close')}
                 onClick={() => setModalNuevoArticuloOpen(false)}
                 style={{ background: 'transparent', border: 'none', color: 'var(--muted-text)', cursor: 'pointer' }}
               >

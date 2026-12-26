@@ -126,6 +126,8 @@ export const LiveRoomProvider = ({ children }) => {
   const countryRef = useRef(clientCountry);
   const viewModeRef = useRef(viewMode);
   viewModeRef.current = viewMode;
+  const ajustesRef = useRef(roomSettings);
+  ajustesRef.current = roomSettings;
   useEffect(() => { roleRef.current = role; countryRef.current = clientCountry; }, [role, clientCountry]);
 
   // Una sesión importada trae sus ajustes de sala, contraseñas y notas.
@@ -329,8 +331,10 @@ export const LiveRoomProvider = ({ children }) => {
           vistos.propuestas = new Set(propuestas.map(a => a.id));
         }
       } else if (message.type === MSG_TYPES.ROOM_SETTINGS_UPDATED) {
+        // A quien los cambió ya se le dice que están guardados; aquí llega lo mismo que tiene puesto.
+        const nuevos = Object.entries(message.payload || {}).some(([clave, valor]) => ajustesRef.current[clave] !== valor);
         setRoomSettings(prev => ({ ...prev, ...message.payload }));
-        addNotification(t('ui.roomSettingsAndPermissionsUpdated'), 'info');
+        if (nuevos) addNotification(t('ui.roomSettingsAndPermissionsUpdated'), 'info');
       } else if (message.type === MSG_TYPES.MY_REQUESTS) {
         const { requests = [], resolved } = message.payload || {};
         setMisSolicitudes(requests);

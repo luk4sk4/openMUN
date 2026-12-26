@@ -34,7 +34,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 
       await page.getByText('Todavía no hay comentarios.').waitFor();
 
       await tab(page, 'Delegaciones');
-      const filter = page.getByRole('button', { name: /^Sin position paper/ });
+      const filter = page.getByRole('button', { name: /^Sin nota de position paper/ });
       assert.match(await filter.innerText(), new RegExp(`${COUNTRIES.length}$`));
       await page.locator('.pt-fila-delegacion', { hasText: first.nombre }).click();
       const card = page.getByRole('dialog');
@@ -86,7 +86,7 @@ test('a rubric without the position paper adds it with one tap, and keeps the we
   try {
     await openView(ana);
     await page.evaluate(() => window.sesion().puntuador.guardarElementoPuntuacion('criterios', 'pp', { x: true, p: 3 }));
-    assert.equal(await page.getByRole('button', { name: /^Sin position paper/ }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: /^Sin nota de position paper/ }).count(), 0);
     await page.locator('.pt-fila-delegacion', { hasText: first.nombre }).click();
     await page.getByRole('button', { name: 'Añadir position paper' }).click();
     await page.getByRole('radiogroup', { name: /Position paper/ }).waitFor();

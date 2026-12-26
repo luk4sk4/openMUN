@@ -63,6 +63,9 @@ body:not(.light-theme) {
   color-scheme: dark;
 }
 
+/* Browsers give form controls their own font (Arial on Windows): every button and field uses the one of the page. */
+button, input, select, textarea { font-family: inherit; }
+
 select {
   color-scheme: inherit;
 }

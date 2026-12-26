@@ -75,4 +75,15 @@ test('appearance and accessibility', { timeout: 60_000 }, () => walk(async () =>
   await page.locator('.dashboard-utilities button').last().press('Enter');
 }));
 
+test('every button and field uses the font of the page', async () => {
+  const other = await page.evaluate(() => {
+    const own = getComputedStyle(document.body).fontFamily;
+    return [...document.querySelectorAll('button, select, textarea, input')].filter(el => {
+      const font = getComputedStyle(el).fontFamily;
+      return font !== own && !/mono/i.test(font);
+    }).map(el => el.innerText || el.placeholder || el.className);
+  });
+  assert.deepEqual(other, []);
+});
+
 test('no errors in the console', () => assert.deepEqual(errors, []));

@@ -215,6 +215,13 @@ test('the panel of the organization says what each room is discussing', { timeou
     await org.page.waitForTimeout(500);
     await org.page.getByRole('button', { name: 'Refrescar Estados' }).click();
     await org.page.locator('main').getByText('El agua compartida').waitFor();
+    const lines = await org.page.locator('[data-room-status]').first().evaluate(badge => {
+      badge.previousElementSibling.textContent = 'Organización Mundial de la Salud y otros organismos';
+      const range = document.createRange();
+      range.selectNodeContents(badge);
+      return range.getClientRects().length;
+    });
+    assert.equal(lines, 1, 'the status of a room with a long name stays on one line');
     assert.deepEqual([org.errors, chair.errors], [[], []]);
   } finally { await org.close(); await chair.close(); }
 });

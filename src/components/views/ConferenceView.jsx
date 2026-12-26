@@ -2458,11 +2458,13 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       }}
                     >
                       <div>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem' }}>
                           <strong style={{ fontSize: '0.98rem', color: 'var(--text-color)' }}>
                             {comite.nombre}
                           </strong>
-                          <span style={{
+                          <span data-room-status style={{
+                            flexShrink: 0,
+                            whiteSpace: 'nowrap',
                             padding: '0.2rem 0.5rem',
                             borderRadius: '4px',
                             backgroundColor: badge.bg,

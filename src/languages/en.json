@@ -733,7 +733,8 @@
     "endCaucus": "End caucus",
     "alreadyInList": "{{country}} is already on the list, at number {{position}}.",
     "running": "Clock running",
-    "goToRunning": "Go to its timer"
+    "goToRunning": "Go to its timer",
+    "takingQuestions": "Taking questions from the floor"
   },
   "countries": {
     "tabFile": "File",
@@ -1817,8 +1818,6 @@
     "add10Seconds": "Add 10 seconds",
     "resetToInitialTime": "Reset to initial time",
     "enterExactNumberOfSecondsForTheTimer": "Enter exact number of seconds for the timer",
-    "add5Seconds": "Add 5 seconds",
-    "subtract5Seconds": "Subtract 5 seconds",
     "reset": "Reset",
     "yieldRemainingTime": "Yield remaining time",
     "noDelegationsFound": "No delegations found",

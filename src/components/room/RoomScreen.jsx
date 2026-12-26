@@ -82,6 +82,7 @@ export default function RoomScreen({ ventana }) {
               <div className="room-screen-speaker">
                 <CountryFlag bandera={sala.orador.bandera} nombre={sala.orador.nombre} width="clamp(64px, 11vw, 200px)" height="clamp(48px, 8.25vw, 150px)" />
                 <h2>{sala.orador.nombre}</h2>
+                {sala.orador.preguntas && <p>{t('timers.takingQuestions')}</p>}
               </div>
             ) : <h2 className="room-screen-empty">{t('roomScreen.noSpeaker')}</h2>}
             <div className={`room-screen-clock ${aviso}`} role="timer" style={{ '--cifras': Math.max(5, cifras.length) }}>{cifras}</div>

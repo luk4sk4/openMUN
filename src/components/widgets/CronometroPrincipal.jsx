@@ -1,6 +1,6 @@
 import i18n from '../../languages/index.js';
 import { useCronometroMesa } from '../../hooks/useRelojDebate';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Play, Pause, RotateCcw, CheckCircle2, ArrowRightLeft, Shield, HelpCircle, SkipForward, AlertTriangle, ChevronUp, ChevronDown, PictureInPicture2, Search, X, Users } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import { filtrarDelegaciones } from '../../utils/paises';
@@ -10,7 +10,30 @@ import FloatingPipTimer from '../common/FloatingPipTimer';
 import FullscreenButtonDropdown from '../common/FullscreenButtonDropdown';
 import { usePictureInPictureTimer } from '../../hooks/usePictureInPictureTimer';
 import { useTranslation } from 'react-i18next';
+import { useDialog } from '../../hooks/useDialog';
 import { turnoDe } from '../../../backend/luax/src/shared/debate.mjs';
+
+const MAX_TURNO = 3600;
+
+// El tiempo de cada turno, escrito a mano: se aplica con Intro o al salir del campo, no con cada tecla.
+function TiempoExacto({ segundos, onCambiar }) {
+  const { t } = useTranslation();
+  const [texto, setTexto] = useState(String(segundos));
+  useEffect(() => { setTexto(String(segundos)); }, [segundos]);
+  const aplicar = () => {
+    const valor = Math.min(MAX_TURNO, Math.round(Number(texto)));
+    setTexto(String(valor > 0 ? valor : segundos));
+    if (valor > 0 && valor !== segundos) onCambiar(valor);
+  };
+  return (
+    <label className="timer-exact" title={t('ui.enterExactNumberOfSecondsForTheTimer')}>
+      <span>{t('timers.exactLabel')}:</span>
+      <input type="number" inputMode="numeric" min="1" max={MAX_TURNO} className="no-spin" value={texto}
+        onChange={e => setTexto(e.target.value)} onBlur={aplicar} onKeyDown={e => { if (e.key === 'Enter') aplicar(); }} />
+      <span>s</span>
+    </label>
+  );
+}
 
 const CronometroPrincipal = ({
   isLight,
@@ -27,8 +50,6 @@ const CronometroPrincipal = ({
   const { tiempoInicial, segundosRestantes, corriendo } = reloj;
   const { tiempoAsignado } = turnoDe(reloj, reloj.timestamp, 'GSL', oradoresCola[0]);
   const ordenar = (comando, payload) => controlarRelojDebate(comando, { ...payload, modo: 'GSL' });
-  const [inputSegundos, setInputSegundos] = useState(tiempoInicial);
-  useEffect(() => { setInputSegundos(tiempoInicial); }, [tiempoInicial]);
   const [mensajeGuardado, setMensajeGuardado] = useState(false);
   const [modalYieldOpen, setModalYieldOpen] = useState(false);
   const [delegacionDropdownOpen, setDelegacionDropdownOpen] = useState(false);
@@ -57,10 +78,27 @@ const CronometroPrincipal = ({
     setTimeout(() => setMensajeGuardado(false), 2500);
   };
 
+  // Mientras se elige a quién ceder, el tiempo que se cede no se gasta.
+  const corriaAlCeder = useRef(false);
+  const abrirCesion = () => {
+    corriaAlCeder.current = corriendo;
+    if (corriendo) ordenar('stop');
+    setModalYieldOpen(true);
+  };
+  const cerrarCesion = () => {
+    setModalYieldOpen(false);
+    setDelegacionDropdownOpen(false);
+    setDelegacionBusqueda('');
+  };
+  const cancelarCesion = () => {
+    if (corriaAlCeder.current) ordenar('start');
+    cerrarCesion();
+  };
   const handleEjecutarYield = (tipo, destino = '') => {
     cederTiempo(tipo, destino);
-    setModalYieldOpen(false);
+    cerrarCesion();
   };
+  const cesionRef = useDialog(modalYieldOpen, cancelarCesion);
 
   const formatTimeWithNegative = (seg) => {
     const isNegative = seg < 0;
@@ -124,6 +162,11 @@ const CronometroPrincipal = ({
               <div style={{ fontWeight: '800', fontSize: '1.25rem', color: oradorActual.isPlaceholder ? 'var(--muted-text)' : 'var(--text-color)', lineHeight: 1.2 }}>
                 {oradorActual.nombre}
               </div>
+              {oradorActual.preguntas && (
+                <div role="status" style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: '3px', fontSize: '0.76rem', fontWeight: '650', color: 'var(--accent-color)' }}>
+                  <HelpCircle size={13} aria-hidden="true" />{t('timers.takingQuestions')}
+                </div>
+              )}
             </div>
           </div>
 
@@ -224,85 +267,7 @@ const CronometroPrincipal = ({
             </button>
           ))}
 
-          {/* Selector de Tiempo Exacto con Flechas Estilizadas */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.25rem',
-            backgroundColor: 'var(--input-bg)',
-            padding: '0.15rem 0.35rem',
-            borderRadius: '5px',
-            border: '1px solid var(--border-color)'
-          }}>
-            <span style={{ fontSize: '0.65rem', opacity: 0.6, fontWeight: '600' }}>{t('timers.exactLabel', 'Exacto')}:</span>
-            <input
-              type="number"
-              min="1"
-              max="3600"
-              className="no-spin"
-              value={inputSegundos}
-              onChange={(e) => {
-                const val = Math.max(1, parseInt(e.target.value) || 0);
-                setInputSegundos(val);
-                handleCambiarPreset(val);
-              }}
-              style={{
-                width: '38px',
-                padding: '0.1rem 0.15rem',
-                backgroundColor: 'var(--panel-color)',
-                border: '1px solid var(--border-color)',
-                color: 'var(--text-color)',
-                borderRadius: '3px',
-                fontSize: '0.75rem',
-                fontWeight: '700',
-                textAlign: 'center',
-                outline: 'none'
-              }}
-              title={t('ui.enterExactNumberOfSecondsForTheTimer')}
-            />
-            {/* Flechas estilizadas para sumar/quitar tiempo */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-              <button
-                type="button"
-                onClick={() => {
-                  const val = Math.min(3600, inputSegundos + 5);
-                  setInputSegundos(val);
-                  handleCambiarPreset(val);
-                }}
-                className="timer-arrow-btn"
-                style={{
-                  padding: 0,
-                  width: '15px',
-                  height: '10px',
-                  borderRadius: '2px',
-                  lineHeight: 1
-                }}
-                title={t('ui.add5Seconds')}
-              >
-                <ChevronUp size={10} />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const val = Math.max(1, inputSegundos - 5);
-                  setInputSegundos(val);
-                  handleCambiarPreset(val);
-                }}
-                className="timer-arrow-btn"
-                style={{
-                  padding: 0,
-                  width: '15px',
-                  height: '10px',
-                  borderRadius: '2px',
-                  lineHeight: 1
-                }}
-                title={t('ui.subtract5Seconds')}
-              >
-                <ChevronDown size={10} />
-              </button>
-            </div>
-            <span style={{ fontSize: '0.65rem', opacity: 0.6 }}>s</span>
-          </div>
+          <TiempoExacto segundos={tiempoInicial} onCambiar={handleCambiarPreset} />
         </div>
       </div>
 
@@ -522,7 +487,7 @@ const CronometroPrincipal = ({
         </div>
 
         <button
-          onClick={() => setModalYieldOpen(true)}
+          onClick={abrirCesion}
           disabled={!puedeCeder}
           style={{
             flex: '1 1 110px',
@@ -583,7 +548,7 @@ const CronometroPrincipal = ({
           boxSizing: 'border-box',
           borderRadius: 'var(--border-radius)'
         }}>
-          <div style={{
+          <div ref={cesionRef} role="dialog" aria-modal="true" aria-labelledby="cesion-titulo" style={{
             backgroundColor: 'var(--panel-color)',
             border: '1px solid var(--border-color)',
             borderRadius: 'var(--border-radius)',
@@ -594,11 +559,11 @@ const CronometroPrincipal = ({
             flexDirection: 'column',
             gap: '0.75rem',
             color: 'var(--text-color)',
-            boxShadow: '0 12px 30px rgba(0,0,0,0.5)'
+            boxShadow: 'none'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <ArrowRightLeft size={18} color="var(--accent-color)" />
-              <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: '700' }}>
+              <h4 id="cesion-titulo" style={{ margin: 0, fontSize: '0.98rem', fontWeight: '700' }}>
                 {t('timers.yield', 'Ceder el tiempo (Yield)')}
               </h4>
             </div>
@@ -778,11 +743,7 @@ const CronometroPrincipal = ({
             </div>
 
             <button
-              onClick={() => {
-                setModalYieldOpen(false);
-                setDelegacionDropdownOpen(false);
-                setDelegacionBusqueda('');
-              }}
+              onClick={cancelarCesion}
               style={{
                 marginTop: '0.2rem',
                 padding: '0.4rem',

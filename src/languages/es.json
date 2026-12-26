@@ -733,7 +733,8 @@
     "endCaucus": "Terminar caucus",
     "alreadyInList": "{{country}} ya está en la lista, en el puesto {{position}}.",
     "running": "Reloj en marcha",
-    "goToRunning": "Ir a su cronómetro"
+    "goToRunning": "Ir a su cronómetro",
+    "takingQuestions": "Responde preguntas del pleno"
   },
   "countries": {
     "tabFile": "Archivo",
@@ -1817,8 +1818,6 @@
     "add10Seconds": "Sumar 10 segundos",
     "resetToInitialTime": "Reiniciar a tiempo inicial",
     "enterExactNumberOfSecondsForTheTimer": "Ingresar cantidad exacta de segundos para el cronómetro",
-    "add5Seconds": "Aumentar 5 segundos",
-    "subtract5Seconds": "Quitar 5 segundos",
     "reset": "Reiniciar",
     "yieldRemainingTime": "Ceder el tiempo restante (Yield)",
     "noDelegationsFound": "No se encontraron delegaciones",

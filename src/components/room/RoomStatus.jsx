@@ -23,6 +23,7 @@ export default function RoomStatus({ state, pais }) {
             <span className="room-status-speaker">
               <CountryFlag bandera={sala.orador.bandera} nombre={sala.orador.nombre} size="sm" />
               <strong>{sala.orador.nombre}</strong>
+              {sala.orador.preguntas && <small>{t('timers.takingQuestions')}</small>}
             </span>
           ) : <span className="room-status-speaker">{t('roomScreen.noSpeaker')}</span>}
           {(sala.orador || sala.libre) && (

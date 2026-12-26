@@ -468,7 +468,7 @@ function controlarReloj(state, comando, payload, at) {
     }
     case 'set_time':
     case 'set_preset': {
-      const nuevos = seconds(payload.segundos) ?? seconds(payload.tiempoInicial) ?? 60;
+      const nuevos = Math.max(1, seconds(payload.segundos) ?? seconds(payload.tiempoInicial) ?? 60);
       corre = false;
       next[caucus ? 'limiteOradorSeg' : 'tiempoInicial'] = nuevos;
       poner(nuevos);
@@ -840,6 +840,8 @@ function cederTiempo(state, payload, id, at) {
     const next = intervencion(state, at, actual.nombre, tiempoInicial, tiempoHablado, segundosRestantes < 0 ? Math.abs(segundosRestantes) : 0);
     return set(next, { oradoresCola: cola.slice(1) });
   }
+  // To questions from the floor: it keeps the floor and its time, and everybody sees why.
+  if (payload.tipo === 'preguntas') return set(state, { oradoresCola: [{ ...actual, preguntas: true }, ...cola.slice(1)] });
   if (payload.tipo === 'delegado' && payload.destinoPaisName) {
     const next = intervencion(state, at, actual.nombre, tiempoInicial, tiempoHablado, 0);
     const pais = list(state.paises).find(p => p?.nombre === payload.destinoPaisName) || { nombre: text(payload.destinoPaisName), bandera: UN_FLAG };

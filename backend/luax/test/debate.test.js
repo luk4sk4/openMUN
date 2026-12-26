@@ -316,7 +316,9 @@ test('yielding time records the speech and moves the list', () => {
   const toDelegate = run('cederTiempo', { tipo: 'delegado', destinoPaisName: 'Chile' });
   assert.deepEqual(names(toDelegate.oradoresCola), ['Chile', 'España']);
   const state = base();
-  assert.equal(run('cederTiempo', { tipo: 'preguntas' }, state), state);
+  // To questions: the same speaker, with the same time, and marked so the whole room sees why.
+  const toQuestions = run('cederTiempo', { tipo: 'preguntas' }, state);
+  assert.deepEqual([toQuestions.oradoresCola[0], toQuestions.registroIntervenciones], [{ ...state.oradoresCola[0], preguntas: true }, state.registroIntervenciones]);
 });
 
 test('next speaker advances once even when two chairs press it together', () => {

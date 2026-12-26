@@ -91,6 +91,49 @@ test('yielding to a delegation gives it only the time that was left', { timeout:
   } finally { await close(); }
 });
 
+test('choosing whom to yield to costs no time, and yielding to questions is seen', { timeout: 60_000 }, async () => {
+  const { page, errors, close } = await chair('GSL');
+  try {
+    await press(page, SPACE);
+    await page.clock.runFor(20_000);
+    const yieldTo = () => page.getByTitle(/Ceder/).first().click();
+    await yieldTo();
+    await page.clock.runFor(15_000);
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    await shows(page, '00:40');
+    await page.clock.runFor(5_000);
+    await shows(page, '00:35'); // it was running: cancelling leaves it as it was
+    await yieldTo();
+    await page.getByRole('button', { name: 'A Preguntas del Pleno' }).click();
+    await page.getByText('Responde preguntas del pleno').waitFor();
+    await page.clock.runFor(5_000);
+    await shows(page, '00:35'); // stopped while the question is asked
+    await press(page, { key: 'n' });
+    assert.equal(await page.getByText('Responde preguntas del pleno').count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
+test('an exact time is set when it is finished, and never beyond an hour', { timeout: 60_000 }, async () => {
+  const { page, errors, close } = await chair('GSL');
+  try {
+    const exact = page.getByLabel(/Exacto/);
+    await exact.fill('150');
+    await shows(page, '01:00');
+    await exact.press('Enter');
+    await shows(page, '02:30');
+    await exact.fill('999999');
+    await exact.press('Enter');
+    await shows(page, '60:00');
+    assert.equal(await exact.inputValue(), '3600');
+    await exact.fill('');
+    await exact.blur();
+    assert.equal(await exact.inputValue(), '3600', 'left empty it goes back to what it was');
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
 test('caucus: speaker and total time run together and do not touch the general list', { timeout: 90_000 }, async () => {
   const { page, errors, close } = await chair('Debate', { openmun_oradores_caucus: COUNTRIES.map(speaker),
     openmun_caucus: { activo: true, tipo: 'Caucus Moderado', tema: 'Agua', proponente: 'Chile', tiempoTotal: 600, tiempoOrador: 45 } });

@@ -292,27 +292,9 @@ input[type="range"]::-moz-range-progress {
 }
 
 /* Estilo para flechas personalizadas de ajuste de tiempo */
-.timer-arrow-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid var(--border-color);
-  color: var(--text-color);
-  border-radius: 4px;
-  cursor: pointer;
-  padding: 2px 4px;
-  transition: all 0.15s ease;
-  user-select: none;
-}
-.timer-arrow-btn:hover {
-  background-color: rgba(59, 130, 246, 0.15);
-  border-color: #3b82f6;
-  color: #3b82f6;
-}
-.timer-arrow-btn:active {
-  transform: scale(0.92);
-}
+.timer-exact { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; background: var(--input-bg); border: 1px solid var(--border-color); border-radius: 5px; font-size: .68rem; font-weight: 600; color: var(--muted-text); }
+.timer-exact input { width: 5ch; box-sizing: content-box; padding: 2px 3px; background: var(--panel-color); border: 1px solid var(--border-color); border-radius: 3px; color: var(--text-color); font: inherit; font-size: .78rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.timer-exact input:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 1px; }
 
 @keyframes spin {
   from {
@@ -481,27 +463,6 @@ input[type="range"]::-moz-range-progress {
 }
 
 /* Estilo para flechas personalizadas de ajuste de tiempo */
-.timer-arrow-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid var(--border-color);
-  color: var(--text-color);
-  border-radius: 4px;
-  cursor: pointer;
-  padding: 2px 4px;
-  transition: all 0.15s ease;
-  user-select: none;
-}
-.timer-arrow-btn:hover {
-  background-color: rgba(59, 130, 246, 0.15);
-  border-color: #3b82f6;
-  color: #3b82f6;
-}
-.timer-arrow-btn:active {
-  transform: scale(0.92);
-}
 
 .spin-animation {
   animation: spin 1s linear infinite;

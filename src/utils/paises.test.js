@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { filtrarDelegaciones, identificarPais, mismoPais, sinRepetidas, sugerirPaises, tieneVeto } from './paises.js';
+import { figuraAusente, filtrarDelegaciones, identificarPais, mismoPais, sinRepetidas, sugerirPaises, tieneVeto } from './paises.js';
 import { DATOS_PAISES } from './paisesDatos.js';
 import { normalizarBandera } from './flags.js';
 
@@ -173,4 +173,11 @@ test('las propuestas salen en el idioma de la interfaz', () => {
   assert.deepEqual(sugerirPaises('reino unido', 'en-GB')[0], { nombre: 'United Kingdom', iso: 'gb' });
   assert.equal(sugerirPaises('Alemnaia', 'es')[0].nombre, 'Alemania');
   assert.ok(sugerirPaises('a', 'es').length <= 6);
+});
+
+test('a delegation is only said to be absent once the roll has been called', () => {
+  const lista = [{ nombre: 'Chile', estatus: 'Ausente' }, { nombre: 'Kenia', estatus: 'Ausente' }];
+  assert.equal(figuraAusente(lista, 'Chile'), false, 'nobody has been called yet');
+  lista[1].estatus = 'Presente y Votando';
+  assert.deepEqual(['Chile', 'Kenia', 'Perú'].map(nombre => figuraAusente(lista, nombre)), [true, false, false]);
 });

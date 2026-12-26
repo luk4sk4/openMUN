@@ -734,7 +734,15 @@
     "alreadyInList": "{{country}} is already on the list, at number {{position}}.",
     "running": "Clock running",
     "goToRunning": "Go to its timer",
-    "takingQuestions": "Taking questions from the floor"
+    "takingQuestions": "Taking questions from the floor",
+    "addedAbsent": "{{country}} was marked absent in the roll call. It is on the list all the same.",
+    "absent": "Absent",
+    "upNow": "UP NOW",
+    "clearGslTitle": "Clear the general speakers list",
+    "clearCaucusTitle": "Clear the caucus speakers list",
+    "clearListMessage_one": "{{count}} delegation comes off the list. Ctrl+Z brings it back.",
+    "clearListMessage_other": "{{count}} delegations come off the list. Ctrl+Z brings them back.",
+    "clearListConfirm": "Clear the list"
   },
   "countries": {
     "tabFile": "File",
@@ -4070,7 +4078,8 @@
       "failed": "The committee did not pass your motion: {{what}}.",
       "notVoted": "Your motion was not voted because another one passed: {{what}}.",
       "withdrawn": "The chair took your motion off the board: {{what}}."
-    }
+    },
+    "upNow": "You are up: the chair will give you the floor"
   },
   "chairPins": {
     "title": "Chair PINs ({{total}})",

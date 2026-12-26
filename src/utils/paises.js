@@ -181,3 +181,10 @@ export function sugerirPaises(consulta, idioma = 'es', max = 6) {
     .sort((a, b) => a.nombre.localeCompare(b.nombre, lengua));
   return filtrarDelegaciones(todos, consulta).slice(0, max);
 }
+
+// Si el pase de lista dejó a una delegación como ausente. Antes de pasar lista lo están todas: no dice nada.
+export function figuraAusente(paises, nombre) {
+  const presente = p => p?.estatus === 'Presente' || p?.estatus === 'Presente y Votando';
+  const pais = (paises || []).find(p => p?.nombre === nombre);
+  return Boolean(pais) && !presente(pais) && paises.some(presente);
+}

@@ -3,7 +3,8 @@ import { Search, Users, Timer, Plus, X, Crown, Trash2, ArrowUpDown, Globe } from
 import { useSession } from '../../context/SessionContext';
 import CountryFlag from '../common/CountryFlag';
 import { useToast } from '../../context/ToastContext';
-import { filtrarDelegaciones } from '../../utils/paises';
+import { figuraAusente, filtrarDelegaciones } from '../../utils/paises';
+import { useColas } from '../../hooks/useColas';
 import { useTranslation } from 'react-i18next';
 import './AnadirPaises.css';
 
@@ -36,18 +37,15 @@ const AnadirPaises = ({ fixedDestino = null }) => {
     paises,
     setPaises,
     oradoresCola,
-    agregarOrador,
     removerOrador,
-    vaciarOradoresGSL,
     oradoresCaucus,
-    agregarOradorCaucus,
     removerOradorCaucus,
-    vaciarOradoresDebate,
     ordenarPaisesAlfabetico,
     reordenarPaises
   } = useSession();
 
   const { addToast } = useToast();
+  const { agregar, vaciar } = useColas();
   // Switch de destino: 'GSL' (Lista General) o 'DEBATE' (Debate / Caucus)
   const [destinoState, setDestino] = useState(fixedDestino || 'GSL');
   const destino = fixedDestino || destinoState;
@@ -90,11 +88,7 @@ const AnadirPaises = ({ fixedDestino = null }) => {
       }
     } else {
       // No está en lista -> se añade
-      if (esGSL) {
-        agregarOrador(pais);
-      } else {
-        agregarOradorCaucus(pais);
-      }
+      agregar(pais, destino);
     }
   };
 
@@ -144,12 +138,7 @@ const AnadirPaises = ({ fixedDestino = null }) => {
 
           <button
             type="button"
-            onClick={() => {
-              if (listaActiva.length > 0) {
-                if (esGSL) vaciarOradoresGSL();
-                else vaciarOradoresDebate();
-              }
-            }}
+            onClick={() => vaciar(destino)}
             disabled={listaActiva.length === 0}
             title={t('ui.removeAllSpeakersFrom', { v0: esGSL ? t('tabs.gsl') : t('sidebar.widgets.pizarra_mociones.category') })}
             className="anadir-paises-clear-btn"
@@ -373,7 +362,15 @@ const AnadirPaises = ({ fixedDestino = null }) => {
                     setDraggedIndex(null);
                     setDragOverIndex(null);
                   }}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={estaEnLista}
                   onClick={() => handleTogglePais(pais)}
+                  onKeyDown={e => {
+                    if (e.key !== 'Enter' && e.key !== ' ') return;
+                    e.preventDefault();
+                    handleTogglePais(pais);
+                  }}
                   title={estaEnLista ? t('ui.onListClickToRemove', { v0: pais.nombre, v1: posEnLista }) : t('ui.clickToAddToDragToReorder', { v0: pais.nombre, v1: esGSL ? t('timers.generalList') : t('sidebar.widgets.pizarra_mociones.category') })}
                   className={cardClasses}
                 >
@@ -388,6 +385,7 @@ const AnadirPaises = ({ fixedDestino = null }) => {
                     )}
                   </div>
 
+                  {figuraAusente(paises, pais.nombre) && <small className="etiqueta-ausente">{t('timers.absent')}</small>}
                   {/* Badge de Estado: Posición si está en cola, Plus si disponible */}
                   <div style={{ flexShrink: 0 }}>
                     {estaEnLista ? (

@@ -49,6 +49,7 @@ import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
 import { getFlagEmoji } from '../../utils/flags';
 import { filtrarDelegaciones } from '../../utils/paises';
+import { haEmpezado } from '../../utils/estadoSala';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import AccessibilityModal from '../modals/AccessibilityModal';
@@ -957,9 +958,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
             {/* 2. Pedir la palabra en cada lista */}
             <div className="openmun-grid-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-              <TarjetaTurno titulo={t('ui.generalSpeakersListGsl')} icon={Mic} ajuste={settings.speakerRequestMode} cola={oradoresCola} pais={clientCountry}
+              <TarjetaTurno titulo={t('ui.generalSpeakersListGsl')} icon={Mic} ajuste={settings.speakerRequestMode} cola={oradoresCola} pais={clientCountry} hablando={haEmpezado(state.relojDebateState, 'GSL', oradoresCola[0])}
                 solicitud={misSolicitudes.find(s => s.speechType === 'GSL')} onPedir={() => requestSpeaking('GSL', { country: clientCountry })} onRetirar={retirarSolicitud} />
-              <TarjetaTurno titulo={t('flow.caucusCardTitle', 'Caucus moderado')} icon={Clock} ajuste={settings.caucusRequestMode} cola={oradoresCaucus} pais={clientCountry}
+              <TarjetaTurno titulo={t('flow.caucusCardTitle', 'Caucus moderado')} icon={Clock} ajuste={settings.caucusRequestMode} cola={oradoresCaucus} pais={clientCountry} hablando={haEmpezado(state.relojDebateState, 'CAUCUS', oradoresCaucus[0])}
                 solicitud={misSolicitudes.find(s => s.speechType === 'CAUCUS')} onPedir={() => requestSpeaking('CAUCUS', { country: clientCountry })} onRetirar={retirarSolicitud} />
             </div>
 

@@ -3,6 +3,7 @@ import { Search, Plus, Check, Globe, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
 import { useToast } from '../../context/ToastContext';
+import { useColas } from '../../hooks/useColas';
 import CountryFlag from '../common/CountryFlag';
 import { filtrarDelegaciones } from '../../utils/paises';
 import { useDialog } from '../../hooks/useDialog';
@@ -18,13 +19,12 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
     oradoresCola,
     oradoresCaucus,
     caucusActivo,
-    agregarOrador,
     removerOrador,
-    agregarOradorCaucus,
     removerOradorCaucus
   } = useSession();
 
   const { addToast } = useToast();
+  const { agregar } = useColas();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const listRef = useRef(null);
@@ -80,13 +80,13 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
       if (infoEnLista) {
         removerOradorCaucus(infoEnLista.id);
       } else {
-        agregarOradorCaucus(pais);
+        agregar(pais, 'DEBATE');
       }
     } else {
       if (infoEnLista) {
         removerOrador(infoEnLista.id);
       } else {
-        agregarOrador(pais);
+        agregar(pais, 'GSL');
       }
     }
 

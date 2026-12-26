@@ -6,7 +6,8 @@ import './live.css';
 
 // Pedir la palabra en una lista (GSL o caucus) desde el dispositivo de una delegación, y saber cómo va:
 // pedir, esperando a la Mesa, o su puesto en la lista. ajuste: 'direct' | 'approval' | 'disabled'.
-export default function TarjetaTurno({ titulo, icon: Icon, ajuste, cola, pais, solicitud, onPedir, onRetirar }) {
+// hablando: el reloj de quien va primero ya corre.
+export default function TarjetaTurno({ titulo, icon: Icon, ajuste, cola, pais, solicitud, hablando, onPedir, onRetirar }) {
   const { t } = useTranslation();
   const puesto = puestoEnCola(cola, pais);
   const cerrada = ajuste === 'disabled';
@@ -21,7 +22,7 @@ export default function TarjetaTurno({ titulo, icon: Icon, ajuste, cola, pais, s
       {puesto !== null ? (
         <p className="live-turn-state" data-tone={puesto === 0 ? 'accent' : 'success'} role="status">
           <CheckCircle size={16} aria-hidden="true" />
-          {puesto === 0 ? t('myTurn.now') : puesto === 1 ? t('myTurn.next') : t('myTurn.position', { count: puesto })}
+          {puesto === 0 ? t(hablando ? 'myTurn.now' : 'myTurn.upNow') : puesto === 1 ? t('myTurn.next') : t('myTurn.position', { count: puesto })}
         </p>
       ) : solicitud ? (
         <div className="live-turn-waiting" role="status">

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cuentaAtras, minutosSegundos, puestoEnCola, resumenSala, sinTurnos } from './estadoSala.js';
+import { cuentaAtras, haEmpezado, minutosSegundos, puestoEnCola, resumenSala, sinTurnos } from './estadoSala.js';
 
 const paises = [{ id: 1, nombre: 'Francia', estatus: 'Presente' }, { id: 2, nombre: 'China', estatus: 'Presente y Votando' }, { id: 3, nombre: 'Chile', estatus: 'Ausente' }];
 const base = { nombreComite: 'CS', paises, agendaSesion: { temaActual: 'Agua' }, oradoresCola: [{ nombre: 'Francia' }, 'China'], oradoresCaucus: [{ nombre: 'Chile' }] };
@@ -62,4 +62,15 @@ test('the place in a list as the committee stores it: names or objects, or no li
   const cola = [{ nombre: 'Chile' }, 'España', { nombre: 'Kenia' }, { nombre: 'España' }];
   assert.deepEqual(['chile', ' España ', 'Kenia', 'Francia', undefined, ''].map(pais => puestoEnCola(cola, pais)), [0, 1, 2, null, null, null]);
   assert.equal(puestoEnCola(undefined, 'Chile'), null);
+});
+
+test('the first of a list has the floor when their clock starts, not before', () => {
+  const orador = { nombre: 'Francia' };
+  const parado = { modo: 'GSL', corriendo: false, tiempoInicial: 60, segundosRestantes: 60, timestamp: 1 };
+  assert.equal(haEmpezado(parado, 'GSL', orador), false);
+  assert.equal(haEmpezado({ ...parado, corriendo: true }, 'GSL', orador), true);
+  assert.equal(haEmpezado({ ...parado, segundosRestantes: 41 }, 'GSL', orador), true, 'paused halfway');
+  assert.equal(haEmpezado({ ...parado, corriendo: true }, 'CAUCUS', orador), false, 'the other list');
+  assert.equal(haEmpezado({ ...parado, corriendo: true }, 'GSL', undefined), false);
+  assert.equal(haEmpezado({ ...parado, segundosRestantes: 20 }, 'GSL', { ...orador, tiempoCedido: 20 }), false, 'given 20 seconds, none used');
 });

@@ -16,6 +16,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { useColas } from '../../hooks/useColas';
 import CountryFlag from '../common/CountryFlag';
 import { useTranslation } from 'react-i18next';
 import { playTickSound, playFanfareSound } from '../../utils/audioAlerts';
@@ -31,10 +32,10 @@ const SelectorAleatorio = () => {
   const { t } = useTranslation();
   const { 
     paises, 
-    agregarOrador, 
     registroIntervenciones, 
     registrarIntervencion 
   } = useSession();
+  const { agregar } = useColas();
 
   // Estados del Widget
   const [modoVista, setModoVista] = useState('ruleta'); // 'ruleta' | 'tarjeta'
@@ -359,7 +360,7 @@ const SelectorAleatorio = () => {
   // Añadir directamente a la cola GSL
   const handleAnadirAGSL = () => {
     if (!paisSeleccionado) return;
-    agregarOrador(paisSeleccionado);
+    agregar(paisSeleccionado, 'GSL');
     triggerFeedback(`${paisSeleccionado.nombre} ${t('random.addedGSLFeedback', 'añadido a la Lista GSL')}`);
   };
 
@@ -993,7 +994,7 @@ const SelectorAleatorio = () => {
 
                   <button
                     onClick={() => {
-                      agregarOrador(item.pais);
+                      agregar(item.pais, 'GSL');
                       triggerFeedback(`${item.pais.nombre} ${t('random.addedGSLFeedback', 'añadido a la Lista GSL')}`);
                     }}
                     title={t('ui.addToGsl')}

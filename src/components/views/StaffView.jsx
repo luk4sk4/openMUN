@@ -20,6 +20,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useSession } from '../../context/SessionContext';
+import { useColas } from '../../hooks/useColas';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useToast } from '../../context/ToastContext';
 import AccessibilityModal from '../modals/AccessibilityModal';
@@ -51,15 +52,12 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
     nombreComite: sessionNombreComite,
     tipoSesion,
     cambiarTipoSesion,
-    agregarOrador,
     removerOrador,
-    vaciarOradoresGSL,
-    agregarOradorCaucus,
     removerOradorCaucus,
     avanzarOradorCaucus,
-    vaciarOradoresDebate,
     aplicarEstadoExterno
   } = useSession();
+  const { agregar, vaciar } = useColas();
 
   const {
     role,
@@ -231,7 +229,7 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
 
   const handleAñadirOradorGSL = (p) => {
     if (soloLectura) return avisoSoloLectura();
-    agregarOrador(p);
+    agregar(p, 'GSL');
     setBusquedaGSL('');
     showToast(t('ui.addedToTheGslQueue', { v0: p.nombre }));
   };
@@ -243,16 +241,16 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
     showToast(t('ui.delegationRemovedFromGslQueue'));
   };
 
-  const handleVaciarGSL = () => {
+  const handleVaciarGSL = async () => {
     if (oradoresGSL.length === 0) return;
     if (soloLectura) return avisoSoloLectura();
-    vaciarOradoresGSL();
+    if (!await vaciar('GSL')) return;
     showToast(t('ui.gslQueueCleared'));
   };
 
   const handleAñadirOradorCaucus = (p) => {
     if (soloLectura) return avisoSoloLectura();
-    agregarOradorCaucus(p);
+    agregar(p, 'DEBATE');
     setBusquedaCaucus('');
     showToast(t('ui.addedToTheCaucusQueue', { v0: p.nombre }));
   };
@@ -271,10 +269,10 @@ const StaffView = ({ isLight: propIsLight, onExit }) => {
     showToast(t('ui.caucusTurnAdvancedToTheNextSpeaker'));
   };
 
-  const handleVaciarCaucus = () => {
+  const handleVaciarCaucus = async () => {
     if (oradoresCaucus.length === 0) return;
     if (soloLectura) return avisoSoloLectura();
-    vaciarOradoresDebate();
+    if (!await vaciar('DEBATE')) return;
     showToast(t('ui.caucusQueueCleared'));
   };
 

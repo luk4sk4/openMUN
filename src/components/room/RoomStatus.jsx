@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import CountryFlag from '../common/CountryFlag';
 import { useReloj } from '../../hooks/useRelojDebate';
-import { cuentaAtras, minutosSegundos, puestoEnCola, resumenSala } from '../../utils/estadoSala';
+import { cuentaAtras, haEmpezado, minutosSegundos, puestoEnCola, resumenSala } from '../../utils/estadoSala';
 import './RoomStatus.css';
 
 // One line for a delegate: who has the floor, how long is left and when it is their turn.
@@ -34,7 +34,7 @@ export default function RoomStatus({ state, pais }) {
           )}
           {/* Announced by screen readers when it changes; the clock is not. */}
           <span className="room-status-turn" role="status">
-            {puesto === null ? '' : puesto === 0 ? t('roomScreen.yourTurn') : puesto === 1 ? t('roomScreen.youAreNext') : t('roomScreen.ahead', { count: puesto })}
+            {puesto === null ? '' : puesto === 0 ? t(haEmpezado(sala.reloj, sala.modo, sala.orador) ? 'roomScreen.yourTurn' : 'myTurn.upNow') : puesto === 1 ? t('roomScreen.youAreNext') : t('roomScreen.ahead', { count: puesto })}
           </span>
         </>
       )}

@@ -52,6 +52,9 @@ for (const width of [1440, 375]) {
       await waiting.waitFor();
       if (process.env.SHOTS) await chair.page.screenshot({ path: `${process.env.SHOTS}/requests-board-${width}.png` });
       for (const [id, type] of pending) await live(chair, 'async (room, access, [id, action]) => room.processSpeakingRequest(id, action)', [id, type === 'GSL' ? 'accept' : 'reject']);
+      // First in the list is not speaking yet: it is when the chair starts the clock.
+      await gsl.getByText('Te toca: la Mesa te dará la palabra').waitFor();
+      await act(chair, () => window.sesion().controlarRelojDebate('start', { modo: 'GSL' }));
       await gsl.getByText('Tienes la palabra').waitFor();
       await mine.getByText('No aceptada').waitFor();
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/requests-answered-${width}.png` });

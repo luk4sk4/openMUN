@@ -734,7 +734,15 @@
     "alreadyInList": "{{country}} ya está en la lista, en el puesto {{position}}.",
     "running": "Reloj en marcha",
     "goToRunning": "Ir a su cronómetro",
-    "takingQuestions": "Responde preguntas del pleno"
+    "takingQuestions": "Responde preguntas del pleno",
+    "addedAbsent": "{{country}} consta como ausente en el pase de lista. Está en la cola igualmente.",
+    "absent": "Ausente",
+    "upNow": "LE TOCA",
+    "clearGslTitle": "Vaciar la lista general de oradores",
+    "clearCaucusTitle": "Vaciar la lista de oradores del caucus",
+    "clearListMessage_one": "Se quita {{count}} delegación. Si te equivocas, Ctrl+Z la devuelve.",
+    "clearListMessage_other": "Se quitan {{count}} delegaciones. Si te equivocas, Ctrl+Z las devuelve.",
+    "clearListConfirm": "Vaciar la lista"
   },
   "countries": {
     "tabFile": "Archivo",
@@ -4070,7 +4078,8 @@
       "failed": "El comité no ha aprobado tu moción: {{what}}.",
       "notVoted": "Tu moción no se ha votado porque salió otra: {{what}}.",
       "withdrawn": "La Mesa ha retirado tu moción de la pizarra: {{what}}."
-    }
+    },
+    "upNow": "Te toca: la Mesa te dará la palabra"
   },
   "chairPins": {
     "title": "PIN de Mesa ({{total}})",

@@ -2154,3 +2154,15 @@ body.light-theme .dashboard-fixed-grid > .fixed-panel,
 .caucus-agotado { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; border: 1px solid var(--warning-color); border-radius: var(--border-radius, 6px); background: var(--warning-soft); font-size: 0.85rem; }
 .caucus-agotado strong { display: inline-flex; align-items: center; gap: 6px; margin-inline-end: 4px; }
 .caucus-agotado button { min-height: 36px; padding: 0 12px; border: 1px solid var(--border-color); border-radius: var(--border-radius, 6px); background: var(--panel-color); color: var(--text-color); font: inherit; font-weight: 700; cursor: pointer; }
+
+/* Buscar y añadir a una cola de oradores (AnadirALista.jsx) y la marca de quien faltó al pase de lista. */
+.anadir-a-lista { position: relative; flex-shrink: 0; }
+.anadir-a-lista-campo { display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--input-bg); border: 1px solid var(--border-color); border-radius: 6px; color: var(--muted-text); }
+.anadir-a-lista-campo:focus-within { border-color: var(--accent-color); }
+.anadir-a-lista-campo input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text-color); font: inherit; font-size: .85rem; }
+.anadir-a-lista-opciones { position: absolute; z-index: 100; inset: calc(100% + 4px) 0 auto; max-height: 200px; overflow-y: auto; background: var(--panel-color); border: 1px solid var(--border-color); border-radius: 6px; }
+.anadir-a-lista-opciones p { margin: 0; padding: 8px; color: var(--muted-text); font-size: .8rem; text-align: center; }
+.anadir-a-lista-opciones button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--subborder-color); background: transparent; color: var(--text-color); font: inherit; font-size: .85rem; text-align: left; cursor: pointer; }
+.anadir-a-lista-opciones button > span { flex: 1; min-width: 0; }
+.anadir-a-lista-opciones button:hover, .anadir-a-lista-opciones button:focus-visible { background: var(--card-header-bg); outline-offset: -2px; }
+.etiqueta-ausente { flex-shrink: 0; padding: 1px 5px; border: 1px solid var(--warning-color); border-radius: 4px; color: var(--warning-color); font-size: .66rem; font-weight: 700; white-space: nowrap; }

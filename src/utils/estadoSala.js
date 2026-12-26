@@ -1,6 +1,6 @@
 // What is happening in the room, from the committee's shared state: read by the room screen and by
 // the delegate's status line, so both always say the same.
-import { esSustantiva, puedeVotar, RELOJ_INICIAL, resultadoVotacion } from '../../backend/luax/src/shared/debate.mjs';
+import { esSustantiva, puedeVotar, RELOJ_INICIAL, resultadoVotacion, turnoDe } from '../../backend/luax/src/shared/debate.mjs';
 import { listaPaseLista } from './votacion.js';
 
 const lista = value => (Array.isArray(value) ? value : []).map(o => (typeof o === 'string' ? { nombre: o } : o)).filter(o => o?.nombre);
@@ -42,6 +42,13 @@ export function resumenSala(state, conResultado = false) {
     orador: cola[0] || null,
     votacion: votacionSesion?.asunto ? { ...resultadoVotacion(paises, votacionSesion), asunto: votacionSesion.asunto, enTurno: llamada(paises, votacionSesion), conAbstencion: esSustantiva(votacionSesion) } : null
   };
+}
+
+// Whether the first of a list ('GSL' or 'CAUCUS') already has the floor: their clock runs or has counted
+// something. Until then they are only the one whose turn it is.
+export function haEmpezado(reloj, modo, orador) {
+  if (!reloj || !orador) return false;
+  return Boolean(reloj.corriendo && (reloj.modo || 'GSL') === modo) || turnoDe(reloj, reloj.timestamp, modo, orador).tiempoHablado > 0;
 }
 
 // A delegation's place in the queue: 0 it has the floor, 1 it is next, n; null when it is not in it.

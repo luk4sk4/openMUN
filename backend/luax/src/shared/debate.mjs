@@ -545,7 +545,9 @@ function ampliarCaucus(state, extra, at) {
         tiempoTotalSeg: reloj.tiempoTotalSeg + extra, tiempoTotalInicial: reloj.tiempoTotalInicial + extra } };
   }
   const turno = number(caucus.tiempoOrador) || 60;
-  return { ...state, caucusActivo: { ...caucus, activo: true, tiempoTotal: extra, timestampActivacion: at },
+  const { colaAlCerrar, ...reabierto } = caucus;
+  const oradoresCaucus = list(state.oradoresCaucus).length ? state.oradoresCaucus : list(colaAlCerrar);
+  return { ...state, oradoresCaucus, caucusActivo: { ...reabierto, activo: true, tiempoTotal: extra, timestampActivacion: at },
     relojDebateState: { ...reloj, modo: 'CAUCUS', corriendo: false, timestamp: at, ajusteOrador: 0,
       limiteOradorSeg: turno, tiempoOradorSeg: turno, tiempoTotalSeg: extra, tiempoTotalInicial: extra } };
 }
@@ -1042,13 +1044,17 @@ function reduceAction(current, action) {
       return set(current, { oradoresCaucus: moveItem(list(current.oradoresCaucus), p) });
     case 'moverOradorCaucus':
       return set(current, { oradoresCaucus: moveStep(list(current.oradoresCaucus), p) });
-    case 'setCaucusActivo':
+    case 'setCaucusActivo': {
       if (!isObject(p.caucus)) return current;
+      const seCierra = p.caucus.activo === false && object(current.caucusActivo).activo !== false;
+      const cola = list(current.oradoresCaucus);
+      // Its speakers go with it: nobody is still waiting for a turn in a caucus that is over. They are
+      // kept aside in case the committee votes to extend it (ampliarCaucus).
+      const next = set(current, seCierra && cola.length ? { caucusActivo: { ...p.caucus, colaAlCerrar: cola }, oradoresCaucus: [] } : { caucusActivo: p.caucus });
       // Ending the caucus stops its clock and gives the general list's back.
-      if (p.caucus.activo === false && object(current.relojDebateState).modo === 'CAUCUS') {
-        return { ...current, caucusActivo: p.caucus, relojDebateState: { ...relojEn(current.relojDebateState, at), modo: 'GSL', corriendo: false, timestamp: at } };
-      }
-      return set(current, { caucusActivo: p.caucus });
+      return p.caucus.activo === false && object(current.relojDebateState).modo === 'CAUCUS'
+        ? { ...next, relojDebateState: { ...relojEn(current.relojDebateState, at), modo: 'GSL', corriendo: false, timestamp: at } } : next;
+    }
 
     case 'actualizarSesionesDebate':
       return set(current, { agendaSesion: { ...object(current.agendaSesion), sesionesDebate: normalizarSesionesDebate(p.sesiones),

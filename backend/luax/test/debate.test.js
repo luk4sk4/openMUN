@@ -329,6 +329,15 @@ test('passing over a speaker who did not speak is not a speech', () => {
   assert.equal(run('pasarSiguienteOrador', { oradorId: 'o1', tiempoAsignado: 60, tiempoHablado: 1, overtime: 0 }).registroIntervenciones.length, 1);
 });
 
+test('ending the caucus empties its list, and extending it afterwards brings the list back', () => {
+  const during = deepFreeze({ ...base(), caucusActivo: { activo: true, tipo: 'Caucus Moderado', tiempoTotal: 600, tiempoOrador: 60, timestampActivacion: 5 } });
+  const over = run('setCaucusActivo', { caucus: { ...during.caucusActivo, activo: false } }, during);
+  assert.deepEqual([over.oradoresCaucus, over.oradoresCola.length], [[], 2], 'nobody waits for a turn in a caucus that is over; the general list stays');
+  assert.equal(run('setCaucusActivo', { caucus: { ...over.caucusActivo } }, over).caucusActivo.colaAlCerrar.length, 2, 'pressed twice');
+  const extended = run('votarMocion', { id: 'x1', nuevoEstado: 'Aprobada' }, { ...over, mociones: [{ id: 'x1', tipo: AMPLIAR, ampliacion: true, tiempoTotal: 300 }] });
+  assert.deepEqual([extended.caucusActivo.activo, extended.oradoresCaucus.map(o => o.id), extended.caucusActivo.colaAlCerrar], [true, ['c1', 'c2'], undefined]);
+});
+
 test('caucus speakers list', () => {
   assert.deepEqual(names(run('agregarOradorCaucus', { paisObj: { nombre: 'España' } }).oradoresCaucus), ['Chile', 'Francia', 'España']);
   const last = run('agregarOradorCaucus', { paisObj: { nombre: 'España' } },

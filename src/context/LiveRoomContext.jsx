@@ -109,6 +109,8 @@ export const LiveRoomProvider = ({ children }) => {
   const [enmiendasPropuestas, setEnmiendasPropuestas] = useState([]);
   const [remoteSessionState, setRemoteSessionState] = useState(null);
   const [isLiveModalOpen, setIsLiveModalOpen] = useState(false);
+  const ventanaOnlineRef = useRef(false);
+  useEffect(() => { ventanaOnlineRef.current = isLiveModalOpen; }, [isLiveModalOpen]);
   const [liveModalTab, setLiveModalTab] = useState('SALA');
 
   useEffect(() => {
@@ -256,7 +258,7 @@ export const LiveRoomProvider = ({ children }) => {
         const motivo = mensajeErrorSala(data, t, 'join');
         setError(motivo);
         setConnectionStatus('error');
-        addNotification(motivo, 'error');
+        if (liveRoom.role === 'delegate') addNotification(motivo, 'error'); // a los demás se lo dice AvisoConexion
         return;
       }
 
@@ -274,7 +276,7 @@ export const LiveRoomProvider = ({ children }) => {
           setViewMode('join');
           setError(t('connection.sessionEndedParticipant'));
         }
-        addNotification(eraMesa ? t('connection.sessionEndedChair') : t('connection.sessionEndedParticipant'), 'warning');
+        if (!eraMesa) addNotification(t('connection.sessionEndedParticipant'), 'warning'); // a la Mesa se lo dice AvisoConexion
         return;
       }
 
@@ -492,7 +494,9 @@ export const LiveRoomProvider = ({ children }) => {
       setConnectionStatus('error');
       const red = !err?.status || err.status === 503;
       setSinRed(red);
-      if (!enSilencio || !red) addNotification(`${t('connection.startFailed')}: ${mensaje}`, 'error');
+      // Se dice una vez: en la ventana «Online» si está abierta, o en AvisoConexion si esta Mesa estaba en la sala.
+      const yaSeDice = ventanaOnlineRef.current || localStorage.getItem(SALA_EN_VIVO) === comiteActual();
+      if (!yaSeDice && (!enSilencio || !red)) addNotification(`${t('connection.startFailed')}: ${mensaje}`, 'error');
       return false;
     }
   }, [roomId, secretPassword, backroomPassword, staffPassword, roomSettings, addNotification, confirm, t]);

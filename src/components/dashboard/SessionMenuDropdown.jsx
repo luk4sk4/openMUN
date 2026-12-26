@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import { useLiveRoomOptional } from '../../context/LiveRoomContext';
 import { navigateTo } from '../../utils/router';
 import conferenceService from '../../services/conferenceService';
@@ -33,6 +34,7 @@ const SessionMenuDropdown = ({
   addToast
 }) => {
   const { t } = useTranslation();
+  const confirmar = useConfirm();
   const menuContainerRef = useRef(null);
 
   const {
@@ -342,24 +344,21 @@ const SessionMenuDropdown = ({
             <button
               type="button"
               role="menuitem"
-              onClick={() => {
+              onClick={async () => {
                 setSessionMenuOpen(false);
+                if (!await confirmar({
+                  type: 'danger',
+                  title: t('toast.confirmClearSessionTitle'),
+                  message: t('toast.confirmClearSessionDesc'),
+                  confirmText: t('toast.confirmClearSessionBtn'),
+                  cancelText: t('toast.cancelBtn')
+                })) return;
+                borrarDatosLocales();
                 addToast({
-                  type: 'confirm',
-                  isLarge: true,
-                  title: t('toast.confirmClearSessionTitle', '¿Eliminar sesión y datos locales?'),
-                  message: t('toast.confirmClearSessionDesc', 'Esta acción restablecerá el comité actual, la conferencia conectada, lista de oradores, votaciones y datos guardados en el navegador. No se puede deshacer si no tienes una copia de seguridad.'),
-                  confirmText: t('toast.confirmClearSessionBtn', 'Eliminar sesión'),
-                  cancelText: t('toast.cancelBtn', 'Cancelar'),
-                  onConfirm: () => {
-                    borrarDatosLocales();
-                    addToast({
-                      type: 'success',
-                      title: t('toast.sessionClearedTitle', '¡Sesión eliminada!'),
-                      message: t('toast.sessionClearedDesc', 'Se ha restablecido la sesión local y la información de la conferencia por completo.'),
-                      duration: 3500
-                    });
-                  }
+                  type: 'success',
+                  title: t('toast.sessionClearedTitle'),
+                  message: t('toast.sessionClearedDesc'),
+                  duration: 3500
                 });
               }}
               style={{

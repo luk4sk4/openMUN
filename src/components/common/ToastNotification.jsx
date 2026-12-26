@@ -31,8 +31,6 @@ export const ToastNotification = ({ toasts, onDismiss }) => {
 
   const movil = useMovil();
 
-  if (!toasts || toasts.length === 0) return null;
-
   const hasLargeToast = toasts.some(t => t.isLarge || t.type === 'confirm' || t.onConfirm || t.action);
 
   return (
@@ -51,7 +49,9 @@ export const ToastNotification = ({ toasts, onDismiss }) => {
         transition: 'max-width 0.2s ease'
       }}
     >
-      {(movil ? unoCadaVez(toasts) : toasts).map(toast => (
+      {/* Aquí se pinta también el aviso de la conexión (AvisoConexion), para que no se tapen entre ellos. */}
+      <div id="aviso-conexion" />
+      {alaVista(toasts, movil ? 1 : 3).map(toast => (
         <ToastItem
           key={toast.id}
           toast={toast}
@@ -63,8 +63,9 @@ export const ToastNotification = ({ toasts, onDismiss }) => {
   );
 };
 
-// En un móvil los avisos salen abajo, sobre los botones: de los que se van solos se ve uno cada vez (los
-// errores primero) y los demás esperan su turno, con su tiempo entero. Los que piden algo se ven siempre.
+// Los avisos salen abajo, lejos de las pestañas, el estado de la sesión y el menú. De los que se van solos
+// se ven tres a la vez (uno en un móvil), los errores primero; los demás esperan su turno con su tiempo
+// entero. Los que piden algo se ven siempre.
 const MOVIL = '(max-width: 767px)';
 const useMovil = () => useSyncExternalStore(avisar => {
   const consulta = window.matchMedia(MOVIL);
@@ -72,11 +73,12 @@ const useMovil = () => useSyncExternalStore(avisar => {
   return () => consulta.removeEventListener('change', avisar);
 }, () => window.matchMedia(MOVIL).matches);
 
-function unoCadaVez(toasts) {
+function alaVista(toasts, cuantos) {
   const seQueda = toast => toast.type === 'confirm' || typeof toast.onConfirm === 'function' || toast.duration === 0;
   const pasajeros = toasts.filter(toast => !seQueda(toast));
-  const visible = pasajeros.find(toast => toast.type === 'error') || pasajeros[0];
-  return toasts.filter(toast => seQueda(toast) || toast === visible);
+  const esError = toast => toast.type === 'error';
+  const visibles = [...pasajeros.filter(esError), ...pasajeros.filter(toast => !esError(toast))].slice(0, cuantos);
+  return toasts.filter(toast => seQueda(toast) || visibles.includes(toast));
 }
 
 const ToastItem = ({ toast, isLight, onDismiss }) => {

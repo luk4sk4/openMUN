@@ -143,13 +143,11 @@
     "sessionClearedTitle": "Session deleted!",
     "sessionClearedDesc": "The local session and conference data have been completely reset.",
     "networkCrashTitle": "Connection lost, the application will continue working",
-    "networkCrashLive": "The committee stays online on the server. What you do will be sent when the connection is back.",
     "networkCrashConference": "Connection to conference lost. The session will be saved once connection is restored. Otherwise, downloading the file is recommended",
     "networkCrashGeneral": "Internet connection lost. OpenMUN will continue working normally in local mode.",
     "networkCrashDownloadBtn": "Download file",
     "networkRestoredTitle": "Connection restored",
-    "networkRestoredDesc": "Internet connection has been restored.",
-    "networkCrashParticipantTitle": "No internet connection"
+    "networkRestoredDesc": "Internet connection has been restored."
   },
   "home": {
     "libreWidgetBanner": "Use the widgets tab on the top left to add or remove any widgets you want!",

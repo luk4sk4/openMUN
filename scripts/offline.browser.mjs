@@ -30,7 +30,10 @@ test('cut, act, reload and come back: the room gets everything, once, at its tim
     await ana.until(() => window.sesion().relojDebateState.corriendo);
     await ana.page.waitForTimeout(1500);
     await ana.cut();
+    await ana.page.evaluate(() => window.dispatchEvent(new Event('offline')));
     await ana.page.getByText('Sin conexión con el servidor', { exact: false }).first().waitFor();
+    await ana.page.waitForTimeout(300);
+    assert.equal(await ana.page.locator('.toast-region').locator('[role="status"], [role="alert"]').filter({ hasText: /conexión/i }).count(), 1, 'one notice says it, not two');
     await ana.page.evaluate(() => {
       const s = window.sesion();
       s.controlarRelojDebate('pause', { modo: 'GSL' });

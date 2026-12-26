@@ -597,11 +597,9 @@ input[type="range"]::-moz-range-progress {
 /* A dialog takes focus when it opens (useDialog); the ring belongs to its controls. */
 [role="dialog"]:focus { outline: none; }
 
-.toast-region { position: fixed; top: 1rem; right: 1rem; z-index: 99999; }
-/* On phones the committee tabs and the menu are at the top: notices go at the bottom. */
-@media (max-width: 767px) {
-  .toast-region { top: auto; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
-}
+/* The tabs, the session state and the menu are at the top: notices go at the bottom, on phones too. */
+.toast-region { position: fixed; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); right: 1rem; z-index: 99999; }
+.toast-region > #aviso-conexion:empty { display: none; }
 .toast-progress {
   position: absolute; bottom: 0; left: 0; height: 2px; width: 100%; opacity: .75;
   transform-origin: left; animation: toastProgress linear forwards;
@@ -611,7 +609,7 @@ input[type="range"]::-moz-range-progress {
 @keyframes toastSlideIn {
   0% {
     opacity: 0;
-    transform: translateY(-12px) scale(0.95);
+    transform: translateY(12px) scale(0.95);
   }
   100% {
     opacity: 1;

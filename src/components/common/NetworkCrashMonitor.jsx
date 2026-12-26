@@ -34,36 +34,13 @@ export const NetworkCrashMonitor = () => {
     ))
   );
 
-  // 2. En la sala en vivo (o reconectando con ella)
-  const hasLive = ['connected', 'reconnecting'].includes(connectionStatus);
-
-  // El usuario requiere red si utiliza alguna de estas características
-  const needsNetwork = inConference || hasLive;
-  // Delegaciones, Secretaría, Staff y Backroom: no llevan la sala ni descargan su copia; su aviso
-  // dice qué pasa con lo que envían.
-  const participante = ['delegate', 'secretariat', 'staff', 'backroom'].includes(role) ||
-    ['delegate', 'secretariat', 'staff', 'backroom'].includes(viewMode);
+  // 2. En la sala en vivo, o en la pantalla de quien participa en ella
+  const participantes = ['delegate', 'secretariat', 'staff', 'backroom'];
+  const enSala = ['connected', 'reconnecting'].includes(connectionStatus) || participantes.includes(role) || participantes.includes(viewMode);
 
   // Mantener referencia actualizada a todos los estados para los event listeners del DOM
-  const stateRef = useRef({
-    inConference,
-    hasLive,
-    needsNetwork,
-    participante,
-    viewMode,
-    descargarSesionJSON
-  });
-
-  useEffect(() => {
-    stateRef.current = {
-      inConference,
-      hasLive,
-      needsNetwork,
-      participante,
-      viewMode,
-      descargarSesionJSON
-    };
-  }, [inConference, hasLive, needsNetwork, participante, viewMode, descargarSesionJSON]);
+  const stateRef = useRef(null);
+  useEffect(() => { stateRef.current = { inConference, enSala, viewMode, descargarSesionJSON }; });
 
   const wasOfflineRef = useRef(false);
   const lastRestoredToastRef = useRef(0);
@@ -76,20 +53,12 @@ export const NetworkCrashMonitor = () => {
       if (wasOfflineRef.current && (now - lastOfflineToastRef.current < 20000)) {
         return;
       }
-      lastOfflineToastRef.current = now;
-      wasOfflineRef.current = true;
       const current = stateRef.current;
 
-      if (current.participante) {
-        addToast({
-          id: TOAST_OFFLINE_ID,
-          type: 'warning',
-          title: t('toast.networkCrashParticipantTitle', 'Sin conexión a internet'),
-          message: t('connection.reconnectingParticipant'),
-          duration: 16000
-        });
-        return;
-      }
+      // En una sala, la barra de AvisoConexion ya dice que no hay conexión y qué pasa con lo que se envía.
+      if (current.enSala) return;
+      lastOfflineToastRef.current = now;
+      wasOfflineRef.current = true;
 
       // Construcción del mensaje según el contexto activo
       const messageParts = [];
@@ -103,11 +72,7 @@ export const NetworkCrashMonitor = () => {
         );
       }
 
-      if (current.hasLive) {
-        messageParts.push(t('toast.networkCrashLive'));
-      }
-
-      // Si no usa conferencia ni sala en vivo, mostrar mensaje tranquilizador
+      // Si no usa una conferencia, mostrar mensaje tranquilizador
       if (messageParts.length === 0) {
         messageParts.push(
           t(
@@ -120,7 +85,7 @@ export const NetworkCrashMonitor = () => {
       const toastMessage = messageParts.join('\n\n');
 
       // Botón de acción para descargar la sesión o la conferencia directamente
-      const downloadAction = (current.inConference || current.hasLive) ? {
+      const downloadAction = current.inConference ? {
         label: t('toast.networkCrashDownloadBtn', 'Descargar archivo'),
         onClick: () => {
           if (current.viewMode === 'conference' || current.inConference) {

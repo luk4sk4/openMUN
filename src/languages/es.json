@@ -143,13 +143,11 @@
     "sessionClearedTitle": "¡Sesión eliminada!",
     "sessionClearedDesc": "Se ha restablecido la sesión local y la información de la conferencia por completo.",
     "networkCrashTitle": "Conexión perdida, la aplicación seguirá funcionando",
-    "networkCrashLive": "El comité sigue online en el servidor. Lo que hagas se enviará cuando vuelva la conexión.",
     "networkCrashConference": "Conexión con la conferencia perdida. Se guardará la sesión cuando se recupere la conexión. Si no, se recomienda descargar el archivo",
     "networkCrashGeneral": "Se ha perdido la conexión a internet. OpenMUN continuará funcionando con normalidad en modo local.",
     "networkCrashDownloadBtn": "Descargar archivo",
     "networkRestoredTitle": "Conexión restablecida",
-    "networkRestoredDesc": "Se ha restablecido la conexión a internet.",
-    "networkCrashParticipantTitle": "Sin conexión a internet"
+    "networkRestoredDesc": "Se ha restablecido la conexión a internet."
   },
   "home": {
     "libreWidgetBanner": "¡Usa la pestaña de widgets arriba a la izquierda para añadir o eliminar los widgets que desees!",

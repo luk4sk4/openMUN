@@ -135,6 +135,7 @@ for (const width of [1440, 375]) test(`the «not in the room» notice can be clo
     const tryAgain = async () => {
       await online().click();
       await modal.getByRole('button', { name: 'Entrar con el PIN de Mesa' }).waitFor();
+      assert.equal(await page.getByText(/Tu sesión de Mesa caducó o se cerró/).count(), 1, 'the reason is said once');
       await page.keyboard.press('Escape');
       await modal.waitFor({ state: 'detached' });
       await notice.waitFor();

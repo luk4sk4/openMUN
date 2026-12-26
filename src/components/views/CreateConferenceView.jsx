@@ -589,7 +589,7 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                       type="email"
                       value={emailAdmin}
                       onChange={(e) => setEmailAdmin(e.target.value)}
-                      placeholder={t('ui.eGSecretariatHmunOrg', 'ej. secretaria@openmun.org')}
+                      placeholder={t('ui.eGSecretariatHmunOrg', 'ej. secretaria@example.org')}
                       className="openmun-input"
                       style={{
                         width: '100%',

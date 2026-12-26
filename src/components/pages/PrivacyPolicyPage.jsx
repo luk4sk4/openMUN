@@ -211,7 +211,7 @@ export default function PrivacyPolicyPage({ isLight: propIsLight, onBack }) {
         </section>
 
         <footer className="openmun-legal-doc-footer">
-          <span>{t('ui.lastUpdatedNovember', 'Última actualización: Noviembre')} {new Date().getFullYear()} — OpenMUN</span>
+          <span>{t('privacy.lastUpdatedOn')} — OpenMUN</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
             <button type="button" className="openmun-legal-text-btn" onClick={() => navigateTo('/terms')}>
               {t('legalBanner.termsLink', 'Términos y Condiciones')}

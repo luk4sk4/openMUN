@@ -183,7 +183,12 @@ export default function TermsConditionsPage({ isLight: propIsLight, onBack }) {
         </section>
 
         <section className="openmun-legal-section">
-          <h2>{t('terms.sec7Title', '7. Contacto')}</h2>
+          <h2>{t('terms.independenceTitle')}</h2>
+          <p>{t('terms.independenceDesc')}</p>
+        </section>
+
+        <section className="openmun-legal-section">
+          <h2>{t('terms.sec7Title', '8. Contacto')}</h2>
           <p>
             {t(
               'terms.sec7Desc',
@@ -193,7 +198,7 @@ export default function TermsConditionsPage({ isLight: propIsLight, onBack }) {
         </section>
 
         <footer className="openmun-legal-doc-footer">
-          <span>{t('ui.lastUpdatedNovember', 'Última actualización: Noviembre')} {new Date().getFullYear()} — OpenMUN</span>
+          <span>{t('terms.lastUpdatedOn')} — OpenMUN</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
             <button type="button" className="openmun-legal-text-btn" onClick={() => navigateTo('/privacy')}>
               {t('legalBanner.privacyLink', 'Política de Privacidad')}

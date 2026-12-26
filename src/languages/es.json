@@ -1527,6 +1527,7 @@
     "sec6Desc": "Tienes derecho a acceder, rectificar, limitar o solicitar la supresión de los datos que conservemos en nuestro servidor (incluida la eliminación de conferencias, perfiles, del correo de contacto o de tu cuenta en la nube). Las copias de la cuenta en la nube puedes borrarlas tú mismo desde ella. Si una organización ha añadido tu perfil a su conferencia, puedes pedir a esa organización o a nosotros que lo corrija o lo borre. Para ejercer estos derechos, escríbenos a contacto@openmun.app.",
     "sec7Title": "8. Código Abierto y Transparencia",
     "sec7Desc": "OpenMUN es un proyecto de Software Libre e independiente. Cualquiera puede auditar el código fuente público en nuestro repositorio de GitHub para verificar el funcionamiento técnico y el respeto estricto a la privacidad.",
+    "lastUpdatedOn": "Última actualización: 30 de noviembre de 2026",
     "sec8Title": "9. Contacto",
     "sec8Desc": "Si tienes dudas sobre esta política o sobre la gestión técnica de los datos, contáctanos en contacto@openmun.app."
   },
@@ -1568,7 +1569,10 @@
     "sec5Desc": "El software se entrega «tal cual» (AS IS), sin garantías de ningún tipo respecto a disponibilidad ininterrumpida, ausencia de errores o idoneidad para un fin determinado. OpenMUN no será responsable de posibles pérdidas de datos derivadas de fallos de red local, problemas de conectividad de los usuarios o interrupciones de infraestructura de terceros.",
     "sec6Title": "6. Modificaciones de los Términos",
     "sec6Desc": "Nos reservamos el derecho de actualizar estos términos para reflejar mejoras técnicas o cambios normativos. La versión vigente estará siempre accesible públicamente en la plataforma.",
-    "sec7Title": "7. Contacto",
+    "independenceTitle": "7. Independencia del Proyecto",
+    "independenceDesc": "OpenMUN, disponible en openmun.app, es un proyecto independiente. No tenemos ninguna relación con openmun.org ni con ninguna otra web, organización, conferencia, empresa o producto que use el nombre «OpenMUN» u otro parecido: no nos representan, no los representamos y no respondemos de sus contenidos, de sus servicios ni del uso que hagan de tus datos. Nuestra web oficial es openmun.app y nuestro correo, contacto@openmun.app.",
+    "lastUpdatedOn": "Última actualización: 26 de diciembre de 2026",
+    "sec7Title": "8. Contacto",
     "sec7Desc": "Para resolver dudas o realizar consultas relacionadas con estas condiciones, puedes escribir a contacto@openmun.app."
   },
   "conferences": {
@@ -1992,7 +1996,7 @@
     "announcementsAndMessages": "Avisos y mensajes:",
     "keepingAConferenceConnectedInRealTimeUsesOurServer": "Elimina la conferencia cuando termine el evento.",
     "secretariatEmailAddressOptional": "Correo Electrónico de Secretaría (Opcional)",
-    "eGSecretariatHmunOrg": "ej. secretaria@openmun.org",
+    "eGSecretariatHmunOrg": "ej. secretaria@example.org",
     "receiveAutomaticBackupsAndAdministrativeNotifications": "Permite recibir respaldos automáticos y notificaciones administrativas.",
     "eGSecret2026": "ej. secret2026",
     "eGMun2026": "ej. mun2026",
@@ -2068,7 +2072,6 @@
     "retention": "Conservación:",
     "thirdPartyProviders": "Terceros proveedores:",
     "lastUpdatedAugust": "Última actualización: Noviembre",
-    "lastUpdatedNovember": "Última actualización: Noviembre",
     "default": "Default",
     "liveNewsPreviewMainScreen": "Vista Previa del Noticiero en Directo (Pantalla Principal)",
     "eventsIssuedFromTheCrisisManagerAreAutomaticallyProjectedHere": "Lo que emitas desde el Gestor de Crisis se proyecta automáticamente aquí",

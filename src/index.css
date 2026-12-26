@@ -959,8 +959,8 @@ nav, header {
 .dashboard-room-dot.is-offline { background: var(--warning-color); }
 .dashboard-committee-context { display: flex; align-items: center; gap: 20px; height: 44px; padding: 0 20px; min-width: 0; font-size: .75rem; background: var(--card-header-bg); overflow-x: auto; border-top: 1px solid var(--subborder-color); }
 .dashboard-committee-name, .dashboard-agenda { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
-.dashboard-committee-name { flex-shrink: 0; font-weight: 650; max-width: 30%; padding: 5px 9px; border: 1px solid var(--subborder-color); border-radius: 5px; background: var(--panel-color); }
-.dashboard-agenda { min-width: 120px; color: var(--muted-text); flex: 1; gap: 8px; border-left: 1px solid var(--subborder-color); padding-left: 20px; }
+.dashboard-committee-name { font-weight: 650; min-width: 5rem; max-width: 30%; padding: 5px 9px; border: 1px solid var(--subborder-color); border-radius: 5px; background: var(--panel-color); }
+.dashboard-agenda { min-width: 40px; color: var(--muted-text); flex: 1; gap: 8px; border-left: 1px solid var(--subborder-color); padding-left: 20px; }
 .dashboard-committee-context svg { flex-shrink: 0; }
 .dashboard-committee-context span > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dashboard-quorum { display: inline-flex; align-items: center; flex-shrink: 0; color: var(--muted-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -989,6 +989,14 @@ nav, header {
   .dashboard-session-state { padding: 4px 6px; }
   .dashboard-quorum > span + span { margin-left: 6px; padding-left: 6px; }
   .dashboard-committee-context > :last-child { white-space: nowrap; margin-left: 0 !important; }
+}
+/* The letters of the dyslexia font are wider: the bars give up air instead of cutting their last button. */
+@media (min-width: 769px) and (max-width: 1500px) {
+  html.dyslexia-mode .dashboard-committee-context { gap: 8px; padding: 0 10px; }
+  html.dyslexia-mode .dashboard-agenda { padding-left: 8px; }
+  html.dyslexia-mode .dashboard-session-state { padding: 4px 5px; }
+  html.dyslexia-mode .dashboard-quorum > span + span { margin-left: 5px; padding-left: 5px; }
+  html.dyslexia-mode .dashboard-tabs-scroll { gap: 14px; }
 }
 @media (min-width: 769px) {
   .con-puntuar > main { margin-right: 360px; width: auto; }
@@ -1115,6 +1123,7 @@ nav, header {
    queda solo el icono (el texto sigue para lectores de pantalla). */
 @media (max-width: 480px) {
   .dashboard-modulation > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  html.dyslexia-mode .dashboard-mode-option > svg { display: none; }
 }
 @media (max-width: 768px) {
   .dashboard-navigation :is(.dashboard-sidebar-toggle, .dashboard-back-btn, .dashboard-modulation, button.dashboard-brand),

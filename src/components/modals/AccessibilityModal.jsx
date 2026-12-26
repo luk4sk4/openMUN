@@ -450,7 +450,7 @@ const AccessibilityModal = ({
                 onChange={handleFontSizeChange}
                 style={{ width: '100%', cursor: 'pointer', accentColor: 'var(--btn-bg)' }}
               />
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', color: 'var(--muted-text)', marginTop: '0.25rem', fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0 0.6rem', fontSize: '0.74rem', color: 'var(--muted-text)', marginTop: '0.25rem', fontVariantNumeric: 'tabular-nums' }}>
                 <span>{t('accessibility.fontSmall', 'Pequeña (0.8x)')}</span>
                 <span>{t('accessibility.fontNormal', 'Normal (1.0x)')}</span>
                 <span>{t('accessibility.fontLarge', 'Grande (1.5x)')}</span>

@@ -160,8 +160,9 @@ const ToastItem = ({ toast, isLight, onDismiss }) => {
     <div
       role={isConfirmation || type === 'error' ? 'alert' : 'status'}
       aria-live="polite"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
+      // Con el dedo no hay «encima»: tocarlo lo dejaría quieto y taparía a los siguientes.
+      onPointerEnter={e => { if (e.pointerType === 'mouse') setIsPaused(true); }}
+      onPointerLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
       onBlur={() => setIsPaused(false)}
       style={{

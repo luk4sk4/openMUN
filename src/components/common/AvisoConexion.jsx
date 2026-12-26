@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { WifiOff, AlertCircle, LogIn, RefreshCw } from 'lucide-react';
+import { WifiOff, AlertCircle, LogIn, RefreshCw, X } from 'lucide-react';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 
 // Debajo de la barra superior, para no tapar la navegación mientras se muestra.
@@ -34,43 +34,69 @@ export default function AvisoConexion() {
   const { t } = useTranslation();
   const { avisoConexion, role, error, volverAEntrar, faltaPinMesa, entrarConPinDeMesa } = useLiveRoom();
   const [entrando, setEntrando] = useState(false);
+  // Aviso que la Mesa cerró con la cruz. Si la conexión cambia y vuelve a fallar, sale otra vez.
+  const [cerrado, setCerrado] = useState(null);
+  if (cerrado && cerrado !== avisoConexion) setCerrado(null);
+
+  if (cerrado === avisoConexion) return null;
 
   if (avisoConexion === 'sesion' || avisoConexion === 'fuera') {
     const sesion = avisoConexion === 'sesion';
     return (
       <div role="alert" style={{ ...barra, backgroundColor: 'var(--panel-color)' }}>
         <AlertCircle size={18} aria-hidden="true" style={{ color: 'var(--danger-color)', flexShrink: 0, marginTop: '1px' }} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={titulo}>{sesion ? t('connection.sessionEndedTitle') : t('connection.notInRoomTitle')}</p>
-          <p style={texto}>{sesion ? t('connection.sessionEndedChair') : error || t('connection.errors.network')}</p>
+        {/* En un móvil el botón no cabe al lado del texto y pasa debajo. */}
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
+          <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+            <p style={titulo}>{sesion ? t('connection.sessionEndedTitle') : t('connection.notInRoomTitle')}</p>
+            <p style={texto}>{sesion ? t('connection.sessionEndedChair') : error || t('connection.errors.network')}</p>
+          </div>
+          <button
+            type="button"
+            disabled={entrando}
+            onClick={async () => {
+              if (faltaPinMesa) return entrarConPinDeMesa();
+              setEntrando(true);
+              await volverAEntrar();
+              setEntrando(false);
+            }}
+            style={{
+              flexShrink: 0,
+              alignSelf: 'center',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              backgroundColor: 'var(--btn-bg)',
+              color: 'var(--btn-text)',
+              border: 'none',
+              borderRadius: 'var(--border-radius, 6px)',
+              padding: '0.45rem 0.8rem',
+              fontWeight: '700',
+              fontSize: '0.8rem',
+              cursor: entrando ? 'wait' : 'pointer'
+            }}
+          >
+            {sesion ? <LogIn size={14} aria-hidden="true" /> : <RefreshCw size={14} aria-hidden="true" />}
+            {entrando ? t('ui.connecting') : faltaPinMesa ? t('liveRoom.enterWithPin') : sesion ? t('connection.reenter') : t('connection.retry')}
+          </button>
         </div>
         <button
           type="button"
-          disabled={entrando}
-          onClick={async () => {
-            if (faltaPinMesa) return entrarConPinDeMesa();
-            setEntrando(true);
-            await volverAEntrar();
-            setEntrando(false);
-          }}
+          onClick={() => setCerrado(avisoConexion)}
+          aria-label={t('common.close')}
+          title={t('common.close')}
           style={{
             flexShrink: 0,
-            alignSelf: 'center',
             display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.35rem',
-            backgroundColor: 'var(--btn-bg)',
-            color: 'var(--btn-text)',
+            padding: '4px',
+            background: 'transparent',
             border: 'none',
             borderRadius: 'var(--border-radius, 6px)',
-            padding: '0.45rem 0.8rem',
-            fontWeight: '700',
-            fontSize: '0.8rem',
-            cursor: entrando ? 'wait' : 'pointer'
+            color: 'var(--muted-text)',
+            cursor: 'pointer'
           }}
         >
-          {sesion ? <LogIn size={14} aria-hidden="true" /> : <RefreshCw size={14} aria-hidden="true" />}
-          {entrando ? t('ui.connecting') : faltaPinMesa ? t('liveRoom.enterWithPin') : sesion ? t('connection.reenter') : t('connection.retry')}
+          <X size={16} aria-hidden="true" />
         </button>
       </div>
     );

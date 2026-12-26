@@ -180,6 +180,9 @@ export function calculateAllSpeakersStats(notes) {
   return result;
 }
 
+// An average as people write it in their language: 8,7 in Spanish, 8.7 in English.
+export const formatAverage = (value, language) => new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
+
 // Todas las notas sobre oradores que tiene esta Mesa (sala en vivo, sesión y este navegador), sin repetir.
 export function reunirNotasOradores(deLaSala, deLaSesion) {
   const guardadas = clave => {

@@ -26,6 +26,15 @@ test('the minutes are of this committee, count in singular and number their page
   assert.doesNotMatch(larga, /\b2 \/ \d\)/);
 });
 
+test('the average score is written as the language writes decimals', async () => {
+  const nota = { estadisticasDelegaciones: [delegacion('Chile', { mediaNotas: 8.7 })] };
+  assert.match(await texto(nota), /8,7/);
+  await i18n.changeLanguage('en');
+  try { assert.match(await texto(nota), /8\.7/); } finally { await i18n.changeLanguage('es'); }
+  const panel = readFileSync(new URL('../components/widgets/HistoricoDelegaciones.jsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(panel, /toFixed/, 'the panel uses the same format as the minutes');
+});
+
 test('the history panel gives the minutes the name of the committee', () => {
   const panel = readFileSync(new URL('../components/widgets/HistoricoDelegaciones.jsx', import.meta.url), 'utf8');
   assert.match(panel, /nombreComite: nombreComite/);

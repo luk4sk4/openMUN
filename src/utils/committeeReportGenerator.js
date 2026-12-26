@@ -1,4 +1,5 @@
 import i18n from '../languages/index.js';
+import { formatAverage } from './speakerNotes.js';
 
 /**
  * Generador de Reportes y Actas Oficiales de Conferencia para OpenMUN.
@@ -492,7 +493,7 @@ export async function crearActa({
 
     // Nota Media
     const notaNum = del.mediaNotas !== null && del.mediaNotas !== undefined ? Number(del.mediaNotas) : null;
-    const notaStr = notaNum !== null && !isNaN(notaNum) ? notaNum.toFixed(1) : '-';
+    const notaStr = notaNum !== null && !isNaN(notaNum) ? formatAverage(notaNum, i18n.resolvedLanguage) : '-';
     doc.text(notaStr, cellX + colWidths[7] / 2, cursorY + 12, { align: 'center' });
 
     cursorY += 18;

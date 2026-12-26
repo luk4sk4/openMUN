@@ -25,7 +25,7 @@ import { filtrarDelegaciones } from '../../utils/paises';
 import { delegacionDe } from '../../../backend/luax/src/shared/puntuacion.mjs';
 import { useToast } from '../../context/ToastContext';
 import { useLiveRoom } from '../../context/LiveRoomContext';
-import { calculateSpeakerScoreStats, reunirNotasOradores } from '../../utils/speakerNotes';
+import { calculateSpeakerScoreStats, formatAverage, reunirNotasOradores } from '../../utils/speakerNotes';
 import { notasDeLaRubrica } from '../../utils/puntuacion';
 import CountryFlag from '../common/CountryFlag';
 import ConfirmModal from '../modals/ConfirmModal';
@@ -361,7 +361,7 @@ const HistoricoDelegaciones = () => {
 
     const paisesConNota = datosPaises.filter(p => p.mediaNotas !== null);
     const mediaGeneralNotas = paisesConNota.length > 0
-      ? (paisesConNota.reduce((acc, p) => acc + p.mediaNotas, 0) / paisesConNota.length).toFixed(1)
+      ? paisesConNota.reduce((acc, p) => acc + p.mediaNotas, 0) / paisesConNota.length
       : null;
 
     const paisLider = [...datosPaises].sort((a, b) => b.segHablados - a.segHablados)[0];
@@ -865,7 +865,7 @@ const HistoricoDelegaciones = () => {
                 {estadisticasGenerales.totalDiscursos}
               </div>
               <div style={{ fontSize: '0.64rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums' }}>
-                {estadisticasGenerales.mediaGeneralNotas !== null ? `${t('history.avgScoreColShort', 'NOTA MEDIA')}: ${estadisticasGenerales.mediaGeneralNotas}/10` : t('history.speechesRecorded', 'Oratorias registradas')}
+                {estadisticasGenerales.mediaGeneralNotas !== null ? `${t('history.avgScoreColShort', 'NOTA MEDIA')}: ${formatAverage(estadisticasGenerales.mediaGeneralNotas, i18n.language)}/10` : t('history.speechesRecorded', 'Oratorias registradas')}
               </div>
             </div>
 
@@ -1293,14 +1293,14 @@ const HistoricoDelegaciones = () => {
                                       ? 'var(--accent-color)' 
                                       : 'var(--danger-color)'
                                 }}>
-                                  {p.mediaNotas.toFixed(1)}
+                                  {formatAverage(p.mediaNotas, i18n.language)}
                                 </span>
                                 <span style={{ fontSize: '0.6rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums', textDecoration: 'underline', textUnderlineOffset: '2px' }}>
                                   {p.cantidadNotas} {p.cantidadNotas === 1 ? t('history.noteSingular', 'nota') : t('history.notesPlural', 'notas')}
                                 </span>
                                 {diaSeleccionado !== 'TODOS' && p.mediaNotasGlobal !== null && (
                                   <span style={{ fontSize: '0.58rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums', opacity: 0.85 }}>
-                                    {t('history.totalMUN', 'Total MUN')}: {p.mediaNotasGlobal.toFixed(1)}
+                                    {t('history.totalMUN', 'Total MUN')}: {formatAverage(p.mediaNotasGlobal, i18n.language)}
                                   </span>
                                 )}
                               </>

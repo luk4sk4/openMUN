@@ -1,5 +1,4 @@
 import SeleccionEnmienda from '../widgets/enmiendas/SeleccionEnmienda';
-import { canReceiveNote } from '../../services/liveRoom.js';
 import i18n from '../../languages/index.js';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
@@ -83,7 +82,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     clientCountry,
     roomId,
     connectionStatus,
-    notes,
+    unreadNotesCount,
     requestSpeaking,
     misSolicitudes,
     retirarSolicitud,
@@ -445,7 +444,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     setTimeout(() => setEnmiendaEnviadaFeedback(false), 5000);
   };
 
-  const misNotas = notes.filter(note => canReceiveNote(note, 'delegate', clientCountry));
   // The crisis tab appears once the room has crisis events for this delegation.
   const crisis = useCrisis();
   const crisisSinResponder = crisis.events.filter(event => event.status === 'activo' && !crisis.received.includes(event.id)).length;
@@ -453,7 +451,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const delegateTabs = [
     { id: 'DEBATE', label: t('views.delegate.debateTab', 'Debate en Vivo'), icon: Mic },
     { id: 'ENMIENDAS', label: t('views.delegate.amendments', 'Enmiendas'), icon: FileText },
-    { id: 'NOTAS', label: t('views.delegate.notesTab', 'Mensajes'), icon: MessageSquare, badge: misNotas.length },
+    { id: 'NOTAS', label: t('views.delegate.notesTab', 'Mensajes'), icon: MessageSquare, badge: activeTab === 'NOTAS' ? 0 : unreadNotesCount },
     { id: 'AVISOS', label: t('views.staff.announcementsTab', 'Avisos'), icon: Megaphone, badge: avisosPendientes },
     ...(crisis.events.length ? [{ id: 'CRISIS', label: t('crisisRoom.delegate.tab'), icon: Siren, badge: crisisSinResponder }] : []),
     ...(LUAX_API_URL ? [{ id: 'DOCUMENTOS', label: t('documents.tab'), icon: FolderOpen }] : [])

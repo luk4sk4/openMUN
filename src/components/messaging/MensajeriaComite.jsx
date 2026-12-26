@@ -848,9 +848,9 @@ const MensajeriaComite = ({
                         transition: 'all 0.15s ease'
                       }}
                     >
-                      {nota.status && (
-                        <div role="status" style={{ fontSize: '0.75rem', color: nota.status === 'pending' ? 'var(--warning-color)' : nota.status === 'rejected' ? 'var(--danger-color)' : 'var(--success-color)' }}>
-                          {nota.status === 'pending' ? t('ui.pendingStaffApproval') : nota.status === 'rejected' ? t('ui.rejectedByStaffNotDelivered') : nota.status === 'approved' ? t('ui.approvedByStaffAndDelivered') : t('ui.delivered')}
+                      {(isOutgoing ? nota.status : ['pending', 'rejected'].includes(nota.status)) && (
+                        <div style={{ fontSize: '0.75rem', color: nota.status === 'pending' ? 'var(--warning-color)' : nota.status === 'rejected' ? 'var(--danger-color)' : 'var(--success-color)' }}>
+                          {nota.status === 'pending' ? t('ui.pendingStaffApproval') : nota.status === 'rejected' ? t('ui.rejectedByStaffNotDelivered') : t('ui.delivered')}
                         </div>
                       )}
                       {effectiveRole === 'staff' && nota.status === 'pending' && (

@@ -186,6 +186,8 @@ export const LiveRoomProvider = ({ children }) => {
   // Solicitudes y propuestas ya vistas, para avisar a la Mesa y a la Secretaría solo de las nuevas.
   const vistosRef = useRef({ solicitudes: null, propuestas: null });
 
+  const notesRef = useRef(notes);
+  notesRef.current = notes;
   const lastNotificationRef = useRef({ text: '', timestamp: 0 });
   const addNotification = useCallback((text, type = 'info') => {
     if (!text) return;
@@ -355,10 +357,12 @@ export const LiveRoomProvider = ({ children }) => {
         addNotification(msgText || textoPorModo || (success ? t('ui.requestProcessed') : t('ui.couldNotProcess')), success ? 'success' : 'warning');
       } else if (message.type === MSG_TYPES.NOTE_RECEIVED) {
         const nota = message.payload;
+        // Una nota que cambia (Staff la aprueba) no es otra nota nueva para quien ya la tenía.
+        const yaEstaba = notesRef.current.some(n => n.id === nota.id);
         setNotes(prev => prev.some(n => n.id === nota.id)
           ? prev.map(n => n.id === nota.id ? { ...n, ...nota } : n)
           : [nota, ...prev]);
-        if (nota?.type !== 'speaker_annotation' && !isOwnNote(nota, roleRef.current, countryRef.current)) {
+        if (!yaEstaba && nota?.type !== 'speaker_annotation' && !isOwnNote(nota, roleRef.current, countryRef.current)) {
           setUnreadNotesCount(prev => prev + 1);
           addNotification(t('ui.newNoteFrom', { v0: nombreEnNota(nota.from, t) }), 'info');
         }

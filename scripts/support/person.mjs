@@ -9,7 +9,7 @@ export const LOCAL = { openmun_paises: COUNTRIES, openmun_comite: 'Consejo', ope
 export async function openPerson(app, data = {}, options = {}) {
   const context = await app.browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'es-ES', ...options });
   const page = await context.newPage();
-  page.setDefaultTimeout(15_000);
+  page.setDefaultTimeout(Number(process.env.BROWSER_TIMEOUT) || 15_000); // shorter while writing a check
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await context.addInitScript(values => { // in every tab of this person

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import CountryFlag from '../common/CountryFlag';
 import { useSession } from '../../context/SessionContext';
 import { useReloj, useRestante } from '../../hooks/useRelojDebate';
-import { cuentaAtras, minutosSegundos, resumenSala } from '../../utils/estadoSala';
+import { cuentaAtras, haEmpezado, minutosSegundos, resumenSala } from '../../utils/estadoSala';
 import './RoomScreen.css';
 
 const SIGUIENTES = 5;
@@ -35,6 +35,7 @@ export default function RoomScreen({ ventana }) {
   const segundos = cuentaAtras(sala.modo, session.caucusActivo, reloj);
   const cifras = minutosSegundos(segundos);
   const agotado = sala.libre && segundos <= 0;
+  const parado = !reloj.corriendo && (sala.libre || haEmpezado(sala.reloj, sala.modo, sala.orador));
   const estados = { formal: t('header.stateFormal'), informal: t('header.stateInformal'), receso: t('header.stateRecess'), votacion: t('header.stateVoting') };
   const siguientes = sala.cola.slice(1, 1 + SIGUIENTES);
   const aviso = segundos < 0 || agotado ? 'is-over' : segundos <= 10 ? 'is-ending' : '';
@@ -108,7 +109,7 @@ export default function RoomScreen({ ventana }) {
             ) : <h2 className="room-screen-empty">{t('roomScreen.noSpeaker')}</h2>}
             <div className={`room-screen-clock ${aviso}`} role="timer" style={{ '--cifras': Math.max(5, cifras.length) }}>{cifras}</div>
             <p className="room-screen-clock-note">
-              {agotado ? t('roomScreen.timeUp') : segundos < 0 ? t('ui.overtime') : reloj.corriendo ? '' : t('roomScreen.stopped')}
+              {agotado ? t('roomScreen.timeUp') : segundos < 0 ? t('ui.overtime') : parado ? t('roomScreen.stopped') : ''}
               {caucus && !sala.libre && <span>{t('timers.totalTime')}: <b>{minutosSegundos(reloj.tiempoTotalSeg)}</b></span>}
             </p>
           </section>

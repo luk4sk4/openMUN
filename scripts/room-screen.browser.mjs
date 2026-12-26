@@ -44,6 +44,7 @@ test('the room screen shows the speaker, the clock and the vote, and closes with
     assert.deepEqual(await screen.locator('.room-screen-next li').allInnerTexts(), ['España', 'Kenia']);
     const clock = screen.locator('.room-screen-clock');
     assert.equal(await clock.innerText(), '01:00');
+    assert.equal(await screen.getByText('En pausa').count(), 0, 'a turn nobody started is not paused');
     assert.ok(await clock.evaluate(el => parseFloat(getComputedStyle(el).fontSize)) > 200, 'readable from the back');
 
     await page.getByRole('button', { name: 'Iniciar' }).first().click();

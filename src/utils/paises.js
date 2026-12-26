@@ -141,6 +141,19 @@ export function mismoPais(a, b) {
   return Boolean(iso) && iso === identificarPais(b)?.iso;
 }
 
+const cifras = texto => normalizarTexto(texto).replace(/\D+/g, ' ').trim();
+// La misma delegación escrita dos veces: «kenia» y «Kenia», o «UK» y «Reino Unido». «Francia 1» y «Francia 2» son dos.
+const mismaDelegacion = (a, b) => normalizarTexto(a) === normalizarTexto(b) || (mismoPais(a, b) && cifras(a) === cifras(b));
+
+/** Las delegaciones de una lista sin las repetidas ni las que ya están en el comité (yaEstan). */
+export function sinRepetidas(lista, yaEstan = []) {
+  const unicas = [];
+  for (const pais of lista) {
+    if (![...yaEstan, ...unicas].some(otro => mismaDelegacion(otro.nombre, pais.nombre))) unicas.push(pais);
+  }
+  return unicas;
+}
+
 const empieza = (iso, consulta) => porIso.get(iso)?.buscables.some(nombre => nombre.startsWith(consulta));
 
 /**

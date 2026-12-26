@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { filtrarDelegaciones, identificarPais, mismoPais, sugerirPaises, tieneVeto } from './paises.js';
+import { filtrarDelegaciones, identificarPais, mismoPais, sinRepetidas, sugerirPaises, tieneVeto } from './paises.js';
 import { DATOS_PAISES } from './paisesDatos.js';
 import { normalizarBandera } from './flags.js';
 
@@ -157,6 +157,15 @@ test('el buscador encuentra por cualquier nombre y pone primero lo escrito enter
   assert.deepEqual(busca('zzz'), []);
   assert.equal(busca('azul', p => [p.equipo]).length, 6);
   assert.equal(filtrarDelegaciones(lista, '  '), lista);
+});
+
+test('una lista pegada con un país dos veces lo deja una vez, y no añade los que ya están', () => {
+  const lista = nombres => nombres.map(nombre => ({ nombre }));
+  const unicas = (nombres, yaEstan = []) => sinRepetidas(lista(nombres), lista(yaEstan)).map(p => p.nombre);
+  assert.deepEqual(unicas(['Kenia', 'Perú', 'kenia', 'KENYA', 'Peru']), ['Kenia', 'Perú']);
+  assert.deepEqual(unicas(['UK', 'Reino Unido', 'Cruz Roja', 'cruz roja', 'OMS']), ['UK', 'Cruz Roja', 'OMS']);
+  assert.deepEqual(unicas(['Francia 1', 'Francia 2', 'Níger', 'Nigeria', 'Corea del Sur', 'Corea del Norte']).length, 6, 'dos delegaciones del mismo país son dos');
+  assert.deepEqual(unicas(['Spain', 'Chile'], ['España']), ['Chile']);
 });
 
 test('las propuestas salen en el idioma de la interfaz', () => {

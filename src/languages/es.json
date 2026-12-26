@@ -4054,5 +4054,14 @@
     "label": "Campana de los cronómetros",
     "on": "La campana suena a los 10 segundos y al acabar el tiempo. Pulsa para silenciarla.",
     "off": "Campana silenciada. Pulsa para que suene."
+  },
+  "importCountries": {
+    "detected_one": "Se detectó {{count}} delegación.",
+    "detected_other": "Se detectaron {{count}} delegaciones.",
+    "repeated_one": "Había {{count}} repetida: solo se añade una vez.",
+    "repeated_other": "Había {{count}} repetidas: solo se añaden una vez.",
+    "alreadyIn": "{{country}} ya está en el comité.",
+    "replaced_one": "Lista actualizada: {{count}} delegación.",
+    "replaced_other": "Lista actualizada: {{count}} delegaciones."
   }
 }

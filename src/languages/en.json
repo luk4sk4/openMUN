@@ -4054,5 +4054,14 @@
     "label": "Timer bell",
     "on": "The bell rings at 10 seconds and when time is up. Press to mute it.",
     "off": "Bell muted. Press to turn it on."
+  },
+  "importCountries": {
+    "detected_one": "{{count}} delegation found.",
+    "detected_other": "{{count}} delegations found.",
+    "repeated_one": "{{count}} was repeated: it is added only once.",
+    "repeated_other": "{{count}} were repeated: they are added only once.",
+    "alreadyIn": "{{country}} is already in the committee.",
+    "replaced_one": "List updated: {{count}} delegation.",
+    "replaced_other": "List updated: {{count}} delegations."
   }
 }

@@ -843,6 +843,15 @@ function cederTiempo(state, payload, id, at) {
 // with a name that is new in the list, while the old one is gone from it: a name that another
 // delegation has, before or after, stays with whoever has it (two names exchanged move nothing).
 const nameKey = value => typeof value === 'string' ? value.trim().toLocaleLowerCase('es') : null;
+// A delegation is in the list once: its votes, turns and documents go by its name.
+function sinRepetir(paises) {
+  const vistos = new Set();
+  const unicos = paises.filter(pais => {
+    const key = nameKey(pais?.nombre);
+    return !key || (!vistos.has(key) && Boolean(vistos.add(key)));
+  });
+  return unicos.length === paises.length ? paises : unicos;
+}
 export function renamedDelegations(before, after) {
   if (before === after || !Array.isArray(before) || !Array.isArray(after)) return [];
   const names = items => new Set(items.map(pais => nameKey(pais?.nombre)).filter(Boolean));
@@ -987,7 +996,7 @@ function reduceAction(current, action) {
       return votosNuevos(current, id, at);
 
     case 'setPaises':
-      return Array.isArray(p.paises) ? set(current, { paises: p.paises.slice(0, MAX_LIST) }) : current;
+      return Array.isArray(p.paises) ? set(current, { paises: sinRepetir(p.paises.slice(0, MAX_LIST)) }) : current;
     case 'cambiarEstatusPais':
       return set(current, { paises: mapItems(paises, c => c?.id === p.id && c.estatus !== p.nuevoEstatus ? { ...c, estatus: p.nuevoEstatus } : c) });
     case 'actualizarPais':
@@ -1006,7 +1015,8 @@ function reduceAction(current, action) {
       // One delegation added to the current list (not a whole list that could undo a roll call).
       const nuevo = object(p.pais);
       const paisId = nuevo.id ?? id;
-      if (!text(nuevo.nombre).trim() || paises.length >= MAX_LIST || paises.some(c => c?.id === paisId)) return current;
+      // The same name twice would be two votes and two turns for one delegation.
+      if (!text(nuevo.nombre).trim() || paises.length >= MAX_LIST || paises.some(c => c?.id === paisId || nameKey(c?.nombre) === nameKey(nuevo.nombre))) return current;
       return set(current, { paises: [...paises, { estatus: 'Ausente', ...nuevo, id: paisId }] });
     }
 

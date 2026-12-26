@@ -287,6 +287,12 @@ test('delegation list', () => {
   assert.equal(run('reordenarPaises', { fromIndex: 0, toIndex: 9 }, state), state, 'an index out of range changes nothing');
 });
 
+test('a delegation is in the list once, however its name is written', () => {
+  for (const nombre of ['Francia', 'FRANCIA', ' francia ']) assert.equal(run('agregarPais', { pais: { id: 'x', nombre } }).paises.length, 3, nombre);
+  const repeated = run('setPaises', { paises: [{ id: '1', nombre: 'Kenia', estatus: 'Presente' }, { id: '2', nombre: 'Perú' }, { id: '3', nombre: 'kenia' }] });
+  assert.deepEqual(repeated.paises.map(p => p.id), ['1', '2'], 'a whole list too: the first one stays');
+});
+
 test('general speakers list', () => {
   const added = run('agregarOrador', { paisObj: { nombre: 'Chile' } }).oradoresCola;
   assert.deepEqual(added.at(-1), { id: 'act-1', nombre: 'Chile', bandera: '🇨🇱' }, 'the new speaker takes the action id and the delegation flag');

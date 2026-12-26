@@ -32,7 +32,7 @@ import {
   normalizarBandera,
   procesarImagenBandera
 } from '../../utils/flags';
-import { filtrarDelegaciones, identificarPais, mismoPais, normalizarTexto, sugerirPaises, tieneVeto } from '../../utils/paises';
+import { filtrarDelegaciones, identificarPais, mismoPais, normalizarTexto, sinRepetidas, sugerirPaises, tieneVeto } from '../../utils/paises';
 import { PLANTILLAS_COMITES as PLANTILLAS_PAISES, paisesDePlantilla } from '../../plantillas/comites';
 import { esSoloLista, normalizarDatosComite } from '../../utils/sessionValidator';
 import { leerCSV } from '../../utils/csv';
@@ -711,6 +711,16 @@ const ImportarPaises = ({ initialTab } = {}) => {
     return () => window.removeEventListener('paste', handlePaste);
   }, [preview, selectedPreviewIndex, tab]);
 
+  // La lista leída, sin repetidas: se enseña y se dice cuántas sobraban.
+  const mostrarPreview = (leidas, mensaje) => {
+    const unicas = sinRepetidas(leidas);
+    const repetidas = leidas.length - unicas.length;
+    setPreview(unicas);
+    setSelectedPreviewIndex(null);
+    setExito([mensaje(unicas.length), repetidas > 0 && t('importCountries.repeated', { count: repetidas })].filter(Boolean).join(' '));
+    setTimeout(() => setExito(''), repetidas > 0 ? 7000 : 3500);
+  };
+
   // Procesar archivo seleccionado o soltado
   const procesarArchivoObjeto = async (archivo) => {
     if (!archivo) return;
@@ -747,9 +757,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
       if (parsed.length === 0) {
         throw new Error(t('ui.noValidDelegationsDetectedInTheFile'));
       }
-      setPreview(parsed);
-      setExito(t('ui.fileProcessedSuccessfullyReviewTheListBeforeSaving'));
-      setTimeout(() => setExito(''), 3500);
+      mostrarPreview(parsed, () => t('ui.fileProcessedSuccessfullyReviewTheListBeforeSaving'));
     } catch (err) {
       setError(err.message || t('ui.errorProcessingFile'));
     } finally {
@@ -814,10 +822,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
         setError(t('ui.noValidCountriesFoundInTheText'));
         return;
       }
-      setPreview(parsed);
-      setSelectedPreviewIndex(null);
-      setExito(`Se detectaron ${parsed.length} delegaciones.`);
-      setTimeout(() => setExito(''), 3000);
+      mostrarPreview(parsed, unicas => t('importCountries.detected', { count: unicas }));
     } catch (err) {
       setError(err.message || t('ui.errorParsingPastedText'));
     }
@@ -883,6 +888,10 @@ const ImportarPaises = ({ initialTab } = {}) => {
 
     // Avisar si ya está, aunque sea con otro nombre («UK» y «Reino Unido»)
     const existe = paises.find(p => p.nombre.toLowerCase() === nuevo.nombre.toLowerCase() || mismoPais(p.nombre, nuevo.nombre));
+    if (existe && normalizarTexto(existe.nombre) === normalizarTexto(nuevo.nombre)) {
+      setError(t('importCountries.alreadyIn', { country: existe.nombre }));
+      return;
+    }
     if (existe) {
       const ok = await confirm({
         title: t('common.notice', 'Aviso'),
@@ -994,18 +1003,16 @@ const ImportarPaises = ({ initialTab } = {}) => {
         if ((!agendaSesion?.temasPropuestos || agendaSesion.temasPropuestos.length === 0) && sesionCompletaDetectada.agendaSesion && typeof establecerAgenda === 'function') {
           establecerAgenda(sesionCompletaDetectada.agendaSesion);
         }
-        const nombresExistentes = new Set(paises.map(p => p.nombre.toLowerCase()));
-        const nuevos = preview.filter(p => !nombresExistentes.has(p.nombre.toLowerCase()));
+        const nuevos = sinRepetidas(preview, paises);
         setPaises([...paises, ...nuevos]);
         setExito(t('ui.newDelegationsAdded', { v0: nuevos.length }));
       }
     } else {
       if (modo === 'reemplazar') {
         setPaises(preview);
-        setExito(`Lista actualizada: ${preview.length} delegaciones.`);
+        setExito(t('importCountries.replaced', { count: preview.length }));
       } else {
-        const nombresExistentes = new Set(paises.map(p => p.nombre.toLowerCase()));
-        const nuevos = preview.filter(p => !nombresExistentes.has(p.nombre.toLowerCase()));
+        const nuevos = sinRepetidas(preview, paises);
         setPaises([...paises, ...nuevos]);
         setExito(t('ui.newDelegationsAdded', { v0: nuevos.length }));
       }

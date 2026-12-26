@@ -57,7 +57,7 @@ const VotacionOficial = () => {
     mensajeDictamen = t('voting.noDelegationsYet', 'Sin delegaciones registradas ni votaciones aún.');
   } else if (votosEmitidos === 0) {
     estadoVotacion = 'SIN_VOTOS';
-    mensajeDictamen = `${t('voting.noVotesRegistered', 'No se han registrado votos todavía.')} ${t('voting.requires', 'Requiere')} ${requeridos} ${t('voting.vote', 'voto')}(s) ${t('voting.toApprove', 'para aprobar.')}`;
+    mensajeDictamen = `${t('voting.noVotesRegistered', 'No se han registrado votos todavía.')} ${requeridos ? t('counts.votesToPass', { count: requeridos }) : ''}`;
   } else if (vetoEjercido) {
     estadoVotacion = 'VETADA';
     const nombresVeto = paisesConVetoEfectuado.map(p => p.nombre).join(', ');

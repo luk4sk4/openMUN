@@ -582,7 +582,6 @@
     "noDelegationsYet": "Sin delegaciones registradas ni votaciones aún.",
     "noVotesRegistered": "No se han registrado votos todavía.",
     "requires": "Requiere",
-    "toApprove": "para aprobar.",
     "vetoedBy": "REPROBADA POR VETO (Veto ejercido por:",
     "passedExclamation": "¡APROBADA!",
     "abstentions": "Abstenciones",
@@ -4138,6 +4137,8 @@
     "previousSpeeches_one": "{{count}} intervención previa",
     "previousSpeeches_other": "{{count}} intervenciones previas",
     "widgetsImported_one": "Plantilla importada con {{count}} panel",
-    "widgetsImported_other": "Plantilla importada con {{count}} paneles"
+    "widgetsImported_other": "Plantilla importada con {{count}} paneles",
+    "votesToPass_one": "Hace falta {{count}} voto a favor para aprobar.",
+    "votesToPass_other": "Hacen falta {{count}} votos a favor para aprobar."
   }
 }

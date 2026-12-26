@@ -582,7 +582,6 @@
     "noDelegationsYet": "No delegations or votes recorded yet.",
     "noVotesRegistered": "No votes have been recorded yet.",
     "requires": "Requires",
-    "toApprove": "to pass.",
     "vetoedBy": "REJECTED BY VETO (Veto exercised by:",
     "passedExclamation": "PASSED!",
     "abstentions": "Abstentions",
@@ -4138,6 +4137,8 @@
     "previousSpeeches_one": "{{count}} previous speech",
     "previousSpeeches_other": "{{count}} previous speeches",
     "widgetsImported_one": "Template imported with {{count}} panel",
-    "widgetsImported_other": "Template imported with {{count}} panels"
+    "widgetsImported_other": "Template imported with {{count}} panels",
+    "votesToPass_one": "{{count}} vote in favor is needed to pass.",
+    "votesToPass_other": "{{count}} votes in favor are needed to pass."
   }
 }

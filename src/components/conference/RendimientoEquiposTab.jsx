@@ -226,7 +226,6 @@ const RendimientoEquiposTab = ({
         if (segHablados >= 300) insignias.push(t('teams.performance.badgeSpeaker'));
         if (mocAprobadas >= 2) insignias.push(t('teams.performance.badgeMotions'));
         if (enmAprobadas >= 1) insignias.push(t('teams.performance.badgeDrafter'));
-        if (p.estatus === 'Presente y Votando') insignias.push(t('teams.performance.badgeQuorum'));
 
         const miembro = {
           paisId: p.id,

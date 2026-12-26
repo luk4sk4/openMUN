@@ -465,7 +465,7 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                     data-tooltip={t('conferences.emailInputTooltipNoMail')}
                     data-tooltip-align="left"
                   >
-                    <span>{t('ui.secretariatEmailAddressOptional', 'Correo Electrónico de Secretaría (Opcional)')}</span>
+                    <span>{t('ui.secretariatEmailAddressOptional', 'Correo de la organización (opcional)')}</span>
                     <HelpCircle size={13} className="openmun-field-label-icon" />
                   </label>
                   <div>
@@ -474,7 +474,7 @@ const CreateConferenceView = ({ onBack, isLight: propIsLight, onConferenceCreate
                       type="email"
                       value={emailAdmin}
                       onChange={(e) => setEmailAdmin(e.target.value)}
-                      placeholder={t('ui.eGSecretariatHmunOrg', 'ej. secretaria@openmun.org')}
+                      placeholder={t('ui.eGSecretariatHmunOrg', 'ej. organizacion@openmun.org')}
                       className="openmun-input"
                       style={{
                         width: '100%',

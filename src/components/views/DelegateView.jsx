@@ -55,6 +55,7 @@ import { useAvisosIgnorados } from '../../utils/announcementHelpers';
 import { useAvisos } from '../../services/avisos';
 import conferenceService from '../../services/conferenceService';
 
+import { guardarEnviadas, leerEnviadas, marcarDescartadas } from '../../utils/enmiendasEnviadas';
 import { enmiendaDePropuesta, enmiendaLista, parsearResolucion } from '../../utils/resolutionUtils';
 import { LUAX_API_URL } from '../../services/luaxAccess';
 import DocumentosComite from '../documentos/DocumentosComite';
@@ -69,7 +70,8 @@ const parsearResolucionTexto = parsearResolucion;
 // [texto, tono] de una enmienda ya admitida, según lo que decidió el comité.
 const ESTADO_ENMIENDA = { pendiente: ['myTurn.outcome.accepted', 'accent'], aceptada: ['ui.accepted3', 'success'], rechazada: ['ui.rejected3', 'danger'] };
 // El de una propuesta de esta delegación: al admitirla la Mesa, pasa a las enmiendas del comité.
-const estadoPropuesta = (propuesta, enmiendas) => ESTADO_ENMIENDA[enmiendaDePropuesta(propuesta, enmiendas)?.estado] || ['ui.sentToTheChair', 'warning'];
+const estadoPropuesta = (propuesta, enmiendas) => ESTADO_ENMIENDA[enmiendaDePropuesta(propuesta, enmiendas)?.estado]
+  || (propuesta.descartada ? ['myTurn.outcome.refused', 'danger'] : ['ui.sentToTheChair', 'warning']);
 
 const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const { t } = useTranslation();
@@ -85,6 +87,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     unreadNotesCount,
     requestSpeaking,
     misSolicitudes,
+    solicitudesResueltas,
     retirarSolicitud,
     remoteSessionState,
     roomSettings,
@@ -139,11 +142,16 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const [justificacionDel, setJustificacionDel] = useState('');
   const [enmiendaEnviadaFeedback, setEnmiendaEnviadaFeedback] = useState(false);
   const [misEnmiendasEnviadas, setMisEnmiendasEnviadas] = useState([]);
+  const cambiarEnviadas = cambio => setMisEnmiendasEnviadas(prev => guardarEnviadas(roomId, clientCountry, cambio(prev)));
 
-  // Si cambia el roomId de la sesión, limpiar estados y selecciones locales del delegado
+  // Cada sala y cada delegación tienen las suyas; la que la Mesa deja fuera queda dicha.
+  useEffect(() => { setMisEnmiendasEnviadas(leerEnviadas(roomId, clientCountry)); }, [roomId, clientCountry]);
   useEffect(() => {
-    setMisEnmiendasEnviadas([]);
-  }, [roomId]);
+    setMisEnmiendasEnviadas(prev => {
+      const marcadas = marcarDescartadas(prev, solicitudesResueltas || []);
+      return marcadas === prev ? prev : guardarEnviadas(roomId, clientCountry, marcadas);
+    });
+  }, [solicitudesResueltas, roomId, clientCountry]);
 
   // Estado sincronizado desde el Chair
   const state = remoteSessionState || {};
@@ -272,7 +280,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   };
 
   const handleEliminarPropuestaEnviada = (propId) => {
-    setMisEnmiendasEnviadas(prev => prev.filter(p => p.id !== propId));
+    cambiarEnviadas(prev => prev.filter(p => p.id !== propId));
   };
 
   const handleEnviarEnmiendaDelegado = async (e) => {
@@ -295,7 +303,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     // Solo se marca «Enviada a la Mesa» cuando el servidor la recibió; si no, el borrador sigue aquí.
     if (!submitAmendment || !await submitAmendment(nuevaPropuesta)) return;
 
-    setMisEnmiendasEnviadas(prev => [nuevaPropuesta, ...prev]);
+    cambiarEnviadas(prev => [nuevaPropuesta, ...prev]);
     setEnmiendaEnviadaFeedback(true);
     setBorradorDel(null);
     setJustificacionDel('');
@@ -1655,7 +1663,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     <span>{t('ui.yourSubmittedProposals')}{misEnmiendasEnviadas.length})</span>
                     {misEnmiendasEnviadas.length > 0 && (
                       <button
-                        onClick={() => setMisEnmiendasEnviadas([])}
+                        onClick={() => cambiarEnviadas(() => [])}
                         style={{
                           background: 'transparent',
                           border: 'none',

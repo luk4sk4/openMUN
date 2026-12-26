@@ -137,21 +137,15 @@ const BackroomView = ({ isLight: propIsLight, onExit }) => {
             <div style={{
               backgroundColor: 'var(--panel-color)',
               border: '1px solid var(--border-color)',
-              borderRadius: '16px',
-              padding: '1.5rem',
-              boxShadow: '0 8px 30px rgba(0,0,0,0.3)',
+              borderRadius: 'var(--border-radius, 6px)',
+              padding: '1.25rem',
               display: 'flex',
               flexDirection: 'column',
               gap: '1.2rem'
             }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: '800', color: '#f97316', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Sliders size={18} /> {t('ui.backroomSecurityAndControlSettings')}
-                </h3>
-                <p style={{ margin: '4px 0 0', fontSize: '0.78rem', color: 'var(--muted-text)' }}>
-                  {t('ui.configureAccessKeysAndBroadcastingPermissionsForTheCrisisTeam')}
-                </p>
-              </div>
+              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Sliders size={18} aria-hidden="true" style={{ color: 'var(--accent-color)' }} /> {t('ui.backroomSecurityAndControlSettings')}
+              </h3>
 
               {/* La contraseña de Backroom la fija la Mesa en «Sala en vivo → Ajustes y permisos». */}
               <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--muted-text)', lineHeight: 1.5 }}>

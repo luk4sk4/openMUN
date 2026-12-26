@@ -570,7 +570,6 @@
     "requires": "Requires",
     "vetoedBy": "REJECTED BY VETO (Veto exercised by:",
     "passedExclamation": "PASSED!",
-    "abstentions": "Abstentions",
     "rejectedLabel": "REJECTED",
     "inProgress": "Voting in progress...",
     "needed": "needed",
@@ -675,7 +674,9 @@
     "missingName": "The motion needs a name.",
     "missingTopic": "The motion needs a topic.",
     "fitsSpeakers_one": "Time for {{count}} speech.",
-    "fitsSpeakers_other": "Time for about {{count}} speeches."
+    "fitsSpeakers_other": "Time for about {{count}} speeches.",
+    "missingProposer": "Choose the delegation proposing it.",
+    "missingTime": "Set the total time."
   },
   "timers": {
     "title": "Timer",
@@ -1302,7 +1303,8 @@
     "importConfirm": "Restore",
     "importDone": "Restored: {{committees}}, {{notices}} and {{tasks}}.",
     "importNewPins_one": "The restored committee has a new chair PIN: save it in Committees.",
-    "importNewPins_other": "The {{count}} restored committees have a new chair PIN: save them in Committees."
+    "importNewPins_other": "The {{count}} restored committees have a new chair PIN: save them in Committees.",
+    "staffPanelHelp": "Ask the organization or the chairs for things, send them announcements, keep the task list and see how each room is doing."
   },
   "palette": {
     "buttonTooltip": "Commands & Quick Actions (Ctrl+K)",
@@ -1380,7 +1382,7 @@
     "optAllStaff": "Staff of every committee",
     "optAllChairs": "Chairs of every committee",
     "targetOrganization": "Organizers",
-    "targetCommitteeAll": "All of {{v0}}",
+    "targetCommitteeAll": "{{v0}} (whole room)",
     "targetCommitteeDelegates": "Delegations of {{v0}}",
     "targetCommitteeStaff": "Staff of {{v0}}",
     "targetCommitteeSecretariat": "Private Chair of {{v0}}",
@@ -1403,7 +1405,9 @@
     "message": "Message",
     "sendBtn": "Send note",
     "inboxTitle": "Note inbox",
-    "to": "to"
+    "to": "to",
+    "staff": "Staff",
+    "backroom": "Backroom"
   },
   "ui": {
     "conferenceAccessPinOptional": "Conference access PIN (if required)",
@@ -1509,8 +1513,8 @@
     "run": "Run",
     "close": "Close",
     "yourEventIsReadyOnTheServerShareTheCode": "Your conference is ready. Share the code with chairs and delegates.",
-    "secretariatEmailAddressOptional": "Secretariat email address (optional)",
-    "eGSecretariatHmunOrg": "e.g. secretariat@hmun.org",
+    "secretariatEmailAddressOptional": "Organization email (optional)",
+    "eGSecretariatHmunOrg": "e.g. team@openmun.org",
     "eGSecret2026": "e.g. secret2026",
     "eGMun2026": "e.g. mun2026",
     "speaking": "Speaking...",
@@ -1540,8 +1544,7 @@
     "default": "Default",
     "liveNewsPreviewMainScreen": "Live news preview (main screen)",
     "eventsIssuedFromTheCrisisManagerAreAutomaticallyProjectedHere": "Events issued from the crisis manager are automatically projected here",
-    "backroomSecurityAndControlSettings": "Backroom security and control settings",
-    "configureAccessKeysAndBroadcastingPermissionsForTheCrisisTeam": "Configure access keys and broadcasting permissions for the crisis team.",
+    "backroomSecurityAndControlSettings": "Settings",
     "testCrisisAudioAlert": "Test crisis audio alert",
     "checkTheEmergencySirenVolumeBeforeBroadcastingToTheRoom": "Check the emergency siren volume before broadcasting to the room",
     "dropYourJsonFileHere": "Drop the copy here",
@@ -1554,7 +1557,6 @@
     "currentTopic": "Current topic:",
     "openThisCommitteeSStaffConsole": "Open this committee's staff console",
     "staffLogisticsPanel": "Staff & logistics panel",
-    "sendRequestsAndAnnouncementsDirectlyToTheSecretariatOrChairs": "Send requests and announcements directly to the secretariat or chairs, manage the operational checklist and monitor rooms and announcements.",
     "operationalTasksOrganizedByConferenceAndCommitteeAssignableAndSynced": "Operational tasks organized by conference and committee, assignable and synced in real time.",
     "filterBy": "Filter by:",
     "allTasksGlobalAllCommittees": "All tasks (global + all committees)",
@@ -1996,7 +1998,6 @@
     "countrySelectionTimedOut": "Country selection timed out",
     "couldNotExportTheSessionCheckYourBrowserPermissionsOr": "Could not export the session. Check your browser permissions or settings.",
     "couldNotApplyTheSession": "Could not apply the session.",
-    "amendmentSentToTheChairForReview": "Amendment sent to the chair for review!",
     "theChairHasClosedSpeakersListRequests": "The chair has closed speakers list requests.",
     "theChairHasClosedModeratedCaucusRequests": "The chair has closed moderated caucus requests.",
     "theChairHasDisabledMotionSubmissions": "The chair has disabled motion submissions.",
@@ -2377,11 +2378,9 @@
     "useaccessibilityMustBeUsedWithinAnAccessibilityprovider": "useAccessibility must be used within an AccessibilityProvider",
     "roomSettingsAndPermissionsUpdated": "Room settings and permissions updated",
     "errorSelectingCountry": "Error selecting country",
-    "requestProcessed": "Request processed",
     "couldNotProcess": "Could not process",
     "roomSettingsSaved": "Room settings saved",
     "requestRejected": "Request rejected",
-    "amendmentProposalSentToTheChair": "Amendment proposal sent to the chair",
     "amendmentRegisteredInTheProposalInbox": "Amendment registered in the proposal inbox",
     "noDataFoundForThisCommittee": "No data found for this committee.",
     "theCommitteeFileDoesNotContainAValidOpenmunSession": "The committee file does not contain a valid OpenMUN session structure.",
@@ -2599,7 +2598,15 @@
     "secretariat": "Private Chair",
     "staff": "Staff",
     "backroom": "Backroom",
-    "Fallida": "Failed"
+    "Fallida": "Failed",
+    "Punto de Información (POI)": "Point of Information (POI)",
+    "Punto de Información a la Mesa": "Point of Information to the chair",
+    "Punto de Privilegio Personal": "Point of Personal Privilege",
+    "Punto de Orden": "Point of Order",
+    "Punto de Duda Parlamentaria": "Parliamentary Inquiry",
+    "Consulta General (Cadena / Ping-Pong)": "General consultation (ping-pong)",
+    "Consulta General (Moderada por el Proponente)": "General consultation (moderated by the proposer)",
+    "Consulta General (Estándar)": "General consultation (standard)"
   },
   "mesaPrivada": {
     "messages": "Messages",
@@ -3239,7 +3246,8 @@
       "point": "point of order",
       "motion": "motion",
       "caucus": "moderated caucus",
-      "gsl": "speakers list"
+      "gsl": "speakers list",
+      "amendment": "amendment"
     },
     "newAmendmentProposal": "New amendment proposal from {{v0}}",
     "crisisAlert": "CRISIS ALERT: {{v0}}",
@@ -3744,7 +3752,7 @@
       "commentsFilterEmpty": "No comments match that filter.",
       "noPositionPaper": "This rubric does not score the position paper.",
       "addPositionPaper": "Add position paper",
-      "filter_sinPaper": "No position paper",
+      "filter_sinPaper": "Position paper not scored",
       "commentHint": "What went well and what could improve",
       "noCriteria": "There are no active criteria. Add them in Scoring, Criteria and ticks.",
       "absent": "Did not attend this session (it does not count towards participation)",
@@ -4030,7 +4038,13 @@
       "withdrawn": "The chair took your motion off the board: {{what}}."
     },
     "upNow": "You are up: the chair will give you the floor",
-    "afterCaucus": "You speak first when the caucus ends"
+    "afterCaucus": "You speak first when the caucus ends",
+    "amendment": {
+      "accept": "The chair admitted your amendment for debate.",
+      "reject": "The chair discarded your amendment.",
+      "passed": "The committee passed your amendment.",
+      "failed": "The committee rejected your amendment."
+    }
   },
   "chairPins": {
     "title": "Chair PINs ({{total}})",
@@ -4114,6 +4128,8 @@
     "notices_one": "{{count}} notice",
     "notices_other": "{{count}} notices",
     "tasks_one": "{{count}} task",
-    "tasks_other": "{{count}} tasks"
+    "tasks_other": "{{count}} tasks",
+    "abstentions_one": "{{count}} abstention",
+    "abstentions_other": "{{count}} abstentions"
   }
 }

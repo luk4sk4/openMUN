@@ -161,9 +161,12 @@ const PizarraMociones = () => {
   const esPersonalizada = tipo === 'Personalizada';
   const muestraTiempoTotal = !esTour && !(esPersonalizada && formatoPersonalizada === 'votacion');
   const muestraTiempoOrador = esModerado || esTour || (esPersonalizada && formatoPersonalizada === 'turnos');
-  const puedeRegistrar = Boolean(proponente)
-    && (esPersonalizada ? Boolean(nombrePersonalizada.trim()) : !esModerado || Boolean(tema.trim()))
-    && (!muestraTiempoTotal || duracionTotal > 0);
+  // Lo primero que falta para registrarla, dicho junto al botón.
+  const falta = !proponente ? t('motions.missingProposer')
+    : esPersonalizada && !nombrePersonalizada.trim() ? t('motions.missingName')
+      : esModerado && !tema.trim() ? t('motions.missingTopic')
+        : muestraTiempoTotal && !(duracionTotal > 0) ? t('motions.missingTime') : '';
+  const puedeRegistrar = !falta;
 
   const intervencionesEstimadas = useMemo(() => {
     if (!esModerado || !tiempoOradorSeg || tiempoOradorSeg <= 0) return 0;
@@ -1185,6 +1188,7 @@ const PizarraMociones = () => {
                 </div>
               )}
 
+              {falta && <p role="status" style={{ margin: 0, fontSize: '0.75rem', color: 'var(--muted-text)' }}>{falta}</p>}
               {/* Botones de Envío / Cancelar */}
               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.2rem' }}>
                 <button

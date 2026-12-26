@@ -2129,7 +2129,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   </h2>
                 </div>
                 <p style={{ fontSize: '0.84rem', color: textMuted, margin: 0 }}>
-                  {t('ui.sendRequestsAndAnnouncementsDirectlyToTheSecretariatOrChairs')}
+                  {t('conferences.staffPanelHelp')}
                 </p>
               </div>
             </div>

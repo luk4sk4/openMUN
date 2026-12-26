@@ -263,6 +263,23 @@ test('a delegation follows its own requests: waiting, answered or taken back, an
     await r.command(r.chair, 'PROCESS_SPEAKING_REQUEST', { requestId: told(france).at(-1).requests[0].id, action: 'answer' });
     await settle();
     assert.equal(told(france).at(-1).resolved.outcome, 'answer');
+
+    // Its amendments too: left out, admitted, and what the committee voted.
+    const propose = async text => {
+      assert.ok((await r.command(france, 'SUBMIT_AMENDMENT', { tipo: 'adicion', textoPropuesto: text })).ok);
+      return (await r.state()).enmiendasPropuestas[0].id;
+    };
+    const decide = async (action, payload) => {
+      assert.ok((await r.command(r.chair, 'SESSION_ACTION', { action, payload })).ok);
+      await settle();
+      const { resolved } = told(france).at(-1);
+      return [resolved.speechType, resolved.outcome, resolved.tema];
+    };
+    assert.deepEqual(await decide('eliminar_propuesta_enmienda', { id: await propose('Uno') }), ['AMENDMENT', 'reject', 'Uno']);
+    const dos = await propose('Dos');
+    assert.deepEqual(await decide('aceptarPropuestaEnmienda', { id: dos }), ['AMENDMENT', 'accept', 'Dos']);
+    const { enmiendas } = (await r.state()).enmiendasSesion;
+    assert.deepEqual(await decide('resolverEnmiendaResolucion', { enmiendaId: enmiendas[0].id, nuevoEstado: 'rechazada' }), ['AMENDMENT', 'failed', 'Dos']);
     assert.ok(told(spain).every(payload => !payload.resolved), 'nobody else is told');
     assert.equal(r.chair.pushes('luax-message', 'MY_REQUESTS').length, 0);
   } finally { await r.close(); }

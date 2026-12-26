@@ -100,6 +100,27 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
     }
   }
 
+  // The same for an amendment it proposed: the chairs admit it or leave it out, and the committee votes it.
+  function tellSettledAmendments(entry, { enmiendasPropuestas: proposed = [], enmiendasSesion }, discarded) {
+    const { state } = entry;
+    const tell = (item, outcome) => ownRequests(entry, item.paisProponente,
+      { resolved: { id: item.id, speechType: 'AMENDMENT', tema: String(item.textoPropuesto || item.textoOriginal || '').slice(0, 200), outcome } });
+    const now = new Map((state.enmiendasSesion?.enmiendas || []).map(item => [item?.id, item]));
+    if (proposed !== state.enmiendasPropuestas) {
+      const waiting = new Set((state.enmiendasPropuestas || []).map(item => item?.id));
+      for (const item of proposed) {
+        if (!item?.paisProponente || waiting.has(item.id)) continue;
+        if (now.has(item.id)) tell(item, 'accept');
+        else if (discarded) tell(item, 'reject');
+      }
+    }
+    if (enmiendasSesion === state.enmiendasSesion) return;
+    for (const item of enmiendasSesion?.enmiendas || []) {
+      const outcome = item?.estado === 'pendiente' && { aceptada: 'passed', rechazada: 'failed' }[now.get(item.id)?.estado];
+      if (outcome && item.paisProponente) tell(item, outcome);
+    }
+  }
+
   function membership(ctx) {
     const entry = live.peek(ctx.committeeId);
     const member = entry?.members.get(ctx.socket.id);
@@ -485,9 +506,10 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
           return clientActionId(payload.id) ? once(entry, actionKey(payload.action, inner, payload.id), score) : score();
         }
         const act = async () => {
-          const motions = entry.state.mociones;
+          const before = entry.state;
           const result = apply(payload.action, inner, clientActionId(payload.id), momentOf(entry, payload.action, payload.at));
-          tellSettledMotions(entry, motions);
+          tellSettledMotions(entry, before.mociones);
+          tellSettledAmendments(entry, before, payload.action === 'eliminar_propuesta_enmienda');
           return confirmed(result);
         };
         return clientActionId(payload.id) ? once(entry, actionKey(payload.action, inner, payload.id), act) : act();

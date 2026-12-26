@@ -342,10 +342,12 @@ export const LiveRoomProvider = ({ children }) => {
           const enLista = resolved.outcome === 'accept' && ['GSL', 'CAUCUS'].includes(resolved.speechType);
           // Un turno concedido ya se ve en su tarjeta, y una respuesta avisa al llegar su nota.
           if (!enLista) setSolicitudesResueltas(prev => [resolved, ...prev.filter(s => s.id !== resolved.id)].slice(0, 5));
-          if (['passed', 'failed', 'notVoted', 'withdrawn'].includes(resolved.outcome)) {
-            addNotification(t(`myTurn.toast.${resolved.outcome}`, { what: resolved.tema || resolved.tipo }), resolved.outcome === 'passed' ? 'success' : 'info');
+          const que = resolved.tipo ? t(`sessionValues.${resolved.tipo}`, { defaultValue: resolved.tipo }) : tipoSolicitud(resolved.speechType);
+          if (resolved.speechType === 'AMENDMENT') {
+            addNotification(t(`myTurn.amendment.${resolved.outcome}`), ['accept', 'passed'].includes(resolved.outcome) ? 'success' : 'warning');
+          } else if (['passed', 'failed', 'notVoted', 'withdrawn'].includes(resolved.outcome)) {
+            addNotification(t(`myTurn.toast.${resolved.outcome}`, { what: resolved.tema && resolved.tema !== resolved.tipo ? resolved.tema : que }), resolved.outcome === 'passed' ? 'success' : 'info');
           } else if (resolved.outcome !== 'answer') {
-            const que = resolved.tipo ? t(`sessionValues.${resolved.tipo}`, { defaultValue: resolved.tipo }) : tipoSolicitud(resolved.speechType);
             const enPizarra = resolved.outcome === 'accept' && ['MOTION', 'POINT_MOTION'].includes(resolved.speechType);
             addNotification(t(enLista ? 'myTurn.toast.listed' : enPizarra ? 'myTurn.toast.onBoard' : resolved.outcome === 'accept' ? 'myTurn.toast.accepted' : 'myTurn.toast.refused', { what: que }),
               resolved.outcome === 'accept' ? 'success' : 'warning');
@@ -357,10 +359,10 @@ export const LiveRoomProvider = ({ children }) => {
         const textoPorModo = mode === 'disabled'
           ? (speechType === 'CAUCUS' ? t('ui.theChairHasClosedModeratedCaucusRequests')
             : speechType === 'GSL' ? t('ui.theChairHasClosedSpeakersListRequests') : t('ui.theChairHasDisabledMotionSubmissions'))
-          : mode === 'amendment' ? t('ui.amendmentSentToTheChairForReview') : null;
-        // Un turno, una moción o un punto que llegó se ve en «Tus solicitudes» y en la tarjeta de la lista.
-        if (success && mode !== 'amendment') return;
-        addNotification(msgText || textoPorModo || (success ? t('ui.requestProcessed') : t('ui.couldNotProcess')), success ? 'success' : 'warning');
+          : null;
+        // Lo que llegó ya se ve donde se pidió: «Tus solicitudes», la tarjeta de la lista o el formulario de la enmienda.
+        if (success) return;
+        addNotification(msgText || textoPorModo || t('ui.couldNotProcess'), 'warning');
       } else if (message.type === MSG_TYPES.NOTE_RECEIVED) {
         const nota = message.payload;
         // Una nota que cambia (Staff la aprueba) no es otra nota nueva para quien ya la tenía.
@@ -814,8 +816,8 @@ export const LiveRoomProvider = ({ children }) => {
       const enviado = connectionStatus === 'connected' && await liveRoom.submitAmendment(formatted);
       // Si el servidor la rechazó, su motivo ya salió como aviso (evento 'error').
       const resultado = resultadoEnvio(enviado, liveRoom.connected);
-      if (resultado === 'enviado') addNotification(t('ui.amendmentProposalSentToTheChair'), 'success');
-      else if (resultado === 'sin-conexion') addNotification(t('connection.errors.notSent'), 'error');
+      // Que llegó ya lo dice el formulario, donde se está mirando.
+      if (resultado === 'sin-conexion') addNotification(t('connection.errors.notSent'), 'error');
       return Boolean(enviado);
     }
     // Una Mesa sin sala en vivo apunta la propuesta en su bandeja.

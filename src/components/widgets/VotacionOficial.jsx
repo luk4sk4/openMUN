@@ -62,7 +62,7 @@ const VotacionOficial = () => {
   } else if (finalizada) {
     if (resultado.superada) {
       estadoVotacion = 'APROBADA';
-      mensajeDictamen = `${t('voting.passedExclamation', '¡APROBADA!')} (${favor} ${t('voting.inFavor', 'A Favor')} vs ${contra} ${t('voting.against', 'En Contra')}${abstencion > 0 ? `, ${abstencion} ${t('voting.abstentions', 'Abstenciones')}` : ''})`;
+      mensajeDictamen = `${t('voting.passedExclamation', '¡APROBADA!')} (${favor} ${t('voting.inFavor', 'A Favor')} vs ${contra} ${t('voting.against', 'En Contra')}${abstencion > 0 ? `, ${t('counts.abstentions', { count: abstencion })}` : ''})`;
     } else {
       estadoVotacion = 'REPROBADA';
       mensajeDictamen = `${t('voting.rejectedLabel', 'REPROBADA')} (${favor} ${t('voting.inFavor', 'A Favor')} vs ${contra} ${t('voting.against', 'En Contra')} — ${t('voting.requires', 'Requiere')}: ${textoRequerido})`;

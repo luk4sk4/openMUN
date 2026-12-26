@@ -13,6 +13,7 @@ import { useSession } from '../../context/SessionContext';
 import CountryFlag from '../common/CountryFlag';
 import { useTranslation } from 'react-i18next';
 import { playTimerAlarm } from '../../utils/audioAlerts';
+import { minutosSegundos } from '../../utils/estadoSala';
 
 const PRESETS = [30, 45, 60, 90, 120];
 
@@ -91,14 +92,6 @@ const CronometroEnmiendas = memo(({
     setSegundosRestantes(tiempoInicial);
     setIntervencionGuardadaFeedback(true);
     setTimeout(() => setIntervencionGuardadaFeedback(false), 2000);
-  };
-
-  const formatTiempo = (totalSeg) => {
-    const isNeg = totalSeg < 0;
-    const abs = Math.abs(totalSeg);
-    const mins = Math.floor(abs / 60);
-    const secs = abs % 60;
-    return `${isNeg ? '-' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
   };
 
   const paisObj = useMemo(() => {
@@ -212,7 +205,7 @@ const CronometroEnmiendas = memo(({
               lineHeight: 1
             }}
           >
-            {formatTiempo(segundosRestantes)}
+            {minutosSegundos(segundosRestantes)}
           </div>
 
           {/* Presets compactos */}
@@ -466,7 +459,7 @@ const CronometroEnmiendas = memo(({
           color: colorReloj,
           lineHeight: 1
         }}>
-          {formatTiempo(segundosRestantes)}
+          {minutosSegundos(segundosRestantes)}
         </div>
 
         <div style={{

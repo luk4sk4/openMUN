@@ -570,7 +570,6 @@
     "requires": "Requiere",
     "vetoedBy": "REPROBADA POR VETO (Veto ejercido por:",
     "passedExclamation": "¡APROBADA!",
-    "abstentions": "Abstenciones",
     "rejectedLabel": "REPROBADA",
     "inProgress": "Votación en proceso...",
     "needed": "necesarios",
@@ -675,7 +674,9 @@
     "missingName": "Falta el nombre de la moción.",
     "missingTopic": "Falta el tema de la moción.",
     "fitsSpeakers_one": "Da para {{count}} intervención.",
-    "fitsSpeakers_other": "Da para unas {{count}} intervenciones."
+    "fitsSpeakers_other": "Da para unas {{count}} intervenciones.",
+    "missingProposer": "Falta la delegación que la propone.",
+    "missingTime": "Falta el tiempo total."
   },
   "timers": {
     "title": "Cronómetro",
@@ -1302,7 +1303,8 @@
     "importConfirm": "Recuperar",
     "importDone": "Recuperado: {{committees}}, {{notices}} y {{tasks}}.",
     "importNewPins_one": "El comité recuperado tiene un PIN de Mesa nuevo: guárdalo en Comités.",
-    "importNewPins_other": "Los {{count}} comités recuperados tienen un PIN de Mesa nuevo: guárdalos en Comités."
+    "importNewPins_other": "Los {{count}} comités recuperados tienen un PIN de Mesa nuevo: guárdalos en Comités.",
+    "staffPanelHelp": "Pide cosas y manda avisos a la organización o a las Mesas, lleva la lista de tareas y mira cómo está cada sala."
   },
   "avisos": {
     "loadFailed": "No se pudieron leer los avisos.",
@@ -1344,7 +1346,7 @@
     "optAllStaff": "Staff de todos los comités",
     "optAllChairs": "Mesas de todos los comités",
     "targetOrganization": "Organización",
-    "targetCommitteeAll": "Todo {{v0}}",
+    "targetCommitteeAll": "{{v0}} (toda la sala)",
     "targetCommitteeDelegates": "Delegaciones de {{v0}}",
     "targetCommitteeStaff": "Staff de {{v0}}",
     "targetCommitteeSecretariat": "Mesa privada de {{v0}}",
@@ -1403,7 +1405,9 @@
     "message": "Mensaje",
     "sendBtn": "Enviar Nota",
     "inboxTitle": "Buzón de Notas",
-    "to": "para"
+    "to": "para",
+    "staff": "Staff",
+    "backroom": "Backroom"
   },
   "ui": {
     "conferenceAccessPinOptional": "PIN de acceso a la conferencia (si tiene uno)",
@@ -1509,8 +1513,8 @@
     "run": "Ejecutar",
     "close": "Cerrar",
     "yourEventIsReadyOnTheServerShareTheCode": "La conferencia ya está lista. Comparte el código con las mesas y las delegaciones.",
-    "secretariatEmailAddressOptional": "Correo Electrónico de Secretaría (Opcional)",
-    "eGSecretariatHmunOrg": "ej. secretaria@openmun.org",
+    "secretariatEmailAddressOptional": "Correo de la organización (opcional)",
+    "eGSecretariatHmunOrg": "ej. organizacion@openmun.org",
     "eGSecret2026": "ej. secret2026",
     "eGMun2026": "ej. mun2026",
     "speaking": "Hablando...",
@@ -1540,8 +1544,7 @@
     "default": "Default",
     "liveNewsPreviewMainScreen": "Vista Previa del Noticiero en Directo (Pantalla Principal)",
     "eventsIssuedFromTheCrisisManagerAreAutomaticallyProjectedHere": "Lo que emitas desde el Gestor de Crisis se proyecta automáticamente aquí",
-    "backroomSecurityAndControlSettings": "Ajustes de Seguridad y Control de Backroom",
-    "configureAccessKeysAndBroadcastingPermissionsForTheCrisisTeam": "Configuración de claves de acceso y permisos de difusión para el equipo de crisis.",
+    "backroomSecurityAndControlSettings": "Ajustes",
     "testCrisisAudioAlert": "Probar Alerta Auditiva de Crisis",
     "checkTheEmergencySirenVolumeBeforeBroadcastingToTheRoom": "Verifica el volumen de la sirena de emergencia antes de emitir a la sala",
     "dropYourJsonFileHere": "Suelta aquí la copia",
@@ -1554,7 +1557,6 @@
     "currentTopic": "Tópico Actual:",
     "openThisCommitteeSStaffConsole": "Entrar a la consola de Staff de este comité",
     "staffLogisticsPanel": "Panel Staff & Logística",
-    "sendRequestsAndAnnouncementsDirectlyToTheSecretariatOrChairs": "Envía solicitudes y avisos directos a Secretaría o Mesas, gestiona el checklist operativo y supervisa el estado de salas y comunicados.",
     "operationalTasksOrganizedByConferenceAndCommitteeAssignableAndSynced": "Tareas operativas indexadas por conferencia y comité, asignables y sincronizadas en tiempo real.",
     "filterBy": "Filtrar por:",
     "allTasksGlobalAllCommittees": "Todas las tareas (Global + Todos los comités)",
@@ -1996,7 +1998,6 @@
     "countrySelectionTimedOut": "Tiempo de espera agotado al seleccionar país",
     "couldNotExportTheSessionCheckYourBrowserPermissionsOr": "No se pudo exportar la sesión. Verifica los permisos o configuración del navegador.",
     "couldNotApplyTheSession": "No se pudo aplicar la sesión.",
-    "amendmentSentToTheChairForReview": "¡Enmienda enviada a la Mesa para su revisión!",
     "theChairHasClosedSpeakersListRequests": "Las solicitudes a la Lista de Oradores están cerradas por la Mesa.",
     "theChairHasClosedModeratedCaucusRequests": "Las solicitudes para Caucus Moderado están cerradas por la Mesa.",
     "theChairHasDisabledMotionSubmissions": "La presentación de mociones está deshabilitada por la Mesa.",
@@ -2377,11 +2378,9 @@
     "useaccessibilityMustBeUsedWithinAnAccessibilityprovider": "useAccessibility debe ser usado dentro de un AccessibilityProvider",
     "roomSettingsAndPermissionsUpdated": "Ajustes de sala y permisos actualizados",
     "errorSelectingCountry": "Error al seleccionar país",
-    "requestProcessed": "Solicitud procesada",
     "couldNotProcess": "No se pudo procesar",
     "roomSettingsSaved": "Ajustes de sala guardados",
     "requestRejected": "Solicitud rechazada",
-    "amendmentProposalSentToTheChair": "Propuesta de enmienda enviada a la Presidencia",
     "amendmentRegisteredInTheProposalInbox": "Enmienda registrada en bandeja de propuestas",
     "noDataFoundForThisCommittee": "No se encontraron datos para este comité.",
     "theCommitteeFileDoesNotContainAValidOpenmunSession": "El archivo del comité no contiene una estructura válida de sesión para OpenMUN.",
@@ -2599,7 +2598,15 @@
     "secretariat": "Mesa privada",
     "staff": "staff",
     "backroom": "backroom",
-    "Fallida": "No aprobada"
+    "Fallida": "No aprobada",
+    "Punto de Información (POI)": "Punto de Información (POI)",
+    "Punto de Información a la Mesa": "Punto de Información a la Mesa",
+    "Punto de Privilegio Personal": "Punto de Privilegio Personal",
+    "Punto de Orden": "Punto de Orden",
+    "Punto de Duda Parlamentaria": "Punto de Duda Parlamentaria",
+    "Consulta General (Cadena / Ping-Pong)": "Consulta General (Cadena / Ping-Pong)",
+    "Consulta General (Moderada por el Proponente)": "Consulta General (Moderada por el Proponente)",
+    "Consulta General (Estándar)": "Consulta General (Estándar)"
   },
   "mesaPrivada": {
     "messages": "Mensajes",
@@ -3239,7 +3246,8 @@
       "point": "punto parlamentario",
       "motion": "moción",
       "caucus": "caucus moderado",
-      "gsl": "lista de oradores"
+      "gsl": "lista de oradores",
+      "amendment": "enmienda"
     },
     "newAmendmentProposal": "Nueva propuesta de enmienda de {{v0}}",
     "crisisAlert": "ALERTA DE CRISIS: {{v0}}",
@@ -3744,7 +3752,7 @@
       "commentsFilterEmpty": "Ningún comentario con ese filtro.",
       "noPositionPaper": "Esta rúbrica no puntúa el position paper.",
       "addPositionPaper": "Añadir position paper",
-      "filter_sinPaper": "Sin position paper",
+      "filter_sinPaper": "Sin nota de position paper",
       "commentHint": "Qué ha hecho bien y qué puede mejorar",
       "noCriteria": "No hay ningún criterio activo. Añádelos en Puntuación, Criterios y ticks.",
       "absent": "No asistió a esta sesión (no cuenta en su participación)",
@@ -4030,7 +4038,13 @@
       "withdrawn": "La Mesa ha retirado tu moción de la pizarra: {{what}}."
     },
     "upNow": "Te toca: la Mesa te dará la palabra",
-    "afterCaucus": "Eres la primera en hablar cuando acabe el caucus"
+    "afterCaucus": "Eres la primera en hablar cuando acabe el caucus",
+    "amendment": {
+      "accept": "La Mesa ha admitido tu enmienda a debate.",
+      "reject": "La Mesa ha descartado tu enmienda.",
+      "passed": "El comité ha aprobado tu enmienda.",
+      "failed": "El comité ha rechazado tu enmienda."
+    }
   },
   "chairPins": {
     "title": "PIN de Mesa ({{total}})",
@@ -4114,6 +4128,8 @@
     "notices_one": "{{count}} aviso",
     "notices_other": "{{count}} avisos",
     "tasks_one": "{{count}} tarea",
-    "tasks_other": "{{count}} tareas"
+    "tasks_other": "{{count}} tareas",
+    "abstentions_one": "{{count}} abstención",
+    "abstentions_other": "{{count}} abstenciones"
   }
 }

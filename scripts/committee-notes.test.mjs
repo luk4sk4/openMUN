@@ -16,6 +16,11 @@ test('a reply goes to the role or delegation that wrote the note', () => {
   assert.equal(destinoRespuesta({}), '');
 });
 
+test('a note names the team that wrote it, never its code', () => {
+  assert.deepEqual(['CHAIR', 'SECRETARIAT', 'STAFF', 'BACKROOM', 'Chad'].map(who => nombreEnNota(who, key => key)),
+    ['ui.chair', 'messaging.secretariat', 'messaging.staff', 'messaging.backroom', 'Chad']);
+});
+
 test('a delegate is only offered the recipients the server accepts with the room settings', () => {
   const offered = settings => destinosPermitidos('delegate', settings);
   assert.deepEqual(offered({}), { roles: ['CHAIR', 'SECRETARIA', 'STAFF', 'BACKROOM'], delegaciones: true });

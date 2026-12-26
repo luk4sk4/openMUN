@@ -22,7 +22,7 @@ export default function TarjetaTurno({ titulo, icon: Icon, ajuste, cola, pais, s
       {puesto !== null ? (
         <p className="live-turn-state" data-tone={puesto === 0 && !enPausa ? 'accent' : 'success'} role="status">
           <CheckCircle size={16} aria-hidden="true" />
-          {puesto === 0 ? t(enPausa ? 'myTurn.afterCaucus' : hablando ? 'myTurn.now' : 'myTurn.upNow') : puesto === 1 ? t('myTurn.next') : t('myTurn.position', { count: puesto })}
+          {puesto === 0 ? t(enPausa ? 'myTurn.afterCaucus' : hablando ? 'myTurn.now' : 'myTurn.upNow') : puesto === 1 && !enPausa ? t('myTurn.next') : t('myTurn.position', { count: puesto })}
         </p>
       ) : solicitud ? (
         <div className="live-turn-waiting" role="status">

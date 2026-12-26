@@ -15,7 +15,7 @@ export default function MisSolicitudes() {
   const enEspera = misSolicitudes.filter(s => !['GSL', 'CAUCUS'].includes(s.speechType));
   if (!enEspera.length && !solicitudesResueltas.length) return null;
   const nombre = s => s.tipo ? t(`sessionValues.${s.tipo}`, { defaultValue: s.tipo })
-    : t(`liveRoom.requestTypes.${{ GSL: 'gsl', CAUCUS: 'caucus', POINT: 'point' }[s.speechType] || 'motion'}`);
+    : t(`liveRoom.requestTypes.${{ GSL: 'gsl', CAUCUS: 'caucus', POINT: 'point', AMENDMENT: 'amendment' }[s.speechType] || 'motion'}`);
   const detalle = s => s.tema && s.tema !== s.tipo ? s.tema : '';
   // Una moción admitida pasa a la pizarra; cuando el comité la vota, el servidor dice qué salió.
   const respuesta = s => remoteSessionState?.mociones?.some(m => m.solicitudId === s.id) ? 'onBoard' : RESPUESTA[s.outcome] || s.outcome;

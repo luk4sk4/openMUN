@@ -60,6 +60,21 @@ test('an unmoderated caucus needs no topic, and when a caucus ends its clock doe
   } finally { await close(); }
 });
 
+test('in English the caucus is named in English, and a motion says what it still needs', { timeout: 60_000 }, async () => {
+  const { page, errors, close } = await openPerson(app, LOCAL, { locale: 'en-GB' });
+  try {
+    await tab(page, 'Debate');
+    await page.getByText('Moderated caucus', { exact: true }).first().waitFor();
+    assert.equal(await page.getByText('Caucus Moderado').count(), 0);
+    await page.getByRole('button', { name: 'New Motion' }).click();
+    await page.getByText('Choose the delegation proposing it.').waitFor();
+    await page.evaluate(() => window.sesion().setCaucusActivo({ activo: true, tipo: 'Caucus No Moderado', tema: '', tiempoTotal: 600, tiempoOrador: 0, proponente: 'Kenia' }));
+    await page.getByText('Unmoderated caucus', { exact: true }).first().waitFor();
+    assert.equal(await page.getByText('Caucus No Moderado').count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
 test('a notice leaves free the buttons of the last row', { timeout: 60_000 }, async () => {
   const { page, close } = await openPerson(app, { ...LOCAL, openmun_oradores: [{ id: 'o1', nombre: 'Chile', bandera: '' }],
     openmun_enmiendas: { tituloProyecto: 'Agua', articulos: [{ id: 'a1', numero: 1, prefijo: 'Artículo 1', texto: 'Pide agua.' }], enmiendas: [] } });

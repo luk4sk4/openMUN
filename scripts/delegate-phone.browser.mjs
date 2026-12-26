@@ -58,9 +58,15 @@ test('its turn during a caucus, and what became of its amendment', { timeout: 60
     assert.equal(await caucus.count(), 0, 'nothing to ask for: no caucus is open');
     await ana.page.evaluate(() => window.sesion().agregarOrador({ id: 'p1', nombre: 'España', bandera: '' }));
     await card(/Lista General/i).getByText('Te toca').or(card(/Lista General/i).getByText(/turno/i)).first().waitFor();
+    assert.equal(await page.locator('.room-status').getByText('En pausa').count(), 0, 'a turn nobody started is not paused');
     await ana.page.evaluate(() => window.sesion().setCaucusActivo({ activo: true, tipo: 'Caucus moderado', tema: 'Presas', tiempoTotal: 600, tiempoOrador: 45, proponente: 'Kenia' }));
     await caucus.getByRole('button', { name: 'Pedir la palabra' }).waitFor();
     await card(/Lista General/i).getByText('Eres la primera en hablar cuando acabe el caucus').waitFor();
+    // Second in the general list is not «after the current speaker»: whoever speaks now is in the caucus.
+    await ana.page.evaluate(() => window.sesion().agregarOrador({ id: 'p2', nombre: 'Kenia', bandera: '' }));
+    await ana.page.evaluate(() => window.sesion().reordenarOradoresGSL(1, 0));
+    await card(/Lista General/i).getByText('En la lista: 1 delegación antes que tú').waitFor();
+    assert.ok(await whole(page.locator('.dashboard-committee-name')), 'the committee says its name whole');
     await shot(page, 'phone-caucus');
 
     // Every part of Enmiendas says its name whole.
@@ -82,12 +88,26 @@ test('its turn during a caucus, and what became of its amendment', { timeout: 60
     await inbox.getByRole('button', { name: 'Admitir a debate' }).click();
     await inbox.waitFor({ state: 'detached' });
     await ana.until(() => window.sesion().enmiendasSesion.enmiendas[0]?.estado === 'pendiente');
+    // It hears what the chair decided, wherever it is looking (a phone shows its notices one by one).
+    await page.getByText('La Mesa ha admitido tu enmienda a debate.').waitFor({ timeout: 25_000 });
     await parts.filter({ hasText: 'Historial' }).click();
     await page.getByText('Admitida', { exact: true }).waitFor();
     await shot(page, 'phone-amendments');
     assert.ok(await fits(page));
     assert.deepEqual([ana.errors, phone.errors], [[], []]);
   } finally { await ana.close(); await phone.close(); }
+});
+
+test('a notice touched with a finger still goes away and lets the next one through', { timeout: 60_000 }, async () => {
+  const { page, errors, close } = await openPerson(app, LOCAL, { ...PHONE, hasTouch: true, isMobile: true });
+  try {
+    await page.locator('.dashboard-tabs-scroll').waitFor();
+    await page.evaluate(() => ['Primero', 'Segundo'].forEach(message => window.dispatchEvent(new CustomEvent('openmun_toast', { detail: { message, duration: 1500 } }))));
+    await page.getByText('Primero').tap();
+    await page.getByText('Segundo').waitFor({ timeout: 6000 });
+    await page.getByText('Primero').waitFor({ state: 'detached' });
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
 });
 
 test('the notice of the conference is read whole, and the privacy one leaves the form in view', { timeout: 60_000 }, async () => {

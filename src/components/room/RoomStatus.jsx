@@ -12,6 +12,7 @@ export default function RoomStatus({ state, pais }) {
   const reloj = useReloj(sala.reloj, sala.modo);
   const segundos = cuentaAtras(sala.modo, state?.caucusActivo, reloj);
   const puesto = puestoEnCola(sala.cola, pais);
+  const empezado = sala.libre || haEmpezado(sala.reloj, sala.modo, sala.orador);
   const restanteAgenda = useRestante(sala.agenda?.reloj);
   const aviso = segundos < 0 || (sala.libre && segundos <= 0) ? 'is-over' : segundos <= 10 ? 'is-ending' : '';
 
@@ -52,12 +53,12 @@ export default function RoomStatus({ state, pais }) {
           {(sala.orador || sala.libre) && (
             <span className="room-status-time">
               <b className={aviso} role="timer">{minutosSegundos(segundos)}</b>
-              {!reloj.corriendo && <small>{t('roomScreen.stopped')}</small>}
+              {empezado && !reloj.corriendo && <small>{t('roomScreen.stopped')}</small>}
             </span>
           )}
           {/* Announced by screen readers when it changes; the clock is not. */}
           <span className="room-status-turn" role="status">
-            {puesto === null ? '' : puesto === 0 ? t(haEmpezado(sala.reloj, sala.modo, sala.orador) ? 'roomScreen.yourTurn' : 'myTurn.upNow') : puesto === 1 ? t('roomScreen.youAreNext') : t('roomScreen.ahead', { count: puesto })}
+            {puesto === null ? '' : puesto === 0 ? t(empezado ? 'roomScreen.yourTurn' : 'myTurn.upNow') : puesto === 1 ? t('roomScreen.youAreNext') : t('roomScreen.ahead', { count: puesto })}
           </span>
         </>
       )}

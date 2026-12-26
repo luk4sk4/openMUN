@@ -29,6 +29,7 @@ const CronometroDual = ({
   } = useSession();
 
   const tipoMocion = (caucusActivo?.activo && caucusActivo.tipo) || modoInicial || 'Caucus Moderado';
+  const nombreTipo = t(`sessionValues.${tipoMocion}`, { defaultValue: tipoMocion });
   // El tema es del caucus en curso: el de uno que ya acabó no se queda en pantalla.
   const tema = caucusActivo?.activo ? caucusActivo.tema : t('ui.noTopicAssigned');
   const esTiempoSoloGeneral = sinTurnos(tipoMocion === caucusActivo?.tipo ? caucusActivo : { tipo: tipoMocion });
@@ -161,7 +162,7 @@ const CronometroDual = ({
               <Clock size={24} style={{ color: 'var(--accent-color)' }} />
               <div>
                 <div style={{ fontSize: '0.68rem', opacity: 0.6, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: '700' }}>
-                  {tipoMocion}
+                  {nombreTipo}
                 </div>
                 <div style={{ fontWeight: '800', fontSize: '1.2rem', color: 'var(--text-color)', lineHeight: 1.2 }}>
                   {tema}
@@ -219,7 +220,7 @@ const CronometroDual = ({
                 lineHeight: 1.2,
                 maxWidth: '280px'
               }}>
-                {tipoMocion}
+                {nombreTipo}
               </div>
               <div style={{
                 fontSize: '0.72rem',

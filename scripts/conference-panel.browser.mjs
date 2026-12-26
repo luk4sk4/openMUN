@@ -89,6 +89,27 @@ test('the committee editor takes a dropped list and can be closed when saving fa
   } finally { await close(); }
 });
 
+test('the committee editor counts the topics as they are written and closes with Escape', { timeout: 60_000 }, async () => {
+  const { page, errors, close } = await panel('admin');
+  try {
+    await page.getByRole('button', { name: 'Gestionar' }).first().click();
+    const editor = page.getByRole('dialog', { name: 'Consejo Uno' });
+    await editor.getByText('0 temas', { exact: true }).waitFor();
+    const topic = editor.getByRole('textbox', { name: 'Añadir Punto de Agenda' });
+    await topic.fill('Acceso al agua');
+    await topic.press('Enter');
+    await editor.getByText('1 tema', { exact: true }).waitFor();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/committee-editor.png` });
+    await editor.getByRole('button', { name: /Ajustes/ }).last().click();
+    await editor.getByText('Sin PIN, este comité solo puede abrirlo la organización.').waitFor();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/committee-settings.png` });
+    await editor.getByRole('button', { name: 'Guardar y cerrar ventana' }).waitFor();
+    await page.keyboard.press('Escape');
+    await editor.waitFor({ state: 'detached' });
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
 test('checklist tasks are checkboxes for the keyboard, and a refused change says why', { timeout: 60_000 }, async () => {
   const { page, errors, refuse, close } = await panel('staff');
   try {

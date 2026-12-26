@@ -58,6 +58,7 @@ import { normalizarDatosComite } from '../../utils/sessionValidator';
 import { dejarComite } from '../../utils/almacen';
 import { restaurarComites, comitesGuardadosVigentes, cambiosDelComite, losQueFaltan, claveAviso, claveTarea } from '../../utils/copiaConferencia';
 import { mensajeErrorServidor } from '../../utils/mensajesServidor';
+import { useDialog } from '../../hooks/useDialog';
 import EstablecerAgenda from '../widgets/EstablecerAgenda';
 import ImportarPaises, { parsearXLSX, parsearTexto } from '../widgets/ImportarPaises';
 import RendimientoEquiposTab from '../conference/RendimientoEquiposTab';
@@ -1212,6 +1213,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     }))) return;
     setComiteEnEdicion(null);
   };
+  const editorRef = useDialog(Boolean(comiteEnEdicion), handleCerrarEditorComite);
+  const pinRef = useDialog(Boolean(comiteSeleccionado), () => setComiteSeleccionado(null));
 
   // Entrar a Comité como Mesa Directiva (Chair) - Carga JSON aislado y entra
   const handleEntrarComoMesa = async (comite) => {
@@ -1486,7 +1489,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
             border: '1px solid var(--border-color)',
             borderRadius: 'var(--border-radius, 6px)',
             padding: '2rem 1.75rem',
-            boxShadow: isLight ? '0 1px 3px rgba(0, 0, 0, 0.05)' : 'none',
             display: 'flex',
             flexDirection: 'column',
             gap: '1.25rem',
@@ -1705,7 +1707,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 padding: '0.72rem 1.15rem',
                 borderRadius: 'var(--border-radius, 6px)',
                 backgroundColor: 'var(--btn-bg)',
-                color: 'var(--btn-text, #ffffff)',
+                color: 'var(--btn-text)',
                 border: '1px solid transparent',
                 fontSize: '0.88rem',
                 fontWeight: '650',
@@ -1809,7 +1811,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               height: '64px',
               borderRadius: 'var(--border-radius, 6px)',
               backgroundColor: 'var(--btn-bg)',
-              color: 'var(--btn-text, #ffffff)',
+              color: 'var(--btn-text)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1921,9 +1923,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 border: `1px solid ${borderCol}`
               }}>
                 <Layers size={40} style={{ color: textMuted, marginBottom: '0.75rem' }} />
-                <h3 style={{ fontSize: '1.1rem', fontWeight: '700', margin: '0 0 0.4rem 0' }}>{t('ui.noCommitteesFound')}</h3>
+                <h3 style={{ fontSize: '1.1rem', fontWeight: '700', margin: '0 0 0.4rem 0' }}>{t(listaComitesConsolidada.length ? 'ui.noCommitteesFound' : 'ui.noCommitteesYet')}</h3>
                 <p style={{ fontSize: '0.85rem', color: textMuted, margin: 0 }}>
-                  {t('ui.theSecretariatCanAddCommitteesFromTheSecretariatPanelTab')}
+                  {t(listaComitesConsolidada.length ? 'ui.tryAnotherSearch' : 'ui.theSecretariatCanAddCommitteesFromTheSecretariatPanelTab')}
                 </p>
               </div>
             ) : (
@@ -1979,7 +1981,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                             <span style={{
                               padding: '0.2rem 0.5rem',
                               borderRadius: '6px',
-                              backgroundColor: isLight ? '#f1f5f9' : 'rgba(255,255,255,0.08)',
+                              backgroundColor: 'var(--input-bg)',
                               color: textMuted,
                               fontSize: '0.7rem',
                               fontWeight: '700',
@@ -2011,7 +2013,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                             padding: '0.65rem',
                             borderRadius: 'var(--border-radius, 6px)',
                             backgroundColor: 'var(--btn-bg)',
-                            color: 'var(--btn-text, #ffffff)',
+                            color: 'var(--btn-text)',
                             border: 'none',
                             fontWeight: '650',
                             fontSize: '0.85rem',
@@ -2215,7 +2217,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           padding: '0.45rem 0.85rem',
                           borderRadius: '6px',
                           backgroundColor: nuevaTareaStaff.trim() ? 'var(--btn-bg)' : 'transparent',
-                          color: nuevaTareaStaff.trim() ? 'var(--btn-text, #ffffff)' : textMuted,
+                          color: nuevaTareaStaff.trim() ? 'var(--btn-text)' : textMuted,
                           border: nuevaTareaStaff.trim() ? 'none' : `1px solid ${borderCol}`,
                           fontWeight: '650',
                           fontSize: '0.78rem',
@@ -2292,8 +2294,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                                   {task.comite_id ? (
                                     <span style={{
                                       fontSize: '0.68rem',
-                                      backgroundColor: 'rgba(59, 130, 246, 0.12)',
-                                      color: '#3b82f6',
+                                      backgroundColor: 'var(--info-soft)',
+                                      color: 'var(--info-color)',
                                       padding: '0.08rem 0.35rem',
                                       borderRadius: '4px',
                                       fontWeight: '600'
@@ -2303,7 +2305,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                                   ) : (
                                     <span style={{
                                       fontSize: '0.68rem',
-                                      backgroundColor: 'rgba(107, 114, 128, 0.12)',
+                                      backgroundColor: 'var(--input-bg)',
                                       color: textMuted,
                                       padding: '0.08rem 0.35rem',
                                       borderRadius: '4px',
@@ -2315,8 +2317,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                                   {task.asignado_a && (
                                     <span style={{
                                       fontSize: '0.68rem',
-                                      backgroundColor: 'rgba(245, 158, 11, 0.12)',
-                                      color: '#f59e0b',
+                                      backgroundColor: 'var(--warning-soft)',
+                                      color: 'var(--warning-color)',
                                       padding: '0.08rem 0.35rem',
                                       borderRadius: '4px',
                                       fontWeight: '600'
@@ -2368,7 +2370,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       style={{
                         background: 'transparent',
                         border: 'none',
-                        color: '#ef4444',
+                        color: 'var(--danger-color)',
                         fontSize: '0.74rem',
                         fontWeight: '700',
                         cursor: 'pointer',
@@ -2419,7 +2421,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   style={{
                     padding: '0.45rem 0.85rem',
                     borderRadius: 'var(--border-radius, 6px)',
-                    backgroundColor: isLight ? '#f1f5f9' : 'rgba(255,255,255,0.08)',
+                    backgroundColor: 'var(--input-bg)',
                     border: `1px solid ${borderCol}`,
                     color: 'var(--text-color)',
                     fontSize: '0.8rem',
@@ -2600,7 +2602,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       padding: '0.75rem 1rem',
                       borderRadius: 'var(--border-radius, 6px)',
                       backgroundColor: 'var(--btn-bg)',
-                      color: 'var(--btn-text, #ffffff)',
+                      color: 'var(--btn-text)',
                       border: 'none',
                       fontWeight: '650',
                       fontSize: '0.9rem',
@@ -2758,7 +2760,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                             borderRadius: '10px',
                             fontSize: '0.72rem',
                             fontWeight: '700',
-                            backgroundColor: isActive ? 'var(--btn-bg)' : (isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'),
+                            backgroundColor: isActive ? 'var(--btn-bg)' : 'var(--input-bg)',
                             color: isActive ? '#ffffff' : textMuted
                           }}>
                             {tab.badge}
@@ -2837,7 +2839,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           {t('ui.addANewCommitteeManuallyOrImportFromAJson')}
                         </span>
                         <span style={{ fontSize: '0.74rem', color: textMuted }}>
-                          {t('ui.youCanImportThe')} <code>{t('ui.activeSessionJson')}</code> {t('ui.exportedFromACommittee')}
+                          {t('ui.youCanImportThe')}
                         </span>
                       </div>
 
@@ -2887,7 +2889,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                             padding: '0.65rem 1.15rem',
                             borderRadius: 'var(--border-radius, 6px)',
                             backgroundColor: 'var(--btn-bg)',
-                            color: 'var(--btn-text, #ffffff)',
+                            color: 'var(--btn-text)',
                             border: 'none',
                             fontWeight: '650',
                             fontSize: '0.85rem',
@@ -3004,7 +3006,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                                   padding: '0.5rem 0.95rem',
                                   borderRadius: 'var(--border-radius, 6px)',
                                   backgroundColor: 'var(--btn-bg)',
-                                  color: 'var(--btn-text, #ffffff)',
+                                  color: 'var(--btn-text)',
                                   border: 'none',
                                   fontSize: '0.82rem',
                                   fontWeight: '650',
@@ -3374,7 +3376,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                             padding: '0.75rem 1.5rem',
                             borderRadius: 'var(--border-radius, 6px)',
                             backgroundColor: 'var(--btn-bg)',
-                            color: 'var(--btn-text, #ffffff)',
+                            color: 'var(--btn-text)',
                             border: 'none',
                             fontWeight: '650',
                             fontSize: '0.85rem',
@@ -3442,7 +3444,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           padding: '0.65rem 1.25rem',
                           borderRadius: 'var(--border-radius, 6px)',
                           backgroundColor: 'var(--btn-bg)',
-                          color: 'var(--btn-text, #ffffff)',
+                          color: 'var(--btn-text)',
                           border: 'none',
                           fontSize: '0.88rem',
                           fontWeight: '650',
@@ -3577,17 +3579,16 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
             padding: '1rem'
           }}
         >
-          <div style={{
+          <div ref={editorRef} role="dialog" aria-modal="true" aria-label={nombreComite || comiteEnEdicion.nombre || t('ui.committeeName')} style={{
             backgroundColor: bgCard,
             border: `1px solid ${borderCol}`,
-            borderRadius: '20px',
+            borderRadius: 'var(--border-radius, 6px)',
             width: '96vw',
             maxWidth: '1440px',
             height: '94vh',
             maxHeight: '94vh',
             display: 'flex',
             flexDirection: 'column',
-            boxShadow: '0 25px 60px rgba(0,0,0,0.6)',
             overflow: 'hidden'
           }}>
             {/* Header Modal Editor de Alta Productividad */}
@@ -3642,7 +3643,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     <code style={{
                       fontSize: '0.74rem',
                       color: textMuted,
-                      backgroundColor: isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.06)',
+                      backgroundColor: 'var(--input-bg)',
                       padding: '0.2rem 0.5rem',
                       borderRadius: '6px'
                     }}>
@@ -3675,7 +3676,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       alignItems: 'center',
                       gap: '0.3rem'
                     }}>
-                      <Globe size={12} /> {t('counts.topics', { count: (agendaSesion?.temas || []).length })}
+                      <Globe size={12} /> {t('counts.topics', { count: (agendaSesion?.temasPropuestos || []).length })}
                     </span>
 
                     <span style={{
@@ -3707,7 +3708,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     padding: '0.55rem 1rem',
                     borderRadius: 'var(--border-radius, 6px)',
                     backgroundColor: 'var(--btn-bg)',
-                    color: 'var(--btn-text, #ffffff)',
+                    color: 'var(--btn-text)',
                     border: 'none',
                     fontWeight: '650',
                     fontSize: '0.85rem',
@@ -3727,9 +3728,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   style={{
                     padding: '0.55rem 0.95rem',
                     borderRadius: 'var(--border-radius, 6px)',
-                    backgroundColor: isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.15)',
-                    color: '#ef4444',
-                    border: '1px solid rgba(239, 68, 68, 0.35)',
+                    backgroundColor: 'var(--danger-soft)',
+                    color: 'var(--danger-color)',
+                    border: '1px solid var(--danger-color)',
                     fontWeight: '700',
                     fontSize: '0.85rem',
                     cursor: 'pointer',
@@ -3750,7 +3751,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     padding: '0.55rem 1.25rem',
                     borderRadius: 'var(--border-radius, 6px)',
                     backgroundColor: 'var(--btn-bg)',
-                    color: 'var(--btn-text, #ffffff)',
+                    color: 'var(--btn-text)',
                     border: 'none',
                     fontWeight: '650',
                     fontSize: '0.88rem',
@@ -3767,7 +3768,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   type="button"
                   onClick={handleCerrarEditorComite}
                   style={{
-                    background: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)',
+                    background: 'var(--input-bg)',
                     border: 'none',
                     borderRadius: 'var(--border-radius, 6px)',
                     color: 'var(--text-color)',
@@ -3778,6 +3779,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     justifyContent: 'center'
                   }}
                   title={t('ui.saveAndCloseWindow')}
+                  aria-label={t('ui.saveAndCloseWindow')}
                 >
                   <X size={20} />
                 </button>
@@ -3787,8 +3789,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
             {guardadoFeedback && (
               <div style={{
                 padding: '0.75rem 1.75rem',
-                backgroundColor: isLight ? '#dcfce7' : 'rgba(34, 197, 94, 0.2)',
-                color: isLight ? '#15803d' : '#4ade80',
+                backgroundColor: 'var(--success-soft)',
+                color: 'var(--success-color)',
                 fontSize: '0.85rem',
                 fontWeight: '700',
                 display: 'flex',
@@ -3849,7 +3851,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 <span style={{
                   padding: '0.1rem 0.45rem',
                   borderRadius: 'var(--border-radius, 6px)',
-                  backgroundColor: secretariaWidgetTab === 'IMPORTAR' ? 'var(--btn-bg)' : (isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'),
+                  backgroundColor: secretariaWidgetTab === 'IMPORTAR' ? 'var(--btn-bg)' : 'var(--input-bg)',
                   color: secretariaWidgetTab === 'IMPORTAR' ? '#ffffff' : textMuted,
                   fontSize: '0.72rem',
                   fontWeight: '800'
@@ -3879,7 +3881,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 <span style={{
                   padding: '0.1rem 0.45rem',
                   borderRadius: 'var(--border-radius, 6px)',
-                  backgroundColor: secretariaWidgetTab === 'MATRIZ' ? 'var(--btn-bg)' : (isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'),
+                  backgroundColor: secretariaWidgetTab === 'MATRIZ' ? 'var(--btn-bg)' : 'var(--input-bg)',
                   color: secretariaWidgetTab === 'MATRIZ' ? '#ffffff' : textMuted,
                   fontSize: '0.72rem',
                   fontWeight: '800'
@@ -3934,7 +3936,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               flex: 1,
               overflowY: 'auto',
               padding: '1.75rem',
-              backgroundColor: isLight ? '#f8fafc' : 'rgba(0, 0, 0, 0.2)'
+              backgroundColor: 'var(--bg-color)'
             }}>
               <Suspense fallback={<div style={{ textAlign: 'center', padding: '3rem', fontSize: '1rem', fontWeight: '700' }}>{t('ui.loadingSettingsModule')}</div>}>
                 {secretariaWidgetTab === 'AGENDA' && <EstablecerAgenda />}
@@ -3953,8 +3955,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       backgroundColor: bgCard,
                       border: `1px solid ${borderCol}`,
                       borderRadius: 'var(--border-radius, 6px)',
-                      padding: '1.5rem',
-                      boxShadow: '0 4px 15px rgba(0,0,0,0.03)'
+                      padding: '1.5rem'
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.35rem' }}>
                         <Lock size={20} color="var(--accent-color)" />
@@ -4013,7 +4014,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
 
                         {comiteEditorTienePin ? (
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <span style={{ fontSize: '0.8rem', color: '#10b981', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                            <span style={{ fontSize: '0.8rem', color: 'var(--success-color)', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                               <CheckCircle2 size={14} /> {t('ui.pinConfiguredForThisCommittee')}
                             </span>
                             <button
@@ -4022,7 +4023,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                               style={{
                                 background: 'transparent',
                                 border: 'none',
-                                color: '#ef4444',
+                                color: 'var(--danger-color)',
                                 fontSize: '0.78rem',
                                 fontWeight: '700',
                                 cursor: 'pointer'
@@ -4044,8 +4045,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       backgroundColor: bgCard,
                       border: `1px solid ${borderCol}`,
                       borderRadius: 'var(--border-radius, 6px)',
-                      padding: '1.5rem',
-                      boxShadow: '0 4px 15px rgba(0,0,0,0.03)'
+                      padding: '1.5rem'
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.35rem' }}>
                         <Sliders size={20} color="var(--accent-color)" />
@@ -4059,20 +4059,21 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
 
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.75rem' }}>
                         {[
-                          { id: 'formal', label: t('header.stateFormal'), desc: t('ui.standardSpeakersList'), color: 'var(--success-color)' },
-                          { id: 'informal', label: t('ui.informalCaucus'), desc: t('ui.moderatedUnmoderatedDebate'), color: 'var(--warning-color)' },
-                          { id: 'receso', label: t('conferences.statusRecess'), desc: t('ui.debateBreakOrRecess'), color: 'var(--muted-text)' },
-                          { id: 'votacion', label: t('conferences.statusVoting'), desc: t('ui.draftResolutionVoting'), color: 'var(--info-color)' }
+                          { id: 'formal', label: t('header.stateFormal'), desc: t('ui.standardSpeakersList') },
+                          { id: 'informal', label: t('ui.informalCaucus'), desc: t('ui.moderatedUnmoderatedDebate') },
+                          { id: 'receso', label: t('conferences.statusRecess'), desc: t('ui.debateBreakOrRecess') },
+                          { id: 'votacion', label: t('conferences.statusVoting'), desc: t('ui.draftResolutionVoting') }
                         ].map((modo) => (
                           <button
                             key={modo.id}
                             type="button"
+                            aria-pressed={comiteEditorTipoSesion === modo.id}
                             onClick={() => setComiteEditorTipoSesion(modo.id)}
                             style={{
                               padding: '1rem',
                               borderRadius: 'var(--border-radius, 6px)',
-                              border: `2px solid ${comiteEditorTipoSesion === modo.id ? modo.color : borderCol}`,
-                              backgroundColor: comiteEditorTipoSesion === modo.id ? (isLight ? `${modo.color}15` : `${modo.color}25`) : headerBg,
+                              border: `1px solid ${comiteEditorTipoSesion === modo.id ? 'var(--accent-color)' : borderCol}`,
+                              backgroundColor: comiteEditorTipoSesion === modo.id ? 'var(--accent-soft)' : headerBg,
                               textAlign: 'left',
                               cursor: 'pointer',
                               display: 'flex',
@@ -4081,7 +4082,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                               transition: 'all 0.15s ease'
                             }}
                           >
-                            <span style={{ fontSize: '0.92rem', fontWeight: '800', color: comiteEditorTipoSesion === modo.id ? modo.color : 'var(--text-color)' }}>
+                            <span style={{ fontSize: '0.92rem', fontWeight: '800', color: comiteEditorTipoSesion === modo.id ? 'var(--accent-color)' : 'var(--text-color)' }}>
                               {modo.label}
                             </span>
                             <span style={{ fontSize: '0.74rem', color: textMuted }}>
@@ -4101,16 +4102,15 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         style={{
                           padding: '0.85rem 1.75rem',
                           borderRadius: 'var(--border-radius, 6px)',
-                          backgroundColor: '#22c55e',
-                          color: '#ffffff',
+                          backgroundColor: 'var(--btn-bg)',
+                          color: 'var(--btn-text)',
                           border: 'none',
                           fontWeight: '800',
                           fontSize: '0.95rem',
                           cursor: 'pointer',
                           display: 'flex',
                           alignItems: 'center',
-                          gap: '0.5rem',
-                          boxShadow: '0 4px 15px rgba(34, 197, 94, 0.4)'
+                          gap: '0.5rem'
                         }}
                       >
                         <Check size={18} /> {guardandoComite ? t('ui.saving') : t('ui.saveCommitteeSettings')}
@@ -4141,15 +4141,14 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
           zIndex: 9999,
           padding: '1rem'
         }}>
-          <div style={{
+          <div ref={pinRef} role="dialog" aria-modal="true" aria-label={t('ui.chairPin2')} style={{
             backgroundColor: bgCard,
             border: `1px solid ${borderCol}`,
             borderRadius: 'var(--border-radius, 6px)',
             padding: '1.75rem',
             width: '100%',
             maxWidth: '400px',
-            textAlign: 'center',
-            boxShadow: '0 10px 30px rgba(0,0,0,0.3)'
+            textAlign: 'center'
           }}>
             <div style={{
               width: '48px',
@@ -4235,7 +4234,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     padding: '0.65rem',
                     borderRadius: 'var(--border-radius, 6px)',
                     backgroundColor: 'var(--btn-bg)',
-                    color: 'var(--btn-text, #ffffff)',
+                    color: 'var(--btn-text)',
                     border: 'none',
                     fontWeight: '650',
                     fontSize: '0.85rem',

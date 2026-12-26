@@ -32,7 +32,7 @@ import {
   normalizarBandera,
   procesarImagenBandera
 } from '../../utils/flags';
-import { filtrarDelegaciones, identificarPais, mismoPais, normalizarTexto, sinRepetidas, sugerirPaises, tieneVeto } from '../../utils/paises';
+import { filtrarDelegaciones, identificarPais, mismoPais, nombreCorrecto, normalizarTexto, sinRepetidas, sugerirPaises, tieneVeto } from '../../utils/paises';
 import { PLANTILLAS_COMITES as PLANTILLAS_PAISES, paisesDePlantilla } from '../../plantillas/comites';
 import { esSoloLista, normalizarDatosComite } from '../../utils/sessionValidator';
 import { leerCSV } from '../../utils/csv';
@@ -243,7 +243,7 @@ function procesarFilaArray(fila, index, indicesCol = null) {
 
     return {
       id: `pais_${Date.now()}_${index}`,
-      nombre,
+      nombre: nombreCorrecto(nombre, i18n.language),
       bandera,
       veto: Boolean(veto),
       delegado: rawDelegado || undefined,
@@ -310,7 +310,7 @@ function procesarFilaArray(fila, index, indicesCol = null) {
 
   return {
     id: `pais_${Date.now()}_${index}`,
-    nombre,
+    nombre: nombreCorrecto(nombre, i18n.language),
     bandera,
     veto: Boolean(veto),
     delegado: cellDelegado ? cellDelegado.val : undefined,
@@ -328,7 +328,7 @@ function filaAPais(fila, index, indicesCol = null) {
     const { bandera, veto } = autodetectarBanderaYVeto(limpio);
     return {
       id: `pais_${Date.now()}_${index}`,
-      nombre: limpio,
+      nombre: nombreCorrecto(limpio, i18n.language),
       bandera,
       veto,
       estatus: 'Ausente'
@@ -395,7 +395,7 @@ function filaAPais(fila, index, indicesCol = null) {
 
   return {
     id: String(id),
-    nombre,
+    nombre: nombreCorrecto(nombre, i18n.language),
     bandera,
     veto: Boolean(veto),
     delegado: rawDelegado || undefined,

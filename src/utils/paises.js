@@ -141,6 +141,22 @@ export function mismoPais(a, b) {
   return Boolean(iso) && iso === identificarPais(b)?.iso;
 }
 
+/**
+ * El nombre bien escrito de una delegación que trae faltas («Alemaña», «brasil», «FRANCIA 2»), en el idioma
+ * en el que venía; si vale para los dos («Iran»), en el de la página (idioma). Los códigos («UK»), los adornos («Reino de España») y lo que no es un país se quedan igual.
+ */
+export function nombreCorrecto(texto, idioma = 'es') {
+  const escrito = String(texto ?? '').trim();
+  const { iso, tipo } = identificarPais(escrito) || {};
+  if (!iso || tipo === 'codigo') return escrito;
+  const { es, en } = porIso.get(iso);
+  const [, base, numero] = /^(.*?)(\s+\d+)?$/s.exec(escrito);
+  const lejos = nombre => distancia(normalizarTexto(base), normalizarTexto(nombre), 99);
+  const enIngles = String(idioma).startsWith('en') ? lejos(en) <= lejos(es) : lejos(en) < lejos(es);
+  const nombre = enIngles ? en : es;
+  return tipo === 'parecido' || !lejos(nombre) ? nombre + (numero || '') : escrito;
+}
+
 const cifras = texto => normalizarTexto(texto).replace(/\D+/g, ' ').trim();
 // La misma delegación escrita dos veces: «kenia» y «Kenia», o «UK» y «Reino Unido». «Francia 1» y «Francia 2» son dos.
 const mismaDelegacion = (a, b) => normalizarTexto(a) === normalizarTexto(b) || (mismoPais(a, b) && cifras(a) === cifras(b));

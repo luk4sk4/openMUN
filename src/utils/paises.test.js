@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { figuraAusente, filtrarDelegaciones, identificarPais, mismoPais, sinRepetidas, sugerirPaises, tieneVeto } from './paises.js';
+import { figuraAusente, filtrarDelegaciones, identificarPais, mismoPais, nombreCorrecto, sinRepetidas, sugerirPaises, tieneVeto } from './paises.js';
 import { DATOS_PAISES } from './paisesDatos.js';
 import { normalizarBandera } from './flags.js';
 
@@ -182,4 +182,11 @@ test('a delegation is only said to be absent once the roll has been called', () 
   assert.equal(figuraAusente(lista, 'Chile'), false, 'nobody has been called yet');
   lista[1].estatus = 'Presente y Votando';
   assert.deepEqual(['Chile', 'Kenia', 'Perú'].map(nombre => figuraAusente(lista, nombre)), [true, false, false]);
+});
+
+test('a misspelt country is written right, in the language it came in, and nothing else changes', () => {
+  const cases = { 'Alemaña': 'Alemania', brasil: 'Brasil', brazil: 'Brazil', 'FRANCIA 2': 'Francia 2', Phillipines: 'Philippines',
+    UK: 'UK', 'Reino de España': 'Reino de España', España: 'España', 'Cruz Roja': 'Cruz Roja', Prusia: 'Prusia', 'Delegación 3': 'Delegación 3', '': '' };
+  for (const [written, right] of Object.entries(cases)) assert.equal(nombreCorrecto(written), right, written);
+  assert.deepEqual([nombreCorrecto('iran'), nombreCorrecto('iran', 'en-US'), nombreCorrecto('turquia', 'en')], ['Irán', 'Iran', 'Turquía']);
 });

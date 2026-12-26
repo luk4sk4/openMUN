@@ -153,6 +153,24 @@ test('new PINs have a minimum length, old ones keep working, and only the organi
   }
 });
 
+test('entering without the PIN the conference asks for says so, and is not a failed attempt', async () => {
+  const server = await startServer();
+  try {
+    const org = await server.connect((await server.post('/conferencias/registro', { id: 'pin-conf', nombre: 'P', pin_admin: 'org-pin-1', pin_acceso: 'access-1' })).data.token);
+    await org.ok('committee.create', { id: 'pin-c1', nombre: 'C1' });
+    const enter = body => server.post('/comites/pin-c1/participantes', { role: 'delegate', ...body });
+    // A whole room scanning the QR, more than the failures one address may have.
+    for (let n = 0; n < 40; n++) {
+      const refused = await enter(n % 2 ? {} : { password: '  ' });
+      assert.deepEqual([refused.status, refused.data.error], [400, 'Esta conferencia pide un PIN de acceso']);
+    }
+    assert.equal((await enter({ password: 'wrong' })).status, 401);
+    assert.equal((await enter({ password: 'x'.repeat(5000) })).status, 401);
+    assert.equal((await enter({ password: ' access-1 ' })).status, 200);
+    org.close();
+  } finally { await server.close(); }
+});
+
 test('a quick room creates its conference and its committee together or not at all', async () => {
   const server = await startServer();
   try {

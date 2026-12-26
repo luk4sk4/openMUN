@@ -3071,7 +3071,9 @@
       "generic": "The operation could not be completed. Try again.",
       "noServer": "This OpenMUN build has no server configured.",
       "voteClosed": "The chair has already closed this vote.",
-      "clockMoved": "Another chair moved the clock while you were offline. It stays as it is in the room."
+      "clockMoved": "Another chair moved the clock while you were offline. It stays as it is in the room.",
+      "accessPinNeeded": "This conference asks for an access PIN. Type it below: the organization or the chairs give it to you.",
+      "rolePasswordNeeded": "Type the password for this role. The chairs give it to you."
     },
     "sessionEndedTitleConference": "Session expired",
     "orgSessionEnded": "Your organization session expired or was closed. Enter the organization PIN or your personal code again to keep managing the conference.",

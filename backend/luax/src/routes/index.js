@@ -128,8 +128,11 @@ function routes(db, sessions, { bootstrapToken, pepper, live }) {
       const verifier = role === 'delegate' ? row.pin_acceso : row.role_credentials[role];
       const access = session(req);
       const conferenceAccess = role === 'delegate' && access?.conferenceId === row.conferencia_id;
-      if (!conferenceAccess && (verifier ? !await matchesPin(field(req.body?.password, 64), verifier, pepper) : role !== 'delegate')) {
-        throw denied();
+      if (!conferenceAccess) {
+        const password = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
+        // Nothing typed is not a failed attempt: a room full of people scanning the QR would lock itself out.
+        if (verifier && !password) throw httpError(400, role === 'delegate' ? 'Esta conferencia pide un PIN de acceso' : 'Falta la contraseña de este rol');
+        if (verifier ? password.length > 64 || !await matchesPin(password, verifier, pepper) : role !== 'delegate') throw denied();
       }
       await issue(res, { conferenceId: row.conferencia_id, committeeId: cid, role, userId: randomUUID() });
     });

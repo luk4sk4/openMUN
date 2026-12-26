@@ -3071,7 +3071,9 @@
       "generic": "No se pudo completar la operación. Inténtalo de nuevo.",
       "noServer": "Esta versión de OpenMUN no tiene servidor configurado.",
       "voteClosed": "La Mesa ya ha cerrado esta votación.",
-      "clockMoved": "Otra Mesa movió el reloj mientras no tenías conexión. Se queda como está en la sala."
+      "clockMoved": "Otra Mesa movió el reloj mientras no tenías conexión. Se queda como está en la sala.",
+      "accessPinNeeded": "Esta conferencia pide un PIN de acceso. Escríbelo abajo: te lo da la organización o la Mesa.",
+      "rolePasswordNeeded": "Escribe la contraseña de este rol. Te la da la Mesa."
     },
     "sessionEndedTitleConference": "Sesión caducada",
     "orgSessionEnded": "Tu sesión de organización ha caducado o se ha cerrado. Vuelve a entrar con el PIN de organización o con tu código personal para seguir gestionando la conferencia.",

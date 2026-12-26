@@ -618,7 +618,7 @@ export const LiveRoomProvider = ({ children }) => {
       setError(mensajeErrorSala(err, t, 'join'));
       setConnectionStatus('error');
       // La pantalla de este rol ya no se puede usar (al recargar, la sesión había terminado): se entra de nuevo.
-      if (targetRole !== 'delegate' && [401, 403, 404].includes(err?.status)) setViewMode(vista => (vista === targetRole ? 'join' : vista));
+      if (targetRole !== 'delegate' && [400, 401, 403, 404].includes(err?.status)) setViewMode(vista => (vista === targetRole ? 'join' : vista));
       return false;
     }
   }, [roomId, t]);

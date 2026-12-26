@@ -22,6 +22,8 @@ const MOTIVOS = [
   [/ya no se puede deshacer/i, 'undo.gone'],
   [/no queda nada que deshacer/i, 'undo.changed'],
   [/movió el reloj mientras no tenías conexión/i, 'connection.errors.clockMoved'],
+  [/pide un PIN de acceso/i, 'connection.errors.accessPinNeeded'],
+  [/falta la contraseña de este rol/i, 'connection.errors.rolePasswordNeeded'],
   [/texto es demasiado largo/i, 'connection.errors.textTooLong']
 ];
 const MOTIVOS_DE_PUNTUAR = new Map(Object.entries(MOTIVOS_PUNTUACION).map(([motivo, texto]) => [texto, 'scoring.errors.' + motivo]));

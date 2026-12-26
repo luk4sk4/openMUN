@@ -309,7 +309,7 @@ test('general speakers list', () => {
 test('yielding time records the speech and moves the list', () => {
   const toChair = run('cederTiempo', { tipo: 'mesa' });
   assert.deepEqual(names(toChair.oradoresCola), ['España']);
-  assert.deepEqual(toChair.registroIntervenciones[0], { id: AT, pais: 'Francia', tiempoAsignado: 60, tiempoHablado: 40, overtime: 0,
+  assert.deepEqual(toChair.registroIntervenciones[0], { id: AT, pais: 'Francia', tiempoAsignado: 60, tiempoHablado: 40, overtime: 0, contexto: 'GSL',
     fecha: new Date(AT).toISOString() });
   const overtime = run('cederTiempo', { tipo: 'mesa', segundosRestantes: -5, tiempoInicial: 60 });
   assert.equal(overtime.registroIntervenciones[0].overtime, 5, 'the browser clock can be sent with the action');
@@ -335,6 +335,19 @@ test('passing over a speaker who did not speak is not a speech', () => {
   const skipped = run('pasarSiguienteOrador', { oradorId: 'o1', tiempoAsignado: 60, tiempoHablado: 0, overtime: 0 });
   assert.deepEqual([skipped.oradoresCola.map(o => o.id), skipped.registroIntervenciones], [['o2'], []]);
   assert.equal(run('pasarSiguienteOrador', { oradorId: 'o1', tiempoAsignado: 60, tiempoHablado: 1, overtime: 0 }).registroIntervenciones.length, 1);
+});
+
+test('ending the caucus logs whoever had the floor, and the log says it was in a caucus', () => {
+  const during = { ...base(), caucusActivo: { activo: true, tipo: 'Caucus Moderado', tiempoTotal: 600, tiempoOrador: 60 },
+    relojDebateState: { modo: 'CAUCUS', corriendo: true, tiempoOradorSeg: 45, limiteOradorSeg: 45, tiempoTotalSeg: 600, tiempoTotalInicial: 600, timestamp: AT } };
+  const end = (state, at) => reduceDebate(deepFreeze(state), { type: 'setCaucusActivo', payload: { caucus: { ...state.caucusActivo, activo: false } }, id: 'e', at });
+  const over = end(during, AT + 12_000);
+  assert.deepEqual(over.registroIntervenciones.map(i => [i.pais, i.tiempoHablado, i.tiempoAsignado, i.contexto]), [['Chile', 12, 45, 'CAUCUS']]);
+  assert.deepEqual(names(over.caucusActivo.colaAlCerrar), ['Francia'], 'if it is extended, those who had not spoken are next');
+  assert.equal(end(over, AT + 13_000).registroIntervenciones.length, 1, 'pressed twice');
+  assert.deepEqual(end({ ...during, relojDebateState: { ...during.relojDebateState, corriendo: false } }, AT + 12_000).registroIntervenciones, [], 'nobody had started');
+  const contexto = modo => run('pasarSiguienteOrador', { modo, tiempoAsignado: 45, tiempoHablado: 10, overtime: 0 }).registroIntervenciones[0].contexto;
+  assert.deepEqual([contexto('CAUCUS'), contexto('GSL')], ['CAUCUS', 'GSL']);
 });
 
 test('ending the caucus empties its list, and extending it afterwards brings the list back', () => {

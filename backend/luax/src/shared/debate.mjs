@@ -390,8 +390,9 @@ function agregarOradorCaucus(state, paisObj, id) {
   return set(state, { oradoresCaucus: [...cola, nuevo] });
 }
 
-function intervencion(state, at, pais, tiempoAsignado, tiempoHablado, overtime) {
-  const entry = { id: at, pais: pais || 'Delegado', tiempoAsignado, tiempoHablado, overtime, fecha: iso(at) };
+// contexto: 'GSL' or 'CAUCUS', so the balance of the debate can tell them apart.
+function intervencion(state, at, pais, tiempoAsignado, tiempoHablado, overtime, contexto = 'GSL') {
+  const entry = { id: at, pais: pais || 'Delegado', tiempoAsignado, tiempoHablado, overtime, contexto, fecha: iso(at) };
   return set(state, { registroIntervenciones: [entry, ...list(state.registroIntervenciones)].slice(0, MAX_LOG) });
 }
 
@@ -848,7 +849,7 @@ function pasarSiguienteOrador(state, payload, at) {
   const nombre = orador.nombre || (typeof orador === 'string' ? orador : '');
   // Passed over without speaking (absent, or the turn was declined): that is not a speech.
   const hablado = number(payload.tiempoHablado);
-  const next = hablado > 0 ? intervencion(state, at, nombre, number(payload.tiempoAsignado), hablado, number(payload.overtime)) : state;
+  const next = hablado > 0 ? intervencion(state, at, nombre, number(payload.tiempoAsignado), hablado, number(payload.overtime), caucus ? 'CAUCUS' : 'GSL') : state;
   return set(next, caucus ? { oradoresCaucus: cola.slice(1) } : { oradoresCola: cola.filter(o => o !== orador) });
 }
 
@@ -1095,10 +1096,15 @@ function reduceAction(current, action) {
     case 'setCaucusActivo': {
       if (!isObject(p.caucus)) return current;
       const seCierra = p.caucus.activo === false && object(current.caucusActivo).activo !== false;
-      const cola = list(current.oradoresCaucus);
+      let cola = list(current.oradoresCaucus), antes = current;
+      // Whoever had the floor when the chair ended it spoke too: their turn is logged like any other.
+      if (seCierra && cola[0] && object(current.relojDebateState).modo === 'CAUCUS') {
+        const { tiempoAsignado, tiempoHablado, overtime } = turnoDe(current.relojDebateState, at, 'CAUCUS', cola[0]);
+        if (tiempoHablado > 0) { antes = intervencion(current, at, cola[0].nombre, tiempoAsignado, tiempoHablado, overtime, 'CAUCUS'); cola = cola.slice(1); }
+      }
       // Its speakers go with it: nobody is still waiting for a turn in a caucus that is over. They are
       // kept aside in case the committee votes to extend it (ampliarCaucus).
-      const next = set(current, seCierra && cola.length ? { caucusActivo: { ...p.caucus, colaAlCerrar: cola }, oradoresCaucus: [] } : { caucusActivo: p.caucus });
+      const next = set(antes, seCierra ? { caucusActivo: cola.length ? { ...p.caucus, colaAlCerrar: cola } : p.caucus, oradoresCaucus: [] } : { caucusActivo: p.caucus });
       // Ending the caucus stops its clock, sets it back to its full time and gives the general list's back.
       const reloj = relojEn({ ...RELOJ_INICIAL, ...object(current.relojDebateState) }, at);
       const cerrado = seCierra && next !== current ? trasCaucus(next) : next;

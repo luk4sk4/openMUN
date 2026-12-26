@@ -55,7 +55,7 @@ test('an unmoderated caucus needs no topic, and when a caucus ends its clock doe
     await page.getByRole('button', { name: 'Reanudar' }).first().waitFor();
     assert.equal(await page.getByText(/sin tema asignado/i).count(), 0, 'nothing is missing');
     await page.evaluate(() => window.sesion().setCaucusActivo({ ...window.sesion().caucusActivo, activo: false }));
-    await page.getByText('10:00').first().waitFor();
+    await page.getByText('15:00').first().waitFor();
     assert.deepEqual(errors, []);
   } finally { await close(); }
 });

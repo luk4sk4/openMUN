@@ -2,7 +2,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Plus, Check, X, Clock, MessageSquare, Users, Mic, RotateCcw, AlertCircle, ArrowUpDown, GripVertical, Hourglass, BarChart2, Timer, ChevronDown, Search, Trash2, StopCircle, PencilLine } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import { figuraAusente, filtrarDelegaciones } from '../../utils/paises';
-import { haEmpezado } from '../../utils/estadoSala';
+import { haEmpezado, sinTurnos } from '../../utils/estadoSala';
 import { useColas } from '../../hooks/useColas';
 import AnadirALista from '../common/AnadirALista';
 import CountryFlag from '../common/CountryFlag';
@@ -33,6 +33,8 @@ const PizarraMociones = () => {
 
   // Vista activa: 'mociones' o 'oradores'
   const [vistaActiva, setVistaActiva] = useState(caucusActivo?.activo ? 'oradores' : 'mociones');
+  // En un caucus sin turnos no se habla por lista.
+  const sinLista = caucusActivo?.activo && sinTurnos(caucusActivo) && !oradoresCaucus.length;
   const [mostrarForm, setMostrarForm] = useState(false);
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [dragOverIndex, setDragOverIndex] = useState(null);
@@ -1177,7 +1179,7 @@ const PizarraMociones = () => {
                 }}>
                   <span><BarChart2 size={13} style={{ display: 'inline', marginRight: '0.35rem', verticalAlign: '-1px' }} />{t('ui.estimatedCapacity')}</span>
                   <strong style={{ fontSize: '0.76rem', color: 'var(--text-color)' }}>
-                    ~{intervencionesEstimadas} {t('motions.estimatedInterventions', 'intervenciones')}
+                    {t('counts.speechesEstimated', { count: intervencionesEstimadas })}
                   </strong>
                 </div>
               )}
@@ -1482,7 +1484,7 @@ const PizarraMociones = () => {
                             whiteSpace: 'nowrap'
                           }}>
                             <BarChart2 size={11} />
-                            <span>~{Math.floor(m.tiempoTotal / m.tiempoOrador)} {t('ui.turns')}</span>
+                            <span>~{t('counts.turns', { count: Math.floor(m.tiempoTotal / m.tiempoOrador) })}</span>
                           </span>
                         )}
                       </div>
@@ -1673,7 +1675,7 @@ const PizarraMociones = () => {
             </div>
           )}
 
-          <AnadirALista destino="DEBATE" placeholder={t('timers.addDelegatePlaceholder')} />
+          {!sinLista && <AnadirALista destino="DEBATE" placeholder={t('timers.addDelegatePlaceholder')} />}
 
           {/* Lista de Oradores (Drag & Drop) */}
           <div style={{
@@ -1687,7 +1689,9 @@ const PizarraMociones = () => {
             flexDirection: 'column',
             gap: '0.35rem'
           }}>
-            {oradoresCaucus.length === 0 ? (
+            {sinLista ? (
+              <EmptyState icon={Users} title={t('timers.noTurnsTitle')} description={t('timers.noTurnsDesc')} compact={true} />
+            ) : oradoresCaucus.length === 0 ? (
               <EmptyState
                 icon={Mic}
                 title={t('timers.noSpeakersTitle', 'Sin oradores en debate')}

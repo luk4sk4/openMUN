@@ -2,6 +2,8 @@ import React, { useState, useMemo } from 'react';
 import { Search, Users, Timer, Plus, X, Crown, Trash2, ArrowUpDown, Globe } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import CountryFlag from '../common/CountryFlag';
+import EmptyState from '../common/EmptyState';
+import { sinTurnos } from '../../utils/estadoSala';
 import { useToast } from '../../context/ToastContext';
 import { figuraAusente, filtrarDelegaciones } from '../../utils/paises';
 import { useColas } from '../../hooks/useColas';
@@ -39,6 +41,7 @@ const AnadirPaises = ({ fixedDestino = null }) => {
     oradoresCola,
     removerOrador,
     oradoresCaucus,
+    caucusActivo,
     removerOradorCaucus,
     ordenarPaisesAlfabetico,
     reordenarPaises
@@ -56,6 +59,8 @@ const AnadirPaises = ({ fixedDestino = null }) => {
 
   const esGSL = destino === 'GSL';
   const listaActiva = esGSL ? oradoresCola : oradoresCaucus;
+  // En un caucus sin turnos no se habla por lista.
+  const sinLista = !esGSL && caucusActivo?.activo && sinTurnos(caucusActivo) && !oradoresCaucus.length;
 
   // Mapa de oradores en la lista activa para búsqueda instantánea
   const mapaEnLista = useMemo(() => {
@@ -190,6 +195,7 @@ const AnadirPaises = ({ fixedDestino = null }) => {
         </div>
       </div>
 
+      {sinLista ? <EmptyState icon={Users} title={t('timers.noTurnsTitle')} description={t('timers.noTurnsDesc')} compact={true} /> : <>
       {/* ── BARRA DE BÚSQUEDA Y FILTROS RÁPIDOS ─────────────────────────────── */}
       <div className="anadir-paises-search-row">
         {/* Input Buscador */}
@@ -417,6 +423,7 @@ const AnadirPaises = ({ fixedDestino = null }) => {
           </span>
         </div>
       )}
+      </>}
     </div>
   );
 };

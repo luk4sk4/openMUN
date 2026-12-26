@@ -243,3 +243,17 @@ test('a caucus that ended leaves neither its topic nor its kind on the timer', {
     assert.deepEqual(errors, []);
   } finally { await close(); }
 });
+
+test('a caucus without turns shows no speakers list to fill', { timeout: 60_000 }, async () => {
+  const caucus = tipo => ({ activo: true, tipo, tema: 'Agua', tiempoTotal: 600, tiempoOrador: tipo === 'Caucus Moderado' ? 60 : 0, timestampActivacion: 1 });
+  const [free, moderated] = await Promise.all(['Caucus No Moderado', 'Caucus Moderado'].map(tipo => chair('Debate', { openmun_caucus: caucus(tipo) })));
+  try {
+    await free.page.getByText('Sin turnos de palabra').first().waitFor();
+    assert.equal(await free.page.locator('.anadir-paises-search-input').count(), 0);
+    assert.equal(await free.page.getByText('Sin oradores en debate').count(), 0);
+    await moderated.page.locator('.anadir-paises-search-input').first().waitFor();
+    assert.equal(await moderated.page.getByText('Sin turnos de palabra').count(), 0);
+    if (process.env.SHOTS) await free.page.screenshot({ path: `${process.env.SHOTS}/caucus-free.png` });
+    assert.deepEqual([...free.errors, ...moderated.errors], []);
+  } finally { await Promise.all([free.close(), moderated.close()]); }
+});

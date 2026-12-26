@@ -19,12 +19,11 @@ function sanitizarNombre(nombre) {
 }
 
 function formatSegundosLargo(totalSeg = 0) {
-  if (!totalSeg || totalSeg <= 0) return '0 min 00 s';
-  const horas = Math.floor(totalSeg / 3600);
-  const mins = Math.floor((totalSeg % 3600) / 60);
-  const secs = totalSeg % 60;
-  if (horas > 0) return `${horas}h ${mins}m ${secs}s`;
-  return `${mins}m ${secs}s`;
+  const total = Math.max(0, Math.round(totalSeg || 0));
+  const dos = n => String(n).padStart(2, '0');
+  return total >= 3600
+    ? `${Math.floor(total / 3600)} h ${dos(Math.floor((total % 3600) / 60))} min`
+    : `${Math.floor(total / 60)} min ${dos(total % 60)} s`;
 }
 
 // ── TOKENS DEL SISTEMA DE DISEÑO DE OPENMUN (LIGHT DOCUMENT MODE) ──
@@ -57,10 +56,14 @@ export const THEME = {
   warning: [122, 89, 30]         // #7a591e (--warning-color: Mayoría, Atención)
 };
 
-/**
- * Genera y descarga el Acta Oficial Ejecutiva en PDF conforme a /openmun-design
- */
-export async function exportCommitteeReportPdf({
+/** Descarga el acta del comité en PDF. */
+export async function exportCommitteeReportPdf(datos) {
+  const doc = await crearActa(datos);
+  doc.save(`Acta_Oficial_${sanitizarNombre(datos.nombreComite || i18n.t('ui.generalCommittee'))}_${new Date().toISOString().slice(0, 10)}.pdf`);
+}
+
+/** El acta del comité como documento de jsPDF. */
+export async function crearActa({
   nombreComite = i18n.t('ui.generalCommittee', 'Comité General'),
   agendaSesion = {},
   paises = [],
@@ -83,6 +86,14 @@ export async function exportCommitteeReportPdf({
   const margin = 38;
   const contentWidth = pageWidth - margin * 2; // ~536 pt
   let cursorY = margin;
+
+  // Lo que no cabe en su columna se corta con puntos suspensivos, con la letra que esté puesta.
+  const recortar = (texto, ancho) => {
+    let corto = String(texto);
+    if (doc.getTextWidth(corto) <= ancho) return corto;
+    while (corto && doc.getTextWidth(corto + '…') > ancho) corto = corto.slice(0, -1);
+    return corto.trimEnd() + '…';
+  };
 
   // Helper de salto de página con reanudación limpia
   const checkPageBreak = (neededSpace = 30, onNewPage = null) => {
@@ -330,7 +341,7 @@ export async function exportCommitteeReportPdf({
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
   doc.setTextColor(...THEME.textMain);
-  doc.text(`${totalDiscursos} ${i18n.t('ui.speechesCount', 'discursos')}`, margin + metricColW + 10, cursorY + 29);
+  doc.text(i18n.t('report.speeches', { count: totalDiscursos }), margin + metricColW + 10, cursorY + 29);
 
   // Métrica 3: Mociones
   doc.setFont('helvetica', 'normal');
@@ -340,7 +351,7 @@ export async function exportCommitteeReportPdf({
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
   doc.setTextColor(...THEME.textMain);
-  doc.text(`${totalMociones} ${i18n.t('ui.motionsCount', 'mociones')}`, margin + metricColW * 2 + 10, cursorY + 29);
+  doc.text(i18n.t('report.motions', { count: totalMociones }), margin + metricColW * 2 + 10, cursorY + 29);
 
   // Métrica 4: Aprobación
   doc.setFont('helvetica', 'normal');
@@ -373,7 +384,7 @@ export async function exportCommitteeReportPdf({
     i18n.t('history.avgScoreColShort', 'Nota')
   ];
   // Columnas proporcionales sumando 536 pt
-  const colWidths = [20, 140, 78, 88, 50, 46, 60, 54];
+  const colWidths = [20, 132, 92, 82, 50, 46, 60, 54];
   const colAligns = ['center', 'left', 'left', 'left', 'center', 'center', 'center', 'center'];
 
   const drawDelegationsTableHeader = (y) => {
@@ -441,7 +452,7 @@ export async function exportCommitteeReportPdf({
     doc.setTextColor(...THEME.textMain);
     const basePais = String(del.nombre || i18n.t('ui.delegation2', 'Delegación'));
     const equipoTag = del.equipo ? ` [${del.equipo}]` : '';
-    const nombreBase = (basePais + equipoTag).substring(0, 30);
+    const nombreBase = recortar(basePais + equipoTag, colWidths[1] - (del.veto ? 30 : 8));
     doc.text(nombreBase, cellX + 6, cursorY + 12);
 
     if (del.veto) {
@@ -496,7 +507,7 @@ export async function exportCommitteeReportPdf({
     checkPageBreak(80);
     drawSectionTitle(
       i18n.t('ui.4MotionsRecord', '4. REGISTRO DE MOCIONES Y PROCEDIMIENTOS'),
-      `${mociones.length} ${i18n.t('ui.motionsRecordedCount', 'registradas')}`
+      i18n.t('report.motionsRecorded', { count: mociones.length })
     );
 
     const mHeaders = [
@@ -558,19 +569,19 @@ export async function exportCommitteeReportPdf({
       // Delegación proponente
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(...THEME.textMain);
-      doc.text(String(m.pais || m.proponente || '—').substring(0, 22), mCellX + 6, cursorY + 11.5);
+      doc.text(recortar(m.pais || m.proponente || '—', mWidths[1] - 8), mCellX + 6, cursorY + 11.5);
       mCellX += mWidths[1];
 
       // Tipo y Asunto
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(...THEME.textMain);
-      const descMocion = `${m.tipo || i18n.t('ui.motion', 'Moción')} · ${m.tema || m.descripcion || ''}`.trim();
-      doc.text(descMocion.substring(0, 52), mCellX + 6, cursorY + 11.5);
+      const descMocion = [m.tipo ? i18n.t(`sessionValues.${m.tipo}`, m.tipo) : i18n.t('ui.motion', 'Moción'), m.tema || m.descripcion].filter(Boolean).join(' · ');
+      doc.text(recortar(descMocion, mWidths[2] - 8), mCellX + 6, cursorY + 11.5);
       mCellX += mWidths[2];
 
       // Estado con punto semántico
       const estM = m.estado || 'Pendiente';
-      drawStatusWithDot(estM, mCellX + 4, cursorY + 11.5, estM);
+      drawStatusWithDot(i18n.t(`sessionValues.${estM}`, estM), mCellX + 4, cursorY + 11.5, estM);
 
       cursorY += 17;
     });
@@ -681,8 +692,6 @@ export async function exportCommitteeReportPdf({
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(...THEME.textMuted);
       doc.text(` · ${i18n.t('ui.officialMinutesShort', 'ACTA OFICIAL')}: ${comiteUpper}`, margin + subW, 16);
-
-      doc.text(`${i18n.t('ui.page', 'Página')} ${p} / ${totalPages}`, pageWidth - margin, 16, { align: 'right' });
     }
 
     // Pie de página oficial en todas las páginas
@@ -696,10 +705,7 @@ export async function exportCommitteeReportPdf({
     doc.setTextColor(...THEME.textMuted);
     doc.text('OpenMUN · ' + i18n.t('ui.parliamentaryManagementSystem', 'Sistema de Gestión Parlamentaria'), margin, footerY);
     doc.text(nombreComite, pageWidth / 2, footerY, { align: 'center' });
-    doc.text(`${i18n.t('ui.page', 'Página')} ${p} ${i18n.t('ui.of', 'de')} ${totalPages}`, pageWidth - margin, footerY, { align: 'right' });
+    doc.text(i18n.t('report.pageOf', { page: p, total: totalPages }), pageWidth - margin, footerY, { align: 'right' });
   }
-
-  // Descargar PDF
-  const nombreLimpio = sanitizarNombre(nombreComite);
-  doc.save(`Acta_Oficial_${nombreLimpio}_${new Date().toISOString().slice(0, 10)}.pdf`);
+  return doc;
 }

@@ -93,7 +93,7 @@ const HistoricoDelegaciones = () => {
     historicoVotaciones = [],
     registroIntervenciones = [],
     enmiendasSesion,
-    comiteConfig,
+    nombreComite,
     agendaSesion,
     votacionSesion,
     notasOradores = [],
@@ -483,7 +483,7 @@ const HistoricoDelegaciones = () => {
       }));
 
       await exportCommitteeReportPdf({
-        nombreComite: comiteConfig?.nombre || i18n.t('ui.generalCommittee'),
+        nombreComite: nombreComite?.trim() || undefined,
         agendaSesion,
         paises,
         estadisticasDelegaciones: delegacionesParaReporte,

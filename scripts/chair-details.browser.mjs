@@ -41,7 +41,7 @@ test('an unmoderated caucus needs no topic, and when a caucus ends its clock doe
     await page.getByRole('button', { name: /Nueva Moción|Proponer Moción/i }).first().click();
     const save = page.getByRole('button', { name: 'Registrar Moción' });
     await page.getByRole('button', { name: /Selecciona el país proponente/ }).click();
-    await page.getByPlaceholder('Buscar país...', { exact: true }).fill('Kenia');
+    await page.locator('form').getByPlaceholder('Buscar país...', { exact: true }).fill('Kenia');
     await page.keyboard.press('Enter');
     await shot(page, 'chair-form');
     assert.equal(await save.isDisabled(), true, 'a moderated one does need it');

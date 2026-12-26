@@ -427,7 +427,7 @@ test('pushes reach only the people allowed to see them', { timeout: 60_000 }, as
       payload: { vote: 'favor', country: 'Spain' }, senderMeta: { role: 'chair', country: 'Spain' } });
     await settle();
     assert.deepEqual(c.delSpain.pushes('luax-state').at(-1).steps, [[c.delSpain.pushes('luax-state').at(-1).revision,
-      [[['votacionSesion'], { asunto: 'Votación', tipoVotacion: 'procedural', tipoMayoria: 'simple', aplicarVeto: true,
+      [[['votacionSesion'], { asunto: 'Votación', tipoVotacion: 'substantive', tipoMayoria: 'simple', aplicarVeto: true,
         votos: { France: 'favor' }, derechos: {} }]]]]);
     for (const name of Object.keys(c)) assert.equal(c[name].pushes('luax-command').length, 0, name + ' must not receive forwarded commands');
 

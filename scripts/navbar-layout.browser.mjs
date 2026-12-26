@@ -44,7 +44,7 @@ async function checkWidths(page, state) {
 }
 
 try {
-  const page = await app.browser.newPage({ viewport: { width: 1440, height: 800 } });
+  const page = await app.browser.newPage({ viewport: { width: 1440, height: 800 }, locale: 'es-ES' });
   await page.addInitScript(() => localStorage.setItem('openmun_legal_accepted_v1', 'true'));
   await page.goto(app.url + '/');
   await page.locator('.dashboard-tabs-scroll button', { hasText: 'GSL' }).click();

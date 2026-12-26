@@ -1,5 +1,6 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { elegirIdioma } from './elegir.js';
 
 
 /**
@@ -19,10 +20,8 @@ const CARGAR = {
   en: () => import('./en.js'),
 };
 
-const savedLanguage = typeof window !== 'undefined' 
-  ? localStorage.getItem('openmun_language') 
-  : 'es';
-const idiomaInicial = CARGAR[savedLanguage] ? savedLanguage : 'es';
+const idiomaInicial = typeof window === 'undefined' ? 'es'
+  : elegirIdioma(Object.keys(CARGAR), localStorage.getItem('openmun_language'), window.navigator);
 // Los módulos que importan i18n esperan a los textos: ninguno llega a pintar claves sin traducir.
 const { default: textos } = await CARGAR[idiomaInicial]();
 

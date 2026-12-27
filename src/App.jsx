@@ -34,6 +34,7 @@ const ConferenceView = lazyWithRetry(() => import('./components/views/Conference
 const CreateConferenceView = lazyWithRetry(() => import('./components/views/CreateConferenceView'), 'CreateConferenceView');
 const PrivacyPolicyPage = lazyWithRetry(() => import('./components/pages/PrivacyPolicyPage'), 'PrivacyPolicyPage');
 const TermsConditionsPage = lazyWithRetry(() => import('./components/pages/TermsConditionsPage'), 'TermsConditionsPage');
+const DebatesPage = lazyWithRetry(() => import('./components/pages/DebatesPage'), 'DebatesPage');
 const AdminPage = lazyWithRetry(() => import('./components/pages/AdminPage'), 'AdminPage');
 
 
@@ -66,13 +67,13 @@ function AppContent() {
   useEffect(() => {
     const link = document.querySelector('link[rel="canonical"]');
     if (!link) return;
-    const own = { privacy: '/privacy', terms: '/terms', 'create-conference': '/create-conference' };
+    const own = { privacy: '/privacy', terms: '/terms', 'create-conference': '/create-conference', debates: '/debates' };
     link.href = 'https://openmun.app' + (own[route] || '/');
   }, [route]);
 
   useEffect(() => {
     if (route === 'privacy') return;
-    if (route === 'terms') return;
+    if (route === 'terms' || route === 'debates') return; // these pages set their own title
     if (route === 'create-conference' || viewMode === 'create-conference') {
       document.title = t('pageTitles.createConference');
       return;
@@ -188,6 +189,14 @@ function AppContent() {
     return (
       <Suspense fallback={<PageSkeleton isLight={isLight} />}>
         <TermsConditionsPage isLight={isLight} onBack={() => navigateTo('/')} />
+      </Suspense>
+    );
+  }
+
+  if (route === 'debates') {
+    return (
+      <Suspense fallback={<PageSkeleton isLight={isLight} />}>
+        <DebatesPage onBack={() => navigateTo('/')} />
       </Suspense>
     );
   }

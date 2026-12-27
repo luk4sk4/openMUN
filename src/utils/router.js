@@ -46,6 +46,10 @@ export function getNormalizedRoute() {
     return 'create-conference';
   }
 
+  if (path === '/debates' || path === '/debate' || pageParam === 'debates') {
+    return 'debates';
+  }
+
   if (path === '/admin' || pageParam === 'admin') {
     return 'admin';
   }
@@ -75,7 +79,8 @@ export function navigateTo(path) {
     let targetPath = url.pathname;
     const knownSuffixes = [
       '/privacy', '/terms', '/politica-privacidad', '/terminos-condiciones',
-      '/create-conference', '/crear-conferencia', '/nueva-conferencia', '/admin'
+      '/create-conference', '/crear-conferencia', '/nueva-conferencia', '/admin',
+      '/debates', '/debate'
     ];
     for (const suffix of knownSuffixes) {
       if (targetPath.endsWith(suffix)) {

@@ -13,7 +13,8 @@ import {
   Code2,
   Coffee,
   Building2,
-  Layers
+  Layers,
+  Speech
 } from 'lucide-react';
 import OpenMunLogo from '../common/OpenMunLogo';
 import YoutubeIcon from '../common/YoutubeIcon';
@@ -414,6 +415,45 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                   </span>
                 </div>
                 <Layers size={18} style={{ color: textMuted, flexShrink: 0, marginLeft: '0.75rem' }} />
+              </button>
+
+              {/* Practicar debate de competición, sin sala ni cuenta */}
+              <button
+                onClick={() => navigateTo('/debates')}
+                style={{
+                  width: '100%',
+                  minHeight: '4.25rem',
+                  padding: '0.85rem 1.2rem',
+                  boxSizing: 'border-box',
+                  backgroundColor: controlBg,
+                  color: textPrimary,
+                  border: `1px solid ${borderColor}`,
+                  borderRadius: 'var(--border-radius, 6px)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  transition: 'background-color 0.15s ease, border-color 0.15s ease',
+                  textAlign: 'left'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = controlBgHover;
+                  e.currentTarget.style.borderColor = accentColor;
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = controlBg;
+                  e.currentTarget.style.borderColor = borderColor;
+                }}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', minWidth: 0 }}>
+                  <span style={{ fontSize: '0.92rem', fontWeight: '650', lineHeight: 1.25 }}>
+                    {t('home.debates')}
+                  </span>
+                  <span style={{ fontSize: '0.76rem', color: textMuted, fontWeight: '400', lineHeight: 1.3 }}>
+                    {t('home.debatesDesc')}
+                  </span>
+                </div>
+                <Speech size={18} style={{ color: textMuted, flexShrink: 0, marginLeft: '0.75rem' }} />
               </button>
 
               {/* Acceso al modal: ¿Cómo usar OpenMUN? */}

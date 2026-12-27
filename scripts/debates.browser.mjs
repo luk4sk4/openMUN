@@ -38,7 +38,7 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
   test(`a British Parliamentary debate from the motion to the decision, at ${width} px, ${theme}`, { timeout: 60_000 }, async () => {
     const { page, errors, shot, close } = await open(width, theme);
     try {
-      await page.getByRole('heading', { name: 'Primer ministro' }).waitFor();
+      await page.getByRole('heading', { name: 'Primer ministro' }).waitFor({ timeout: 30_000 }); // Vite builds the page the first time
       assert.match(await page.title(), /British Parliamentary/);
       assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), 'https://openmun.app/debates');
       const menu = await page.locator('.dashboard-toolbar-right').boundingBox();

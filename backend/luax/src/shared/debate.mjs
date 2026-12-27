@@ -10,7 +10,7 @@
 
 import { aplicarEnmiendaAArticulos, reconstruirTextoResolucion } from './resolution.mjs';
 import { CLAVES_DESHACER, aplicarInverso, inverso } from './deshacer.mjs';
-import { ajustesDeMayoria, fueraDeJuego, normalizarCamara } from './camara.mjs';
+import { ajustarMayorias, ajustesDeMayoria, fueraDeJuego, mayoriaActiva, normalizarCamara } from './camara.mjs';
 import { compararMociones, sePuedeAmpliar, tiposDeMocion } from './mociones.mjs';
 import { PUNTUACION_ACTIONS, abrirPrimeraSesion, conservarIds, esAccionPuntuacion, recordarBajas, reducePuntuacion } from './puntuacion.mjs';
 
@@ -978,6 +978,14 @@ function recordAmendments(state, before) {
   return sameList(historico, next) ? state : { ...state, historicoEnmiendas: next };
 }
 
+// The majorities of the chamber follow the seats in the list, and so does the vote that uses one of them.
+function seguirEscanos(state) {
+  const camara = ajustarMayorias(state.camara, state.paises);
+  if (camara === state.camara) return state;
+  const elegida = camara.mayorias[mayoriaActiva(state.camara, state.votacionSesion)];
+  return { ...state, camara, ...(elegida && { votacionSesion: { ...state.votacionSesion, ...ajustesDeMayoria(elegida) } }) };
+}
+
 // Apply one change. Unknown actions and malformed payloads leave the state as it was.
 export function reduceDebate(state, action) {
   const current = isObject(state) ? state : {};
@@ -990,6 +998,7 @@ export function reduceDebate(state, action) {
     const { puntuacion } = current;
     if (['setPaises', 'agregarPais', 'cargarPlantilla'].includes(action.type)) next = set(next, { paises: conservarIds(current.paises, next.paises, puntuacion) });
     next = followRenames(next, current.paises);
+    next = seguirEscanos(next);
     if (puntuacion) next = set(next, { puntuacion: recordarBajas(puntuacion, current.paises, next.paises) });
   }
   if (current.puntuacion && next.agendaSesion !== current.agendaSesion && !list(current.agendaSesion?.sesionesDebate).length) {

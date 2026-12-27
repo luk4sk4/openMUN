@@ -4,6 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { reduceDebate, resultadoVotacion, puedeAbstenerse, puedeVotar, turnoDe, relojEn, parcheInverso, RELOJ_INICIAL } = require('../src/shared/debate.mjs');
 const { normalizarCamara, ajustesDeMayoria, mayoriaActiva } = require('../src/shared/camara.mjs');
+const { aplicarInverso, inverso } = require('../src/shared/deshacer.mjs');
 const { publicState } = require('../src/services/committeeState');
 
 const AT = Date.UTC(2026, 11, 27, 10, 0, 0);
@@ -116,4 +117,27 @@ test('the server keeps only well-formed rules and the public fields of a charact
   const limpio = publicState({ camara: { ...CONGRESO, clave: 'x' }, paises: [{ id: 'a', nombre: 'A', cargo: 'Papa', poderes: 'Bula', poderUsado: true, bloque: 'B', color: '#112233', siglas: 'A', situacion: 'fuera', objetivo: 'secreto' }] });
   assert.equal('clave' in limpio.camara, false);
   assert.deepEqual(Object.keys(limpio.paises[0]), ['id', 'nombre', 'cargo', 'poderes', 'poderUsado', 'bloque', 'color', 'siglas', 'situacion'], 'a secret written in the delegation never leaves');
+});
+
+test('the majorities of a chamber follow the votes the chair gives, and one undo brings them back', () => {
+  const lista = [{ id: 'a', nombre: 'A', escanos: 200, estatus: 'Presente' }, { id: 'b', nombre: 'B', escanos: 150, estatus: 'Presente' }];
+  const camara = { tipo: 'parlamento', escanos: 350, mayorias: [{ nombre: 'Simple', regla: 'mas_si_que_no' }, { nombre: 'Absoluta', votos: 176 }, { nombre: 'Tres quintos', votos: 210 }] };
+  const votos = state => state.camara.mayorias.map(m => m.votos);
+  let state = act({ paises: [] }, 'cargarPlantilla', { paises: lista, camara });
+  assert.deepEqual(votos(state), [undefined, 176, 210]);
+  state = act(state, 'configurarVotacion', { ajustes: ajustesDeMayoria(state.camara.mayorias[1]) });
+  const menos = act(state, 'asignarVotos', { votos: { a: 185 } });
+  assert.deepEqual(votos(menos), [undefined, 168, 201]);
+  assert.equal(menos.votacionSesion.minimoFavor, 168, 'the vote that was by absolute majority still is');
+  assert.deepEqual(normalizarCamara(menos.camara), menos.camara, 'and it survives being stored');
+  const vuelta = act(menos, 'asignarVotos', { votos: { a: 200 } });
+  assert.deepEqual([vuelta.camara, vuelta.votacionSesion.minimoFavor], [state.camara, 176], 'back to the same seats, back to the same rules');
+  const deshecho = aplicarInverso(menos, inverso(state, menos));
+  assert.deepEqual([deshecho.camara, deshecho.votacionSesion, deshecho.paises], [state.camara, state.votacionSesion, state.paises]);
+  // A number the chair wrote by hand is theirs.
+  const aMano = act(act(state, 'configurarVotacion', { ajustes: { minimoFavor: 190 } }), 'asignarVotos', { votos: { a: 100 } });
+  assert.equal(aMano.votacionSesion.minimoFavor, 190);
+  // The nine votes of the Security Council do not depend on how many are in the list.
+  const consejo = act({ paises: [] }, 'cargarPlantilla', { paises: lista.map(({ escanos, ...p }) => p), camara: { tipo: 'parlamento', mayorias: [{ nombre: 'Nueve', votos: 9 }] } });
+  assert.deepEqual(votos(act(consejo, 'eliminarPais', { id: 'a' })), [9]);
 });

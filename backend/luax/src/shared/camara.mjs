@@ -20,7 +20,8 @@ const mayoria = value => {
   if (!isObject(value) || !corto(value.nombre)) return null;
   const votos = entero(value.votos, 1000);
   const regla = REGLAS_MAYORIA.includes(value.regla) ? value.regla : null;
-  return votos || regla ? { nombre: corto(value.nombre), ...(regla && { regla }), ...(votos && { votos }) } : null;
+  const base = votos && entero(value.base, 1000);
+  return votos || regla ? { nombre: corto(value.nombre), ...(regla && { regla }), ...(votos && { votos }), ...(base && { base }) } : null;
 };
 const turno = value => {
   if (!isObject(value) || !corto(value.nombre)) return null;
@@ -44,6 +45,8 @@ export function normalizarCamara(value) {
     tipo: value.tipo,
     disposicion: ['hemiciclo', 'enfrentada', 'circulo'].includes(value.disposicion) ? value.disposicion : 'hemiciclo',
     ...textos,
+    // The seats its majorities were written for: see ajustarMayorias.
+    ...(entero(value.escanos, 100_000) && { escanos: value.escanos }),
     mayorias: lista(value.mayorias, 6).map(mayoria).filter(Boolean),
     turnos,
     // The phase of the debate the committee is in, if the chair started one.
@@ -66,3 +69,27 @@ export const mayoriaActiva = (camara, sesion) => (camara?.mayorias ?? []).findIn
   const { tipoMayoria, minimoFavor } = ajustesDeMayoria(m);
   return tipoMayoria === (sesion?.tipoMayoria || 'simple') && minimoFavor === (sesion?.minimoFavor ?? null);
 });
+
+export const escanosDe = paises => (Array.isArray(paises) ? paises : []).reduce((total, p) => total + (p?.observador ? 0 : Number(p?.escanos) || 0), 0);
+
+// «Absoluta: 176» is half plus one of 350 seats. If the chair changes the votes of each party, or one of
+// them leaves the list, the number follows: half plus one stays half plus one, and any other majority
+// keeps its share, rounded up. base: the number it was written with. A chamber without seats (the nine
+// votes of the Security Council) keeps its numbers.
+export function ajustarMayorias(camara, paises) {
+  const total = escanosDe(paises);
+  if (!camara?.escanos) return camara;
+  let cambia = false;
+  const mayorias = camara.mayorias.map(m => {
+    if (!m.votos) return m;
+    const { base: guardada, ...resto } = m;
+    const base = guardada ?? m.votos;
+    const votos = !total || total === camara.escanos ? base
+      : base === Math.floor(camara.escanos / 2) + 1 ? Math.floor(total / 2) + 1
+        : Math.min(total, Math.ceil(base * total / camara.escanos));
+    if (votos === m.votos) return m;
+    cambia = true;
+    return { ...resto, votos, ...(votos !== base && { base }) };
+  });
+  return cambia ? { ...camara, mayorias } : camara;
+}

@@ -84,7 +84,11 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
       await until(page, list => list.every(p => p.estatus === 'Presente'));
       await shot('comienzo');
       await page.locator('.dashboard-tabs-scroll button', { hasText: 'Votación' }).click();
-      await page.getByText('168 votos A Favor (50%+1 de los 335 votos presentes)').first().waitFor();
+      // It starts with the chamber's own rule (more in favour than against); the absolute majority
+      // follows the new seats: 168 of 335, not the 176 of the template.
+      assert.equal(await page.getByRole('button', { name: 'Absoluta: 176' }).count(), 0);
+      await page.getByRole('button', { name: 'Absoluta: 168' }).first().click();
+      await page.getByRole('button', { name: 'Absoluta: 168', pressed: true }).first().waitFor();
       await shot('votacion');
       assert.ok(await fits(), 'no sideways scroll');
 

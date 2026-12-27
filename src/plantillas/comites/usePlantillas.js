@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { escanosDe } from '../../../backend/luax/src/shared/camara.mjs';
 
 let cargadas = null;
 
@@ -37,10 +38,11 @@ export const paisesDePlantilla = plantilla => plantilla.paises.map((p, i) => ({
 }));
 
 // Las reglas de su cámara, como las guarda el comité (normalizarCamara), o null en un comité de la ONU.
-export function camaraDePlantilla({ id, panel, camara, terminos, turnos, apertura, inicio, inicio_texto: inicioTexto }) {
+export function camaraDePlantilla({ id, panel, paises = [], camara, terminos, turnos, apertura, inicio, inicio_texto: inicioTexto }) {
   if (!camara) return null;
   const { sin_abstencion: sinAbstencion, ...reglas } = camara;
-  return { ...reglas, sinAbstencion, tipo: panel?.includes('personajes') ? 'personajes' : 'parlamento', plantilla: id, terminos, turnos, apertura, inicio: inicioTexto || inicio };
+  return { ...reglas, sinAbstencion, tipo: panel?.includes('personajes') ? 'personajes' : 'parlamento', plantilla: id, terminos, turnos, apertura, inicio: inicioTexto || inicio,
+    escanos: escanosDe(paises.map(p => ({ escanos: p.escanos, observador: p.sin_voto }))) };
 }
 
 // Lo que se envía al comité para usarla entera, con estas delegaciones (o con las que la Mesa haya retocado).

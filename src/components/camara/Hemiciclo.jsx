@@ -21,6 +21,8 @@ export function DibujoCamara({ paises, disposicion, marca, centro, pie, descripc
   // El dibujo solo cambia con el reparto, no con cada voto.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const { porGrupo, radio } = useMemo(() => asientos(paises.map(p => ({ id: p.id, escanos: votosDe(p), bloque: p.bloque })), disposicion), [forma, disposicion]);
+  // El recuento va donde el dibujo deja sitio: en medio de las dos bancadas y de la mesa redonda, abajo en los demás.
+  const enMedio = disposicion === 'enfrentada' || disposicion === 'circulo';
   return (
     <svg className={`camara-dibujo is-${disposicion}`} viewBox={`0 0 ${ANCHO} ${ALTO}`} role="img" aria-label={descripcion}>
       {paises.map(p => {
@@ -32,8 +34,8 @@ export function DibujoCamara({ paises, disposicion, marca, centro, pie, descripc
           </path>
         );
       })}
-      <text x={ANCHO / 2} y={disposicion === 'enfrentada' ? ALTO / 2 + 10 : ALTO - 62} className="camara-numero">{centro}</text>
-      <text x={ANCHO / 2} y={disposicion === 'enfrentada' ? ALTO / 2 + 34 : ALTO - 26} className="camara-pie">{pie}</text>
+      <text x={ANCHO / 2} y={enMedio ? ALTO / 2 + 10 : ALTO - (disposicion === 'aula' ? 44 : 62)} className="camara-numero">{centro}</text>
+      <text x={ANCHO / 2} y={enMedio ? ALTO / 2 + 34 : ALTO - 26} className="camara-pie">{pie}</text>
     </svg>
   );
 }

@@ -1068,7 +1068,8 @@ nav, header {
 @media (min-width: 1440px) {
   .dashboard-toolbar { grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); }
 }
-.dashboard-toolbar-right { justify-self: end; display: flex; align-items: center; gap: 10px; flex-shrink: 0; border-left: 1px solid var(--border-color); padding-left: 14px; }
+/* Siempre en la última columna: sin título ni pestañas no hay nada en la del medio. */
+.dashboard-toolbar-right { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 10px; flex-shrink: 0; border-left: 1px solid var(--border-color); padding-left: 14px; }
 .dashboard-modulation { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; border: 0; background: transparent; color: var(--muted-text); padding: 6px 0; font: inherit; font-size: .75rem; cursor: pointer; }
 .dashboard-modulation[aria-checked="true"] { color: var(--accent-color); }
 .dashboard-mode-switch { display: inline-flex; flex-shrink: 1; min-width: 0; gap: 2px; padding: 3px; border: 1px solid var(--subborder-color); border-radius: 6px; background: var(--panel-color); }

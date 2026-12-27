@@ -35,3 +35,24 @@ Parte de las láminas de [OpenMUN: munes, debates, plantillas y preparar](https:
 - `cargarPlantilla` cambia delegaciones, reglas, votación, agenda y nombre en una sola acción: un Ctrl+Z la deshace entera.
 - **El mensaje privado a un personaje** es un suceso de la sala de crisis para una sola delegación. Ese canal ya se envía solo a su destinatario y a quien dirige la crisis (Mesa, Mesa privada, Backroom y organización). El estado del comité lo recibe toda la sala, así que nunca lleva objetivos ni encargos secretos.
 - Los poderes sí van en el estado del comité: son públicos, como en la plantilla.
+- **Dibujo del hemiciclo:** `src/utils/hemiciclo.js`. Se miraron `parliament-svg` (sin cambios desde 2022, con dependencias) y `d3-parliament-chart` (necesita d3): ninguna dibuja bancadas enfrentadas ni cambia la forma según el voto, y las dos pesan más que el módulo propio.
+- **Mayoría simple:** gana quien tiene más votos, así que se enseña «Gana «A favor» por 68» y no una cifra a la que llegar. Un empate en los Comunes lo decide quien diga la plantilla (`desempate`).
+- **`/debates`:** reglas en `src/debates/formatos.js`, textos en `src/debates/textos.js` (fuera de `src/languages`, que se descarga en la primera visita) y página en `src/components/pages/DebatesPage.jsx`. Todo se guarda en `localStorage` (`openmun_debates`), con un debate por formato.
+- **Banderas de época:** las de 1919, 1967 y 1982 salen de dibujos de dominio público de Wikimedia Commons, simplificados. Si la bandera lleva un emblema complejo, se usa sin él o se deja la insignia con siglas (Canadá, Sudáfrica e India de 1919, que sin escudo serían la misma bandera). No se dibuja ningún emblema a mano.
+
+## Qué lo comprueba
+
+- `backend/luax/test/camara.test.js` y `delegations.test.js`: reglas, permisos y votos que el servidor rechaza.
+- `src/utils/hemiciclo.test.js`, `src/debates/formatos.test.js` y `scripts/committee-templates.test.mjs`.
+- En el navegador: `scripts/chamber.browser.mjs` y `scripts/debates.browser.mjs`, a 1440 y 375 px, en los dos temas.
+
+## Fuentes de `/debates`
+
+- British Parliamentary: [Wikipedia](https://en.wikipedia.org/wiki/British_Parliamentary_Style) y [manual del Mundial Universitario (WUDC)](https://debatingunion.ssmu.ca/wp-content/uploads/2023/10/WUDC-Debating-and-Judging-Manual.pdf).
+- World Schools: [normas de 2024 de la NSDA](https://www.speechanddebate.org/wp-content/uploads/WS-Norms-2024.docx).
+
+## Límites conocidos
+
+- La votación rápida de un tema de agenda cuenta manos, no escaños.
+- Por confirmar: el reparto de UPN en el Congreso, el Senado por territorios y «Otros partidos» en los Comunes.
+- La bandera de Checoslovaquia de 1919 lleva ya la cuña azul de 1920.

@@ -28,6 +28,7 @@ import { olvidarSalasRapidas, salaRapida, recordarSalaRapida } from '../services
 import liveRoom from '../services/liveRoom';
 import { canalLocal } from '../services/canalLocal';
 import { historial } from '../services/historial';
+import { normalizarCamara } from '../../backend/luax/src/shared/camara.mjs';
 import { esAccionPuntuacion, normalizarPuntuacion } from '../../backend/luax/src/shared/puntuacion.mjs';
 import { copiaDe, olvidarCola, olvidarCopia } from '../services/colaPuntuacion';
 import { CLAVE_ASIENTO, usePuntuador } from '../hooks/usePuntuador';
@@ -46,7 +47,7 @@ const PAISES_INICIALES = [];
 const CLAVES_DEBATE = ['tipoSesion', 'paises', 'oradoresCola', 'oradoresCaucus', 'registroIntervenciones', 'mociones',
   'historicoMociones', 'caucusActivo', 'votacionSesion', 'agendaSesion', 'nombreComite', 'enmiendasSesion', 'relojDebateState',
   // Solo de la Mesa y la organización: el servidor no se las envía a nadie más.
-  'puntuacion', 'historicoEnmiendas', 'historicoVotaciones', 'ajustesHistorico'];
+  'puntuacion', 'historicoEnmiendas', 'historicoVotaciones', 'ajustesHistorico', 'camara'];
 const CAMPOS_RELOJ = ['modo', 'corriendo', 'segundosRestantes', 'tiempoInicial', 'tiempoTotalSeg', 'tiempoTotalInicial',
   'tiempoOradorSeg', 'limiteOradorSeg', 'ajusteGSL', 'ajusteOrador'];
 // El mismo reloj, con el punto de partida a menos de 1,5 s (la confirmación del servidor de un cambio propio).
@@ -268,6 +269,11 @@ export const SessionProvider = ({ children }) => {
     return defaultAgenda;
   });
 
+  // Las reglas de un parlamento o de una crisis de personajes; null en un comité de la ONU.
+  const [camara, setCamaraState] = useState(() => {
+    try { return normalizarCamara(JSON.parse(localStorage.getItem('openmun_camara'))); } catch { return null; }
+  });
+
   const [nombreComite, setNombreComiteState] = useState(() => {
     return localStorage.getItem('openmun_comite') || '';
   });
@@ -331,7 +337,8 @@ export const SessionProvider = ({ children }) => {
     puntuacion,
     historicoEnmiendas,
     historicoVotaciones,
-    ajustesHistorico
+    ajustesHistorico,
+    camara
   });
 
   // Otra sesión en pantalla (importada o vaciada): al pintarse, las demás pestañas de la Mesa la reciben.
@@ -358,13 +365,14 @@ export const SessionProvider = ({ children }) => {
       puntuacion,
       historicoEnmiendas,
       historicoVotaciones,
-      ajustesHistorico
+      ajustesHistorico,
+      camara
     };
     if (reemplazoRef.current) {
       reemplazoRef.current = false;
       canalLocal.reemplazo(debateDe(stateRef.current));
     }
-  }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion, notasOradores, relojDebateState, puntuacion, historicoEnmiendas, historicoVotaciones, ajustesHistorico]);
+  }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion, notasOradores, relojDebateState, puntuacion, historicoEnmiendas, historicoVotaciones, ajustesHistorico, camara]);
 
   // PERSISTENCIA EN LOCALSTORAGE: cada parte se guarda cuando cambia ella, no con cada cambio de otra.
   useGuardado('openmun_tipo_sesion', tipoSesion);
@@ -378,6 +386,7 @@ export const SessionProvider = ({ children }) => {
   useGuardado('openmun_votacion', votacionSesion);
   useGuardado('openmun_agenda', agendaSesion);
   useGuardado('openmun_comite', nombreComite);
+  useGuardado('openmun_camara', camara);
   useGuardado('openmun_enmiendas', enmiendasSesion);
   useGuardado('openmun_reloj_debate', relojDebateState);
   useGuardado('openmun_puntuacion', puntuacion, ocultaRef);
@@ -431,7 +440,8 @@ export const SessionProvider = ({ children }) => {
       puntuacion: setPuntuacionState,
       historicoEnmiendas: setHistoricoEnmiendasState,
       historicoVotaciones: setHistoricoVotacionesState,
-      ajustesHistorico: setAjustesHistoricoState
+      ajustesHistorico: setAjustesHistoricoState,
+      camara: setCamaraState
     };
     for (const [clave, setter] of Object.entries(setters)) {
       if (siguiente[clave] !== undefined && siguiente[clave] !== actual[clave]) {
@@ -569,6 +579,7 @@ export const SessionProvider = ({ children }) => {
       notes,
       notasOradores: nuevasNotasOradores,
       ajustesHistorico: nuevosAjustes,
+      camara: nuevaCamara,
       roomSettings,
       config
     } = normalizado;
@@ -586,6 +597,7 @@ export const SessionProvider = ({ children }) => {
     setHistoricoVotacionesState(nuevoHistoricoVotaciones);
     setPuntuacionState(nuevaPuntuacion);
     setAjustesHistoricoState(normalizarAjustes(nuevosAjustes));
+    setCamaraState(nuevaCamara);
     setCaucusActivoState(nuevoCaucus);
     setTipoSesionState(nuevoTipo);
     setRelojDebateState(relojGuardado(datosComite?.relojDebateState)); // el reloj de la sesión anterior no sigue en esta
@@ -708,7 +720,8 @@ export const SessionProvider = ({ children }) => {
           agendaSesion: currentAgenda,
           enmiendasSesion: stateRef.current.enmiendasSesion || null,
           notasOradores: stateRef.current.notasOradores || [],
-          ajustesHistorico: stateRef.current.ajustesHistorico
+          ajustesHistorico: stateRef.current.ajustesHistorico,
+          camara: stateRef.current.camara
         };
 
         // Guardar snapshot local indexado por id de comité
@@ -742,6 +755,8 @@ export const SessionProvider = ({ children }) => {
     // Un comité que aún no ha puntuado llega sin estas claves: decirlo permite que un tick rechazado
     // deje de verse. A quien no es Mesa nunca le llegan.
     if (meta?.servidor && liveRoom.esDeMesa) estadoRecibido = { puntuacion: null, historicoEnmiendas: [], historicoVotaciones: [], ajustesHistorico: SIN_AJUSTES, ...estadoRecibido };
+    // Lo mismo con las reglas de la cámara, que solo tienen algunos comités, y para todos los roles.
+    if (meta?.servidor) estadoRecibido = { camara: null, ...estadoRecibido };
     let nuevoEstado = estadoRecibido;
     if (meta?.servidor && liveRoom.isChair) {
       ocultaRef.current = false;
@@ -820,6 +835,10 @@ export const SessionProvider = ({ children }) => {
     if (nuevoEstado.puntuacion !== undefined) {
       setPuntuacionState(nuevoEstado.puntuacion);
       stateRef.current.puntuacion = nuevoEstado.puntuacion;
+    }
+    if (nuevoEstado.camara !== undefined) {
+      setCamaraState(nuevoEstado.camara);
+      stateRef.current.camara = nuevoEstado.camara;
     }
     if (nuevoEstado.caucusActivo && typeof nuevoEstado.caucusActivo === 'object') {
       setCaucusActivoState(nuevoEstado.caucusActivo);
@@ -947,6 +966,11 @@ export const SessionProvider = ({ children }) => {
   const toggleVetoPais = useCallback((id, emitir = true) => {
     despachar('toggleVetoPais', { id }, emitir);
   }, [despachar]);
+
+  // Una plantilla entra de una vez: delegaciones, reglas de la cámara, temas y nombre. Un solo Ctrl+Z la quita.
+  const cargarPlantilla = useCallback(plantilla => despachar('cargarPlantilla', plantilla), [despachar]);
+  const iniciarFase = useCallback(indice => despachar('iniciarFase', { indice }), [despachar]);
+  const cargarTurnos = useCallback(turnos => despachar('cargarTurnos', { turnos }), [despachar]);
 
   const asignarVotos = useCallback(votos => despachar('asignarVotos', { votos }), [despachar]);
 
@@ -1463,6 +1487,7 @@ export const SessionProvider = ({ children }) => {
         tiempoOrador: 45
       });
       setVotacionSesionState(votacionInicial());
+      setCamaraState(null);
       setAgendaSesionState({
         establecida: false,
         temaActual: '',
@@ -1583,6 +1608,7 @@ export const SessionProvider = ({ children }) => {
       notes: notesExport,
       notasOradores: notasOradoresExport,
       ajustesHistorico,
+      camara,
       roomSettings: roomSettingsExport,
       config: configExport,
       // Claves de la sala rápida de este comité (si es uno sin conferencia): con ellas la Mesa vuelve a
@@ -1593,7 +1619,7 @@ export const SessionProvider = ({ children }) => {
         return claves ? { salaRapida: { comiteId: cid, conferenceId: claves.conferenceId, orgPin: claves.orgPin, chairPin: claves.chairPin, creadaEn: claves.creadaEn } } : {};
       })()
     };
-  }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion, notasOradores, puntuacion, historicoEnmiendas, historicoVotaciones, ajustesHistorico]);
+  }, [tipoSesion, paises, oradoresCola, oradoresCaucus, registroIntervenciones, mociones, historicoMociones, caucusActivo, votacionSesion, agendaSesion, nombreComite, enmiendasSesion, notasOradores, puntuacion, historicoEnmiendas, historicoVotaciones, ajustesHistorico, camara]);
 
   // 2. EXPORTAR sesion_activa.json A ARCHIVO LOCAL
   const descargarSesionJSON = (customFileName) => {
@@ -1900,6 +1926,10 @@ export const SessionProvider = ({ children }) => {
         localStorage.setItem('openmun_votacion', JSON.stringify(votacionData));
       }
 
+      // Una copia con delegaciones trae sus reglas, o ninguna: las que había eran de otra cámara.
+      const camaraData = normalizarCamara(sesionData.camara !== undefined || paisesData ? sesionData.camara : stateRef.current.camara);
+      setCamaraState(camaraData);
+
       const agendaData = sesionData.agendaSesion || snapshot.openmun_agenda;
       if (agendaData && typeof agendaData === 'object') {
         setAgendaSesionState(agendaData);
@@ -2009,7 +2039,8 @@ export const SessionProvider = ({ children }) => {
         agendaSesion: agendaData,
         enmiendasSesion: resolucionImportada,
         roomSettings: roomSettingsData,
-        ajustesHistorico: ajustesData
+        ajustesHistorico: ajustesData,
+        camara: camaraData ?? {} // vacía: quita las reglas del comité que había en la sala
       };
       // Una copia con las claves de su sala rápida: este navegador las recuerda. Fuera de esa sala, la
       // Mesa vuelve a ella con «Entrar en la sala» (la sala sigue en el servidor y es más reciente que
@@ -2060,6 +2091,7 @@ export const SessionProvider = ({ children }) => {
       tiempoOrador: 45
     });
     setVotacionSesionState(votacionInicial());
+    setCamaraState(null);
     setAgendaSesionState({
       establecida: false,
       temaActual: '',
@@ -2137,6 +2169,9 @@ export const SessionProvider = ({ children }) => {
     emitirAccion('RESET_SESSION', {});
   }, [emitirAccion, soltarServidor]);
 
+  // Al deshacer la plantilla quedan vacías, sin nada dentro.
+  const camaraActiva = camara?.tipo ? camara : null;
+
   const puntuador = usePuntuador({ despachar, stateRef });
 
   const contextValue = useMemo(() => ({
@@ -2152,6 +2187,10 @@ export const SessionProvider = ({ children }) => {
     resetearAsistencia,
     toggleVetoPais,
     asignarVotos,
+    camara: camaraActiva,
+    cargarPlantilla,
+    iniciarFase,
+    cargarTurnos,
     ordenarPaisesAlfabetico,
     reordenarPaises,
     oradoresCola,
@@ -2257,6 +2296,10 @@ export const SessionProvider = ({ children }) => {
     resetearAsistencia,
     toggleVetoPais,
     asignarVotos,
+    camaraActiva,
+    cargarPlantilla,
+    iniciarFase,
+    cargarTurnos,
     ordenarPaisesAlfabetico,
     reordenarPaises,
     oradoresCola,

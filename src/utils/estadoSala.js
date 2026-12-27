@@ -1,6 +1,6 @@
 // What is happening in the room, from the committee's shared state: read by the room screen and by
 // the delegate's status line, so both always say the same.
-import { esSustantiva, puedeVotar, RELOJ_INICIAL, resultadoVotacion, turnoDe } from '../../backend/luax/src/shared/debate.mjs';
+import { admiteAbstencion, puedeVotar, RELOJ_INICIAL, resultadoVotacion, turnoDe } from '../../backend/luax/src/shared/debate.mjs';
 import { listaPaseLista } from './votacion.js';
 
 const lista = value => (Array.isArray(value) ? value : []).map(o => (typeof o === 'string' ? { nombre: o } : o)).filter(o => o?.nombre);
@@ -50,7 +50,7 @@ export function resumenSala(state, conResultado = false) {
     total: paises.length,
     modo, reloj, cola, libre,
     orador: cola[0] || null,
-    votacion: votacionSesion?.asunto ? { ...resultadoVotacion(paises, votacionSesion), asunto: votacionSesion.asunto, enTurno: llamada(paises, votacionSesion), conAbstencion: esSustantiva(votacionSesion) } : null
+    votacion: votacionSesion?.asunto ? { ...resultadoVotacion(paises, votacionSesion), asunto: votacionSesion.asunto, enTurno: llamada(paises, votacionSesion), conAbstencion: admiteAbstencion(votacionSesion) } : null
   };
 }
 

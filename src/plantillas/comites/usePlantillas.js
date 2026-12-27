@@ -29,7 +29,21 @@ export const paisesDePlantilla = plantilla => plantilla.paises.map((p, i) => ({
   veto: Boolean(p.veto),
   // Los votos que vale: los escaños de un partido o de un estado. La Mesa los cambia en «Reparto de votos».
   ...(p.escanos && { escanos: p.escanos }),
+  // Lo que enseñan el hemiciclo y las fichas de personajes.
+  ...Object.fromEntries(['siglas', 'color', 'bloque', 'cargo', 'poderes'].filter(campo => p[campo]).map(campo => [campo, p[campo]])),
   // Quien no tiene voto en la cámara (Argentina en el Consejo de 1982) entra como delegación observadora.
   ...(p.sin_voto && { observador: true }),
   estatus: 'Ausente'
 }));
+
+// Las reglas de su cámara, como las guarda el comité (normalizarCamara), o null en un comité de la ONU.
+export function camaraDePlantilla({ id, panel, camara, terminos, turnos, apertura, inicio, inicio_texto: inicioTexto }) {
+  if (!camara) return null;
+  const { sin_abstencion: sinAbstencion, ...reglas } = camara;
+  return { ...reglas, sinAbstencion, tipo: panel?.includes('personajes') ? 'personajes' : 'parlamento', plantilla: id, terminos, turnos, apertura, inicio: inicioTexto || inicio };
+}
+
+// Lo que se envía al comité para usarla entera, con estas delegaciones (o con las que la Mesa haya retocado).
+export const cargaDePlantilla = (plantilla, paises = paisesDePlantilla(plantilla)) => ({
+  paises, camara: camaraDePlantilla(plantilla), temas: plantilla.temas, nombre: plantilla.nombre
+});

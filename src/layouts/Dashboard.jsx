@@ -1,5 +1,5 @@
 import { prepararMotoresDocumentos } from '../utils/motoresDocumentos';
-import React, { useCallback, useState, useRef, useEffect, Suspense } from 'react';
+import React, { useCallback, useState, useRef, useEffect, useMemo, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
 import { useSegundaVentana } from '../hooks/useSegundaVentana';
@@ -74,7 +74,6 @@ const Dashboard = () => {
   }, [activeTab]);
   useEffect(() => prepararMotoresDocumentos(), []);
   const [isModular, setIsModular] = useState(false);
-  const tabs = getDashboardTabs(isModular);
   const toggleModulation = () => {
     setIsSidebarOpen(false);
     setFocusedWidgetId(null);
@@ -97,6 +96,10 @@ const Dashboard = () => {
 
   // Contextos globales
   const session = useSession();
+  const tipoCamara = session.camara?.tipo;
+  const tabs = useMemo(() => getDashboardTabs(isModular, tipoCamara && { tipo: tipoCamara }), [isModular, tipoCamara]);
+  // La pestaña de la cámara se va con ella (otra plantilla, un comité vacío).
+  useEffect(() => { if (['CAMARA', 'PERSONAJES'].includes(activeTab) && !tabs.includes(activeTab)) setActiveTab('COMIENZO'); }, [activeTab, tabs]);
   const liveRoom = useLiveRoom();
   const {
     config,

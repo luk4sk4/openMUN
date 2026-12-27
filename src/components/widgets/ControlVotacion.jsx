@@ -2,6 +2,7 @@ import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronLeft, Crown, Minus, Play, Scale, SkipForward, Square, X } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { ajustesDeMayoria, mayoriaActiva } from '../../../backend/luax/src/shared/camara.mjs';
 import { puedeAbstenerse, votosDe } from '../../utils/votacion';
 import CountryFlag from '../common/CountryFlag';
 import './ControlVotacion.css';
@@ -47,6 +48,21 @@ export function ReglasVotacion({ votacion }) {
         <input type="number" inputMode="numeric" min="1" max="1000" placeholder="—" value={minimoFavor ?? ''}
           onChange={e => configurarVotacion({ minimoFavor: e.target.value === '' ? null : Math.trunc(Number(e.target.value)) })} />
       </label>
+    </div>
+  );
+}
+
+// Las mayorías de una cámara, con su nombre y sus votos: la Absoluta del Congreso son 176 estén o no los 350.
+export function MayoriasCamara({ camara, sesion }) {
+  const { t } = useTranslation();
+  const { configurarVotacion } = useSession();
+  const activa = mayoriaActiva(camara, sesion);
+  return (
+    <div className="vote-rules-options vote-rules-chamber" role="group" aria-label={t('voting.majorityRequired')}>
+      {camara.mayorias.map((m, i) => (
+        <button key={m.nombre} type="button" aria-pressed={i === activa} onClick={() => configurarVotacion(ajustesDeMayoria(m))}
+          title={m.regla === 'mas_si_que_no' ? t('voting.requiredRelative') : undefined}>{m.nombre}{m.votos ? `: ${m.votos}` : ''}</button>
+      ))}
     </div>
   );
 }

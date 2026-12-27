@@ -29,7 +29,10 @@ import {
   Palette,
   Map,
   FileSignature,
-  Trophy
+  Trophy,
+  Landmark,
+  ListOrdered,
+  UserRound
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { PRESET_TEMPLATES } from '../../plantillas/widgets';
@@ -227,6 +230,30 @@ export const WIDGET_METADATA = {
     defaultColSpan: 6,
     defaultRowSpan: 4,
   },
+  hemiciclo: {
+    get title() { return i18n.t('sidebar.widgets.hemiciclo.title'); },
+    get category() { return i18n.t('sidebar.widgets.hemiciclo.category'); },
+    get description() { return i18n.t('sidebar.widgets.hemiciclo.description'); },
+    icon: Landmark,
+    defaultColSpan: 7,
+    defaultRowSpan: 6,
+  },
+  orden_debate: {
+    get title() { return i18n.t('sidebar.widgets.orden_debate.title'); },
+    get category() { return i18n.t('sidebar.widgets.orden_debate.category'); },
+    get description() { return i18n.t('sidebar.widgets.orden_debate.description'); },
+    icon: ListOrdered,
+    defaultColSpan: 5,
+    defaultRowSpan: 6,
+  },
+  personajes: {
+    get title() { return i18n.t('sidebar.widgets.personajes.title'); },
+    get category() { return i18n.t('sidebar.widgets.personajes.category'); },
+    get description() { return i18n.t('sidebar.widgets.personajes.description'); },
+    icon: UserRound,
+    defaultColSpan: 7,
+    defaultRowSpan: 6,
+  },
 };
 
 // Lista canónica de widgets únicos sin alias redundantes
@@ -252,7 +279,10 @@ export const CANONICAL_WIDGET_IDS = [
   'selector_aleatorio',
   'gestor_crisis',
   'tele_noticias',
-  'pizarra_interactiva'
+  'pizarra_interactiva',
+  'hemiciclo',
+  'orden_debate',
+  'personajes'
 ];
 
 // Mapeo de widgets por defecto según la pestaña/aspecto activo
@@ -263,6 +293,8 @@ export const DEFAULT_WIDGETS_BY_TAB = {
   VOTING: ['votacion_oficial', 'matriz_paises', 'mapa_votacion'],
   ENMIENDAS: ['controlador_enmiendas', 'panel_enmiendas_votacion', 'mini_votacion', 'cronometro_enmiendas'],
   INFO: ['matriz_paises', 'historico_delegaciones'],
+  CAMARA: ['hemiciclo', 'orden_debate'],
+  PERSONAJES: ['personajes', 'orden_debate'],
   LIBRE: [],
   HOME: ['lista_oradores', 'cronometro_principal', 'pizarra_mociones', 'votacion_oficial', 'matriz_paises']
 };
@@ -275,6 +307,8 @@ export const RECOMMENDED_BY_TAB = {
   VOTING: ['votacion_oficial', 'matriz_paises', 'mapa_votacion', 'mini_votacion'],
   ENMIENDAS: ['controlador_enmiendas', 'panel_enmiendas_votacion', 'mini_votacion', 'cronometro_enmiendas', 'votacion_oficial', 'matriz_paises'],
   INFO: ['matriz_paises', 'historico_delegaciones', 'puntuacion'],
+  CAMARA: ['hemiciclo', 'orden_debate', 'votacion_oficial', 'cronometro_principal'],
+  PERSONAJES: ['personajes', 'orden_debate', 'gestor_crisis', 'mini_votacion'],
   LIBRE: ['mapa_votacion', 'pizarra_interactiva', 'selector_aleatorio', 'gestor_crisis', 'tele_noticias', 'controlador_enmiendas', 'mini_votacion', 'cronometro_enmiendas'],
   HOME: ['lista_oradores', 'cronometro_principal', 'pizarra_mociones', 'votacion_oficial', 'matriz_paises', 'mapa_votacion', 'pizarra_interactiva', 'establecer_agenda', 'selector_aleatorio', 'gestor_crisis', 'tele_noticias', 'controlador_enmiendas', 'mini_votacion', 'cronometro_enmiendas']
 };

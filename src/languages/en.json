@@ -59,7 +59,9 @@
     "amendments": "Amendments",
     "info": "Info",
     "custom": "Custom",
-    "crisis": "Crisis"
+    "crisis": "Crisis",
+    "chamber": "Chamber",
+    "characters": "Characters"
   },
   "header": {
     "tools": "Committee tools",
@@ -644,7 +646,10 @@
     "handsMessage_other": "There are already {{count}} votes with a name. Counting hands clears them and keeps only the numbers: no names and no vetoes.",
     "handsConfirm": "Count hands",
     "requiredHalfVoting": "{{votes}} votes in favor (50%+1 of {{voting}}, abstentions left out)",
-    "required23Voting": "{{votes}} votes in favor (2/3 of {{voting}}, abstentions left out)"
+    "required23Voting": "{{votes}} votes in favor (2/3 of {{voting}}, abstentions left out)",
+    "relative": "More ayes than noes",
+    "requiredRelative": "Passes with more votes in favour than against",
+    "noAbstentionsHere": "There are no abstentions in this chamber."
   },
   "motions": {
     "newMotion": "New Motion",
@@ -1120,6 +1125,21 @@
         "title": "Scoring",
         "category": "Utilities",
         "description": "Scores by criteria, ticks, ranking and awards. Only the chairs and the organization see it."
+      },
+      "hemiciclo": {
+        "title": "Hemicycle",
+        "category": "Voting",
+        "description": "A parliament’s vote, seat by seat, and the coalition calculator."
+      },
+      "orden_debate": {
+        "title": "Order of debate",
+        "category": "Debate",
+        "description": "The phases of the debate and each group’s turn, with its time."
+      },
+      "personajes": {
+        "title": "Characters",
+        "category": "Debate",
+        "description": "Who is who in a crisis: side, office, power and private messages."
       }
     },
     "backToWidgets": "Back to widget catalog"
@@ -2585,7 +2605,9 @@
     "admitAmendment": "Admit for debate",
     "newTask": "New task",
     "assignedTo": "Assigned to",
-    "where": "Where"
+    "where": "Where",
+    "openmunChamber": "OpenMUN - Chamber and coalitions",
+    "openmunCharacters": "OpenMUN - Crisis characters"
   },
   "sessionValues": {
     "Presente": "Present",
@@ -4156,5 +4178,69 @@
     "tasks_other": "{{count}} tasks",
     "abstentions_one": "{{count}} abstention",
     "abstentions_other": "{{count}} abstentions"
+  },
+  "chamber": {
+    "view": "What the hemicycle shows",
+    "vote": "Vote",
+    "pacts": "Coalitions",
+    "question": "Question put to the vote",
+    "questionPlaceholder": "Investiture, wrecking amendment…",
+    "missing_one": "{{count}} short of {{total}}",
+    "missing_other": "{{count}} short of {{total}}",
+    "reached": "Reaches {{total}}",
+    "ahead": "“{{side}}” leads by {{count}}",
+    "tie": "Tie",
+    "tieBreak": "Tie: {{name}} decides",
+    "half": "Half plus one",
+    "ofTotal": "of {{total}}",
+    "pactSum": "The coalition adds up to {{sum}} of {{total}}",
+    "clearPact": "Remove all",
+    "pactsHint": "Pick groups and see if they add up. Only you see this: the vote does not change.",
+    "pactsHintPhone": "Pick groups and see if they add up. Only you see this.",
+    "absent_one": "{{count}} group is absent and does not vote.",
+    "absent_other": "{{count}} groups are absent and do not vote.",
+    "allPresent": "Mark present",
+    "noVote": "No vote",
+    "needsTemplate": "This is for committees with their own rules. Load a parliament or crisis template in Setup.",
+    "goToSetup": "Go to Setup",
+    "phases": "Phases",
+    "noTurns": "No turns ready",
+    "noLimit": "No limit",
+    "turns": "Turns",
+    "nextTurn": "Next turn",
+    "minutesEach": "Minutes per group",
+    "minutesRange": "Enter between half a minute and 120 minutes.",
+    "share": "How time is shared",
+    "shareEqual": "Same for all",
+    "shareSeats": "By seats",
+    "order": "Order of the turns",
+    "largestFirst": "Largest first",
+    "smallestFirst": "Smallest first",
+    "prepareTurns": "Prepare turns",
+    "replaceTurnsTitle": "Replace the speakers’ list?",
+    "replaceTurns_one": "There is {{count}} turn on the speakers’ list. The new ones take its place.",
+    "replaceTurns_other": "There are {{count}} turns on the speakers’ list. The new ones take their place.",
+    "side": "Side",
+    "everyone": "Everyone",
+    "opening": "Opening situation",
+    "openingOn": "Opening situation: {{date}}",
+    "situation": "Status",
+    "inPlay": "In play",
+    "arrested": "Arrested",
+    "outOfPlay": "Out of play",
+    "outNoVote": "While out of play, this character does not vote.",
+    "power": "Power",
+    "powerReady": "Available",
+    "powerUsed": "Used",
+    "yourRole": "Your role",
+    "privateTitle": "Private message",
+    "privateLabel": "Private message for {{name}}",
+    "privatePlaceholder": "A task, a hint, a secret goal…",
+    "privateSend": "Send privately",
+    "privateSent": "Sent",
+    "privateSeen": "Read",
+    "privateReply": "Reply:",
+    "privateEmpty": "Write the message.",
+    "privateNeedsRoom": "Private messages need the live room, so that each character receives them on their phone."
   }
 }

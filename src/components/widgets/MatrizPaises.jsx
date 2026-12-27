@@ -25,7 +25,7 @@ import ImportarPaises from './ImportarPaises';
 import { estaEnSala, mayoriasDe, sumaVotos, votosDe } from '../../utils/votacion';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import GruposPlantillas, { AvisosPlantilla } from './GruposPlantillas';
-import { usePlantillas, paisesDePlantilla } from '../../plantillas/comites/usePlantillas';
+import { usePlantillas, cargaDePlantilla } from '../../plantillas/comites/usePlantillas';
 import { useTranslation } from 'react-i18next';
 
 const RepartoVotosModal = lazyWithRetry(() => import('../modals/RepartoVotosModal'), 'RepartoVotosModal');
@@ -34,9 +34,7 @@ const MatrizPaises = () => {
   const { t } = useTranslation();
   const {
     paises,
-    setPaises,
-    nombreComite,
-    setNombreComite,
+    cargarPlantilla,
     cambiarEstatusPais,
     actualizarPais,
     eliminarPais,
@@ -66,11 +64,10 @@ const MatrizPaises = () => {
 
   // Un comité que ya tiene nombre (el de una conferencia, por ejemplo) lo conserva.
   const usarPlantilla = (plantilla) => {
-    const nuevos = paisesDePlantilla(plantilla);
-    setPaises(nuevos);
-    if (!nombreComite?.trim()) setNombreComite(plantilla.nombre);
+    const carga = cargaDePlantilla(plantilla);
+    cargarPlantilla(carga);
     window.dispatchEvent(new CustomEvent('openmun_toast', {
-      detail: { type: 'success', message: t('ui.committeeLoadedDelegations', { v0: plantilla.nombre, v1: nuevos.length }) }
+      detail: { type: 'success', message: t('ui.committeeLoadedDelegations', { v0: plantilla.nombre, v1: carga.paises.length }) }
     }));
   };
 

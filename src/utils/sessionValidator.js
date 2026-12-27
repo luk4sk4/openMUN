@@ -3,6 +3,7 @@ import { normalizarSesionesDebate } from './debateSessions.js';
 import { sanitizeString as baseSanitizeString } from './sanitizeInput.js';
 import { normalizeSpeakerNote } from './speakerNotes.js';
 import { normalizarPuntuacion, puntuacionDeOtraVersion } from '../../backend/luax/src/shared/puntuacion.mjs';
+import { normalizarCamara } from '../../backend/luax/src/shared/camara.mjs';
 /**
  * sessionValidator.js
  * Validador robusto de archivos de sesión JSON para OpenMUN.
@@ -23,6 +24,7 @@ export const SESSION_STORAGE_KEYS = [
   'openmun_puntuacion',
   'openmun_caucus',
   'openmun_votacion',
+  'openmun_camara',
   'openmun_agenda',
   'openmun_comite',
   'openmun_enmiendas',
@@ -90,6 +92,7 @@ export const ALLOWED_STORAGE_KEYS = new Set([
   'openmun_puntuacion',
   'openmun_caucus',
   'openmun_votacion',
+  'openmun_camara',
   'openmun_agenda',
   'openmun_comite',
   'openmun_enmiendas',
@@ -296,6 +299,7 @@ export function validateSessionJSON(rawInput) {
     'speakerNotes',
     'openmun_notas_oradores',
     'ajustesHistorico',
+    'camara',
     'openmun_historico_discursos_extra'
   ];
 
@@ -354,6 +358,9 @@ export function validateSessionJSON(rawInput) {
     // Asegurar que cada país tenga al menos un identificador y nombre válidos
     sanitized.paises = normalizarPaises(rawPaises, 'Presente', sanitized.ajustesHistorico || snapshot.openmun_ajustes_historico);
   }
+
+  // Las reglas de la cámara, con sus límites; una copia sin ellas es de un comité que no las tiene.
+  if (sanitized.camara !== undefined || snapshot.openmun_camara !== undefined) sanitized.camara = normalizarCamara(leerValor(sanitized.camara ?? snapshot.openmun_camara));
 
   // Oradores
   const rawOradores = sanitized.oradoresCola || sanitized.oradoresGSL || snapshot.openmun_oradores;
@@ -688,6 +695,7 @@ export function normalizarDatosComite(rawInput, fallbackNombre = '') {
     notes,
     notasOradores,
     ajustesHistorico,
+    camara: normalizarCamara(leerValor(inner.camara ?? snapshot.openmun_camara)),
     roomSettings,
     config
   };

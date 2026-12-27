@@ -34,7 +34,8 @@ export function useVotacion() {
   // Si alguien sale de la sala en mitad del pase, la lista se acorta: se sigue por quien quede.
   const enTurno = paseAbierto && !pase.terminado ? ronda[pase.indice] || ronda.at(-1) || null : null;
 
-  const textoRequerido = resultado.porMinimo ? t('voting.requiredMinimum', { v0: resultado.requeridos })
+  const textoRequerido = tipoMayoria === 'relativa' && !resultado.porMinimo ? t('voting.requiredRelative')
+    : resultado.porMinimo ? t('voting.requiredMinimum', { v0: resultado.requeridos })
     : tipoMayoria === 'consensus' ? t('ui.0VotesAgainst100ConsensusOfDelegations', { v0: votantes.length })
     : resultado.base < resultado.asistentes
       ? t(tipoMayoria === '2/3' ? 'voting.required23Voting' : 'voting.requiredHalfVoting', { votes: resultado.requeridos, voting: resultado.base })

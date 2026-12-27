@@ -34,7 +34,7 @@ import {
   procesarImagenBandera
 } from '../../utils/flags';
 import { filtrarDelegaciones, identificarPais, mismoPais, nombreCorrecto, normalizarTexto, sinRepetidas, sugerirPaises, tieneVeto } from '../../utils/paises';
-import { usePlantillas, paisesDePlantilla } from '../../plantillas/comites/usePlantillas';
+import { usePlantillas, cargaDePlantilla } from '../../plantillas/comites/usePlantillas';
 import GruposPlantillas, { AvisosPlantilla } from './GruposPlantillas';
 import { esSoloLista, normalizarDatosComite } from '../../utils/sessionValidator';
 import { leerCSV } from '../../utils/csv';
@@ -571,6 +571,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
     agregarPais,
     nombreComite,
     setNombreComite,
+    cargarPlantilla,
     agendaSesion,
     establecerAgenda,
     establecerEstadoComiteCompleto
@@ -588,6 +589,8 @@ const ImportarPaises = ({ initialTab } = {}) => {
   const [error, setError] = useState('');
   const [exito, setExito] = useState('');
   const [preview, setPreview] = useState(null);
+  const [plantillaVista, setPlantillaVista] = useState(null); // la plantilla de la que sale la vista previa
+  useEffect(() => { if (!preview) setPlantillaVista(null); }, [preview]);
   const [selectedPreviewIndex, setSelectedPreviewIndex] = useState(null);
   const [sesionCompletaDetectada, setSesionCompletaDetectada] = useState(null);
   const [busquedaPreview, setBusquedaPreview] = useState('');
@@ -720,6 +723,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
     const unicas = sinRepetidas(leidas);
     const repetidas = leidas.length - unicas.length;
     setPreview(unicas);
+    setPlantillaVista(null);
     setSelectedPreviewIndex(null);
     setExito([mensaje(unicas.length), repetidas > 0 && t('importCountries.repeated', { count: repetidas })].filter(Boolean).join(' '));
     setTimeout(() => setExito(''), repetidas > 0 ? 7000 : 3500);
@@ -855,7 +859,8 @@ const ImportarPaises = ({ initialTab } = {}) => {
 
   // Cargar preset de comisión desde los archivos JSON
   const handleCargarPreset = async (preset, aplicarDirecto = false) => {
-    const parsed = paisesDePlantilla(preset);
+    const carga = cargaDePlantilla(preset);
+    const parsed = carga.paises;
 
     if (aplicarDirecto) {
       if (paises.length && !await confirm({
@@ -865,13 +870,13 @@ const ImportarPaises = ({ initialTab } = {}) => {
         cancelText: t('common.cancel'),
         type: 'warning'
       })) return;
-      setPaises(parsed);
       // Un comité que ya tiene nombre (el de una conferencia, por ejemplo) lo conserva.
-      if (!nombreComite?.trim()) setNombreComite(preset.nombre);
+      cargarPlantilla(carga);
       setExito(t('ui.committeeLoadedDelegations', { v0: preset.nombre, v1: parsed.length }));
       setTimeout(() => setExito(''), 3500);
     } else {
       setPreview(parsed);
+      setPlantillaVista(preset);
       setSelectedPreviewIndex(null);
     }
   };
@@ -1018,7 +1023,8 @@ const ImportarPaises = ({ initialTab } = {}) => {
       }
     } else {
       if (modo === 'reemplazar') {
-        setPaises(preview);
+        if (plantillaVista) cargarPlantilla(cargaDePlantilla(plantillaVista, preview));
+        else setPaises(preview);
         setExito(t('importCountries.replaced', { count: preview.length }));
       } else {
         const nuevos = sinRepetidas(preview, paises);

@@ -4,7 +4,8 @@ import { Check, CheckCircle2, ShieldAlert, Vote, X, XCircle } from 'lucide-react
 import { resumenSala } from '../../utils/estadoSala';
 import { motivoSinAbstencion } from '../../utils/salaEnVivo';
 import { useToast } from '../../context/ToastContext';
-import { esSustantiva, soloObserva, votosDe } from '../../utils/votacion';
+import { fueraDeJuego } from '../../../backend/luax/src/shared/camara.mjs';
+import { admiteAbstencion, soloObserva, votosDe } from '../../utils/votacion';
 import { BotonesConDerechos } from '../widgets/VotosConDerechos';
 import './TarjetaVotacion.css';
 
@@ -43,7 +44,7 @@ export default function TarjetaVotacion({ state, pais, puedeVotar, votar }) {
           <strong>{t(`roomScreen.result.${cerrada.estado}`)}{cerrada.decidida && ` · ${t('voting.decidedByChair')}`}</strong>
           {asunto && <span>{asunto}</span>}
           <span>{t('voting.inFavor')}: {cerrada.favor} · {t('voting.against')}: {cerrada.contra}
-            {esSustantiva(sesion) && <> · {t('voting.abstention')}: {cerrada.abstencion}</>}</span>
+            {admiteAbstencion(sesion) && <> · {t('voting.abstention')}: {cerrada.abstencion}</>}</span>
         </div>
         <button type="button" onClick={() => setVista(ronda)} aria-label={t('common.close')}><X size={16} /></button>
       </section>
@@ -57,7 +58,7 @@ export default function TarjetaVotacion({ state, pais, puedeVotar, votar }) {
   const sentido = miVoto?.replace('_derechos', '');
   const sinAbstencion = motivoSinAbstencion(pais, sesion);
   const motivo = !puedeVotar ? 'voting.phonesOff' : manos ? 'voting.byHands' : !pais ? null
-    : pais.estatus === 'Ausente' ? 'connection.errors.markedAbsent' : soloObserva(pais, sesion) ? 'voting.observerNoVote' : null;
+    : fueraDeJuego(pais) ? 'chamber.outNoVote' : pais.estatus === 'Ausente' ? 'connection.errors.markedAbsent' : soloObserva(pais, sesion) ? 'voting.observerNoVote' : null;
   const emitir = async opcion => { if (await votar(opcion)) setEmitido(opcion); };
 
   return (
@@ -71,7 +72,7 @@ export default function TarjetaVotacion({ state, pais, puedeVotar, votar }) {
       {!motivo && votosDe(pais) > 1 && <p>{t('voting.yourShare', { count: votosDe(pais) })}</p>}
       {motivo ? <p>{t(motivo)}</p> : (
         <>
-          {sinAbstencion === 'ui.proceduralVoteAbstentionsAreNotAllowed' && <p>{t(sinAbstencion)}</p>}
+          {sinAbstencion && sinAbstencion !== 'ui.presentAndVotingCannotAbstain2' && <p>{t(sinAbstencion)}</p>}
           {/* Primero los votos simples; con reservas, en una segunda fila. */}
           <div className="openmun-grid-4col delegate-vote-grid" role="group" aria-label={t('voting.openNow')}>
             {[['favor', 'success'], ['contra', 'danger'], ['abstencion', 'warning'], ['pasar', 'neutral']].map(([opcion, tono]) => {

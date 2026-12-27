@@ -59,7 +59,9 @@
     "amendments": "Enmiendas",
     "info": "Info",
     "custom": "Libre",
-    "crisis": "Crisis"
+    "crisis": "Crisis",
+    "chamber": "Cámara",
+    "characters": "Personajes"
   },
   "header": {
     "tools": "Herramientas del comité",
@@ -644,7 +646,10 @@
     "handsMessage_other": "Ya hay {{count}} votos con nombre. Al contar manos se borran y solo quedan los números: sin saber quién votó qué y sin vetos.",
     "handsConfirm": "Contar manos",
     "requiredHalfVoting": "{{votes}} votos A Favor (50%+1 de {{voting}}, sin las abstenciones)",
-    "required23Voting": "{{votes}} votos A Favor (2/3 de {{voting}}, sin las abstenciones)"
+    "required23Voting": "{{votes}} votos A Favor (2/3 de {{voting}}, sin las abstenciones)",
+    "relative": "Más síes que noes",
+    "requiredRelative": "Se aprueba con más votos a favor que en contra",
+    "noAbstentionsHere": "En esta cámara no hay abstenciones."
   },
   "motions": {
     "newMotion": "Nueva Moción",
@@ -1120,6 +1125,21 @@
         "title": "Puntuación",
         "category": "Utilidades",
         "description": "Notas por criterios, ticks, clasificación y premios. Solo la ven la Mesa y la organización."
+      },
+      "hemiciclo": {
+        "title": "Hemiciclo",
+        "category": "Votaciones",
+        "description": "La votación de un parlamento, escaño a escaño, y la calculadora de pactos."
+      },
+      "orden_debate": {
+        "title": "Orden del debate",
+        "category": "Debate",
+        "description": "Las fases del debate y el turno de cada grupo, con su tiempo."
+      },
+      "personajes": {
+        "title": "Personajes",
+        "category": "Debate",
+        "description": "Quién es quién en una crisis: bando, cargo, poder y mensajes privados."
       }
     },
     "backToWidgets": "Volver al catálogo de widgets"
@@ -2585,7 +2605,9 @@
     "admitAmendment": "Admitir a debate",
     "newTask": "Tarea nueva",
     "assignedTo": "Asignada a",
-    "where": "Dónde"
+    "where": "Dónde",
+    "openmunChamber": "OpenMUN - Cámara y pactos",
+    "openmunCharacters": "OpenMUN - Personajes de la crisis"
   },
   "sessionValues": {
     "Presente": "Presente",
@@ -4156,5 +4178,69 @@
     "tasks_other": "{{count}} tareas",
     "abstentions_one": "{{count}} abstención",
     "abstentions_other": "{{count}} abstenciones"
+  },
+  "chamber": {
+    "view": "Qué enseña el hemiciclo",
+    "vote": "Votación",
+    "pacts": "Pactos",
+    "question": "Qué se vota",
+    "questionPlaceholder": "Investidura, enmienda a la totalidad…",
+    "missing_one": "Falta {{count}} para {{total}}",
+    "missing_other": "Faltan {{count}} para {{total}}",
+    "reached": "Llega a {{total}}",
+    "ahead": "Gana «{{side}}» por {{count}}",
+    "tie": "Empate",
+    "tieBreak": "Empate: decide {{name}}",
+    "half": "Mitad más uno",
+    "ofTotal": "de {{total}}",
+    "pactSum": "El pacto suma {{sum}} de {{total}}",
+    "clearPact": "Quitar todos",
+    "pactsHint": "Elige grupos y mira si suman. Solo lo ves tú: no cambia la votación.",
+    "pactsHintPhone": "Elige grupos y mira si suman. Solo lo ves tú.",
+    "absent_one": "{{count}} grupo ausente: no vota.",
+    "absent_other": "{{count}} grupos ausentes: no votan.",
+    "allPresent": "Marcar presentes",
+    "noVote": "Sin voto",
+    "needsTemplate": "Aquí van los comités con reglas propias. Carga una plantilla de parlamento o de crisis en Comienzo.",
+    "goToSetup": "Ir a Comienzo",
+    "phases": "Fases",
+    "noTurns": "Sin turnos preparados",
+    "noLimit": "Sin límite",
+    "turns": "Turnos",
+    "nextTurn": "Siguiente turno",
+    "minutesEach": "Minutos por grupo",
+    "minutesRange": "Pon entre medio minuto y 120 minutos.",
+    "share": "Reparto del tiempo",
+    "shareEqual": "Igual para todos",
+    "shareSeats": "Según escaños",
+    "order": "Orden de los turnos",
+    "largestFirst": "De mayor a menor",
+    "smallestFirst": "De menor a mayor",
+    "prepareTurns": "Preparar turnos",
+    "replaceTurnsTitle": "¿Cambiar la lista de oradores?",
+    "replaceTurns_one": "Hay {{count}} turno en la lista de oradores. Los nuevos ocupan su lugar.",
+    "replaceTurns_other": "Hay {{count}} turnos en la lista de oradores. Los nuevos ocupan su lugar.",
+    "side": "Bando",
+    "everyone": "Todos",
+    "opening": "Situación de partida",
+    "openingOn": "Situación de partida: {{date}}",
+    "situation": "Situación",
+    "inPlay": "En juego",
+    "arrested": "Detenido",
+    "outOfPlay": "Fuera de juego",
+    "outNoVote": "Mientras esté fuera de juego, no vota.",
+    "power": "Poder",
+    "powerReady": "Disponible",
+    "powerUsed": "Usado",
+    "yourRole": "Tu papel",
+    "privateTitle": "Mensaje privado",
+    "privateLabel": "Mensaje privado para {{name}}",
+    "privatePlaceholder": "Un encargo, una pista, un objetivo secreto…",
+    "privateSend": "Enviar en privado",
+    "privateSent": "Enviado",
+    "privateSeen": "Leído",
+    "privateReply": "Respuesta:",
+    "privateEmpty": "Escribe el mensaje.",
+    "privateNeedsRoom": "Los mensajes privados necesitan la sala en vivo: así cada personaje los recibe en su móvil."
   }
 }

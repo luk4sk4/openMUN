@@ -58,3 +58,9 @@
   .room-screen-next { width: auto; padding: 2vh 0 0; border-left: 0; border-top: 1px solid var(--border-color); }
   .room-screen-votes dt { overflow-wrap: anywhere; }
 }
+
+/* La votación de un parlamento, escaño a escaño. */
+.room-screen-chamber .camara-dibujo { max-width: none; max-height: 46vh; }
+.room-screen-chamber .camara-barra { height: 2vh; }
+.room-screen-chamber .camara-leyenda { font-size: clamp(1rem, 2vw, 2.4rem); }
+.room-screen-chamber .camara-estado { font-size: clamp(1.2rem, 3vw, 3.4rem); }

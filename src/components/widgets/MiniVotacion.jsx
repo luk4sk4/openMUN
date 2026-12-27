@@ -1,6 +1,7 @@
 import i18n from '../../languages/index.js';
 import React, { useState, useMemo } from 'react';
-import { puedeAbstenerse } from '../../utils/votacion';
+import { admiteAbstencion, puedeAbstenerse } from '../../utils/votacion';
+import { ajustesDeMayoria, mayoriaActiva } from '../../../backend/luax/src/shared/camara.mjs';
 import {
   Vote,
   Settings,
@@ -36,7 +37,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
   const { t } = useTranslation();
   const { addToast } = useToast();
   const { isLight } = useAccessibility();
-  const { votacionSesion, registrarVotoPais, configurarVotacion, enmiendasSesion, resolverEnmiendaResolucion, siguienteTemaAgenda } = useSession();
+  const { votacionSesion, registrarVotoPais, configurarVotacion, enmiendasSesion, resolverEnmiendaResolucion, siguienteTemaAgenda, camara } = useSession();
   const votacion = useVotacion();
   const { paises, votantes: paisesAsistentes, votos, resultado, tipoVotacion, tipoMayoria, aplicarVeto, hayVeto, terminada: votacionTerminada } = votacion;
 
@@ -51,7 +52,9 @@ const MiniVotacion = ({ hideHeader = false }) => {
   // Formulario local de ajustes
   const [tempAsunto, setTempAsunto] = useState(asunto);
   const [tempTipoVotacion, setTempTipoVotacion] = useState(tipoVotacion);
-  const [tempTipoMayoria, setTempTipoMayoria] = useState(tipoMayoria);
+  // Con las mayorías de una cámara, el ajuste es su puesto en la lista ('m0', 'm1'…): dos pueden tener el mismo tipo.
+  const mayoriaElegida = camara?.mayorias.length ? `m${Math.max(0, mayoriaActiva(camara, votacionSesion))}` : tipoMayoria;
+  const [tempTipoMayoria, setTempTipoMayoria] = useState(mayoriaElegida);
   const [tempAplicarVeto, setTempAplicarVeto] = useState(aplicarVeto);
 
   // Intentar extraer el país proponente del asunto (ej. "Enmienda de Adición - Artículo 2 (Francia)")
@@ -86,7 +89,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
     configurarVotacion({
       asunto: tempAsunto,
       tipoVotacion: tempTipoVotacion,
-      tipoMayoria: tempTipoMayoria,
+      ...(camara?.mayorias.length ? ajustesDeMayoria(camara.mayorias[Number(tempTipoMayoria.slice(1))]) : { tipoMayoria: tempTipoMayoria }),
       aplicarVeto: tempAplicarVeto
     });
     setShowSettings(false);
@@ -240,7 +243,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
             onClick={() => {
               setTempAsunto(asunto);
               setTempTipoVotacion(tipoVotacion);
-              setTempTipoMayoria(tipoMayoria);
+              setTempTipoMayoria(mayoriaElegida);
               setTempAplicarVeto(aplicarVeto);
               setShowSettings(true);
             }}
@@ -339,7 +342,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
           /* ── MODO MANO ALZADA (Estilo Debate Agenda con Steppers) ── */
           <div className="vote-hands">
             {[['favor', favor, 'voting.inFavor', 'agenda.allVotesFavor'], ['contra', contra, 'voting.against', 'agenda.allVotesContra'],
-              ...(tipoVotacion === 'substantive' ? [['abstencion', abstencion, 'voting.abstention', 'ui.allAbstain']] : [])].map(([voto, cuenta, nombre, todos]) => (
+              ...(admiteAbstencion(votacionSesion) ? [['abstencion', abstencion, 'voting.abstention', 'ui.allAbstain']] : [])].map(([voto, cuenta, nombre, todos]) => (
               <div key={voto} role="group" aria-label={t(nombre)} data-vote={voto}>
                 <span>{t(nombre)}</span>
                 <div>
@@ -841,9 +844,11 @@ const MiniVotacion = ({ hideHeader = false }) => {
                     fontSize: '0.74rem'
                   }}
                 >
-                  <option value="simple">{t('ui.simpleMajority501')}</option>
-                  <option value="2/3">{t('ui.twoThirds23')}</option>
-                  <option value="consensus">{t('voting.consensusShort')}</option>
+                  {camara?.mayorias.length ? camara.mayorias.map((m, i) => <option key={m.nombre} value={`m${i}`}>{m.nombre}{m.votos ? `: ${m.votos}` : ''}</option>) : <>
+                    <option value="simple">{t('ui.simpleMajority501')}</option>
+                    <option value="2/3">{t('ui.twoThirds23')}</option>
+                    <option value="consensus">{t('voting.consensusShort')}</option>
+                  </>}
                 </select>
               </div>
 
@@ -939,7 +944,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
                 <div>
                   <div style={{ fontSize: '1rem', fontWeight: '800' }}>{asunto}</div>
                   <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)' }}>
-                    {t('counts.delegationsMajority', { count: totalAsistentes })} {tipoMayoria} · {tipoVotacion === 'substantive' ? t('voting.substantiveShort') : t('voting.proceduralShort')}
+                    {t('counts.delegationsMajority', { count: totalAsistentes })} {camara?.mayorias[mayoriaActiva(camara, votacionSesion)]?.nombre ?? (tipoMayoria === 'relativa' ? t('voting.relative') : tipoMayoria)} · {tipoVotacion === 'substantive' ? t('voting.substantiveShort') : t('voting.proceduralShort')}
                   </div>
                 </div>
               </div>

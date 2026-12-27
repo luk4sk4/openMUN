@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import CountryFlag from '../common/CountryFlag';
 import { CrisisSeverity } from '../crisis/CrisisBadges';
 import { useCrisis } from '../crisis/useCrisis';
+import Hemiciclo from '../camara/Hemiciclo';
 import { useSession } from '../../context/SessionContext';
 import { useReloj, useRestante } from '../../hooks/useRelojDebate';
 import { cuentaAtras, haEmpezado, minutosSegundos, resumenSala } from '../../utils/estadoSala';
@@ -77,6 +78,7 @@ export default function RoomScreen({ ventana }) {
             <p className="room-screen-called"><CountryFlag bandera={sala.votacion.enTurno.bandera} nombre={sala.votacion.enTurno.nombre} width="clamp(40px, 5vw, 88px)" height="clamp(30px, 3.75vw, 66px)" />
               {t('voting.votingNow', { country: sala.votacion.enTurno.nombre })}</p>
           )}
+          {session.camara?.tipo === 'parlamento' ? <div className="room-screen-chamber"><Hemiciclo paises={session.paises} camara={session.camara} sesion={session.votacionSesion} /></div> : <>
           <dl className="room-screen-votes">
             {[['favor', t('voting.inFavor'), 'success'], ['contra', t('voting.against'), 'danger'], ['abstencion', t('voting.abstention'), 'warning'], ['pendientes', t('roomScreen.pending'), 'none']]
               .filter(([clave]) => clave !== 'abstencion' || sala.votacion.conAbstencion).map(([clave, nombre, tono]) => (
@@ -88,6 +90,7 @@ export default function RoomScreen({ ventana }) {
               ? <>{t(`roomScreen.result.${sala.votacion.estado}`)}{sala.votacion.decidida && <small>{t('voting.decidedByChair')}</small>}</>
               : sala.votacion.requeridos > 0 ? t('roomScreen.needed', { count: sala.votacion.requeridos }) : t('voting.consensus')}
           </p>
+          </>}
         </main>
       )}
 

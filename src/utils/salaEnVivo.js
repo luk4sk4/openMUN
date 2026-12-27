@@ -5,6 +5,7 @@ import { esSustantiva, puedeAbstenerse } from './votacion.js';
 // Por qué esta delegación no puede abstenerse en la votación abierta (clave de traducción), o null.
 export function motivoSinAbstencion(pais, votacionSesion) {
   if (puedeAbstenerse(pais, votacionSesion)) return null;
+  if (votacionSesion?.sinAbstencion === true) return 'voting.noAbstentionsHere';
   return esSustantiva(votacionSesion)
     ? 'ui.presentAndVotingCannotAbstain2'
     : 'ui.proceduralVoteAbstentionsAreNotAllowed';

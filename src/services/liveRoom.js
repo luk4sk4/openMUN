@@ -116,6 +116,7 @@ function comiteDeEsteNavegador(roomSettings) {
     caucusActivo: leer('openmun_caucus', null),
     agendaSesion: leer('openmun_agenda', null),
     votacionSesion: leer('openmun_votacion', null),
+    camara: leer('openmun_camara', null),
     enmiendasSesion: leer('openmun_enmiendas', null),
     roomSettings
   };

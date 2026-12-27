@@ -27,6 +27,9 @@ const ControladorEnmiendas = lazyWithRetry(() => import('./ControladorEnmiendas'
 const CronometroEnmiendas = lazyWithRetry(() => import('./CronometroEnmiendas'), 'CronometroEnmiendas');
 const PanelEnmiendasVotacion = lazyWithRetry(() => import('./PanelEnmiendasVotacion'), 'PanelEnmiendasVotacion');
 
+const HemicicloWidget = lazyWithRetry(() => import('../camara/HemicicloWidget'), 'HemicicloWidget');
+const OrdenDebate = lazyWithRetry(() => import('../camara/OrdenDebate'), 'OrdenDebate');
+const Personajes = lazyWithRetry(() => import('../camara/Personajes'), 'Personajes');
 
 const WidgetRegistry = {
   // Widgets Canónicos Únicos
@@ -52,6 +55,9 @@ const WidgetRegistry = {
   "gestor_crisis": GestorCrisis,
   "tele_noticias": TeleNoticiasCrisis,
   "pizarra_interactiva": PizarraInteractiva,
+  "hemiciclo": HemicicloWidget,
+  "orden_debate": OrdenDebate,
+  "personajes": Personajes,
 
   // Alias y Compatibilidad Retroactiva
   "mini_voting": MiniVotacion,

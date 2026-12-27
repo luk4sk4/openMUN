@@ -39,7 +39,8 @@ for (const template of recent) test(`${template.id}: chamber, sources and charac
   assert.equal(new Set(letters).size, letters.length, 'repeated letters');
   for (const p of paises) {
     if (p.siglas) assert.ok(p.siglas.length >= 2 && p.siglas.length <= 5, `${p.nombre}: ${p.siglas}`);
-    if (p.bandera.startsWith('data:')) assert.ok(decodeURIComponent(p.bandera).includes(`>${p.siglas.replace('&', '&amp;')}</text>`), `${p.nombre}: the badge shows other letters`);
+    // A country with the flag of its time has no letters; every other badge shows its own.
+    if (p.bandera.includes('%3Ctext')) assert.ok(decodeURIComponent(p.bandera).includes(`>${p.siglas.replace('&', '&amp;')}</text>`), `${p.nombre}: the badge shows other letters`);
     assert.doesNotMatch(p.cargo ?? '', /\b0 |\b1 \w+s\b/, `${p.nombre}: ${p.cargo}`);
   }
   const seats = paises.filter(p => p.escanos);
@@ -54,4 +55,21 @@ for (const template of recent) test(`${template.id}: chamber, sources and charac
   if (template.panel.includes('personajes')) for (const p of paises) assert.ok(p.cargo && p.poderes && p.bloque, `${p.nombre}: incomplete character`);
   // Other people's works always carry the notice; the zombie outbreak is ours.
   if (fantasy && id !== 'brote_zombi') assert.match(template.aviso, /^Plantilla no oficial/);
+});
+
+test('a template arrives at the committee with its seats, its characters and the rules of its chamber', async () => {
+  const { cargaDePlantilla, camaraDePlantilla } = await import('../src/plantillas/comites/usePlantillas.js');
+  const named = name => templates.find(p => p.nombre === name);
+  const commons = cargaDePlantilla(named('Cámara de los Comunes'));
+  assert.equal(commons.camara.tipo, 'parlamento');
+  assert.equal(commons.camara.sinAbstencion, true);
+  const labour = commons.paises.find(p => p.siglas === 'LAB');
+  assert.ok(labour.escanos > 400 && labour.color && labour.estatus === 'Ausente');
+  const excomm = cargaDePlantilla(templates.find(p => p.nombre.startsWith('ExComm')));
+  assert.equal(excomm.camara.tipo, 'personajes');
+  assert.ok(excomm.paises.every(p => p.cargo && p.bloque));
+  // A committee of the UN keeps the rules it always had.
+  assert.equal(camaraDePlantilla({ id: 'x', nombre: 'Consejo' }), null);
+  // The delegations the chair has edited are the ones that arrive.
+  assert.deepEqual(cargaDePlantilla(named('Cámara de los Comunes'), [labour]).paises, [labour]);
 });

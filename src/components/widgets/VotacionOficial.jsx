@@ -23,11 +23,11 @@ import { ListaDerechos } from './VotosConDerechos';
 import CountryFlag from '../common/CountryFlag';
 import { useTranslation } from 'react-i18next';
 import { useVotacion } from '../../hooks/useVotacion';
-import { BotonVotacion, PaseDeLista, ReglasVotacion } from './ControlVotacion';
+import { BotonVotacion, MayoriasCamara, PaseDeLista, ReglasVotacion } from './ControlVotacion';
 
 const VotacionOficial = () => {
   const { t } = useTranslation();
-  const { votacionSesion, registrarVotoPais, configurarVotacion, siguienteTemaAgenda } = useSession();
+  const { votacionSesion, registrarVotoPais, configurarVotacion, siguienteTemaAgenda, camara } = useSession();
   const votacion = useVotacion();
   const { paises, votantes, votos, resultado, textoRequerido, tipoVotacion, tipoMayoria, aplicarVeto, hayVeto,
     enTurno } = votacion;
@@ -225,8 +225,8 @@ const VotacionOficial = () => {
             </button>
           </div>
 
-          {/* Selector de Mayoría en Pastillas Compactas */}
-          <div style={{
+          {/* Selector de Mayoría en Pastillas Compactas: las de la cámara, si es un parlamento */}
+          {camara?.mayorias.length ? <MayoriasCamara camara={camara} sesion={votacionSesion} /> : <div style={{
             display: 'inline-flex',
             alignItems: 'center',
             backgroundColor: 'var(--input-bg, var(--panel-color))',
@@ -291,7 +291,7 @@ const VotacionOficial = () => {
             >
               {t('voting.consensusShort', 'Consenso')}
             </button>
-          </div>
+          </div>}
         </div>
 
         {/* Fila 3: la última palabra de la Mesa y el mínimo de votos */}

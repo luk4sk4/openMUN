@@ -21,11 +21,12 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
 import { useVotacion } from '../../hooks/useVotacion';
-import { BotonVotacion, PaseDeLista, ReglasVotacion } from './ControlVotacion';
+import { BotonVotacion, MayoriasCamara, PaseDeLista, ReglasVotacion } from './ControlVotacion';
 import CountryFlag from '../common/CountryFlag';
 import { normalizarBandera } from '../../utils/flags';
 import { identificarPais } from '../../utils/paises';
 import { mayoriasDe } from '../../utils/votacion';
+import { mayoriaActiva } from '../../../backend/luax/src/shared/camara.mjs';
 import worldSvgRaw from '../../assets/world.svg?raw';
 
 // Normalizador estricto de texto
@@ -173,7 +174,7 @@ const PARSED_WORLD_PATHS = (() => {
 
 const MapaVotacion = ({ isLight: propIsLight }) => {
   const { t } = useTranslation();
-  const { votacionSesion, registrarVotoPais, configurarVotacion, siguienteTemaAgenda } = useSession();
+  const { votacionSesion, registrarVotoPais, configurarVotacion, siguienteTemaAgenda, camara } = useSession();
   const votacion = useVotacion();
   const { paises, votos, tipoVotacion, tipoMayoria, aplicarVeto, hayVeto, enTurno: paisActualRollCall, dejarPase, paseAbierto: modoRollCall } = votacion;
   const rollCallFinalizado = modoRollCall && votacion.pase.terminado;
@@ -495,7 +496,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                   border: '1px solid var(--border-color)'
                 }}
               >
-                {tipoMayoria === 'simple' ? t('voting.simpleMajority', 'Mayoría 50%+1') : (tipoMayoria === '2/3' ? t('voting.twoThirds', 'Mayoría 2/3') : t('voting.consensus', 'Consenso'))}
+                {camara?.mayorias[mayoriaActiva(camara, votacionSesion)]?.nombre ?? (tipoMayoria === 'relativa' ? t('voting.relative') : tipoMayoria === 'simple' ? t('voting.simpleMajority', 'Mayoría 50%+1') : (tipoMayoria === '2/3' ? t('voting.twoThirds', 'Mayoría 2/3') : t('voting.consensus', 'Consenso')))}
               </span>
 
               {aplicarVeto && hayVeto && (
@@ -1021,7 +1022,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
             <label style={{ fontSize: '0.74rem', fontWeight: '750', color: 'var(--text-color)' }}>
               {t('voting.majorityRequired', 'Regla de Mayoría Requerida')}
             </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.45rem' }}>
+            {camara?.mayorias.length ? <MayoriasCamara camara={camara} sesion={votacionSesion} /> : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.45rem' }}>
               {/* Mayoría Simple */}
               <button
                 type="button"
@@ -1087,7 +1088,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
                   {t('voting.requiresZeroAgainst', '0 en contra')}
                 </div>
               </button>
-            </div>
+            </div>}
           </div>
 
           {/* 4. Veto P5: solo si puede contar (sustantiva y alguien con veto en la sala) */}

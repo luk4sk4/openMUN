@@ -13,7 +13,7 @@ Procedimientos detallados: [runbook de la migración](MIGRACION_LUAX.md) y [Open
 | Nginx | LUAX, [`backend/luax/deploy/`](../backend/luax/deploy/) | 16.384 conexiones por *worker*. Medido: 2.500 *websockets* abiertos a la vez desde fuera |
 | API de producción | `api.openmun.app` → PM2 `openmun-backend`, `releases/final.8635b817c802` (Node 24), `127.0.0.1:3005` | Base `openmun`, esquema 14, desde el 22 de diciembre a las 19:16 UTC |
 | Web de producción | `openmun.app` → `/var/www/openmun.release-5216fce` | `main`, desde el 23 de diciembre (solo cambió la imagen de compartir). Anterior: `release-8635b81` |
-| Pruebas | `pruebas.openmun.app` (`release-95c04c2`) y `pruebasapi` (`pruebas.95c04c24cd17`, Node 24, `:3007`, base `openmun_pruebas_95c04c24cd17`) | Rama `mejora/nueva-sesion-manual` (esquema 16), 152 commits por delante de `main`, desde el 27 de diciembre. Anterior: web `release-5216fce`, API `pruebas.aef5a11dabe2` con su propia base (esquema 14), sin tocar |
+| Pruebas | `pruebas.openmun.app` (`release-4e45273`) y `pruebasapi` (`pruebas.f2150f20f3ff`, Node 24, `:3007`, base `openmun_pruebas_f2150f20f3ff`) | Rama `mejora/plantillas-comites` (esquema 16, sin migración nueva): `mejora/nueva-sesion-manual` más las 22 plantillas de parlamentos, históricas y fantasía y el voto por escaños, desde el 27 de diciembre. Anterior: web `release-95c04c2`, API `pruebas.95c04c24cd17` con su propia base, sin tocar |
 | Backend antiguo | `/home/ubuntu/comites`, PM2 `comites-app` | Detenido desde el corte; SQLite congelado |
 | Supabase | Retirado el 29 de noviembre | Sus 8 cuentas eran pruebas: no se importó nada. Sitio `openmun-supabase` desactivado; quedan el registro DNS y el proyecto |
 

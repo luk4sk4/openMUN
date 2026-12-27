@@ -309,15 +309,15 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
   };
 
   // Drag Panning
-  const handleMouseDown = (e) => {
-    if (e.button !== 0) return;
+  const handlePointerDown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
     setIsPanning(true);
     setHasMovedPan(false);
     setStartPanPos({ x: e.clientX - pan.x, y: e.clientY - pan.y });
   };
 
-  const handleMouseMove = (e) => {
-    if (!isPanning) return;
+  const handlePointerMove = (e) => {
+    if (!isPanning || !e.isPrimary) return;
     const newX = e.clientX - startPanPos.x;
     const newY = e.clientY - startPanPos.y;
     if (Math.abs(newX - pan.x) > 4 || Math.abs(newY - pan.y) > 4) {
@@ -326,7 +326,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
     setPan({ x: newX, y: newY });
   };
 
-  const handleMouseUp = () => {
+  const handlePointerUp = () => {
     setIsPanning(false);
     setTimeout(() => setHasMovedPan(false), 50);
   };
@@ -1196,10 +1196,12 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
 
       {/* ─── CONTENEDOR DEL MAPA VECTORIAL INTERACTIVO PURO REACT ─── */}
       <div
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
         style={{
+          touchAction: zoom > 1 ? 'none' : 'pan-y', // ampliado, el dedo mueve el mapa; entero, también la página
           flex: 1,
           width: '100%',
           height: '100%',
@@ -1409,7 +1411,7 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
         {selectedCountryForVote && !modoRollCall && (
           <div
             onClick={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
             onKeyDown={(e) => {
               if (e.key === 'Escape') setSelectedCountryForVote(null);
             }}

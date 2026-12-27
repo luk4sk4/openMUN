@@ -1,6 +1,6 @@
 # Migración de OpenMUN a LUAX: estado actual
 
-Actualizado el 22 de diciembre de 2026 a las 19:20 UTC. Todo OpenMUN corre en LUAX (Oracle Cloud, Madrid, 82.70.73.77), sin el proxy de Cloudflare y sin Supabase. El mantenimiento terminó el 6 de diciembre a las 11:59 UTC: la web y la API de producción están abiertas.
+Actualizado el 27 de diciembre de 2026 a las 00:25 UTC. Todo OpenMUN corre en LUAX (Oracle Cloud, Madrid, 82.70.73.77), sin el proxy de Cloudflare y sin Supabase. El mantenimiento terminó el 6 de diciembre a las 11:59 UTC: la web y la API de producción están abiertas.
 
 Procedimientos detallados: [runbook de la migración](MIGRACION_LUAX.md) y [OpenMUN sin Cloudflare](SIN_CLOUDFLARE.md).
 
@@ -12,8 +12,8 @@ Procedimientos detallados: [runbook de la migración](MIGRACION_LUAX.md) y [Open
 | TLS | Let's Encrypt `openmun` en LUAX | Renueva `certbot.timer`. Solo TLS 1.2 y 1.3 |
 | Nginx | LUAX, [`backend/luax/deploy/`](../backend/luax/deploy/) | 16.384 conexiones por *worker*. Medido: 2.500 *websockets* abiertos a la vez desde fuera |
 | API de producción | `api.openmun.app` → PM2 `openmun-backend`, `releases/final.8635b817c802` (Node 24), `127.0.0.1:3005` | Base `openmun`, esquema 14, desde el 22 de diciembre a las 19:16 UTC |
-| Web de producción | `openmun.app` → `/var/www/openmun.release-5216fce` | `main`, el mismo código que pruebas, desde el 23 de diciembre (solo cambió la imagen de compartir). Anterior: `release-8635b81` |
-| Pruebas | `pruebas.openmun.app` (`release-5216fce`) y `pruebasapi` (`pruebas.aef5a11dabe2`, `:3007`, base `openmun_pruebas_aef5a11dabe2`) | El mismo código que producción (esquema 14) |
+| Web de producción | `openmun.app` → `/var/www/openmun.release-5216fce` | `main`, desde el 23 de diciembre (solo cambió la imagen de compartir). Anterior: `release-8635b81` |
+| Pruebas | `pruebas.openmun.app` (`release-95c04c2`) y `pruebasapi` (`pruebas.95c04c24cd17`, Node 24, `:3007`, base `openmun_pruebas_95c04c24cd17`) | Rama `mejora/nueva-sesion-manual` (esquema 16), 152 commits por delante de `main`, desde el 27 de diciembre. Anterior: web `release-5216fce`, API `pruebas.aef5a11dabe2` con su propia base (esquema 14), sin tocar |
 | Backend antiguo | `/home/ubuntu/comites`, PM2 `comites-app` | Detenido desde el corte; SQLite congelado |
 | Supabase | Retirado el 29 de noviembre | Sus 8 cuentas eran pruebas: no se importó nada. Sitio `openmun-supabase` desactivado; quedan el registro DNS y el proyecto |
 
@@ -30,7 +30,7 @@ Esquema 9 en producción desde el 28 de noviembre a las 23:48 UTC: un voto o una
 5. **Publicar lo que entró en `main` después de `457d316`: hecho.** Producción corre `main` (`8635b81`) desde el 22 de diciembre.
 6. **Hora de rondas de la prueba de carga:** hay que lanzarla desde una máquina sin el CGNAT de la línea doméstica. Desde ese PC, las pruebas contra pruebas fallan a partir de las 22:45 UTC por la red del generador, también con el código antiguo.
 7. **Detalles conocidos:** la política de privacidad sigue diciendo que los datos solo viven en el navegador, y en móvil el botón «Desconectar» del panel de la nube se sale de su tarjeta.
-8. **Esquemas 15 (firmas de resoluciones) y 16 (documentos recibidos por otro medio): pendientes** en pruebas y en producción. Al publicarlos: copia de la base, migrar (aplica los dos), `app-grants.sql` y arrancar la release. Producción, solo con el sí del dueño. Vuelta atrás en el [README del backend](../backend/luax/README.md#patrocinadores-y-firmantes-de-resoluciones-esquema-15).
+8. **Esquemas 15 (firmas de resoluciones) y 16 (documentos recibidos por otro medio): en pruebas desde el 27 de diciembre; pendientes en producción**, solo con el sí del dueño. Orden: copia de la base y ensayo de la migración sobre esa copia, migrar (aplica los dos), `app-grants.sql`, quitar las contraseñas antiguas de Secretaría y arrancar la release (`npm ci --omit=dev`: cambió el *lockfile*); después, la web. Las contraseñas se quitan porque ahora ese rol es «Mesa privada» y ve la puntuación: `UPDATE comites SET role_credentials = role_credentials - 'secretariat'` y `DELETE FROM sesiones WHERE rol='secretariat' AND perfil_id IS NULL`; al abrir la sala, cada Mesa pone una nueva. Vuelta atrás en el [README del backend](../backend/luax/README.md#patrocinadores-y-firmantes-de-resoluciones-esquema-15), probada en local con el código de producción: abre lo guardado por la versión nueva y no enseña la puntuación a nadie.
 
 ## Volver atrás
 

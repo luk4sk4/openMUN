@@ -1080,6 +1080,17 @@ nav, header {
 .dashboard-mode-option > svg { flex-shrink: 0; }
 .dashboard-mode-detail { min-width: 0; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: var(--muted-text); }
 .dashboard-mode-count { padding: 0 6px; border-radius: 999px; background: var(--success-soft); color: var(--success-color); font-variant-numeric: tabular-nums; }
+/* El idioma en la página de inicio: grande y a la vista, sin abrir el menú. */
+.language-toggle { align-self: flex-end; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--border-color); border-radius: var(--border-radius, 6px); background: var(--panel-color); color: var(--accent-color); }
+.language-toggle > svg { flex-shrink: 0; margin: 0 8px; }
+.language-toggle button { flex: 1; min-width: 112px; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text-color); font: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.language-toggle button:hover { background: var(--card-hover); }
+.language-toggle button[aria-pressed="true"] { border-color: var(--accent-color); background: var(--accent-soft); color: var(--accent-color); font-weight: 700; }
+.language-toggle button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .language-toggle { align-self: stretch; }
+  .language-toggle button { min-width: 0; }
+}
 .dashboard-sidebar-toggle { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--subborder-color); border-radius: 6px; background: transparent; color: var(--muted-text); cursor: pointer; transition: background .15s ease, color .15s ease, border-color .15s ease; }
 .dashboard-widgets-toggle { width: auto; min-height: 32px; padding: 0 10px; gap: 6px; font: inherit; font-size: .78rem; font-weight: 500; white-space: nowrap; }
 .dashboard-sidebar-toggle:hover { background: var(--card-hover); color: var(--text-color); border-color: var(--border-color); }

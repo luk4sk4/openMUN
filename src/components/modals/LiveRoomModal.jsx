@@ -228,6 +228,20 @@ export default function LiveRoomModal({ isOpen, onClose, initialTab }) {
                 <div className="live-actions">
                   <button type="button" className="live-btn" onClick={abrirMesaPrivada}><ExternalLink size={15} aria-hidden="true" />{t('liveRoom.openAs', { v0: t('mesaPrivada.open') })}</button>
                 </div>
+                {chairInRoom && roomId && (!oculto || revelar) && (
+                  <div className="live-invite">
+                    <div className="live-stack" style={{ gap: '8px' }}>
+                      <span className="live-label">{t('mesaPrivada.onDevice')}</span>
+                      <p className="live-help">{t('mesaPrivada.onDeviceHelp')}</p>
+                      <div className="live-actions">
+                        <button type="button" className="live-btn" onClick={() => { setTab('AJUSTES'); setVerPasswords(true); }}>
+                          <Key size={15} aria-hidden="true" />{t('mesaPrivada.showPassword')}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="live-qr" style={{ cursor: 'default' }}><QRCodeSVG value={`${enlace}&role=secretariat`} size={124} level="M" title={t('mesaPrivada.onDevice')} /></div>
+                  </div>
+                )}
               </section>
 
               {chairInRoom && (

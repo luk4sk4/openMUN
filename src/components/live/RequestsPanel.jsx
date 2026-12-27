@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, X, HelpCircle, Hand, FileText, Send } from 'lucide-react';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useSession } from '../../context/SessionContext';
-import CountryFlag from '../common/CountryFlag';
+import BanderaDelegacion from './BanderaDelegacion';
 import './live.css';
 
 // Lo que las delegaciones piden a la Mesa desde su dispositivo: puntos parlamentarios, turnos de
@@ -53,7 +53,7 @@ export default function RequestsPanel() {
   };
 
   const quien = nombre => (
-    <span className="live-item-who"><CountryFlag nombre={nombre} size="sm" /><span>{nombre || t('history.delegation')}</span></span>
+    <span className="live-item-who"><BanderaDelegacion nombre={nombre} /><span>{nombre || t('history.delegation')}</span></span>
   );
 
   return (

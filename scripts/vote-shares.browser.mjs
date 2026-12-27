@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { startApp } from './support/app.mjs';
+import { LOCAL, live, openPerson } from './support/person.mjs';
 
 let app;
 before(async () => { app = await startApp(); });
@@ -107,4 +108,36 @@ test('a UN committee has no vote shares to set', { timeout: 60_000 }, async () =
     assert.equal(await page.getByRole('button', { name: 'Reparto de votos' }).count(), 0);
     assert.equal(await page.locator('.attendance-votes').count(), 0);
   } finally { await context.close(); }
+});
+
+test('a party votes from its phone with all its votes, and everybody sees its badge', { timeout: 90_000 }, async () => {
+  const badge = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><rect width="4" height="3" fill="#2f6fb5"/></svg>')}`;
+  const chair = await openPerson(app, { ...LOCAL, openmun_paises: [{ id: 'pp', nombre: 'Grupo Popular', bandera: badge, escanos: 133, estatus: 'Presente' },
+    { id: 'psoe', nombre: 'Grupo Socialista', bandera: badge, escanos: 117, estatus: 'Presente' }] });
+  const phone = await openPerson(app, {}, { viewport: { width: 375, height: 812 } });
+  try {
+    const room = 'MUN-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+    await live(chair, 'async (room, access, roomId) => { await room.enterAsChair({ roomId }); }', room);
+    await phone.page.goto(`${app.url}/?mode=join&room=${room}`);
+    await phone.page.locator('.join-role', { hasText: 'Delega' }).click();
+    await phone.page.locator('.join-submit').click();
+    await phone.page.getByRole('button', { name: /Grupo Popular/ }).first().click();
+    await phone.page.keyboard.press('Enter');
+    await phone.page.locator('.room-status').waitFor();
+
+    await chair.page.locator('.dashboard-tabs-scroll button', { hasText: 'Votación' }).first().click();
+    await chair.page.locator('.vote-open-button').first().click();
+    const card = phone.page.locator('.live-vote');
+    await card.getByText('Tu voto vale 133 votos.').waitFor();
+    await card.getByRole('button', { name: 'A Favor', exact: true }).click();
+    await chair.page.getByText('133/250').first().waitFor();
+
+    // Its badge, not the flag of the UN: on its own phone and in what it asks the chair for.
+    const isBadge = src => src.startsWith('data:image/svg+xml');
+    assert.ok(isBadge(await phone.page.locator('header img[alt*="Grupo Popular"], [class*="header"] img[alt*="Grupo Popular"], [class*="bar"] img[alt*="Grupo Popular"]').first().getAttribute('src')), 'on the phone');
+    await live(phone, 'room => room.requestSpeaking("MOTION", { tipo: "Caucus Moderado", tema: "Vivienda", tiempoTotal: 600, tiempoOrador: 45 })');
+    await chair.page.locator('.dashboard-tabs-scroll button', { hasText: 'Debate' }).first().click();
+    assert.ok(isBadge(await chair.page.locator('.live-inline-request img').first().getAttribute('src')), 'in the chair\'s requests');
+    assert.deepEqual([chair.errors, phone.errors], [[], []]);
+  } finally { await chair.close(); await phone.close(); }
 });

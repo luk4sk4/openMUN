@@ -326,7 +326,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const delegateNavbar = (
     <ConsoleNavbar
       title={t('views.delegate.title', 'Panel de Delegación')}
-      roleBadge={fueraDeLaSala ? t('connection.notConnectedBadge') : clientCountry ? <><CountryFlag nombre={clientCountry} size="sm" />{clientCountry}</> : t('views.join.selectCountry', 'Selección de Delegación')}
+      roleBadge={fueraDeLaSala ? t('connection.notConnectedBadge') : clientCountry ? <><CountryFlag bandera={miPaisObj?.bandera} nombre={clientCountry} size="sm" />{clientCountry}</> : t('views.join.selectCountry', 'Selección de Delegación')}
       nombreComite={state.comision || state.nombreComite}
       agendaSesion={state.agendaSesion}
       roomId={roomId}

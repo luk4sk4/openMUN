@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, X, Hand } from 'lucide-react';
 import { useLiveRoom } from '../../context/LiveRoomContext';
-import CountryFlag from '../common/CountryFlag';
+import BanderaDelegacion from './BanderaDelegacion';
 import './live.css';
 
 // Lo que las delegaciones piden para una lista (GSL o caucus) o para la pizarra (MOTION), para
@@ -34,7 +34,7 @@ export default function TurnRequestsInline({ speechType }) {
           return (
             <li key={req.id} className="live-inline-request">
               <span className="live-item-who">
-                <CountryFlag nombre={req.country} size="sm" />
+                <BanderaDelegacion nombre={req.country} />
                 <span className="live-inline-request-name">{pais}{esMocion && <span className="live-inline-request-detail">{detalle(req)}</span>}</span>
               </span>
               <span className="live-inline-request-actions">

@@ -225,7 +225,12 @@ const MatrizPaises = () => {
             </span>
           )}
 
-          {votosDe(p) > 1 && <span className="attendance-votes">{t('counts.votes', { count: votosDe(p) })}</span>}
+          {votosDe(p) > 1 && (
+            <span className="attendance-votes" title={t('counts.votes', { count: votosDe(p) })}>
+              <span className="attendance-label-long">{t('counts.votes', { count: votosDe(p) })}</span>
+              <span className="attendance-label-short" aria-hidden="true">{votosDe(p)}</span>
+            </span>
+          )}
           {p.observador && <span className="attendance-observer" title={t('voting.observerHint')}>{t('voting.observer')}</span>}
 
           {/* Botón / Indicador de veto */}

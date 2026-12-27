@@ -34,8 +34,9 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
       await page.goto(app.url + '/');
       await page.locator('.dashboard-tabs-scroll button').first().click();
       await page.locator('.committee-templates button', { hasText: 'Congreso de los Diputados' }).click();
+      const share = votes => width === 375 ? votes : `${votes} votos`; // a phone shows the number alone, so the names fit
       const row = name => page.locator('.attendance-row', { hasText: name });
-      await row('Grupo Popular').getByText('133 votos').waitFor();
+      await row('Grupo Popular').locator('.attendance-votes').getByText(share('133'), { exact: true }).locator('visible=true').waitFor();
 
       // Everything at once.
       await page.getByRole('button', { name: 'Reparto de votos' }).click();
@@ -56,7 +57,7 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
       assert.ok(await fits(), 'no sideways scroll');
       await dialog.getByRole('button', { name: 'Guardar' }).click();
       await dialog.waitFor({ state: 'detached' });
-      await row('Grupo Popular').getByText('100 votos').waitFor();
+      await row('Grupo Popular').locator('.attendance-votes').getByText(share('100'), { exact: true }).locator('visible=true').waitFor();
       await until(page, list => list.find(p => p.nombre === 'Grupo Popular').escanos === 100);
 
       // Closing without saving changes nothing, and one party can be changed from its own window.
@@ -73,7 +74,7 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
       await edit.locator('.edit-country-votes').scrollIntoViewIfNeeded();
       await shot('editar');
       await edit.getByRole('button', { name: 'Guardar' }).click();
-      await row('Grupo VOX').getByText('70 votos').waitFor();
+      await row('Grupo VOX').locator('.attendance-votes').getByText(share('70'), { exact: true }).locator('visible=true').waitFor();
       assert.equal((await countries(page)).find(p => p.nombre === 'Grupo Popular').escanos, 100);
 
       // Two parties of the ten, with 170 of the 335 seats, pass a bill.

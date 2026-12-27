@@ -1,0 +1,233 @@
+{
+  "id": "primera_cruzada_1095",
+  "nombre": "Primera Cruzada (1095)",
+  "descripcion": "Crisis de dos salas: príncipes cristianos por un lado; selyúcidas y fatimíes, divididos, por el otro.",
+  "categoria": "Crisis conjunta / Histórico",
+  "inicio": "1095-11-27",
+  "apertura": "Es 27 de noviembre de 1095. En Clermont, el papa llama a marchar sobre Jerusalén. Bizancio había pedido mercenarios y va a recibir ejércitos. Los selyúcidas están divididos.",
+  "camara": {
+    "disposicion": "circulo",
+    "unidad": "votos",
+    "mayorias": [
+      {
+        "nombre": "Simple",
+        "regla": "mas_si_que_no"
+      }
+    ],
+    "salas": [
+      "Cristiandad",
+      "Selyúcidas y fatimíes"
+    ]
+  },
+  "terminos": {
+    "delegacion": "Personaje",
+    "mesa": "Dirección de crisis"
+  },
+  "turnos": [
+    {
+      "nombre": "Lectura del parte de crisis",
+      "segundos": 120
+    },
+    {
+      "nombre": "Ronda de reacciones",
+      "segundos": 60
+    },
+    {
+      "nombre": "Debate moderado",
+      "segundos": 600
+    },
+    {
+      "nombre": "Negociación entre salas",
+      "segundos": 900
+    },
+    {
+      "nombre": "Votación de directivas",
+      "segundos": 300
+    }
+  ],
+  "temas": [
+    "¿Quién dirige la expedición?",
+    "Alianza o guerra con Bizancio",
+    "Antioquía"
+  ],
+  "panel": [
+    "personajes",
+    "gestor_crisis",
+    "cronometro_dual",
+    "mini_votacion"
+  ],
+  "fuentes": [
+    {
+      "titulo": "AUMUN 2026 (Universidad Autónoma de Madrid), crisis histórica bicameral",
+      "url": "https://mymun.com/conferences/aumun-2026"
+    }
+  ],
+  "actualizado": "2026-12-27",
+  "paises": [
+    {
+      "nombre": "Papa Urbano II",
+      "siglas": "URB",
+      "cargo": "Papa",
+      "bloque": "Cristiandad",
+      "poderes": "Concede la indulgencia y fija la fecha de partida",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EURB%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Alejo I Comneno",
+      "siglas": "ALE",
+      "cargo": "Emperador bizantino",
+      "bloque": "Cristiandad",
+      "poderes": "Controla el paso por Constantinopla y los víveres",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EALE%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Ademar de Le Puy",
+      "siglas": "ADE",
+      "cargo": "Legado papal",
+      "bloque": "Cristiandad",
+      "poderes": "Arbitra entre los príncipes en nombre del papa",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EADE%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Raimundo de Tolosa",
+      "siglas": "RAI",
+      "cargo": "Conde de Tolosa",
+      "bloque": "Cristiandad",
+      "poderes": "Paga uno de los mayores ejércitos",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ERAI%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Godofredo de Bouillón",
+      "siglas": "GOD",
+      "cargo": "Duque de Baja Lorena",
+      "bloque": "Cristiandad",
+      "poderes": "Reúne tropas de Lorena y del Imperio",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EGOD%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Bohemundo de Tarento",
+      "siglas": "BOH",
+      "cargo": "Príncipe normando",
+      "bloque": "Cristiandad",
+      "poderes": "Conoce a los bizantinos y sabe asediar",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EBOH%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Roberto de Normandía",
+      "siglas": "ROB",
+      "cargo": "Duque de Normandía",
+      "bloque": "Cristiandad",
+      "poderes": "Empeña su ducado para pagar a sus hombres",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EROB%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Hugo de Vermandois",
+      "siglas": "HUG",
+      "cargo": "Hermano del rey de Francia",
+      "bloque": "Cristiandad",
+      "poderes": "Trae el apoyo de la casa real francesa",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EHUG%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Barkiaruq",
+      "siglas": "BAR",
+      "cargo": "Sultán selyúcida",
+      "bloque": "Selyúcidas y fatimíes",
+      "poderes": "Puede llamar a los emires, si le obedecen",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EBAR%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Kilij Arslan",
+      "siglas": "KIL",
+      "cargo": "Sultán de Rum",
+      "bloque": "Selyúcidas y fatimíes",
+      "poderes": "Corta los caminos de Anatolia",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EKIL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Yaghi-Siyan",
+      "siglas": "YAG",
+      "cargo": "Gobernador de Antioquía",
+      "bloque": "Selyúcidas y fatimíes",
+      "poderes": "Defiende Antioquía y sus murallas",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EYAG%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Kerbogha",
+      "siglas": "KER",
+      "cargo": "Atabeg de Mosul",
+      "bloque": "Selyúcidas y fatimíes",
+      "poderes": "Reúne el ejército de socorro",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EKER%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Duqaq",
+      "siglas": "DUQ",
+      "cargo": "Emir de Damasco",
+      "bloque": "Selyúcidas y fatimíes",
+      "poderes": "Manda la caballería de Damasco",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EDUQ%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Ridwan",
+      "siglas": "RID",
+      "cargo": "Emir de Alepo",
+      "bloque": "Selyúcidas y fatimíes",
+      "poderes": "Pacta con cualquiera para salvar Alepo",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ERID%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Al-Afdal",
+      "siglas": "AFD",
+      "cargo": "Visir fatimí",
+      "bloque": "Selyúcidas y fatimíes",
+      "poderes": "Negocia con los francos y disputa Jerusalén",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EAFD%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    }
+  ]
+}

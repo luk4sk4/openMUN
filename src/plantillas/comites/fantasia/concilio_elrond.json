@@ -1,0 +1,208 @@
+{
+  "id": "concilio_elrond",
+  "nombre": "Concilio de Elrond",
+  "descripcion": "Elfos, enanos, hombres y hobbits deciden en Rivendel qué hacer con el Anillo.",
+  "categoria": "Crisis / Fantasía",
+  "aviso": "Plantilla no oficial hecha por aficionados. El Señor de los Anillos pertenece a sus titulares; OpenMUN no tiene relación con ellos.",
+  "inicio_texto": "25 de octubre de 3018, Tercera Edad",
+  "apertura": "Es 25 de octubre de 3018. El Anillo Único está en Rivendel y los Nueve lo buscan. Cada pueblo ha venido por su propio problema y descubre que es el mismo.",
+  "camara": {
+    "disposicion": "circulo",
+    "unidad": "votos",
+    "mayorias": [
+      {
+        "nombre": "Simple",
+        "regla": "mas_si_que_no"
+      }
+    ]
+  },
+  "terminos": {
+    "delegacion": "Personaje",
+    "mesa": "Dirección de crisis"
+  },
+  "turnos": [
+    {
+      "nombre": "Relato de cada pueblo",
+      "segundos": 180
+    },
+    {
+      "nombre": "Ronda de reacciones",
+      "segundos": 60
+    },
+    {
+      "nombre": "Debate moderado",
+      "segundos": 600
+    },
+    {
+      "nombre": "Decisión sobre el Anillo",
+      "segundos": 300
+    }
+  ],
+  "temas": [
+    "¿Destruir, esconder o usar el Anillo?",
+    "¿Quién forma la Compañía?",
+    "La defensa de Gondor"
+  ],
+  "panel": [
+    "personajes",
+    "gestor_crisis",
+    "cronometro_dual",
+    "mini_votacion"
+  ],
+  "fuentes": [
+    {
+      "titulo": "Harvard Model UN, Elrond’s Council",
+      "url": "https://www.harvardmun.org/lor"
+    },
+    {
+      "titulo": "TechMUN 2024 (Georgia Tech), guía",
+      "url": "https://gtmun.gatech.edu/wp-content/uploads/2024/01/lotr-bgg-v1.pdf"
+    }
+  ],
+  "actualizado": "2026-12-27",
+  "paises": [
+    {
+      "nombre": "Elrond",
+      "siglas": "ELR",
+      "cargo": "Señor de Rivendel",
+      "bloque": "Elfos",
+      "poderes": "Convoca el Concilio y elige a la Compañía",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EELR%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Glorfindel",
+      "siglas": "GLF",
+      "cargo": "Señor elfo",
+      "bloque": "Elfos",
+      "poderes": "Puede enfrentarse a los Nazgûl",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EGLF%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Erestor",
+      "siglas": "ERE",
+      "cargo": "Consejero de Elrond",
+      "bloque": "Elfos",
+      "poderes": "Propone alternativas y mide sus riesgos",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EERE%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Galdor",
+      "siglas": "GAL",
+      "cargo": "Enviado de los Puertos",
+      "bloque": "Elfos",
+      "poderes": "Habla por los Puertos y conoce el mar",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EGAL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Legolas",
+      "siglas": "LEG",
+      "cargo": "Enviado del Bosque Negro",
+      "bloque": "Elfos",
+      "poderes": "Explora y trae noticias de Gollum",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ELEG%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Glóin",
+      "siglas": "GLO",
+      "cargo": "Enviado de Erebor",
+      "bloque": "Enanos",
+      "poderes": "Trae la oferta de Mordor a los enanos",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EGLO%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Gimli",
+      "siglas": "GIM",
+      "cargo": "Hijo de Glóin",
+      "bloque": "Enanos",
+      "poderes": "Conoce los caminos bajo la montaña",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EGIM%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Aragorn",
+      "siglas": "ARA",
+      "cargo": "Heredero de Isildur",
+      "bloque": "Hombres",
+      "poderes": "Guía por tierras salvajes y reclama Gondor",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EARA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Boromir",
+      "siglas": "BOR",
+      "cargo": "Enviado de Gondor",
+      "bloque": "Hombres",
+      "poderes": "Habla por Gondor y sus ejércitos",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EBOR%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Frodo Bolsón",
+      "siglas": "FRO",
+      "cargo": "Portador del Anillo",
+      "bloque": "Hobbits",
+      "poderes": "Tiene el Anillo y decide a quién se lo entrega",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EFRO%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Bilbo Bolsón",
+      "siglas": "BIL",
+      "cargo": "Antiguo portador",
+      "bloque": "Hobbits",
+      "poderes": "Sabe cómo actúa el Anillo",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EBIL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Samsagaz Gamyi",
+      "siglas": "SAM",
+      "cargo": "Compañero de Frodo",
+      "bloque": "Hobbits",
+      "poderes": "No se separa de Frodo, aunque nadie le haya invitado",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ESAM%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Gandalf",
+      "siglas": "GAN",
+      "cargo": "Mago",
+      "bloque": "Istari",
+      "poderes": "Revela la traición de Saruman",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EGAN%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    }
+  ]
+}

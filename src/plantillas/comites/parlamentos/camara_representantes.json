@@ -1,0 +1,537 @@
+{
+  "id": "camara_representantes",
+  "nombre": "Cámara de Representantes de EE. UU.",
+  "descripcion": "50 delegaciones estatales, cada una con sus escaños. Incluye el reparto por partidos del 120.º Congreso.",
+  "categoria": "Parlamento / Estados Unidos",
+  "camara": {
+    "disposicion": "hemiciclo",
+    "total": 435,
+    "unidad": "escaños",
+    "mayorias": [
+      {
+        "nombre": "Simple",
+        "regla": "mas_si_que_no"
+      },
+      {
+        "nombre": "Mayoría de la Cámara",
+        "votos": 218
+      },
+      {
+        "nombre": "Dos tercios (anular un veto)",
+        "votos": 290
+      }
+    ],
+    "partidos": [
+      {
+        "nombre": "Demócratas",
+        "siglas": "D",
+        "color": "#2f6fb5",
+        "escanos": 260
+      },
+      {
+        "nombre": "Republicanos",
+        "siglas": "R",
+        "color": "#d0312d",
+        "escanos": 175
+      }
+    ]
+  },
+  "terminos": {
+    "delegacion": "Delegación estatal",
+    "mesa": "Speaker"
+  },
+  "turnos": [
+    {
+      "nombre": "Intervenciones de un minuto",
+      "segundos": 60
+    },
+    {
+      "nombre": "Debate general, por partido",
+      "segundos": 1800
+    },
+    {
+      "nombre": "Enmienda: cinco minutos",
+      "segundos": 300
+    },
+    {
+      "nombre": "Votación electrónica",
+      "segundos": 900
+    }
+  ],
+  "temas": [
+    "Presupuesto y cierre del Gobierno",
+    "Reforma migratoria",
+    "Regulación de la inteligencia artificial"
+  ],
+  "panel": [
+    "hemiciclo",
+    "orden_debate",
+    "dos_camaras"
+  ],
+  "pareja": "senado_eeuu",
+  "fecha_reparto": "2027-01-03",
+  "nota": "Reparto por partidos según los resultados publicados por los medios.",
+  "fuentes": [
+    {
+      "titulo": "U.S. News, resultados finales de 2026",
+      "url": "https://www.usnews.com/news/national-news/articles/2026-midterm-results-which-races-are-still-undecided"
+    },
+    {
+      "titulo": "Congress Countdown, 2026",
+      "url": "https://www.congresscountdown.com/elections/2026"
+    }
+  ],
+  "actualizado": "2026-12-27",
+  "paises": [
+    {
+      "nombre": "Alabama",
+      "siglas": "AL",
+      "escanos": 7,
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EAL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Alaska",
+      "siglas": "AK",
+      "escanos": 1,
+      "color": "#c0592f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23c0592f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EAK%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Arizona",
+      "siglas": "AZ",
+      "escanos": 9,
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%231a1a1a'%3EAZ%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Arkansas",
+      "siglas": "AR",
+      "escanos": 4,
+      "color": "#8a5a9e",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%238a5a9e'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EAR%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "California",
+      "siglas": "CA",
+      "escanos": 52,
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%231a1a1a'%3ECA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Colorado",
+      "siglas": "CO",
+      "escanos": 8,
+      "color": "#2f8f8a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f8f8a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%231a1a1a'%3ECO%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Connecticut",
+      "siglas": "CT",
+      "escanos": 5,
+      "color": "#a83d4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23a83d4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3ECT%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Delaware",
+      "siglas": "DE",
+      "escanos": 1,
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EDE%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Florida",
+      "siglas": "FL",
+      "escanos": 28,
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EFL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Georgia",
+      "siglas": "GA",
+      "escanos": 14,
+      "color": "#c0592f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23c0592f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EGA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Hawái",
+      "siglas": "HI",
+      "escanos": 2,
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%231a1a1a'%3EHI%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Idaho",
+      "siglas": "ID",
+      "escanos": 2,
+      "color": "#8a5a9e",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%238a5a9e'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EID%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Illinois",
+      "siglas": "IL",
+      "escanos": 17,
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%231a1a1a'%3EIL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Indiana",
+      "siglas": "IN",
+      "escanos": 9,
+      "color": "#2f8f8a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f8f8a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%231a1a1a'%3EIN%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Iowa",
+      "siglas": "IA",
+      "escanos": 4,
+      "color": "#a83d4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23a83d4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EIA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Kansas",
+      "siglas": "KS",
+      "escanos": 4,
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EKS%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Kentucky",
+      "siglas": "KY",
+      "escanos": 6,
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EKY%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Luisiana",
+      "siglas": "LA",
+      "escanos": 6,
+      "color": "#c0592f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23c0592f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3ELA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Maine",
+      "siglas": "ME",
+      "escanos": 2,
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%231a1a1a'%3EME%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Maryland",
+      "siglas": "MD",
+      "escanos": 8,
+      "color": "#8a5a9e",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%238a5a9e'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EMD%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Massachusetts",
+      "siglas": "MA",
+      "escanos": 9,
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%231a1a1a'%3EMA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Míchigan",
+      "siglas": "MI",
+      "escanos": 13,
+      "color": "#2f8f8a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f8f8a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%231a1a1a'%3EMI%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Minnesota",
+      "siglas": "MN",
+      "escanos": 8,
+      "color": "#a83d4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23a83d4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EMN%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Misisipi",
+      "siglas": "MS",
+      "escanos": 4,
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EMS%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Misuri",
+      "siglas": "MO",
+      "escanos": 8,
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EMO%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Montana",
+      "siglas": "MT",
+      "escanos": 2,
+      "color": "#c0592f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23c0592f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EMT%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Nebraska",
+      "siglas": "NE",
+      "escanos": 3,
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%231a1a1a'%3ENE%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Nevada",
+      "siglas": "NV",
+      "escanos": 4,
+      "color": "#8a5a9e",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%238a5a9e'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3ENV%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Nuevo Hampshire",
+      "siglas": "NH",
+      "escanos": 2,
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%231a1a1a'%3ENH%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Nueva Jersey",
+      "siglas": "NJ",
+      "escanos": 12,
+      "color": "#2f8f8a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f8f8a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%231a1a1a'%3ENJ%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Nuevo México",
+      "siglas": "NM",
+      "escanos": 3,
+      "color": "#a83d4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23a83d4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3ENM%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Nueva York",
+      "siglas": "NY",
+      "escanos": 26,
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3ENY%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Carolina del Norte",
+      "siglas": "NC",
+      "escanos": 14,
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3ENC%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Dakota del Norte",
+      "siglas": "ND",
+      "escanos": 1,
+      "color": "#c0592f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23c0592f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3END%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Ohio",
+      "siglas": "OH",
+      "escanos": 15,
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%231a1a1a'%3EOH%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Oklahoma",
+      "siglas": "OK",
+      "escanos": 5,
+      "color": "#8a5a9e",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%238a5a9e'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EOK%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Oregón",
+      "siglas": "OR",
+      "escanos": 6,
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%231a1a1a'%3EOR%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Pensilvania",
+      "siglas": "PA",
+      "escanos": 17,
+      "color": "#2f8f8a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f8f8a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%231a1a1a'%3EPA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Rhode Island",
+      "siglas": "RI",
+      "escanos": 2,
+      "color": "#a83d4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23a83d4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3ERI%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Carolina del Sur",
+      "siglas": "SC",
+      "escanos": 7,
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3ESC%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Dakota del Sur",
+      "siglas": "SD",
+      "escanos": 1,
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3ESD%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Tennessee",
+      "siglas": "TN",
+      "escanos": 9,
+      "color": "#c0592f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23c0592f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3ETN%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Texas",
+      "siglas": "TX",
+      "escanos": 38,
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%231a1a1a'%3ETX%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Utah",
+      "siglas": "UT",
+      "escanos": 4,
+      "color": "#8a5a9e",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%238a5a9e'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EUT%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Vermont",
+      "siglas": "VT",
+      "escanos": 1,
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%231a1a1a'%3EVT%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Virginia",
+      "siglas": "VA",
+      "escanos": 11,
+      "color": "#2f8f8a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f8f8a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%231a1a1a'%3EVA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Washington",
+      "siglas": "WA",
+      "escanos": 10,
+      "color": "#a83d4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23a83d4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EWA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Virginia Occidental",
+      "siglas": "WV",
+      "escanos": 2,
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EWV%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Wisconsin",
+      "siglas": "WI",
+      "escanos": 8,
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EWI%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Wyoming",
+      "siglas": "WY",
+      "escanos": 1,
+      "color": "#c0592f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23c0592f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EWY%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    }
+  ]
+}

@@ -1,0 +1,223 @@
+{
+  "id": "danza_dragones",
+  "nombre": "La Danza de los Dragones",
+  "descripcion": "Crisis de dos salas: Verdes y Negros se disputan el Trono de Hierro.",
+  "categoria": "Crisis / Fantasía",
+  "aviso": "Plantilla no oficial hecha por aficionados. Canción de hielo y fuego pertenece a sus titulares; OpenMUN no tiene relación con ellos.",
+  "inicio_texto": "Año 129 después de la Conquista",
+  "apertura": "Es el año 129. Ha muerto el rey Viserys I. En Desembarco del Rey coronan a Aegon; en Rocadragón, a Rhaenyra. Los cuervos salen hacia las grandes casas y los dragones aún no han volado.",
+  "camara": {
+    "disposicion": "circulo",
+    "unidad": "votos",
+    "mayorias": [
+      {
+        "nombre": "Simple",
+        "regla": "mas_si_que_no"
+      }
+    ],
+    "salas": [
+      "Verdes",
+      "Negros"
+    ]
+  },
+  "terminos": {
+    "delegacion": "Personaje",
+    "mesa": "Dirección de crisis"
+  },
+  "turnos": [
+    {
+      "nombre": "Lectura del parte de crisis",
+      "segundos": 120
+    },
+    {
+      "nombre": "Ronda de reacciones",
+      "segundos": 60
+    },
+    {
+      "nombre": "Debate moderado",
+      "segundos": 600
+    },
+    {
+      "nombre": "Negociación entre salas",
+      "segundos": 900
+    },
+    {
+      "nombre": "Votación de directivas",
+      "segundos": 300
+    }
+  ],
+  "temas": [
+    "¿Quién hereda el Trono?",
+    "Lealtad de las grandes casas",
+    "El uso de los dragones"
+  ],
+  "panel": [
+    "personajes",
+    "gestor_crisis",
+    "cronometro_dual",
+    "mini_votacion"
+  ],
+  "fuentes": [
+    {
+      "titulo": "McMUN, Joint Crisis Committee (129 AC)",
+      "url": "https://www.mcmun.org/my-kingdom-for-a-crown-the-dance-of-the-dragons-129-ac"
+    }
+  ],
+  "actualizado": "2026-12-27",
+  "paises": [
+    {
+      "nombre": "Aegon II Targaryen",
+      "siglas": "AEG",
+      "cargo": "Rey coronado en Desembarco del Rey",
+      "bloque": "Verdes",
+      "poderes": "Da órdenes como rey y monta a Fuegosolar",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EAEG%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Alicent Hightower",
+      "siglas": "ALI",
+      "cargo": "Reina viuda",
+      "bloque": "Verdes",
+      "poderes": "Convoca al Consejo Verde",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EALI%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Otto Hightower",
+      "siglas": "OTT",
+      "cargo": "Mano del Rey",
+      "bloque": "Verdes",
+      "poderes": "Escribe a las grandes casas",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EOTT%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Aemond Targaryen",
+      "siglas": "AEM",
+      "cargo": "Hermano del rey",
+      "bloque": "Verdes",
+      "poderes": "Monta a Vhagar",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EAEM%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Criston Cole",
+      "siglas": "COL",
+      "cargo": "Lord comandante de la Guardia Real",
+      "bloque": "Verdes",
+      "poderes": "Manda la Guardia Real",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ECOL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Larys Strong",
+      "siglas": "LAR",
+      "cargo": "Consejero de los rumores",
+      "bloque": "Verdes",
+      "poderes": "Tiene espías en la Fortaleza Roja",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ELAR%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Tyland Lannister",
+      "siglas": "TYL",
+      "cargo": "Consejero de la moneda",
+      "bloque": "Verdes",
+      "poderes": "Reparte y esconde el tesoro real",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ETYL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Rhaenyra Targaryen",
+      "siglas": "RHA",
+      "cargo": "Heredera nombrada",
+      "bloque": "Negros",
+      "poderes": "Da órdenes como reina y monta a Syrax",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ERHA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Daemon Targaryen",
+      "siglas": "DAE",
+      "cargo": "Príncipe consorte",
+      "bloque": "Negros",
+      "poderes": "Monta a Caraxes y puede tomar Harrenhal",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EDAE%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Jacaerys Velaryon",
+      "siglas": "JAC",
+      "cargo": "Primogénito de Rhaenyra",
+      "bloque": "Negros",
+      "poderes": "Vuela para sellar pactos con el Norte",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EJAC%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Corlys Velaryon",
+      "siglas": "COR",
+      "cargo": "La Serpiente Marina",
+      "bloque": "Negros",
+      "poderes": "Bloquea la bahía con su flota",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ECOR%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Rhaenys Targaryen",
+      "siglas": "RHS",
+      "cargo": "La Reina que Nunca Fue",
+      "bloque": "Negros",
+      "poderes": "Monta a Meleys",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ERHS%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Gerardys",
+      "siglas": "GER",
+      "cargo": "Maestre de Rocadragón",
+      "bloque": "Negros",
+      "poderes": "Envía cuervos y cura a los heridos",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EGER%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Mysaria",
+      "siglas": "MYS",
+      "cargo": "Consejera de los rumores",
+      "bloque": "Negros",
+      "poderes": "Tiene informadores en Desembarco del Rey",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EMYS%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    }
+  ]
+}

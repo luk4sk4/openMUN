@@ -1,0 +1,247 @@
+{
+  "id": "transicion_1975",
+  "nombre": "Transición española (1975)",
+  "descripcion": "Gobierno, oposición, Iglesia y Ejército ante los últimos meses de Franco, con la Marcha Verde en camino.",
+  "categoria": "Crisis / Histórico",
+  "inicio": "1975-07-01",
+  "apertura": "Es julio de 1975. Franco tiene 82 años y su sucesor ya está designado. La oposición se reparte entre dos plataformas rivales y Marruecos reclama el Sáhara.",
+  "camara": {
+    "disposicion": "circulo",
+    "unidad": "votos",
+    "mayorias": [
+      {
+        "nombre": "Simple",
+        "regla": "mas_si_que_no"
+      }
+    ]
+  },
+  "terminos": {
+    "delegacion": "Personaje",
+    "mesa": "Dirección de crisis"
+  },
+  "turnos": [
+    {
+      "nombre": "Lectura del parte de crisis",
+      "segundos": 120
+    },
+    {
+      "nombre": "Ronda de reacciones",
+      "segundos": 60
+    },
+    {
+      "nombre": "Debate moderado",
+      "segundos": 600
+    },
+    {
+      "nombre": "Votación de directivas",
+      "segundos": 300
+    }
+  ],
+  "temas": [
+    "¿Reforma o ruptura?",
+    "El Sáhara y la Marcha Verde",
+    "Legalización de partidos"
+  ],
+  "panel": [
+    "personajes",
+    "gestor_crisis",
+    "cronometro_dual",
+    "mini_votacion"
+  ],
+  "fuentes": [
+    {
+      "titulo": "UNMUN 2026 (Universidad de Navarra), guía del Comité de Crisis",
+      "url": "https://www.unav.edu/documents/d/unmun/comite-crisis-2026"
+    }
+  ],
+  "actualizado": "2026-12-27",
+  "paises": [
+    {
+      "nombre": "Carlos Arias Navarro",
+      "siglas": "ARI",
+      "cargo": "Presidente del Gobierno",
+      "bloque": "Régimen",
+      "poderes": "Convoca al Consejo de Ministros y propone leyes",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EARI%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Juan Carlos de Borbón",
+      "siglas": "JCB",
+      "cargo": "Príncipe de España",
+      "bloque": "Régimen",
+      "poderes": "Puede asumir la Jefatura del Estado en funciones",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EJCB%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "José Solís Ruiz",
+      "siglas": "SOL",
+      "cargo": "Secretario general del Movimiento",
+      "bloque": "Régimen",
+      "poderes": "Controla el aparato y la prensa del Movimiento",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ESOL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Blas Piñar",
+      "siglas": "PIN",
+      "cargo": "Fuerza Nueva",
+      "bloque": "Régimen",
+      "poderes": "Moviliza a la extrema derecha en la calle",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EPIN%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Pilar Primo de Rivera",
+      "siglas": "PIL",
+      "cargo": "Delegada nacional de la Sección Femenina",
+      "bloque": "Régimen",
+      "poderes": "Dirige la Sección Femenina y su red local",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EPIL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Torcuato Fernández-Miranda",
+      "siglas": "TFM",
+      "cargo": "Consejero del Príncipe",
+      "bloque": "Reformistas",
+      "poderes": "Sabe cambiar las leyes fundamentales desde dentro",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ETFM%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Adolfo Suárez",
+      "siglas": "SUA",
+      "cargo": "Hasta ahora, vicesecretario del Movimiento",
+      "bloque": "Reformistas",
+      "poderes": "Tiene contactos en la televisión y en el Movimiento",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ESUA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Manuel Fraga",
+      "siglas": "FRA",
+      "cargo": "Embajador en Londres",
+      "bloque": "Reformistas",
+      "poderes": "Negocia desde Londres con la prensa y las embajadas",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EFRA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "José María de Areilza",
+      "siglas": "ARE",
+      "cargo": "Diplomático monárquico",
+      "bloque": "Reformistas",
+      "poderes": "Abre puertas en los gobiernos europeos",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EARE%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Cardenal Vicente Enrique y Tarancón",
+      "siglas": "TRC",
+      "cargo": "Presidente de la Conferencia Episcopal",
+      "bloque": "Instituciones",
+      "poderes": "Fija la postura de los obispos y puede mediar",
+      "color": "#7a5a9e",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%237a5a9e'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ETRC%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Manuel Gutiérrez Mellado",
+      "siglas": "GUM",
+      "cargo": "General del Ejército",
+      "bloque": "Instituciones",
+      "poderes": "Habla con los mandos militares partidarios del cambio",
+      "color": "#7a5a9e",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%237a5a9e'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EGUM%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Felipe González",
+      "siglas": "GON",
+      "cargo": "PSOE",
+      "bloque": "Oposición",
+      "poderes": "Dirige el PSOE del interior y busca apoyo europeo",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EGON%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Santiago Carrillo",
+      "siglas": "CAR",
+      "cargo": "PCE, en el exilio",
+      "bloque": "Oposición",
+      "poderes": "Dirige desde París un partido clandestino con mucha organización",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ECAR%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Dolores Ibárruri",
+      "siglas": "IBA",
+      "cargo": "Presidenta del PCE, en Moscú",
+      "bloque": "Oposición",
+      "poderes": "Su voz llega por radio al interior",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EIBA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Marcelino Camacho",
+      "siglas": "CAM",
+      "cargo": "Comisiones Obreras, en prisión",
+      "bloque": "Oposición",
+      "poderes": "Puede convocar huelgas a través de Comisiones Obreras",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ECAM%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Enrique Tierno Galván",
+      "siglas": "TIE",
+      "cargo": "Partido Socialista Popular",
+      "bloque": "Oposición",
+      "poderes": "Habla por el PSP en la Junta Democrática",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ETIE%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Josep Tarradellas",
+      "siglas": "TRD",
+      "cargo": "Generalitat en el exilio",
+      "bloque": "Oposición",
+      "poderes": "Reclama la Generalitat y el Estatuto de 1932",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ETRD%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    }
+  ]
+}

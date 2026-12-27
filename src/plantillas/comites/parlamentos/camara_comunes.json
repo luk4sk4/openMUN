@@ -1,0 +1,203 @@
+{
+  "id": "camara_comunes",
+  "nombre": "Cámara de los Comunes",
+  "descripcion": "Bancadas enfrentadas, turno de preguntas al primer ministro y votación por pasillos (Ayes y Noes).",
+  "categoria": "Parlamento / Reino Unido",
+  "camara": {
+    "disposicion": "enfrentada",
+    "total": 650,
+    "unidad": "escaños",
+    "mayorias": [
+      {
+        "nombre": "Simple (Ayes contra Noes)",
+        "regla": "mas_si_que_no"
+      },
+      {
+        "nombre": "Mayoría de la Cámara",
+        "votos": 326
+      }
+    ],
+    "sin_abstencion": true,
+    "etiquetas": {
+      "favor": "Aye",
+      "contra": "No"
+    },
+    "desempate": "Speaker"
+  },
+  "terminos": {
+    "delegacion": "Partido",
+    "mesa": "Speaker"
+  },
+  "turnos": [
+    {
+      "nombre": "Preguntas al primer ministro",
+      "segundos": 1800
+    },
+    {
+      "nombre": "Líder de la oposición: 6 preguntas",
+      "segundos": 0
+    },
+    {
+      "nombre": "Segundo partido de la oposición: 2 preguntas",
+      "segundos": 0
+    },
+    {
+      "nombre": "Votación (Division): se cierran las puertas",
+      "segundos": 480
+    }
+  ],
+  "temas": [
+    "Relación con la Unión Europea",
+    "Reforma de la Cámara de los Lores",
+    "Asilo y fronteras"
+  ],
+  "panel": [
+    "hemiciclo",
+    "orden_debate",
+    "cronometro_principal"
+  ],
+  "fecha_reparto": "2026-12-18",
+  "nota": "Los siete diputados de Sinn Féin no ocupan su escaño y el Speaker solo desempata. «Otros partidos» es lo que falta hasta 650.",
+  "fuentes": [
+    {
+      "titulo": "Ayes & Noes, partidos (18 de diciembre de 2026)",
+      "url": "https://ayesandnoes.co.uk/parties"
+    }
+  ],
+  "actualizado": "2026-12-27",
+  "paises": [
+    {
+      "nombre": "Partido Laborista",
+      "siglas": "LAB",
+      "bloque": "Gobierno",
+      "escanos": 405,
+      "color": "#d0312d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23d0312d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ELAB%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Partido Conservador",
+      "siglas": "CON",
+      "bloque": "Oposición",
+      "escanos": 118,
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ECON%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Liberal Demócratas",
+      "siglas": "LD",
+      "bloque": "Oposición",
+      "escanos": 72,
+      "color": "#e08a1e",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23e08a1e'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%231a1a1a'%3ELD%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Reform UK",
+      "siglas": "REF",
+      "bloque": "Oposición",
+      "escanos": 8,
+      "color": "#20a5b8",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%2320a5b8'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EREF%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Partido Nacional Escocés",
+      "siglas": "SNP",
+      "bloque": "Oposición",
+      "escanos": 8,
+      "color": "#e8cf4a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23e8cf4a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ESNP%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Partido Verde",
+      "siglas": "GRN",
+      "bloque": "Oposición",
+      "escanos": 5,
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EGRN%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Plaid Cymru",
+      "siglas": "PC",
+      "bloque": "Oposición",
+      "escanos": 4,
+      "color": "#2a6b55",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232a6b55'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EPC%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Partido Unionista Democrático",
+      "siglas": "DUP",
+      "bloque": "Oposición",
+      "escanos": 4,
+      "color": "#a83d4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23a83d4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EDUP%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "SDLP",
+      "siglas": "SDLP",
+      "bloque": "Oposición",
+      "escanos": 2,
+      "color": "#5f9e6b",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235f9e6b'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='11' fill='%231a1a1a'%3ESDLP%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Independientes",
+      "siglas": "IND",
+      "bloque": "Oposición",
+      "escanos": 11,
+      "color": "#8d8d8d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%238d8d8d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EIND%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Otros partidos",
+      "siglas": "OTR",
+      "bloque": "Oposición",
+      "escanos": 5,
+      "color": "#6b6b6b",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%236b6b6b'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EOTR%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Speaker",
+      "siglas": "SPK",
+      "cargo": "Solo vota si hay empate",
+      "bloque": "Preside",
+      "escanos": 1,
+      "color": "#4a4a4a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%234a4a4a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ESPK%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "sin_voto": true,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Sinn Féin",
+      "siglas": "SF",
+      "bloque": "No ocupan escaño",
+      "escanos": 7,
+      "color": "#1f5c43",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%231f5c43'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3ESF%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "sin_voto": true,
+      "estatus": "Ausente"
+    }
+  ]
+}

@@ -530,9 +530,9 @@ const VotacionOficial = () => {
       </div>
 
       {/* ── Buscador y Ordenamiento ── */}
-      <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
         <div style={{
-          flex: 1,
+          flex: '1 1 180px',
           display: 'flex',
           alignItems: 'center',
           backgroundColor: 'var(--input-bg, var(--panel-color))',

@@ -590,6 +590,16 @@ input[type="range"]::-moz-range-progress {
   .vote-buttons > button:nth-child(2) { order: 4; grid-column: span 3; }
   .vote-buttons > button:nth-child(4) { order: 5; grid-column: span 3; }
 }
+/* A finger gets no tooltip: on a tablet held upright the votes with reservations keep their words, on a line of their own. */
+@media (pointer: coarse) {
+  @container (min-width: 541px) and (max-width: 800px) {
+    .vote-row { flex-direction: column; align-items: stretch; }
+    .vote-row-actions { justify-content: stretch; }
+    .vote-buttons { flex: 1; }
+    .vote-buttons > button { flex: 1 1 auto; justify-content: center; }
+    .vote-rights-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  }
+}
 
 .dashboard-sidebar-toggle { position: relative; }
 .dashboard-menu-badge { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--btn-bg); color: var(--btn-text); font-size: .62rem; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -1022,7 +1032,11 @@ nav, header {
 /* The panel starts on the header's bottom line, so its top border redraws that line.
    Its shadow falls only to the left and only while it is shown: parked off-screen, it would tint the page's right edge. */
 .dashboard-sidebar { position: absolute; inset: 0 calc(-1 * var(--dashboard-sidebar-width)) 0 auto; transition: right .18s ease, box-shadow .18s ease; width: var(--dashboard-sidebar-width); display: flex; flex-direction: column; gap: 16px; padding: 16px 10px; background: var(--header-bg); border-top: 1px solid var(--border-color); border-left: 1px solid var(--border-color); overflow-y: auto; }
-.dashboard-sidebar-edge:hover .dashboard-sidebar, .dashboard-sidebar-edge:has(:focus-visible) .dashboard-sidebar, .dashboard-sidebar-edge.is-open .dashboard-sidebar { right: 0; box-shadow: -20px 0 16px -16px rgba(0, 0, 0, .15); }
+.dashboard-sidebar-edge:has(:focus-visible) .dashboard-sidebar, .dashboard-sidebar-edge.is-open .dashboard-sidebar { right: 0; box-shadow: -20px 0 16px -16px rgba(0, 0, 0, .15); }
+/* Only with a mouse: a finger near the edge would open it, and it would stay open. */
+@media (hover: hover) {
+  .dashboard-sidebar-edge:hover .dashboard-sidebar { right: 0; box-shadow: -20px 0 16px -16px rgba(0, 0, 0, .15); }
+}
 @media (prefers-reduced-motion: reduce) {
   .dashboard-sidebar { transition: none; }
 }
@@ -1186,6 +1200,7 @@ nav, header {
   .dashboard-sidebar-edge .dashboard-sidebar { inset: 0; width: auto; visibility: hidden; padding: 12px 12px max(12px, env(safe-area-inset-bottom)); overscroll-behavior: contain; transition: none; }
   .dashboard-sidebar-edge.is-open .dashboard-sidebar { visibility: visible; pointer-events: auto; box-shadow: none; }
   .dashboard-sidebar kbd { display: none; }
+  .dashboard-sidebar .language-selector-container select { max-width: none !important; }
   .dashboard-sidebar-session-menu { inset-inline: auto 8px !important; width: min(360px, calc(100vw - 16px)) !important; }
 
   .chair-workspace.is-fixed { height: auto; min-height: 100dvh !important; overflow: visible; }
@@ -1247,6 +1262,11 @@ nav, header {
 .join-error > svg { flex-shrink: 0; }
 .join-submit { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 12px; border: 0; border-radius: 6px; background: var(--btn-bg); color: var(--btn-text); font: inherit; font-size: .92rem; font-weight: 700; cursor: pointer; }
 .join-submit:disabled { opacity: .6; cursor: wait; }
+/* iOS zooms into a field with smaller letters and does not zoom back out. */
+@media (pointer: coarse) {
+  .join-input-wrap > input { font-size: max(16px, 1rem); }
+  .join-reveal { width: 44px; height: 44px; }
+}
 @media (max-width: 480px) {
   .join-card { padding: 24px 16px; gap: 20px; }
   .join-role-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1264,6 +1284,12 @@ nav, header {
 .delegate-vote-btn.is-neutral[aria-pressed="true"] { color: var(--bg-color); }
 .delegate-vote-btn:disabled { opacity: .45; cursor: not-allowed; }
 .delegate-vote-btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+
+/* Fingers: no gray flash, and two quick taps («+15 s», «+15 s») are two taps, not a zoom. */
+:is(button, a, label, summary, select, [role='button']) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+@media (pointer: coarse) {
+  .toast-region button { min-width: 44px; min-height: 44px; }
+}
 
 /* Let typography and spacing carry the information; color marks status. */
 .attendance-summary > div > span:first-child::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 6px; border-radius: 50%; vertical-align: middle; background: var(--muted-text); }
@@ -2207,7 +2233,7 @@ body.light-theme .dashboard-fixed-grid > .fixed-panel,
 /* La campana de los cronómetros (components/common/Campana.jsx) */
 .boton-campana { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--border-color); border-radius: var(--border-radius, 6px); background: transparent; color: var(--text-color); cursor: pointer; }
 .boton-campana[aria-checked='false'] { color: var(--muted-text); }
-@media (max-width: 767px) { .boton-campana { width: 44px; height: 44px; } }
+@media (max-width: 767px), (pointer: coarse) { .boton-campana { width: 44px; height: 44px; } }
 
 /* Aviso de que el caucus ha gastado su tiempo (CronometroDual) */
 .caucus-agotado { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; border: 1px solid var(--warning-color); border-radius: var(--border-radius, 6px); background: var(--warning-soft); font-size: 0.85rem; }
@@ -2225,3 +2251,12 @@ body.light-theme .dashboard-fixed-grid > .fixed-panel,
 .anadir-a-lista-opciones button > span { flex: 1; min-width: 0; }
 .anadir-a-lista-opciones button:hover, .anadir-a-lista-opciones button:focus-visible { background: var(--card-header-bg); outline-offset: -2px; }
 .etiqueta-ausente { flex-shrink: 0; padding: 1px 5px; border: 1px solid var(--warning-color); border-radius: 4px; color: var(--warning-color); font-size: .66rem; font-weight: 700; white-space: nowrap; }
+
+/* The bar and its menu on a touch screen, for the page a tablet enters from and for «Mesa privada». The closed menu
+   is hidden altogether: only its button opens it, and it does not show for an instant when the tablet turns. */
+@media (pointer: coarse) {
+  :is(.join-page, .secretariat-shell) :is(.dashboard-navigation button, .dashboard-sidebar :is(button, select)) { min-width: 44px; min-height: 44px; }
+  :is(.join-page, .secretariat-shell) .dashboard-sidebar { transition: none; }
+  :is(.join-page, .secretariat-shell) .dashboard-sidebar select { font-size: 16px; }
+  :is(.join-page, .secretariat-shell) .dashboard-sidebar-edge:not(.is-open) .dashboard-sidebar { visibility: hidden; }
+}

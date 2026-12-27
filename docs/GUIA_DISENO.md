@@ -179,6 +179,8 @@ Estos tratamientos no se consideran el patrón general extraído de Comienzo. Su
 
 En la ventana inspeccionada, el contenido se apila y el área visible de la lista de delegaciones es reducida; la navegación superior también queda ajustada. Debe verificarse el desplazamiento y el acceso a sus acciones antes de tomar ese comportamiento como referencia móvil definitiva.
 
+El tamaño para dedos (controles de 44 px y campos con letra de 16 px, que evitan el zoom de iOS) va en `@media (pointer: coarse)`, no en un ancho: una tablet tumbada mide lo mismo que un portátil. Lo que solo aparece al pasar el ratón va en `@media (hover: hover)`, y lo que dice un tooltip tiene que leerse también sin él. `scripts/mesa-privada-touch.browser.mjs` lo comprueba en Mesa privada.
+
 ## 11. Revisión de una nueva pantalla
 
 - ¿Reutiliza tokens y componentes existentes?

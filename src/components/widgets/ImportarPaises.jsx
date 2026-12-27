@@ -1648,7 +1648,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
             boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
           }}>
             {/* Fila compacta de entrada rápida */}
-            <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+            <div style={{ position: 'relative', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem' }}>
               {/* Bandera interactiva en vivo */}
               <div
                 onClick={() => setMostrarPersonalizarBandera(prev => !prev)}
@@ -1674,7 +1674,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
               </div>
 
               {/* Input con autocompletado */}
-              <div style={{ flex: 1, position: 'relative' }}>
+              <div style={{ flex: '1 1 180px', position: 'relative' }}>
                 <input
                   ref={inputIndividualRef}
                   type="text"

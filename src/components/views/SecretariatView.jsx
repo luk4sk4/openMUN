@@ -1,7 +1,7 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import {
   BarChart3, Building2, Calendar, ClipboardCheck, Clock, Dices, Download, FileText, Flame, FolderOpen, Globe, LayoutDashboard,
-  Map, MessageSquare, Sliders, UserPlus, Users, Vote, X, Zap
+  Map, MessageSquare, Mic, Sliders, UserPlus, Users, Vote, X, Zap
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
@@ -47,8 +47,8 @@ const PanelRapido = lazyWithRetry(() => import('../scoring/PanelRapido'), 'Panel
 const VistaPuntuacion = lazyWithRetry(() => import('../scoring/VistaPuntuacion'), 'VistaPuntuacion');
 
 // Selector de las partes de una pestaña.
-const Partes = ({ etiqueta, partes, actual, alElegir }) => (
-  <div className="secretariat-inbox-tabs" role="group" aria-label={etiqueta}>
+const Partes = ({ etiqueta, partes, actual, alElegir, className = '' }) => (
+  <div className={`secretariat-inbox-tabs ${className}`} role="group" aria-label={etiqueta}>
     {partes.map(({ id, label, icon: Icon, count }) => (
       <button key={id} type="button" aria-pressed={actual === id} onClick={() => alElegir(id)}>
         <Icon size={15} aria-hidden="true" />{label}{count > 0 && <b className="dashboard-unread">{count}</b>}
@@ -75,6 +75,7 @@ export default function SecretariatView({ isLight: propIsLight, onExit }) {
   const rol = role === 'chair' ? 'chair' : 'secretariat'; // con qué sesión habla con el servidor
   const [pestana, setPestana] = useState('DEBATE');
   const [anadiendo, setAnadiendo] = useState(false);
+  const [parteDebate, setParteDebate] = useState('ORADORES'); // en un móvil no caben las colas y puntuar a la vez
   const [parteSolicitudes, setParteSolicitudes] = useState('SOLICITUDES');
   const [parteMensajes, setParteMensajes] = useState('NOTAS');
   const [parteVotacion, setParteVotacion] = useState('OFICIAL');
@@ -82,6 +83,7 @@ export default function SecretariatView({ isLight: propIsLight, onExit }) {
   const [accesoAbierto, setAccesoAbierto] = useState(false);
   const [ajustesAbiertos, setAjustesAbiertos] = useState(false);
   const [volverAbierto, setVolverAbierto] = useState(false);
+
 
   // Cada estado del comité que manda el servidor se aplica a lo que muestra esta pestaña.
   useEffect(() => {
@@ -138,8 +140,8 @@ export default function SecretariatView({ isLight: propIsLight, onExit }) {
     onRedo: rehacer,
     tabs: pestanas.map(p => p.id),
     onSwitchTab: tab => setPestana(tab === 'VOTING' ? 'VOTACION' : tab),
-    onTogglePuntuar: () => setPestana('DEBATE'),
-    onOpenQuickAddCountry: () => { setPestana('DEBATE'); setAnadiendo(true); }
+    onTogglePuntuar: () => { setPestana('DEBATE'); setParteDebate('PUNTUAR'); },
+    onOpenQuickAddCountry: () => { setPestana('DEBATE'); setParteDebate('ORADORES'); setAnadiendo(true); }
   });
 
   // ── Salir ──
@@ -223,9 +225,13 @@ export default function SecretariatView({ isLight: propIsLight, onExit }) {
 
       <main className="openmun-main-content mesa-contenido">
         {activa === 'DEBATE' && (
-          <div className="mesa-debate">
+          <div className="mesa-debate" data-parte={parteDebate}>
+            <SecretariatDebateTimer oradorActual={orador} caucusActivo={caucusActivo} oradoresGSL={oradoresCola} oradoresCaucus={oradoresCaucus} />
+            <Partes className="mesa-debate-partes" etiqueta={t('views.secretariat.tabDebate')} actual={parteDebate} alElegir={setParteDebate} partes={[
+              { id: 'ORADORES', label: t('mesaPrivada.speakers'), icon: Mic, count: solicitudes },
+              { id: 'PUNTUAR', label: t('scoring.ui.panel'), icon: ClipboardCheck }
+            ]} />
             <div className="mesa-debate-principal">
-              <SecretariatDebateTimer oradorActual={orador} caucusActivo={caucusActivo} oradoresGSL={oradoresCola} oradoresCaucus={oradoresCaucus} />
               <div className="mesa-acciones">
                 <button type="button" className="live-btn" aria-expanded={anadiendo} onClick={() => setAnadiendo(v => !v)}>
                   {anadiendo ? <X size={15} aria-hidden="true" /> : <UserPlus size={15} aria-hidden="true" />}{t(anadiendo ? 'mesaPrivada.closeAdd' : 'mesaPrivada.addCountries')}

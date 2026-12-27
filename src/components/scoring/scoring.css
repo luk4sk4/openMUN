@@ -219,15 +219,6 @@
   .pt-panel.con-teclado { z-index: 1001; bottom: var(--pt-tapado); height: auto; max-height: calc(var(--pt-visible) - 8px); }
   .pt-panel.con-teclado:has(.pt-buscador:focus) { height: calc(var(--pt-visible) - 8px); }
   .pt-panel-pie { padding: 4px 12px max(4px, env(safe-area-inset-bottom)); }
-  :is(.pt-panel, .pt-raiz) :is(.pt-icono, .pt-boton, .pt-nota, .pt-tick, .pt-filtro, .pt-tarjeta, .pt-enlace, .pt-desplegar, select, input:not([type='checkbox'], [type='radio'], [type='range']), summary, [role='option'], [role='tab']) { min-height: 44px; }
-  .pt-icono { width: 44px; }
-  .pt-mover .pt-icono { width: 40px; }
-  :is(.pt-panel, .pt-raiz) :is(input, select, textarea) { font-size: 16px !important; }
-  .pt-casilla { min-height: 44px; align-items: center; }
-  .pt-casilla input { margin: 0; width: 20px; height: 20px; }
-  .pt-tick kbd { display: none; }
-  .pt-notas-diez { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .pt-medio { flex-basis: 52px; }
   .pt-vista { height: auto; padding: 4px 0 0; }
   .pt-pestanas { flex-wrap: wrap; gap: 0 13px; }
   .pt-parte { overflow: visible; }
@@ -241,6 +232,18 @@
   .pt-fondo { padding: 0; align-items: flex-end; }
   .pt-ficha { height: 94dvh; border-radius: 10px 10px 0 0; }
   .pt-dialogo { max-width: none; border-radius: 10px 10px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+}
+/* Para dedos: en una pantalla estrecha y en cualquier tablet, también tumbada. */
+@media (max-width: 768px), (pointer: coarse) {
+  :is(.pt-panel, .pt-raiz) :is(.pt-icono, .pt-boton, .pt-nota, .pt-tick, .pt-filtro, .pt-tarjeta, .pt-enlace, .pt-desplegar, select, input:not([type='checkbox'], [type='radio'], [type='range']), summary, [role='option'], [role='tab']) { min-height: 44px; }
+  .pt-icono { width: 44px; }
+  .pt-mover .pt-icono { width: 40px; }
+  :is(.pt-panel, .pt-raiz) :is(input, select, textarea) { font-size: 16px !important; }
+  .pt-casilla { min-height: 44px; align-items: center; }
+  .pt-casilla input { margin: 0; width: 20px; height: 20px; }
+  .pt-tick kbd { display: none; }
+  .pt-notas-diez { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .pt-medio { flex-basis: 52px; }
 }
 /* Buscando, solo la lista; y con poca altura (teclado del móvil, móvil tumbado) sobra todo lo que no es puntuar. */
 .pt-panel.con-busqueda .pt-tarjetas { display: none; }

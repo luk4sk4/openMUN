@@ -144,6 +144,7 @@ test('Debate scores only whoever is speaking; the rest are in Puntuación', { ti
     await shot(privada, 'sin-orador-1440');
     await privada.setViewportSize({ width: 375, height: 812 });
     await noOverflow(privada, 'nobody speaking 375');
+    await privada.locator('.mesa-debate-partes').getByRole('button', { name: 'Puntuar' }).click(); // one thing at a time on a phone
     await panel.scrollIntoViewIfNeeded();
     await shot(privada, 'sin-orador-375');
     await panel.locator('.pt-aviso').getByRole('button', { name: 'Ver la puntuación completa' }).click();

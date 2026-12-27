@@ -107,7 +107,7 @@
     {
       "nombre": "Bulgaria",
       "bloque": "No permanentes",
-      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Cpath fill='%23fff' d='M0 0h40v10h-40z'/%3E%3Cpath fill='%2300966e' d='M0 10h40v10h-40z'/%3E%3Cpath fill='%23d62612' d='M0 20h40v10h-40z'/%3E%3Ccircle cx='7.5' cy='6' r='3.7' fill='%231f5fa8' stroke='%23d9a520' stroke-width='1.4'/%3E%3Cpath fill='%23f2c230' d='M6 8.5l.5-2.5-.5-1.5 1.5-1 1.5.5v1.5l.5 3h-1l-.5-1.5-.8 1.5z'/%3E%3Cpath fill='%23d62612' d='M7.5 .1L8.38 2.81L6.07 1.14L8.93 1.14L6.62 2.81z'/%3E%3C/svg%3E",
+      "bandera": "bg",
       "veto": false,
       "estatus": "Ausente"
     },
@@ -130,7 +130,7 @@
       "siglas": "ETI",
       "bloque": "No permanentes",
       "color": "#3f8f4f",
-      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Cpath fill='%23078930' d='M0 0h40v10h-40z'/%3E%3Cpath fill='%23fcdd09' d='M0 10h40v10h-40z'/%3E%3Cpath fill='%23da121a' d='M0 20h40v10h-40z'/%3E%3Cpath fill='%238a4b12' d='M12.5 13.5q0-1.5 2-1.5h9v5l1 5.5h-1.8l-1.4-4.5h-5l-1.5 4.5H13l.7-5z'/%3E%3Cpath fill='none' stroke='%238a4b12' stroke-width='1.1' d='M13 13.5q-3 0-2.5-2.8t2-2.2M29.5 20.5V7M28 8.7h3'/%3E%3Ccircle cx='24.5' cy='12' r='4' fill='%238a4b12'/%3E%3Ccircle cx='24.5' cy='12' r='3' fill='%23c47a22'/%3E%3Ccircle cx='25.5' cy='12.2' r='1.9' fill='%238a4b12'/%3E%3Cpath fill='%23e6b800' stroke='%238a4b12' stroke-width='.3' d='M22.8 8.2l-.3-2 1.2.9.8-1.4.8 1.4 1.2-.9-.3 2z'/%3E%3C/svg%3E",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Cpath fill='%23078930' d='M0 0h40v10H0z'/%3E%3Cpath fill='%23fcdd09' d='M0 10h40v10H0z'/%3E%3Cpath fill='%23da121a' d='M0 20h40v10H0z'/%3E%3C/svg%3E",
       "veto": false,
       "estatus": "Ausente"
     },

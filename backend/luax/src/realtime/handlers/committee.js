@@ -4,6 +4,7 @@ const { privateState, chairState, viewFor } = require('../../services/committeeS
 const { commands, scoringActions, maySendSessionAction, SCORERS, has } = require('../../services/policy');
 const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse, soloObserva, esSustantiva, solicitudCorta, enmiendasPendientes, LIMITES_DELEGACION, DEFAULT_ROOM_SETTINGS, solicitudesDe } = require('../../shared/debate.mjs');
 const { aplicarPuntuacion, MOTIVOS_PUNTUACION } = require('../../shared/puntuacion.mjs');
+const { fueraDeJuego } = require('../../shared/camara.mjs');
 const { createBatcher } = require('../../services/batch');
 const { rooms, senderRooms, isDesk, readersOf } = require('../rooms');
 const { momentOf, actionKey } = require('../debate');
@@ -543,7 +544,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
           throw httpError(409, 'Tu delegación figura como ausente. Pide a la Mesa que registre tu asistencia para votar.');
         }
         if (payload.vote === 'abstencion' && !puedeAbstenerse(delegation, entry.state.votacionSesion)) {
-          throw httpError(409, esSustantiva(entry.state.votacionSesion)
+          throw httpError(409, entry.state.votacionSesion?.sinAbstencion ? 'En esta cámara no hay abstenciones.' : esSustantiva(entry.state.votacionSesion)
             ? 'Tu delegación está «presente y votando»: no puede abstenerse.'
             : 'En una votación procedimental no hay abstenciones.');
         }
@@ -556,6 +557,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
         // These would leave the state as it is: said out loud, or the phone would show a vote that does not count.
         if (entry.state.votacionSesion?.cerrada) throw httpError(409, 'La Mesa ya ha cerrado esta votación.');
         if (entry.state.votacionSesion?.manos) throw httpError(409, 'La Mesa está contando esta votación a mano alzada.');
+        if (fueraDeJuego(delegation)) throw httpError(409, 'Tu personaje está fuera de juego y no puede votar.');
         if (soloObserva(delegation, entry.state.votacionSesion)) throw httpError(409, 'Tu delegación es observadora: no vota lo sustantivo.');
         return confirmed(apply('votoDelegacion', { country, vote: payload.vote, ronda }));
       }

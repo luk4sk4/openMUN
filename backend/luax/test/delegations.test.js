@@ -93,6 +93,18 @@ test('a delegation renamed, removed or absent cannot vote, and a stale vote roun
     const voting = await r.command(delegate, 'CAST_VOTE', { vote: 'abstencion' });
     assert.deepEqual([voting.status, voting.error], [409, 'Tu delegación está «presente y votando»: no puede abstenerse.']);
     assert.deepEqual((await r.state()).votacionSesion.votos, { fr: 'contra' }, 'a refused abstention leaves the vote as it was');
+
+    // A chamber without abstentions, and a character the story has taken out: each refusal says why.
+    await r.act('configurarVotacion', { ajustes: { sinAbstencion: true } });
+    const commons = await r.command(delegate, 'CAST_VOTE', { vote: 'abstencion' });
+    assert.deepEqual([commons.status, commons.error], [409, 'En esta cámara no hay abstenciones.']);
+    await r.act('actualizarPais', { id: 'fr', nuevosCampos: { situacion: 'detenido' } });
+    const out = await r.command(delegate, 'CAST_VOTE', { vote: 'favor' });
+    assert.deepEqual([out.status, out.error], [409, 'Tu personaje está fuera de juego y no puede votar.']);
+    await r.act('actualizarPais', { id: 'fr', nuevosCampos: { situacion: null } });
+    await r.act('configurarVotacion', { ajustes: { sinAbstencion: false } });
+    const back = await r.command(delegate, 'CAST_VOTE', { vote: 'favor' });
+    assert.ok(back.ok, back.error);
     await r.act('cambiarEstatusPais', { id: 'fr', nuevoEstatus: 'Presente' });
     assert.ok((await r.command(delegate, 'CAST_VOTE', { vote: 'abstencion' })).ok);
     assert.deepEqual((await r.state()).votacionSesion.votos, { fr: 'abstencion' });

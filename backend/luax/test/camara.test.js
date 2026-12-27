@@ -37,6 +37,12 @@ test('a template never replaces a name or topics the chairs wrote, and a UN one 
   assert.deepEqual([sinReglas.votacionSesion, 'camara' in sinReglas], [{ asunto: 'DR 1' }, false], 'a UN committee works as always');
 });
 
+test('emptying the list takes the rules away: the next committee is another one', () => {
+  const vacio = act(cargado({ camara: { ...CONGRESO, sinAbstencion: true } }), 'setPaises', { paises: [] });
+  assert.deepEqual([vacio.paises, vacio.camara, vacio.votacionSesion.tipoMayoria, vacio.votacionSesion.sinAbstencion], [[], null, 'simple', false]);
+  assert.equal(act(cargado(), 'setPaises', { paises: grupos().slice(0, 2) }).camara.mayorias.length, 2, 'a shorter list is still the same chamber');
+});
+
 test('each majority of a chamber counts its own way', () => {
   const con = (mayoria, votos) => {
     const state = votar(act(cargado(), 'configurarVotacion', { ajustes: ajustesDeMayoria(mayoria) }), votos);

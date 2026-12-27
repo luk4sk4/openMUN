@@ -1014,7 +1014,8 @@ function cargarPlantilla(state, p, id, at) {
   const actual = agenda(next);
   const temas = list(p.temas).filter(tema => typeof tema === 'string' && tema.trim()).slice(0, 20);
   if (!temas.length || actual.temaActual || list(actual.temasPropuestos).length) return next;
-  return { ...next, agendaSesion: { ...actual, temasPropuestos: temas.map((titulo, i) => ({ id: id + '_t' + i, titulo: titulo.trim().slice(0, 300), estado: 'Pendiente' })) } };
+  // The first topic is also what is put to the vote until the chairs write something else.
+  return { ...next, votacionSesion: { ...next.votacionSesion, asunto: temas[0].trim().slice(0, 300) }, agendaSesion: { ...actual, temasPropuestos: temas.map((titulo, i) => ({ id: id + '_t' + i, titulo: titulo.trim().slice(0, 300), estado: 'Pendiente' })) } };
 }
 
 function reduceAction(current, action) {
@@ -1074,7 +1075,9 @@ function reduceAction(current, action) {
       return votosNuevos(current, id, at);
 
     case 'setPaises':
-      return Array.isArray(p.paises) ? set(current, { paises: sinRepetir(p.paises.slice(0, MAX_LIST)) }) : current;
+      // An emptied list is another committee: the chamber's rules go with its parties.
+      return Array.isArray(p.paises) ? set(current, { paises: sinRepetir(p.paises.slice(0, MAX_LIST)), ...(!p.paises.length && object(current.camara).tipo && {
+        camara: null, votacionSesion: { ...object(current.votacionSesion), ...ajustesDeMayoria(), sinAbstencion: false } }) }) : current;
     case 'cargarPlantilla':
       return cargarPlantilla(current, p, id, at);
     case 'iniciarFase': {

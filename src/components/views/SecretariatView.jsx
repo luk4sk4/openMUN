@@ -9,6 +9,7 @@ import { getCurrentSpeaker } from '../../utils/speakerNotes';
 import { LUAX_API_URL } from '../../services/luaxAccess';
 import { useAvisos } from '../../services/avisos';
 import { useGlobalHotkeys } from '../../hooks/useGlobalHotkeys';
+import { usePantallaEncendida } from '../../hooks/usePantallaEncendida';
 import BotonDeshacer from '../dashboard/BotonDeshacer';
 import RelojEnCurso from '../dashboard/RelojEnCurso';
 import { useDeshacer } from '../../hooks/useDeshacer';
@@ -84,6 +85,7 @@ export default function SecretariatView({ isLight: propIsLight, onExit }) {
   const [ajustesAbiertos, setAjustesAbiertos] = useState(false);
   const [volverAbierto, setVolverAbierto] = useState(false);
 
+  usePantallaEncendida();
 
   // Cada estado del comité que manda el servidor se aplica a lo que muestra esta pestaña.
   useEffect(() => {

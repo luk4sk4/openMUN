@@ -356,13 +356,14 @@ const ConsoleNavbar = ({
             >
               {isLight ? <Moon size={16} /> : <Sun size={16} />}
             </button>
-            <button
+            {/* El iPhone no deja poner una página a pantalla completa */}
+            {globalThis.document?.fullscreenEnabled && <button
               type="button"
               onClick={toggleMaximize}
               title={t('header.fullscreen', 'Pantalla completa (F11)')}
             >
               <Maximize2 size={16} />
-            </button>
+            </button>}
             <button
               type="button"
               onClick={() => {

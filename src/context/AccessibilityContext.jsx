@@ -194,6 +194,8 @@ export const AccessibilityProvider = ({ children }) => {
       root.style.setProperty(key, val);
     });
 
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', vars['--header-bg']);
+
     // 2. Escalado proporcional de tamaño de letra en :root (html) considerando modo de densidad
     const densityFactor = currentDensity === 'compact' ? 0.88 : (currentDensity === 'projector' ? 1.20 : 1.0);
     const scale = (currentAcc.fontSizeScale || 1) * densityFactor;

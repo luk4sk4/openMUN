@@ -78,13 +78,23 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
       await row('Grupo VOX').locator('.attendance-votes').getByText(share('70'), { exact: true }).locator('visible=true').waitFor();
       assert.equal((await countries(page)).find(p => p.nombre === 'Grupo Popular').escanos, 100);
 
-      // Two parties of the ten, with 170 of the 335 seats, pass a bill.
+      // The attendance list works out its majorities with the votes in the room, not with the ten parties.
       const all = await page.locator('.attendance-row').count();
       for (let i = 0; i < all; i++) await page.locator('.attendance-row').nth(i).getByRole('button', { name: 'Presente', exact: true }).click();
       await until(page, list => list.every(p => p.estatus === 'Presente'));
       await shot('comienzo');
-      await page.locator('.dashboard-tabs-scroll button', { hasText: 'Votación' }).click();
-      await page.getByText('168 votos A Favor (50%+1 de los 335 votos presentes)').first().waitFor();
+      const present = (await countries(page)).reduce((sum, p) => sum + p.escanos, 0);
+      await page.getByText(String(Math.floor(present / 2) + 1), { exact: true }).locator('visible=true').first().waitFor();
+
+      // The vote counts the new seats against the majorities of the Congress: 100 + 70 are six short of 176.
+      await page.locator('.dashboard-tabs-scroll button', { hasText: 'Cámara' }).click();
+      const chamber = page.locator('.camara').filter({ has: page.locator('.camara-dibujo') });
+      await chamber.getByRole('button', { name: 'Absoluta: 176' }).click();
+      await chamber.locator('.vote-open-button').click();
+      for (const party of ['Grupo Popular', 'Grupo VOX']) {
+        await page.getByRole('group', { name: `Voto de ${party}` }).getByRole('button', { name: 'A Favor', exact: true }).click();
+      }
+      await chamber.locator('.camara-estado').getByText('Faltan 6 para 176').waitFor();
       await shot('votacion');
       assert.ok(await fits(), 'no sideways scroll');
 

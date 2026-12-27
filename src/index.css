@@ -1103,6 +1103,28 @@ nav, header {
 .template-groups button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .empty-state .template-groups { justify-content: center; margin-top: 16px; }
 .template-notices { display: grid; gap: 4px; font-size: .75rem; line-height: 1.4; color: var(--info-color); }
+.attendance-votes { padding: 2px 8px; border-radius: var(--border-radius); background: var(--accent-soft); color: var(--accent-color); font-size: .68rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.attendance-share { display: inline-flex; align-items: center; gap: 4px; padding: .4rem .65rem; border: 1px solid var(--border-color); border-radius: 6px; background: var(--input-bg); color: var(--text-color); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
+.edit-country-votes { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid var(--subborder-color); border-radius: var(--border-radius, 6px); background: var(--card-header-bg); }
+.edit-country-votes strong { display: block; font-size: .8rem; font-weight: 650; }
+.edit-country-votes small { color: var(--muted-text); font-size: .72rem; }
+.edit-country-votes input, .vote-share input { width: 84px; flex-shrink: 0; box-sizing: border-box; padding: 8px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--input-bg); color: var(--text-color); font: inherit; font-size: .85rem; font-variant-numeric: tabular-nums; text-align: right; }
+.vote-share-backdrop { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .55); }
+.vote-share { display: flex; flex-direction: column; width: 100%; max-width: 480px; max-height: 90dvh; box-sizing: border-box; border: 1px solid var(--border-color); border-radius: 10px; background: var(--panel-color); color: var(--text-color); overflow: hidden; }
+.vote-share header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px; border-bottom: 1px solid var(--subborder-color); }
+.vote-share h3 { margin: 0 0 4px; font-size: 1rem; font-weight: 650; }
+.vote-share p { margin: 0; color: var(--muted-text); font-size: .8rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.vote-share-close { display: flex; padding: 4px; border: 0; background: transparent; color: var(--muted-text); cursor: pointer; }
+.vote-share ul { flex: 1; min-height: 0; margin: 0; padding: 4px 16px; overflow-y: auto; list-style: none; }
+.vote-share li + li { border-top: 1px solid var(--subborder-color); }
+.vote-share label { display: flex; align-items: center; gap: 12px; padding: 8px 0; font-size: .85rem; font-weight: 600; }
+.vote-share label span:not(:first-child) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.vote-share footer { display: grid; gap: 12px; padding: 16px; border-top: 1px solid var(--subborder-color); }
+.vote-share footer p { color: var(--text-color); font-weight: 600; }
+.vote-share footer div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.vote-share footer button { padding: 8px 16px; border: 1px solid var(--border-color); border-radius: 6px; background: transparent; color: var(--text-color); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
+.vote-share footer .vote-share-save { border-color: var(--btn-bg); background: var(--btn-bg); color: var(--btn-text); }
+.vote-share button:focus-visible, .vote-share input:focus-visible, .edit-country-votes input:focus-visible, .attendance-share:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .country-import-dialog { width: min(900px, calc(100vw - 32px)); height: min(760px, 85dvh); max-width: none; max-height: none; padding: 0; border: 1px solid var(--border-color); border-radius: 10px; background: var(--panel-color); color: var(--text-color); overflow: hidden; }
 .country-import-dialog::backdrop { background: rgba(0, 0, 0, .55); }
 .country-import-dialog-body { height: 100%; display: flex; flex-direction: column; }

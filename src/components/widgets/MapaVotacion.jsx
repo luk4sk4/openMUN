@@ -25,6 +25,7 @@ import { BotonVotacion, PaseDeLista, ReglasVotacion } from './ControlVotacion';
 import CountryFlag from '../common/CountryFlag';
 import { normalizarBandera } from '../../utils/flags';
 import { identificarPais } from '../../utils/paises';
+import { mayoriasDe } from '../../utils/votacion';
 import worldSvgRaw from '../../assets/world.svg?raw';
 
 // Normalizador estricto de texto
@@ -271,8 +272,8 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
     ...r,
     totalAsistentes: r.asistentes,
     totalEmitidos: r.emitidos,
-    reqSimpleQuorum: r.asistentes > 0 ? Math.floor(r.asistentes / 2) + 1 : 0,
-    reqDosTerciosQuorum: r.asistentes > 0 ? Math.ceil((r.asistentes * 2) / 3) : 0,
+    reqSimpleQuorum: mayoriasDe(r.asistentes).simple,
+    reqDosTerciosQuorum: mayoriasDe(r.asistentes).dosTercios,
     superado: r.superada,
     vetoEjercido: r.vetada,
     paisesVeto: r.vetos,

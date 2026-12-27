@@ -52,6 +52,7 @@ import { useFullscreen } from '../hooks/useFullscreen';
 import { useGridLayout } from '../hooks/useGridLayout';
 import { useGlobalHotkeys } from '../hooks/useGlobalHotkeys';
 import { useDeshacer } from '../hooks/useDeshacer';
+import { estaEnSala, mayoriasDe, sumaVotos } from '../utils/votacion';
 
 const Dashboard = () => {
   const { t } = useTranslation();
@@ -172,13 +173,9 @@ const Dashboard = () => {
   // Quorum summary shown in the context bar on every working tab.
   const quorum = React.useMemo(() => {
     const paises = session.paises || [];
-    const present = paises.filter(p => p.estatus === 'Presente' || p.estatus === 'Presente y Votando').length;
-    return {
-      present,
-      total: paises.length,
-      simple: Math.floor(present / 2) + 1,
-      twoThirds: Math.ceil((present * 2) / 3)
-    };
+    const enSala = paises.filter(estaEnSala);
+    const { simple, dosTercios } = mayoriasDe(sumaVotos(enSala));
+    return { present: enSala.length, total: paises.length, simple, twoThirds: dosTercios };
   }, [session.paises]);
 
   // Actualización dinámica del título del documento

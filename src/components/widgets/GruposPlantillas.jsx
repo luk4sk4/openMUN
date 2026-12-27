@@ -20,15 +20,15 @@ export default function GruposPlantillas({ grupo, onCambiar }) {
   );
 }
 
-/** Lo que hay que saber antes de cargar una plantilla: si no es oficial y que los escaños aún no pesan. */
+/** Lo que hay que saber antes de cargar una plantilla: si no es oficial y si se vota por escaños. */
 export function AvisosPlantilla({ plantilla }) {
   const { t } = useTranslation();
-  const conEscanos = plantilla.paises.some(p => p.escanos);
-  if (!plantilla.aviso && !conEscanos) return null;
+  const escanos = plantilla.paises.reduce((suma, p) => suma + (p.escanos || 0), 0);
+  if (!plantilla.aviso && !escanos) return null;
   return (
     <span className="template-notices">
       {plantilla.aviso && <span>{plantilla.aviso}</span>}
-      {conEscanos && <span>{t('countries.templatesOneVote')}</span>}
+      {escanos > 0 && <span>{t('countries.templatesShare', { count: escanos })}</span>}
     </span>
   );
 }

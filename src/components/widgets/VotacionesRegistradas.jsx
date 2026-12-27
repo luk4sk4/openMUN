@@ -30,8 +30,11 @@ export default function VotacionesRegistradas({ votaciones }) {
                 <dl>
                   {SENTIDOS.map(([sentido, nombre]) => {
                     const paises = v.votos.filter(voto => voto.voto === sentido);
-                    return paises.length > 0 && <div key={sentido}><dt>{t(nombre)} ({paises.length})</dt>
-                      <dd>{paises.map(p => p.conDerechos ? `${p.pais} (${t('voting.withRights').toLowerCase()})` : p.pais).join(', ')}</dd></div>;
+                    return paises.length > 0 && <div key={sentido}><dt>{t(nombre)} ({paises.reduce((suma, p) => suma + (p.votos || 1), 0)})</dt>
+                      <dd>{paises.map(p => {
+                        const notas = [p.votos > 1 && p.votos, p.conDerechos && t('voting.withRights').toLowerCase()].filter(Boolean).join(', ');
+                        return notas ? `${p.pais} (${notas})` : p.pais;
+                      }).join(', ')}</dd></div>;
                   })}
                 </dl>
               ) : <p>{t(v.aMano ? 'voting.logByHands' : 'voting.logNoNames')}</p>}

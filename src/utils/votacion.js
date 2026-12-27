@@ -1,5 +1,7 @@
 // The vote count and its rules live with the debate rules the server applies. Here: what only the
 // chairs' voting widgets need.
-import { avanzarPaseLista, esSustantiva, listaPaseLista, PASE_INICIAL, puedeAbstenerse, puedeVotar, resultadoVotacion, soloObserva, VOTACION_INICIAL } from '../../backend/luax/src/shared/debate.mjs';
+import { avanzarPaseLista, esSustantiva, listaPaseLista, mayoriasDe, MAX_VOTOS, PASE_INICIAL, puedeAbstenerse, puedeVotar, resultadoVotacion, soloObserva, sumaVotos, VOTACION_INICIAL, votosDe } from '../../backend/luax/src/shared/debate.mjs';
 
-export { avanzarPaseLista, esSustantiva, listaPaseLista, PASE_INICIAL, puedeAbstenerse, puedeVotar, resultadoVotacion, soloObserva, VOTACION_INICIAL };
+export { avanzarPaseLista, esSustantiva, listaPaseLista, mayoriasDe, MAX_VOTOS, PASE_INICIAL, puedeAbstenerse, puedeVotar, resultadoVotacion, soloObserva, sumaVotos, VOTACION_INICIAL, votosDe };
+
+export const estaEnSala = pais => pais?.estatus === 'Presente' || pais?.estatus === 'Presente y Votando';

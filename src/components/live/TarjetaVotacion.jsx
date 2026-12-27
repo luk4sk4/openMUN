@@ -4,7 +4,7 @@ import { Check, CheckCircle2, ShieldAlert, Vote, X, XCircle } from 'lucide-react
 import { resumenSala } from '../../utils/estadoSala';
 import { motivoSinAbstencion } from '../../utils/salaEnVivo';
 import { useToast } from '../../context/ToastContext';
-import { esSustantiva, soloObserva } from '../../utils/votacion';
+import { esSustantiva, soloObserva, votosDe } from '../../utils/votacion';
 import { BotonesConDerechos } from '../widgets/VotosConDerechos';
 import './TarjetaVotacion.css';
 
@@ -68,6 +68,7 @@ export default function TarjetaVotacion({ state, pais, puedeVotar, votar }) {
       </header>
       <h2>{asunto || t('ui.draftResolutionMotion')}</h2>
       {enTurno && <p className="live-vote-turn" role="status">{enTurno.id === pais?.id ? t('voting.yourTurnToVote') : t('voting.votingNow', { country: enTurno.nombre })}</p>}
+      {!motivo && votosDe(pais) > 1 && <p>{t('voting.yourShare', { count: votosDe(pais) })}</p>}
       {motivo ? <p>{t(motivo)}</p> : (
         <>
           {sinAbstencion === 'ui.proceduralVoteAbstentionsAreNotAllowed' && <p>{t(sinAbstencion)}</p>}

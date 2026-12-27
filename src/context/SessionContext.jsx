@@ -948,6 +948,8 @@ export const SessionProvider = ({ children }) => {
     despachar('toggleVetoPais', { id }, emitir);
   }, [despachar]);
 
+  const asignarVotos = useCallback(votos => despachar('asignarVotos', { votos }), [despachar]);
+
   const ordenarPaisesAlfabetico = useCallback((emitir = true) => {
     despachar('ordenarPaisesAlfabetico', {}, emitir);
   }, [despachar]);
@@ -2149,6 +2151,7 @@ export const SessionProvider = ({ children }) => {
     eliminarPais,
     resetearAsistencia,
     toggleVetoPais,
+    asignarVotos,
     ordenarPaisesAlfabetico,
     reordenarPaises,
     oradoresCola,
@@ -2253,6 +2256,7 @@ export const SessionProvider = ({ children }) => {
     eliminarPais,
     resetearAsistencia,
     toggleVetoPais,
+    asignarVotos,
     ordenarPaisesAlfabetico,
     reordenarPaises,
     oradoresCola,

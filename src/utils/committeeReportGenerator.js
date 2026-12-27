@@ -1,5 +1,6 @@
 import i18n from '../languages/index.js';
 import { formatAverage } from './speakerNotes.js';
+import { estaEnSala, mayoriasDe, sumaVotos } from './votacion.js';
 
 /**
  * Generador de Reportes y Actas Oficiales de Conferencia para OpenMUN.
@@ -225,8 +226,7 @@ export async function crearActa({
   const presYVot = paises.filter(p => p.estatus === 'Presente y Votando').length;
   const ausentes = paises.filter(p => p.estatus === 'Ausente').length;
   const totalAsistentes = presentes + presYVot;
-  const mayoriaSimple = Math.floor(totalAsistentes / 2) + 1;
-  const mayoriaDosTercios = Math.ceil((totalAsistentes * 2) / 3);
+  const { simple: mayoriaSimple, dosTercios: mayoriaDosTercios } = mayoriasDe(sumaVotos(paises.filter(estaEnSala)));
   const totalVetoP5 = paises.filter(p => p.veto).length;
 
   const cardHeightQuorum = 48;

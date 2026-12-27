@@ -2,7 +2,7 @@ import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronLeft, Crown, Minus, Play, Scale, SkipForward, Square, X } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
-import { puedeAbstenerse } from '../../utils/votacion';
+import { puedeAbstenerse, votosDe } from '../../utils/votacion';
 import CountryFlag from '../common/CountryFlag';
 import './ControlVotacion.css';
 
@@ -44,7 +44,7 @@ export function ReglasVotacion({ votacion }) {
       </div>
       <label className="vote-rules-group" title={t('voting.minimumHint')}>
         <span>{t('voting.minimum')}</span>
-        <input type="number" inputMode="numeric" min="1" max="500" placeholder="—" value={minimoFavor ?? ''}
+        <input type="number" inputMode="numeric" min="1" max="1000" placeholder="—" value={minimoFavor ?? ''}
           onChange={e => configurarVotacion({ minimoFavor: e.target.value === '' ? null : Math.trunc(Number(e.target.value)) })} />
       </label>
     </div>
@@ -66,7 +66,7 @@ export function PaseDeLista({ votacion, onTerminar }) {
         <CountryFlag country={enTurno} bandera={enTurno.bandera} nombre={enTurno.nombre} size="lg" />
         <div>
           <strong>{enTurno.nombre}{hayVeto && enTurno.veto && <Crown size={14} aria-label={t('voting.vetoP5')} />}</strong>
-          <span>{t(`sessionValues.${enTurno.estatus}`, enTurno.estatus)}{votoActual && ` · ${t(`voting.cast_${votoActual}`)}`}</span>
+          <span>{t(`sessionValues.${enTurno.estatus}`, enTurno.estatus)}{votosDe(enTurno) > 1 && ` · ${t('counts.votes', { count: votosDe(enTurno) })}`}{votoActual && ` · ${t(`voting.cast_${votoActual}`)}`}</span>
         </div>
         <span className="vote-call-turn">{t(pase.ronda === 1 ? 'ui.round1' : 'ui.round2')} · {indice + 1}/{ronda.length}</span>
       </div>

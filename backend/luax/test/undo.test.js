@@ -24,7 +24,7 @@ const undo = (state, before, after, at = AT) => act(state, 'deshacer', { parches
 const names = items => items.map(item => item.nombre);
 
 test('every action that can be undone goes back exactly when nothing happened after it', () => {
-  const cases = { vaciarOradoresGSL: {}, removerOrador: { id: 'o1' }, resetearAsistencia: {}, resetearVotacion: {}, eliminarPais: { id: 'p1' },
+  const cases = { vaciarOradoresGSL: {}, removerOrador: { id: 'o1' }, resetearAsistencia: {}, asignarVotos: { votos: { p0: 133, p1: 117 } }, resetearVotacion: {}, eliminarPais: { id: 'p1' },
     eliminarMocion: { id: 'm1' }, vaciarMociones: { ids: ['m1', 'm2'] }, configurarMociones: { tipos: [{ id: 'Suspender la sesión' }] }, votarMocion: { id: 'm1', nuevoEstado: 'Aprobada' }, cambiarEstatusPais: { id: 'p3', nuevoEstatus: 'Presente' },
     activarMocion: { mocion: base().mociones[0] }, ordenarPaisesAlfabetico: {}, reordenarMociones: { id: 'm1', fromIndex: 0, toIndex: 1 },
     pasarSiguienteOrador: { modo: 'GSL', oradorId: 'o0', tiempoAsignado: 60, tiempoHablado: 20 }, registrarVotoPais: { countryIdentifier: 'p1', voto: 'favor' },

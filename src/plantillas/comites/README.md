@@ -2,7 +2,7 @@
 
 Un archivo JSON por comité. Para añadir uno: créalo en su carpeta, impórtalo en `index.js` dentro de su grupo y pasa `npm run test:web`.
 
-La app usa hoy `nombre`, `descripcion`, `categoria`, `aviso` y, de cada delegación, `nombre`, `bandera`, `veto` y `sin_voto` (entra como observadora: no vota lo sustantivo). El resto de campos ya está escrito para el voto por escaños y los widgets de parlamento y de crisis.
+La app usa hoy `nombre`, `descripcion`, `categoria`, `aviso` y, de cada delegación, `nombre`, `bandera`, `veto`, `escanos` (los votos que vale; la Mesa los cambia en «Reparto de votos») y `sin_voto` (entra como observadora: no vota lo sustantivo). El resto de campos ya está escrito para los widgets de parlamento y de crisis.
 
 | Campo | Qué es |
 | --- | --- |

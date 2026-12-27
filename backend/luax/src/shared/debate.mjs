@@ -53,7 +53,7 @@ function ajustarHistorico(ajustes, { tipo, clave, cambio }) {
 // Actions the chairs, «Mesa privada» (secretariat) and the organization send (SESSION_ACTION).
 export const SESSION_ACTIONS = Object.freeze(['cambiarTipoSesion', 'registrarVotoPais', 'registrarVotos', 'configurarVotacion',
   'resetearVotacion', 'abrirVotacion', 'cerrarVotacion', 'contarManos', 'setPaises', 'cambiarEstatusPais', 'actualizarPais', 'eliminarPais', 'resetearAsistencia',
-  'toggleVetoPais', 'ordenarPaisesAlfabetico', 'reordenarPaises', 'agregarOrador', 'removerOrador', 'moverOrador',
+  'toggleVetoPais', 'asignarVotos', 'ordenarPaisesAlfabetico', 'reordenarPaises', 'agregarOrador', 'removerOrador', 'moverOrador',
   'vaciarOradoresGSL', 'ordenarOradoresGSLAlfabetico', 'reordenarOradoresGSL', 'cederTiempo', 'pasarSiguienteOrador',
   'agregarOradorCaucus', 'removerOradorCaucus', 'avanzarOradorCaucus', 'vaciarOradoresDebate',
   'ordenarOradoresDebateAlfabetico', 'reordenarOradoresDebate', 'moverOradorCaucus', 'setCaucusActivo',
@@ -180,20 +180,30 @@ const minimo = value => Number.isSafeInteger(value) && value > 0 && value <= MAX
 export const soloObserva = (pais, sesion) => pais?.observador === true && esSustantiva(sesion);
 export const puedeVotar = (pais, sesion) => (pais?.estatus === 'Presente' || pais?.estatus === 'Presente y Votando') && !soloObserva(pais, sesion);
 
+// A delegation casts one vote unless the chair gives it more: a parliamentary group votes with its seats
+// (escanos). Everything that counts votes or works out a majority goes through here.
+export const MAX_VOTOS = 1000;
+const esNumeroDeVotos = value => Number.isSafeInteger(value) && value > 0 && value <= MAX_VOTOS;
+export const votosDe = pais => esNumeroDeVotos(pais?.escanos) ? pais.escanos : 1;
+export const sumaVotos = paises => list(paises).reduce((total, p) => total + votosDe(p), 0);
+export const mayoriasDe = total => ({ simple: total > 0 ? Math.floor(total / 2) + 1 : 0, dosTercios: Math.ceil(total * 2 / 3) });
+
 export function resultadoVotacion(paises, sesion) {
   const { votos: rawVotos, tipoMayoria = 'simple', aplicarVeto = true, decision, manos, cerrada } = object(sesion);
   const votos = object(rawVotos);
   const sustantiva = esSustantiva(sesion);
   const asistentes = list(paises).filter(p => puedeVotar(p, sesion));
   const vetos = [];
-  let favor = 0, contra = 0, abstencion = 0;
+  let favor = 0, contra = 0, abstencion = 0, sinVotar = 0;
   for (const p of asistentes) {
     const voto = votos[p.id ?? p.nombre];
-    if (voto === 'favor' || voto === 'favor_derechos') favor++;
+    const peso = votosDe(p);
+    if (voto === 'favor' || voto === 'favor_derechos') favor += peso;
     else if (voto === 'contra' || voto === 'contra_derechos') {
-      contra++;
+      contra += peso;
       if (sustantiva && aplicarVeto && p.veto) vetos.push(p);
-    } else if (voto === 'abstencion' && sustantiva) abstencion++;
+    } else if (voto === 'abstencion' && sustantiva) abstencion += peso;
+    else sinVotar++;
   }
   // A show of hands is a count without names: nobody knows who raised theirs, so nobody vetoes.
   if (isObject(manos)) {
@@ -202,19 +212,21 @@ export function resultadoVotacion(paises, sesion) {
     abstencion = sustantiva ? number(manos.abstencion) : 0;
     vetos.length = 0;
   }
-  const total = asistentes.length;
+  const total = sumaVotos(asistentes);
   const emitidos = favor + contra + abstencion;
   const pendientes = Math.max(0, total - emitidos);
+  if (isObject(manos)) sinVotar = pendientes;
   // Closed by the chair, it is counted with the votes there are.
   const finalizada = total > 0 && (pendientes === 0 || (Boolean(cerrada) && emitidos > 0));
   // Abstentions leave the base of a substantive majority; a procedural one is over the whole room.
   const base = (sustantiva && total - abstencion) || total;
-  const mayoria = tipoMayoria === 'consensus' || total === 0 ? 0 : tipoMayoria === '2/3' ? Math.ceil(base * 2 / 3) : Math.floor(base / 2) + 1;
+  const mayoria = tipoMayoria === 'consensus' || total === 0 ? 0 : mayoriasDe(base)[tipoMayoria === '2/3' ? 'dosTercios' : 'simple'];
   const requeridos = Math.max(mayoria, minimo(object(sesion).minimoFavor) ?? 0);
   const superada = finalizada && favor > 0 && favor >= requeridos && (tipoMayoria === '2/3' || (tipoMayoria === 'consensus' ? contra === 0 : favor > contra));
   // A vote that would not have passed anyway is lost, not vetoed.
   const vetada = vetos.length > 0 && !(finalizada && !superada);
-  const recuento = { favor, contra, abstencion, emitidos, pendientes, asistentes: total, base, requeridos, porMinimo: requeridos > mayoria, finalizada, superada, vetada, vetos,
+  // asistentes, pendientes and the rest are votes; sinVotar, the delegations still to vote.
+  const recuento = { favor, contra, abstencion, emitidos, pendientes, sinVotar, asistentes: total, porEscanos: total > asistentes.length, base, requeridos, porMinimo: requeridos > mayoria, finalizada, superada, vetada, vetos,
     aprobada: superada && !vetada, decidida: false,
     estado: vetada ? 'vetada' : emitidos === 0 ? 'sin_votos' : !finalizada ? 'en_curso' : superada ? 'aprobada' : 'rechazada' };
   if (!DECISIONES.includes(decision)) return recuento;
@@ -236,7 +248,7 @@ function anotarVotacion(state, r, id, at) {
     tipoVotacion: sesion.tipoVotacion || VOTACION_INICIAL.tipoVotacion, tipoMayoria: sesion.tipoMayoria || 'simple', estado: r.estado, decidida: r.decidida,
     favor: r.favor, contra: r.contra, abstencion: r.abstencion, asistentes: r.asistentes, requeridos: r.requeridos,
     ...(isObject(sesion.manos) ? { aMano: true }
-      : { votos: nominal.map(p => ({ pais: p.nombre, voto: votos[p.id ?? p.nombre], ...(derechos[p.id ?? p.nombre] && { conDerechos: true }) })) }) };
+      : { votos: nominal.map(p => ({ pais: p.nombre, voto: votos[p.id ?? p.nombre], ...(votosDe(p) > 1 && { votos: votosDe(p) }), ...(derechos[p.id ?? p.nombre] && { conDerechos: true }) })) }) };
   const anteriores = list(state.historicoVotaciones);
   const historicoVotaciones = anteriores.some(v => v?.id === ronda) ? anteriores.map(v => v?.id === ronda ? registro : v)
     : [registro, ...anteriores].slice(0, MAX_VOTACIONES);
@@ -308,7 +320,7 @@ function responderLlamada(state, pais, voto) {
 }
 
 const VOTOS_A_MANO = ['favor', 'contra', 'abstencion'];
-// One more or one fewer hand, or the whole room at once; never more hands than delegations.
+// One more or one fewer hand, or the whole room at once; never more than the votes in the room.
 function contarManos(state, { voto, cambio, todos }) {
   const sesion = votacionDe(state);
   if (!VOTOS_A_MANO.includes(voto) || (voto === 'abstencion' && !esSustantiva(sesion))) return state;
@@ -1046,6 +1058,11 @@ function reduceAction(current, action) {
       return set(current, { paises: mapItems(paises, c => c && c.estatus !== 'Ausente' ? { ...c, estatus: 'Ausente' } : c) });
     case 'toggleVetoPais':
       return set(current, { paises: mapItems(paises, c => c?.id === p.id ? { ...c, veto: !c.veto } : c) });
+    case 'asignarVotos': {
+      const votos = object(p.votos);
+      return set(current, { paises: mapItems(paises, c => c && Object.hasOwn(votos, c.id) && esNumeroDeVotos(votos[c.id]) && votos[c.id] !== c.escanos
+        ? { ...c, escanos: votos[c.id] } : c) });
+    }
     case 'ordenarPaisesAlfabetico':
       return set(current, { paises: sorted(paises, byName) });
     case 'reordenarPaises':

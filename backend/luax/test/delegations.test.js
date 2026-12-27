@@ -104,6 +104,15 @@ test('a delegation renamed, removed or absent cannot vote, and a stale vote roun
       assert.deepEqual([answer.ok, answer.status], [false, 409]);
       assert.match(answer.error, why);
     };
+    // The votes of each delegation are the chair's: the server keeps them and counts with them.
+    await r.act('resetearVotacion', {}, 'round-2b');
+    await r.act('asignarVotos', { votos: { fr: 133 } });
+    assert.equal((await r.state()).paises.find(p => p.id === 'fr').escanos, 133);
+    assert.ok((await r.command(delegate, 'CAST_VOTE', { vote: 'favor' })).ok);
+    await r.act('cerrarVotacion', {});
+    assert.equal((await r.state()).votacionSesion.cerrada.favor, 133);
+    const forbidden = await r.command(delegate, 'SESSION_ACTION', { action: 'asignarVotos', payload: { votos: { fr: 999 } } });
+    assert.equal(forbidden.ok, false, 'a delegation cannot give itself votes');
     await r.act('resetearVotacion', {}, 'round-3');
     await refused(/mano alzada/, 'contarManos', { voto: 'favor', cambio: 1 });
     await refused(/ya ha cerrado/, 'cerrarVotacion', {});

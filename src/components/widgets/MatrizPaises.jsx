@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { Suspense, useRef, useState } from 'react';
 import {
   Crown,
   Search,
@@ -13,6 +13,7 @@ import {
   Check,
   Users,
   Globe2,
+  Scale,
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import { filtrarDelegaciones } from '../../utils/paises';
@@ -21,9 +22,13 @@ import EditarPaisModal from '../modals/EditarPaisModal';
 import EmptyState from '../common/EmptyState';
 import VirtualizedList from '../common/VirtualizedList';
 import ImportarPaises from './ImportarPaises';
+import { estaEnSala, mayoriasDe, sumaVotos, votosDe } from '../../utils/votacion';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import GruposPlantillas, { AvisosPlantilla } from './GruposPlantillas';
 import { usePlantillas, paisesDePlantilla } from '../../plantillas/comites/usePlantillas';
 import { useTranslation } from 'react-i18next';
+
+const RepartoVotosModal = lazyWithRetry(() => import('../modals/RepartoVotosModal'), 'RepartoVotosModal');
 
 const MatrizPaises = () => {
   const { t } = useTranslation();
@@ -51,6 +56,7 @@ const MatrizPaises = () => {
   const [tabImportador, setTabImportador] = useState(undefined);
   const [grupoPlantillas, setGrupoPlantillas] = useState('todas');
   const plantillas = usePlantillas(paises.length === 0);
+  const [mostrarReparto, setMostrarReparto] = useState(false);
   const importDialogRef = useRef(null);
   const abrirImportador = (tab) => {
     setTabImportador(tab);
@@ -82,8 +88,9 @@ const MatrizPaises = () => {
   const porcentajeAsistencia = totalPaises > 0 ? Math.round((totalAsistentes / totalPaises) * 100) : 0;
 
   // Sin nadie en la sala no hay mayoría que alcanzar.
-  const mayoriaSimple = totalAsistentes ? Math.floor(totalAsistentes / 2) + 1 : 0;
-  const mayoriaCualificada = Math.ceil((totalAsistentes * 2) / 3);
+  const { simple: mayoriaSimple, dosTercios: mayoriaCualificada } = mayoriasDe(sumaVotos(paises.filter(estaEnSala)));
+  // Un parlamento vota por escaños: su plantilla los trae, y desde aquí se cambian todos juntos.
+  const votaPorEscanos = paises.some(p => p.escanos);
 
   // Paso de lista: se nombra a cada delegación por orden alfabético, y tras la última se cierra solo.
   const listaRollCall = React.useMemo(() => [...paises].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), [paises]);
@@ -218,6 +225,7 @@ const MatrizPaises = () => {
             </span>
           )}
 
+          {votosDe(p) > 1 && <span className="attendance-votes">{t('counts.votes', { count: votosDe(p) })}</span>}
           {p.observador && <span className="attendance-observer" title={t('voting.observerHint')}>{t('voting.observer')}</span>}
 
           {/* Botón / Indicador de veto */}
@@ -518,6 +526,13 @@ const MatrizPaises = () => {
             <span>A-Z</span>
           </button>
 
+          {votaPorEscanos && (
+            <button type="button" className="attendance-share" onClick={() => setMostrarReparto(true)} title={t('voting.shareHint')}>
+              <Scale size={13} aria-hidden="true" />
+              <span>{t('voting.shareTitle')}</span>
+            </button>
+          )}
+
           <button
             onClick={resetearAsistencia}
             style={{
@@ -728,6 +743,7 @@ const MatrizPaises = () => {
           <Plus size={14} /> {t('countries.addCountries', 'Añadir países')}
         </button>
       )}
+      {mostrarReparto && <Suspense fallback={null}><RepartoVotosModal onClose={() => setMostrarReparto(false)} /></Suspense>}
       <dialog ref={importDialogRef} className="country-import-dialog" aria-label={t('countries.addCountries', 'Añadir países')} onClose={() => setMostrarImportador(false)}>
         <div className="country-import-dialog-body">
           <button type="button" className="country-import-dialog-close" aria-label={t('common.close', 'Cerrar')} onClick={() => importDialogRef.current.close()}><X size={18} /></button>

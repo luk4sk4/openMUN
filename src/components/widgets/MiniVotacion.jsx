@@ -345,7 +345,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
                 <div>
                   <button type="button" onClick={() => votacion.contarManos(voto, -1)} disabled={cuenta <= 0} aria-label={t('voting.oneHandLess', { vote: t(nombre) })}><Minus size={14} aria-hidden="true" /></button>
                   <output aria-live="polite">{cuenta}</output>
-                  <button type="button" onClick={() => votacion.contarManos(voto, 1)} disabled={votosEmitidos >= totalAsistentes} aria-label={t('voting.oneHandMore', { vote: t(nombre) })}><Plus size={14} aria-hidden="true" /></button>
+                  <button type="button" onClick={() => votacion.contarManos(voto, 1)} disabled={votosEmitidos >= resultado.asistentes} aria-label={t('voting.oneHandMore', { vote: t(nombre) })}><Plus size={14} aria-hidden="true" /></button>
                 </div>
                 <button type="button" onClick={() => votacion.contarManos(voto, 'todos')}>{t(todos)}</button>
               </div>

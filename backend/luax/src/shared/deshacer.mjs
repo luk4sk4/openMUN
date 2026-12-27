@@ -14,7 +14,7 @@
 // what delegates send are not here.
 export const DESHACIBLES = new Set(['cambiarTipoSesion', 'registrarVotoPais', 'registrarVotos', 'configurarVotacion', 'resetearVotacion',
   'abrirVotacion', 'cerrarVotacion', 'contarManos',
-  'setPaises', 'agregarPais', 'cambiarEstatusPais', 'actualizarPais', 'eliminarPais', 'resetearAsistencia', 'toggleVetoPais',
+  'setPaises', 'agregarPais', 'cambiarEstatusPais', 'actualizarPais', 'eliminarPais', 'resetearAsistencia', 'toggleVetoPais', 'asignarVotos',
   'ordenarPaisesAlfabetico', 'reordenarPaises', 'agregarOrador', 'removerOrador', 'moverOrador', 'vaciarOradoresGSL',
   'ordenarOradoresGSLAlfabetico', 'reordenarOradoresGSL', 'cederTiempo', 'pasarSiguienteOrador', 'agregarOradorCaucus',
   'removerOradorCaucus', 'avanzarOradorCaucus', 'vaciarOradoresDebate', 'ordenarOradoresDebateAlfabetico', 'reordenarOradoresDebate',

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { soloObserva } from '../../utils/votacion';
+import { mayoriasDe, soloObserva, votosDe } from '../../utils/votacion';
 import {
   Crown,
   CheckCircle2,
@@ -37,10 +37,9 @@ const VotacionOficial = () => {
   const [criterioOrden, setCriterioOrden] = useState('alphabetical_asc'); // 'alphabetical_asc' | 'alphabetical_desc' | 'vote_status' | 'p5_veto' | 'roll_call'
 
   const asunto = votacionSesion?.asunto ?? t('ui.draftResolutionMotion');
-  const totalAsistentes = votantes.length;
+  const totalAsistentes = resultado.asistentes;
   // Umbrales de cada mayoría con la gente que hay ahora en la sala
-  const reqSimpleQuorum = totalAsistentes > 0 ? Math.floor(totalAsistentes / 2) + 1 : 0;
-  const reqDosTerciosQuorum = totalAsistentes > 0 ? Math.ceil((totalAsistentes * 2) / 3) : 0;
+  const { simple: reqSimpleQuorum, dosTercios: reqDosTerciosQuorum } = mayoriasDe(totalAsistentes);
   const { favor, contra, abstencion, emitidos: votosEmitidos, requeridos, finalizada, pendientes: votosPendientes, vetada: vetoEjercido, vetos: paisesConVetoEfectuado } = resultado;
 
   let estadoVotacion = 'SIN_VOTOS';
@@ -639,6 +638,7 @@ const VotacionOficial = () => {
                   {p.veto && (
                     <Crown size={14} color="var(--warning-color)" fill="var(--warning-color)" title={t('ui.permanentMemberWithVetoPowerP5')} />
                   )}
+                  {votosDe(p) > 1 && <span className="attendance-votes">{t('counts.votes', { count: votosDe(p) })}</span>}
                   <span style={{
                     fontSize: '0.65rem',
                     fontWeight: '600',

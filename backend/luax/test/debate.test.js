@@ -3,7 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { reduceDebate, normalizarAjustes, SESSION_ACTIONS, CHAIR_ONLY_KEYS, speakingOutcome, normalizarVoto, diffOps, applyOps,
-  relojEn, RELOJ_INICIAL, resultadoVotacion, puedeAbstenerse, turnoDe } = require('../src/shared/debate.mjs');
+  relojEn, RELOJ_INICIAL, resultadoVotacion, puedeAbstenerse, turnoDe, votosDe } = require('../src/shared/debate.mjs');
 const { AMPLIAR, TIPOS_BASE, compararMociones, sePuedeAmpliar, tipoDe, tiposDeMocion } = require('../src/shared/mociones.mjs');
 const { aplicarInverso, inverso } = require('../src/shared/deshacer.mjs');
 const { sessionActions } = require('../src/services/policy');
@@ -125,6 +125,39 @@ test('a vote is counted by one rule: veto and abstention exist only in a substan
   assert.equal(count({ fr: 'contra_derechos', es: 'favor' }).vetada, true);
   assert.equal(count({ es: 'favor' }, {}, [{ ...room[0], estatus: 'Ausente' }, room[1]]).asistentes, 1);
   assert.equal(resultadoVotacion(undefined, undefined).estado, 'sin_votos');
+});
+
+test('a parliament votes with the seats of each party, and everybody else with one vote', () => {
+  const seats = { pp: 133, psoe: 117, vox: 52, fa: 9, erc: 11, bildu: 7, ab: 7, pnv: 5, junts: 5, mixto: 4 };
+  const chamber = Object.entries(seats).map(([id, escanos]) => ({ id, nombre: id, estatus: 'Presente', escanos }));
+  const count = (votos, sesion = {}, paises = chamber) => resultadoVotacion(paises, { tipoVotacion: 'substantive', tipoMayoria: 'simple', votos, ...sesion });
+  const vote = favor => Object.fromEntries(chamber.map(p => [p.id, favor.includes(p.id) ? 'favor' : 'contra']));
+  const right = count(vote(['pp', 'vox']));
+  assert.deepEqual([right.favor, right.contra, right.asistentes, right.requeridos, right.estado], [185, 165, 350, 176, 'aprobada'], 'two parties of ten carry it');
+  assert.equal(count(vote(['psoe', 'fa', 'erc', 'bildu', 'ab', 'pnv', 'junts', 'mixto'])).estado, 'rechazada', 'eight parties, 165 seats');
+  // 175 to 175 is a tie; one more seat passes, also as a fixed number of votes in favour.
+  const halves = other => [{ id: 'a', nombre: 'a', estatus: 'Presente', escanos: 175 }, { id: 'b', nombre: 'b', estatus: 'Presente', escanos: other }];
+  assert.equal(count({ a: 'favor', b: 'contra' }, {}, halves(175)).estado, 'rechazada');
+  assert.equal(count({ a: 'favor', b: 'contra' }, {}, halves(174)).estado, 'aprobada');
+  assert.equal(count({ a: 'favor', b: 'contra' }, { minimoFavor: 176 }, halves(174)).estado, 'rechazada');
+  assert.equal(count(vote(['pp', 'vox']), { tipoMayoria: '2/3' }).requeridos, 234);
+  const abstained = count({ ...vote(['psoe']), pp: 'abstencion' });
+  assert.deepEqual([abstained.abstencion, abstained.base], [133, 217], 'an abstention takes its seats out of the base');
+  const half = count({ pp: 'favor' });
+  assert.deepEqual([half.emitidos, half.pendientes, half.sinVotar, half.finalizada], [133, 217, 9, false]);
+  assert.equal(count(vote(['pp']), {}, chamber.map(p => p.id === 'vox' ? { ...p, estatus: 'Ausente' } : p)).asistentes, 298, 'an absent party brings no seats');
+
+  // Whatever is not a number of votes is one vote.
+  for (const escanos of [undefined, null, 0, -3, 1.5, '40', 1001, NaN]) assert.equal(votosDe({ escanos }), 1, String(escanos));
+
+  // The chair hands them out, all at once; the log keeps what each vote was worth.
+  const state = { paises: chamber, votacionSesion: { asunto: 'Ley', tipoVotacion: 'substantive', tipoMayoria: 'simple', votos: vote(['pp', 'vox']) } };
+  const changed = run('asignarVotos', { votos: { pp: 100, vox: 0, psoe: '9', nobody: 5 } }, state);
+  assert.deepEqual(changed.paises.map(p => p.escanos), [100, ...Object.values(seats).slice(1)], 'only valid numbers of delegations in the list');
+  assert.equal(run('asignarVotos', { votos: { pp: 133 } }, state), state);
+  assert.equal(run('asignarVotos', {}, state), state);
+  const closed = run('cerrarVotacion', {}, changed).historicoVotaciones[0];
+  assert.deepEqual([closed.estado, closed.favor, closed.contra, closed.votos[0]], ['rechazada', 152, 165, { pais: 'pp', voto: 'favor', votos: 100 }]);
 });
 
 test('the chair sets the rules of a vote: a minimum in favour, observers and the last word', () => {

@@ -79,7 +79,7 @@ for (const width of [1440, 375]) {
       }
       await templates.filter({ hasText: 'Wizengamot' }).getByText(/^Plantilla no oficial/).waitFor();
       await type('Parlamentos').click();
-      await templates.filter({ hasText: 'Congreso de los Diputados' }).getByText('cada delegación cuenta como un voto').waitFor();
+      await templates.filter({ hasText: 'Congreso de los Diputados' }).getByText('Se vota por escaños: 350 votos').waitFor();
       // Argentina sat in the 1982 Council without a vote: it is loaded as an observer.
       await type('Históricas').click();
       await templates.filter({ hasText: 'Malvinas' }).click();

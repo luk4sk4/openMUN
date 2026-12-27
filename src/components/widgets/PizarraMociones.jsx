@@ -9,6 +9,7 @@ import CountryFlag from '../common/CountryFlag';
 import EmptyState from '../common/EmptyState';
 import TurnRequestsInline from '../live/TurnRequestsInline';
 import { useTranslation } from 'react-i18next';
+import { estaEnSala, mayoriasDe, sumaVotos } from '../../utils/votacion';
 
 const PizarraMociones = () => {
   const { t } = useTranslation();
@@ -83,8 +84,7 @@ const PizarraMociones = () => {
   const presentes = useMemo(() => paises.filter(p => p.estatus === 'Presente').length, [paises]);
   const presentesYVotando = useMemo(() => paises.filter(p => p.estatus === 'Presente y Votando').length, [paises]);
   const totalAsistentes = presentes + presentesYVotando;
-  const mayoriaSimple = totalAsistentes > 0 ? Math.floor(totalAsistentes / 2) + 1 : 0;
-  const mayoriaCualificada = totalAsistentes > 0 ? Math.ceil((totalAsistentes * 2) / 3) : 0;
+  const { simple: mayoriaSimple, dosTercios: mayoriaCualificada } = mayoriasDe(sumaVotos(paises.filter(estaEnSala)));
 
   const paisSeleccionado = useMemo(() => {
     return paises.find(p => p.nombre === proponente);

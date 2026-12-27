@@ -27,6 +27,8 @@ export const paisesDePlantilla = plantilla => plantilla.paises.map((p, i) => ({
   nombre: p.nombre,
   bandera: p.bandera,
   veto: Boolean(p.veto),
+  // Los votos que vale: los escaños de un partido o de un estado. La Mesa los cambia en «Reparto de votos».
+  ...(p.escanos && { escanos: p.escanos }),
   // Quien no tiene voto en la cámara (Argentina en el Consejo de 1982) entra como delegación observadora.
   ...(p.sin_voto && { observador: true }),
   estatus: 'Ausente'

@@ -35,9 +35,10 @@ export function useVotacion() {
   const enTurno = paseAbierto && !pase.terminado ? ronda[pase.indice] || ronda.at(-1) || null : null;
 
   const textoRequerido = resultado.porMinimo ? t('voting.requiredMinimum', { v0: resultado.requeridos })
-    : tipoMayoria === 'consensus' ? t('ui.0VotesAgainst100ConsensusOfDelegations', { v0: resultado.asistentes })
+    : tipoMayoria === 'consensus' ? t('ui.0VotesAgainst100ConsensusOfDelegations', { v0: votantes.length })
     : resultado.base < resultado.asistentes
       ? t(tipoMayoria === '2/3' ? 'voting.required23Voting' : 'voting.requiredHalfVoting', { votes: resultado.requeridos, voting: resultado.base })
+      : resultado.porEscanos ? t(tipoMayoria === '2/3' ? 'voting.required23Share' : 'voting.requiredHalfShare', { votes: resultado.requeridos, total: resultado.asistentes })
       : t(tipoMayoria === '2/3' ? 'ui.votesInFavor23OfDelegations' : 'ui.votesInFavor501OfDelegations', { v0: resultado.requeridos, v1: resultado.asistentes });
 
   return {
@@ -51,9 +52,9 @@ export function useVotacion() {
 
     abrir: abrirVotacion,
     async cerrar() {
-      const { emitidos, pendientes, finalizada, vetada } = resultado;
+      const { emitidos, sinVotar, finalizada, vetada } = resultado;
       if (emitidos > 0 && !finalizada && !vetada && !(await confirm({
-        title: t('voting.closeEarlyTitle'), message: t('voting.closeEarlyMessage', { count: pendientes }),
+        title: t('voting.closeEarlyTitle'), message: t('voting.closeEarlyMessage', { count: sinVotar }),
         confirmText: t('voting.close'), cancelText: t('common.cancel'), type: 'warning'
       }))) return;
       const enmienda = cerrarVotacion();

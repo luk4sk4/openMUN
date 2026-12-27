@@ -1096,6 +1096,13 @@ nav, header {
 .committee-templates button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .committee-template-name { font-size: .82rem; font-weight: 600; line-height: 1.4; }
 .committee-template-meta { display: flex; align-items: center; gap: 4px; font-size: .75rem; color: var(--muted-text); font-variant-numeric: tabular-nums; }
+.template-groups { display: flex; flex-wrap: wrap; gap: 4px; }
+.template-groups button { min-height: 32px; padding: 4px 12px; border: 1px solid var(--border-color); border-radius: 6px; background: transparent; color: var(--text-color); font: inherit; font-size: .75rem; cursor: pointer; }
+.template-groups button:hover { background: var(--accent-soft); }
+.template-groups button[aria-pressed="true"] { border-color: var(--accent-color); background: var(--accent-soft); color: var(--accent-color); font-weight: 600; }
+.template-groups button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.empty-state .template-groups { justify-content: center; margin-top: 16px; }
+.template-notices { display: grid; gap: 4px; font-size: .75rem; line-height: 1.4; color: var(--info-color); }
 .country-import-dialog { width: min(900px, calc(100vw - 32px)); height: min(760px, 85dvh); max-width: none; max-height: none; padding: 0; border: 1px solid var(--border-color); border-radius: 10px; background: var(--panel-color); color: var(--text-color); overflow: hidden; }
 .country-import-dialog::backdrop { background: rgba(0, 0, 0, .55); }
 .country-import-dialog-body { height: 100%; display: flex; flex-direction: column; }

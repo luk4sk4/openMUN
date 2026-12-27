@@ -21,7 +21,8 @@ import EditarPaisModal from '../modals/EditarPaisModal';
 import EmptyState from '../common/EmptyState';
 import VirtualizedList from '../common/VirtualizedList';
 import ImportarPaises from './ImportarPaises';
-import { PLANTILLAS_COMITES, paisesDePlantilla } from '../../plantillas/comites';
+import GruposPlantillas, { AvisosPlantilla } from './GruposPlantillas';
+import { usePlantillas, paisesDePlantilla } from '../../plantillas/comites/usePlantillas';
 import { useTranslation } from 'react-i18next';
 
 const MatrizPaises = () => {
@@ -48,6 +49,8 @@ const MatrizPaises = () => {
   const [paisAEditar, setPaisAEditar] = useState(null);
   const [mostrarImportador, setMostrarImportador] = useState(false);
   const [tabImportador, setTabImportador] = useState(undefined);
+  const [grupoPlantillas, setGrupoPlantillas] = useState('todas');
+  const plantillas = usePlantillas(paises.length === 0);
   const importDialogRef = useRef(null);
   const abrirImportador = (tab) => {
     setTabImportador(tab);
@@ -672,16 +675,18 @@ const MatrizPaises = () => {
           <EmptyState
             icon={Globe2}
             title={t('flow.setupTitle', 'Empieza por las delegaciones')}
-            description={t('flow.setupDesc', 'Elige un comité de la ONU ya preparado o importa tu propia lista. Después podrás pasar lista y abrir la sala.')}
+            description={t('flow.setupDesc', 'Elige un comité ya preparado o importa tu propia lista. Después podrás pasar lista y abrir la sala.')}
             secondaryActionLabel={t('flow.setupImport', 'Importar lista o Excel')}
             onSecondaryAction={() => abrirImportador('archivo')}
             style={{ flex: 1, minHeight: 0, justifyContent: 'flex-start', padding: '8px 0' }}
           >
-            <ul className="committee-templates" aria-label={t('flow.setupTemplates', 'Elegir una plantilla')}>
-              {PLANTILLAS_COMITES.map(plantilla => (
+            <GruposPlantillas grupo={grupoPlantillas} onCambiar={setGrupoPlantillas} />
+            <ul className="committee-templates" aria-label={t('flow.setupTemplates', 'Elegir una plantilla')} aria-busy={!plantillas}>
+              {plantillas?.filter(p => grupoPlantillas === 'todas' || p.grupo === grupoPlantillas).map(plantilla => (
                 <li key={plantilla.id}>
                   <button type="button" title={plantilla.descripcion} onClick={() => usarPlantilla(plantilla)}>
                     <span className="committee-template-name">{plantilla.nombre}</span>
+                    <AvisosPlantilla plantilla={plantilla} />
                     <span className="committee-template-meta">
                       {plantilla.paises.slice(0, 4).map(p => <CountryFlag key={p.nombre} bandera={p.bandera} nombre={p.nombre} size="xs" />)}
                       {t('flow.templateDelegations', { count: plantilla.paises.length })}

@@ -15,6 +15,7 @@ const CloudSessionsModal = lazyWithRetry(() => import('../components/modals/Clou
 const ExportSessionModal = lazyWithRetry(() => import('../components/modals/ExportSessionModal'), 'ExportSessionModal');
 const CommandPaletteModal = lazyWithRetry(() => import('../components/modals/CommandPaletteModal'), 'CommandPaletteModal');
 const QuickAddCountryModal = lazyWithRetry(() => import('../components/modals/QuickAddCountryModal'), 'QuickAddCountryModal');
+const DocumentosModal = lazyWithRetry(() => import('../components/documentos/DocumentosModal'), 'DocumentosModal');
 const AvisosModal = lazyWithRetry(() => import('../components/modals/AvisosModal'), 'AvisosModal');
 const RoomScreen = lazyWithRetry(() => import('../components/room/RoomScreen'), 'RoomScreen');
 const PanelRapido = lazyWithRetry(() => import('../components/scoring/PanelRapido'), 'PanelRapido');
@@ -39,7 +40,6 @@ import { useSession } from '../context/SessionContext';
 import { useLiveRoom } from '../context/LiveRoomContext';
 import { useAccessibility } from '../context/AccessibilityContext';
 import conferenceService from '../services/conferenceService';
-import DocumentosModal from '../components/documentos/DocumentosModal';
 import useResolucionesComite from '../hooks/useResolucionesComite';
 import { comiteDeLaSala } from '../services/documentos';
 import { LUAX_API_URL } from '../services/luaxAccess';
@@ -349,8 +349,8 @@ const Dashboard = () => {
           currentComiteNombre={session.nombreComite}
           conferenciaId={(typeof window !== 'undefined' ? localStorage.getItem('openmun_current_conf_id') : null) || conferenceService.obtenerSesionActiva()?.id || null}
         />
-        <DocumentosModal
-          isOpen={isDocumentosOpen}
+        {isDocumentosOpen && <DocumentosModal
+          isOpen
           onClose={() => setIsDocumentosOpen(false)}
           comiteId={salaDocumentos.comiteId}
           conferenciaId={salaDocumentos.conferenciaId}
@@ -358,7 +358,7 @@ const Dashboard = () => {
           paises={session.paises || []}
           onAbrirEnControlador={abrirResolucionEnControlador}
           documentoEnControlador={resolucionesComite.documentoOrigen?.id || null}
-        />
+        />}
         <QuickAddCountryModal
           isOpen={isQuickCountryOpen}
           onClose={() => setIsQuickCountryOpen(false)}

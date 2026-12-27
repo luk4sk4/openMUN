@@ -3575,7 +3575,7 @@
   },
   "flow": {
     "setupTitle": "Start with the delegations",
-    "setupDesc": "Pick a ready-made UN committee or import your own list. Then take roll call and open the room.",
+    "setupDesc": "Pick a ready-made committee (UN, parliaments, crisis) or import your own list. Then take roll call and open the room.",
     "waitingTitle": "No delegations yet",
     "waitingDesc": "They will appear here as soon as the Chair loads the committee's list.",
     "setupTemplates": "Choose a template",

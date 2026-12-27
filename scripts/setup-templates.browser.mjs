@@ -35,7 +35,8 @@ for (const width of [1440, 375]) {
       const { page, errors, shot, close } = await open({ width, height: width === 375 ? 812 : 900, theme });
       try {
         const templates = page.getByRole('list', { name: 'Elegir una plantilla' }).getByRole('button');
-        assert.equal(await templates.count(), 14);
+        await templates.first().waitFor();
+        assert.equal(await templates.count(), 36);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
         assert.ok(await templates.evaluateAll(all => all.every(b => b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().height >= 44)), 'whole and easy to press');
         assert.ok(await templates.last().evaluate(el => { // every template can be reached
@@ -46,7 +47,7 @@ for (const width of [1440, 375]) {
         await page.getByRole('button', { name: 'Importar lista o Excel' }).evaluate(el => el.scrollIntoView({ block: 'center' }));
         await page.waitForTimeout(400);
         await shot('comienzo');
-        await templates.filter({ hasText: 'Consejo de Seguridad' }).click();
+        await templates.filter({ hasText: 'Consejo de Seguridad (UNSC' }).click();
         await page.locator('.attendance-row').first().waitFor();
         assert.equal(await page.locator('.attendance-row').count(), 15);
         await page.locator('.dashboard-session-context, .dashboard-subheader, header').getByText('Consejo de Seguridad').first().waitFor();
@@ -59,6 +60,37 @@ for (const width of [1440, 375]) {
       } finally { await close(); }
     });
   }
+}
+
+for (const width of [1440, 375]) {
+  test(`the type of committee narrows the list and tells what to know before loading, at ${width} px`, { timeout: 60_000 }, async () => {
+    const { page, errors, shot, close } = await open({ width, height: width === 375 ? 812 : 900, theme: width === 375 ? 'light' : 'dark' });
+    try {
+      const templates = page.getByRole('list', { name: 'Elegir una plantilla' }).getByRole('button');
+      const type = name => page.getByRole('group', { name: 'Tipo de plantilla' }).getByRole('button', { name });
+      for (const [name, count] of [['ONU y organismos', 13], ['Parlamentos', 8], ['Históricas', 9], ['Fantasía', 6]]) {
+        await type(name).click();
+        assert.equal(await type(name).getAttribute('aria-pressed'), 'true');
+        assert.equal(await templates.count(), count, name);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
+        assert.ok(await templates.evaluateAll(all => all.every(b => b.scrollWidth <= b.clientWidth && b.scrollHeight <= b.clientHeight)), 'nothing is cut');
+        await page.waitForTimeout(300);
+        await shot(`tipo-${count}`);
+      }
+      await templates.filter({ hasText: 'Wizengamot' }).getByText(/^Plantilla no oficial/).waitFor();
+      await type('Parlamentos').click();
+      await templates.filter({ hasText: 'Congreso de los Diputados' }).getByText('cada delegación cuenta como un voto').waitFor();
+      // Argentina sat in the 1982 Council without a vote: it is loaded as an observer.
+      await type('Históricas').click();
+      await templates.filter({ hasText: 'Malvinas' }).click();
+      await page.locator('.attendance-row').first().waitFor();
+      assert.equal(await page.locator('.attendance-row').count(), 16);
+      await page.locator('.attendance-row', { hasText: 'Argentina' }).getByText('Observador').waitFor();
+      assert.equal(await page.locator('.attendance-observer').count(), 1);
+      await shot('malvinas');
+      assert.deepEqual(errors, []);
+    } finally { await close(); }
+  });
 }
 
 test('a committee that already has a name keeps it, and the keyboard works', { timeout: 60_000 }, async () => {
@@ -75,7 +107,7 @@ test('a committee that already has a name keeps it, and the keyboard works', { t
 test('it is told in English too, and a list can still be imported', { timeout: 60_000 }, async () => {
   const { page, errors, close } = await open({ seed: { openmun_language: 'en' } });
   try {
-    await page.getByRole('list', { name: 'Choose a template' }).getByText('15 delegations').waitFor();
+    await page.getByRole('list', { name: 'Choose a template' }).getByRole('button', { name: /^Consejo de Seguridad \(UNSC.*15 delegations/ }).waitFor();
     await page.getByRole('button', { name: 'Import a list or Excel' }).click();
     await page.locator('dialog.country-import-dialog[open]').waitFor();
     assert.deepEqual(errors, []);

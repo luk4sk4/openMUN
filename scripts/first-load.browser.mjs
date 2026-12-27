@@ -74,6 +74,9 @@ test('after one visit the page opens with no network', { timeout: 60_000 }, asyn
   await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated', null, { timeout: 30_000 });
   await context.setOffline(true);
   await page.reload();
+  // The ready-made committees are not in the first load, but they are kept for later.
+  await page.locator('.dashboard-tabs-scroll button').first().click();
+  await page.locator('.committee-templates button', { hasText: 'Congreso de los Diputados' }).waitFor();
   await page.locator('.dashboard-tabs-scroll button', { hasText: 'GSL' }).click();
   await page.locator('.timer-readout-digits').first().waitFor();
   await context.close();

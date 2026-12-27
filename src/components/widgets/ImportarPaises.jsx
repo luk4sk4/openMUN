@@ -602,6 +602,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
   const [busquedaPreview, setBusquedaPreview] = useState('');
   const [filtroPreview, setFiltroPreview] = useState('TODOS'); // 'TODOS' | 'VETO' | 'SIN_VETO'
   const [busquedaPreset, setBusquedaPreset] = useState('');
+  const [grupoPreset, setGrupoPreset] = useState('todas');
   const [confirmandoVaciar, setConfirmandoVaciar] = useState(false);
 
   const [urlInputIndividual, setUrlInputIndividual] = useState('');
@@ -1087,14 +1088,13 @@ const ImportarPaises = ({ initialTab } = {}) => {
 
   // Filtrado de presets JSON
   const presetsFiltrados = useMemo(() => {
-    if (!busquedaPreset.trim()) return PLANTILLAS_PAISES;
-    const q = normalizarTexto(busquedaPreset);
-    return PLANTILLAS_PAISES.filter(p => 
-      normalizarTexto(p.nombre).includes(q) || 
+    const q = normalizarTexto(busquedaPreset.trim());
+    return PLANTILLAS_PAISES.filter(p => (grupoPreset === 'todas' || p.grupo === grupoPreset) && (
+      normalizarTexto(p.nombre).includes(q) ||
       normalizarTexto(p.descripcion).includes(q) ||
       normalizarTexto(p.categoria).includes(q)
-    );
-  }, [busquedaPreset]);
+    ));
+  }, [busquedaPreset, grupoPreset]);
 
   // Acciones en lote en la previsualización
   const handleMarcarTodosVeto = (valor) => {
@@ -2064,6 +2064,39 @@ const ImportarPaises = ({ initialTab } = {}) => {
             )}
           </div>
 
+          {/* Grupos de plantillas */}
+          <div role="group" aria-label={t('countries.templateGroups')} style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>
+            {[
+              ['todas', t('countries.templatesAll')],
+              ['organismos', t('countries.templatesBodies')],
+              ['parlamentos', t('countries.templatesParliaments')],
+              ['historicas', t('countries.templatesHistorical')],
+              ['fantasia', t('countries.templatesFantasy')]
+            ].map(([grupo, etiqueta]) => {
+              const activo = grupoPreset === grupo;
+              return (
+                <button
+                  key={grupo}
+                  type="button"
+                  aria-pressed={activo}
+                  onClick={() => setGrupoPreset(grupo)}
+                  style={{
+                    padding: '0.35rem 0.6rem',
+                    fontSize: '0.72rem',
+                    fontWeight: activo ? '700' : '500',
+                    borderRadius: '6px',
+                    border: `1px solid ${activo ? 'var(--accent-color)' : 'var(--border-color)'}`,
+                    backgroundColor: activo ? 'var(--accent-soft)' : 'transparent',
+                    color: activo ? 'var(--accent-color)' : 'var(--text-color)',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {etiqueta}
+                </button>
+              );
+            })}
+          </div>
+
           {/* Lista de Presets JSON */}
           <div style={{
             flex: 1,
@@ -2073,6 +2106,11 @@ const ImportarPaises = ({ initialTab } = {}) => {
             gap: '0.45rem',
             paddingRight: '2px'
           }}>
+            {presetsFiltrados.length === 0 && (
+              <p role="status" style={{ margin: '0.75rem 0', fontSize: '0.8rem', color: 'var(--muted-text)' }}>
+                {t('countries.templatesEmpty')}
+              </p>
+            )}
             {presetsFiltrados.map(p => {
               const vetosCount = p.paises.filter(x => x.veto).length;
               return (
@@ -2098,6 +2136,16 @@ const ImportarPaises = ({ initialTab } = {}) => {
                       <div style={{ fontSize: '0.67rem', color: 'var(--muted-text)', lineHeight: '1.25', marginTop: '1px' }}>
                         {p.descripcion}
                       </div>
+                      {p.aviso && (
+                        <div style={{ fontSize: '0.67rem', color: 'var(--info-color)', lineHeight: '1.35', marginTop: '3px' }}>
+                          {p.aviso}
+                        </div>
+                      )}
+                      {p.paises.some(c => c.escanos || c.sin_voto) && (
+                        <div style={{ fontSize: '0.67rem', color: 'var(--info-color)', lineHeight: '1.35', marginTop: '3px' }}>
+                          {t('countries.templatesOneVote')}
+                        </div>
+                      )}
                     </div>
                     <span style={{
                       fontSize: '0.62rem',

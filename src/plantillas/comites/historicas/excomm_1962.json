@@ -1,0 +1,230 @@
+{
+  "id": "excomm_1962",
+  "nombre": "ExComm: crisis de los misiles (1962)",
+  "descripcion": "El comité que asesoró a Kennedy durante trece días. Cada delegado ocupa un cargo y tiene un poder propio.",
+  "categoria": "Crisis / Histórico",
+  "inicio": "1962-10-16",
+  "apertura": "Es 16 de octubre de 1962. Las fotos de un avión U-2 muestran misiles soviéticos en Cuba. El presidente quiere opciones hoy y casi nadie fuera de esta sala lo sabe.",
+  "camara": {
+    "disposicion": "circulo",
+    "unidad": "votos",
+    "mayorias": [
+      {
+        "nombre": "Simple",
+        "regla": "mas_si_que_no"
+      }
+    ],
+    "decide": "John F. Kennedy"
+  },
+  "terminos": {
+    "delegacion": "Asesor",
+    "mesa": "Dirección de crisis"
+  },
+  "turnos": [
+    {
+      "nombre": "Lectura del parte de crisis",
+      "segundos": 120
+    },
+    {
+      "nombre": "Ronda de reacciones",
+      "segundos": 60
+    },
+    {
+      "nombre": "Debate moderado",
+      "segundos": 600
+    },
+    {
+      "nombre": "Votación de directivas",
+      "segundos": 300
+    }
+  ],
+  "temas": [
+    "¿Bloqueo naval o ataque aéreo?",
+    "Respuesta a las cartas de Jrushchov",
+    "Los misiles de Turquía"
+  ],
+  "panel": [
+    "personajes",
+    "gestor_crisis",
+    "cronometro_dual",
+    "mini_votacion"
+  ],
+  "fuentes": [
+    {
+      "titulo": "HISTOMUN 2026, crisis conjunta OTAN y Pacto de Varsovia",
+      "url": "https://mymun.com/conferences/histomun-2026"
+    },
+    {
+      "titulo": "BearMUN (Berkeley), guía",
+      "url": "https://bearmun.berkeley.edu/static/BGs/missile.pdf"
+    }
+  ],
+  "actualizado": "2026-12-27",
+  "paises": [
+    {
+      "nombre": "John F. Kennedy",
+      "siglas": "JFK",
+      "cargo": "Presidente",
+      "bloque": "Casa Blanca",
+      "poderes": "Toma la decisión final",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EJFK%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Lyndon B. Johnson",
+      "siglas": "LBJ",
+      "cargo": "Vicepresidente",
+      "bloque": "Casa Blanca",
+      "poderes": "Sondea al Congreso",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ELBJ%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Robert F. Kennedy",
+      "siglas": "RFK",
+      "cargo": "Fiscal general",
+      "bloque": "Casa Blanca",
+      "poderes": "Abre un canal secreto con el embajador soviético",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ERFK%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "McGeorge Bundy",
+      "siglas": "BUN",
+      "cargo": "Asesor de Seguridad Nacional",
+      "bloque": "Casa Blanca",
+      "poderes": "Controla qué información llega al presidente",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EBUN%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Theodore Sorensen",
+      "siglas": "SOR",
+      "cargo": "Asesor especial",
+      "bloque": "Casa Blanca",
+      "poderes": "Redacta los mensajes y discursos del presidente",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ESOR%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Dean Rusk",
+      "siglas": "RUS",
+      "cargo": "Secretario de Estado",
+      "bloque": "Diplomacia",
+      "poderes": "Busca el apoyo de la OEA y de los aliados",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ERUS%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "George Ball",
+      "siglas": "BAL",
+      "cargo": "Subsecretario de Estado",
+      "bloque": "Diplomacia",
+      "poderes": "Prepara la base legal del bloqueo",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EBAL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Llewellyn Thompson",
+      "siglas": "THO",
+      "cargo": "Experto en la URSS",
+      "bloque": "Diplomacia",
+      "poderes": "Predice cómo reaccionará Jrushchov",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ETHO%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Adlai Stevenson",
+      "siglas": "STE",
+      "cargo": "Embajador ante la ONU",
+      "bloque": "Diplomacia",
+      "poderes": "Presenta las pruebas ante el Consejo de Seguridad",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ESTE%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Robert McNamara",
+      "siglas": "MCN",
+      "cargo": "Secretario de Defensa",
+      "bloque": "Defensa e inteligencia",
+      "poderes": "Da órdenes a la Marina",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EMCN%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Roswell Gilpatric",
+      "siglas": "GIL",
+      "cargo": "Subsecretario de Defensa",
+      "bloque": "Defensa e inteligencia",
+      "poderes": "Coordina el despliegue militar",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EGIL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Paul Nitze",
+      "siglas": "NIT",
+      "cargo": "Secretario adjunto de Defensa",
+      "bloque": "Defensa e inteligencia",
+      "poderes": "Evalúa el riesgo en Berlín",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ENIT%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Maxwell Taylor",
+      "siglas": "TAY",
+      "cargo": "Presidente del Estado Mayor Conjunto",
+      "bloque": "Defensa e inteligencia",
+      "poderes": "Presenta los planes de ataque de los jefes militares",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ETAY%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "John McCone",
+      "siglas": "MCC",
+      "cargo": "Director de la CIA",
+      "bloque": "Defensa e inteligencia",
+      "poderes": "Pide más vuelos U-2 y operaciones encubiertas",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EMCC%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Douglas Dillon",
+      "siglas": "DIL",
+      "cargo": "Secretario del Tesoro",
+      "bloque": "Economía",
+      "poderes": "Calcula el coste económico de cada opción",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EDIL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    }
+  ]
+}

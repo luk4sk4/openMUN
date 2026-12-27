@@ -1,0 +1,237 @@
+{
+  "id": "arrakis",
+  "nombre": "La guerra por Arrakis",
+  "descripcion": "Casas, Cofradía, Fremen y Emperador compiten por el único planeta con especia.",
+  "categoria": "Crisis / Fantasía",
+  "aviso": "Plantilla no oficial hecha por aficionados. Dune pertenece a sus titulares; OpenMUN no tiene relación con ellos.",
+  "inicio_texto": "Año 10191",
+  "apertura": "Es el año 10191. La Casa Atreides acaba de recibir Arrakis de manos de los Harkonnen. La maquinaria está rota, hay que entregar la misma especia y alguien en palacio trabaja para el enemigo.",
+  "camara": {
+    "disposicion": "circulo",
+    "unidad": "votos",
+    "mayorias": [
+      {
+        "nombre": "Simple",
+        "regla": "mas_si_que_no"
+      }
+    ]
+  },
+  "terminos": {
+    "delegacion": "Personaje",
+    "mesa": "Dirección de crisis"
+  },
+  "turnos": [
+    {
+      "nombre": "Lectura del parte de crisis",
+      "segundos": 120
+    },
+    {
+      "nombre": "Ronda de reacciones",
+      "segundos": 60
+    },
+    {
+      "nombre": "Debate moderado",
+      "segundos": 600
+    },
+    {
+      "nombre": "Votación de directivas",
+      "segundos": 300
+    }
+  ],
+  "temas": [
+    "Control de la especia",
+    "Intervención imperial",
+    "Derechos de los Fremen"
+  ],
+  "panel": [
+    "personajes",
+    "gestor_crisis",
+    "cronometro_dual",
+    "mini_votacion"
+  ],
+  "fuentes": [
+    {
+      "titulo": "FIU, War for Arrakis (guía)",
+      "url": "https://modelun.fiu.edu/conference/committees/crisis-committees/dune/its-getting-spicy-in-here-the-war-for-arrakis-background-guide.pdf"
+    }
+  ],
+  "actualizado": "2026-12-27",
+  "paises": [
+    {
+      "nombre": "Duque Leto Atreides",
+      "siglas": "LET",
+      "cargo": "Señor de Arrakis",
+      "bloque": "Casa Atreides",
+      "poderes": "Gobierna Arrakis por orden imperial",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ELET%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Lady Jessica",
+      "siglas": "JES",
+      "cargo": "Bene Gesserit",
+      "bloque": "Casa Atreides",
+      "poderes": "Usa la Voz y detecta engaños",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EJES%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Paul Atreides",
+      "siglas": "PAU",
+      "cargo": "Heredero",
+      "bloque": "Casa Atreides",
+      "poderes": "Gana aliados entre los Fremen",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EPAU%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Thufir Hawat",
+      "siglas": "HAW",
+      "cargo": "Mentat",
+      "bloque": "Casa Atreides",
+      "poderes": "Calcula riesgos y busca traidores",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EHAW%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Gurney Halleck",
+      "siglas": "HAL",
+      "cargo": "Maestro de armas",
+      "bloque": "Casa Atreides",
+      "poderes": "Manda las tropas de la casa",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EHAL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Barón Vladimir Harkonnen",
+      "siglas": "BAR",
+      "cargo": "Cabeza de la casa",
+      "bloque": "Casa Harkonnen",
+      "poderes": "Gasta la fortuna de la casa en sobornos",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EBAR%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Glossu Rabban",
+      "siglas": "RAB",
+      "cargo": "Gobernador",
+      "bloque": "Casa Harkonnen",
+      "poderes": "Impone por la fuerza la extracción de especia",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ERAB%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Feyd-Rautha",
+      "siglas": "FEY",
+      "cargo": "Heredero",
+      "bloque": "Casa Harkonnen",
+      "poderes": "Puede desafiar en duelo",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EFEY%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Piter de Vries",
+      "siglas": "PIT",
+      "cargo": "Mentat",
+      "bloque": "Casa Harkonnen",
+      "poderes": "Prepara trampas y venenos",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EPIT%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Emperador Shaddam IV",
+      "siglas": "SHA",
+      "cargo": "Emperador Padishah",
+      "bloque": "Imperio",
+      "poderes": "Presta sus Sardaukar en secreto",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ESHA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Princesa Irulan",
+      "siglas": "IRU",
+      "cargo": "Hija del emperador",
+      "bloque": "Imperio",
+      "poderes": "Escribe la versión oficial de lo ocurrido",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EIRU%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Reverenda Madre Mohiam",
+      "siglas": "MOH",
+      "cargo": "Decidora de verdad",
+      "bloque": "Imperio",
+      "poderes": "Sabe si alguien miente",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EMOH%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Stilgar",
+      "siglas": "STI",
+      "cargo": "Naib del Sietch Tabr",
+      "bloque": "Fremen",
+      "poderes": "Mueve a su gente por el desierto",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ESTI%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Chani",
+      "siglas": "CHA",
+      "cargo": "Guía del desierto",
+      "bloque": "Fremen",
+      "poderes": "Guía patrullas y conoce los refugios",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ECHA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Liet-Kynes",
+      "siglas": "KYN",
+      "cargo": "Planetólogo imperial",
+      "bloque": "Fremen",
+      "poderes": "Arbitra el traspaso del planeta",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EKYN%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Agente de la Cofradía",
+      "siglas": "COF",
+      "cargo": "Cofradía Espacial",
+      "bloque": "Cofradía",
+      "poderes": "Controla todo el transporte espacial",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ECOF%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    }
+  ]
+}

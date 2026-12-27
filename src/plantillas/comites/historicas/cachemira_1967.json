@@ -1,0 +1,175 @@
+{
+  "id": "cachemira_1967",
+  "nombre": "Consejo de Seguridad: Cachemira (1967)",
+  "descripcion": "El Consejo de 1967 ante la disputa entre India y Pakistán, con India dentro y Pakistán como invitado.",
+  "categoria": "ONU / Histórico",
+  "inicio": "1967-01-01",
+  "apertura": "Es enero de 1967. Hace un año de la Declaración de Taskent: India y Pakistán retiraron sus tropas, pero Cachemira sigue dividida por la misma línea.",
+  "camara": {
+    "disposicion": "circulo",
+    "total": 15,
+    "unidad": "votos",
+    "mayorias": [
+      {
+        "nombre": "Nueve votos sin veto",
+        "votos": 9
+      }
+    ]
+  },
+  "terminos": {
+    "delegacion": "Delegación",
+    "mesa": "Presidencia del Consejo"
+  },
+  "turnos": [
+    {
+      "nombre": "Discurso de apertura",
+      "segundos": 90
+    },
+    {
+      "nombre": "Debate moderado",
+      "segundos": 600
+    },
+    {
+      "nombre": "Votación con veto",
+      "segundos": 0
+    }
+  ],
+  "temas": [
+    "Aplicación de la Declaración de Taskent",
+    "Observadores de la ONU en Cachemira",
+    "Referéndum"
+  ],
+  "panel": [
+    "lista_oradores",
+    "cronometro_dual",
+    "votacion_oficial",
+    "gestor_crisis"
+  ],
+  "fuentes": [
+    {
+      "titulo": "HNMUN 2027, Consejo de Seguridad",
+      "url": "https://www.hnmun.org/27unsc"
+    }
+  ],
+  "actualizado": "2026-12-27",
+  "paises": [
+    {
+      "nombre": "Estados Unidos",
+      "bloque": "Permanentes",
+      "bandera": "us",
+      "veto": true,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Unión Soviética",
+      "siglas": "URSS",
+      "bloque": "Permanentes",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='11' fill='%23ffffff'%3EURSS%3C/text%3E%3C/svg%3E",
+      "veto": true,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Reino Unido",
+      "bloque": "Permanentes",
+      "bandera": "gb",
+      "veto": true,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Francia",
+      "bloque": "Permanentes",
+      "bandera": "fr",
+      "veto": true,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "República de China",
+      "bloque": "Permanentes",
+      "bandera": "tw",
+      "veto": true,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Argentina",
+      "bloque": "No permanentes",
+      "bandera": "ar",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Brasil",
+      "bloque": "No permanentes",
+      "bandera": "br",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Bulgaria",
+      "bloque": "No permanentes",
+      "bandera": "bg",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Canadá",
+      "bloque": "No permanentes",
+      "bandera": "ca",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Dinamarca",
+      "bloque": "No permanentes",
+      "bandera": "dk",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Etiopía",
+      "siglas": "ETI",
+      "bloque": "No permanentes",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EETI%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "India",
+      "bloque": "No permanentes",
+      "bandera": "in",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Japón",
+      "bloque": "No permanentes",
+      "bandera": "jp",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Malí",
+      "bloque": "No permanentes",
+      "bandera": "ml",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Nigeria",
+      "bloque": "No permanentes",
+      "bandera": "ng",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Pakistán",
+      "cargo": "Invitado, sin voto",
+      "bloque": "Sin voto",
+      "bandera": "pk",
+      "veto": false,
+      "sin_voto": true,
+      "estatus": "Ausente"
+    }
+  ]
+}

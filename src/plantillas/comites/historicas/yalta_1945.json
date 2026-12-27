@@ -1,0 +1,220 @@
+{
+  "id": "yalta_1945",
+  "nombre": "Conferencia de Yalta (1945)",
+  "descripcion": "Tres delegaciones con equipo propio. Cada potencia habla con una voz, pero antes tiene que ponerse de acuerdo por dentro.",
+  "categoria": "Conferencia / Histórico",
+  "inicio": "1945-02-04",
+  "apertura": "Es 4 de febrero de 1945. El Ejército Rojo está a menos de cien kilómetros de Berlín y los aliados occidentales aún no han cruzado el Rin. Hay ocho días para acordar la posguerra.",
+  "camara": {
+    "disposicion": "circulo",
+    "unidad": "votos",
+    "mayorias": [
+      {
+        "nombre": "Acuerdo de las tres delegaciones",
+        "regla": "unanimidad_bloques"
+      }
+    ]
+  },
+  "terminos": {
+    "delegacion": "Representante",
+    "mesa": "Presidencia"
+  },
+  "turnos": [
+    {
+      "nombre": "Reunión interna de cada delegación",
+      "segundos": 600
+    },
+    {
+      "nombre": "Sesión plenaria",
+      "segundos": 1200
+    },
+    {
+      "nombre": "Redacción del protocolo",
+      "segundos": 900
+    }
+  ],
+  "temas": [
+    "División de Alemania",
+    "Gobierno de Polonia",
+    "Voto en el Consejo de Seguridad"
+  ],
+  "panel": [
+    "personajes",
+    "cronometro_dual",
+    "pizarra_interactiva"
+  ],
+  "fuentes": [
+    {
+      "titulo": "Anne Arundel County Public Schools, guía del comité de Yalta",
+      "url": "https://docs.google.com/document/d/1thj7rRTuABEAPptwHeMjft1cOGHWFrBUE-4tos6AfC8/export?format=pdf"
+    }
+  ],
+  "actualizado": "2026-12-27",
+  "paises": [
+    {
+      "nombre": "Franklin D. Roosevelt",
+      "siglas": "FDR",
+      "cargo": "Presidente",
+      "bloque": "Estados Unidos",
+      "poderes": "Habla por Estados Unidos en el plenario",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EFDR%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Edward Stettinius",
+      "siglas": "STT",
+      "cargo": "Secretario de Estado",
+      "bloque": "Estados Unidos",
+      "poderes": "Presenta la fórmula de voto del Consejo de Seguridad",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ESTT%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Harry Hopkins",
+      "siglas": "HOP",
+      "cargo": "Asesor del presidente",
+      "bloque": "Estados Unidos",
+      "poderes": "Pasa notas privadas y desbloquea acuerdos",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EHOP%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Averell Harriman",
+      "siglas": "HAR",
+      "cargo": "Embajador en Moscú",
+      "bloque": "Estados Unidos",
+      "poderes": "Negocia en privado la entrada soviética contra Japón",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EHAR%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Charles Bohlen",
+      "siglas": "BOH",
+      "cargo": "Intérprete y asesor",
+      "bloque": "Estados Unidos",
+      "poderes": "Traduce y deja constancia de lo acordado",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EBOH%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Winston Churchill",
+      "siglas": "CHU",
+      "cargo": "Primer ministro",
+      "bloque": "Reino Unido",
+      "poderes": "Habla por el Reino Unido en el plenario",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ECHU%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Anthony Eden",
+      "siglas": "EDE",
+      "cargo": "Ministro de Exteriores",
+      "bloque": "Reino Unido",
+      "poderes": "Defiende un papel para Francia en Alemania",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EEDE%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Alexander Cadogan",
+      "siglas": "CAD",
+      "cargo": "Subsecretario permanente de Exteriores",
+      "bloque": "Reino Unido",
+      "poderes": "Redacta los textos británicos",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ECAD%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Archibald Clark Kerr",
+      "siglas": "CLK",
+      "cargo": "Embajador en Moscú",
+      "bloque": "Reino Unido",
+      "poderes": "Informa de lo que se piensa en Moscú",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ECLK%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Alan Brooke",
+      "siglas": "BRO",
+      "cargo": "Jefe del Estado Mayor Imperial",
+      "bloque": "Reino Unido",
+      "poderes": "Coordina los planes militares con los aliados",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EBRO%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Iósif Stalin",
+      "siglas": "STA",
+      "cargo": "Presidente del Consejo de Comisarios",
+      "bloque": "Unión Soviética",
+      "poderes": "Habla por la Unión Soviética en el plenario",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ESTA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Viacheslav Mólotov",
+      "siglas": "MOL",
+      "cargo": "Comisario de Exteriores",
+      "bloque": "Unión Soviética",
+      "poderes": "Negocia las fronteras y el Gobierno de Polonia",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EMOL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Andréi Vyshinski",
+      "siglas": "VYS",
+      "cargo": "Vicecomisario de Exteriores",
+      "bloque": "Unión Soviética",
+      "poderes": "Vigila los gobiernos de Europa del Este",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EVYS%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Iván Maiski",
+      "siglas": "MAI",
+      "cargo": "Vicecomisario, experto en reparaciones",
+      "bloque": "Unión Soviética",
+      "poderes": "Presenta la propuesta de reparaciones",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EMAI%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Alekséi Antónov",
+      "siglas": "ANT",
+      "cargo": "Jefe del Estado Mayor",
+      "bloque": "Unión Soviética",
+      "poderes": "Expone la situación del frente oriental",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EANT%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    }
+  ]
+}

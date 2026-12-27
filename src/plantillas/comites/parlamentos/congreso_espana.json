@@ -1,0 +1,164 @@
+{
+  "id": "congreso_espana",
+  "nombre": "Congreso de los Diputados",
+  "descripcion": "Investidura, moción de censura o pleno legislativo con los diez grupos de la XVI legislatura y sus 350 escaños.",
+  "categoria": "Parlamento / España",
+  "camara": {
+    "disposicion": "hemiciclo",
+    "total": 350,
+    "unidad": "escaños",
+    "mayorias": [
+      {
+        "nombre": "Simple",
+        "regla": "mas_si_que_no"
+      },
+      {
+        "nombre": "Absoluta",
+        "votos": 176
+      },
+      {
+        "nombre": "Tres quintos (reforma constitucional)",
+        "votos": 210
+      }
+    ]
+  },
+  "terminos": {
+    "delegacion": "Grupo parlamentario",
+    "mesa": "Presidencia del Congreso"
+  },
+  "turnos": [
+    {
+      "nombre": "Candidato o candidata",
+      "segundos": 0,
+      "nota": "Sin límite de tiempo"
+    },
+    {
+      "nombre": "Portavoz de cada grupo",
+      "segundos": 1800
+    },
+    {
+      "nombre": "Réplica",
+      "segundos": 600
+    },
+    {
+      "nombre": "Votación pública por llamamiento",
+      "segundos": 0
+    }
+  ],
+  "temas": [
+    "Debate de investidura",
+    "Moción de censura constructiva",
+    "Ley de vivienda"
+  ],
+  "panel": [
+    "hemiciclo",
+    "orden_debate",
+    "votacion_oficial"
+  ],
+  "fecha_reparto": "2026-12-23",
+  "nota": "Los 133 del PP incluyen una de las dos actas de UPN; la otra está en el Mixto. Es la lectura que hace cuadrar los 350 escaños. La Mesa califica los grupos el 7 de enero de 2027.",
+  "fuentes": [
+    {
+      "titulo": "RTVC, inicio de la XVI legislatura (23 de diciembre de 2026)",
+      "url": "https://rtvc.es/congreso-inicia-xvi-legislatura-23-diciembre-2026/"
+    },
+    {
+      "titulo": "Telecinco, diez grupos parlamentarios (22 de diciembre de 2026)",
+      "url": "https://www.telecinco.es/noticias/espana/20261222/congreso-diputados-grupos-parlamentarios-legislatura_18_021031850.html"
+    }
+  ],
+  "actualizado": "2026-12-27",
+  "paises": [
+    {
+      "nombre": "Adelante-BNG",
+      "siglas": "A-B",
+      "escanos": 7,
+      "color": "#2f8f7a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f8f7a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EA-B%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "EH Bildu",
+      "siglas": "BILDU",
+      "escanos": 7,
+      "color": "#9bb52e",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%239bb52e'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='10' fill='%231a1a1a'%3EBILDU%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Frente Amplio",
+      "siglas": "FA",
+      "escanos": 9,
+      "color": "#c23a7a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23c23a7a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EFA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Esquerra Republicana",
+      "siglas": "ERC",
+      "escanos": 11,
+      "color": "#e8b820",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23e8b820'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EERC%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Grupo Mixto",
+      "siglas": "MIX",
+      "cargo": "Compromís (3) y UPN (1)",
+      "escanos": 4,
+      "color": "#8d8d8d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%238d8d8d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EMIX%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Grupo Socialista",
+      "siglas": "PSOE",
+      "escanos": 117,
+      "color": "#d0312d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23d0312d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='11' fill='%23ffffff'%3EPSOE%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "PNV-Coalición Canaria",
+      "siglas": "PNV",
+      "escanos": 5,
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EPNV%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Junts per Catalunya",
+      "siglas": "JUNTS",
+      "escanos": 5,
+      "color": "#20a5a0",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%2320a5a0'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='10' fill='%231a1a1a'%3EJUNTS%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Grupo Popular",
+      "siglas": "PP",
+      "escanos": 133,
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='15' fill='%23ffffff'%3EPP%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Grupo VOX",
+      "siglas": "VOX",
+      "escanos": 52,
+      "color": "#5aa02c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235aa02c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EVOX%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    }
+  ]
+}

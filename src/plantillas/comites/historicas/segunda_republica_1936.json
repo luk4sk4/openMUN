@@ -1,0 +1,262 @@
+{
+  "id": "segunda_republica_1936",
+  "nombre": "Cortes de la Segunda República (1936)",
+  "descripcion": "Las últimas Cortes antes de la guerra. Un debate parlamentario que puede convertirse en crisis.",
+  "categoria": "Crisis / Histórico",
+  "inicio": "1936-03-16",
+  "apertura": "Es 16 de marzo de 1936. Se abren las Cortes elegidas hace un mes, con mayoría del Frente Popular. Azaña gobierna, el campo pide tierra y hay choques en la calle.",
+  "camara": {
+    "disposicion": "circulo",
+    "unidad": "votos",
+    "mayorias": [
+      {
+        "nombre": "Simple",
+        "regla": "mas_si_que_no"
+      }
+    ]
+  },
+  "terminos": {
+    "delegacion": "Diputado o diputada",
+    "mesa": "Presidencia de las Cortes"
+  },
+  "turnos": [
+    {
+      "nombre": "Declaración del Gobierno",
+      "segundos": 600
+    },
+    {
+      "nombre": "Turno de cada minoría",
+      "segundos": 300
+    },
+    {
+      "nombre": "Réplica",
+      "segundos": 120
+    },
+    {
+      "nombre": "Votación",
+      "segundos": 300
+    }
+  ],
+  "temas": [
+    "Orden público",
+    "Reforma agraria",
+    "Estatutos de autonomía"
+  ],
+  "panel": [
+    "personajes",
+    "gestor_crisis",
+    "cronometro_dual",
+    "mini_votacion"
+  ],
+  "fuentes": [
+    {
+      "titulo": "HNMUN-LA 2027, comité histórico de la Segunda República",
+      "url": "https://mymun.com/conferences/hnmun-la-2027"
+    },
+    {
+      "titulo": "Wikipedia, diputados electos en 1936",
+      "url": "https://es.wikipedia.org/wiki/Anexo:Diputados_electos_en_las_Elecciones_generales_de_Espa%C3%B1a_de_1936"
+    }
+  ],
+  "actualizado": "2026-12-27",
+  "paises": [
+    {
+      "nombre": "Manuel Azaña",
+      "siglas": "AZA",
+      "cargo": "Presidente del Gobierno, Izquierda Republicana",
+      "bloque": "Frente Popular",
+      "poderes": "Pide la confianza de la Cámara y firma decretos",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EAZA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Santiago Casares Quiroga",
+      "siglas": "CAS",
+      "cargo": "Ministro, Izquierda Republicana",
+      "bloque": "Frente Popular",
+      "poderes": "Impulsa el plebiscito del Estatuto gallego",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ECAS%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Victoria Kent",
+      "siglas": "KEN",
+      "cargo": "Izquierda Republicana",
+      "bloque": "Frente Popular",
+      "poderes": "Propone reformar las prisiones",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EKEN%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Diego Martínez Barrio",
+      "siglas": "MBA",
+      "cargo": "Unión Republicana",
+      "bloque": "Frente Popular",
+      "poderes": "Reúne a los republicanos moderados",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EMBA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Francisco Largo Caballero",
+      "siglas": "LAR",
+      "cargo": "PSOE y UGT",
+      "bloque": "Frente Popular",
+      "poderes": "Moviliza a la UGT",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ELAR%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Indalecio Prieto",
+      "siglas": "PRI",
+      "cargo": "PSOE",
+      "bloque": "Frente Popular",
+      "poderes": "Negocia entre socialistas y republicanos",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EPRI%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Margarita Nelken",
+      "siglas": "NEL",
+      "cargo": "PSOE, diputada por Badajoz",
+      "bloque": "Frente Popular",
+      "poderes": "Lleva a la Cámara las ocupaciones de tierras",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ENEL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Dolores Ibárruri",
+      "siglas": "IBA",
+      "cargo": "PCE",
+      "bloque": "Frente Popular",
+      "poderes": "Pide cuentas por la represión de Asturias",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EIBA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "José Díaz",
+      "siglas": "DIA",
+      "cargo": "PCE",
+      "bloque": "Frente Popular",
+      "poderes": "Fija el voto del PCE",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EDIA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Lluís Companys",
+      "siglas": "COM",
+      "cargo": "Esquerra Republicana",
+      "bloque": "Nacionalistas",
+      "poderes": "Recupera la Generalitat y el Estatuto",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ECOM%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "José Antonio Aguirre",
+      "siglas": "AGU",
+      "cargo": "PNV",
+      "bloque": "Nacionalistas",
+      "poderes": "Negocia el Estatuto vasco",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EAGU%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Manuel Portela Valladares",
+      "siglas": "POR",
+      "cargo": "Partido del Centro Democrático",
+      "bloque": "Centro",
+      "poderes": "Cuenta las elecciones desde dentro: las organizó como jefe del Gobierno",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EPOR%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Miguel Maura",
+      "siglas": "MAU",
+      "cargo": "Partido Republicano Conservador",
+      "bloque": "Centro",
+      "poderes": "Propone un gobierno republicano de autoridad",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EMAU%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Joan Ventosa",
+      "siglas": "VEN",
+      "cargo": "Lliga Catalana",
+      "bloque": "Centro",
+      "poderes": "Habla por la industria y pide estabilidad económica",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EVEN%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "José María Gil-Robles",
+      "siglas": "GIL",
+      "cargo": "CEDA",
+      "bloque": "Derechas",
+      "poderes": "Decide si la CEDA sigue en la Cámara o se retira",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EGIL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Manuel Giménez Fernández",
+      "siglas": "GIM",
+      "cargo": "CEDA, exministro de Agricultura",
+      "bloque": "Derechas",
+      "poderes": "Defiende una reforma agraria desde la derecha",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EGIM%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Ramón Serrano Suñer",
+      "siglas": "SER",
+      "cargo": "CEDA, diputado por Zaragoza",
+      "bloque": "Derechas",
+      "poderes": "Hace de puente entre la CEDA y la Falange",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ESER%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "José Calvo Sotelo",
+      "siglas": "CAL",
+      "cargo": "Bloque Nacional",
+      "bloque": "Derechas",
+      "poderes": "Lee ante la Cámara los incidentes de orden público",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ECAL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    }
+  ]
+}

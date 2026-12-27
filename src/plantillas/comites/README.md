@@ -1,0 +1,20 @@
+# Plantillas de comité
+
+Un archivo JSON por comité. Para añadir uno: créalo en su carpeta, impórtalo en `index.js` dentro de su grupo y pasa `npm run test:web`.
+
+La app usa hoy `nombre`, `descripcion`, `categoria`, `aviso` y, de cada delegación, `nombre`, `bandera` y `veto`. El resto de campos ya está escrito para el voto por escaños y los widgets de parlamento y de crisis.
+
+| Campo | Qué es |
+| --- | --- |
+| `aviso` | Obligatorio si usa una obra con derechos o un escenario inventado |
+| `inicio` / `inicio_texto` | Fecha de partida, real o de ficción |
+| `apertura` | Situación inicial que lee la mesa |
+| `camara` | `disposicion` (`hemiciclo`, `enfrentada`, `circulo`), `total` de votos, `mayorias` y, si hay, `partidos`, `salas`, `vacantes`, `desempate` |
+| `turnos` | Turnos de palabra en segundos; `0` es sin límite |
+| `temas`, `panel` | Temas para empezar y widgets recomendados |
+| `pareja` | Id de la otra cámara, en los sistemas de dos |
+| `fecha_reparto`, `nota`, `fuentes` | De qué día son los escaños, qué se ha simplificado y de dónde sale |
+
+De cada delegación: `siglas` (únicas en el comité), `cargo`, `bloque`, `poderes`, `escanos`, `color` y `sin_voto`.
+
+`bandera` es un código ISO o una insignia SVG con las siglas. Usa la insignia cuando no haya bandera, o cuando la de entonces fuera claramente otra (la URSS, la Alemania de enero de 1919). Sin `bandera`, la app muestra la de la ONU.

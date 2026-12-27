@@ -1,0 +1,246 @@
+{
+  "id": "paz_paris_1919",
+  "nombre": "Conferencia de Paz de París (1919)",
+  "descripcion": "Vencedores, nuevos estados y pueblos sin voz negocian fronteras, reparaciones y la Sociedad de Naciones.",
+  "categoria": "Conferencia / Histórico",
+  "inicio": "1919-01-18",
+  "apertura": "Es 18 de enero de 1919. Se abre la conferencia. Cuatro imperios se han hundido y en varias fronteras todavía se combate. Alemania espera fuera a que le den el texto.",
+  "camara": {
+    "disposicion": "circulo",
+    "unidad": "votos",
+    "mayorias": [
+      {
+        "nombre": "Simple",
+        "regla": "mas_si_que_no"
+      }
+    ]
+  },
+  "terminos": {
+    "delegacion": "Delegación",
+    "mesa": "Presidencia"
+  },
+  "turnos": [
+    {
+      "nombre": "Discurso de apertura",
+      "segundos": 90
+    },
+    {
+      "nombre": "Negociación por comisiones",
+      "segundos": 900
+    },
+    {
+      "nombre": "Votación por artículos",
+      "segundos": 300
+    }
+  ],
+  "temas": [
+    "Reparaciones y culpa de guerra",
+    "Fronteras de Polonia y los Balcanes",
+    "Mandatos y colonias"
+  ],
+  "panel": [
+    "lista_oradores",
+    "cronometro_dual",
+    "controlador_enmiendas"
+  ],
+  "nota": "El veto de los Cuatro es una simplificación: en la conferencia decidían por acuerdo entre ellos.",
+  "fuentes": [
+    {
+      "titulo": "Harvard Model UN, Treaty of Versailles",
+      "url": "https://www.harvardmun.org/treaty-of-versailles-online"
+    }
+  ],
+  "actualizado": "2026-12-27",
+  "paises": [
+    {
+      "nombre": "Estados Unidos",
+      "bloque": "Los Cuatro",
+      "bandera": "us",
+      "veto": true,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Reino Unido",
+      "bloque": "Los Cuatro",
+      "bandera": "gb",
+      "veto": true,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Francia",
+      "bloque": "Los Cuatro",
+      "bandera": "fr",
+      "veto": true,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Italia",
+      "bloque": "Los Cuatro",
+      "bandera": "it",
+      "veto": true,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Japón",
+      "bloque": "Aliados y asociados",
+      "bandera": "jp",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Bélgica",
+      "bloque": "Aliados y asociados",
+      "bandera": "be",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Grecia",
+      "bloque": "Aliados y asociados",
+      "bandera": "gr",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Rumanía",
+      "bloque": "Aliados y asociados",
+      "bandera": "ro",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Portugal",
+      "bloque": "Aliados y asociados",
+      "bandera": "pt",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Brasil",
+      "bloque": "Aliados y asociados",
+      "bandera": "br",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "China",
+      "siglas": "CHN",
+      "bloque": "Aliados y asociados",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ECHN%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Reino de Hiyaz",
+      "siglas": "HIY",
+      "cargo": "Representado por Faisal",
+      "bloque": "Aliados y asociados",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EHIY%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Polonia",
+      "bloque": "Nuevos estados",
+      "bandera": "pl",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Checoslovaquia",
+      "bloque": "Nuevos estados",
+      "bandera": "cz",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Reino de los Serbios, Croatas y Eslovenos",
+      "siglas": "SCE",
+      "bloque": "Nuevos estados",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ESCE%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Australia",
+      "bloque": "Imperio británico",
+      "bandera": "au",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Canadá",
+      "siglas": "CAN",
+      "bloque": "Imperio británico",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ECAN%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Sudáfrica",
+      "siglas": "SUD",
+      "bloque": "Imperio británico",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ESUD%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "India",
+      "siglas": "IND",
+      "bloque": "Imperio británico",
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EIND%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Alemania",
+      "siglas": "ALE",
+      "cargo": "Recibe el texto, no lo negocia",
+      "bloque": "Vencidos",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EALE%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "sin_voto": true,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Egipto",
+      "siglas": "EGI",
+      "cargo": "Saad Zaghlul pide la independencia",
+      "bloque": "Peticionarios",
+      "color": "#7a5a9e",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%237a5a9e'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EEGI%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "sin_voto": true,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Corea",
+      "siglas": "COR",
+      "cargo": "Kim Kyu-sik, Gobierno provisional",
+      "bloque": "Peticionarios",
+      "color": "#7a5a9e",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%237a5a9e'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ECOR%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "sin_voto": true,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Vietnam",
+      "siglas": "VIE",
+      "cargo": "Nguyen Ai Quoc presenta una petición",
+      "bloque": "Peticionarios",
+      "color": "#7a5a9e",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%237a5a9e'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EVIE%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "sin_voto": true,
+      "estatus": "Ausente"
+    }
+  ]
+}

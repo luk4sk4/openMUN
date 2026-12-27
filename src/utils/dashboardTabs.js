@@ -1,4 +1,5 @@
 import i18n from '../languages/index.js';
+import { esParlamento, tienePersonajes } from '../../backend/luax/src/shared/camara.mjs';
 import {
   Home,
   Settings,
@@ -53,9 +54,8 @@ export function updateDocumentTitleForTab(tab) {
   document.title = TAB_TITLES[tab] || TAB_TITLES.HOME;
 }
 
-const PROPIA = { parlamento: 'CAMARA', personajes: 'PERSONAJES' };
-// La pestaña propia va detrás de Info: las demás conservan su sitio y su atajo (Alt+1…).
+// Las pestañas propias van detrás de Info: las demás conservan su sitio y su atajo (Alt+1…).
 export const getDashboardTabs = (isModular, camara) => {
   const tabs = DASHBOARD_TABS.map(tab => tab === 'LIBRE' && !isModular ? 'CRISIS' : tab);
-  return PROPIA[camara?.tipo] ? [...tabs, PROPIA[camara.tipo]] : tabs;
+  return [...tabs, ...(esParlamento(camara) ? ['CAMARA'] : []), ...(tienePersonajes(camara) ? ['PERSONAJES'] : [])];
 };

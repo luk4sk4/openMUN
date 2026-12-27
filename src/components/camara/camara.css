@@ -3,7 +3,8 @@
 .camara { container-type: inline-size; display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; color: var(--text-color); font-family: var(--font-family); background: var(--panel-color); }
 .camara :focus-visible, .camara-movil :focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .camara-vacia { align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; color: var(--muted-text); font-size: 0.86rem; }
-.camara-vacia p { margin: 0; max-width: 42ch; }
+.camara-vacia p { margin: 0; max-width: 46ch; }
+.camara-vacia .camara-acciones { justify-content: center; }
 .camara-cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--subborder-color); font-size: 0.76rem; }
 .camara .vote-rules-options { flex-wrap: wrap; max-width: 100%; font-size: 0.76rem; }
 .camara .vote-rules-options button { min-height: 28px; }
@@ -28,7 +29,7 @@
 .camara-dibujo path[data-voto="favor"], .camara-dibujo path[data-voto="abstencion"] { opacity: 1; }
 .camara-dibujo path[data-voto="contra"] { fill: var(--panel-color); stroke: var(--grupo); opacity: 1; }
 .camara-numero { fill: var(--text-color); font-size: 84px; font-weight: 750; text-anchor: middle; font-variant-numeric: tabular-nums; }
-.camara-dibujo.is-enfrentada .camara-numero { font-size: 54px; }
+.camara-dibujo:is(.is-enfrentada, .is-circulo, .is-aula) .camara-numero { font-size: 54px; }
 .camara-pie { fill: var(--muted-text); font-size: 21px; text-anchor: middle; }
 .camara-barra { display: flex; gap: 2px; height: 10px; overflow: hidden; border-radius: 3px; background: var(--input-bg); }
 .camara-barra span { flex-basis: 0; min-width: 2px; background: var(--subborder-color); transition: flex-grow 0.25s ease; }
@@ -110,6 +111,19 @@
 .camara-ficha h3 { margin: 0; font-size: 1.15rem; }
 .camara-ficha header p { margin: 2px 0 0; color: var(--muted-text); font-size: 0.84rem; }
 .camara-ficha .camara-ayuda { margin-top: 6px; }
+.camara-ficha header > div { flex: 1; min-width: 0; }
+.camara-ficha header .camara-boton { flex-shrink: 0; }
+.camara-poderes, .camara-recursos { margin: 0; padding: 0; list-style: none; }
+.camara-poderes li + li { margin-top: 14px; }
+.camara-poderes small { display: inline-flex; align-items: center; gap: 6px; color: var(--muted-text); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.camara-recursos { display: flex; flex-wrap: wrap; gap: 8px; }
+.camara-recursos li { display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 6px 0 10px; border: 1px solid var(--border-color); border-radius: var(--border-radius); font-size: 0.84rem; }
+.camara-recursos span { margin-right: 4px; overflow-wrap: anywhere; }
+.camara-recursos b { min-width: 2ch; text-align: center; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.camara-recursos button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--border-radius); background: transparent; color: var(--muted-text); cursor: pointer; }
+.camara-recursos button:hover { background: var(--card-hover); color: var(--text-color); }
+.camara-papel .camara-recursos, .camara-papel .camara-poderes { margin-top: 10px; }
+.camara-papel .camara-poder { margin-bottom: 2px; }
 .camara-poder { margin: 0 0 8px; font-size: 0.92rem; line-height: 1.45; }
 .camara-poder[data-usado="true"] { color: var(--muted-text); }
 .camara-privado { display: flex; flex-direction: column; gap: 8px; }
@@ -131,5 +145,4 @@
 .camara-papel h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; color: var(--muted-text); font-size: 0.8rem; font-weight: 650; }
 .camara-papel em { padding: 1px 7px; border: 1px solid var(--warning-color); border-radius: 4px; color: var(--warning-color); font-size: 0.74rem; font-style: normal; font-weight: 650; }
 .camara-papel p { margin: 0; font-size: 0.92rem; }
-.camara-papel .camara-poder { display: flex; align-items: center; gap: 7px; margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .camara-dibujo path, .camara-barra span { transition: none; } }

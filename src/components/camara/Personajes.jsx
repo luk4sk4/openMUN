@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Lock, Send, Zap, ZapOff } from 'lucide-react';
+import { Check, Lock, Pencil, Send, SlidersHorizontal } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import { crisisStore } from '../../services/crisisStore';
-import { fueraDeJuego } from '../../../backend/luax/src/shared/camara.mjs';
+import { fueraDeJuego, habilidadesDe } from '../../../backend/luax/src/shared/camara.mjs';
 import { LIMITS } from '../../../backend/luax/src/shared/crisis.mjs';
 import { useCrisis } from '../crisis/useCrisis';
 import CountryFlag from '../common/CountryFlag';
+import { abrirEditorCamara } from './abrirEditor';
+import { Poderes, Recursos, useSituacion } from './Ficha';
 import SinCamara from './SinCamara';
 import '../widgets/ControlVotacion.css';
-
-const SITUACIONES = [[null, 'chamber.inPlay'], ['detenido', 'chamber.arrested'], ['fuera', 'chamber.outOfPlay']];
 
 // Un mensaje que solo recibe esa persona. Va por la sala de crisis, que lo envía únicamente a su destinatario y a
 // quien dirige la crisis; en el estado del comité lo leería toda la sala.
@@ -62,10 +62,11 @@ function fecha(inicio, idioma) {
   return a ? new Intl.DateTimeFormat(idioma, { dateStyle: 'long' }).format(new Date(+a, m - 1, +d)) : inicio;
 }
 
-// La ficha de cada personaje de una crisis: bando, cargo, si sigue en juego y si ha gastado su poder.
+// La ficha de cada personaje: bando, cargo, qué le ha pasado, sus poderes y sus recursos.
 export default function Personajes() {
   const { t, i18n } = useTranslation();
-  const { camara, paises, actualizarPais } = useSession();
+  const { camara, paises, actualizarPais, ajustarPersonaje } = useSession();
+  const situacion = useSituacion(camara);
   const [bando, setBando] = useState('');
   const [elegido, setElegido] = useState(null);
   if (!camara || !paises.length) return <SinCamara />;
@@ -76,35 +77,36 @@ export default function Personajes() {
   return (
     <section className="camara" aria-label={t('sidebar.widgets.personajes.title')}>
       {camara.apertura && <details className="camara-apertura"><summary>{camara.inicio ? t('chamber.openingOn', { date: fecha(camara.inicio, i18n.language) }) : t('chamber.opening')}</summary><p>{camara.apertura}</p></details>}
-      {bandos.length > 1 && (
-        <div className="camara-cabecera"><div className="vote-rules-options" role="group" aria-label={t('chamber.side')}>
+      <div className="camara-cabecera">
+        {bandos.length > 1 && <div className="vote-rules-options" role="group" aria-label={t('chamber.side')}>
           <button type="button" aria-pressed={!bandos.includes(bando)} onClick={() => setBando('')}>{t('chamber.everyone')}</button>
           {bandos.map(b => <button key={b} type="button" aria-pressed={b === bando} onClick={() => setBando(b)}>{b}</button>)}
-        </div></div>
-      )}
+        </div>}
+        <button type="button" className="camara-boton" onClick={() => abrirEditorCamara({ seccion: 'grupos' })}><SlidersHorizontal size={13} aria-hidden="true" />{t('chamber.customize')}</button>
+      </div>
       <div className="camara-personajes">
         <ul className="camara-lista">
           {lista.map(p => (
             <li key={p.id}><button type="button" aria-current={p.id === pais.id} data-fuera={fueraDeJuego(p)} onClick={() => setElegido(p.id)}>
               <CountryFlag country={p} bandera={p.bandera} nombre={p.nombre} size="md" />
-              <span><strong>{p.nombre}</strong><small>{fueraDeJuego(p) ? t(p.situacion === 'detenido' ? 'chamber.arrested' : 'chamber.outOfPlay') : p.cargo || p.bloque}</small></span>
+              <span><strong>{p.nombre}</strong><small>{situacion.de(p) || p.cargo || p.bloque}</small></span>
             </button></li>
           ))}
         </ul>
         <div className="camara-ficha">
           <header><CountryFlag country={pais} bandera={pais.bandera} nombre={pais.nombre} size="lg" />
-            <div><h3>{pais.nombre}</h3><p>{[pais.cargo, pais.bloque].filter(Boolean).join(' · ')}</p></div></header>
+            <div><h3>{pais.nombre}</h3><p>{[pais.cargo, pais.bloque].filter(Boolean).join(' · ')}</p></div>
+            <button type="button" className="camara-boton" onClick={() => abrirEditorCamara({ seccion: 'grupos', grupo: pais.id })}><Pencil size={13} aria-hidden="true" />{t('chamber.editCharacter')}</button></header>
           <div><h4 className="camara-titulo">{t('chamber.situation')}</h4>
             <div className="vote-rules-options" role="group" aria-label={t('chamber.situation')}>
-              {SITUACIONES.map(([valor, texto]) => <button key={texto} type="button" aria-pressed={(pais.situacion ?? null) === valor} onClick={() => actualizarPais(pais.id, { situacion: valor })}>{t(texto)}</button>)}
+              <button type="button" aria-pressed={!situacion.de(pais)} onClick={() => actualizarPais(pais.id, { situacion: null, sinVotar: null })}>{t('chamber.inPlay')}</button>
+              {situacion.situaciones.map(s => <button key={s.id} type="button" aria-pressed={pais.situacion === s.id} onClick={() => actualizarPais(pais.id, { situacion: s.id, sinVotar: !s.vota })}>{situacion.nombre(s)}</button>)}
             </div>
             {fueraDeJuego(pais) && <p className="camara-ayuda">{t('chamber.outNoVote')}</p>}
           </div>
-          {pais.poderes && <div><h4 className="camara-titulo">{t('chamber.power')}</h4>
-            <p data-usado={Boolean(pais.poderUsado)} className="camara-poder">{pais.poderes}</p>
-            <button type="button" className="camara-boton" aria-pressed={Boolean(pais.poderUsado)} onClick={() => actualizarPais(pais.id, { poderUsado: !pais.poderUsado })}>
-              {pais.poderUsado ? <ZapOff size={13} aria-hidden="true" /> : <Zap size={13} aria-hidden="true" />}{t(pais.poderUsado ? 'chamber.powerUsed' : 'chamber.powerReady')}</button>
-          </div>}
+          {camara.recursos?.length > 0 && <div><h4 className="camara-titulo">{t('chamber.resources')}</h4><Recursos camara={camara} pais={pais} onCambiar={(recurso, cambio) => ajustarPersonaje(pais.id, { recurso, cambio })} /></div>}
+          {habilidadesDe(pais).length > 0 && <div><h4 className="camara-titulo">{t('chamber.power', { count: habilidadesDe(pais).length })}</h4>
+            <Poderes pais={pais} onGastar={(habilidad, cambio) => ajustarPersonaje(pais.id, { habilidad, cambio })} /></div>}
           <MensajePrivado key={pais.id} pais={pais} />
         </div>
       </div>

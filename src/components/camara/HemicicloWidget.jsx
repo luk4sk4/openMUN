@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Minus, RotateCcw, UserCheck, X } from 'lucide-react';
+import { Check, Minus, RotateCcw, SlidersHorizontal, UserCheck, X } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import { useVotacion } from '../../hooks/useVotacion';
 import { fueraDeJuego } from '../../../backend/luax/src/shared/camara.mjs';
 import { admiteAbstencion, estaEnSala, puedeAbstenerse, puedeVotar, votosDe } from '../../utils/votacion';
 import { BotonVotacion, MayoriasCamara } from '../widgets/ControlVotacion';
 import Hemiciclo, { ausentes, colorDe, Pactos, sentidoDe } from './Hemiciclo';
+import { abrirEditorCamara } from './abrirEditor';
 import SinCamara from './SinCamara';
 
 // La votación oficial de un parlamento, dibujada por escaños, y la calculadora de pactos.
@@ -33,10 +34,11 @@ export default function HemicicloWidget() {
           <button type="button" aria-pressed={!pactos} onClick={() => setPactos(false)}>{t('chamber.vote')}</button>
           <button type="button" aria-pressed={pactos} onClick={() => setPactos(true)}>{t('chamber.pacts')}</button>
         </div>
-        {!pactos && <div className="camara-acciones">
-          <button type="button" className="camara-boton" onClick={votacion.reiniciar} disabled={!votacion.resultado.emitidos}><RotateCcw size={13} aria-hidden="true" />{t('voting.reset')}</button>
-          <BotonVotacion votacion={votacion} />
-        </div>}
+        <div className="camara-acciones">
+          <button type="button" className="camara-boton" onClick={() => abrirEditorCamara()}><SlidersHorizontal size={13} aria-hidden="true" />{t('chamber.customize')}</button>
+          {!pactos && <><button type="button" className="camara-boton" onClick={votacion.reiniciar} disabled={!votacion.resultado.emitidos}><RotateCcw size={13} aria-hidden="true" />{t('voting.reset')}</button>
+            <BotonVotacion votacion={votacion} /></>}
+        </div>
       </header>
       {pactos ? (
         <div className="camara-cuerpo">

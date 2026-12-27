@@ -10,6 +10,7 @@
 
 import { aplicarEnmiendaAArticulos, reconstruirTextoResolucion } from './resolution.mjs';
 import { CLAVES_DESHACER, aplicarInverso, inverso } from './deshacer.mjs';
+import { ajustesDeMayoria, fueraDeJuego, normalizarCamara } from './camara.mjs';
 import { compararMociones, sePuedeAmpliar, tiposDeMocion } from './mociones.mjs';
 import { PUNTUACION_ACTIONS, abrirPrimeraSesion, conservarIds, esAccionPuntuacion, recordarBajas, reducePuntuacion } from './puntuacion.mjs';
 
@@ -62,7 +63,8 @@ export const SESSION_ACTIONS = Object.freeze(['cambiarTipoSesion', 'registrarVot
   'ordenarMocionesDisruptividad', 'configurarMociones', 'vaciarMociones', 'registrarIntervencion', 'actualizarRelojGSL', 'setEnmiendasSesion',
   'guardarResolucionEnmiendas', 'agregarEnmiendaResolucion', 'resolverEnmiendaResolucion',
   'eliminarEnmiendaResolucion', 'eliminar_propuesta_enmienda', 'controlarRelojDebate', 'aceptarPropuestaEnmienda',
-  'editarArticulo', 'eliminarArticulo', 'agregarArticulo', 'agregarPais', 'ajustarHistorico', 'deshacer', ...PUNTUACION_ACTIONS]);
+  'editarArticulo', 'eliminarArticulo', 'agregarArticulo', 'agregarPais', 'ajustarHistorico',
+  'cargarPlantilla', 'iniciarFase', 'cargarTurnos', 'deshacer', ...PUNTUACION_ACTIONS]);
 
 // The vote a committee starts with, in every browser and in the server: a text (abstentions and veto),
 // by simple majority. The chair changes it.
@@ -88,6 +90,7 @@ const iso = at => new Date(Number.isFinite(at) ? at : 0).toISOString();
 const byName = (a, b) => text(a?.nombre).localeCompare(text(b?.nombre), 'es', { sensitivity: 'base' });
 const isIndex = (value, length) => Number.isInteger(value) && value >= 0 && value < length;
 const conteo = value => Number.isSafeInteger(value) && value > 0 ? Math.min(value, MAX_LIST) : 0;
+const entero = value => Number.isSafeInteger(value) && value > 0 ? value : undefined;
 const seconds = value => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 86400 ? Math.trunc(value) : undefined;
 
 function set(state, changes) {
@@ -174,11 +177,13 @@ export function registrarVotoConDerechos(sesion, paisId, voto) {
 // A MUN is not the UN: each committee has its own rules and the chair has the last word. So a minimum
 // of votes in favour (minimoFavor) and observers (observador, one delegation at a time) exist only if
 // the chair sets them, and decision ('aprobada' | 'rechazada') is the result whatever the count says.
-export const puedeAbstenerse = (pais, sesion) => esSustantiva(sesion) && pais?.estatus !== 'Presente y Votando';
+// In some chambers nobody abstains (sinAbstencion: the Commons vote Aye or No).
+export const admiteAbstencion = sesion => esSustantiva(sesion) && object(sesion).sinAbstencion !== true;
+export const puedeAbstenerse = (pais, sesion) => admiteAbstencion(sesion) && pais?.estatus !== 'Presente y Votando';
 const DECISIONES = ['aprobada', 'rechazada'];
 const minimo = value => Number.isSafeInteger(value) && value > 0 && value <= MAX_LIST ? value : null;
 export const soloObserva = (pais, sesion) => pais?.observador === true && esSustantiva(sesion);
-export const puedeVotar = (pais, sesion) => (pais?.estatus === 'Presente' || pais?.estatus === 'Presente y Votando') && !soloObserva(pais, sesion);
+export const puedeVotar = (pais, sesion) => (pais?.estatus === 'Presente' || pais?.estatus === 'Presente y Votando') && !soloObserva(pais, sesion) && !fueraDeJuego(pais);
 
 // A delegation casts one vote unless the chair gives it more: a parliamentary group votes with its seats
 // (escanos). Everything that counts votes or works out a majority goes through here.
@@ -220,7 +225,9 @@ export function resultadoVotacion(paises, sesion) {
   const finalizada = total > 0 && (pendientes === 0 || (Boolean(cerrada) && emitidos > 0));
   // Abstentions leave the base of a substantive majority; a procedural one is over the whole room.
   const base = (sustantiva && total - abstencion) || total;
-  const mayoria = tipoMayoria === 'consensus' || total === 0 ? 0 : mayoriasDe(base)[tipoMayoria === '2/3' ? 'dosTercios' : 'simple'];
+  const mayoria = tipoMayoria === 'consensus' || total === 0 ? 0
+    // More in favour than against, whoever is in the room: what is needed grows with each vote against.
+    : tipoMayoria === 'relativa' ? contra + 1 : mayoriasDe(base)[tipoMayoria === '2/3' ? 'dosTercios' : 'simple'];
   const requeridos = Math.max(mayoria, minimo(object(sesion).minimoFavor) ?? 0);
   const superada = finalizada && favor > 0 && favor >= requeridos && (tipoMayoria === '2/3' || (tipoMayoria === 'consensus' ? contra === 0 : favor > contra));
   // A vote that would not have passed anyway is lost, not vetoed.
@@ -323,7 +330,7 @@ const VOTOS_A_MANO = ['favor', 'contra', 'abstencion'];
 // One more or one fewer hand, or the whole room at once; never more than the votes in the room.
 function contarManos(state, { voto, cambio, todos }) {
   const sesion = votacionDe(state);
-  if (!VOTOS_A_MANO.includes(voto) || (voto === 'abstencion' && !esSustantiva(sesion))) return state;
+  if (!VOTOS_A_MANO.includes(voto) || (voto === 'abstencion' && !admiteAbstencion(sesion))) return state;
   const { favor, contra, abstencion, asistentes } = resultadoVotacion(state.paises, sesion);
   const antes = { favor, contra, abstencion };
   const otros = todos ? 0 : favor + contra + abstencion - antes[voto];
@@ -481,7 +488,9 @@ function controlarReloj(state, comando, payload, at) {
     next[caucus ? 'ajusteOrador' : 'ajusteGSL'] = ajuste;
   };
   for (const campo of CAMPOS_RELOJ[modo]) if (seconds(payload[campo]) !== undefined) next[campo] = seconds(payload[campo]);
-  const turno = () => (caucus ? next.limiteOradorSeg || number(object(state.caucusActivo).tiempoOrador) || 45 : next.tiempoInicial || 60);
+  // A speaker with a time of their own (yielded, or shared out by seats) gets that one back.
+  const propio = caucus ? undefined : entero(list(state.oradoresCola)[0]?.tiempoCedido);
+  const turno = () => (caucus ? next.limiteOradorSeg || number(object(state.caucusActivo).tiempoOrador) || 45 : propio ?? (next.tiempoInicial || 60));
 
   let corre = corria;
   switch (comando) {
@@ -510,7 +519,7 @@ function controlarReloj(state, comando, payload, at) {
       const nuevos = Math.max(1, seconds(payload.segundos) ?? seconds(payload.tiempoInicial) ?? 60);
       corre = false;
       next[caucus ? 'limiteOradorSeg' : 'tiempoInicial'] = nuevos;
-      poner(nuevos);
+      poner(nuevos, propio ? nuevos - propio : 0); // so the log knows the turn was changed
       break;
     }
     case 'next_speaker':
@@ -979,7 +988,7 @@ export function reduceDebate(state, action) {
   let next = reduceAction(current, action);
   if (next.paises !== current.paises) {
     const { puntuacion } = current;
-    if (action.type === 'setPaises' || action.type === 'agregarPais') next = set(next, { paises: conservarIds(current.paises, next.paises, puntuacion) });
+    if (['setPaises', 'agregarPais', 'cargarPlantilla'].includes(action.type)) next = set(next, { paises: conservarIds(current.paises, next.paises, puntuacion) });
     next = followRenames(next, current.paises);
     if (puntuacion) next = set(next, { puntuacion: recordarBajas(puntuacion, current.paises, next.paises) });
   }
@@ -988,6 +997,24 @@ export function reduceDebate(state, action) {
   }
   if (next.enmiendasSesion !== current.enmiendasSesion) next = recordAmendments(next, current.enmiendasSesion);
   return next;
+}
+
+// A template takes the committee whole: delegations, rules, the vote's majority and, if nobody has written
+// them, its name and topics. One action, so one Ctrl+Z. A template without rules (the UN ones) only
+// changes the delegations, and takes away the rules of the previous one.
+function cargarPlantilla(state, p, id, at) {
+  if (!Array.isArray(p.paises) || !p.paises.length) return state;
+  const camara = normalizarCamara(p.camara);
+  const habia = Boolean(object(state.camara).tipo);
+  let next = set(state, { paises: sinRepetir(p.paises.slice(0, MAX_LIST)) });
+  if (!text(state.nombreComite).trim() && text(p.nombre).trim()) next = set(next, { nombreComite: text(p.nombre).trim().slice(0, 200) });
+  if (!camara && !habia) return next;
+  next = votosNuevos(next, id, at);
+  next = { ...next, camara, votacionSesion: { ...next.votacionSesion, ...ajustesDeMayoria(camara ? camara.mayorias[0] : undefined), sinAbstencion: camara?.sinAbstencion === true } };
+  const actual = agenda(next);
+  const temas = list(p.temas).filter(tema => typeof tema === 'string' && tema.trim()).slice(0, 20);
+  if (!temas.length || actual.temaActual || list(actual.temasPropuestos).length) return next;
+  return { ...next, agendaSesion: { ...actual, temasPropuestos: temas.map((titulo, i) => ({ id: id + '_t' + i, titulo: titulo.trim().slice(0, 300), estado: 'Pendiente' })) } };
 }
 
 function reduceAction(current, action) {
@@ -1048,6 +1075,28 @@ function reduceAction(current, action) {
 
     case 'setPaises':
       return Array.isArray(p.paises) ? set(current, { paises: sinRepetir(p.paises.slice(0, MAX_LIST)) }) : current;
+    case 'cargarPlantilla':
+      return cargarPlantilla(current, p, id, at);
+    case 'iniciarFase': {
+      // A phase of the debate and its time on the clock, stopped. One without a limit leaves the clock alone.
+      const { camara } = current;
+      const fase = list(object(camara).turnos)[p.indice];
+      if (!fase) return current;
+      const next = set(current, camara.fase === p.indice ? {} : { camara: { ...camara, fase: p.indice } });
+      return fase.segundos ? controlarReloj(next, 'set_preset', { modo: 'GSL', segundos: fase.segundos }, at) : next;
+    }
+    case 'cargarTurnos': {
+      // The speakers' list, each with its own time, and the clock ready for the first one.
+      const vistos = new Set();
+      const oradoresCola = list(p.turnos).slice(0, MAX_LIST).flatMap((turno, i) => {
+        const pais = findCountry(current, object(turno).nombre);
+        if (!pais || vistos.has(pais)) return [];
+        vistos.add(pais);
+        const tiempo = entero(seconds(turno.segundos));
+        return [{ id: id + '_' + i, nombre: pais.nombre, bandera: pais.bandera || UN_FLAG, ...(tiempo && { tiempoCedido: tiempo }) }];
+      });
+      return oradoresCola.length ? controlarReloj({ ...current, oradoresCola }, 'next_speaker', { modo: 'GSL' }, at) : current;
+    }
     case 'cambiarEstatusPais':
       return set(current, { paises: mapItems(paises, c => c?.id === p.id && c.estatus !== p.nuevoEstatus ? { ...c, estatus: p.nuevoEstatus } : c) });
     case 'actualizarPais':

@@ -22,12 +22,13 @@ export const DESHACIBLES = new Set(['cambiarTipoSesion', 'registrarVotoPais', 'r
   'votarMocion', 'eliminarMocion', 'reordenarMociones', 'ordenarMocionesDisruptividad', 'configurarMociones', 'vaciarMociones',
   'guardarResolucionEnmiendas',
   'agregarEnmiendaResolucion', 'resolverEnmiendaResolucion', 'eliminarEnmiendaResolucion', 'eliminar_propuesta_enmienda',
-  'aceptarPropuestaEnmienda', 'editarArticulo', 'eliminarArticulo', 'agregarArticulo', 'ajustarHistorico']);
+  'aceptarPropuestaEnmienda', 'editarArticulo', 'eliminarArticulo', 'agregarArticulo', 'ajustarHistorico',
+  'cargarPlantilla', 'iniciarFase', 'cargarTurnos']);
 
 // The parts of the state an undo may touch. The clock goes apart (see debate.mjs).
 export const CLAVES_DESHACER = Object.freeze(['tipoSesion', 'paises', 'oradoresCola', 'oradoresCaucus', 'registroIntervenciones',
   'mociones', 'historicoMociones', 'caucusActivo', 'votacionSesion', 'agendaSesion', 'enmiendasSesion', 'enmiendasPropuestas',
-  'historicoEnmiendas', 'historicoVotaciones', 'ajustesHistorico']);
+  'historicoEnmiendas', 'historicoVotaciones', 'ajustesHistorico', 'camara', 'nombreComite']);
 
 const esObjeto = valor => valor !== null && typeof valor === 'object' && !Array.isArray(valor);
 const igual = (a, b) => a === b || (a !== null && b !== null && typeof a === 'object' && typeof b === 'object' && JSON.stringify(a) === JSON.stringify(b));

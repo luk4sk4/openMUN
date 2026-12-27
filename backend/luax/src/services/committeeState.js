@@ -2,11 +2,12 @@ const { httpError, withinDepth } = require('./auth');
 const { SCORERS } = require('./policy');
 const { normalizarPuntuacion, puntuacionDeOtraVersion, MOTIVOS_PUNTUACION } = require('../shared/puntuacion.mjs');
 const { normalizarAjustes } = require('../shared/debate.mjs');
+const { normalizarCamara } = require('../shared/camara.mjs');
 
 // The debate state, which the server owns. Not all of it reaches everyone: see viewFor.
 const publicKeys = new Set(['comision', 'nombreComite', 'tipoSesion', 'paises', 'oradoresCola',
   'oradoresCaucus', 'mociones', 'caucusActivo', 'agendaSesion', 'votacionSesion', 'enmiendasSesion',
-  'roomSettings', 'speakingRequests', 'enmiendasPropuestas', 'relojGSLState', 'relojDebateState']);
+  'roomSettings', 'speakingRequests', 'enmiendasPropuestas', 'relojGSLState', 'relojDebateState', 'camara']);
 // What delegations write to the Mesa (turns, points, motions and amendments awaiting an answer).
 const REQUEST_KEYS = ['speakingRequests', 'enmiendasPropuestas'];
 const secretKey = /(?:pin|password|passwd|secret|token|credential|^__proto__$|^constructor$|^prototype$)/i;
@@ -71,6 +72,7 @@ function publicState(value, { limit = stateLimit } = {}, previous) {
     checkState(value, limit);
     state = cleanJson(pick(value), true, 0, previous);
   }
+  if (state.camara != null && state.camara !== previous?.camara) state.camara = normalizarCamara(state.camara);
   for (const name of ['paises', 'oradoresCola', 'oradoresCaucus']) {
     if (state[name] == null) continue;
     if (!Array.isArray(state[name]) || state[name].length > 1000) throw httpError(400, 'Lista inválida');
@@ -82,7 +84,9 @@ function publicState(value, { limit = stateLimit } = {}, previous) {
       if (typeof item === 'string') return { nombre: item };
       if (!item || typeof item !== 'object' || Array.isArray(item)) throw httpError(400, 'Delegación inválida');
       return Object.fromEntries(Object.entries(item).filter(([key]) => ['id', 'nombre', 'bandera', 'flag', 'estatus', 'veto', 'tieneVeto', 'observador', 'escanos', 'discursos', 'discursosDados',
-        'esProponenteUltimo', 'tiempoCedido', 'preguntas'].includes(key)));
+        'esProponenteUltimo', 'tiempoCedido', 'preguntas',
+        // A party or a character: everybody in the room sees them.
+        'siglas', 'color', 'bloque', 'cargo', 'poderes', 'poderUsado', 'situacion'].includes(key)));
     });
   }
   return state;

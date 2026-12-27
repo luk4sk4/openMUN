@@ -10,7 +10,7 @@ Primera ejecución: 28 de noviembre de 2026, rama `test/security-suite` ([plan W
 | Escrituras confirmadas tras un `SIGKILL` | `DATABASE_URL=postgresql://…/<base desechable> node --test test/crash.test.js` | Con un PostgreSQL de usar y tirar (sin él se salta) |
 | Secretos en todo el historial y avisos de dependencias | `scripts/security/scan-repo.sh` | Equipo con Docker (o `gitleaks` 8.21.2) y npm |
 | Invariantes de una base real | `node scripts/check-integrity.js --env <release>/.env` | LUAX, solo lectura |
-| Restaurar una copia y comprobarla | `scripts/security/backup-drill.sh <base> [--documents <dir>]` | LUAX |
+| Restaurar una copia y comprobarla | `scripts/security/backup-drill.sh <base> [--documents <dir>]`, o `--copy <carpeta>` para una [copia diaria](COPIAS_DE_SEGURIDAD.md) guardada | LUAX |
 | Superficie expuesta | `LUAX_SSH="-i <clave> ubuntu@82.70.73.77" scripts/security/scan-surface.sh pruebas` | **Fuera** de LUAX (los contenedores de testssl y ZAP se lanzan en LUAX por SSH) |
 
 ## Resultados del 28 de noviembre

@@ -1,6 +1,6 @@
 // The rules of a committee that is not a UN one: a parliament, a historical conference or a crisis of
-// characters. They come with the template (src/plantillas/comites) and live in the public state as
-// `camara`; a committee without them works as always.
+// characters. They come with a template (src/plantillas/comites) or the chair writes them (configurarCamara
+// in debate.mjs), and live in the public state as `camara`; a committee without them works as always.
 //
 // Nothing here is secret: the whole room receives it.
 
@@ -9,18 +9,52 @@ const corto = (value, max = 120) => typeof value === 'string' ? value.trim().sli
 const entero = (value, max) => Number.isSafeInteger(value) && value > 0 && value <= max ? value : null;
 const lista = (value, max) => Array.isArray(value) ? value.slice(0, max) : [];
 const COLOR = /^#[0-9a-f]{6}$/i;
+const CLAVE = /^[a-z0-9_-]{1,40}$/i;
+// The largest number of votes a majority can ask for: the National People's Congress of China has 2,980 seats.
+export const MAX_MINIMO = 100_000;
+// Named things with an id of their own, without repeating it.
+const conId = (value, max, extra = () => ({})) => {
+  const vistos = new Set();
+  return lista(value, max).filter(x => isObject(x) && CLAVE.test(x.id) && corto(x.nombre, 40) && !vistos.has(x.id) && vistos.add(x.id))
+    .map(x => ({ id: x.id, nombre: corto(x.nombre, 40), ...extra(x) }));
+};
 
 export const REGLAS_MAYORIA = Object.freeze(['mas_si_que_no', 'dos_tercios_emitidos', 'unanimidad_bloques']);
 export const TIPOS_CAMARA = Object.freeze(['parlamento', 'personajes']);
+export const DISPOSICIONES = Object.freeze(['hemiciclo', 'enfrentada', 'circulo', 'aula']);
+// A committee may have both: a parliament whose members have powers, or a crisis that votes by seats.
+export const esParlamento = camara => camara?.tipo === 'parlamento' || (camara?.tipo === 'personajes' && camara.ambas === true);
+export const tienePersonajes = camara => camara?.tipo === 'personajes' || (camara?.tipo === 'parlamento' && camara.ambas === true);
+
 // Out of the room by the story, not by attendance: neither votes, and the roll call does not bring them back.
 export const SITUACIONES = Object.freeze(['detenido', 'fuera']);
-export const fueraDeJuego = pais => SITUACIONES.includes(pais?.situacion);
+// What can happen to a character: these two, or the ones the chair writes (camara.situaciones: id, nombre and
+// whether that person still votes). The delegation keeps the answer (sinVotar), so whoever counts votes does
+// not need the rules.
+export const situacionesDe = camara => camara?.situaciones ?? SITUACIONES.map(id => ({ id, vota: false }));
+export const fueraDeJuego = pais => typeof pais?.sinVotar === 'boolean' ? pais.sinVotar : SITUACIONES.includes(pais?.situacion);
+
+// What a character can do, and how many times (usos: 0 is no limit). The templates bring one power as a text
+// (poderes, poderUsado), which is one of a single use.
+export const MAX_HABILIDADES = 8;
+export function habilidadesDe(pais) {
+  if (Array.isArray(pais?.habilidades)) {
+    return lista(pais.habilidades, MAX_HABILIDADES).filter(h => isObject(h) && corto(h.texto, 400)).map(h => {
+      const usos = entero(h.usos, 99) ?? 0;
+      return { texto: corto(h.texto, 400), usos, gastados: Math.min(entero(h.gastados, 99) ?? 0, usos) };
+    });
+  }
+  return corto(pais?.poderes, 400) ? [{ texto: corto(pais.poderes, 400), usos: 1, gastados: pais.poderUsado ? 1 : 0 }] : [];
+}
+// The counters of a character (armies, gold, health…), by the id of each resource of the committee.
+export const MAX_RECURSO = 99_999;
+export const cantidad = value => Number.isSafeInteger(value) ? Math.max(-MAX_RECURSO, Math.min(MAX_RECURSO, value)) : 0;
 
 const mayoria = value => {
   if (!isObject(value) || !corto(value.nombre)) return null;
-  const votos = entero(value.votos, 1000);
+  const votos = entero(value.votos, MAX_MINIMO);
   const regla = REGLAS_MAYORIA.includes(value.regla) ? value.regla : null;
-  const base = votos && entero(value.base, 1000);
+  const base = votos && entero(value.base, MAX_MINIMO);
   return votos || regla ? { nombre: corto(value.nombre), ...(regla && { regla }), ...(votos && { votos }), ...(base && { base }) } : null;
 };
 const turno = value => {
@@ -41,9 +75,12 @@ export function normalizarCamara(value) {
   const partidos = lista(value.partidos, 20).filter(p => isObject(p) && corto(p.nombre) && entero(p.escanos, 1000))
     .map(p => ({ nombre: corto(p.nombre), siglas: corto(p.siglas, 12), color: COLOR.test(p.color) ? p.color : '', escanos: p.escanos }));
   const turnos = lista(value.turnos, 20).map(turno).filter(Boolean);
+  const situaciones = conId(value.situaciones, 8, x => ({ vota: x.vota === true }));
+  const recursos = conId(value.recursos, 6);
   return {
     tipo: value.tipo,
-    disposicion: ['hemiciclo', 'enfrentada', 'circulo'].includes(value.disposicion) ? value.disposicion : 'hemiciclo',
+    ...(value.ambas === true && { ambas: true }),
+    disposicion: DISPOSICIONES.includes(value.disposicion) ? value.disposicion : 'hemiciclo',
     ...textos,
     // The seats its majorities were written for: see ajustarMayorias.
     ...(entero(value.escanos, 100_000) && { escanos: value.escanos }),
@@ -55,6 +92,9 @@ export function normalizarCamara(value) {
     ...(etiquetas && { etiquetas }),
     ...(terminos && { terminos }),
     ...(partidos.length && { partidos }),
+    // Without a list of its own it uses the usual ones; an empty one means nobody is ever out of play.
+    ...(Array.isArray(value.situaciones) && { situaciones }),
+    ...(recursos.length && { recursos }),
     ...(corto(value.apertura, 2000) && { apertura: corto(value.apertura, 2000) })
   };
 }

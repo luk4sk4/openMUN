@@ -2,7 +2,7 @@ import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronLeft, Crown, Minus, Play, Scale, SkipForward, Square, X } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
-import { ajustesDeMayoria, mayoriaActiva } from '../../../backend/luax/src/shared/camara.mjs';
+import { ajustesDeMayoria, MAX_MINIMO, mayoriaActiva } from '../../../backend/luax/src/shared/camara.mjs';
 import { puedeAbstenerse, votosDe } from '../../utils/votacion';
 import CountryFlag from '../common/CountryFlag';
 import './ControlVotacion.css';
@@ -45,7 +45,7 @@ export function ReglasVotacion({ votacion }) {
       </div>
       <label className="vote-rules-group" title={t('voting.minimumHint')}>
         <span>{t('voting.minimum')}</span>
-        <input type="number" inputMode="numeric" min="1" max="1000" placeholder="—" value={minimoFavor ?? ''}
+        <input type="number" inputMode="numeric" min="1" max={MAX_MINIMO} placeholder="—" value={minimoFavor ?? ''}
           onChange={e => configurarVotacion({ minimoFavor: e.target.value === '' ? null : Math.trunc(Number(e.target.value)) })} />
       </label>
     </div>

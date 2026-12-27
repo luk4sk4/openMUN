@@ -969,6 +969,9 @@ export const SessionProvider = ({ children }) => {
 
   // Una plantilla entra de una vez: delegaciones, reglas de la cámara, temas y nombre. Un solo Ctrl+Z la quita.
   const cargarPlantilla = useCallback(plantilla => despachar('cargarPlantilla', plantilla), [despachar]);
+  // La cámara propia de la Mesa: sus reglas y sus grupos o personajes, sin perder quién ha llegado ya.
+  const configurarCamara = useCallback(cambios => despachar('configurarCamara', cambios), [despachar]);
+  const ajustarPersonaje = useCallback((id, cambios) => despachar('ajustarPersonaje', { id, ...cambios }), [despachar]);
   const iniciarFase = useCallback(indice => despachar('iniciarFase', { indice }), [despachar]);
   const cargarTurnos = useCallback(turnos => despachar('cargarTurnos', { turnos }), [despachar]);
 
@@ -2189,6 +2192,8 @@ export const SessionProvider = ({ children }) => {
     asignarVotos,
     camara: camaraActiva,
     cargarPlantilla,
+    configurarCamara,
+    ajustarPersonaje,
     iniciarFase,
     cargarTurnos,
     ordenarPaisesAlfabetico,
@@ -2298,6 +2303,8 @@ export const SessionProvider = ({ children }) => {
     asignarVotos,
     camaraActiva,
     cargarPlantilla,
+    configurarCamara,
+    ajustarPersonaje,
     iniciarFase,
     cargarTurnos,
     ordenarPaisesAlfabetico,

@@ -182,3 +182,27 @@ test('the Mesa shows the code for its tablet, without the password in it', { tim
   await ana.page.waitForFunction(p => [...document.querySelectorAll('[role="dialog"] input')].some(i => i.type === 'text' && i.value === p), password);
   assert.deepEqual(ana.errors, []);
 });
+
+test('the zoomed map follows the finger', { timeout: 60_000 }, async () => {
+  const page = await enter(DEVICES.tablet);
+  try {
+    await tab(page, 'Votación').tap();
+    await page.locator('main > .secretariat-inbox-tabs button', { hasText: 'Mapa' }).tap();
+    const map = page.locator('svg:has(> g[transform^="translate("])');
+    for (let i = 0; i < 3; i++) await page.locator('button[title="Acercar"], button[title*="oom"]').first().tap();
+    const moved = () => map.locator('> g[transform^="translate("]').first().getAttribute('transform');
+    const before = await moved();
+    assert.doesNotMatch(before, /scale\(1\)/, 'it is not zoomed');
+    await map.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = await map.boundingBox();
+    const from = { x: x + width / 2, y: y + Math.min(height, 400) / 2 };
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, dx) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: from.x + dx, y: from.y + dx / 2 }] });
+    await touch('touchStart', 0);
+    for (const dx of [20, 50, 90]) await touch('touchMove', dx);
+    await touch('touchEnd');
+    await page.waitForFunction(was => document.querySelector('svg > g[transform^="translate("]').getAttribute('transform') !== was, before);
+    assert.match(await moved(), /translate\(90(\.\d+)?, 45/);
+    assert.deepEqual(page.errors, []);
+  } finally { await page.context().close(); }
+});

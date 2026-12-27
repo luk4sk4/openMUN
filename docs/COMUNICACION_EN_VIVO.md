@@ -187,6 +187,7 @@ Quién entra y cómo:
 - **Delegaciones:** con el código de sala (o el QR), sin contraseña. Eligen su delegación.
 - **Otras Mesas:** con el código de sala y el PIN de Mesa. Todas trabajan a la vez, como en una conferencia.
 - **Mesa privada en otro dispositivo, Staff y Backroom:** con el código de sala y su contraseña, que aparece en «Sala en vivo → Ajustes y permisos».
+- **Mesa privada en una tablet o un móvil:** «Sala en vivo» enseña un QR que abre la sala con ese rol ya elegido; el QR no lleva la contraseña. Mientras está abierta, la pantalla no se apaga sola, y al volver a ella tras un rato apartada se comprueba la conexión y, si había caducado, se conecta de nuevo.
 - **Todo el debate** funciona igual que en una conferencia: listas, votación, mociones, enmiendas, notas, avisos de sala y cronómetro.
 
 El código de sala son 6 caracteres al azar (`MUN-` y seis letras o cifras): no se puede adivinar probando. Conferencia y comité se crean juntos en el servidor; si el código ya existiera, la Mesa recibe uno nuevo. Las claves se olvidan en ese navegador 30 días después de su último uso, o al pulsar «Eliminar sesión».

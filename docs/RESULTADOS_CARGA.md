@@ -323,3 +323,26 @@ Lo que se aprendió de estas ejecuciones:
 
 - **Más gente a la vez necesita más máquina.** Con 5.192 personas actuando en los mismos 10 s, LUAX (2 OCPU) llena los dos núcleos entre Nginx, Node y PostgreSQL. Repartir los comités entre varios procesos de Node no ayuda ahí: no quedan núcleos libres. Compensa si LUAX pasa a 4 OCPU o más. Cambiar el tamaño de la máquina es decisión del responsable.
 - **Repartida en un minuto**, la prueba de noviembre ya pasaba con 5.192 en Node 20 con el código anterior. No se ha repetido con esta rama.
+
+## Repetición del 27 de diciembre de 2026
+
+Preset de dos conferencias (2.140 personas) contra `pruebas.95c04c24cd17` (rama `mejora/nueva-sesion-manual`, esquema 16, Node 24), dos veces desde el PC del responsable, por wifi. **Es la versión que está en pruebas, no la de producción** (`final.8635b817c802`, esquema 14). CPU y memoria se leyeron por SSH cada 2 s, sin `LOAD_ADMIN_PASSWORD`, así que falta el bucle de eventos.
+
+| Medida | 3 dic, «Después» | 27 dic, pasada 1 (`20261227190046`) | 27 dic, pasada 2 (`20261227190510`) |
+| --- | --- | --- | --- |
+| Resultado | Pasa | Falla: 6 personas caídas por `ping timeout` | Falla solo por conectar; 0 pérdidas, duplicados y fugas |
+| Conectar, p95 (límite 1,5 s) | — | 3.260 ms | 2.665 ms |
+| Entrar al comité, p95 | — | 6.638 ms | 1.115 ms |
+| Votar, p95 | 124 ms | 376 ms | 411 ms |
+| El voto llega a cada pantalla, p95 | 538 ms | 723 ms | 742 ms |
+| Enviar nota, p95 | 640 ms | 350 ms | 392 ms |
+| CPU de Node en la actividad, media / pico | 60 % / 65 % | 69 % / 85 % | 67 % / 73 % |
+| Máquina entera, pico | — | 83 % | 83 % |
+| Memoria (RSS), pico | — | 324 MB | 369 MB |
+
+- **La pasada 1 no mide el servidor.** Entrar a los comités tardó 27,5 s con LUAX al 10 % de CPU o menos en 9 de las 14 muestras de ese rato, y tres personas cayeron antes de la actividad: la huella de red mala de «Cómo repetirla contra otra release».
+- **Conectar es lento por el camino, no por falta de máquina.** Durante las conexiones, LUAX estaba al 15–37 %. Justo después de la prueba, 11 de 20 conexiones nuevas desde el PC tardaron 1 s de más (lo que espera TCP para repetir un primer paquete perdido), mientras github.com e isonomia.es iban bien; en la ronda siguiente, ninguna. Desde el propio LUAX, 1 ms. Encaja con el CGNAT de la línea, aunque no está demostrado.
+- **Votar va unas tres veces más lento que el 3 de diciembre y Node trabaja algo más.** Con esta red no se puede separar cuánto es de la línea y cuánto de la versión nueva. Para saberlo hay que repetirla desde una máquina sin CGNAT, con las dos versiones.
+- **Producción**, en la misma máquina, respondió a `/readyz` en 28 ms o menos durante las dos pasadas, sin errores.
+
+Al terminar se borraron las conferencias `load-%` de la base de pruebas: las cuatro de ese día y una del 3 de diciembre que había quedado.

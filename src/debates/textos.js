@@ -59,14 +59,7 @@ export const TEXTOS = {
       borrarTitulo: '¿Borrar este formato?', borrarMensaje: 'Se borra «{nombre}» de este navegador, con su debate.',
       errorNombre: 'Falta el nombre.', errorTiempo: 'Escribe un tiempo como 7 o 1:30.', errorPunto: 'Entre 5 y 600 segundos.', errorNotas: 'Dos números de 0 a 1000, con la mínima por debajo de la máxima.', errorPuntos: 'Los puntos son números enteros.', errorSinDiscursos: 'Añade al menos un discurso.', errorEquipo: 'Elige qué equipo habla.'
     },
-    guia: 'Cómo se debate',
-    consejos: [
-      ['Construye un argumento', ['Afirma algo en una frase.', 'Explica por qué pasa, paso a paso, sin dar nada por supuesto.', 'Pon un ejemplo real que lo demuestre.', 'Di por qué importa y a quién afecta.']],
-      ['Responde a otro', ['Repite su argumento en una frase, sin caricaturizarlo.', 'Di qué falla: no es verdad, no pasa casi nunca o no importa tanto.', 'Si es cierto, explica por qué el tuyo pesa más.']],
-      ['Usa los puntos de información', ['Son una pregunta o una objeción de 15 segundos como máximo.', 'Levántate para pedirlos; quien habla decide si los acepta.', 'Acepta uno o dos por discurso y contéstalos en el momento.']],
-      ['Lo que mira el jurado', ['Qué argumentos quedan en pie al final, no cuántos has dado.', 'Si has contestado a lo mejor del otro lado.', 'Que se te entienda. Tu opinión real sobre la moción no cuenta.']]
-    ],
-    practica: 'Para practicar', practicaTexto: 'Pide una moción, sortea los lados y prepárala antes de abrir internet. Si estás a solas, graba tu primer discurso, escúchalo y da después el del otro lado.',
+    guia: 'Aprende a debatir paso a paso',
     mociones: ['Esta casa prohibiría los exámenes finales en la educación secundaria', 'Esta casa haría obligatorio el voto', 'Esta casa bajaría la edad de voto a los 16 años', 'Esta casa prohibiría los móviles en los colegios', 'Esta casa implantaría la semana laboral de cuatro días', 'Esta casa cerraría los zoológicos', 'Esta casa haría gratuito el transporte público', 'Esta casa prohibiría la publicidad dirigida a menores', 'Esta casa eliminaría el derecho de veto en el Consejo de Seguridad', 'Esta casa prefiere un mundo sin redes sociales', 'Esta casa pagaría un salario a los deportistas universitarios', 'Esta casa devolvería a sus países de origen las piezas de los museos coloniales', 'Esta casa apostaría por la energía nuclear para frenar el cambio climático', 'Esta casa prohibiría las encuestas durante la campaña electoral', 'Esta casa lamenta la cultura de trabajar en lo que te apasiona', 'Esta casa limitaría el número de turistas en las grandes ciudades']
   },
   en: {
@@ -127,14 +120,7 @@ export const TEXTOS = {
       borrarTitulo: 'Delete this format?', borrarMensaje: '“{nombre}” is deleted from this browser, with its debate.',
       errorNombre: 'The name is missing.', errorTiempo: 'Write a time like 7 or 1:30.', errorPunto: 'Between 5 and 600 seconds.', errorNotas: 'Two numbers from 0 to 1000, the lowest below the highest.', errorPuntos: 'Points are whole numbers.', errorSinDiscursos: 'Add at least one speech.', errorEquipo: 'Choose which team speaks.'
     },
-    guia: 'How to debate',
-    consejos: [
-      ['Build an argument', ['Claim something in one sentence.', 'Explain why it happens, step by step, taking nothing for granted.', 'Give a real example that proves it.', 'Say why it matters and who it affects.']],
-      ['Answer someone else’s', ['Repeat their argument in one sentence, without distorting it.', 'Say what fails: it is not true, it hardly ever happens, or it matters less.', 'If it is true, explain why yours weighs more.']],
-      ['Use points of information', ['They are a question or an objection of 15 seconds at most.', 'Stand up to ask for one; the speaker decides whether to take it.', 'Take one or two per speech and answer them on the spot.']],
-      ['What judges look at', ['Which arguments still stand at the end, not how many you gave.', 'Whether you answered the best of the other side.', 'Whether you can be followed. Your real opinion on the motion does not count.']]
-    ],
-    practica: 'Practice', practicaTexto: 'Ask for a motion, draw the sides and prepare it before you open the internet. If you are on your own, record your first speech, listen to it, and then give the one for the other side.',
+    guia: 'Learn to debate step by step',
     mociones: ['This house would ban final exams in secondary education', 'This house would make voting compulsory', 'This house would lower the voting age to 16', 'This house would ban mobile phones in schools', 'This house would introduce a four-day working week', 'This house would close zoos', 'This house would make public transport free', 'This house would ban advertising aimed at children', 'This house would abolish the veto in the Security Council', 'This house prefers a world without social media', 'This house would pay university athletes a salary', 'This house would return colonial museum pieces to their countries of origin', 'This house would back nuclear power to fight climate change', 'This house would ban opinion polls during election campaigns', 'This house regrets the culture of working at what you are passionate about', 'This house would limit the number of tourists in big cities']
   }
 };

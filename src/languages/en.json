@@ -288,7 +288,9 @@
     "howToUseOpenMun": "How to use OpenMUN?",
     "howToUseSubtitle": "Simulation workflow and available tools",
     "chairCardDescShort": "Moderation panel, speakers, caucuses and voting",
-    "joinCardDescShort": "Connect to an active room with a code or QR"
+    "joinCardDescShort": "Connect to an active room with a code or QR",
+    "learn": "Learn MUN/Debate",
+    "learnDesc": "How a session goes, motions, resolutions and arguments, with a quiz"
   },
   "accessibility": {
     "title": "Accessibility & Theme",

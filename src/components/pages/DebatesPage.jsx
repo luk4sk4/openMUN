@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronRight, Dices, Hand, Hourglass, Pause, Play, Plus, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { Check, ChevronRight, Dices, GraduationCap, Hand, Hourglass, Pause, Play, Plus, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -11,6 +11,7 @@ import { TEXTOS } from '../../debates/textos';
 import { guardar } from '../../utils/almacen';
 import { playTimerAlarm } from '../../utils/audioAlerts';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { navigateTo } from '../../utils/router';
 import './DebatesPage.css';
 
 const EditorFormato = lazyWithRetry(() => import('./EditorFormato'), 'EditorFormato');
@@ -316,16 +317,7 @@ export default function DebatesPage({ onBack }) {
           </div>
         </section>
 
-        <section className="debates-guia" aria-labelledby="debates-guia">
-          <h2 id="debates-guia">{textos.guia}</h2>
-          <div>
-            {textos.consejos.map(([titulo, pasos], k) => {
-              const Lista = k === 0 ? 'ol' : 'ul';
-              return <article key={titulo}><h3>{titulo}</h3><Lista>{pasos.map(paso => <li key={paso}>{paso}</li>)}</Lista></article>;
-            })}
-          </div>
-          <p><strong>{textos.practica}.</strong> {textos.practicaTexto}</p>
-        </section>
+        <p className="debates-guia"><a href="/aprender#debate" onClick={e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); navigateTo('/aprender#debate'); window.scrollTo(0, 0); }}><GraduationCap size={18} aria-hidden="true" />{textos.guia}</a></p>
       </main>
     </div>
   );

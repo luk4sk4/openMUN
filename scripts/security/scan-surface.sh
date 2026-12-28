@@ -33,14 +33,19 @@ docker_run() {
   if command -v docker >/dev/null; then docker run "$@"; else luax "docker run $(printf '%q ' "$@")"; fi
 }
 
-# 1. Ports: only SSH and HTTPS answer from the internet.
+# 1. Ports: only SSH, HTTPS and the HTTP redirect answer from the internet.
 if command -v nmap >/dev/null; then
   nmap -Pn -p- --open -oG - "$ip" | grep -oE '[0-9]+/open' | cut -d/ -f1 >"$work/ports"
 else
   node "$here/portscan.mjs" "$ip" >"$work/ports"
 fi
 open=$(paste -sd' ' "$work/ports")
-if [ "$open" = "22 443" ]; then ok "ports: only 22 and 443 open on $ip"; else fail "ports: open on $ip: ${open:-none}"; fi
+if [ "$open" = "22 80 443" ]; then ok "ports: only 22, 80 and 443 open on $ip"; else fail "ports: open on $ip: ${open:-none}"; fi
+# Port 80 redirects openmun.app to HTTPS and answers nothing to any other name.
+redirect=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 20 --resolve "openmun.app:80:$ip" http://openmun.app/privacy)
+if [ "$redirect" = "301 https://openmun.app/privacy" ]; then ok "http: redirects to https"; else fail "http: openmun.app answered $redirect"; fi
+other=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 --resolve "api.openmun.app:80:$ip" http://api.openmun.app/)
+if [ "$other" = 000 ]; then ok "http: no answer for other names"; else fail "http: api.openmun.app answered $other"; fi
 
 # 2. TLS of every host of the target: no HIGH or CRITICAL finding.
 for host in "${hosts[@]}"; do

@@ -12,6 +12,19 @@ export function useSituacion(camara) {
   return { situaciones, nombre, de };
 }
 
+// «1962-10-16» se escribe como una fecha; «Año 10191», tal cual.
+function fecha(inicio, idioma) {
+  const [, a, m, d] = /^(\d{4})-(\d\d)-(\d\d)$/.exec(inicio) || [];
+  return a ? new Intl.DateTimeFormat(idioma, { dateStyle: 'long' }).format(new Date(+a, m - 1, +d)) : inicio;
+}
+
+// Con qué empieza la historia: la fecha y lo que ha pasado. Lo leen la Mesa y los móviles.
+export function Apertura({ camara }) {
+  const { t, i18n } = useTranslation();
+  if (!camara?.apertura) return null;
+  return <details className="camara-apertura"><summary>{camara.inicio ? t('chamber.openingOn', { date: fecha(camara.inicio, i18n.language) }) : t('chamber.opening')}</summary><p>{camara.apertura}</p></details>;
+}
+
 // Los poderes de un personaje. Con onGastar los lleva la Mesa; sin él, solo se leen (el móvil de la delegación).
 export function Poderes({ pais, onGastar }) {
   const { t } = useTranslation();

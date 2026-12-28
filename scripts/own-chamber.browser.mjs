@@ -48,6 +48,7 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
       const editor = page.getByRole('dialog', { name: 'Tu cámara' });
       await editor.getByLabel('Nombre de fila 1').waitFor();
       await shot(page, `editor-vacio-${width}`);
+      await editor.getByLabel('Nombre del comité').fill('Câmara dos Deputados');
 
       // Nothing written yet: it says what is missing and stays open.
       await editor.getByRole('button', { name: 'Guardar', exact: true }).click();
@@ -80,7 +81,7 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
       await editor.getByLabel('Nombre', { exact: true }).fill('Líderes');
       await editor.getByLabel('Minutos').fill('500');
       await editor.getByRole('button', { name: 'Guardar', exact: true }).click();
-      await editor.getByRole('alert').getByText('Pon entre 0 y 120 minutos.').waitFor();
+      await editor.getByRole('alert').getByText('Escribe minutos, como 7 o 1:30, hasta 120.').waitFor();
       await editor.getByLabel('Minutos').fill('2.5');
       await shot(page, `editor-fases-${width}`);
       await editor.getByRole('button', { name: 'Guardar', exact: true }).click();
@@ -89,8 +90,8 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
       const camara = await saved(page, 'openmun_camara');
       assert.deepEqual([camara.tipo, camara.disposicion, camara.escanos, camara.mayorias.map(m => [m.nombre, m.votos ?? m.regla]), camara.turnos], ['parlamento', 'aula', 513, [['Simple', 'mas_si_que_no'], ['Absoluta', 257], ['PEC', 308]], [{ nombre: 'Líderes', segundos: 150 }]]);
 
-      // The tab appears on its own, and votes with those rules.
-      await tab(page, 'Cámara');
+      // It is shown at once, with its name, and votes with those rules.
+      assert.equal(await saved(page, 'openmun_comite').catch(() => page.evaluate(() => localStorage.getItem('openmun_comite'))), 'Câmara dos Deputados');
       const chamber = page.locator('.camara').filter({ has: page.locator('.camara-dibujo.is-aula') });
       await chamber.getByRole('button', { name: 'Marcar presentes' }).click();
       await chamber.getByRole('button', { name: 'PEC: 308' }).click();
@@ -136,12 +137,19 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
       await editor.getByLabel('Oro de Leonor').fill('5');
       await shot(page, `editor-personaje-${width}`);
       assert.ok(await editor.evaluate(e => [...e.querySelectorAll('.editor-cuerpo')].every(c => c.scrollWidth <= c.clientWidth)), 'nothing sticks out of the editor');
-      await editor.getByRole('button', { name: 'Añadir personaje' }).click();
-      await editor.getByLabel('Nombre de fila 2').fill('El mensajero');
+      // A picture of its own, and a copy with another name. A file that is not a picture says so.
+      const picture = editor.getByLabel('Imagen de Leonor');
+      await picture.setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('nada') });
+      await editor.getByText('Ese archivo no es una imagen').waitFor();
+      await picture.setInputFiles('public/android-chrome-192x192.png');
+      await editor.getByRole('button', { name: 'Quitar imagen' }).waitFor();
+      await editor.getByRole('button', { name: 'Duplicar' }).click();
+      await editor.getByLabel('Nombre de Leonor 2').fill('El mensajero');
+      await shot(page, `editor-imagen-${width}`);
+      assert.ok(await editor.evaluate(e => [...e.querySelectorAll('.editor-cuerpo')].every(c => c.scrollWidth <= c.clientWidth)), 'nothing sticks out of the editor');
       await editor.getByRole('button', { name: 'Guardar', exact: true }).click();
       await editor.waitFor({ state: 'detached' });
 
-      await tab(page, 'Personajes');
       const card = page.locator('.camara-ficha');
       await card.getByText('Quedan 2 de 2 usos').waitFor();
       await card.getByRole('button', { name: 'Gastar uno' }).click();
@@ -153,7 +161,9 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
       assert.equal(await card.getByText('no vota').count(), 0, 'this status still votes');
       await card.getByRole('button', { name: 'Detenido' }).click();
       await card.getByText('no vota').waitFor();
-      const [leonor] = await saved(page, 'openmun_paises');
+      const [leonor, copy] = await saved(page, 'openmun_paises');
+      assert.match(leonor.bandera, /^data:image\/(webp|png|jpeg)/);
+      assert.deepEqual([copy.cargo, copy.habilidades[0].gastados], ['Reina', 0]);
       assert.deepEqual([leonor.situacion, leonor.sinVotar, Object.values(leonor.recursos), leonor.habilidades], ['detenido', true, [4], [{ texto: 'Veta un decreto', usos: 2, gastados: 1 }]]);
       // From the card, straight to that character.
       await card.getByRole('button', { name: 'Editar' }).click();
@@ -217,9 +227,32 @@ test('a committee that is already going becomes a chamber; its template is saved
     await page.locator('input[type=file][accept=".json,application/json"]').first().setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"nada":1}') });
     await page.getByRole('alert').getByText('no es una plantilla').waitFor();
     await page.locator('input[type=file][accept=".json,application/json"]').first().setInputFiles({ name: 'mi-g20.json', mimeType: 'application/json', buffer: readFileSync(file) });
-    await page.locator('.committee-templates button', { hasText: 'Mi G20' }).click();
+    const again = { name: 'mi-g20.json', mimeType: 'application/json', buffer: readFileSync(file) };
+    await page.locator('.committee-templates button', { hasText: 'Mi G20' }).waitFor();
+    await page.locator('input[type=file][accept=".json,application/json"]').first().setInputFiles(again);
+    await page.locator('.committee-templates button', { hasText: 'Mi G20 (2)' }).waitFor(); // it does not replace yours
+    await page.locator('.committee-templates button', { hasText: 'Mi G20' }).last().click();
     await tab(page, 'Personajes');
     assert.equal((await saved(page, 'openmun_paises')).length, before.length - 1);
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
+test('a tie says who breaks it, also when everybody has voted', { timeout: 60_000 }, async () => {
+  const { page, errors, close } = await open();
+  try {
+    await page.getByRole('button', { name: 'Crear una cámara' }).click();
+    const editor = page.locator('.editor-camara');
+    await editor.getByRole('button', { name: 'Pegar una lista' }).click();
+    await editor.locator('.editor-pegar textarea').fill('Rojo 10\nAzul 10');
+    await editor.getByRole('button', { name: 'Añadir a la lista' }).click();
+    await part(editor, 'General');
+    await editor.getByLabel('Quién decide un empate').fill('la presidencia');
+    await editor.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await page.getByRole('button', { name: 'Marcar presentes' }).click();
+    await page.getByRole('group', { name: 'Voto de Rojo' }).getByRole('button', { name: 'A Favor' }).click();
+    await page.getByRole('group', { name: 'Voto de Azul' }).getByRole('button', { name: 'En Contra' }).click();
+    await page.locator('.camara-estado').getByText('Empate: decide la presidencia').waitFor();
     assert.deepEqual(errors, []);
   } finally { await close(); }
 });
@@ -239,6 +272,8 @@ test('the phone of a character sees its powers, resources and status', { timeout
     await editor.getByLabel('Cargo de Leonor').fill('Reina');
     await editor.getByRole('button', { name: 'Añadir poder' }).click();
     await editor.getByLabel('Poder 1 de Leonor').fill('Veta un decreto');
+    await part(editor, 'General');
+    await editor.getByLabel('Lo que ha pasado').fill('El castillo amanece cercado.');
     await editor.getByRole('button', { name: 'Guardar', exact: true }).click();
     await editor.waitFor({ state: 'detached' });
     const room = 'MUN-' + Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -250,6 +285,8 @@ test('the phone of a character sees its powers, resources and status', { timeout
     await phone.page.keyboard.press('Enter');
     const role = phone.page.locator('.camara-papel');
     await role.getByText('Veta un decreto').waitFor();
+    await phone.page.getByText('Situación de partida').click();
+    await phone.page.getByText('El castillo amanece cercado.').waitFor();
     await tab(chair.page, 'Personajes');
     const more = chair.page.getByRole('button', { name: 'Sumar 1 de Tropas' });
     for (let i = 0; i < 3; i++) await more.click();

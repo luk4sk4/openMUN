@@ -51,13 +51,13 @@ export default function HemicicloWidget() {
             <input value={asunto} maxLength={300} placeholder={t('chamber.questionPlaceholder')} onChange={e => setAsunto(e.target.value)}
               onBlur={guardarAsunto} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} /></label>
           {camara.mayorias.length > 0 && <MayoriasCamara camara={camara} sesion={sesion} />}
-          <Hemiciclo paises={paises} camara={camara} sesion={sesion} />
           {faltan.length > 0 && (
             <div className="camara-aviso">
               <span>{t('chamber.absent', { count: faltan.length })}</span>
-              <button type="button" className="camara-boton" onClick={() => setPaises(paises.map(p => (estaEnSala(p) ? p : { ...p, estatus: 'Presente' })))}><UserCheck size={13} aria-hidden="true" />{t('chamber.allPresent')}</button>
+              <button type="button" className={`camara-boton${faltan.length === paises.length ? ' is-principal' : ''}`} onClick={() => setPaises(paises.map(p => (estaEnSala(p) ? p : { ...p, estatus: 'Presente' })))}><UserCheck size={13} aria-hidden="true" />{t('chamber.allPresent')}</button>
             </div>
           )}
+          <Hemiciclo paises={paises} camara={camara} sesion={sesion} />
           <ul className="camara-grupos">
             {paises.map(p => {
               const voto = sentidoDe(votacion.votos, p);

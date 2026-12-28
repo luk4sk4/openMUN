@@ -115,7 +115,7 @@ export function generarColorAvatar(nombre = '') {
  * Procesa y comprime una imagen (File, Blob o Clipboard item) a un DataURL Base64 optimizado (máx 200x150 px).
  * Esto garantiza que la imagen se guarde de forma ultraligera en localStorage y P2P.
  */
-export function procesarImagenBandera(fileOrBlob, maxWidth = 200, maxHeight = 150) {
+export function procesarImagenBandera(fileOrBlob, maxWidth = 200, maxHeight = 150, tipo = 'image/png') {
   return new Promise((resolve, reject) => {
     if (!fileOrBlob) {
       return reject(new Error(i18n.t('ui.noImageFileProvided')));
@@ -146,7 +146,7 @@ export function procesarImagenBandera(fileOrBlob, maxWidth = 200, maxHeight = 15
         ctx.drawImage(img, 0, 0, width, height);
 
         // Formato PNG o WebP según soporte
-        const dataUrl = canvas.toDataURL('image/png', 0.88);
+        const dataUrl = canvas.toDataURL(tipo, 0.88);
         resolve(dataUrl);
       };
       img.onerror = () => reject(new Error(i18n.t('ui.couldNotDecodeImage')));
@@ -155,6 +155,15 @@ export function procesarImagenBandera(fileOrBlob, maxWidth = 200, maxHeight = 15
     reader.onerror = () => reject(new Error(i18n.t('ui.errorReadingFile')));
     reader.readAsDataURL(fileOrBlob);
   });
+}
+
+/**
+ * La imagen de uno de los muchos personajes de un comité: pequeña, porque todas viajan a cada móvil de la sala.
+ * Safari no escribe webp y devuelve un png, que en una foto pesa mucho más: entonces va en jpeg.
+ */
+export async function imagenDePersonaje(archivo) {
+  const imagen = await procesarImagenBandera(archivo, 160, 120, 'image/webp');
+  return imagen.startsWith('data:image/png') && imagen.length > 20_000 ? procesarImagenBandera(archivo, 160, 120, 'image/jpeg') : imagen;
 }
 
 /**

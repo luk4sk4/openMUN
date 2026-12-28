@@ -1,19 +1,43 @@
 import { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowDownWideNarrow, ChevronDown, ClipboardPaste, Landmark, Plus, Trash2, UserRound, X } from 'lucide-react';
+import { ArrowDownWideNarrow, ChevronDown, ClipboardPaste, Copy, ImagePlus, Landmark, Plus, Trash2, UserRound, X } from 'lucide-react';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useSession } from '../../context/SessionContext';
+import { useAvisoSalir } from '../../hooks/useAvisoSalir';
 import { useDialog } from '../../hooks/useDialog';
 import { DISPOSICIONES, MAX_HABILIDADES } from '../../../backend/luax/src/shared/camara.mjs';
 import { existePropia, guardarPropia } from '../../plantillas/comites/propias';
-import { borradorDe, cambiosDe, camaraDe, CLASES_MAYORIA, colorLibre, erroresDe, esParte, grupoNuevo, leerLista, mover, nuevaClave, paisesDeBorrador, totalDe, votosDeMayoria } from '../../utils/camaraPropia';
+import { borradorDe, cambiosDe, camaraDe, CLASES_MAYORIA, colorLibre, duplicar, erroresDe, esParte, grupoNuevo, leerLista, mover, nuevaClave, paisesDeBorrador, totalDe, votosDeMayoria } from '../../utils/camaraPropia';
+import { imagenDePersonaje } from '../../utils/flags';
 import { DibujoCamara } from './Hemiciclo';
 import { Campo, Orden } from './piezasEditor';
 import { textosEditor } from './textosEditor';
 import './editor-camara.css';
 
-function Grupo({ g, i, n, b, tx, error, abierto, onAbrir, onCambiar, onMover, onQuitar, nuevo }) {
+// Una foto, un escudo o una casa en lugar de las siglas sobre su color.
+function Imagen({ g, nombre, tx, onCambiar }) {
+  const [mala, setMala] = useState(false);
+  const archivo = useRef(null);
+  const propia = /^data:image\/(?!svg)/.test(g.bandera);
+  const elegir = async e => {
+    const [elegido] = e.target.files;
+    e.target.value = '';
+    if (!elegido) return;
+    try { onCambiar({ bandera: await imagenDePersonaje(elegido) }); setMala(false); } catch { setMala(true); }
+  };
+  return (
+    <div className="editor-imagen">
+      {propia && <img src={g.bandera} alt="" />}
+      <button type="button" className="camara-boton" onClick={() => archivo.current.click()}><ImagePlus size={14} aria-hidden="true" />{tx(propia ? 'cambiarImagen' : 'subirImagen')}</button>
+      {propia && <button type="button" className="camara-boton" onClick={() => onCambiar({ bandera: '' })}>{tx('quitarImagen')}</button>}
+      <input ref={archivo} type="file" accept="image/*" hidden aria-label={tx('de', { campo: tx('imagen'), nombre })} onChange={elegir} />
+      {mala && <p className="editor-error" role="alert">{tx('imagenMala')}</p>}
+    </div>
+  );
+}
+
+function Grupo({ g, i, n, b, tx, error, abierto, onAbrir, onCambiar, onMover, onQuitar, onDuplicar, nuevo }) {
   const nombre = g.nombre.trim() || tx('sinNombre', { n: i + 1 });
   const campo = clave => tx('de', { campo: tx(clave), nombre });
   const poder = (clave, cambios) => onCambiar({ habilidades: g.habilidades.map(h => (h.clave === clave ? { ...h, ...cambios } : h)) });
@@ -22,20 +46,26 @@ function Grupo({ g, i, n, b, tx, error, abierto, onAbrir, onCambiar, onMover, on
     <li className="editor-grupo" data-error={Boolean(error)}>
       <div className="editor-fila" data-escanos={b.parlamento}>
         <input type="color" value={g.color} onChange={e => onCambiar({ color: e.target.value })} aria-label={campo('color')} title={tx('color')} />
-        <input className="editor-nombre" value={g.nombre} maxLength={120} placeholder={tx('nombre')} aria-label={campo('nombre')} aria-invalid={['errorNombre', 'errorRepetido'].includes(error)} autoFocus={nuevo} onChange={e => onCambiar({ nombre: e.target.value })} />
+        <input className="editor-nombre" value={g.nombre} maxLength={120} placeholder={tx('nombre')} aria-label={campo('nombre')} aria-invalid={['errorNombre', 'errorRepetido'].includes(error)} aria-describedby={error ? `error-${g.id}` : undefined} autoFocus={nuevo} onChange={e => onCambiar({ nombre: e.target.value })} />
         <input className="editor-siglas" value={g.siglas} maxLength={5} placeholder={tx('siglas')} aria-label={campo('siglas')} onChange={e => onCambiar({ siglas: e.target.value })} />
         {b.parlamento && <input className="editor-escanos" type="number" inputMode="numeric" min="1" max="1000" step="1" value={g.escanos} placeholder={g.observador ? '—' : '1'} disabled={g.observador} title={g.observador ? tx('observa') : tx('escanos')}
-          aria-label={campo('escanos')} aria-invalid={error === 'errorEscanos'} onFocus={e => e.target.select()} onChange={e => onCambiar({ escanos: e.target.value })} />}
+          aria-label={campo('escanos')} aria-invalid={error === 'errorEscanos'} aria-describedby={error ? `error-${g.id}` : undefined} onFocus={e => e.target.select()} onChange={e => onCambiar({ escanos: e.target.value })} />}
         <input className="editor-bloque" value={g.bloque} maxLength={120} list="editor-bloques" placeholder={tx(b.parlamento ? 'bloque' : 'bando')} aria-label={campo(b.parlamento ? 'bloque' : 'bando')} onChange={e => onCambiar({ bloque: e.target.value })} />
         <div className="editor-acciones">
-          {b.personajes && <button type="button" aria-expanded={abierto} onClick={onAbrir} aria-label={campo('detalles')} title={tx('detalles')}><ChevronDown size={15} aria-hidden="true" /></button>}
+          <button type="button" aria-expanded={abierto} onClick={onAbrir} aria-label={campo('detalles')} title={tx('detalles')}><ChevronDown size={15} aria-hidden="true" /></button>
           <Orden tx={tx} nombre={nombre} i={i} n={n} onMover={onMover} onQuitar={onQuitar} />
         </div>
       </div>
-      {error && <p className="editor-error">{tx(error)}</p>}
-      {b.personajes && abierto && (
+      {error && <p className="editor-error" id={`error-${g.id}`}>{tx(error)}</p>}
+      {abierto && (
         <div className="editor-detalle">
-          <div className="editor-campos">
+          <div className="editor-suelto">
+            <Imagen g={g} nombre={nombre} tx={tx} onCambiar={onCambiar} />
+            <button type="button" className="camara-boton" onClick={onDuplicar}><Copy size={14} aria-hidden="true" />{tx('duplicar')}</button>
+            <label className="editor-casilla"><input type="checkbox" checked={Boolean(g.observador)} onChange={e => onCambiar({ observador: e.target.checked })} />{tx('observa')}</label>
+            <label className="editor-casilla"><input type="checkbox" checked={Boolean(g.veto)} onChange={e => onCambiar({ veto: e.target.checked })} />{tx('veto')}</label>
+          </div>
+          {b.personajes && <><div className="editor-campos">
             <Campo etiqueta={tx('cargo')}><input value={g.cargo} maxLength={120} aria-label={campo('cargo')} onChange={e => onCambiar({ cargo: e.target.value })} /></Campo>
             {!b.parlamento && <Campo etiqueta={tx('votos')} ancho="corto"><input type="number" inputMode="numeric" min="1" max="1000" value={g.escanos} placeholder="1" aria-label={campo('votos')} onChange={e => onCambiar({ escanos: e.target.value })} /></Campo>}
           </div>
@@ -54,7 +84,7 @@ function Grupo({ g, i, n, b, tx, error, abierto, onAbrir, onCambiar, onMover, on
             {recursos.length ? <div className="editor-campos">{recursos.map(r => (
               <Campo key={r.id} etiqueta={r.nombre} ancho="corto"><input type="number" inputMode="numeric" step="1" value={g.recursos[r.id] ?? ''} placeholder="0" aria-label={tx('de', { campo: r.nombre, nombre })} onChange={e => onCambiar({ recursos: { ...g.recursos, [r.id]: e.target.value } })} /></Campo>
             ))}</div> : <p className="editor-ayuda">{tx('sinRecursos')}</p>}
-          </fieldset>
+          </fieldset></>}
         </div>
       )}
     </li>
@@ -89,14 +119,14 @@ function PegarLista({ b, tx, onAnadir, onCerrar }) {
  * tipo: con qué se empieza si el comité aún no tiene reglas. seccion y grupo: qué enseñar al abrirlo.
  */
 export default function EditorCamara({ tipo = 'parlamento', seccion: seccionInicial, grupo, onClose }) {
-  const { i18n, t } = useTranslation();
+  const { i18n } = useTranslation();
   const tx = useMemo(() => textosEditor(i18n.language), [i18n.language]);
   const confirm = useConfirm();
   const session = useSession();
   // Lo que había al abrirlo: se envía solo la diferencia, y lo que otra Mesa cambie mientras tanto se queda.
-  const [inicial] = useState(() => ({ camara: session.camara, paises: session.paises }));
+  const [inicial] = useState(() => ({ camara: session.camara, paises: session.paises, nombre: session.nombreComite || '' }));
   const [b, setB] = useState(() => {
-    const borrador = { ...borradorDe(inicial.camara, inicial.paises, tipo), quitar: [] };
+    const borrador = { ...borradorDe(inicial.camara, inicial.paises, tipo, inicial.nombre), quitar: [] };
     borrador.situaciones = borrador.situaciones.map(s => ({ ...s, nombre: s.nombre || tx(s.id) }));
     if (!borrador.grupos.length) borrador.grupos = [grupoNuevo()];
     return borrador;
@@ -126,12 +156,14 @@ export default function EditorCamara({ tipo = 'parlamento', seccion: seccionInic
     onClose();
   };
   const dialogRef = useDialog(true, cerrar);
+  useAvisoSalir(b !== original);
   const aviso = (type, message) => window.dispatchEvent(new CustomEvent('openmun_toast', { detail: { type, message } }));
   const irA = destino => { setSeccion(destino); cuerpo.current?.scrollTo({ top: 0 }); };
   const faltaAlgo = () => {
     const [primero] = erroresDe(b);
     if (!primero) return false;
     setAvisar(true);
+    if (['errorUsos', 'errorRecurso', 'errorEscanos'].includes(primero.error)) setAbiertos(previos => new Set([...previos, primero.clave]));
     irA(primero.seccion);
     // La fila con el error, por si la lista es larga.
     requestAnimationFrame(() => cuerpo.current?.querySelector('[data-error="true"]')?.scrollIntoView({ block: 'center' }));
@@ -142,8 +174,10 @@ export default function EditorCamara({ tipo = 'parlamento', seccion: seccionInic
     if (faltaAlgo()) return;
     const cambios = cambiosDe(b, { ...inicial, ...nombres });
     session.configurarCamara(cambios);
-    aviso('success', tx('guardada', { n: t('counts.delegations', { count: cambios.grupos.length }) }));
-    onClose();
+    const n = cambios.grupos.length;
+    aviso('success', tx('guardada', { n: b.parlamento ? tx('total_grupos', { total, n }) : tx('total_personajes', { n }) }));
+    // La primera vez, a ver lo que se acaba de crear.
+    onClose(!inicial.camara && (b.parlamento ? 'CAMARA' : 'PERSONAJES'));
   };
   const quitarReglas = async () => {
     if (!await confirm({ title: tx('quitarTitulo'), message: tx('quitarMensaje'), confirmText: tx('quitarSi'), cancelText: tx('cancelar'), type: 'warning' })) return;
@@ -179,7 +213,8 @@ export default function EditorCamara({ tipo = 'parlamento', seccion: seccionInic
       <form ref={dialogRef} className="editor-camara camara" role="dialog" aria-modal="true" aria-labelledby="editor-camara-titulo" noValidate onClick={e => e.stopPropagation()} onSubmit={guardar}
         onKeyDown={e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault(); }}>
         <header>
-          <div><h2 id="editor-camara-titulo">{tx(b.parlamento ? 'titulo' : 'tituloCrisis')}</h2><p>{tx('ayuda')}</p></div>
+          <div><h2 id="editor-camara-titulo">{tx(b.parlamento ? 'titulo' : 'tituloCrisis')}</h2>
+            <input value={b.comite} maxLength={200} placeholder={tx('comiteEj')} aria-label={tx('comite')} title={tx('comite')} onChange={e => cambiar({ comite: e.target.value })} /></div>
           <button type="button" className="editor-icono" onClick={cerrar} aria-label={tx('cerrar')}><X size={18} aria-hidden="true" /></button>
         </header>
         <nav aria-label={tx('secciones')}>
@@ -233,7 +268,7 @@ export default function EditorCamara({ tipo = 'parlamento', seccion: seccionInic
               {b.grupos.map((g, i) => (
                 <Grupo key={g.id} g={g} i={i} n={b.grupos.length} b={b} tx={tx} error={errorDe(g.id)} nuevo={recien === g.id} abierto={abiertos.has(g.id)}
                   onAbrir={() => setAbiertos(previos => { const otros = new Set(previos); if (!otros.delete(g.id)) otros.add(g.id); return otros; })}
-                  onCambiar={cambios => enLista('grupos', x => x.id === g.id, cambios)} onMover={(j, paso) => cambiar({ grupos: mover(b.grupos, j, paso) })} onQuitar={() => quitarGrupo(g)} />
+                  onCambiar={cambios => enLista('grupos', x => x.id === g.id, cambios)} onMover={(j, paso) => cambiar({ grupos: mover(b.grupos, j, paso) })} onQuitar={() => quitarGrupo(g)} onDuplicar={() => cambiar(previo => ({ grupos: duplicar(previo.grupos, previo.grupos.findIndex(x => x.id === g.id)) }))} />
               ))}
             </ul>
             {salen.length > 0 && <p className="editor-salen">{tx('quitados', { lista: salen.map(p => p.nombre).join(', ') })} <button type="button" onClick={devolver}>{tx('volver')}</button></p>}
@@ -270,7 +305,7 @@ export default function EditorCamara({ tipo = 'parlamento', seccion: seccionInic
                 <li key={turno.clave} className="editor-grupo" data-error={Boolean(errorDe(turno.clave))}>
                   <div className="editor-regla">
                     <Campo etiqueta={tx('nombre')}><input value={turno.nombre} maxLength={120} placeholder={tx('faseEj')} onChange={e => enLista('turnos', x => x === turno, { nombre: e.target.value })} /></Campo>
-                    <Campo etiqueta={tx('minutos')} ancho="corto"><input type="number" inputMode="decimal" min="0" max="120" step="0.5" value={turno.minutos} placeholder="∞" aria-invalid={errorDe(turno.clave) === 'errorMinutos'} onChange={e => enLista('turnos', x => x === turno, { minutos: e.target.value })} /></Campo>
+                    <Campo etiqueta={tx('minutos')} ancho="corto"><input inputMode="text" maxLength={7} value={turno.minutos} placeholder="∞" aria-invalid={errorDe(turno.clave) === 'errorMinutos'} onChange={e => enLista('turnos', x => x === turno, { minutos: e.target.value })} /></Campo>
                     <Campo etiqueta={tx('nota')}><input value={turno.nota} maxLength={120} placeholder={tx('notaEj')} onChange={e => enLista('turnos', x => x === turno, { nota: e.target.value })} /></Campo>
                     <Orden tx={tx} nombre={turno.nombre.trim() || tx('sinNombre', { n: i + 1 })} i={i} n={b.turnos.length} onMover={(j, paso) => cambiar({ turnos: mover(b.turnos, j, paso) })} onQuitar={() => cambiar({ turnos: b.turnos.filter(x => x !== turno) })} />
                   </div>
@@ -282,7 +317,7 @@ export default function EditorCamara({ tipo = 'parlamento', seccion: seccionInic
           </>}
 
           {seccion === 'estados' && b.personajes && <>
-            <fieldset><legend>{tx('estados')}</legend>
+            <fieldset><legend>{tx('soloEstados')}</legend>
               <p className="editor-ayuda">{tx('estadosAyuda')}</p>
               {!b.situaciones.length && <p className="editor-vacio">{tx('sinEstados')}</p>}
               {b.situaciones.map((s, i) => (
@@ -320,7 +355,7 @@ export default function EditorCamara({ tipo = 'parlamento', seccion: seccionInic
             </div>
           ) : (
             <div className="editor-pie">
-              <button type="button" className="camara-boton" onClick={() => setPlantilla({ nombre: session.nombreComite || '' })}>{tx('plantilla')}</button>
+              <button type="button" className="camara-boton" onClick={() => setPlantilla({ nombre: b.comite })}>{tx('plantilla')}</button>
               {inicial.camara && <button type="button" className="camara-boton is-peligro" onClick={quitarReglas}>{tx('quitarCamara')}</button>}
               <span />
               <button type="button" className="camara-boton" onClick={cerrar}>{tx('cancelar')}</button>

@@ -8,7 +8,7 @@ import { LIMITS } from '../../../backend/luax/src/shared/crisis.mjs';
 import { useCrisis } from '../crisis/useCrisis';
 import CountryFlag from '../common/CountryFlag';
 import { abrirEditorCamara } from './abrirEditor';
-import { Poderes, Recursos, useSituacion } from './Ficha';
+import { Apertura, Poderes, Recursos, useSituacion } from './Ficha';
 import SinCamara from './SinCamara';
 import '../widgets/ControlVotacion.css';
 
@@ -56,15 +56,9 @@ function MensajePrivado({ pais }) {
   );
 }
 
-// «1962-10-16» se escribe como una fecha; «Año 10191», tal cual.
-function fecha(inicio, idioma) {
-  const [, a, m, d] = /^(\d{4})-(\d\d)-(\d\d)$/.exec(inicio) || [];
-  return a ? new Intl.DateTimeFormat(idioma, { dateStyle: 'long' }).format(new Date(+a, m - 1, +d)) : inicio;
-}
-
 // La ficha de cada personaje: bando, cargo, qué le ha pasado, sus poderes y sus recursos.
 export default function Personajes() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { camara, paises, actualizarPais, ajustarPersonaje } = useSession();
   const situacion = useSituacion(camara);
   const [bando, setBando] = useState('');
@@ -76,7 +70,7 @@ export default function Personajes() {
 
   return (
     <section className="camara" aria-label={t('sidebar.widgets.personajes.title')}>
-      {camara.apertura && <details className="camara-apertura"><summary>{camara.inicio ? t('chamber.openingOn', { date: fecha(camara.inicio, i18n.language) }) : t('chamber.opening')}</summary><p>{camara.apertura}</p></details>}
+      <Apertura camara={camara} />
       <div className="camara-cabecera">
         {bandos.length > 1 && <div className="vote-rules-options" role="group" aria-label={t('chamber.side')}>
           <button type="button" aria-pressed={!bandos.includes(bando)} onClick={() => setBando('')}>{t('chamber.everyone')}</button>

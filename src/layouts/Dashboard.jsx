@@ -106,6 +106,9 @@ const Dashboard = () => {
   const session = useSession();
   const { tipo: tipoCamara, ambas } = session.camara || {};
   const tabs = useMemo(() => getDashboardTabs(isModular, tipoCamara && { tipo: tipoCamara, ambas }), [isModular, tipoCamara, ambas]);
+  // Al crear una cámara o una crisis se enseña, en cuanto existe su pestaña.
+  const [estrenar, setEstrenar] = useState(null);
+  useEffect(() => { if (estrenar && tabs.includes(estrenar)) { setActiveTab(estrenar); setEstrenar(null); } }, [estrenar, tabs]);
   // La pestaña de la cámara se va con ella (otra plantilla, un comité vacío).
   useEffect(() => { if (['CAMARA', 'PERSONAJES'].includes(activeTab) && !tabs.includes(activeTab)) setActiveTab('COMIENZO'); }, [activeTab, tabs]);
   const liveRoom = useLiveRoom();
@@ -389,7 +392,7 @@ const Dashboard = () => {
       {pantallaSala.ventana && createPortal(
         <Suspense fallback={null}><RoomScreen ventana={pantallaSala.ventana.win} /></Suspense>, pantallaSala.ventana.contenedor)}
 
-      {editorCamara && <Suspense fallback={null}><EditorCamara {...editorCamara} onClose={() => setEditorCamara(null)} /></Suspense>}
+      {editorCamara && <Suspense fallback={null}><EditorCamara {...editorCamara} onClose={destino => { setEditorCamara(null); setEstrenar(destino || null); }} /></Suspense>}
 
       {isPuntuarOpen && !isMaximized && activeTab !== 'HOME' && (
         <WidgetErrorBoundary widgetId="puntuar" widgetTitle={t('scoring.ui.panel')} isLight={isLight}>

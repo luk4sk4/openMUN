@@ -3,6 +3,7 @@
 //
 //   node scripts/debates.browser.mjs      SHOTS=folder also saves pictures
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { after, before, test } from 'node:test';
 import { startApp } from './support/app.mjs';
 
@@ -38,7 +39,9 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
   test(`a British Parliamentary debate from the motion to the decision, at ${width} px, ${theme}`, { timeout: 60_000 }, async () => {
     const { page, errors, shot, close } = await open(width, theme);
     try {
-      await page.getByRole('heading', { name: 'Primer ministro' }).waitFor({ timeout: 30_000 }); // Vite builds the page the first time
+      await page.getByRole('heading', { name: 'Introducción' }).waitFor({ timeout: 30_000 }); // Vite builds the page the first time
+      await button(page, 'British Parliamentary').click();
+      await page.getByRole('heading', { name: 'Primer ministro' }).waitFor();
       assert.match(await page.title(), /British Parliamentary/);
       assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), 'https://openmun.app/debates');
       const menu = await page.locator('.dashboard-toolbar-right').boundingBox();
@@ -52,7 +55,7 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
       await button(page, 'Empezar').click();
       assert.ok(await point.isDisabled());
       await page.clock.fastForward(70_000);
-      await page.getByText('Se admiten puntos de información').waitFor();
+      await page.getByText('Se admiten puntos', { exact: true }).waitFor();
       assert.equal(await clock(page).innerText(), '1:10');
       await point.click();
       await page.getByText(/^Punto en curso: 1[45] s$/).waitFor();
@@ -109,6 +112,7 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
 test('World Schools: preparation, a reply without points, and each format keeps its own debate', { timeout: 60_000 }, async () => {
   const { page, errors, shot, close } = await open(1440, 'light');
   try {
+    await button(page, 'British Parliamentary').click();
     await button(page, 'Empezar').click();
     await page.clock.fastForward(20_000);
     await button(page, 'World Schools').click();
@@ -119,7 +123,7 @@ test('World Schools: preparation, a reply without points, and each format keeps 
     await page.clock.fastForward(3_545_000);
     await page.getByText('La preparación ha terminado.').waitFor();
     await page.locator('.debates-orden button').nth(6).click();
-    await page.getByText('En la réplica no hay puntos de información').waitFor();
+    await page.getByText('En este discurso no se admiten puntos').waitFor();
     await shot('replica');
     await page.getByRole('group', { name: 'Puesto: Oposición' }).getByRole('button', { name: 'Gana' }).click();
     await page.getByText('Gana Oposición', { exact: true }).waitFor();
@@ -132,12 +136,117 @@ test('World Schools: preparation, a reply without points, and each format keeps 
 test('the home page leads to it, «Volver» comes back, and it reads in English', { timeout: 60_000 }, async () => {
   const { page, errors, close } = await open(1440, 'dark', '/', 'en-GB');
   try {
-    await page.getByRole('button', { name: /Learn to debate/ }).click();
-    await page.getByRole('heading', { name: 'Prime Minister' }).waitFor();
+    await page.getByRole('button', { name: /^Academic\/BP/ }).click();
+    await page.getByRole('heading', { name: 'Introduction' }).waitFor();
     assert.equal(new URL(page.url()).pathname, '/debates');
     await page.getByRole('button', { name: 'Back' }).click();
-    await page.getByRole('button', { name: /Learn to debate/ }).waitFor();
+    await page.getByRole('button', { name: /^Academic\/BP/ }).waitFor();
     assert.equal(new URL(page.url()).pathname, '/');
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
+for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
+  test(`times, turns and teams can be changed, and put back, at ${width} px, ${theme}`, { timeout: 60_000 }, async () => {
+    const { page, errors, shot, close } = await open(width, theme);
+    try {
+      const editor = page.getByRole('dialog', { name: /^(Ajustar|Tu formato)/ });
+      const save = () => editor.getByRole('button', { name: 'Guardar', exact: true }).click();
+      await page.getByText('En este discurso no se admiten puntos').waitFor({ timeout: 30_000 });
+      await shot('academico');
+      await button(page, 'British Parliamentary').click();
+      await button(page, 'Empezar').click();
+      await page.clock.fastForward(20_000);
+      await button(page, 'Pausar').click();
+
+      // Five-minute speeches with 30 protected seconds: the debate goes on where it was.
+      await button(page, 'Ajustar').click();
+      await editor.getByLabel('Todos los discursos a').fill('5');
+      await editor.getByRole('button', { name: 'Poner' }).click();
+      await editor.getByText('8 discursos, 40:00 en total').waitFor();
+      await shot('editor-discursos');
+      assert.ok(await editor.evaluate(e => [...e.querySelectorAll('.editor-cuerpo')].every(c => c.scrollWidth <= c.clientWidth)), 'nothing sticks out of the editor');
+      await editor.getByLabel('Tiempo del 2, Líder de la Oposición').fill('mucho');
+      await save();
+      await editor.getByText('Escribe un tiempo como 7 o 1:30.').waitFor();
+      await editor.getByLabel('Tiempo del 2, Líder de la Oposición').fill('4:30');
+      await button(editor, 'General').click();
+      await editor.getByLabel('Protegido al empezar').fill('0:30');
+      await editor.getByLabel('Protegido al acabar').fill('0:30');
+      await editor.getByLabel('Cómo se llaman').fill('Pregunta');
+      await shot('editor-general');
+      await save();
+      await editor.waitFor({ state: 'detached' });
+      assert.equal(await clock(page).innerText(), '0:20');
+      await page.getByText('Puntos de 0:30 a 4:30').waitFor();
+      await page.getByRole('button', { name: 'Pregunta', exact: true }).waitFor();
+      assert.match(await page.locator('.debates-orden li').nth(1).innerText(), /4:30/);
+      await page.reload();
+      await page.getByText('Puntos de 0:30 a 4:30').waitFor();
+
+      // Fewer turns start the debate again, and only after a yes; the original comes back the same way.
+      await button(page, 'Ajustar').click();
+      await editor.getByRole('button', { name: /^Quitar: 8,/ }).click();
+      await save();
+      await page.getByRole('button', { name: 'Guardar y empezar' }).click();
+      await editor.waitFor({ state: 'detached' });
+      assert.equal(await clock(page).innerText(), '0:00');
+      assert.equal(await page.locator('.debates-orden li').count(), 7);
+      await button(page, 'Ajustar').click();
+      await editor.getByRole('button', { name: 'Restaurar el original' }).click();
+      await editor.waitFor({ state: 'detached' });
+      await page.getByText('Puntos de 1:00 a 6:00').waitFor();
+      assert.equal(await page.locator('.debates-orden li').count(), 8);
+      assert.deepEqual(errors, []);
+    } finally { await close(); }
+  });
+}
+
+test('a format of your own, with three teams, to a file and back', { timeout: 60_000 }, async () => {
+  const { page, errors, shot, close } = await open(1440, 'dark');
+  try {
+    const editor = page.getByRole('dialog', { name: /^(Ajustar|Tu formato)/ });
+    const save = () => editor.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await button(page, 'Crear formato').click({ timeout: 30_000 });
+    await editor.getByRole('button', { name: 'World Schools' }).click();
+    await save();
+    await editor.getByText('Falta el nombre.').waitFor();
+    await editor.getByLabel('Nombre', { exact: true }).fill('Liga del insti');
+    await editor.getByLabel(/^Preparación/).fill('0');
+    await button(editor, 'Equipos').click();
+    await editor.getByRole('button', { name: 'Añadir equipo' }).click();
+    await editor.getByLabel('Equipo 3', { exact: true }).fill('Mediación');
+    await editor.getByLabel('Cada puesto da puntos').check();
+    await shot('editor-equipos');
+    await button(editor, 'Discursos').click();
+    await editor.getByRole('button', { name: 'Añadir discurso' }).click();
+    await editor.getByLabel('Nombre del discurso 9').fill('Balance');
+    await editor.getByLabel('Equipo del 9, Balance').selectOption({ label: 'Mediación' });
+    await editor.getByRole('button', { name: 'Más del 9, Balance' }).click();
+    await editor.getByLabel('Qué tiene que hacer').fill('Busca un acuerdo.');
+    await save();
+    await editor.waitFor({ state: 'detached' });
+    assert.equal(await page.getByRole('button', { name: /^Preparar/ }).count(), 0, 'no preparation, no button');
+    await page.locator('.debates-orden button').nth(8).click();
+    await page.getByText('Busca un acuerdo.').waitFor();
+    await page.getByRole('group', { name: 'Puesto: Mediación' }).getByRole('button', { name: '3.º' }).waitFor();
+
+    await button(page, 'Ajustar').click();
+    const [download] = await Promise.all([page.waitForEvent('download'), editor.getByRole('button', { name: 'Descargar' }).click()]);
+    assert.equal(download.suggestedFilename(), 'liga-del-insti.json');
+    const file = await download.path();
+    await editor.getByRole('button', { name: 'Borrar formato' }).click();
+    await page.getByRole('alertdialog').or(page.getByRole('dialog', { name: '¿Borrar este formato?' })).getByRole('button', { name: 'Borrar formato' }).click();
+    await page.getByRole('button', { name: 'Liga del insti' }).waitFor({ state: 'detached' });
+
+    await button(page, 'Crear formato').click();
+    const input = editor.locator('input[type=file]');
+    await input.setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+    await editor.getByText('Ese archivo no es un formato de openMUN.').waitFor();
+    await input.setInputFiles({ name: 'liga.json', mimeType: 'application/json', buffer: await readFile(file) });
+    await save();
+    await page.getByRole('button', { name: 'Liga del insti' }).waitFor();
+    assert.equal(await page.locator('.debates-orden li').count(), 9);
     assert.deepEqual(errors, []);
   } finally { await close(); }
 });

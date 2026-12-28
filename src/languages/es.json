@@ -283,8 +283,8 @@
         "respuesta": "La organización puede indicar el equipo (colegio o institución) de cada delegación y crear perfiles de faculty para cada equipo. Con su código personal, el faculty ve el rendimiento de su equipo y lo mismo que un observador de la conferencia, sin poder intervenir en los comités."
       }
     },
-    "debates": "Aprende a debatir",
-    "debatesDesc": "Cronómetro, papeles y fallo de British Parliamentary y World Schools",
+    "debates": "Academic/BP",
+    "debatesDesc": "Reloj, turnos y fallo de debate académico, British Parliamentary, World Schools o tu formato",
     "howToUseOpenMun": "¿Cómo usar OpenMUN?",
     "howToUseSubtitle": "Flujo de trabajo para simulaciones y herramientas disponibles",
     "chairCardDescShort": "Panel de moderación, oradores, caucuses y votaciones",

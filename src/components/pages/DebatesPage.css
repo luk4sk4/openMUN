@@ -8,6 +8,8 @@
 .debates-cabecera { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .debates-cabecera p, .debates-fallo > p { color: var(--muted-text); }
 .debates-formatos { display: flex; flex-wrap: wrap; gap: 8px; }
+.debates-formatos small { font-size: 0.74rem; font-weight: 500; opacity: 0.85; }
+.debates-editar { display: flex; gap: 8px; }
 
 .debates-boton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--border-color); border-radius: var(--border-radius); background: transparent; color: var(--text-color); font: inherit; font-size: 0.88rem; font-weight: 600; line-height: 1.2; cursor: pointer; }
 .debates-boton:hover:not(:disabled) { border-color: var(--accent-color); }
@@ -67,8 +69,8 @@
 .debates-equipos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 16px; }
 .debates-equipos fieldset { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0; padding: 12px 16px 14px; border: 1px solid var(--border-color); border-radius: var(--border-radius); }
 .debates-equipos legend { padding: 0 6px; font-weight: 700; }
-.debates-puestos { display: flex; gap: 4px; }
-.debates-puestos button { flex: 1; padding: 4px; }
+.debates-puestos { display: flex; flex-wrap: wrap; gap: 4px; }
+.debates-puestos button { flex: 1 0 44px; padding: 4px; }
 .debates-equipos label, .debates-equipos p { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 0.88rem; }
 .debates-equipos input::-webkit-inner-spin-button { appearance: none; }
 .debates-equipos input[type="number"] { flex: none; width: 92px; appearance: textfield; text-align: right; font-variant-numeric: tabular-nums; }
@@ -91,6 +93,7 @@
 @media (max-width: 600px) {
   .debates main { padding: 20px 16px 40px; }
   .debates-formatos, .debates-formatos button, .debates-mocion > button { flex: 1; }
+  .debates-editar { flex: 1 0 100%; }
   .debates-mocion { align-items: stretch; }
   .debates-cronometro { padding: 20px 14px; }
   .debates-mandos { width: 100%; }

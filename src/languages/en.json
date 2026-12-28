@@ -283,8 +283,8 @@
         "respuesta": "The organization can set the team (school or institution) of each delegation and create faculty profiles for each team. With their personal code, a faculty advisor sees their team's performance and the same as a conference observer, without being able to act in the committees."
       }
     },
-    "debates": "Learn to debate",
-    "debatesDesc": "British Parliamentary and World Schools timer, roles and decision",
+    "debates": "Academic/BP",
+    "debatesDesc": "Clock, turns and decision for academic debate, British Parliamentary, World Schools or your own format",
     "howToUseOpenMun": "How to use OpenMUN?",
     "howToUseSubtitle": "Simulation workflow and available tools",
     "chairCardDescShort": "Moderation panel, speakers, caucuses and voting",

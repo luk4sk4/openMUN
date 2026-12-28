@@ -1,0 +1,17 @@
+/* El editor de un formato de debate: la ventana es la de la cámara (editor-camara.css); aquí, sus filas. */
+.formato-fila { display: grid; grid-template-columns: 22px 76px minmax(0, 1fr) minmax(0, .8fr) auto; align-items: center; gap: 8px; }
+.formato-fila > .debates-num { color: var(--muted-text); font-size: .82rem; text-align: right; font-variant-numeric: tabular-nums; }
+.formato-tiempo { text-align: center; font-variant-numeric: tabular-nums; }
+.formato-todos { display: flex; align-items: center; gap: 8px; font-size: .84rem; }
+.editor-camara .formato-todos input { width: 84px; text-align: center; }
+.editor-formato .editor-chips button { display: inline-flex; align-items: center; gap: 6px; }
+.editor-formato .editor-detalle { padding-left: 30px; gap: 8px; }
+.editor-formato .editor-barra .camara-boton { min-height: 38px; }
+.editor-formato .editor-estado > input { max-width: 420px; }
+@media (max-width: 640px) {
+  .formato-fila { grid-template-columns: 22px 76px minmax(0, 1fr); }
+  .formato-nombre { grid-column: 3; }
+  .formato-equipo { grid-column: 2 / -1; }
+  .formato-fila .editor-acciones { grid-column: 1 / -1; justify-content: flex-end; }
+  .editor-formato .editor-detalle { padding-left: 0; }
+}

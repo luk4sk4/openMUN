@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, RotateCcw, Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { TEXTOS } from '../../aprender/textos';
@@ -47,21 +47,24 @@ function Seccion({ id, titulo, texto, pasos, lista, tabla, ejemplo, nota, enlace
 function Cuestionario({ textos, preguntas }) {
   const [respuestas, setRespuestas] = useState([]);
   const [i, setI] = useState(0);
+  // Al pasar de pregunta el botón desaparece: el foco va a la nueva, que así también se lee en voz alta.
+  const caja = useRef(null);
+  const ir = k => { setI(k); requestAnimationFrame(() => caja.current?.focus()); };
   const elegida = respuestas[i];
   const [enunciado, opciones, buena, porque] = preguntas[Math.min(i, preguntas.length - 1)];
   const aciertos = respuestas.filter((r, k) => r === preguntas[k][2]).length;
   if (i === preguntas.length) {
     return (
       <div className="aprender-prueba">
-        <p className="aprender-resultado" role="status">{pon(textos.resultado, { n: aciertos, total: preguntas.length })}</p>
-        <button type="button" className="aprender-boton" onClick={() => { setRespuestas([]); setI(0); }}><RotateCcw size={16} aria-hidden="true" />{textos.repetir}</button>
+        <p className="aprender-resultado" ref={caja} tabIndex={-1}>{pon(textos.resultado, { n: aciertos, total: preguntas.length })}</p>
+        <button type="button" className="aprender-boton" onClick={() => { setRespuestas([]); ir(0); }}><RotateCcw size={16} aria-hidden="true" />{textos.repetir}</button>
       </div>
     );
   }
   return (
     <div className="aprender-prueba">
       <p className="aprender-cuenta">{pon(textos.pregunta, { n: i + 1, total: preguntas.length })}</p>
-      <h3 id="aprender-enunciado">{enunciado}</h3>
+      <h3 id="aprender-enunciado" ref={caja} tabIndex={-1}>{enunciado}</h3>
       <div role="group" aria-labelledby="aprender-enunciado">
         {opciones.map((opcion, k) => {
           const estado = elegida === undefined ? undefined : k === buena ? 'bien' : k === elegida ? 'mal' : 'otra';
@@ -73,7 +76,7 @@ function Cuestionario({ textos, preguntas }) {
         })}
       </div>
       <p role="status">{elegida !== undefined && <><strong>{elegida === buena ? textos.bien : textos.mal}</strong> {porque}</>}</p>
-      {elegida !== undefined && <button type="button" className="aprender-boton" onClick={() => setI(i + 1)}>{i + 1 === preguntas.length ? textos.verResultado : textos.siguiente}<ArrowRight size={16} aria-hidden="true" /></button>}
+      {elegida !== undefined && <button type="button" className="aprender-boton" onClick={() => ir(i + 1)}>{i + 1 === preguntas.length ? textos.verResultado : textos.siguiente}<ArrowRight size={16} aria-hidden="true" /></button>}
     </div>
   );
 }

@@ -179,6 +179,7 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
       await editor.waitFor({ state: 'detached' });
       assert.equal(await clock(page).innerText(), '0:20');
       await page.getByText('Puntos de 0:30 a 4:30').waitFor();
+      await page.getByRole('button', { name: 'British Parliamentary (cambiado)' }).waitFor();
       await page.getByRole('button', { name: 'Pregunta', exact: true }).waitFor();
       assert.match(await page.locator('.debates-orden li').nth(1).innerText(), /4:30/);
       await page.reload();
@@ -196,6 +197,7 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
       await editor.getByRole('button', { name: 'Restaurar el original' }).click();
       await editor.waitFor({ state: 'detached' });
       await page.getByText('Puntos de 1:00 a 6:00').waitFor();
+      await button(page, 'British Parliamentary').waitFor();
       assert.equal(await page.locator('.debates-orden li').count(), 8);
       assert.deepEqual(errors, []);
     } finally { await close(); }

@@ -223,7 +223,7 @@ export default function DebatesPage({ onBack }) {
 
         {editando && <Suspense fallback={null}><EditorFormato formato={editando} textos={textos} onClose={() => setEditando(null)} onGuardar={guardarFormato} onBorrar={borrarFormato}
           bases={[...Object.keys(FORMATOS).map(f => [f, nombreFormato(f), reglasDe(estado, f)]), ...estado.propios.map(f => [f.id, f.nombre, f])]}
-          onRestaurar={() => guardarFormato(FORMATOS[formato])} /></Suspense>}
+          onRestaurar={() => guardarFormato(normalizarFormato(FORMATOS[formato]))} /></Suspense>}
 
         <div className="debates-mocion">
           <label>{textos.mocion}

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Minus, RotateCcw, UserCheck, X } from 'lucide-react';
+import { Check, Minus, RotateCcw, SlidersHorizontal, UserCheck, X } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import { useVotacion } from '../../hooks/useVotacion';
 import { fueraDeJuego } from '../../../backend/luax/src/shared/camara.mjs';
 import { admiteAbstencion, estaEnSala, puedeAbstenerse, puedeVotar, votosDe } from '../../utils/votacion';
 import { BotonVotacion, MayoriasCamara } from '../widgets/ControlVotacion';
 import Hemiciclo, { ausentes, colorDe, Pactos, sentidoDe } from './Hemiciclo';
+import { abrirEditorCamara } from './abrirEditor';
 import SinCamara from './SinCamara';
 
 // La votación oficial de un parlamento, dibujada por escaños, y la calculadora de pactos.
@@ -33,10 +34,11 @@ export default function HemicicloWidget() {
           <button type="button" aria-pressed={!pactos} onClick={() => setPactos(false)}>{t('chamber.vote')}</button>
           <button type="button" aria-pressed={pactos} onClick={() => setPactos(true)}>{t('chamber.pacts')}</button>
         </div>
-        {!pactos && <div className="camara-acciones">
-          <button type="button" className="camara-boton" onClick={votacion.reiniciar} disabled={!votacion.resultado.emitidos}><RotateCcw size={13} aria-hidden="true" />{t('voting.reset')}</button>
-          <BotonVotacion votacion={votacion} />
-        </div>}
+        <div className="camara-acciones">
+          <button type="button" className="camara-boton" onClick={() => abrirEditorCamara()}><SlidersHorizontal size={13} aria-hidden="true" />{t('chamber.customize')}</button>
+          {!pactos && <><button type="button" className="camara-boton" onClick={votacion.reiniciar} disabled={!votacion.resultado.emitidos}><RotateCcw size={13} aria-hidden="true" />{t('voting.reset')}</button>
+            <BotonVotacion votacion={votacion} /></>}
+        </div>
       </header>
       {pactos ? (
         <div className="camara-cuerpo">
@@ -49,13 +51,13 @@ export default function HemicicloWidget() {
             <input value={asunto} maxLength={300} placeholder={t('chamber.questionPlaceholder')} onChange={e => setAsunto(e.target.value)}
               onBlur={guardarAsunto} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} /></label>
           {camara.mayorias.length > 0 && <MayoriasCamara camara={camara} sesion={sesion} />}
-          <Hemiciclo paises={paises} camara={camara} sesion={sesion} />
           {faltan.length > 0 && (
             <div className="camara-aviso">
               <span>{t('chamber.absent', { count: faltan.length })}</span>
-              <button type="button" className="camara-boton" onClick={() => setPaises(paises.map(p => (estaEnSala(p) ? p : { ...p, estatus: 'Presente' })))}><UserCheck size={13} aria-hidden="true" />{t('chamber.allPresent')}</button>
+              <button type="button" className={`camara-boton${faltan.length === paises.length ? ' is-principal' : ''}`} onClick={() => setPaises(paises.map(p => (estaEnSala(p) ? p : { ...p, estatus: 'Presente' })))}><UserCheck size={13} aria-hidden="true" />{t('chamber.allPresent')}</button>
             </div>
           )}
+          <Hemiciclo paises={paises} camara={camara} sesion={sesion} />
           <ul className="camara-grupos">
             {paises.map(p => {
               const voto = sentidoDe(votacion.votos, p);

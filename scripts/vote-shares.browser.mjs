@@ -86,15 +86,22 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
       const present = (await countries(page)).reduce((sum, p) => sum + p.escanos, 0);
       await page.getByText(String(Math.floor(present / 2) + 1), { exact: true }).locator('visible=true').first().waitFor();
 
-      // The vote counts the new seats against the majorities of the Congress: 100 + 70 are six short of 176.
+      await page.locator('.dashboard-tabs-scroll button', { hasText: 'Votación' }).click();
+      // It starts with the chamber's own rule (more in favour than against); the absolute majority
+      // follows the new seats: 168 of 335, not the 176 of the template.
+      assert.equal(await page.getByRole('button', { name: 'Absoluta: 176' }).count(), 0);
+      await page.getByRole('button', { name: 'Absoluta: 168' }).first().click();
+      await page.getByRole('button', { name: 'Absoluta: 168', pressed: true }).first().waitFor();
+
+      // The vote counts the new seats: 100 are 68 short of 168, and the 70 of the other party pass it.
       await page.locator('.dashboard-tabs-scroll button', { hasText: 'Cámara' }).click();
       const chamber = page.locator('.camara').filter({ has: page.locator('.camara-dibujo') });
-      await chamber.getByRole('button', { name: 'Absoluta: 176' }).click();
       await chamber.locator('.vote-open-button').click();
-      for (const party of ['Grupo Popular', 'Grupo VOX']) {
-        await page.getByRole('group', { name: `Voto de ${party}` }).getByRole('button', { name: 'A Favor', exact: true }).click();
-      }
-      await chamber.locator('.camara-estado').getByText('Faltan 6 para 176').waitFor();
+      const favour = party => page.getByRole('group', { name: `Voto de ${party}` }).getByRole('button', { name: 'A Favor', exact: true }).click();
+      await favour('Grupo Popular');
+      await chamber.locator('.camara-estado').getByText('Faltan 68 para 168').waitFor();
+      await favour('Grupo VOX');
+      await chamber.locator('.camara-estado').getByText('Llega a 168').waitFor();
       await shot('votacion');
       assert.ok(await fits(), 'no sideways scroll');
 

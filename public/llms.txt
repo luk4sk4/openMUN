@@ -14,8 +14,9 @@ The Chair works Local (everything stays in the browser and works offline) or Onl
 - Notes & Notices: notes inside each committee (optionally approved by Staff) and organization notices, one inbox per role.
 - Committee Documents: study guides, position papers with Chair corrections, and resolution drafts with amendments.
 - Cloud Account (optional): named copies of the Chair's session, with just a name and a password.
-- Special Committees: templates for parliaments (seat map, majorities, pacts, timed order of debate) and historical or fictional crises (characters with a status, a power and private messages).
-- Debate Practice (/debates): British Parliamentary and World Schools timer with points of information, what each speaker does, practice motions and the judges' decision. No account, works offline.
+- Special Committees: templates for parliaments (seat map, majorities, pacts, timed order of debate) and historical or fictional crises (characters with statuses, powers, resources and private messages). Chairs can also write their own chamber or crisis from scratch and keep it as a template.
+- Learn MUN and Debate (/aprender): how a session goes, points and motions, position papers, resolutions, arguments and rebuttal, with a quiz and a glossary, in Spanish and English.
+- Academic/BP (/debates): timer for academic debate, British Parliamentary, World Schools or a format of your own (every time, turn and team can be changed), with points of information, what each speaker does, practice motions and the judges' decision. No account, works offline.
 - Accessibility: light and dark themes, dyslexia font, text scaling, color-blindness filters.
 
 ## Data and Privacy
@@ -29,7 +30,8 @@ The Chair works Local (everything stays in the browser and works offline) or Onl
 - [Application Home](https://openmun.app/)
 - [Join a Room](https://openmun.app/?mode=join)
 - [Create a Conference](https://openmun.app/create-conference)
-- [Debate Practice and Timer](https://openmun.app/debates)
+- [Learn MUN and Debate](https://openmun.app/aprender)
+- [Academic/BP Debate Timer](https://openmun.app/debates)
 - [Privacy Policy](https://openmun.app/privacy)
 - [Terms & Conditions](https://openmun.app/terms)
 - [GitHub Repository](https://github.com/luk4sk4/OPENMUN)

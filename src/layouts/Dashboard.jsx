@@ -18,6 +18,7 @@ const QuickAddCountryModal = lazyWithRetry(() => import('../components/modals/Qu
 const DocumentosModal = lazyWithRetry(() => import('../components/documentos/DocumentosModal'), 'DocumentosModal');
 const AvisosModal = lazyWithRetry(() => import('../components/modals/AvisosModal'), 'AvisosModal');
 const RoomScreen = lazyWithRetry(() => import('../components/room/RoomScreen'), 'RoomScreen');
+const EditorCamara = lazyWithRetry(() => import('../components/camara/EditorCamara'), 'EditorCamara');
 const PanelRapido = lazyWithRetry(() => import('../components/scoring/PanelRapido'), 'PanelRapido');
 const WidgetSidebar = lazyWithRetry(() => import('../components/panels/WidgetSidebar'), 'WidgetSidebar');
 
@@ -53,6 +54,7 @@ import { useGridLayout } from '../hooks/useGridLayout';
 import { useGlobalHotkeys } from '../hooks/useGlobalHotkeys';
 import { useDeshacer } from '../hooks/useDeshacer';
 import { estaEnSala, mayoriasDe, sumaVotos } from '../utils/votacion';
+import { EDITAR_CAMARA } from '../components/camara/abrirEditor';
 
 const Dashboard = () => {
   const { t } = useTranslation();
@@ -90,14 +92,23 @@ const Dashboard = () => {
   const [isDocumentosOpen, setIsDocumentosOpen] = useState(false);
   const [isAvisosModalOpen, setIsAvisosModalOpen] = useState(false);
   const [isPuntuarOpen, setIsPuntuarOpen] = useState(false);
+  const [editorCamara, setEditorCamara] = useState(null);
+  useEffect(() => {
+    const abrir = e => setEditorCamara(e.detail || {});
+    window.addEventListener(EDITAR_CAMARA, abrir);
+    return () => window.removeEventListener(EDITAR_CAMARA, abrir);
+  }, []);
   const togglePuntuar = useCallback(() => setIsPuntuarOpen(abierto => !abierto), []);
   const { addToast } = useToast();
   const confirmarSustitucion = useConfirmarSustitucion();
 
   // Contextos globales
   const session = useSession();
-  const tipoCamara = session.camara?.tipo;
-  const tabs = useMemo(() => getDashboardTabs(isModular, tipoCamara && { tipo: tipoCamara }), [isModular, tipoCamara]);
+  const { tipo: tipoCamara, ambas } = session.camara || {};
+  const tabs = useMemo(() => getDashboardTabs(isModular, tipoCamara && { tipo: tipoCamara, ambas }), [isModular, tipoCamara, ambas]);
+  // Al crear una cámara o una crisis se enseña, en cuanto existe su pestaña.
+  const [estrenar, setEstrenar] = useState(null);
+  useEffect(() => { if (estrenar && tabs.includes(estrenar)) { setActiveTab(estrenar); setEstrenar(null); } }, [estrenar, tabs]);
   // La pestaña de la cámara se va con ella (otra plantilla, un comité vacío).
   useEffect(() => { if (['CAMARA', 'PERSONAJES'].includes(activeTab) && !tabs.includes(activeTab)) setActiveTab('COMIENZO'); }, [activeTab, tabs]);
   const liveRoom = useLiveRoom();
@@ -305,7 +316,8 @@ const Dashboard = () => {
         style={{ display: 'none' }}
       />
 
-      {/* Modales y Notificaciones */}
+      {/* Modales y Notificaciones. Los que se montan solo al abrirse no se descargan antes; los que se abren
+          con el teclado están siempre: quien pulsa Ctrl+K escribe enseguida, y esas teclas son atajos fuera de ellos. */}
       <Suspense fallback={null}>
         <AccessibilityModal
           isOpen={isAccessOpen}
@@ -318,14 +330,14 @@ const Dashboard = () => {
           onClose={liveRoom.closeLiveModal}
           initialTab={liveRoom.liveModalTab}
         />
-        <CloudSessionsModal
-          isOpen={isCloudModalOpen}
+        {isCloudModalOpen && <CloudSessionsModal
+          isOpen
           onClose={() => setIsCloudModalOpen(false)}
-        />
-        <ExportSessionModal
-          isOpen={isExportModalOpen}
+        />}
+        {isExportModalOpen && <ExportSessionModal
+          isOpen
           onClose={() => setIsExportModalOpen(false)}
-        />
+        />}
         <CommandPaletteModal
           isOpen={isCommandPaletteOpen}
           onClose={() => setIsCommandPaletteOpen(false)}
@@ -379,6 +391,8 @@ const Dashboard = () => {
 
       {pantallaSala.ventana && createPortal(
         <Suspense fallback={null}><RoomScreen ventana={pantallaSala.ventana.win} /></Suspense>, pantallaSala.ventana.contenedor)}
+
+      {editorCamara && <Suspense fallback={null}><EditorCamara {...editorCamara} onClose={destino => { setEditorCamara(null); setEstrenar(destino || null); }} /></Suspense>}
 
       {isPuntuarOpen && !isMaximized && activeTab !== 'HOME' && (
         <WidgetErrorBoundary widgetId="puntuar" widgetTitle={t('scoring.ui.panel')} isLight={isLight}>

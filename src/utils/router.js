@@ -50,6 +50,10 @@ export function getNormalizedRoute() {
     return 'debates';
   }
 
+  if (path === '/aprender' || path === '/learn' || pageParam === 'aprender') {
+    return 'aprender';
+  }
+
   if (path === '/admin' || pageParam === 'admin') {
     return 'admin';
   }
@@ -80,7 +84,7 @@ export function navigateTo(path) {
     const knownSuffixes = [
       '/privacy', '/terms', '/politica-privacidad', '/terminos-condiciones',
       '/create-conference', '/crear-conferencia', '/nueva-conferencia', '/admin',
-      '/debates', '/debate'
+      '/debates', '/debate', '/aprender', '/learn'
     ];
     for (const suffix of knownSuffixes) {
       if (targetPath.endsWith(suffix)) {

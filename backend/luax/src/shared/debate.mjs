@@ -10,7 +10,7 @@
 
 import { aplicarEnmiendaAArticulos, reconstruirTextoResolucion } from './resolution.mjs';
 import { CLAVES_DESHACER, aplicarInverso, inverso } from './deshacer.mjs';
-import { ajustesDeMayoria, fueraDeJuego, normalizarCamara } from './camara.mjs';
+import { ajustarMayorias, ajustesDeMayoria, cantidad, escanosDe, fueraDeJuego, habilidadesDe, mayoriaActiva, MAX_MINIMO, normalizarCamara, situacionesDe, tienePersonajes } from './camara.mjs';
 import { compararMociones, sePuedeAmpliar, tiposDeMocion } from './mociones.mjs';
 import { PUNTUACION_ACTIONS, abrirPrimeraSesion, conservarIds, esAccionPuntuacion, recordarBajas, reducePuntuacion } from './puntuacion.mjs';
 
@@ -64,7 +64,7 @@ export const SESSION_ACTIONS = Object.freeze(['cambiarTipoSesion', 'registrarVot
   'guardarResolucionEnmiendas', 'agregarEnmiendaResolucion', 'resolverEnmiendaResolucion',
   'eliminarEnmiendaResolucion', 'eliminar_propuesta_enmienda', 'controlarRelojDebate', 'aceptarPropuestaEnmienda',
   'editarArticulo', 'eliminarArticulo', 'agregarArticulo', 'agregarPais', 'ajustarHistorico',
-  'cargarPlantilla', 'iniciarFase', 'cargarTurnos', 'deshacer', ...PUNTUACION_ACTIONS]);
+  'cargarPlantilla', 'configurarCamara', 'ajustarPersonaje', 'iniciarFase', 'cargarTurnos', 'deshacer', ...PUNTUACION_ACTIONS]);
 
 // The vote a committee starts with, in every browser and in the server: a text (abstentions and veto),
 // by simple majority. The chair changes it.
@@ -181,7 +181,7 @@ export function registrarVotoConDerechos(sesion, paisId, voto) {
 export const admiteAbstencion = sesion => esSustantiva(sesion) && object(sesion).sinAbstencion !== true;
 export const puedeAbstenerse = (pais, sesion) => admiteAbstencion(sesion) && pais?.estatus !== 'Presente y Votando';
 const DECISIONES = ['aprobada', 'rechazada'];
-const minimo = value => Number.isSafeInteger(value) && value > 0 && value <= MAX_LIST ? value : null;
+const minimo = value => Number.isSafeInteger(value) && value > 0 && value <= MAX_MINIMO ? value : null;
 export const soloObserva = (pais, sesion) => pais?.observador === true && esSustantiva(sesion);
 export const puedeVotar = (pais, sesion) => (pais?.estatus === 'Presente' || pais?.estatus === 'Presente y Votando') && !soloObserva(pais, sesion) && !fueraDeJuego(pais);
 
@@ -978,6 +978,14 @@ function recordAmendments(state, before) {
   return sameList(historico, next) ? state : { ...state, historicoEnmiendas: next };
 }
 
+// The majorities of the chamber follow the seats in the list, and so does the vote that uses one of them.
+function seguirEscanos(state) {
+  const camara = ajustarMayorias(state.camara, state.paises);
+  if (camara === state.camara) return state;
+  const elegida = camara.mayorias[mayoriaActiva(state.camara, state.votacionSesion)];
+  return { ...state, camara, ...(elegida && { votacionSesion: { ...state.votacionSesion, ...ajustesDeMayoria(elegida) } }) };
+}
+
 // Apply one change. Unknown actions and malformed payloads leave the state as it was.
 export function reduceDebate(state, action) {
   const current = isObject(state) ? state : {};
@@ -988,8 +996,9 @@ export function reduceDebate(state, action) {
   let next = reduceAction(current, action);
   if (next.paises !== current.paises) {
     const { puntuacion } = current;
-    if (['setPaises', 'agregarPais', 'cargarPlantilla'].includes(action.type)) next = set(next, { paises: conservarIds(current.paises, next.paises, puntuacion) });
+    if (['setPaises', 'agregarPais', 'cargarPlantilla', 'configurarCamara'].includes(action.type)) next = set(next, { paises: conservarIds(current.paises, next.paises, puntuacion) });
     next = followRenames(next, current.paises);
+    next = seguirEscanos(next);
     if (puntuacion) next = set(next, { puntuacion: recordarBajas(puntuacion, current.paises, next.paises) });
   }
   if (current.puntuacion && next.agendaSesion !== current.agendaSesion && !list(current.agendaSesion?.sesionesDebate).length) {
@@ -1016,6 +1025,94 @@ function cargarPlantilla(state, p, id, at) {
   if (!temas.length || actual.temaActual || list(actual.temasPropuestos).length) return next;
   // The first topic is also what is put to the vote until the chairs write something else.
   return { ...next, votacionSesion: { ...next.votacionSesion, asunto: temas[0].trim().slice(0, 300) }, agendaSesion: { ...actual, temasPropuestos: temas.map((titulo, i) => ({ id: id + '_t' + i, titulo: titulo.trim().slice(0, 300), estado: 'Pendiente' })) } };
+}
+
+// What the chairs may write of a group or a character from the editor of the chamber; null removes it.
+const CAMPOS_GRUPO = ['nombre', 'bandera', 'escanos', 'veto', 'observador', 'siglas', 'color', 'bloque', 'cargo', 'poderes', 'poderUsado', 'habilidades', 'recursos'];
+
+// The chair writes the rules of their own chamber, or changes the ones of a template, without losing who has
+// already arrived. grupos: the list in its order, each with its id and only the fields that change; `nuevo` adds
+// one. quitar: the ids that leave. Whoever another chair added meanwhile stays, at the end. nombre: what the
+// committee is called, if the chair wrote it there.
+// What the session moves is not in the list, so that it is not put back: recursos has only the counters that
+// were typed, and each power says which one it was (antes) and keeps what it had spent.
+function configurarCamara(anterior, p) {
+  const nombre = text(p.nombre).trim().slice(0, 200);
+  const state = nombre ? set(anterior, { nombreComite: nombre }) : anterior;
+  const previa = normalizarCamara(state.camara);
+  let paises = list(state.paises);
+  if (Array.isArray(p.grupos) || Array.isArray(p.quitar)) {
+    const fuera = new Set(list(p.quitar));
+    const antes = new Map(paises.filter(c => c?.id != null).map(c => [c.id, c]));
+    const vistos = new Set();
+    const escritos = list(p.grupos).slice(0, MAX_LIST).flatMap(grupo => {
+      const { id } = object(grupo);
+      if (id == null || vistos.has(id) || fuera.has(id) || (!antes.has(id) && !(grupo.nuevo === true && text(grupo.nombre).trim()))) return [];
+      vistos.add(id);
+      const previo = antes.get(id);
+      const siguiente = { ...(previo ?? { id, estatus: 'Ausente', veto: false }) };
+      for (const campo of CAMPOS_GRUPO) {
+        if (!Object.hasOwn(grupo, campo)) continue;
+        if (grupo[campo] == null) delete siguiente[campo];
+        else if (campo === 'recursos') siguiente.recursos = { ...object(previo?.recursos), ...object(grupo.recursos) };
+        else if (campo === 'habilidades') siguiente.habilidades = habilidadesDe({ habilidades: list(grupo.habilidades).map(h => ({ ...object(h), gastados: habilidadesDe(previo)[object(h).antes]?.gastados ?? 0 })) });
+        else siguiente[campo] = grupo[campo];
+      }
+      if (!text(siguiente.nombre).trim()) return previo ? [previo] : [];
+      return [siguiente];
+    });
+    paises = sinRepetir([...escritos, ...paises.filter(c => !vistos.has(c?.id) && !fuera.has(c?.id))].slice(0, MAX_LIST));
+  }
+  let camara = normalizarCamara(p.camara);
+  const sesion = votacionDe(state);
+  // Without characters there is nowhere to bring anyone back from: they all are in play.
+  if (!tienePersonajes(camara)) paises = mapItems(paises, c => c?.situacion == null && c?.sinVotar == null ? c : { ...c, situacion: null, sinVotar: null });
+  if (!camara) {
+    if (!previa) return set(state, { paises });
+    return set(state, { camara: null, paises, votacionSesion: { ...sesion, ...ajustesDeMayoria(), sinAbstencion: false } });
+  }
+  // The numbers just written are for the seats just written: they follow the changes from here on.
+  const { escanos: _, ...reglas } = camara;
+  const total = escanosDe(paises);
+  const enFase = turno => turno?.nombre === previa.turnos[previa.fase].nombre;
+  const fase = previa?.fase == null ? -1 : enFase(reglas.turnos[previa.fase]) ? previa.fase : reglas.turnos.findIndex(enFase);
+  camara = { ...reglas, ...(total > 0 && { escanos: total }), mayorias: reglas.mayorias.map(({ base: _base, ...m }) => m), fase: fase < 0 ? null : fase };
+  camara = ajustarMayorias(camara, paises);
+  // A character whose status is no longer in the list is back in play; the others follow what the list says now.
+  const situaciones = new Map(situacionesDe(camara).map(s => [s.id, s]));
+  paises = mapItems(paises, c => {
+    if (c?.situacion == null) return c;
+    const situacion = situaciones.get(c.situacion);
+    const sinVotar = situacion ? !situacion.vota : null;
+    if (situacion && fueraDeJuego(c) === sinVotar) return c;
+    return { ...c, situacion: situacion ? c.situacion : null, sinVotar };
+  });
+  // The vote keeps its majority, by name, even if its number changed; one the chair wrote by hand is theirs.
+  const activa = previa ? mayoriaActiva(previa, sesion) : -1;
+  const elegida = camara.mayorias.find(m => m.nombre === previa?.mayorias[activa]?.nombre) ?? camara.mayorias[0];
+  const sinAbstencion = camara.sinAbstencion === true;
+  const votos = sinAbstencion && Object.values(object(sesion.votos)).includes('abstencion')
+    ? Object.fromEntries(Object.entries(sesion.votos).filter(([, voto]) => voto !== 'abstencion')) : sesion.votos;
+  return set(state, { camara, paises, votacionSesion: { ...sesion, ...(!previa || activa >= 0 ? ajustesDeMayoria(elegida) : {}), sinAbstencion, ...(votos && { votos }) } });
+}
+
+// One more or one less, as a change and not as a total: two chairs pressing at once both count.
+function ajustarPersonaje(state, { id, recurso, habilidad, cambio }) {
+  if (!Number.isSafeInteger(cambio) || !cambio) return state;
+  return set(state, { paises: mapItems(list(state.paises), c => {
+    if (c?.id == null || c.id !== id) return c;
+    if (list(object(state.camara).recursos).some(r => r?.id === recurso)) {
+      const antes = cantidad(object(c.recursos)[recurso]);
+      const ahora = cantidad(antes + cambio);
+      return ahora === antes ? c : { ...c, recursos: { ...object(c.recursos), [recurso]: ahora } };
+    }
+    const habilidades = habilidadesDe(c);
+    const elegida = habilidades[habilidad];
+    const gastados = elegida && Math.max(0, Math.min(elegida.usos, elegida.gastados + cambio));
+    if (!elegida?.usos || gastados === elegida.gastados) return c;
+    // The power of a template is a text and a mark.
+    return Array.isArray(c.habilidades) ? { ...c, habilidades: habilidades.map((h, i) => i === habilidad ? { ...h, gastados } : h) } : { ...c, poderUsado: gastados > 0 };
+  }) });
 }
 
 function reduceAction(current, action) {
@@ -1080,6 +1177,10 @@ function reduceAction(current, action) {
         camara: null, votacionSesion: { ...object(current.votacionSesion), ...ajustesDeMayoria(), sinAbstencion: false } }) }) : current;
     case 'cargarPlantilla':
       return cargarPlantilla(current, p, id, at);
+    case 'configurarCamara':
+      return configurarCamara(current, p);
+    case 'ajustarPersonaje':
+      return ajustarPersonaje(current, p);
     case 'iniciarFase': {
       // A phase of the debate and its time on the clock, stopped. One without a limit leaves the clock alone.
       const { camara } = current;

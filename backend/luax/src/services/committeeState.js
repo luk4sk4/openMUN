@@ -86,7 +86,7 @@ function publicState(value, { limit = stateLimit } = {}, previous) {
       return Object.fromEntries(Object.entries(item).filter(([key]) => ['id', 'nombre', 'bandera', 'flag', 'estatus', 'veto', 'tieneVeto', 'observador', 'escanos', 'discursos', 'discursosDados',
         'esProponenteUltimo', 'tiempoCedido', 'preguntas',
         // A party or a character: everybody in the room sees them.
-        'siglas', 'color', 'bloque', 'cargo', 'poderes', 'poderUsado', 'situacion'].includes(key)));
+        'siglas', 'color', 'bloque', 'cargo', 'poderes', 'poderUsado', 'habilidades', 'recursos', 'situacion', 'sinVotar'].includes(key)));
     });
   }
   return state;

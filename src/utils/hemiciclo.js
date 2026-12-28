@@ -5,7 +5,8 @@ export const ANCHO = 800;
 export const ALTO = 400;
 
 function semicirculo(n) {
-  const filas = n > 600 ? 14 : n > 400 ? 12 : n > 300 ? 10 : n > 200 ? 9 : n > 90 ? 6 : n > 12 ? 4 : 1;
+  // Por encima de 900 (la Asamblea Popular china tiene 2.980), tantas filas como pide la separación entre puntos.
+  const filas = n > 900 ? Math.ceil(Math.sqrt(n * 0.27)) : n > 600 ? 14 : n > 400 ? 12 : n > 300 ? 10 : n > 200 ? 9 : n > 90 ? 6 : n > 12 ? 4 : 1;
   const R = ALTO - 28;
   const interior = filas === 1 ? R * 0.8 : R * 0.42;
   const radios = Array.from({ length: filas }, (_, i) => filas === 1 ? interior : interior + (R - interior) * i / (filas - 1));
@@ -39,6 +40,39 @@ function bancadas(n, enGobierno) {
   return { puntos: [...banco(enGobierno, false), ...banco(n - enGobierno, true)], radio: paso * 0.4 };
 }
 
+// Una mesa redonda: anillos completos, con sitio en medio para el recuento.
+function anillos(n) {
+  let paso = Math.min(52, 2 * Math.PI * 160 / Math.max(n, 1));
+  let radios;
+  // Un solo anillo mientras los puntos se distingan; después, los que hagan falta.
+  if (paso >= 26) radios = [160];
+  else for (paso = 26; ; paso -= 0.5) {
+    radios = [];
+    for (let r = ALTO / 2 - 4 - paso * 0.4; r >= 92; r -= paso) radios.push(r);
+    if (paso <= 2 || radios.reduce((suma, r) => suma + Math.floor(2 * Math.PI * r / paso), 0) >= n) break;
+  }
+  const suma = radios.reduce((a, b) => a + b, 0);
+  let quedan = n;
+  const puntos = radios.flatMap((r, i) => {
+    const k = i === radios.length - 1 ? quedan : Math.min(quedan, Math.round(n * r / suma));
+    quedan -= k;
+    return Array.from({ length: k }, (_, j) => ({ angulo: 2 * Math.PI * j / k, r }));
+  }).sort((a, b) => a.angulo - b.angulo || b.r - a.r)
+    .map(({ angulo, r }) => ({ x: ANCHO / 2 + r * Math.sin(angulo), y: ALTO / 2 - r * Math.cos(angulo) }));
+  return { puntos, radio: paso * 0.4 };
+}
+
+// Un aula: filas mirando a la mesa. Se llena por columnas para que cada grupo quede junto.
+function aula(n) {
+  const alto = ALTO - 130;
+  const columnas = Math.max(1, Math.ceil(Math.sqrt(n * 2.4)));
+  const filas = Math.max(1, Math.ceil(n / columnas));
+  const paso = Math.min(48, alto / filas, (ANCHO - 20) / columnas);
+  const x0 = (ANCHO - (Math.ceil(n / filas) - 1) * paso) / 2;
+  const y0 = (alto - (filas - 1) * paso) / 2 + 2;
+  return { puntos: Array.from({ length: n }, (_, i) => ({ x: x0 + Math.floor(i / filas) * paso, y: y0 + (i % filas) * paso })), radio: paso * 0.4 };
+}
+
 // grupos: [{ id, escanos, bloque }]. Los puntos de cada uno, por id.
 export function asientos(grupos, disposicion) {
   const total = grupos.reduce((suma, g) => suma + g.escanos, 0);
@@ -46,7 +80,8 @@ export function asientos(grupos, disposicion) {
   const gobierno = g => (g.bloque || '') === (grupos[0]?.bloque || '');
   const orden = enfrentada ? [...grupos.filter(gobierno), ...grupos.filter(g => !gobierno(g))] : grupos;
   const { puntos, radio } = enfrentada
-    ? bancadas(total, grupos.filter(gobierno).reduce((suma, g) => suma + g.escanos, 0)) : semicirculo(total);
+    ? bancadas(total, grupos.filter(gobierno).reduce((suma, g) => suma + g.escanos, 0))
+    : (disposicion === 'circulo' ? anillos : disposicion === 'aula' ? aula : semicirculo)(total);
   const porGrupo = new Map();
   let i = 0;
   for (const g of orden) porGrupo.set(g.id, puntos.slice(i, i += g.escanos));

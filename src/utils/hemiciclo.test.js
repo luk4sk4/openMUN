@@ -5,8 +5,8 @@ import { ALTO, ANCHO, asientos, repartirTiempo, trazo } from './hemiciclo.js';
 const grupos = lista => lista.map((escanos, i) => ({ id: `g${i}`, escanos, bloque: i ? 'Oposición' : 'Gobierno' }));
 
 test('every seat has its place inside the drawing and none covers another', () => {
-  for (const disposicion of ['hemiciclo', 'enfrentada', 'circulo']) {
-    for (const lista of [[1], [1, 1, 1], [9, 6], [133, 120, 60, 37], [405, 118, 72, 55], [188, 136, 200, 196]]) {
+  for (const disposicion of ['hemiciclo', 'enfrentada', 'circulo', 'aula']) {
+    for (const lista of [[1], [2, 2], [14, 7], [900, 900, 180], [1, 1, 1], [9, 6], [133, 120, 60, 37], [405, 118, 72, 55], [188, 136, 200, 196]]) {
       const { porGrupo, radio } = asientos(grupos(lista), disposicion);
       lista.forEach((n, i) => assert.equal(porGrupo.get(`g${i}`).length, n));
       const puntos = [...porGrupo.values()].flat();
@@ -14,6 +14,14 @@ test('every seat has its place inside the drawing and none covers another', () =
       puntos.forEach((a, i) => puntos.slice(i + 1).forEach(b => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > radio * 1.6, `${disposicion} ${lista}: two seats together`)));
     }
   }
+});
+
+test('a round table is a ring with room for the count, and a classroom is rows above it', () => {
+  const mesa = asientos(grupos([5, 4, 5]), 'circulo');
+  for (const { x, y } of [...mesa.porGrupo.values()].flat()) assert.ok(Math.abs(Math.hypot(x - ANCHO / 2, y - ALTO / 2) - 160) < 1);
+  for (const { x, y } of [...asientos(grupos([200, 313]), 'circulo').porGrupo.values()].flat()) assert.ok(Math.hypot(x - ANCHO / 2, y - ALTO / 2) > 85);
+  const clase = [...asientos(grupos([20, 13]), 'aula').porGrupo.values()].flat();
+  assert.ok(new Set(clase.map(p => p.y)).size > 1 && clase.every(p => p.y < ALTO - 125));
 });
 
 test('in the Commons the government faces everybody else', () => {

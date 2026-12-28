@@ -23,7 +23,7 @@ export const DESHACIBLES = new Set(['cambiarTipoSesion', 'registrarVotoPais', 'r
   'guardarResolucionEnmiendas',
   'agregarEnmiendaResolucion', 'resolverEnmiendaResolucion', 'eliminarEnmiendaResolucion', 'eliminar_propuesta_enmienda',
   'aceptarPropuestaEnmienda', 'editarArticulo', 'eliminarArticulo', 'agregarArticulo', 'ajustarHistorico',
-  'cargarPlantilla', 'iniciarFase', 'cargarTurnos']);
+  'cargarPlantilla', 'configurarCamara', 'ajustarPersonaje', 'iniciarFase', 'cargarTurnos']);
 
 // The parts of the state an undo may touch. The clock goes apart (see debate.mjs).
 export const CLAVES_DESHACER = Object.freeze(['tipoSesion', 'paises', 'oradoresCola', 'oradoresCaucus', 'registroIntervenciones',

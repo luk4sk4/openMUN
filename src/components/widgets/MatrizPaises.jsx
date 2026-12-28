@@ -14,6 +14,8 @@ import {
   Users,
   Globe2,
   Scale,
+  Landmark,
+  UserRound,
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import { filtrarDelegaciones } from '../../utils/paises';
@@ -24,7 +26,8 @@ import VirtualizedList from '../common/VirtualizedList';
 import ImportarPaises from './ImportarPaises';
 import { estaEnSala, mayoriasDe, sumaVotos, votosDe } from '../../utils/votacion';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
-import GruposPlantillas, { AvisosPlantilla } from './GruposPlantillas';
+import GruposPlantillas, { AccionesPropia, AvisosPlantilla } from './GruposPlantillas';
+import { abrirEditorCamara } from '../camara/abrirEditor';
 import { usePlantillas, cargaDePlantilla } from '../../plantillas/comites/usePlantillas';
 import { useTranslation } from 'react-i18next';
 
@@ -34,6 +37,7 @@ const MatrizPaises = () => {
   const { t } = useTranslation();
   const {
     paises,
+    camara,
     cargarPlantilla,
     cambiarEstatusPais,
     actualizarPais,
@@ -535,6 +539,13 @@ const MatrizPaises = () => {
             </button>
           )}
 
+          {paises.length > 0 && (
+            <button type="button" className="attendance-share" onClick={() => abrirEditorCamara(camara ? {} : { tipo: 'parlamento' })} title={t('chamber.ownRulesHint')}>
+              <Landmark size={13} aria-hidden="true" />
+              <span>{t(camara ? 'chamber.customize' : 'chamber.ownRules')}</span>
+            </button>
+          )}
+
           <button
             onClick={resetearAsistencia}
             style={{
@@ -697,7 +708,12 @@ const MatrizPaises = () => {
             onSecondaryAction={() => abrirImportador('archivo')}
             style={{ flex: 1, minHeight: 0, justifyContent: 'flex-start', padding: '8px 0' }}
           >
+            <div className="template-create">
+              <button type="button" className="attendance-share" onClick={() => abrirEditorCamara({ tipo: 'parlamento' })}><Landmark size={14} aria-hidden="true" />{t('chamber.create')}</button>
+              <button type="button" className="attendance-share" onClick={() => abrirEditorCamara({ tipo: 'personajes' })}><UserRound size={14} aria-hidden="true" />{t('chamber.createCrisis')}</button>
+            </div>
             <GruposPlantillas grupo={grupoPlantillas} onCambiar={setGrupoPlantillas} />
+            {grupoPlantillas === 'propias' && plantillas && !plantillas.some(p => p.propia) && <p className="template-empty">{t('countries.templatesOwnEmpty')}</p>}
             <ul className="committee-templates" aria-label={t('flow.setupTemplates', 'Elegir una plantilla')} aria-busy={!plantillas}>
               {plantillas?.filter(p => grupoPlantillas === 'todas' || p.grupo === grupoPlantillas).map(plantilla => (
                 <li key={plantilla.id}>
@@ -709,6 +725,7 @@ const MatrizPaises = () => {
                       {t('flow.templateDelegations', { count: plantilla.paises.length })}
                     </span>
                   </button>
+                  <AccionesPropia plantilla={plantilla} />
                 </li>
               ))}
             </ul>

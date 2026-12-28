@@ -64,6 +64,7 @@ import CrisisBanner from '../crisis/CrisisBanner';
 import DelegateCrisisPanel from '../crisis/DelegateCrisisPanel';
 import { useCrisis } from '../crisis/useCrisis';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { esParlamento } from '../../../backend/luax/src/shared/camara.mjs';
 const CamaraDelegado = lazyWithRetry(() => import('../camara/CamaraDelegado'), 'CamaraDelegado');
 const TuPapel = lazyWithRetry(() => import('../camara/CamaraDelegado').then(m => ({ default: m.TuPapel })), 'TuPapel');
 
@@ -320,7 +321,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
   const delegateTabs = [
     { id: 'DEBATE', label: t('views.delegate.debateTab', 'Debate en Vivo'), icon: Mic },
-    ...(state.camara?.tipo === 'parlamento' ? [{ id: 'CAMARA', label: t('tabs.chamber'), icon: Landmark }] : []),
+    ...(esParlamento(state.camara) ? [{ id: 'CAMARA', label: t('tabs.chamber'), icon: Landmark }] : []),
     { id: 'ENMIENDAS', label: t('views.delegate.amendments', 'Enmiendas'), icon: FileText },
     { id: 'NOTAS', label: t('views.delegate.notesTab', 'Mensajes'), icon: MessageSquare, badge: activeTab === 'NOTAS' ? 0 : unreadNotesCount },
     { id: 'AVISOS', label: t('views.staff.announcementsTab', 'Avisos'), icon: Megaphone, badge: avisosPendientes },
@@ -801,7 +802,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
         {activeTab === 'DEBATE' && (
           <>
-            {state.camara?.tipo && <Suspense fallback={null}><TuPapel pais={miPaisObj} /></Suspense>}
+            {state.camara?.tipo && <Suspense fallback={null}><TuPapel pais={miPaisObj} camara={state.camara} /></Suspense>}
             <MisSolicitudes />
 
             {/* 2. Pedir la palabra en cada lista */}
@@ -1855,7 +1856,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
           />
         )}
 
-        {activeTab === 'CAMARA' && state.camara?.tipo === 'parlamento' && <Suspense fallback={null}><CamaraDelegado state={state} /></Suspense>}
+        {activeTab === 'CAMARA' && esParlamento(state.camara) && <Suspense fallback={null}><CamaraDelegado state={state} /></Suspense>}
         {activeTab === 'CRISIS' && (
           <section aria-labelledby="crisis-delegate-head" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxWidth: '780px', width: '100%', margin: '0 auto' }}>
             <h2 id="crisis-delegate-head" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 650 }}>{t('crisisRoom.delegate.title')}</h2>

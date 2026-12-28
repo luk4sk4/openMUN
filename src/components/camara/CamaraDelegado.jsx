@@ -1,22 +1,24 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Zap, ZapOff } from 'lucide-react';
-import { fueraDeJuego } from '../../../backend/luax/src/shared/camara.mjs';
+import { habilidadesDe } from '../../../backend/luax/src/shared/camara.mjs';
 import { votosDe } from '../../utils/votacion';
+import { Apertura, Poderes, Recursos, useSituacion } from './Ficha';
 import Hemiciclo, { Pactos } from './Hemiciclo';
 
 // «Tu papel»: quién eres en la cámara o en la crisis, lo que vales y lo que puedes hacer.
-export function TuPapel({ pais }) {
+export function TuPapel({ pais, camara }) {
   const { t } = useTranslation();
-  if (!pais || !(pais.cargo || pais.poderes || pais.bloque || pais.escanos)) return null;
-  return (
+  const situacion = useSituacion(camara).de(pais);
+  if (!pais || !(pais.cargo || pais.bloque || pais.escanos || situacion || camara?.recursos?.length || habilidadesDe(pais).length)) return <Apertura camara={camara} />;
+  return (<>
+    <Apertura camara={camara} />
     <section className="camara-papel" aria-label={t('chamber.yourRole')}>
-      <h3>{t('chamber.yourRole')}{fueraDeJuego(pais) && <em>{t(pais.situacion === 'detenido' ? 'chamber.arrested' : 'chamber.outOfPlay')}</em>}</h3>
+      <h3>{t('chamber.yourRole')}{situacion && <em>{situacion}</em>}</h3>
       <p>{[pais.cargo, pais.bloque, pais.escanos && t('counts.votes', { count: votosDe(pais) })].filter(Boolean).join(' · ')}</p>
-      {pais.poderes && <p className="camara-poder" data-usado={Boolean(pais.poderUsado)}>{pais.poderUsado ? <ZapOff size={14} aria-hidden="true" /> : <Zap size={14} aria-hidden="true" />}
-        <span>{pais.poderes}</span>{pais.poderUsado && <em>{t('chamber.powerUsed')}</em>}</p>}
+      <Recursos camara={camara} pais={pais} />
+      <Poderes pais={pais} />
     </section>
-  );
+  </>);
 }
 
 // La cámara en el móvil de una delegación: cómo va la votación y sus propias cuentas de pactos.

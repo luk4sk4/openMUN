@@ -1094,6 +1094,17 @@ nav, header {
 .dashboard-mode-option > svg { flex-shrink: 0; }
 .dashboard-mode-detail { min-width: 0; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: var(--muted-text); }
 .dashboard-mode-count { padding: 0 6px; border-radius: 999px; background: var(--success-soft); color: var(--success-color); font-variant-numeric: tabular-nums; }
+/* El idioma en la página de inicio: grande y a la vista, sin abrir el menú. */
+.language-toggle { align-self: flex-end; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--border-color); border-radius: var(--border-radius, 6px); background: var(--panel-color); color: var(--accent-color); }
+.language-toggle > svg { flex-shrink: 0; margin: 0 8px; }
+.language-toggle button { flex: 1; min-width: 112px; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text-color); font: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.language-toggle button:hover { background: var(--card-hover); }
+.language-toggle button[aria-pressed="true"] { border-color: var(--accent-color); background: var(--accent-soft); color: var(--accent-color); font-weight: 700; }
+.language-toggle button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .language-toggle { align-self: stretch; }
+  .language-toggle button { min-width: 0; }
+}
 .dashboard-sidebar-toggle { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--subborder-color); border-radius: 6px; background: transparent; color: var(--muted-text); cursor: pointer; transition: background .15s ease, color .15s ease, border-color .15s ease; }
 .dashboard-widgets-toggle { width: auto; min-height: 32px; padding: 0 10px; gap: 6px; font: inherit; font-size: .78rem; font-weight: 500; white-space: nowrap; }
 .dashboard-sidebar-toggle:hover { background: var(--card-hover); color: var(--text-color); border-color: var(--border-color); }
@@ -1117,6 +1128,17 @@ nav, header {
 .template-groups button[aria-pressed="true"] { border-color: var(--accent-color); background: var(--accent-soft); color: var(--accent-color); font-weight: 600; }
 .template-groups button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .empty-state .template-groups { justify-content: center; margin-top: 16px; }
+.template-groups .template-import { display: inline-flex; align-items: center; gap: 6px; border-style: dashed; }
+.template-groups p { flex-basis: 100%; margin: 4px 0 0; color: var(--danger-color); font-size: .78rem; }
+.template-empty { max-width: 52ch; margin: 16px auto 0; color: var(--muted-text); font-size: .82rem; line-height: 1.5; }
+.template-create { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+.template-create button { min-height: 36px; }
+.committee-templates li { display: flex; flex-direction: column; }
+.committee-templates li > button { flex: 1; }
+.template-own-actions { display: flex; justify-content: flex-end; }
+.committee-templates .template-own-actions button, .template-own-actions button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted-text); cursor: pointer; }
+.template-own-actions button:hover { color: var(--text-color); background: var(--card-hover); }
+.template-own-actions button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .template-notices { display: grid; gap: 4px; font-size: .75rem; line-height: 1.4; color: var(--info-color); }
 .attendance-votes { padding: 2px 8px; border-radius: var(--border-radius); background: var(--accent-soft); color: var(--accent-color); font-size: .68rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .attendance-share { display: inline-flex; align-items: center; gap: 4px; padding: .4rem .65rem; border: 1px solid var(--border-color); border-radius: 6px; background: var(--input-bg); color: var(--text-color); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }

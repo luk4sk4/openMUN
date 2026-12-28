@@ -21,6 +21,8 @@ export function DibujoCamara({ paises, disposicion, marca, centro, pie, descripc
   // El dibujo solo cambia con el reparto, no con cada voto.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const { porGrupo, radio } = useMemo(() => asientos(paises.map(p => ({ id: p.id, escanos: votosDe(p), bloque: p.bloque })), disposicion), [forma, disposicion]);
+  // El recuento va donde el dibujo deja sitio: en medio de las dos bancadas y de la mesa redonda, abajo en los demás.
+  const enMedio = disposicion === 'enfrentada' || disposicion === 'circulo';
   return (
     <svg className={`camara-dibujo is-${disposicion}`} viewBox={`0 0 ${ANCHO} ${ALTO}`} role="img" aria-label={descripcion}>
       {paises.map(p => {
@@ -32,8 +34,8 @@ export function DibujoCamara({ paises, disposicion, marca, centro, pie, descripc
           </path>
         );
       })}
-      <text x={ANCHO / 2} y={disposicion === 'enfrentada' ? ALTO / 2 + 10 : ALTO - 62} className="camara-numero">{centro}</text>
-      <text x={ANCHO / 2} y={disposicion === 'enfrentada' ? ALTO / 2 + 34 : ALTO - 26} className="camara-pie">{pie}</text>
+      <text x={ANCHO / 2} y={enMedio ? ALTO / 2 + 10 : ALTO - (disposicion === 'aula' ? 44 : 62)} className="camara-numero">{centro}</text>
+      <text x={ANCHO / 2} y={enMedio ? ALTO / 2 + 34 : ALTO - 26} className="camara-pie">{pie}</text>
     </svg>
   );
 }
@@ -47,10 +49,11 @@ export default function Hemiciclo({ paises, camara, sesion }) {
   const mayoria = camara.mayorias[mayoriaActiva(camara, sesion)];
   const vota = p => (puedeVotar(p, sesion) && !sesion?.manos ? sentidoDe(sesion?.votos, p) : '');
   const falta = r.requeridos - r.favor;
-  const estado = ['aprobada', 'rechazada', 'vetada'].includes(r.estado) ? t(`roomScreen.result.${r.estado}`)
+  const empate = r.favor > 0 && r.favor === r.contra && !r.porMinimo && !r.decidida && camara.desempate ? t('chamber.tieBreak', { name: camara.desempate }) : '';
+  const estado = empate && r.estado === 'rechazada' ? empate : ['aprobada', 'rechazada', 'vetada'].includes(r.estado) ? t(`roomScreen.result.${r.estado}`)
     : !r.emitidos ? ''
     // Sin una cifra fija no hay a dónde llegar: se dice quién gana y por cuánto.
-    : sesion?.tipoMayoria === 'relativa' && !r.porMinimo ? (r.favor === r.contra ? (camara.desempate ? t('chamber.tieBreak', { name: camara.desempate }) : t('chamber.tie'))
+    : sesion?.tipoMayoria === 'relativa' && !r.porMinimo ? (r.favor === r.contra ? empate || t('chamber.tie')
       : t('chamber.ahead', { side: r.favor > r.contra ? favor : contra, count: Math.abs(r.favor - r.contra) }))
     : sesion?.tipoMayoria === 'consensus' ? t('voting.consensus')
     : falta > 0 ? t('chamber.missing', { count: falta, total: r.requeridos }) : t('chamber.reached', { total: r.requeridos });

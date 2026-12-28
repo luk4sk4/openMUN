@@ -35,7 +35,7 @@ import {
 } from '../../utils/flags';
 import { filtrarDelegaciones, identificarPais, mismoPais, nombreCorrecto, normalizarTexto, sinRepetidas, sugerirPaises, tieneVeto } from '../../utils/paises';
 import { usePlantillas, cargaDePlantilla } from '../../plantillas/comites/usePlantillas';
-import GruposPlantillas, { AvisosPlantilla } from './GruposPlantillas';
+import GruposPlantillas, { AccionesPropia, AvisosPlantilla } from './GruposPlantillas';
 import { esSoloLista, normalizarDatosComite } from '../../utils/sessionValidator';
 import { leerCSV } from '../../utils/csv';
 
@@ -2043,7 +2043,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
           }}>
             {plantillas && presetsFiltrados.length === 0 && (
               <p role="status" style={{ margin: '0.75rem 0', fontSize: '0.8rem', color: 'var(--muted-text)' }}>
-                {t('countries.templatesEmpty')}
+                {t(grupoPreset === 'propias' && !busquedaPreset.trim() ? 'countries.templatesOwnEmpty' : 'countries.templatesEmpty')}
               </p>
             )}
             {presetsFiltrados.map(p => {
@@ -2072,8 +2072,9 @@ const ImportarPaises = ({ initialTab } = {}) => {
                         {p.descripcion}
                       </div>
                       <AvisosPlantilla plantilla={p} />
+                      <AccionesPropia plantilla={p} />
                     </div>
-                    <span style={{
+                    {p.categoria && <span style={{
                       fontSize: '0.62rem',
                       fontWeight: '700',
                       padding: '0.1rem 0.35rem',
@@ -2084,7 +2085,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
                       whiteSpace: 'nowrap'
                     }}>
                       {p.categoria}
-                    </span>
+                    </span>}
                   </div>
 
                   {/* Banderas muestra & Badges */}

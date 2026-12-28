@@ -14,9 +14,11 @@ import {
   Coffee,
   Building2,
   Layers,
+  GraduationCap,
   Speech
 } from 'lucide-react';
 import OpenMunLogo from '../common/OpenMunLogo';
+import LanguageToggle from '../common/LanguageToggle';
 import YoutubeIcon from '../common/YoutubeIcon';
 import { useTranslation } from 'react-i18next';
 import HowToUseModal from '../modals/HowToUseModal';
@@ -208,6 +210,8 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
           gap: '2.5rem',
           paddingTop: '0.75rem'
         }}>
+          <LanguageToggle />
+
           {/* Bloque Superior: Logo + descripción (izq) y Botones de acción (der) */}
           <div style={{
             display: 'grid',
@@ -417,9 +421,11 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                 <Layers size={18} style={{ color: textMuted, flexShrink: 0, marginLeft: '0.75rem' }} />
               </button>
 
-              {/* Practicar debate de competición, sin sala ni cuenta */}
+              {/* Aprender y practicar, sin sala ni cuenta */}
+              {[['/aprender', 'home.learn', 'home.learnDesc', GraduationCap], ['/debates', 'home.debates', 'home.debatesDesc', Speech]].map(([ruta, nombre, descripcion, Icono]) => (
               <button
-                onClick={() => navigateTo('/debates')}
+                key={ruta}
+                onClick={() => navigateTo(ruta)}
                 style={{
                   width: '100%',
                   minHeight: '4.25rem',
@@ -447,14 +453,15 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
               >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', minWidth: 0 }}>
                   <span style={{ fontSize: '0.92rem', fontWeight: '650', lineHeight: 1.25 }}>
-                    {t('home.debates')}
+                    {t(nombre)}
                   </span>
                   <span style={{ fontSize: '0.76rem', color: textMuted, fontWeight: '400', lineHeight: 1.3 }}>
-                    {t('home.debatesDesc')}
+                    {t(descripcion)}
                   </span>
                 </div>
-                <Speech size={18} style={{ color: textMuted, flexShrink: 0, marginLeft: '0.75rem' }} />
+                <Icono size={18} style={{ color: textMuted, flexShrink: 0, marginLeft: '0.75rem' }} />
               </button>
+              ))}
 
               {/* Acceso al modal: ¿Cómo usar OpenMUN? */}
               <button

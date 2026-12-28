@@ -202,3 +202,11 @@ export function leerLista(texto, { personajes = false } = {}) {
     return [campos];
   });
 }
+
+/** La lista con el elemento `i` un sitio más arriba (-1) o más abajo (1). */
+export function mover(lista, i, paso) {
+  const otra = [...lista];
+  const [x] = otra.splice(i, 1);
+  otra.splice(i + paso, 0, x);
+  return otra;
+}

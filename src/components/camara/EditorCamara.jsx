@@ -1,36 +1,17 @@
 import { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowDown, ArrowDownWideNarrow, ArrowUp, ChevronDown, ClipboardPaste, Landmark, Plus, Trash2, UserRound, X } from 'lucide-react';
+import { ArrowDownWideNarrow, ChevronDown, ClipboardPaste, Landmark, Plus, Trash2, UserRound, X } from 'lucide-react';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useSession } from '../../context/SessionContext';
 import { useDialog } from '../../hooks/useDialog';
 import { DISPOSICIONES, MAX_HABILIDADES } from '../../../backend/luax/src/shared/camara.mjs';
 import { existePropia, guardarPropia } from '../../plantillas/comites/propias';
-import { borradorDe, cambiosDe, camaraDe, CLASES_MAYORIA, colorLibre, erroresDe, esParte, grupoNuevo, leerLista, nuevaClave, paisesDeBorrador, totalDe, votosDeMayoria } from '../../utils/camaraPropia';
+import { borradorDe, cambiosDe, camaraDe, CLASES_MAYORIA, colorLibre, erroresDe, esParte, grupoNuevo, leerLista, mover, nuevaClave, paisesDeBorrador, totalDe, votosDeMayoria } from '../../utils/camaraPropia';
 import { DibujoCamara } from './Hemiciclo';
+import { Campo, Orden } from './piezasEditor';
 import { textosEditor } from './textosEditor';
 import './editor-camara.css';
-
-const mover = (lista, i, paso) => {
-  const otra = [...lista];
-  const [x] = otra.splice(i, 1);
-  otra.splice(i + paso, 0, x);
-  return otra;
-};
-
-// Subir, bajar y quitar: lo mismo en grupos, mayorías y fases.
-function Orden({ tx, nombre, i, n, onMover, onQuitar }) {
-  return (
-    <div className="editor-orden">
-      <button type="button" disabled={i === 0} onClick={() => onMover(i, -1)} aria-label={`${tx('subir')}: ${nombre}`} title={tx('subir')}><ArrowUp size={15} aria-hidden="true" /></button>
-      <button type="button" disabled={i === n - 1} onClick={() => onMover(i, 1)} aria-label={`${tx('bajar')}: ${nombre}`} title={tx('bajar')}><ArrowDown size={15} aria-hidden="true" /></button>
-      <button type="button" onClick={onQuitar} aria-label={`${tx('quitar')}: ${nombre}`} title={tx('quitar')}><Trash2 size={15} aria-hidden="true" /></button>
-    </div>
-  );
-}
-
-const Campo = ({ etiqueta, ancho, children }) => <label className="editor-campo" data-ancho={ancho}><span>{etiqueta}</span>{children}</label>;
 
 function Grupo({ g, i, n, b, tx, error, abierto, onAbrir, onCambiar, onMover, onQuitar, nuevo }) {
   const nombre = g.nombre.trim() || tx('sinNombre', { n: i + 1 });
@@ -220,7 +201,7 @@ export default function EditorCamara({ tipo = 'parlamento', seccion: seccionInic
               {errorDe('tipo') && <p className="editor-error">{tx('errorTipo')}</p>}
             </fieldset>
             {b.parlamento && <fieldset><legend>{tx('disposicion')}</legend>
-              <div className="editor-opciones" role="group" aria-label={tx('disposicion')}>
+              <div className="editor-chips" role="group" aria-label={tx('disposicion')}>
                 {DISPOSICIONES.map(d => <button key={d} type="button" aria-pressed={b.disposicion === d} onClick={() => cambiar({ disposicion: d })}>{tx(d)}</button>)}
               </div>
               {b.disposicion === 'enfrentada' && <p className="editor-ayuda">{tx('enfrentadaAyuda')}</p>}

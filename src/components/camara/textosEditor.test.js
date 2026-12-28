@@ -14,7 +14,7 @@ test('the editor says the same in Spanish and in English', () => {
 });
 
 test('every text the editor asks for exists, and none is left over', () => {
-  const codigo = readFileSync(new URL('./EditorCamara.jsx', import.meta.url), 'utf8') + readFileSync(new URL('../../utils/camaraPropia.js', import.meta.url), 'utf8');
+  const codigo = ['./EditorCamara.jsx', './piezasEditor.jsx', '../../utils/camaraPropia.js'].map(ruta => readFileSync(new URL(ruta, import.meta.url), 'utf8')).join('\n');
   for (const [, clave] of codigo.matchAll(/\btx\('(\w+)'/g)) assert.ok(clave in TEXTOS.es, clave);
   const calculadas = ['detenido', 'fuera', ...DISPOSICIONES, ...CLASES_MAYORIA.flatMap(c => [`clase_${c}`, `nombre_${c}`])];
   for (const clave of calculadas) assert.ok(clave in TEXTOS.es, clave);

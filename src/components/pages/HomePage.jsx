@@ -17,6 +17,7 @@ import {
   Speech
 } from 'lucide-react';
 import OpenMunLogo from '../common/OpenMunLogo';
+import LanguageToggle from '../common/LanguageToggle';
 import YoutubeIcon from '../common/YoutubeIcon';
 import { useTranslation } from 'react-i18next';
 import HowToUseModal from '../modals/HowToUseModal';
@@ -208,6 +209,8 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
           gap: '2.5rem',
           paddingTop: '0.75rem'
         }}>
+          <LanguageToggle />
+
           {/* Bloque Superior: Logo + descripción (izq) y Botones de acción (der) */}
           <div style={{
             display: 'grid',

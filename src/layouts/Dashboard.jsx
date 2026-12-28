@@ -313,7 +313,8 @@ const Dashboard = () => {
         style={{ display: 'none' }}
       />
 
-      {/* Modales y Notificaciones. Los que se montan solo al abrirse no se descargan antes. */}
+      {/* Modales y Notificaciones. Los que se montan solo al abrirse no se descargan antes; los que se abren
+          con el teclado están siempre: quien pulsa Ctrl+K escribe enseguida, y esas teclas son atajos fuera de ellos. */}
       <Suspense fallback={null}>
         <AccessibilityModal
           isOpen={isAccessOpen}
@@ -334,8 +335,8 @@ const Dashboard = () => {
           isOpen
           onClose={() => setIsExportModalOpen(false)}
         />}
-        {isCommandPaletteOpen && <CommandPaletteModal
-          isOpen
+        <CommandPaletteModal
+          isOpen={isCommandPaletteOpen}
           onClose={() => setIsCommandPaletteOpen(false)}
           activeTab={activeTab}
           isModular={isModular}
@@ -347,7 +348,7 @@ const Dashboard = () => {
           openQuickAddCountry={() => setIsQuickCountryOpen(true)}
           openAvisosModal={() => setIsAvisosModalOpen(true)}
           openPuntuar={() => { if (activeTab === 'HOME') setActiveTab('GSL'); if (!isMaximized) setTimeout(() => setIsPuntuarOpen(true)); }}
-        />}
+        />
         <AvisosModal
           isOpen={isAvisosModalOpen}
           onClose={() => setIsAvisosModalOpen(false)}
@@ -367,11 +368,11 @@ const Dashboard = () => {
           onAbrirEnControlador={abrirResolucionEnControlador}
           documentoEnControlador={resolucionesComite.documentoOrigen?.id || null}
         />}
-        {isQuickCountryOpen && <QuickAddCountryModal
-          isOpen
+        <QuickAddCountryModal
+          isOpen={isQuickCountryOpen}
           onClose={() => setIsQuickCountryOpen(false)}
           activeTab={activeTab}
-        />}
+        />
         <WidgetSidebar
           isOpen={isModular && isSidebarOpen}
           onClose={() => setIsSidebarOpen(false)}

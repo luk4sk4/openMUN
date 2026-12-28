@@ -1,6 +1,6 @@
 # Plantillas de comité
 
-Un archivo JSON por comité. Para añadir uno: créalo en su carpeta, impórtalo en `index.js` dentro de su grupo y pasa `npm run test:web`.
+Un archivo JSON por comité, para las que vienen con openMUN. Las que escribe cada Mesa en el editor viven en su navegador (`propias.js`) y no pasan por aquí. Para añadir uno: créalo en su carpeta, impórtalo en `index.js` dentro de su grupo y pasa `npm run test:web`.
 
 La app usa hoy `nombre`, `descripcion`, `categoria`, `aviso` y, de cada delegación, `nombre`, `bandera`, `veto`, `escanos` (los votos que vale; la Mesa los cambia en «Reparto de votos») y `sin_voto` (entra como observadora: no vota lo sustantivo). El resto de campos ya está escrito para los widgets de parlamento y de crisis.
 

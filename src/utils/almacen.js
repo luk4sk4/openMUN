@@ -9,13 +9,14 @@ const leer = (clave, almacen) => { try { return JSON.parse(almacen.getItem(clave
 
 let avisado = false;
 // false when it did not fit: the page goes on, and the Mesa is told once that a reload would lose it.
-export function guardar(clave, valor, almacen = localStorage) {
+// avisar: false when whoever saves tells it in their own words.
+export function guardar(clave, valor, almacen = localStorage, avisar = true) {
   try {
     almacen.setItem(clave, typeof valor === 'string' ? valor : JSON.stringify(valor));
     return true;
   } catch (error) {
     console.warn(`[openMUN] No se pudo guardar ${clave} en este navegador:`, error?.message || error);
-    if (!avisado && typeof window !== 'undefined') {
+    if (avisar && !avisado && typeof window !== 'undefined') {
       avisado = true;
       window.dispatchEvent(new CustomEvent('openmun_sin_espacio'));
     }

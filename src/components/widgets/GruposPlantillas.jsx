@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, Trash2, Upload } from 'lucide-react';
 import { useConfirm } from '../../context/ConfirmContext';
-import { borrarPropia, descargarPropia, guardarPropia } from '../../plantillas/comites/propias';
+import { borrarPropia, descargarPropia, importarPropia } from '../../plantillas/comites/propias';
 
 const GRUPOS = [
   ['todas', 'countries.templatesAll'],
@@ -37,9 +37,9 @@ function ImportarPlantilla() {
     if (!elegido) return;
     let plantilla = null;
     try { plantilla = elegido.size < 5_000_000 ? JSON.parse(await elegido.text()) : null; } catch { /* no es JSON: se dice abajo */ }
-    const guardada = plantilla && guardarPropia({ ...plantilla, id: undefined });
+    const guardada = plantilla && importarPropia(plantilla);
     setError(!guardada);
-    if (guardada) window.dispatchEvent(new CustomEvent('openmun_toast', { detail: { type: 'success', message: t('countries.templateImported', { name: plantilla.nombre }) } }));
+    if (guardada) window.dispatchEvent(new CustomEvent('openmun_toast', { detail: { type: 'success', message: t('countries.templateImported', { name: guardada }) } }));
   };
   return (
     <>

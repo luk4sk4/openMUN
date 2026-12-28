@@ -50,7 +50,7 @@ export function leerPropias(almacen = globalThis.localStorage) {
   } catch { return []; }
 }
 function escribir(lista) {
-  const cabe = guardar(CLAVE, lista);
+  const cabe = guardar(CLAVE, lista, undefined, false);
   if (cabe) window.dispatchEvent(new Event(PROPIAS_CAMBIAN));
   return cabe;
 }
@@ -60,6 +60,13 @@ export function guardarPropia(valor) {
   if (!nueva) return false;
   const otras = leerPropias().filter(p => p.nombre.toLowerCase() !== nueva.nombre.toLowerCase());
   return otras.length < MAX_PROPIAS && escribir([nueva, ...otras]);
+}
+/** Guarda la plantilla de un archivo sin tocar las que ya hay: con un nombre repetido entra como «Nombre (2)». El nombre, o ''. */
+export function importarPropia(valor) {
+  const nombre = texto(valor?.nombre, 120);
+  let libre = nombre;
+  for (let n = 2; nombre && existePropia(libre); n++) libre = `${nombre.slice(0, 114)} (${n})`;
+  return guardarPropia({ ...valor, id: undefined, nombre: libre }) ? libre : '';
 }
 export const existePropia = nombre => leerPropias().some(p => p.nombre.toLowerCase() === nombre.trim().toLowerCase());
 export const borrarPropia = id => escribir(leerPropias().filter(p => p.id !== id));

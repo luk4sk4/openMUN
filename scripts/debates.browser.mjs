@@ -109,6 +109,29 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
   });
 }
 
+test('the teams of today have a name, and the clock can count down', { timeout: 60_000 }, async () => {
+  const { page, errors, shot, close } = await open(375, 'dark');
+  try {
+    await page.getByRole('heading', { name: 'Introducción' }).waitFor({ timeout: 30_000 });
+    assert.equal(await page.getByRole('button', { name: /^Interpelación/ }).count(), 0, 'no button for points in a speech without them');
+    await page.getByText('Quién debate').click();
+    await page.locator('.debates-nombres').getByLabel('A favor').fill('Colegio Norte');
+    await page.locator('legend', { hasText: 'Colegio Norte · A favor' }).waitFor();
+    await page.getByLabel('Cuenta atrás').check();
+    assert.equal(await clock(page).innerText(), '4:00');
+    await button(page, 'Empezar').click();
+    await page.clock.fastForward(60_000);
+    await page.waitForFunction(() => document.querySelector('[role="timer"]').textContent === '3:00');
+    await page.clock.fastForward(190_000);
+    await page.waitForFunction(() => document.querySelector('[role="timer"]').textContent === '+0:10');
+    await shot('atras');
+    await page.reload();
+    await page.locator('legend', { hasText: 'Colegio Norte · A favor' }).waitFor();
+    assert.ok(await page.getByLabel('Cuenta atrás').isChecked(), 'both are kept');
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
 test('World Schools: preparation, a reply without points, and each format keeps its own debate', { timeout: 60_000 }, async () => {
   const { page, errors, shot, close } = await open(1440, 'light');
   try {

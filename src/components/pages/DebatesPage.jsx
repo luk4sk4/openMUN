@@ -17,9 +17,9 @@ import './DebatesPage.css';
 const EditorFormato = lazyWithRetry(() => import('./EditorFormato'), 'EditorFormato');
 
 const CLAVE = 'openmun_debates';
-const VACIA = { i: 0, usados: {}, puntos: {}, desde: null, puestos: {}, notas: {} };
-// ajustes: las reglas cambiadas de un formato de siempre. propios: los que ha escrito la persona.
-const INICIAL = { formato: 'ac', mocion: '', campana: true, preparaHasta: null, partidas: {}, ajustes: {}, propios: [] };
+const VACIA = { i: 0, usados: {}, puntos: {}, desde: null, puestos: {}, notas: {}, nombres: {} };
+// atras: el reloj dice lo que queda y no lo que se lleva. ajustes: las reglas cambiadas de un formato de siempre. propios: los que ha escrito la persona.
+const INICIAL = { formato: 'ac', mocion: '', campana: true, atras: false, preparaHasta: null, partidas: {}, ajustes: {}, propios: [] };
 const pon = (texto, n, a) => texto.replace('{n}', n).replace('{a}', a);
 const minutos = s => (s % 60 ? reloj(s) : `${s / 60} min`);
 
@@ -59,7 +59,7 @@ export default function DebatesPage({ onBack }) {
   const [editando, setEditando] = useState(null); // el formato abierto en el editor
   const textos = i18n.language?.startsWith('en') ? TEXTOS.en : TEXTOS.es;
 
-  const { formato, mocion, campana, preparaHasta } = estado;
+  const { formato, mocion, campana, atras, preparaHasta } = estado;
   const reglas = reglasDe(estado, formato);
   const propio = estado.propios.find(f => f.id === formato);
   const nombreFormato = id => textos.formatos[id] || estado.propios.find(f => f.id === id)?.nombre;
@@ -71,7 +71,11 @@ export default function DebatesPage({ onBack }) {
   const abierto = tramo(reglas, i);
   const actual = reglas.orden[i];
   const nombrePunto = reglas.nombrePunto || textos.puntoDe[formato] || textos.punto;
-  const equipoDe = id => nombreEquipo(textos, reglas.equipos.find(e => e.id === id));
+  // Quién debate hoy en cada equipo («Colegio Norte») es de este debate; cómo se llama el equipo, del formato.
+  const bandoDe = id => nombreEquipo(textos, reglas.equipos.find(e => e.id === id));
+  const equipoDe = id => { const quien = partida.nombres?.[id]?.trim(); return quien ? `${quien} · ${bandoDe(id)}` : bandoDe(id); };
+  // Pasado el tiempo, la cuenta atrás dice cuánto se ha pasado.
+  const marca = !atras ? reloj(segundos) : segundos > total ? `+${reloj(segundos - total)}` : reloj(Math.ceil(total - segundos));
   const nombrePuesto = k => (reglas.equipos.length === 2 ? textos.ganaPierde[k] : pon(textos.ordinal, k + 1));
   const enPunto = puntoHasta && desde && puntoHasta > ahora;
 
@@ -234,6 +238,12 @@ export default function DebatesPage({ onBack }) {
             <Hourglass size={17} aria-hidden="true" />{preparaHasta ? pon(textos.preparando, reloj(Math.max(0, Math.ceil((preparaHasta - ahora) / 1000)))) : pon(textos.preparar, minutos(reglas.preparacion))}
           </button>}
         </div>
+        <details className="debates-nombres">
+          <summary>{textos.nombres}</summary>
+          <div>{reglas.equipos.map(({ id: e }) => (
+            <label key={e}>{bandoDe(e)}<input type="text" maxLength={60} placeholder={textos.nombreEj} value={partida.nombres?.[e] ?? ''} onChange={ev => { const quien = ev.target.value; jugar(p => ({ nombres: { ...p.nombres, [e]: quien } })); }} /></label>
+          ))}</div>
+        </details>
         <p className="debates-aviso" role="status">{preparado && textos.preparado}</p>
 
         <div className="debates-pista">
@@ -243,13 +253,13 @@ export default function DebatesPage({ onBack }) {
               <h2>{nombreDiscurso(textos, actual)}</h2>
               <p className="debates-tarea">{tareaDiscurso(textos, actual)}</p>
             </div>
-            <p className="debates-reloj" role="timer" data-fase={fase}>{reloj(segundos)}</p>
+            <p className="debates-reloj" role="timer" data-fase={fase}>{marca}</p>
             <div className="debates-tiempo">
               <div className="debates-barra" aria-hidden="true">
                 {abierto && <i style={{ left: pct(abierto[0]), width: pct(abierto[1] - abierto[0]) }} />}
                 <b style={{ width: `${Math.min(100, 100 * segundos / total)}%` }} />
               </div>
-              <p><span>0:00</span><span>{abierto ? pon(textos.tramo, reloj(abierto[1]), reloj(abierto[0])) : textos.sinPuntos}</span><span>{reloj(total)}</span></p>
+              <p><span>0:00</span><span>{abierto && pon(textos.tramo, reloj(abierto[1]), reloj(abierto[0]))}</span><span>{reloj(total)}</span></p>
             </div>
             <p className="debates-fase" role="status" data-fase={enPunto ? 'punto' : fase}>
               <Hand size={18} aria-hidden="true" />{enPunto ? pon(textos.puntoEnCurso, Math.ceil((puntoHasta - ahora) / 1000)) : pon(textos.momento[fase], reloj(abierto?.[1] ?? 0), reloj(abierto?.[0] ?? 0))}
@@ -258,13 +268,16 @@ export default function DebatesPage({ onBack }) {
               <button type="button" className="debates-boton is-principal" onClick={marcha}>
                 {desde ? <Pause size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}{desde ? textos.pausar : segundos ? textos.seguir : textos.empezar}
               </button>
-              <button type="button" className="debates-boton" disabled={!desde || fase !== 'abierto' || Boolean(enPunto)} onClick={pedirPunto}>
+              {abierto && <button type="button" className="debates-boton" disabled={!desde || fase !== 'abierto' || Boolean(enPunto)} onClick={pedirPunto}>
                 {nombrePunto}{partida.puntos[i] ? ` (${partida.puntos[i]})` : ''}
-              </button>
+              </button>}
               <button type="button" className="debates-boton" disabled={i === reglas.orden.length - 1} onClick={() => irA(i + 1)}>{textos.siguiente}<ChevronRight size={17} aria-hidden="true" /></button>
               <button type="button" className="debates-boton is-icono" aria-label={textos.reiniciar} title={textos.reiniciar} disabled={!segundos} onClick={reiniciar}><RotateCcw size={17} aria-hidden="true" /></button>
             </div>
-            <label className="debates-campana"><input type="checkbox" checked={campana} onChange={e => cambiar({ campana: e.target.checked })} />{textos.campana}</label>
+            <div className="debates-opciones">
+              <label className="debates-campana"><input type="checkbox" checked={campana} onChange={e => cambiar({ campana: e.target.checked })} />{textos.campana}</label>
+              <label className="debates-campana"><input type="checkbox" checked={atras === true} onChange={e => cambiar({ atras: e.target.checked })} />{textos.atras}</label>
+            </div>
           </section>
 
           <section aria-labelledby="debates-orden">

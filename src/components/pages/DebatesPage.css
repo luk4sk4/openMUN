@@ -47,6 +47,14 @@
 .debates-fase[data-fase="fin"] { color: var(--danger-color); }
 .debates-fase svg { flex: none; }
 .debates-mandos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+/* Lo opcional, plegado: el reloj sigue siendo lo primero. */
+.debates-nombres summary { display: flex; align-items: center; min-height: 32px; width: fit-content; color: var(--accent-color); font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+.debates-nombres summary::before { content: ''; width: 6px; height: 6px; margin: 0 10px 0 3px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.debates-nombres[open] summary::before { transform: rotate(45deg); }
+.debates-nombres summary::-webkit-details-marker { display: none; }
+.debates-nombres div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; padding-top: 8px; }
+.debates-nombres label { display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; font-weight: 600; }
+.debates-opciones { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 24px; }
 .debates-campana { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 0.88rem; cursor: pointer; }
 .debates-campana input { flex: none; width: 20px; height: 20px; accent-color: var(--btn-bg); }
 
@@ -93,6 +101,8 @@
   .debates-mocion { align-items: stretch; }
   .debates-cronometro { padding: 20px 14px; }
   .debates-mandos { width: 100%; }
-  .debates-mandos > :nth-child(-n + 2) { flex: 1 1 100%; }
-  .debates-mandos > :nth-child(3) { flex: 1; }
+  .debates-mandos > * { flex: 1 1 100%; }
+  .debates-mandos > :nth-last-child(2) { flex: 1; }
+  .debates-mandos > .is-icono { flex: none; }
+  .debates-opciones { flex-direction: column; }
 }

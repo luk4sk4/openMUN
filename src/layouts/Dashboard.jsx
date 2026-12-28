@@ -313,7 +313,7 @@ const Dashboard = () => {
         style={{ display: 'none' }}
       />
 
-      {/* Modales y Notificaciones */}
+      {/* Modales y Notificaciones. Los que se montan solo al abrirse no se descargan antes. */}
       <Suspense fallback={null}>
         <AccessibilityModal
           isOpen={isAccessOpen}
@@ -326,16 +326,16 @@ const Dashboard = () => {
           onClose={liveRoom.closeLiveModal}
           initialTab={liveRoom.liveModalTab}
         />
-        <CloudSessionsModal
-          isOpen={isCloudModalOpen}
+        {isCloudModalOpen && <CloudSessionsModal
+          isOpen
           onClose={() => setIsCloudModalOpen(false)}
-        />
-        <ExportSessionModal
-          isOpen={isExportModalOpen}
+        />}
+        {isExportModalOpen && <ExportSessionModal
+          isOpen
           onClose={() => setIsExportModalOpen(false)}
-        />
-        <CommandPaletteModal
-          isOpen={isCommandPaletteOpen}
+        />}
+        {isCommandPaletteOpen && <CommandPaletteModal
+          isOpen
           onClose={() => setIsCommandPaletteOpen(false)}
           activeTab={activeTab}
           isModular={isModular}
@@ -347,7 +347,7 @@ const Dashboard = () => {
           openQuickAddCountry={() => setIsQuickCountryOpen(true)}
           openAvisosModal={() => setIsAvisosModalOpen(true)}
           openPuntuar={() => { if (activeTab === 'HOME') setActiveTab('GSL'); if (!isMaximized) setTimeout(() => setIsPuntuarOpen(true)); }}
-        />
+        />}
         <AvisosModal
           isOpen={isAvisosModalOpen}
           onClose={() => setIsAvisosModalOpen(false)}
@@ -367,11 +367,11 @@ const Dashboard = () => {
           onAbrirEnControlador={abrirResolucionEnControlador}
           documentoEnControlador={resolucionesComite.documentoOrigen?.id || null}
         />}
-        <QuickAddCountryModal
-          isOpen={isQuickCountryOpen}
+        {isQuickCountryOpen && <QuickAddCountryModal
+          isOpen
           onClose={() => setIsQuickCountryOpen(false)}
           activeTab={activeTab}
-        />
+        />}
         <WidgetSidebar
           isOpen={isModular && isSidebarOpen}
           onClose={() => setIsSidebarOpen(false)}

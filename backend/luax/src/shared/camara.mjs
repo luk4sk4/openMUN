@@ -19,7 +19,10 @@ const conId = (value, max, extra = () => ({})) => {
     .map(x => ({ id: x.id, nombre: corto(x.nombre, 40), ...extra(x) }));
 };
 
-export const REGLAS_MAYORIA = Object.freeze(['mas_si_que_no', 'dos_tercios_emitidos', 'unanimidad_bloques']);
+export const REGLAS_MAYORIA = Object.freeze(['mas_si_que_no', 'mitad_presentes', 'dos_tercios_emitidos', 'unanimidad_bloques']);
+// A share of all the votes of the chamber, present or not. The majority keeps which one it is (parte): from its
+// number alone nobody can tell three fifths of five from half plus one.
+export const PARTES = Object.freeze({ mitad: total => Math.floor(total / 2) + 1, tres_quintos: total => Math.ceil(total * 3 / 5), dos_tercios: total => Math.ceil(total * 2 / 3), tres_cuartos: total => Math.ceil(total * 3 / 4) });
 export const TIPOS_CAMARA = Object.freeze(['parlamento', 'personajes']);
 export const DISPOSICIONES = Object.freeze(['hemiciclo', 'enfrentada', 'circulo', 'aula']);
 // A committee may have both: a parliament whose members have powers, or a crisis that votes by seats.
@@ -54,8 +57,11 @@ const mayoria = value => {
   if (!isObject(value) || !corto(value.nombre)) return null;
   const votos = entero(value.votos, MAX_MINIMO);
   const regla = REGLAS_MAYORIA.includes(value.regla) ? value.regla : null;
-  const base = votos && entero(value.base, MAX_MINIMO);
-  return votos || regla ? { nombre: corto(value.nombre), ...(regla && { regla }), ...(votos && { votos }), ...(base && { base }) } : null;
+  const parte = !regla && votos && typeof value.parte === 'string' && Object.hasOwn(PARTES, value.parte) ? value.parte : null;
+  // fija: the chair wrote that number, and it stays whatever the seats do.
+  const fija = !parte && votos && value.fija === true;
+  const base = !parte && !fija && votos && entero(value.base, MAX_MINIMO);
+  return votos || regla ? { nombre: corto(value.nombre), ...(regla && { regla }), ...(parte && { parte }), ...(votos && { votos }), ...(fija && { fija }), ...(base && { base }) } : null;
 };
 const turno = value => {
   if (!isObject(value) || !corto(value.nombre)) return null;
@@ -112,16 +118,28 @@ export const mayoriaActiva = (camara, sesion) => (camara?.mayorias ?? []).findIn
 
 export const escanosDe = paises => (Array.isArray(paises) ? paises : []).reduce((total, p) => total + (p?.observador ? 0 : Number(p?.escanos) || 0), 0);
 
+// Every vote there is: a delegation without seats has one.
+export const votosTotales = paises => (Array.isArray(paises) ? paises : []).reduce((total, p) => total + (!p || p.observador ? 0 : Number(p.escanos) || 1), 0);
+
+// A majority that says which share it is follows every vote, and one the chair fixed never moves. The rest come
+// from a template with only their number:
 // «Absoluta: 176» is half plus one of 350 seats. If the chair changes the votes of each party, or one of
 // them leaves the list, the number follows: half plus one stays half plus one, and any other majority
 // keeps its share, rounded up. base: the number it was written with. A chamber without seats (the nine
 // votes of the Security Council) keeps its numbers.
 export function ajustarMayorias(camara, paises) {
   const total = escanosDe(paises);
-  if (!camara?.escanos) return camara;
+  if (!camara?.mayorias) return camara;
+  const todos = votosTotales(paises);
   let cambia = false;
   const mayorias = camara.mayorias.map(m => {
-    if (!m.votos) return m;
+    if (m.parte) {
+      const votos = todos ? Math.min(MAX_MINIMO, PARTES[m.parte](todos)) : m.votos;
+      if (votos === m.votos) return m;
+      cambia = true;
+      return { ...m, votos };
+    }
+    if (!m.votos || m.fija || !camara.escanos) return m;
     const { base: guardada, ...resto } = m;
     const base = guardada ?? m.votos;
     const votos = !total || total === camara.escanos ? base

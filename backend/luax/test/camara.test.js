@@ -44,6 +44,16 @@ test('emptying the list takes the rules away: the next committee is another one'
   assert.equal(act(cargado(), 'setPaises', { paises: grupos().slice(0, 2) }).camara.mayorias.length, 2, 'a shorter list is still the same chamber');
 });
 
+test('half plus one of those present counts who is in the room, and the template keeps its own numbers', () => {
+  const camara = { tipo: 'parlamento', mayorias: [{ nombre: 'Presentes', regla: 'mitad_presentes' }, { nombre: 'Absoluta', votos: 176, parte: 'mitad' }, { nombre: 'Fija', votos: 200, fija: true }, { nombre: 'Rara', votos: 9, parte: 'constructor' }] };
+  let state = cargado({ camara });
+  assert.deepEqual(state.camara.mayorias, [{ nombre: 'Presentes', regla: 'mitad_presentes' }, { nombre: 'Absoluta', parte: 'mitad', votos: 176 }, { nombre: 'Fija', votos: 200, fija: true }, { nombre: 'Rara', votos: 9 }], 'an unknown share is only a number');
+  state = act(state, 'setPaises', { paises: state.paises.map(p => p.id === 'pp' ? { ...p, estatus: 'Ausente' } : p) });
+  assert.equal(resultadoVotacion(state.paises, state.votacionSesion).requeridos, 109, 'half plus one of the 217 present');
+  state = act(state, 'setPaises', { paises: state.paises.filter(p => p.id !== 'pp') });
+  assert.deepEqual(state.camara.mayorias.slice(1, 3).map(m => m.votos), [109, 200]);
+});
+
 test('each majority of a chamber counts its own way', () => {
   const con = (mayoria, votos) => {
     const state = votar(act(cargado(), 'configurarVotacion', { ajustes: ajustesDeMayoria(mayoria) }), votos);

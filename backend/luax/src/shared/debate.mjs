@@ -10,7 +10,7 @@
 
 import { aplicarEnmiendaAArticulos, reconstruirTextoResolucion } from './resolution.mjs';
 import { CLAVES_DESHACER, aplicarInverso, inverso } from './deshacer.mjs';
-import { ajustarMayorias, ajustesDeMayoria, cantidad, escanosDe, fueraDeJuego, habilidadesDe, mayoriaActiva, MAX_MINIMO, normalizarCamara, situacionesDe } from './camara.mjs';
+import { ajustarMayorias, ajustesDeMayoria, cantidad, escanosDe, fueraDeJuego, habilidadesDe, mayoriaActiva, MAX_MINIMO, normalizarCamara, situacionesDe, tienePersonajes } from './camara.mjs';
 import { compararMociones, sePuedeAmpliar, tiposDeMocion } from './mociones.mjs';
 import { PUNTUACION_ACTIONS, abrirPrimeraSesion, conservarIds, esAccionPuntuacion, recordarBajas, reducePuntuacion } from './puntuacion.mjs';
 
@@ -1032,8 +1032,13 @@ const CAMPOS_GRUPO = ['nombre', 'bandera', 'escanos', 'veto', 'observador', 'sig
 
 // The chair writes the rules of their own chamber, or changes the ones of a template, without losing who has
 // already arrived. grupos: the list in its order, each with its id and only the fields that change; `nuevo` adds
-// one. quitar: the ids that leave. Whoever another chair added meanwhile stays, at the end.
-function configurarCamara(state, p) {
+// one. quitar: the ids that leave. Whoever another chair added meanwhile stays, at the end. nombre: what the
+// committee is called, if the chair wrote it there.
+// What the session moves is not in the list, so that it is not put back: recursos has only the counters that
+// were typed, and each power says which one it was (antes) and keeps what it had spent.
+function configurarCamara(anterior, p) {
+  const nombre = text(p.nombre).trim().slice(0, 200);
+  const state = nombre ? set(anterior, { nombreComite: nombre }) : anterior;
   const previa = normalizarCamara(state.camara);
   let paises = list(state.paises);
   if (Array.isArray(p.grupos) || Array.isArray(p.quitar)) {
@@ -1049,6 +1054,8 @@ function configurarCamara(state, p) {
       for (const campo of CAMPOS_GRUPO) {
         if (!Object.hasOwn(grupo, campo)) continue;
         if (grupo[campo] == null) delete siguiente[campo];
+        else if (campo === 'recursos') siguiente.recursos = { ...object(previo?.recursos), ...object(grupo.recursos) };
+        else if (campo === 'habilidades') siguiente.habilidades = habilidadesDe({ habilidades: list(grupo.habilidades).map(h => ({ ...object(h), gastados: habilidadesDe(previo)[object(h).antes]?.gastados ?? 0 })) });
         else siguiente[campo] = grupo[campo];
       }
       if (!text(siguiente.nombre).trim()) return previo ? [previo] : [];
@@ -1058,6 +1065,8 @@ function configurarCamara(state, p) {
   }
   let camara = normalizarCamara(p.camara);
   const sesion = votacionDe(state);
+  // Without characters there is nowhere to bring anyone back from: they all are in play.
+  if (!tienePersonajes(camara)) paises = mapItems(paises, c => c?.situacion == null && c?.sinVotar == null ? c : { ...c, situacion: null, sinVotar: null });
   if (!camara) {
     if (!previa) return set(state, { paises });
     return set(state, { camara: null, paises, votacionSesion: { ...sesion, ...ajustesDeMayoria(), sinAbstencion: false } });
@@ -1065,8 +1074,10 @@ function configurarCamara(state, p) {
   // The numbers just written are for the seats just written: they follow the changes from here on.
   const { escanos: _, ...reglas } = camara;
   const total = escanosDe(paises);
-  const fase = previa?.fase == null ? -1 : reglas.turnos.findIndex(turno => turno.nombre === previa.turnos[previa.fase].nombre);
+  const enFase = turno => turno?.nombre === previa.turnos[previa.fase].nombre;
+  const fase = previa?.fase == null ? -1 : enFase(reglas.turnos[previa.fase]) ? previa.fase : reglas.turnos.findIndex(enFase);
   camara = { ...reglas, ...(total > 0 && { escanos: total }), mayorias: reglas.mayorias.map(({ base: _base, ...m }) => m), fase: fase < 0 ? null : fase };
+  camara = ajustarMayorias(camara, paises);
   // A character whose status is no longer in the list is back in play; the others follow what the list says now.
   const situaciones = new Map(situacionesDe(camara).map(s => [s.id, s]));
   paises = mapItems(paises, c => {

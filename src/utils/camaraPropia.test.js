@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { borradorDe, cambiosDe, erroresDe, grupoNuevo, insignia, leerLista, nuevaClave, paisesDeBorrador, totalDe, votosDeMayoria } from './camaraPropia.js';
+import { borradorDe, cambiosDe, duplicar, erroresDe, grupoNuevo, insignia, leerLista, nuevaClave, paisesDeBorrador, totalDe, votosDeMayoria } from './camaraPropia.js';
 import { reduceDebate } from '../../backend/luax/src/shared/debate.mjs';
 
 const nombreMayoria = clase => ({ mas_si_que_no: 'Más síes que noes', mitad: 'Mitad más uno' })[clase] ?? clase;
@@ -19,7 +19,7 @@ test('the Brazilian chamber written by hand: seats, majorities and badges', () =
   borrador.mayorias.push({ clave: 'm', nombre: 'PEC', clase: 'tres_quintos', votos: '' });
   assert.deepEqual([totalDe(borrador.grupos), votosDeMayoria(borrador.mayorias[2], 513), erroresDe(borrador)], [513, 308, []]);
   const state = enviar({}, borrador);
-  assert.deepEqual(state.camara.mayorias, [{ nombre: 'Más síes que noes', regla: 'mas_si_que_no' }, { nombre: 'Mitad más uno', votos: 257 }, { nombre: 'PEC', votos: 308 }]);
+  assert.deepEqual(state.camara.mayorias, [{ nombre: 'Más síes que noes', regla: 'mas_si_que_no' }, { nombre: 'Mitad más uno', parte: 'mitad', votos: 257 }, { nombre: 'PEC', parte: 'tres_quintos', votos: 308 }]);
   assert.deepEqual([state.camara.escanos, state.votacionSesion.tipoMayoria, state.paises[2].siglas], [513, 'relativa', 'OU']);
   assert.match(decodeURIComponent(state.paises[0].bandera), /^data:image\/svg\+xml,<svg [^]+>PL<\/text><\/svg>$/);
   // Open it again and save without touching anything: nothing changes.
@@ -81,4 +81,96 @@ test('a badge cannot carry anything but its letters', () => {
 test('the drawing and the template use the same groups as the committee', () => {
   const borrador = { ...abrir({}, 'parlamento'), grupos: [grupoNuevo({ nombre: 'A', escanos: '3' }), grupoNuevo({ nombre: 'B' }), grupoNuevo()] };
   assert.deepEqual(paisesDeBorrador(borrador).map(p => [p.nombre, p.escanos]), [['A', 3], ['B', 1]]);
+});
+
+const reducir = (state, type, payload) => reduceDebate(state, { type, id: 'z', at: 3, payload });
+const crisis = n => Array.from({ length: n }, (_, i) => grupoNuevo({ nombre: `Persona ${String.fromCharCode(65 + i)}` }));
+
+test('a majority stays the rule the chair chose, however many people come later', () => {
+  for (const [clase, antes, despues] of [['tres_quintos', 3, 12], ['dos_tercios', 4, 14], ['mitad', 3, 11], ['fija', 5, 5]]) {
+    const borrador = { ...abrir({}, 'personajes'), grupos: crisis(5), mayorias: [{ clave: 'm', nombre: 'La nuestra', clase, votos: '5' }] };
+    const state = enviar({}, borrador);
+    assert.equal(state.camara.mayorias[0].votos, antes, clase);
+    const otro = abrir(state);
+    assert.equal(otro.mayorias[0].clase, clase, 'the editor shows the same rule');
+    assert.equal(enviar(state, { ...otro, grupos: [...otro.grupos, ...crisis(20).slice(5)] }).camara.mayorias[0].votos, despues, clase);
+    // The same when they are added from the list, without the editor.
+    let lista = state;
+    for (const g of crisis(20).slice(5)) lista = reducir(lista, 'agregarPais', { pais: { id: g.id, nombre: g.nombre } });
+    assert.equal(lista.camara.mayorias[0].votos, despues, `${clase}, from the list`);
+  }
+});
+
+test('a majority follows the seats of «Reparto de votos», and a fixed number does not', () => {
+  const borrador = { ...abrir({}, 'parlamento'), grupos: [grupoNuevo({ nombre: 'A', escanos: '2' }), grupoNuevo({ nombre: 'B', escanos: '2' })],
+    mayorias: [{ clave: '1', nombre: 'Dos tercios', clase: 'dos_tercios', votos: '' }, { clave: '2', nombre: 'Todos', clase: 'fija', votos: '4' }] };
+  const state = enviar({}, borrador);
+  const mas = reducir(state, 'asignarVotos', { votos: { [state.paises[0].id]: 38 } });
+  assert.deepEqual(mas.camara.mayorias.map(m => m.votos), [27, 4]);
+});
+
+test('what the session moved while the editor was open stays', () => {
+  const oro = nuevaClave('r');
+  const leonor = grupoNuevo({ nombre: 'Leonor', habilidades: [{ clave: 'a', texto: 'Veta', usos: '2', gastados: 0 }, { clave: 'b', texto: 'Espía', usos: '1', gastados: 0 }], recursos: { [oro]: '10' } });
+  const state = enviar({}, { ...abrir({}, 'personajes'), recursos: [{ id: oro, nombre: 'Oro' }], grupos: [leonor] });
+  const borrador = abrir(state);
+  const tropas = nuevaClave('r');
+  borrador.recursos.push({ id: tropas, nombre: 'Tropas' });
+  borrador.grupos[0].recursos[tropas] = '3';
+  borrador.grupos[0].habilidades = [borrador.grupos[0].habilidades[1], { ...borrador.grupos[0].habilidades[0], texto: 'Veta un decreto' }];
+  let mientras = reducir(state, 'ajustarPersonaje', { id: leonor.id, recurso: oro, cambio: -5 });
+  mientras = reducir(mientras, 'ajustarPersonaje', { id: leonor.id, habilidad: 0, cambio: 1 });
+  const [despues] = reducir(mientras, 'configurarCamara', cambiosDe(borrador, { camara: state.camara, paises: state.paises, nombreMayoria })).paises;
+  assert.deepEqual(despues.recursos, { [oro]: 5, [tropas]: 3 });
+  assert.deepEqual(despues.habilidades, [{ texto: 'Espía', usos: 1, gastados: 0 }, { texto: 'Veta un decreto', usos: 2, gastados: 1 }], 'each power keeps what it had spent, wherever it goes');
+});
+
+test('nobody is left without a vote when the characters go', () => {
+  const state = reducir(enviar({}, { ...abrir({}, 'personajes'), grupos: crisis(2) }), 'configurarCamara', {});
+  assert.equal(state.camara, null);
+  for (const sin of [{ camara: null }, { camara: { tipo: 'parlamento', mayorias: [{ nombre: 'Simple', regla: 'mas_si_que_no' }] } }]) {
+    const con = enviar({}, { ...abrir({}, 'personajes'), grupos: crisis(2) });
+    const preso = reducir(con, 'actualizarPais', { id: con.paises[0].id, nuevosCampos: { situacion: 'detenido', sinVotar: true } });
+    const [libre] = reducir(preso, 'configurarCamara', sin).paises;
+    assert.deepEqual([libre.situacion, libre.sinVotar], [null, null]);
+  }
+});
+
+test('the veto, the observers and the committee name are written here too', () => {
+  const state = enviar({}, { ...abrir({}, 'parlamento'), comite: ' Consejo ', grupos: [grupoNuevo({ nombre: 'Francia', veto: true }), grupoNuevo({ nombre: 'Palaos', observador: true })] });
+  assert.deepEqual([state.nombreComite, state.paises.map(p => [p.veto, p.observador, p.bandera])], ['Consejo', [[true, undefined, 'fr'], [false, true, 'pw']]]);
+  assert.equal(paisesDeBorrador(abrir(state))[0].veto, true, 'a template keeps it');
+  const sin = abrir(state);
+  sin.grupos[0].veto = false;
+  assert.ok(!enviar(state, sin).paises[0].veto);
+  assert.equal('nombre' in cambiosDe({ ...abrir(state), comite: '' }, { camara: state.camara, paises: state.paises, nombreMayoria }), false, 'an empty name does not erase it');
+});
+
+test('a new name brings its own flag and initials, and what was chosen stays', () => {
+  const nombres = grupos => { const state = enviar({}, { ...abrir({}, 'parlamento'), grupos }); const b = abrir(state); b.grupos.forEach((g, i) => { g.nombre = ['Argentina', 'Unión Popular', 'Otro nombre', 'Con foto'][i]; }); return enviar(state, b).paises; };
+  const foto = 'data:image/webp;base64,AAAA';
+  const [pais, partido, propias, imagen] = nombres([grupoNuevo({ nombre: 'Brasil' }), grupoNuevo({ nombre: 'Partido Liberal' }), grupoNuevo({ nombre: 'Lista', siglas: 'ZZ' }), grupoNuevo({ nombre: 'Foto', bandera: foto })]);
+  assert.deepEqual([pais.bandera, partido.siglas, propias.siglas, imagen.bandera], ['ar', 'UP', 'ZZ', foto]);
+});
+
+test('characters are pasted in fixed columns', () => {
+  assert.deepEqual(leerLista('Allen Dulles; Director; CIA\nAgente 47\nLeonor; Reina; ; 3', { personajes: true }), [{ nombre: 'Allen Dulles', cargo: 'Director', bloque: 'CIA' }, { nombre: 'Agente 47' }, { nombre: 'Leonor', cargo: 'Reina', escanos: '3' }]);
+});
+
+test('the phases keep their exact time, and the one under way stays when two have the same name', () => {
+  const borrador = { ...abrir({}, 'parlamento'), grupos: crisis(2), turnos: [['Ronda', '0:45'], ['Ronda', '1:50'], ['Fin', '']].map(([nombre, minutos], i) => ({ clave: `t${i}`, nombre, minutos, nota: '' })) };
+  const state = reducir(enviar({}, borrador), 'iniciarFase', { indice: 1 });
+  assert.deepEqual(state.camara.turnos.map(x => x.segundos), [45, 110, 0]);
+  assert.deepEqual(enviar(state, abrir(state)), state);
+});
+
+test('a copy of a character has a name of its own and its powers unspent', () => {
+  const grupos = [grupoNuevo({ nombre: 'Guardia', habilidades: [{ clave: 'a', antes: 0, texto: 'Vigila', usos: '1', gastados: 1 }] }), grupoNuevo({ nombre: 'Guardia 2' })];
+  const [uno, copia, dos] = duplicar(grupos, 0);
+  assert.deepEqual([uno.nombre, copia.nombre, dos.nombre, copia.habilidades[0].gastados, copia.id !== uno.id], ['Guardia', 'Guardia 3', 'Guardia 2', 0, true]);
+});
+
+test('pictures that would not fit in the room are said before saving', () => {
+  const grupos = Array.from({ length: 8 }, (_, i) => grupoNuevo({ nombre: `P${i}`, bandera: `data:image/png;base64,${'A'.repeat(100_000)}` }));
+  assert.deepEqual(erroresDe({ ...abrir({}, 'personajes'), grupos }).map(e => e.error), ['errorPeso']);
 });

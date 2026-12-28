@@ -60,7 +60,7 @@ export function MayoriasCamara({ camara, sesion }) {
   return (
     <div className="vote-rules-options vote-rules-chamber" role="group" aria-label={t('voting.majorityRequired')}>
       {camara.mayorias.map((m, i) => (
-        <button key={m.nombre} type="button" aria-pressed={i === activa} onClick={() => configurarVotacion(ajustesDeMayoria(m))}
+        <button key={i} type="button" aria-pressed={i === activa} onClick={() => configurarVotacion(ajustesDeMayoria(m))}
           title={m.regla === 'mas_si_que_no' ? t('voting.requiredRelative') : undefined}>{m.nombre}{m.votos ? `: ${m.votos}` : ''}</button>
       ))}
     </div>

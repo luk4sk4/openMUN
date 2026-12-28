@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, Download, Plus, Upload, X } from 'lucide-react';
 import { useConfirm } from '../../context/ConfirmContext';
+import { useAvisoSalir } from '../../hooks/useAvisoSalir';
 import { useDialog } from '../../hooks/useDialog';
 import { LIMITES, reloj } from '../../debates/formatos';
 import { archivoDe, borradorFormato, discursoNuevo, equipoNuevo, erroresFormato, formatoDe, leerArchivo, totalSegundos } from '../../debates/borrador';
@@ -45,6 +46,15 @@ export default function EditorFormato({ formato, bases, textos, onGuardar, onRes
     onClose();
   };
   const dialogRef = useDialog(true, cerrar);
+  useAvisoSalir(b !== original);
+  // Partir de otro formato cambia todo lo escrito: se pregunta si ya se había tocado algo (el nombre se conserva).
+  const [partida, setPartida] = useState(b);
+  const partirDe = async (id, reglasBase, nombre) => {
+    const tocado = JSON.stringify({ ...b, nombre: '' }) !== JSON.stringify({ ...partida, nombre: '' });
+    if (tocado && !await confirm({ title: tx('partirTitulo'), message: tx('partirMensaje'), confirmText: tx('partirSi'), cancelText: tx('descartarNo'), type: 'warning' })) return;
+    const nueva = borradorFormato(reglasBase, textos, nombre ?? b.nombre);
+    setBase(id); setB(nueva); setPartida(nueva);
+  };
   const irA = destino => { setSeccion(destino); cuerpo.current?.scrollTo({ top: 0 }); };
   const reglas = () => {
     const [primero] = erroresFormato(b, { propio: conNombre });
@@ -73,7 +83,7 @@ export default function EditorFormato({ formato, bases, textos, onGuardar, onRes
     if (!elegido) return;
     const leido = elegido.size < 1_000_000 ? leerArchivo(await elegido.text()) : null;
     setArchivoMalo(!leido);
-    if (leido) { setBase(''); setB(borradorFormato(leido.reglas, textos, leido.nombre)); }
+    if (leido) await partirDe('', leido.reglas, leido.nombre);
   };
   const quitarEquipo = i => setB(previo => ({ ...previo, equipos: previo.equipos.filter((_, k) => k !== i), orden: previo.orden.map(d => (d.equipo === previo.equipos[i].id ? { ...d, equipo: '' } : d)) }));
   const texto = (clave, max, extra) => <input value={b[clave]} maxLength={max} aria-invalid={Boolean(errorDe(clave))} onChange={e => cambiar({ [clave]: e.target.value })} {...extra} />;
@@ -97,7 +107,7 @@ export default function EditorFormato({ formato, bases, textos, onGuardar, onRes
               {nuevo && (
                 <fieldset><legend>{tx('partir')}</legend>
                   <div className="editor-chips">
-                    {bases.map(([id, nombre, suyas]) => <button key={id} type="button" aria-pressed={base === id} onClick={() => { setBase(id); setB(previo => borradorFormato(suyas, textos, previo.nombre)); }}>{nombre}</button>)}
+                    {bases.map(([id, nombre, suyas]) => <button key={id} type="button" aria-pressed={base === id} onClick={() => partirDe(id, suyas)}>{nombre}</button>)}
                     <button type="button" onClick={() => archivo.current.click()}><Upload size={14} aria-hidden="true" /> {tx('importar')}</button>
                     <input ref={archivo} type="file" accept=".json,application/json" hidden onChange={importar} />
                   </div>

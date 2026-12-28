@@ -109,6 +109,23 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
   });
 }
 
+test('two tabs follow each other, so neither erases what the other wrote', { timeout: 60_000 }, async () => {
+  const { context, page, close } = await open(1440, 'dark');
+  try {
+    await button(page, 'Académico').waitFor({ timeout: 30_000 });
+    const other = await context.newPage();
+    await other.goto(app.url + '/debates');
+    await button(other, 'Crear formato').click();
+    await other.getByLabel('Nombre', { exact: true }).fill('Liga del cole');
+    await button(other, 'Guardar').click();
+    await button(page, 'Liga del cole').waitFor();
+    await page.getByLabel('Moción').fill('Esta casa prohibiría los deberes');
+    await other.reload();
+    await button(other, 'Liga del cole').waitFor();
+    assert.equal(await other.getByLabel('Moción').inputValue(), 'Esta casa prohibiría los deberes');
+  } finally { await close(); }
+});
+
 test('the teams of today have a name, and the clock can count down', { timeout: 60_000 }, async () => {
   const { page, errors, shot, close } = await open(375, 'dark');
   try {
@@ -218,6 +235,8 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
       assert.equal(await page.locator('.debates-orden li').count(), 7);
       await button(page, 'Ajustar').click();
       await editor.getByRole('button', { name: 'Restaurar el original' }).click();
+      await page.getByText('¿Restaurar el original?').waitFor();
+      await page.getByRole('button', { name: 'Restaurar el original' }).first().click();
       await editor.waitFor({ state: 'detached' });
       await page.getByText('Puntos de 1:00 a 6:00').waitFor();
       await button(page, 'British Parliamentary').waitFor();

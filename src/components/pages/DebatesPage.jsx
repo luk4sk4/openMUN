@@ -87,7 +87,14 @@ export default function DebatesPage({ onBack }) {
   // El tiempo hablado se apunta al parar; mientras corre, se calcula desde que empezó.
   const parado = p => ({ desde: null, usados: p.desde ? { ...p.usados, [p.i]: (p.usados[p.i] || 0) + (Date.now() - p.desde) / 1000 } : p.usados });
 
-  useEffect(() => { guardar(CLAVE, estado); }, [estado]);
+  // Con la página en dos pestañas, cada una sigue lo que hace la otra: si no, la última en tocar algo borraría lo demás.
+  const deOtra = useRef(null);
+  useEffect(() => { if (estado !== deOtra.current) guardar(CLAVE, estado); }, [estado]);
+  useEffect(() => {
+    const seguir = e => { if (e.key === CLAVE && e.newValue) { deOtra.current = leer(); setEstado(deOtra.current); } };
+    window.addEventListener('storage', seguir);
+    return () => window.removeEventListener('storage', seguir);
+  }, []);
 
   useEffect(() => {
     const descripcion = document.querySelector('meta[name="description"]');
@@ -188,6 +195,10 @@ export default function DebatesPage({ onBack }) {
     setPreparado(false);
     setEditando(null);
   };
+  const restaurar = async () => {
+    const { restaurarTitulo, restaurarMensaje, restaurar: si, cancelar } = textos.editor;
+    if (await confirm({ title: restaurarTitulo, message: restaurarMensaje, confirmText: si, cancelText: cancelar, type: 'warning' })) guardarFormato(normalizarFormato(FORMATOS[formato]));
+  };
   const borrarFormato = async () => {
     const { borrarTitulo, borrarMensaje, borrar, cancelar } = textos.editor;
     if (!await confirm({ title: borrarTitulo, message: borrarMensaje.replace('{nombre}', propio.nombre), confirmText: borrar, cancelText: cancelar, type: 'danger' })) return;
@@ -227,7 +238,7 @@ export default function DebatesPage({ onBack }) {
 
         {editando && <Suspense fallback={null}><EditorFormato formato={editando} textos={textos} onClose={() => setEditando(null)} onGuardar={guardarFormato} onBorrar={borrarFormato}
           bases={[...Object.keys(FORMATOS).map(f => [f, nombreFormato(f), reglasDe(estado, f)]), ...estado.propios.map(f => [f.id, f.nombre, f])]}
-          onRestaurar={() => guardarFormato(normalizarFormato(FORMATOS[formato]))} /></Suspense>}
+          onRestaurar={restaurar} /></Suspense>}
 
         <div className="debates-mocion">
           <label>{textos.mocion}
@@ -262,7 +273,7 @@ export default function DebatesPage({ onBack }) {
               <p><span>0:00</span><span>{abierto && pon(textos.tramo, reloj(abierto[1]), reloj(abierto[0]))}</span><span>{reloj(total)}</span></p>
             </div>
             <p className="debates-fase" role="status" data-fase={enPunto ? 'punto' : fase}>
-              <Hand size={18} aria-hidden="true" />{enPunto ? pon(textos.puntoEnCurso, Math.ceil((puntoHasta - ahora) / 1000)) : pon(textos.momento[fase], reloj(abierto?.[1] ?? 0), reloj(abierto?.[0] ?? 0))}
+              <Hand size={18} aria-hidden="true" />{enPunto ? <span>{textos.puntoEnCurso}<span aria-hidden="true">: {Math.ceil((puntoHasta - ahora) / 1000)} s</span></span> : pon(textos.momento[fase], reloj(abierto?.[1] ?? 0), reloj(abierto?.[0] ?? 0))}
             </p>
             <div className="debates-mandos">
               <button type="button" className="debates-boton is-principal" onClick={marcha}>

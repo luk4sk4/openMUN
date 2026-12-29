@@ -57,17 +57,15 @@ Desde el esquema 8 el guardado en la nube va al backend de OpenMUN, como todo lo
 
 ## Puerto 80
 
-Solo redirige `openmun.app` y `www` a HTTPS. Los navegadores no lo usan (`.app` está en la lista de precarga HSTS), pero un rastreador que empiece por `http://` no recibía respuesta. Cualquier otro nombre, incluida la API, se queda sin respuesta (444). **Pendiente de abrir en LUAX**, en este orden:
+Solo redirige `openmun.app` y `www` a HTTPS. Los navegadores no lo usan (`.app` está en la lista de precarga HSTS), pero un rastreador que empiece por `http://` no recibía respuesta. Cualquier otro nombre, incluida la API, se queda sin respuesta (444). **Abierto desde el 30 de diciembre de 2026** (hora de Madrid):
 
-1. Instalar `openmun.nginx.conf` y `pruebas.nginx.conf` con copia previa, `sudo nginx -t` y recargar. Si `nginx -t` avisa de un `default_server` duplicado en el 80, hay otro sitio activo que ya lo usa: `sudo grep -rn "listen.*80" /etc/nginx/sites-enabled/`.
-2. Abrir el puerto en LUAX, antes de la regla `REJECT` de `INPUT`:
-   ```bash
-   sudo iptables -L INPUT -n --line-numbers          # número de la regla del 443
-   sudo iptables -I INPUT <número> -p tcp -m state --state NEW --dport 80 -j ACCEPT
-   ```
-   Para que sobreviva a un reinicio, añadir la misma línea junto a la del 443 en `/etc/iptables/rules.v4` (con copia previa). No usar `netfilter-persistent save`: guardaría también las reglas que crea Docker.
-3. Abrirlo en OCI: *security list* de la subred, regla de entrada TCP 80 desde `0.0.0.0/0`.
-4. Comprobar desde fuera: `curl -sI http://openmun.app/privacy` debe dar `301` con `Location: https://openmun.app/privacy`. `scripts/security/scan-surface.sh` ya espera 22, 80 y 443, así que falla hasta que el puerto esté abierto.
+- **Nginx:** `openmun.nginx.conf` y `pruebas.nginx.conf` instalados. La copia previa de los dos sitios y de `rules.v4` está en `/home/ubuntu/openmun-backups/nginx.20261229T231339Z`.
+- **Cortafuegos de LUAX:** regla `-A INPUT -p tcp -m state --state NEW -m tcp --dport 80 -j ACCEPT`, justo después de la del 443, activa y guardada en `/etc/iptables/rules.v4`. No usar `netfilter-persistent save`: guardaría también las reglas que crea Docker.
+- **OCI:** no hizo falta cambiar nada; el puerto ya llegaba a LUAX.
+
+Comprobar desde fuera: `curl -sI http://openmun.app/privacy` debe dar `301` con `Location: https://openmun.app/privacy`. `scripts/security/scan-surface.sh` espera 22, 80 y 443, y comprueba la redirección.
+
+Para volver a cerrarlo: `sudo iptables -D INPUT -p tcp -m state --state NEW -m tcp --dport 80 -j ACCEPT` y quitar la misma línea de `rules.v4`.
 
 ## Páginas para buscadores
 

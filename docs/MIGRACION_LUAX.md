@@ -213,7 +213,7 @@ Los archivos de guías, documentos de posición, correcciones y resoluciones viv
 
 Desde el 28 de noviembre de 2026 todos los sitios de LUAX usan un único certificado de Let's Encrypt, `openmun`, para `openmun.app`, `www`, `api`, `pruebas`, `pruebasapi` y `supabase`. Antes usaban el certificado *Origin CA* de Cloudflare (`/etc/ssl/certificado.pem`), que los navegadores rechazan en cuanto Cloudflare deja de hacer de proxy. Let's Encrypt es de confianza pública, así que sirve en los dos casos: con el registro DNS en proxy (Cloudflare en modo *Full (strict)*) y con el registro en «solo DNS», que es como se evitan los bloqueos de LaLiga.
 
-- **Validación DNS-01.** El puerto 80 sigue cerrado (`.app` está en la lista de precarga HSTS y ningún navegador lo usa). Certbot demuestra la propiedad del dominio creando un registro TXT con un token de la API de Cloudflare (Zona → DNS → Editar, solo `openmun.app`). El token vive en `/root/.secrets/cloudflare.ini` (modo 600), lo crea y guarda el propietario del proyecto y nunca entra en git ni en el chat.
+- **Validación DNS-01.** El puerto 80 solo redirige a HTTPS desde el 30 de diciembre de 2026 ([SIN_CLOUDFLARE.md](SIN_CLOUDFLARE.md), «Puerto 80») y los certificados no lo usan: Certbot demuestra la propiedad del dominio creando un registro TXT con un token de la API de Cloudflare (Zona → DNS → Editar, solo `openmun.app`). El token vive en `/root/.secrets/cloudflare.ini` (modo 600), lo crea y guarda el propietario del proyecto y nunca entra en git ni en el chat.
 - **Emisión:**
   ```bash
   sudo certbot certonly --dns-cloudflare --dns-cloudflare-credentials /root/.secrets/cloudflare.ini \

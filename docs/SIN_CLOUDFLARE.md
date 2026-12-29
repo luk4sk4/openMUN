@@ -55,6 +55,24 @@ Desde el esquema 8 el guardado en la nube va al backend de OpenMUN, como todo lo
 - **Dos conferencias a la vez** ([RESULTADOS_CARGA.md](RESULTADOS_CARGA.md)): el 28 de noviembre, desde el PC del responsable (una sola IP, como una sede) contra `pruebasapi`, a través de Nginx y TLS. Fueron 2.140 personas (2 conferencias × 1.070) conectadas a la vez, entrando, votando, enviando y moderando notas en la misma ventana de 10 s. Pasaron dos veces seguidas sin perder, duplicar ni filtrar un solo mensaje entre conferencias o comités. El p95 más alto en vivo fue entrar al comité (1,1–1,3 s, límite 1,5 s); el p95 más alto guardado, 930 ms (crear una tarea). El servidor llegó al 80–91 % de un núcleo y 331 MB.
 - **Visitas** ([openmun-analytics.conf](../backend/luax/deploy/openmun-analytics.conf)): Nginx registra cada petición con la IP acortada (/24 o /48), la ruta sin parámetros, el dominio de origen y el navegador. Se guardan 14 días (`/etc/logrotate.d/openmun`). GoAccess rehace el informe cada 10 minutos en `https://openmun.app/admin/trafico/` (usuario `admin`; la contraseña la eligió el responsable y está en `/etc/nginx/openmun-stats.htpasswd`). Hasta que `openmun.app` apunte a LUAX, el informe se consulta con `curl --resolve openmun.app:443:82.70.73.77` o desde un navegador con esa resolución.
 
+## Puerto 80
+
+Solo redirige `openmun.app` y `www` a HTTPS. Los navegadores no lo usan (`.app` está en la lista de precarga HSTS), pero un rastreador que empiece por `http://` no recibía respuesta. Cualquier otro nombre, incluida la API, se queda sin respuesta (444). **Pendiente de abrir en LUAX**, en este orden:
+
+1. Instalar `openmun.nginx.conf` y `pruebas.nginx.conf` con copia previa, `sudo nginx -t` y recargar. Si `nginx -t` avisa de un `default_server` duplicado en el 80, hay otro sitio activo que ya lo usa: `sudo grep -rn "listen.*80" /etc/nginx/sites-enabled/`.
+2. Abrir el puerto en LUAX, antes de la regla `REJECT` de `INPUT`:
+   ```bash
+   sudo iptables -L INPUT -n --line-numbers          # número de la regla del 443
+   sudo iptables -I INPUT <número> -p tcp -m state --state NEW --dport 80 -j ACCEPT
+   ```
+   Para que sobreviva a un reinicio, añadir la misma línea junto a la del 443 en `/etc/iptables/rules.v4` (con copia previa). No usar `netfilter-persistent save`: guardaría también las reglas que crea Docker.
+3. Abrirlo en OCI: *security list* de la subred, regla de entrada TCP 80 desde `0.0.0.0/0`.
+4. Comprobar desde fuera: `curl -sI http://openmun.app/privacy` debe dar `301` con `Location: https://openmun.app/privacy`. `scripts/security/scan-surface.sh` ya espera 22, 80 y 443, así que falla hasta que el puerto esté abierto.
+
+## Páginas para buscadores
+
+`/privacy`, `/terms` y `/create-conference` tienen su propio HTML (`dist/privacy.html`…), con título, canónica y texto propios, para los buscadores que no ejecutan JavaScript. Lo genera el *build* desde `es.json` ([search-pages.mjs](../scripts/support/search-pages.mjs)). Nginx lo sirve con el `location` de esas tres rutas; con el sitio de Nginx anterior siguen respondiendo la portada, como antes. Tras publicar: `curl -s https://openmun.app/privacy | grep canonical` debe dar `https://openmun.app/privacy`.
+
 ## Volver atrás
 
 - **Un registro DNS:** volver a ponerlo en proxy («nube naranja»). El certificado de Let's Encrypt sigue siendo válido para Cloudflare en *Full (strict)*. Si se vuelve a poner `api` en proxy, hay que restaurar antes `cloudflare-realip.conf` desde `nginx-backups`, o todos los visitantes compartirán las IP de Cloudflare en los límites. Para volver a servir `openmun.app` desde el Worker, hay que borrar su `A` y volver a añadir el dominio personalizado en el Worker.

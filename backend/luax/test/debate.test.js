@@ -728,6 +728,20 @@ test('delegate requests to speak follow the room settings', () => {
   assert.equal(run('solicitarPalabra', { country: 'Chile', speechType: 'GSL' }, disabled), disabled);
 });
 
+test('a delegation without a stored flag never takes the UN one: the screens find its flag by name', () => {
+  const state = deepFreeze({ ...base(), paises: [{ id: 'fr', nombre: 'Francia', estatus: 'Presente' }], oradoresCola: [], oradoresCaucus: [],
+    speakingRequests: ['GSL', 'CAUCUS', 'MOTION'].map(speechType => ({ id: speechType, country: 'Francia', bandera: null, speechType })) });
+  const accept = requestId => run('procesarSolicitud', { requestId, decision: 'accept' }, state);
+  assert.equal(accept('GSL').oradoresCola[0].bandera, '');
+  assert.equal(accept('CAUCUS').oradoresCaucus[0].bandera, '');
+  assert.equal(accept('MOTION').mociones.find(m => m.id === 'act-1').bandera, '');
+  const direct = deepFreeze({ ...state, roomSettings: { speakerRequestMode: 'direct', caucusRequestMode: 'direct' } });
+  assert.equal(run('solicitarPalabra', { country: 'Francia', speechType: 'GSL' }, direct).oradoresCola[0].bandera, '');
+  assert.equal(run('solicitarPalabra', { country: 'Francia', speechType: 'CAUCUS' }, direct).oradoresCaucus[0].bandera, '');
+  const speaking = deepFreeze({ ...state, oradoresCola: [{ id: 'o1', nombre: 'Chile', bandera: '🇨🇱' }] });
+  assert.equal(run('cederTiempo', { tipo: 'delegado', destinoPaisName: 'Francia' }, speaking).oradoresCola[0].bandera, '');
+});
+
 test('moderators process requests from the server copy, not from the client', () => {
   const accepted = run('procesarSolicitud', { requestId: 'r1', decision: 'accept', requestData: { country: 'Chile' } });
   assert.deepEqual(accepted.speakingRequests.map(r => r.id), ['r2']);

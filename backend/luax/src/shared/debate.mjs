@@ -365,11 +365,13 @@ export function speakingOutcome(state, speechType) {
 
 const findCountry = (state, name) => list(state.paises).find(p => lower(p?.nombre) === lower(name));
 
+// Without a known flag it stays empty: the screens then find it by the delegation's name. Writing the
+// UN flag here would hide the country's own.
 function flagFor(state, paisObj, name) {
   const match = findCountry(state, name);
   const explicit = isObject(paisObj) && typeof paisObj.bandera === 'string' && paisObj.bandera && paisObj.bandera !== UN_FLAG ? paisObj.bandera : null;
   const suggested = isObject(paisObj) && typeof paisObj.banderaSugerida === 'string' && paisObj.banderaSugerida ? paisObj.banderaSugerida : null;
-  return match?.bandera || explicit || suggested || UN_FLAG;
+  return match?.bandera || explicit || suggested || '';
 }
 
 function registrarVotoPais(state, countryIdentifier, voto) {
@@ -801,7 +803,7 @@ function procesarSolicitud(state, payload, id, at) {
       tiempoTotal: details.tiempoTotal || 0,
       tiempoOrador: details.tiempoOrador || 0,
       solicitudId: req.id, // so the delegation can follow what becomes of what it asked
-      bandera: pais?.bandera || req.bandera || UN_FLAG,
+      bandera: pais?.bandera || req.bandera || '',
       ...(details.personalizada === true && { personalizada: true }),
       ...(details.ampliacion === true && { ampliacion: true })
     }, id, at);
@@ -892,9 +894,9 @@ function cederTiempo(state, payload, id, at) {
   if (payload.tipo === 'preguntas') return set(state, { oradoresCola: [{ ...actual, preguntas: true }, ...cola.slice(1)] });
   if (payload.tipo === 'delegado' && payload.destinoPaisName) {
     const next = intervencion(state, at, actual.nombre, tiempoInicial, tiempoHablado, 0);
-    const pais = list(state.paises).find(p => p?.nombre === payload.destinoPaisName) || { nombre: text(payload.destinoPaisName), bandera: UN_FLAG };
+    const pais = list(state.paises).find(p => p?.nombre === payload.destinoPaisName) || { nombre: text(payload.destinoPaisName) };
     // tiempoCedido: what the new speaker has, so the log does not count the first speaker's time again.
-    return set(next, { oradoresCola: [{ id, nombre: pais.nombre, bandera: pais.bandera || UN_FLAG, tiempoCedido: Math.max(0, segundosRestantes) }, ...cola.slice(1).filter(o => o?.nombre !== pais.nombre)] });
+    return set(next, { oradoresCola: [{ id, nombre: pais.nombre, bandera: pais.bandera || '', tiempoCedido: Math.max(0, segundosRestantes) }, ...cola.slice(1).filter(o => o?.nombre !== pais.nombre)] });
   }
   return state;
 }
@@ -1197,7 +1199,7 @@ function reduceAction(current, action) {
         if (!pais || vistos.has(pais)) return [];
         vistos.add(pais);
         const tiempo = entero(seconds(turno.segundos));
-        return [{ id: id + '_' + i, nombre: pais.nombre, bandera: pais.bandera || UN_FLAG, ...(tiempo && { tiempoCedido: tiempo }) }];
+        return [{ id: id + '_' + i, nombre: pais.nombre, bandera: pais.bandera || '', ...(tiempo && { tiempoCedido: tiempo }) }];
       });
       return oradoresCola.length ? controlarReloj({ ...current, oradoresCola }, 'next_speaker', { modo: 'GSL' }, at) : current;
     }

@@ -104,6 +104,7 @@ export default function PrivacyPolicyPage({ isLight: propIsLight, onBack }) {
             <li>{t('privacy.secRetCloud')}</li>
             <li>{t('privacy.secRetSessions')}</li>
             <li>{t('privacy.secRetLogs')}</li>
+            <li>{t('privacy.secRetBackups')}</li>
           </ul>
         </section>
 

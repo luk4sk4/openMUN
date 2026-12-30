@@ -76,6 +76,7 @@ export const SEARCH_PAGES = [
       li secRetCloud
       li secRetSessions
       li secRetLogs
+      li secRetBackups
       h2 sec2Title
       p sec2Intro
       li sec2Finalidad

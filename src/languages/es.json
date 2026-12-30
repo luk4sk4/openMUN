@@ -1189,6 +1189,7 @@
     "secRetCloud": "Copias de la cuenta en la nube: un año después de la última vez que se guardaron. La cuenta se borra cuando lleva un año sin copias ni cambios.",
     "secRetSessions": "Sesiones de acceso: caducan 8 horas después de su último uso.",
     "secRetLogs": "Registro anónimo de visitas: 14 días (ver sección 6).",
+    "secRetBackups": "Copias de seguridad diarias del servidor: 30 días. Lo que se borra del servicio puede seguir en ellas hasta ese plazo. Se guardan en nuestro propio servidor y solo se usan para recuperar el servicio si algo falla.",
     "sec2Title": "3. Correo Electrónico de Contacto",
     "sec2Intro": "Si decides voluntariamente indicar un correo electrónico al crear la conferencia:",
     "sec2Finalidad": "Finalidad: se guarda como contacto de la organización de la conferencia. OpenMUN no envía copias de respaldo por correo.",
@@ -1213,7 +1214,7 @@
     "sec6Desc": "Tienes derecho a acceder, rectificar, limitar o solicitar la supresión de los datos que conservemos en nuestro servidor (incluida la eliminación de conferencias, perfiles, del correo de contacto o de tu cuenta en la nube). Las copias de la cuenta en la nube puedes borrarlas tú mismo desde ella. Si una organización ha añadido tu perfil a su conferencia, puedes pedir a esa organización o a nosotros que lo corrija o lo borre. Para ejercer estos derechos, escríbenos a contacto@openmun.app.",
     "sec7Title": "8. Código Abierto y Transparencia",
     "sec7Desc": "OpenMUN es un proyecto de Software Libre e independiente. Cualquiera puede auditar el código fuente público en nuestro repositorio de GitHub para verificar el funcionamiento técnico y el respeto estricto a la privacidad.",
-    "lastUpdatedOn": "Última actualización: 30 de noviembre de 2026",
+    "lastUpdatedOn": "Última actualización: 30 de diciembre de 2026",
     "sec8Title": "9. Contacto",
     "sec8Desc": "Si tienes dudas sobre esta política o sobre la gestión técnica de los datos, contáctanos en contacto@openmun.app."
   },

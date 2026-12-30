@@ -13,6 +13,11 @@ for (const lang of ['es', 'en']) {
     assert.match(terms.independenceDesc, /openmun\.app/);
   });
 
+  test(`the privacy policy says how long the daily backups keep what was deleted (${lang})`, () => {
+    const [, days] = read('../backend/luax/deploy/openmun-backup.sh').match(/KEEP_DAYS:-(\d+)/);
+    assert.match(privacy.secRetBackups, new RegExp(`\\b${days}\\b`));
+  });
+
   // It was «November» plus the current year: every January the texts claimed to be a year newer.
   test(`the date of the last change is written, not worked out from today (${lang})`, () => {
     for (const text of [terms.lastUpdatedOn, privacy.lastUpdatedOn]) assert.match(text, /\b20\d\d\b/);

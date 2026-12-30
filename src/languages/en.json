@@ -1189,6 +1189,7 @@
     "secRetCloud": "Cloud account copies: one year after they were last saved. The account is deleted once it has had no copies and no changes for a year.",
     "secRetSessions": "Sign-in sessions: they expire 8 hours after they were last used.",
     "secRetLogs": "Anonymized visit log: 14 days (see section 6).",
+    "secRetBackups": "Daily server backups: 30 days. What is deleted from the service may stay in them until then. They are kept on our own server and are only used to recover the service if something fails.",
     "sec2Title": "3. Contact Email",
     "sec2Intro": "If you voluntarily provide an email address when creating the conference:",
     "sec2Finalidad": "Purpose: it is kept as the conference organization's contact. OpenMUN does not send backup copies by email.",
@@ -1213,7 +1214,7 @@
     "sec6Desc": "You have the right to access, rectify, restrict, or request the deletion of the data we keep on our server (including deleting conferences, profiles, the contact email, or your cloud account). You can delete cloud account copies yourself from the account. If an organization has added your profile to its conference, you can ask that organization or us to correct or delete it. To exercise these rights, write to contacto@openmun.app.",
     "sec7Title": "8. Open Source and Transparency",
     "sec7Desc": "OpenMUN is an independent Free Software project. Anyone can audit the public source code on our GitHub repository to verify technical operation and strict respect for privacy.",
-    "lastUpdatedOn": "Last updated: 30 November 2026",
+    "lastUpdatedOn": "Last updated: 30 December 2026",
     "sec8Title": "9. Contact",
     "sec8Desc": "If you have questions regarding this policy or the technical handling of data, reach us at contacto@openmun.app."
   },

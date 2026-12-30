@@ -71,7 +71,7 @@ for (const [name, seed] of Object.entries(remembered)) {
       await page.getByText('Claves de este comité online').waitFor();
       // They have just accepted a conference: nothing on the page may say there is none.
       await page.getByText('Estás Online · Conferencia propia').waitFor();
-      assert.match(await online().innerText(), /Conferencia propia/);
+      assert.match(await page.locator('.dashboard-mode-switch').getAttribute('title'), /^Online · Conferencia propia/, 'the bar says it at every width');
       assert.equal(await page.getByText(/sin conferencia/i).count(), 0);
 
       // Local and back: it is its own conference now, so there is nothing to ask.

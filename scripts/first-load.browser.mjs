@@ -10,6 +10,7 @@ import { gzipSync } from 'node:zlib';
 import { after, before, test } from 'node:test';
 import { build, preview } from 'vite';
 import { chromium } from 'playwright';
+import { SEARCH_PAGES, SITE } from './support/search-pages.mjs';
 
 const BUDGET_KB = 420; // JS and CSS, gzip. It takes 387 KB; it was 913 KB with the document engines and both languages.
 const outDir = mkdtempSync(join(tmpdir(), 'openmun-build-'));
@@ -80,4 +81,26 @@ test('after one visit the page opens with no network', { timeout: 60_000 }, asyn
   await page.locator('.dashboard-tabs-scroll button', { hasText: 'GSL' }).click();
   await page.locator('.timer-readout-digits').first().waitFor();
   await context.close();
+});
+
+test('the pages in the sitemap read as themselves without JavaScript, and open the app with it', { timeout: 60_000 }, async () => {
+  const plain = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 375, height: 800 } });
+  const app = await browser.newContext({ serviceWorkers: 'block', locale: 'es-ES' });
+  await app.addInitScript(() => localStorage.setItem('openmun_legal_accepted_v1', 'true'));
+  const reader = await plain.newPage();
+  const visitor = await app.newPage();
+  const errors = [];
+  visitor.on('pageerror', error => errors.push(error.message));
+  for (const { path } of SEARCH_PAGES) {
+    await reader.goto(url + path.slice(1));
+    assert.equal(await reader.locator('link[rel="canonical"]').getAttribute('href'), SITE + path);
+    assert.equal(await reader.locator('.om-pre h1').count(), 1);
+    assert.ok(await reader.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${path} overflows at 375 px`);
+    await visitor.goto(url + path.slice(1));
+    await visitor.locator('.om-pre').waitFor({ state: 'detached' });
+    await visitor.waitForFunction(href => document.querySelector('link[rel="canonical"]').href === href, SITE + path);
+  }
+  assert.deepEqual(errors, []);
+  await plain.close();
+  await app.close();
 });

@@ -1,8 +1,9 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
-import { createReadStream, cpSync, existsSync } from 'node:fs'
+import { createReadStream, cpSync, existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { SEARCH_PAGES, searchPage } from './scripts/support/search-pages.mjs'
 
 // Every asset the app loads comes from its own origin: on LaLiga match days Spanish ISPs block
 // shared Cloudflare IPs, which is where flagcdn.com and most public CDNs live.
@@ -40,6 +41,25 @@ function noJspdfCdn() {
   }
 }
 
+// The pages of the sitemap answer their own HTML (dist/privacy.html...), so search
+// engines that do not run JavaScript stop seeing copies of the home page.
+function searchPages() {
+  return {
+    name: 'openmun-search-pages',
+    apply: 'build',
+    generateBundle: {
+      order: 'post',
+      handler(_, bundle) {
+        const html = String(bundle['index.html'].source)
+        const dictionary = JSON.parse(readFileSync(new URL('./src/languages/es.json', import.meta.url), 'utf8'))
+        for (const page of SEARCH_PAGES) {
+          this.emitFile({ type: 'asset', fileName: `${page.path.slice(1)}.html`, source: searchPage(html, page, dictionary) })
+        }
+      }
+    }
+  }
+}
+
 // Libraries that read or write Word, PDF and Excel files. Each is its own chunk, downloaded when it is
 // first needed; the chair's panel asks for them in advance so they also work offline
 // (src/utils/motoresDocumentos.js). A delegate's phone never downloads them.
@@ -51,6 +71,7 @@ export default defineConfig({
     react(),
     localFlags(),
     noJspdfCdn(),
+    searchPages(),
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
@@ -69,7 +90,9 @@ export default defineConfig({
         // are cached when first used.
         // Inter: only the Latin woff2 files are precached; other scripts and the old .woff format
         // download only on the rare browser or page that needs them.
+        // The search engines' pages: with the app installed, index.html answers every address.
         globIgnores: [
+          ...SEARCH_PAGES.map(page => `${page.path.slice(1)}.html`),
           'flags/**', 'assets/opendyslexic-*', 'assets/engine-*',
           'assets/inter-*.woff', 'assets/inter-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*'
         ],
@@ -114,4 +137,3 @@ export default defineConfig({
     }
   }
 })
-

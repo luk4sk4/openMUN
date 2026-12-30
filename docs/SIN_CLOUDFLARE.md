@@ -53,7 +53,23 @@ Desde el esquema 8 el guardado en la nube va al backend de OpenMUN, como todo lo
   - Una guía de 24 MB se guardó. Una de 30 MB pasó Nginx y el backend respondió con su 413 legible (máximo de 25 MB por guía). Una de 31 MB recibió el 413 en JSON de Nginx.
 - **Conexiones** ([nginx.conf](../backend/luax/deploy/nginx.conf), instalado el 28 de noviembre a las 15:04 UTC): sin Cloudflare delante, cada *websocket* termina en Nginx y ocupa dos conexiones (navegador y backend). El `worker_connections 768` de fábrica dejaba sitio para unos 768 a la vez en total; ahora son 16.384 por *worker* (2 *workers*) con `worker_rlimit_nofile 65535`. Medido ese día desde una sola dirección externa contra `pruebasapi`: 2.500 *websockets* de Socket.IO abiertos en 10 s, todos con 101, y los 2.500 seguían abiertos tras 20 s (5.004 conexiones en Nginx). El mismo archivo deja solo TLS 1.2 y 1.3.
 - **Dos conferencias a la vez** ([RESULTADOS_CARGA.md](RESULTADOS_CARGA.md)): el 28 de noviembre, desde el PC del responsable (una sola IP, como una sede) contra `pruebasapi`, a través de Nginx y TLS. Fueron 2.140 personas (2 conferencias × 1.070) conectadas a la vez, entrando, votando, enviando y moderando notas en la misma ventana de 10 s. Pasaron dos veces seguidas sin perder, duplicar ni filtrar un solo mensaje entre conferencias o comités. El p95 más alto en vivo fue entrar al comité (1,1–1,3 s, límite 1,5 s); el p95 más alto guardado, 930 ms (crear una tarea). El servidor llegó al 80–91 % de un núcleo y 331 MB.
-- **Visitas** ([openmun-analytics.conf](../backend/luax/deploy/openmun-analytics.conf)): Nginx registra cada petición con la IP acortada (/24 o /48), la ruta sin parámetros, el dominio de origen y el navegador. Se guardan 14 días (`/etc/logrotate.d/openmun`). GoAccess rehace el informe cada 10 minutos en `https://openmun.app/admin/trafico/` (usuario `admin`; la contraseña la eligió el responsable y está en `/etc/nginx/openmun-stats.htpasswd`). Hasta que `openmun.app` apunte a LUAX, el informe se consulta con `curl --resolve openmun.app:443:82.70.73.77` o desde un navegador con esa resolución.
+- **Visitas** ([openmun-analytics.conf](../backend/luax/deploy/openmun-analytics.conf)): Nginx registra cada petición con la IP acortada (/24 o /48), la ruta sin parámetros, el dominio de origen y el navegador. Se guardan 14 días (`/etc/logrotate.d/openmun`). GoAccess rehace el informe cada 10 minutos en `https://openmun.app/admin/trafico/` (usuario `admin`; la contraseña la eligió el responsable y está en `/etc/nginx/openmun-stats.htpasswd`; cada dirección tiene 10 peticiones por minuto con ráfaga de 10, y las demás reciben 429, para que nadie la adivine probando). Hasta que `openmun.app` apunte a LUAX, el informe se consulta con `curl --resolve openmun.app:443:82.70.73.77` o desde un navegador con esa resolución.
+
+## Puerto 80
+
+Solo redirige `openmun.app` y `www` a HTTPS. Los navegadores no lo usan (`.app` está en la lista de precarga HSTS), pero un rastreador que empiece por `http://` no recibía respuesta. Cualquier otro nombre, incluida la API, se queda sin respuesta (444). **Abierto desde el 30 de diciembre de 2026** (hora de Madrid):
+
+- **Nginx:** `openmun.nginx.conf` y `pruebas.nginx.conf` instalados. La copia previa de los dos sitios y de `rules.v4` está en `/home/ubuntu/openmun-backups/nginx.20261229T231339Z`.
+- **Cortafuegos de LUAX:** regla `-A INPUT -p tcp -m state --state NEW -m tcp --dport 80 -j ACCEPT`, justo después de la del 443, activa y guardada en `/etc/iptables/rules.v4`. No usar `netfilter-persistent save`: guardaría también las reglas que crea Docker.
+- **OCI:** no hizo falta cambiar nada; el puerto ya llegaba a LUAX.
+
+Comprobar desde fuera: `curl -sI http://openmun.app/privacy` debe dar `301` con `Location: https://openmun.app/privacy`. `scripts/security/scan-surface.sh` espera 22, 80 y 443, y comprueba la redirección.
+
+Para volver a cerrarlo: `sudo iptables -D INPUT -p tcp -m state --state NEW -m tcp --dport 80 -j ACCEPT` y quitar la misma línea de `rules.v4`.
+
+## Páginas para buscadores
+
+Las páginas del *sitemap* (`/privacy`, `/terms`, `/create-conference`, `/aprender` y `/debates`) tienen su propio HTML (`dist/privacy.html`…), con título, canónica y texto propios, para los buscadores que no ejecutan JavaScript. Lo genera el *build* desde `es.json` o desde los textos de la página ([search-pages.mjs](../scripts/support/search-pages.mjs)). Nginx lo sirve con el `location` de esas rutas, y quita la barra final (`/privacy/` → `/privacy`); con el sitio de Nginx anterior siguen respondiendo la portada, como antes. Tras publicar: `curl -s https://openmun.app/privacy | grep canonical` debe dar `https://openmun.app/privacy`.
 
 ## Volver atrás
 

@@ -1,0 +1,6 @@
+# Runs in every new Orca worktree, which starts without node_modules.
+# .env is left out on purpose: the local one points at production. For a local backend, see .env.example.
+scripts:
+  setup: |
+    npm ci
+    npm --prefix backend/luax ci

@@ -48,6 +48,11 @@ test('the sitemap and both Nginx sites know the same pages', () => {
   }
 });
 
+test('the app asks nothing of another site: the security headers would block it', () => {
+  assert.doesNotMatch(read('vite.config.js'), /googleapis|gstatic/);
+  assert.doesNotMatch(read('src/components/widgets/ImportarPaises.jsx'), /import\('https?:/);
+});
+
 test('a missing text or an unrecognised index.html stops the build', () => {
   assert.throws(() => searchPage(index, { ...SEARCH_PAGES[0], body: 'p noSuchText' }, spanish), /noSuchText/);
   assert.throws(() => searchPage(index.replace('rel="canonical"', 'rel="other"'), SEARCH_PAGES[0], spanish), /canonical/);

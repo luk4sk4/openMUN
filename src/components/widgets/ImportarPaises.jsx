@@ -514,15 +514,8 @@ function parsearJSON(texto) {
 }
 
 async function parsearXLSX(archivo) {
-  let XLSX;
-  try {
-    const mod = await import('xlsx');
-    XLSX = mod.default || mod;
-  } catch (err) {
-    console.warn('Error al importar xlsx local, probando fallback CDN:', err);
-    const cdnMod = await import('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs');
-    XLSX = cdnMod.default || cdnMod;
-  }
+  const mod = await import('xlsx');
+  const XLSX = mod.default || mod;
 
   const buffer = await archivo.arrayBuffer();
   const wb = XLSX.read(buffer, { type: 'array' });

@@ -22,6 +22,9 @@ try {
   assert.ok(readOnlyHeader.includes('Comité no configurado'));
   assert.ok(readOnlyHeader.includes('Agenda no establecida'));
   assert.ok(!readOnlyHeader.includes('<button'));
+  const topics = estados => renderToStaticMarkup(React.createElement(DashboardSubheader, { agendaSesion: { temaActual: '', temasPropuestos: estados.map((estado, i) => ({ id: i, titulo: 'T' + i, estado })) } }));
+  assert.ok(topics(['Pendiente', 'Pendiente', 'Pendiente']).includes('3 temas pendientes'));
+  assert.ok(topics(['Concluido']).includes('Agenda no establecida'));
   const fixedTabs = getDashboardTabs(false);
   const modularTabs = getDashboardTabs(true);
   assert.deepEqual(fixedTabs, ['COMIENZO', 'GSL', 'DEBATE', 'VOTING', 'ENMIENDAS', 'INFO', 'CRISIS']);

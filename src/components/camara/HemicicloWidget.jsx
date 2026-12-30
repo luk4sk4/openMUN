@@ -6,7 +6,8 @@ import { useVotacion } from '../../hooks/useVotacion';
 import { fueraDeJuego } from '../../../backend/luax/src/shared/camara.mjs';
 import { admiteAbstencion, estaEnSala, puedeAbstenerse, puedeVotar, votosDe } from '../../utils/votacion';
 import { BotonVotacion, MayoriasCamara } from '../widgets/ControlVotacion';
-import Hemiciclo, { ausentes, colorDe, Pactos, sentidoDe } from './Hemiciclo';
+import { coloresDe } from '../../utils/hemiciclo';
+import Hemiciclo, { ausentes, Pactos, sentidoDe } from './Hemiciclo';
 import { abrirEditorCamara } from './abrirEditor';
 import SinCamara from './SinCamara';
 
@@ -22,6 +23,7 @@ export default function HemicicloWidget() {
   useEffect(() => { setAsunto(sesion.asunto || ''); }, [sesion.asunto]);
 
   if (!camara || !paises.length) return <SinCamara />;
+  const colores = coloresDe(paises);
   const faltan = ausentes(paises);
   const guardarAsunto = () => { if (asunto.trim() !== (sesion.asunto || '')) configurarVotacion({ asunto: asunto.trim() }); };
   const opciones = [['favor', camara.etiquetas?.favor || t('voting.inFavor'), Check], ['contra', camara.etiquetas?.contra || t('voting.against'), X],
@@ -64,7 +66,7 @@ export default function HemicicloWidget() {
               const vota = puedeVotar(p, sesion);
               return (
                 <li key={p.id} data-fuera={!vota}>
-                  <i style={{ '--grupo': colorDe(p) }} aria-hidden="true" />
+                  <i style={{ '--grupo': colores.get(p.id) }} aria-hidden="true" />
                   <span title={p.nombre}>{p.nombre}</span><b>{votosDe(p)}</b>
                   {vota ? (
                     <div className="camara-votos" role="group" aria-label={t('voting.voteOf', { v0: p.nombre })}>

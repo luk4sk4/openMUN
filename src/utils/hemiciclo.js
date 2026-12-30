@@ -4,6 +4,20 @@
 export const ANCHO = 800;
 export const ALTO = 400;
 
+// Doce colores que se distinguen entre sí sobre el tema claro y el oscuro. Son datos de cada grupo, como los de las plantillas.
+export const COLORES = Object.freeze(['#d0312d', '#2f6fb5', '#3f8f4f', '#e08a1e', '#7a52a3', '#20a5b8', '#c2569a', '#8a6a3b', '#5a6b7d', '#b9a21f', '#1f7a6d', '#a34b2a']);
+const HEX = /^#[0-9a-f]{6}$/i;
+/** El color de cada grupo, por id: el suyo o, si no trae (los estados de un senado), uno de la paleta distinto del de sus vecinos. */
+export const coloresDe = grupos => new Map(grupos.map((g, i) => [g.id, HEX.test(g.color) ? g.color : COLORES[i % COLORES.length]]));
+/** Dónde va el código de un grupo del hemiciclo: por fuera del arco, a la altura de sus escaños. */
+export function bordeDe(puntos, radio) {
+  const base = ALTO - 2 - radio;
+  // Sin negativos: la última fila cae en la base y un -0,0001 daría la vuelta entera al ángulo.
+  const angulo = puntos.reduce((suma, { x, y }) => suma + Math.atan2(Math.max(0, base - y), ANCHO / 2 - x), 0) / puntos.length;
+  const r = ALTO - 28 + radio + 14;
+  return { x: ANCHO / 2 - r * Math.cos(angulo), y: base - r * Math.sin(angulo) };
+}
+
 function semicirculo(n) {
   // Por encima de 900 (la Asamblea Popular china tiene 2.980), tantas filas como pide la separación entre puntos.
   const filas = n > 900 ? Math.ceil(Math.sqrt(n * 0.27)) : n > 600 ? 14 : n > 400 ? 12 : n > 300 ? 10 : n > 200 ? 9 : n > 90 ? 6 : n > 12 ? 4 : 1;

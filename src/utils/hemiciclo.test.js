@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALTO, ANCHO, asientos, repartirTiempo, trazo } from './hemiciclo.js';
+import { ALTO, ANCHO, asientos, bordeDe, coloresDe, repartirTiempo, trazo } from './hemiciclo.js';
 
 const grupos = lista => lista.map((escanos, i) => ({ id: `g${i}`, escanos, bloque: i ? 'Oposición' : 'Gobierno' }));
 
@@ -14,6 +14,25 @@ test('every seat has its place inside the drawing and none covers another', () =
       puntos.forEach((a, i) => puntos.slice(i + 1).forEach(b => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > radio * 1.6, `${disposicion} ${lista}: two seats together`)));
     }
   }
+});
+
+test('a group without a colour gets one, different from its neighbours, and its own colour is kept', () => {
+  const estados = Array.from({ length: 27 }, (_, i) => ({ id: `e${i}` }));
+  const colores = [...coloresDe(estados).values()];
+  colores.forEach((color, i) => { assert.match(color, /^#[0-9a-f]{6}$/); assert.notEqual(color, colores[i + 1]); });
+  assert.equal(coloresDe([{ id: 'ecr', color: '#1f3f77' }]).get('ecr'), '#1f3f77');
+  assert.match(coloresDe([{ id: 'x', color: 'red;}' }]).get('x'), /^#/, 'what is not a colour is never painted');
+});
+
+test('the codes of 27 states go around the seats, in order and without touching', () => {
+  const { porGrupo, radio } = asientos(grupos(Array(27).fill(4)), 'hemiciclo');
+  const bordes = [...porGrupo.values()].map(puntos => bordeDe(puntos, radio));
+  bordes.forEach(({ x, y }, i) => {
+    assert.ok(x >= -10 && x <= ANCHO + 10 && y >= -20 && y <= ALTO, `${x}, ${y}`);
+    for (const p of [...porGrupo.values()].flat()) assert.ok(Math.hypot(p.x - x, p.y - y) > radio + 8);
+    if (i) assert.ok(x > bordes[i - 1].x, `${i}: from left to right`);
+    if (i) assert.ok(Math.hypot(x - bordes[i - 1].x, y - bordes[i - 1].y) > 24, 'two codes together');
+  });
 });
 
 test('a round table is a ring with room for the count, and a classroom is rows above it', () => {

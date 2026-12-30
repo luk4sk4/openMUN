@@ -4,9 +4,10 @@ import { esParlamento, habilidadesDe, normalizarCamara, PARTES, situacionesDe, t
 import { identificarPais } from './paises.js';
 import { obtenerIniciales } from './flags.js';
 import { leerTiempo, reloj } from '../debates/formatos.js';
+import { COLORES } from './hemiciclo.js';
 
-// Doce colores que se distinguen entre sí sobre el tema claro y el oscuro. Son datos de cada grupo, como los de las plantillas.
-export const COLORES = Object.freeze(['#d0312d', '#2f6fb5', '#3f8f4f', '#e08a1e', '#7a52a3', '#20a5b8', '#c2569a', '#8a6a3b', '#5a6b7d', '#b9a21f', '#1f7a6d', '#a34b2a']);
+export { COLORES };
+
 export const colorLibre = usados => COLORES.find(c => !usados.includes(c)) ?? COLORES[usados.length % COLORES.length];
 
 let cuenta = 0;

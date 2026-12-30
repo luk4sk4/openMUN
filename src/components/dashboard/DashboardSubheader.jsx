@@ -29,7 +29,10 @@ const DashboardSubheader = ({
   // Fuera de un LiveRoomProvider (vista previa, pruebas) no hay estado de conexión que mostrar.
   const enSala = !liveRoom || !sala || sala.connectionStatus === 'connected';
   const committee = nombreComite || t('header.noCommittee', 'Sin comité');
-  const agenda = agendaSesion?.temaActual || (typeof agendaSesion === 'string' ? agendaSesion : null) || t('header.noAgenda', 'Agenda no establecida');
+  // Con temas en la lista y ninguno activo, se dice cuántos esperan: cuál se debate lo decide el comité.
+  const pendientes = (agendaSesion?.temasPropuestos || []).filter(tema => tema?.estado === 'Pendiente').length;
+  const agenda = agendaSesion?.temaActual || (typeof agendaSesion === 'string' ? agendaSesion : null)
+    || (pendientes ? t('header.pendingTopics', { count: pendientes }) : '') || t('header.noAgenda', 'Agenda no establecida');
 
   return (
     <div className="dashboard-committee-context">

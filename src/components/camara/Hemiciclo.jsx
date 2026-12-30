@@ -3,12 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { Check, Minus, X } from 'lucide-react';
 import { mayoriaActiva } from '../../../backend/luax/src/shared/camara.mjs';
 import { admiteAbstencion, estaEnSala, mayoriasDe, puedeVotar, resultadoVotacion, votosDe } from '../../utils/votacion';
-import { ALTO, ANCHO, asientos, trazo } from '../../utils/hemiciclo';
+import { ALTO, ANCHO, asientos, bordeDe, coloresDe, trazo } from '../../utils/hemiciclo';
+import { normalizarBandera } from '../../utils/flags';
 import './camara.css';
 
-const HEX = /^#[0-9a-f]{6}$/i;
-// El color de un partido es un dato de la plantilla: si falta o no es un color, el gris del tema.
-export const colorDe = p => (HEX.test(p?.color) ? p.color : 'var(--muted-text)');
+// El código de un estado, que se reconoce por su bandera. La insignia de un partido es una imagen y no lo tiene.
+const codigoDe = p => {
+  const iso = normalizarBandera(p.bandera, p.nombre);
+  return /^[a-z]{2}$/.test(iso) && iso !== 'un' ? iso.toUpperCase() : '';
+};
 export const sentidoDe = (votos, p) => (votos?.[p.id] ?? votos?.[p.nombre] ?? '').replace('_derechos', '');
 
 /**
@@ -21,19 +24,22 @@ export function DibujoCamara({ paises, disposicion, marca, centro, pie, descripc
   // El dibujo solo cambia con el reparto, no con cada voto.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const { porGrupo, radio } = useMemo(() => asientos(paises.map(p => ({ id: p.id, escanos: votosDe(p), bloque: p.bloque })), disposicion), [forma, disposicion]);
+  const colores = coloresDe(paises);
   // El recuento va donde el dibujo deja sitio: en medio de las dos bancadas y de la mesa redonda, abajo en los demás.
   const enMedio = disposicion === 'enfrentada' || disposicion === 'circulo';
+  const codigos = enMedio || disposicion === 'aula' ? [] : paises.map(p => [p.id, codigoDe(p), porGrupo.get(p.id) || []]).filter(([, codigo, puntos]) => codigo && puntos.length);
   return (
-    <svg className={`camara-dibujo is-${disposicion}`} viewBox={`0 0 ${ANCHO} ${ALTO}`} role="img" aria-label={descripcion}>
+    <svg className={`camara-dibujo is-${disposicion}`} viewBox={codigos.length ? `-24 -30 ${ANCHO + 48} ${ALTO + 30}` : `0 0 ${ANCHO} ${ALTO}`} role="img" aria-label={descripcion}>
       {paises.map(p => {
         const sentido = marca(p);
         const d = trazo(porGrupo.get(p.id) || [], sentido === 'abstencion' ? radio * 0.45 : sentido === 'contra' ? radio * 0.78 : radio);
         return (
-          <path key={p.id} d={d} data-voto={sentido || 'nada'} style={{ '--grupo': colorDe(p), strokeWidth: Math.max(1.5, radio * 0.4) }}>
+          <path key={p.id} d={d} data-voto={sentido || 'nada'} style={{ '--grupo': colores.get(p.id), strokeWidth: Math.max(1.5, radio * 0.4) }}>
             <title>{`${p.nombre} · ${votosDe(p)}`}</title>
           </path>
         );
       })}
+      {codigos.map(([id, codigo, puntos]) => <text key={id} {...bordeDe(puntos, radio)} className="camara-codigo">{codigo}</text>)}
       <text x={ANCHO / 2} y={enMedio ? ALTO / 2 + 10 : ALTO - (disposicion === 'aula' ? 44 : 62)} className="camara-numero">{centro}</text>
       <text x={ANCHO / 2} y={enMedio ? ALTO / 2 + 34 : ALTO - 26} className="camara-pie">{pie}</text>
     </svg>
@@ -83,6 +89,7 @@ export default function Hemiciclo({ paises, camara, sesion }) {
 // Sumar grupos hasta la mayoría, como los pactómetros. Es una calculadora de quien mira: no cambia nada de la sala.
 export function Pactos({ paises, camara, elegidos, onCambiar }) {
   const { t } = useTranslation();
+  const colores = coloresDe(paises);
   const total = paises.reduce((suma, p) => suma + votosDe(p), 0);
   const suma = paises.filter(p => elegidos.has(p.id)).reduce((s, p) => s + votosDe(p), 0);
   const conVotos = camara.mayorias.filter(m => m.votos);
@@ -108,7 +115,7 @@ export function Pactos({ paises, camara, elegidos, onCambiar }) {
         {[...paises].sort((a, b) => votosDe(b) - votosDe(a)).map(p => (
           <li key={p.id}>
             <button type="button" className="camara-grupo-pacto" aria-pressed={elegidos.has(p.id)} onClick={() => cambiar(p.id)}>
-              <i style={{ '--grupo': colorDe(p) }} aria-hidden="true" /><span>{p.nombre}</span><b>{votosDe(p)}</b>
+              <i style={{ '--grupo': colores.get(p.id) }} aria-hidden="true" /><span>{p.nombre}</span><b>{votosDe(p)}</b>
               {elegidos.has(p.id) ? <Check size={15} aria-hidden="true" /> : <span className="camara-hueco" />}
             </button>
           </li>

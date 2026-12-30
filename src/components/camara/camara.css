@@ -22,12 +22,21 @@
 .camara input, .camara textarea { min-width: 0; padding: 7px 9px; border: 1px solid var(--border-color); border-radius: var(--border-radius); background: var(--input-bg); color: var(--text-color); font: inherit; font-size: 0.9rem; }
 .camara input[aria-invalid="true"] { border-color: var(--danger-color); }
 
+/* El color de un grupo, sin perderse en el fondo: su mismo tono, más claro en el tema oscuro si hace falta y más
+   oscuro en el claro. Un navegador sin colores relativos pinta el original. */
+.camara-dibujo path, .camara-grupos i { --tono: var(--grupo); }
+@supports (color: oklch(from red l c h)) {
+  .camara-dibujo path, .camara-grupos i { --tono: oklch(from var(--grupo) max(l, 0.52) c h); }
+  :root[data-theme='light'] :is(.camara-dibujo path, .camara-grupos i) { --tono: oklch(from var(--grupo) min(l, 0.7) c h); }
+}
+
 /* El dibujo */
 .camara-recuento { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .camara-dibujo { display: block; width: 100%; max-width: 760px; max-height: 52vh; margin: 0 auto; }
-.camara-dibujo path { fill: var(--grupo); stroke: none; opacity: 0.24; transition: opacity 0.18s ease; }
+.camara-dibujo path { fill: var(--tono); stroke: none; opacity: 0.38; transition: opacity 0.18s ease; }
 .camara-dibujo path[data-voto="favor"], .camara-dibujo path[data-voto="abstencion"] { opacity: 1; }
-.camara-dibujo path[data-voto="contra"] { fill: var(--panel-color); stroke: var(--grupo); opacity: 1; }
+.camara-dibujo path[data-voto="contra"] { fill: var(--panel-color); stroke: var(--tono); opacity: 1; }
+.camara-codigo { fill: var(--muted-text); font-size: 15px; font-weight: 650; text-anchor: middle; dominant-baseline: central; }
 .camara-numero { fill: var(--text-color); font-size: 84px; font-weight: 750; text-anchor: middle; font-variant-numeric: tabular-nums; }
 .camara-dibujo:is(.is-enfrentada, .is-circulo, .is-aula) .camara-numero { font-size: 54px; }
 .camara-pie { fill: var(--muted-text); font-size: 21px; text-anchor: middle; }
@@ -55,8 +64,8 @@
 /* Los grupos */
 .camara-grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 0 18px; }
 .camara-grupos li { display: flex; align-items: center; gap: 9px; min-height: 42px; border-bottom: 1px solid var(--subborder-color); font-size: 0.86rem; }
-.camara-grupos i { flex: 0 0 12px; height: 12px; border-radius: 50%; background: var(--grupo); }
-.camara-grupos li > span, .camara-grupo-pacto > span:not(.camara-hueco) { flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.camara-grupos i { flex: 0 0 12px; height: 12px; border-radius: 50%; background: var(--tono); }
+.camara-grupos li > span, .camara-grupo-pacto > span:not(.camara-hueco) { flex: 1; min-width: 0; padding: 4px 0; line-height: 1.25; overflow-wrap: anywhere; text-align: left; }
 .camara-grupos b { font-variant-numeric: tabular-nums; }
 .camara-grupos em { color: var(--muted-text); font-size: 0.76rem; font-style: normal; }
 .camara-grupos [data-fuera="true"] > span { color: var(--muted-text); }
@@ -137,6 +146,10 @@
   .camara-lista { max-height: 230px; border-right: 0; border-bottom: 1px solid var(--subborder-color); }
   .camara-ficha { overflow: visible; }
 }
+
+/* En un dibujo pequeño los códigos no se leen: ahí los estados están en la lista. */
+.camara-recuento { container-type: inline-size; }
+@container (max-width: 480px) { .camara-codigo { display: none; } }
 
 /* Móvil de la delegación */
 .camara-movil { display: flex; flex-direction: column; gap: 24px; width: 100%; max-width: 780px; margin: 0 auto; }

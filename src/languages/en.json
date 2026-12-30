@@ -106,6 +106,8 @@
     "committee": "Committee",
     "noCommittee": "No committee configured",
     "noAgenda": "No agenda established",
+    "pendingTopics_one": "{{count}} pending topic",
+    "pendingTopics_other": "{{count}} pending topics",
     "tutorials": "Tutorials",
     "modulation": "Personalization",
     "fixedMode": "Return to fixed view",

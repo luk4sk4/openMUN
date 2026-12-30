@@ -80,6 +80,39 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
     } finally { await close(); }
   });
 
+  test(`Federal Europe: every party and every state can be told apart, at ${width} px, ${theme}`, { timeout: 60_000 }, async () => {
+    for (const [template, groups] of [['Cámara de la Ciudadanía', 9], ['Senado de los Estados', 27]]) {
+      const { page, errors, close } = await openWith(template, { width, theme });
+      try {
+        assert.equal(await page.locator('.dashboard-agenda').textContent(), '3 temas pendientes');
+        await tab(page, 'Cámara');
+        const chamber = page.locator('.camara').filter({ has: page.locator('.camara-dibujo') });
+        await chamber.getByRole('button', { name: 'Marcar presentes' }).click();
+        const seats = chamber.locator('.camara-dibujo path');
+        assert.equal(await seats.count(), groups);
+        // The seats still to vote, as painted: far enough from the background, and never like the next group.
+        const seen = await seats.evaluateAll(paths => {
+          const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+          const pixel = (...layers) => { ctx.clearRect(0, 0, 1, 1); for (const [fill, alpha] of layers) { ctx.globalAlpha = alpha; ctx.fillStyle = fill; ctx.fillRect(0, 0, 1, 1); } return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+          const light = rgb => rgb.map(v => v / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+          const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+          const back = getComputedStyle(paths[0].closest('.camara')).backgroundColor;
+          return paths.map(path => { const { fill } = getComputedStyle(path); return { fill, pending: contrast(pixel([back, 1], [fill, 0.38]), pixel([back, 1])), full: contrast(pixel([fill, 1]), pixel([back, 1])) }; });
+        });
+        for (const { fill, pending, full } of seen) assert.ok(pending >= 1.3 && full >= 2.2, `${template}: ${fill} ${pending.toFixed(2)} ${full.toFixed(2)}`);
+        seen.forEach(({ fill }, i) => assert.notEqual(fill, seen[i + 1]?.fill));
+        const codes = chamber.locator('.camara-codigo');
+        assert.equal(await codes.count(), template.startsWith('Senado') ? 27 : 0);
+        if (await codes.count()) assert.equal(await codes.first().isVisible(), width > 400);
+        // No name is cut.
+        assert.ok(await chamber.locator('.camara-grupos li > span').evaluateAll(names => names.every(n => n.scrollWidth <= n.clientWidth && getComputedStyle(n).textOverflow !== 'ellipsis')));
+        await shot(page, `europa-${groups}-${width}-${theme}`);
+        assert.ok(await fits(page), 'no sideways scroll');
+        assert.deepEqual(errors, []);
+      } finally { await close(); }
+    }
+  });
+
   test(`the order of the debate gives each group its time, at ${width} px, ${theme}`, { timeout: 60_000 }, async () => {
     const { page, errors, close } = await openWith('Congreso de los Diputados', { width, theme });
     try {

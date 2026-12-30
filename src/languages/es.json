@@ -108,6 +108,8 @@
     "committee": "Comité",
     "noCommittee": "Comité no configurado",
     "noAgenda": "Agenda no establecida",
+    "pendingTopics_one": "{{count}} tema pendiente",
+    "pendingTopics_other": "{{count}} temas pendientes",
     "tutorials": "Tutoriales",
     "modulation": "Personalización",
     "fixedMode": "Volver a la vista fija",

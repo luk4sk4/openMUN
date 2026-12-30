@@ -4302,7 +4302,7 @@
     "link": {
       "room": "Sala en vivo",
       "reconnecting": "Reconectando…",
-      "local": "Solo en este navegador"
+      "local": "Sin sala en vivo · guardado en este navegador"
     },
     "clock": {
       "label": "Reloj de crisis compartido",

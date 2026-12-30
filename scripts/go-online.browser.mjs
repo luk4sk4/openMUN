@@ -36,6 +36,12 @@ async function open({ width = 1440, theme = 'dark', seed = {} } = {}) {
     shot: name => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/online-y-comienzo-${name}-${width}-${theme}.png` }) };
 }
 const fits = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+// The buttons of the Online window that stick out of it (it scrolls down, never sideways).
+const cutButtons = page => page.getByRole('dialog', { name: 'Online' }).evaluate(dialog => {
+  const body = [...dialog.children].at(-1);
+  const edge = body.getBoundingClientRect().left + body.clientWidth - parseFloat(getComputedStyle(body).paddingRight);
+  return [...body.querySelectorAll('button')].filter(b => b.getBoundingClientRect().right > edge + 1).map(b => b.textContent.trim());
+});
 
 const remembered = {
   'nothing of a conference': {},
@@ -168,6 +174,7 @@ for (const width of [1440, 375]) {
         await second.online().click();
         await second.page.getByRole('button', { name: 'Entrar con el PIN de Mesa' }).waitFor();
         assert.ok(await fits(second.page));
+        assert.deepEqual(await cutButtons(second.page), [], 'every button is inside the window');
         await second.page.waitForTimeout(300);
         await second.shot('mesa-caducada');
       } finally { await second.close(); }

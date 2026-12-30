@@ -425,12 +425,12 @@ const ControladorEnmiendas = () => {
     setCargandoArchivo(true);
 
     try {
-      const { texto, nombre } = await extraerTextoDeArchivo(file);
+      const { texto, nombre, titulo } = await extraerTextoDeArchivo(file);
       if (!texto || !texto.trim()) {
         throw new Error(t('ui.couldNotExtractFileTextOrTheDocumentIsEmpty'));
       }
 
-      const tituloFinal = nombre || i18n.t('ui.draftResolution');
+      const tituloFinal = titulo || nombre || i18n.t('ui.draftResolution');
       if (!await sync.sustituir(tituloFinal, texto)) return;
 
       setRawInputTexto(texto);

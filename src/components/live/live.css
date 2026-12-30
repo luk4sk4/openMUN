@@ -69,8 +69,12 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
+  /* En una línea si cabe; si no, el texto pasa a otra en vez de salirse de la ventana. */
+  flex-shrink: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   min-height: 36px;
-  padding: 0 14px;
+  padding: 4px 14px;
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius, 6px);
   background: transparent;
@@ -79,8 +83,8 @@
   font-size: 0.82rem;
   font-weight: 650;
   cursor: pointer;
-  white-space: nowrap;
 }
+.live-btn svg { flex-shrink: 0; }
 .live-btn:hover:not(:disabled) { border-color: var(--accent-color); }
 .live-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .live-btn:focus-visible,
@@ -91,7 +95,7 @@
 .live-btn-primary:hover:not(:disabled) { border-color: var(--btn-bg); filter: brightness(1.08); }
 .live-btn-danger { color: var(--danger-color); border-color: var(--danger-color); }
 .live-btn-success { color: var(--success-color); border-color: var(--success-color); }
-.live-btn-small { min-height: 30px; padding: 0 10px; font-size: 0.76rem; }
+.live-btn-small { min-height: 30px; padding: 2px 10px; font-size: 0.76rem; }
 .live-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
 /* Pestañas del diálogo */

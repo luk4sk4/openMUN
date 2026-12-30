@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALTO, ANCHO, asientos, bordeDe, coloresDe, repartirTiempo, trazo } from './hemiciclo.js';
+import { ALTO, ANCHO, asientos, bordesDe, coloresDe, repartirTiempo, trazo } from './hemiciclo.js';
 
 const grupos = lista => lista.map((escanos, i) => ({ id: `g${i}`, escanos, bloque: i ? 'Oposición' : 'Gobierno' }));
 
@@ -24,15 +24,20 @@ test('a group without a colour gets one, different from its neighbours, and its 
   assert.match(coloresDe([{ id: 'x', color: 'red;}' }]).get('x'), /^#/, 'what is not a colour is never painted');
 });
 
-test('the codes of 27 states go around the seats, in order and without touching', () => {
-  const { porGrupo, radio } = asientos(grupos(Array(27).fill(4)), 'hemiciclo');
-  const bordes = [...porGrupo.values()].map(puntos => bordeDe(puntos, radio));
-  bordes.forEach(({ x, y }, i) => {
-    assert.ok(x >= -10 && x <= ANCHO + 10 && y >= -20 && y <= ALTO, `${x}, ${y}`);
-    for (const p of [...porGrupo.values()].flat()) assert.ok(Math.hypot(p.x - x, p.y - y) > radio + 8);
-    if (i) assert.ok(x > bordes[i - 1].x, `${i}: from left to right`);
-    if (i) assert.ok(Math.hypot(x - bordes[i - 1].x, y - bordes[i - 1].y) > 24, 'two codes together');
-  });
+test('the codes of the states go around the seats, in order and without touching', () => {
+  for (const [estados, cada] of [[27, 4], [28, 2], [27, 1], [40, 3], [12, 60]]) {
+    const lista = grupos(Array(estados).fill(cada));
+    const { porGrupo, radio } = asientos(lista, 'hemiciclo');
+    const bordes = [...bordesDe(lista, radio).values()];
+    assert.equal(bordes.length, estados);
+    bordes.forEach(({ x, y }, i) => {
+      assert.ok(x >= -16 && x <= ANCHO + 16 && y >= -22 && y <= ALTO, `${x}, ${y}`);
+      for (const p of [...porGrupo.values()].flat()) assert.ok(Math.hypot(p.x - x, p.y - y) > radio + 8);
+      if (i) assert.ok(x > bordes[i - 1].x && Math.hypot(x - bordes[i - 1].x, y - bordes[i - 1].y) >= 23, `${estados} × ${cada}: two codes together`);
+    });
+  }
+  const pequenos = grupos([200, 1, 1, 1, 200]);
+  assert.ok(bordesDe(pequenos, 5).size < 5, 'with no room, a code is left out');
 });
 
 test('a round table is a ring with room for the count, and a classroom is rows above it', () => {

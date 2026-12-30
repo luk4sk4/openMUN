@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, Minus, X } from 'lucide-react';
 import { mayoriaActiva } from '../../../backend/luax/src/shared/camara.mjs';
 import { admiteAbstencion, estaEnSala, mayoriasDe, puedeVotar, resultadoVotacion, votosDe } from '../../utils/votacion';
-import { ALTO, ANCHO, asientos, bordeDe, coloresDe, trazo } from '../../utils/hemiciclo';
+import { ALTO, ANCHO, asientos, bordesDe, coloresDe, trazo } from '../../utils/hemiciclo';
 import { normalizarBandera } from '../../utils/flags';
 import './camara.css';
 
@@ -27,7 +27,9 @@ export function DibujoCamara({ paises, disposicion, marca, centro, pie, descripc
   const colores = coloresDe(paises);
   // El recuento va donde el dibujo deja sitio: en medio de las dos bancadas y de la mesa redonda, abajo en los demás.
   const enMedio = disposicion === 'enfrentada' || disposicion === 'circulo';
-  const codigos = enMedio || disposicion === 'aula' ? [] : paises.map(p => [p.id, codigoDe(p), porGrupo.get(p.id) || []]).filter(([, codigo, puntos]) => codigo && puntos.length);
+  const conCodigo = enMedio || disposicion === 'aula' ? [] : paises.map(p => [p.id, codigoDe(p)]).filter(([, codigo]) => codigo);
+  const bordes = conCodigo.length ? bordesDe(paises.map(p => ({ id: p.id, escanos: votosDe(p) })), radio) : null;
+  const codigos = conCodigo.filter(([id]) => bordes.has(id));
   return (
     <svg className={`camara-dibujo is-${disposicion}`} viewBox={codigos.length ? `-24 -30 ${ANCHO + 48} ${ALTO + 30}` : `0 0 ${ANCHO} ${ALTO}`} role="img" aria-label={descripcion}>
       {paises.map(p => {
@@ -39,7 +41,7 @@ export function DibujoCamara({ paises, disposicion, marca, centro, pie, descripc
           </path>
         );
       })}
-      {codigos.map(([id, codigo, puntos]) => <text key={id} {...bordeDe(puntos, radio)} className="camara-codigo">{codigo}</text>)}
+      {codigos.map(([id, codigo]) => <text key={id} {...bordes.get(id)} className="camara-codigo">{codigo}</text>)}
       <text x={ANCHO / 2} y={enMedio ? ALTO / 2 + 10 : ALTO - (disposicion === 'aula' ? 44 : 62)} className="camara-numero">{centro}</text>
       <text x={ANCHO / 2} y={enMedio ? ALTO / 2 + 34 : ALTO - 26} className="camara-pie">{pie}</text>
     </svg>

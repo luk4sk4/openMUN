@@ -352,8 +352,8 @@ test('the federal Senate takes another state with the seats of the others', { ti
     await editor.getByLabel('Añadir un país').fill('Ucrania');
     await editor.getByLabel('Añadir un país').press('Enter');
     await editor.getByText('112 escaños en 28 grupos').waitFor();
-    await editor.getByLabel('Iguales para cada uno').fill('2');
-    await editor.getByLabel('Iguales para cada uno').press('Enter');
+    await editor.getByLabel('A cada uno').fill('2');
+    await editor.getByLabel('A cada uno').press('Enter');
     await editor.getByText('56 escaños en 28 grupos').waitFor();
     await shot(page, 'editor-senado');
     await editor.getByRole('button', { name: 'Guardar', exact: true }).click();
@@ -361,6 +361,8 @@ test('the federal Senate takes another state with the seats of the others', { ti
     const states = await saved(page, 'openmun_paises');
     assert.deepEqual([states.length, states.at(-1).bandera, states.at(-1).escanos], [28, 'ua', 2]);
     assert.equal(await page.locator('.camara-codigo').count(), 28, 'the codes stay after editing');
+    const boxes = await page.locator('.camara-codigo').evaluateAll(all => all.map(e => { const { left, right, top, bottom } = e.getBoundingClientRect(); return { left, right, top, bottom }; }));
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top + 3 || b.bottom <= a.top + 3, 'two codes on top of each other')));
     await shot(page, 'senado-28');
     assert.deepEqual(errors, []);
   } finally { await close(); }

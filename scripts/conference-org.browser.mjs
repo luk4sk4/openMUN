@@ -246,7 +246,7 @@ test('a notice for a whole committee reaches Backroom, and names the committee',
     }, { id });
     const banner = backroom.page.getByRole('status').filter({ hasText: 'Evacuad la sala 3' });
     await banner.waitFor();
-    assert.match(await banner.innerText(), /Consejo Uno/);
+    await banner.getByText(/Consejo Uno/).waitFor(); // «…» until the list of committees arrives
     await org.page.getByRole('status').filter({ hasText: 'Evacuad la sala 3' }).getByText('Consejo Uno').waitFor();
     await shot(backroom, 'backroom');
     assert.deepEqual([org.errors, backroom.errors], [[], []]);

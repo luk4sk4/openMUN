@@ -69,12 +69,20 @@ for (const [name, seed] of Object.entries(remembered)) {
       assert.match(created[0].comite.id, /^mun-/, 'a room of its own');
       assert.equal(created[0].comite.datos_json.paises.length, 3, 'with what was prepared');
       await page.getByText('Claves de este comité online').waitFor();
+      // They have just accepted a conference: nothing on the page may say there is none.
+      await page.getByText('Estás Online · Conferencia propia').waitFor();
+      assert.match(await online().innerText(), /Conferencia propia/);
+      assert.equal(await page.getByText(/sin conferencia/i).count(), 0);
 
       // Local and back: it is its own conference now, so there is nothing to ask.
       await page.keyboard.press('Escape');
       await page.locator('.dashboard-mode-option', { hasText: 'Local' }).click();
       await page.getByRole('button', { name: 'Pasar a Local', exact: true }).click();
       await page.locator('.dashboard-mode-option[aria-pressed="false"]', { hasText: 'Online' }).waitFor();
+      await page.locator('.dashboard-sidebar-toggle').last().click();
+      await page.locator('.dashboard-sidebar button', { hasText: 'Online' }).first().click();
+      await page.getByText(/Este comité es de una conferencia \(Conferencia propia\)/).waitFor();
+      await page.keyboard.press('Escape');
       await online().click();
       await page.locator('.dashboard-mode-option[aria-pressed="true"]', { hasText: 'Online' }).waitFor();
       assert.equal(created.length, 1);

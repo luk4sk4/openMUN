@@ -163,7 +163,7 @@ export default function LiveRoomModal({ isOpen, onClose, initialTab }) {
                   <p className="live-help">
                     {estado === 'reconnecting' ? t('connection.reconnectingChair')
                       : chairInRoom ? t('liveRoom.inRoomHelp', { count: connectedPeers.length })
-                        : conConferencia ? t('liveRoom.outHelp', { detail: detalle }) : t('liveRoom.outHelpQuickRoom')}
+                        : conConferencia || salaRapidaInfo ? t('liveRoom.outHelp', { detail: detalle }) : t('liveRoom.outHelpQuickRoom')}
                   </p>
                   {estado === 'error' && error && <p className="live-help" role="alert" style={{ color: 'var(--danger-color)' }}>{error}</p>}
                 </div>

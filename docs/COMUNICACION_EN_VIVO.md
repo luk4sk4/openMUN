@@ -138,7 +138,7 @@ Las contraseñas, los PIN y las notas privadas de la Mesa no salen nunca del ser
 
 ## Un comité sin conferencia (sala rápida)
 
-Una Mesa puede abrir una sala en vivo sin haber creado una conferencia: prepara el comité en su navegador y pulsa «Online». Se le pregunta «¿Quieres crear una conferencia para pasar a Online?» y, si acepta, su navegador crea en el servidor una conferencia con ese único comité y entra como Mesa. En «Sala en vivo» aparecen las **claves de esta sala**. Las guarda ese navegador y, si la Mesa tiene una cuenta en la nube, también cada copia que guarda (ver «Guardar la sesión online»); conviene apuntarlas igualmente:
+Una Mesa puede abrir una sala en vivo sin haber creado una conferencia: prepara el comité en su navegador y pulsa «Online». Se le pregunta «¿Quieres crear una conferencia para pasar a Online?» y, si acepta, su navegador crea en el servidor una conferencia con ese único comité y entra como Mesa. La barra dice entonces «Online · Conferencia propia». En «Sala en vivo» aparecen las **claves de esta sala**. Las guarda ese navegador y, si la Mesa tiene una cuenta en la nube, también cada copia que guarda (ver «Guardar la sesión online»); conviene apuntarlas igualmente:
 
 | Clave | Para qué sirve |
 |---|---|

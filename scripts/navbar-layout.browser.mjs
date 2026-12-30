@@ -3,7 +3,7 @@
 //
 //   node scripts/navbar-layout.browser.mjs
 //
-// Opens a committee tab in Chromium and measures the bar in Local, then Online («Online · Sin conferencia · 1», the
+// Opens a committee tab in Chromium and measures the bar in Local, then Online («Online · Conferencia propia · 1», the
 // widest state), each with and without the widgets toggle.
 import assert from 'node:assert/strict';
 import { startApp } from './support/app.mjs';

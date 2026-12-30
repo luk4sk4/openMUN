@@ -13,7 +13,8 @@ import { entradaDeMesa } from '../../services/luaxRealtime';
 //     Mesas. Puede ser el comité de una conferencia o un comité sin conferencia (el servidor crea
 //     para él una conferencia de un solo comité y este navegador guarda sus claves).
 
-// Devuelve si es con conferencia y el texto que lo dice («Conferencia «X»» o «Sin conferencia»).
+// Devuelve si es de una conferencia que ya existía y el texto que lo dice («Conferencia «X»», o
+// «Conferencia propia» si se creó al pasar este comité a Online).
 export function useTipoOnline() {
   const { t } = useTranslation();
   const { salaRapidaInfo, chairInRoom, roomId } = useLiveRoom();
@@ -23,7 +24,7 @@ export function useTipoOnline() {
   const nombre = conConferencia ? (activa?.nombre || '') : '';
   const detalle = conConferencia
     ? (nombre ? t('liveRoom.withConferenceNamed', { name: nombre }) : t('liveRoom.withConference'))
-    : t('liveRoom.withoutConference');
+    : t('liveRoom.ownConference');
   return { conConferencia, detalle };
 }
 

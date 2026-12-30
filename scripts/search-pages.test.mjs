@@ -41,6 +41,10 @@ test('the sitemap and both Nginx sites know the same pages', () => {
   for (const site of ['openmun', 'pruebas']) {
     const found = read(`backend/luax/deploy/${site}.nginx.conf`).match(/location ~ \^\/\(([\w|-]+)\)\$ \{/);
     assert.deepEqual(found?.[1].split('|').sort(), names, site);
+    // With a slash at the end they used to answer the home page: they go to the address without it.
+    const slash = read(`backend/luax/deploy/${site}.nginx.conf`).match(/location ~ \^\/\(([\w|-]+)\)\/\$ \{([^}]*)\}/);
+    assert.deepEqual(slash?.[1].split('|').sort(), names, `${site}, with a slash at the end`);
+    assert.match(slash[2], /return 301 \/\$1\$is_args\$args;/);
   }
 });
 

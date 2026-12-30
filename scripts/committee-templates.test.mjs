@@ -46,6 +46,7 @@ for (const template of recent) test(`${template.id}: chamber, sources and charac
   const seats = paises.filter(p => p.escanos);
   if (seats.length) assert.equal(sum(seats) + (camara.vacantes ?? 0), camara.total, 'the seats do not add up');
   if (camara.partidos) assert.equal(sum(camara.partidos), camara.total, 'the parties do not add up');
+  if (camara.miembros) assert.equal(sum(camara.miembros), camara.total, 'the member countries do not add up');
   for (const m of camara.mayorias) assert.ok(m.regla || (m.votos > 0 && m.votos <= camara.total), m.nombre);
   if (camara.salas) for (const p of paises) assert.ok(camara.salas.includes(p.bloque), `${p.nombre}: in neither room`);
   if (template.pareja) assert.ok(templates.some(other => other.id === template.pareja && [undefined, id].includes(other.pareja)), 'pair');

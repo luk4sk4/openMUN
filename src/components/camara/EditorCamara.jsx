@@ -8,8 +8,10 @@ import { useAvisoSalir } from '../../hooks/useAvisoSalir';
 import { useDialog } from '../../hooks/useDialog';
 import { DISPOSICIONES, MAX_HABILIDADES } from '../../../backend/luax/src/shared/camara.mjs';
 import { existePropia, guardarPropia } from '../../plantillas/comites/propias';
-import { borradorDe, cambiosDe, camaraDe, CLASES_MAYORIA, colorLibre, duplicar, erroresDe, esParte, grupoNuevo, leerLista, mover, nuevaClave, paisesDeBorrador, totalDe, votosDeMayoria } from '../../utils/camaraPropia';
+import { borradorDe, cambiosDe, camaraDe, CLASES_MAYORIA, colorLibre, conIguales, conTotal, duplicar, erroresDe, esParte, grupoNuevo, leerLista, mismosEscanos, mover, nuevaClave, paisesDeBorrador, sonPaises, totalDe, totalMiembros, votosDeMayoria } from '../../utils/camaraPropia';
 import { imagenDePersonaje } from '../../utils/flags';
+import { sugerirPaises } from '../../utils/paises';
+import CountryFlag from '../common/CountryFlag';
 import { DibujoCamara } from './Hemiciclo';
 import { Campo, Orden } from './piezasEditor';
 import { textosEditor } from './textosEditor';
@@ -49,7 +51,7 @@ function Grupo({ g, i, n, b, tx, error, abierto, onAbrir, onCambiar, onMover, on
         <input className="editor-nombre" value={g.nombre} maxLength={120} placeholder={tx('nombre')} aria-label={campo('nombre')} aria-invalid={['errorNombre', 'errorRepetido'].includes(error)} aria-describedby={error ? `error-${g.id}` : undefined} autoFocus={nuevo} onChange={e => onCambiar({ nombre: e.target.value })} />
         <input className="editor-siglas" value={g.siglas} maxLength={5} placeholder={tx('siglas')} aria-label={campo('siglas')} onChange={e => onCambiar({ siglas: e.target.value })} />
         {b.parlamento && <input className="editor-escanos" type="number" inputMode="numeric" min="1" max="1000" step="1" value={g.escanos} placeholder={g.observador ? '—' : '1'} disabled={g.observador} title={g.observador ? tx('observa') : tx('escanos')}
-          aria-label={campo('escanos')} aria-invalid={error === 'errorEscanos'} aria-describedby={error ? `error-${g.id}` : undefined} onFocus={e => e.target.select()} onChange={e => onCambiar({ escanos: e.target.value })} />}
+          aria-label={campo('escanos')} aria-invalid={error === 'errorEscanos'} aria-describedby={error ? `error-${g.id}` : undefined} onFocus={e => e.target.select()} onChange={e => onCambiar({ escanos: e.target.value, peso: undefined })} />}
         <input className="editor-bloque" value={g.bloque} maxLength={120} list="editor-bloques" placeholder={tx(b.parlamento ? 'bloque' : 'bando')} aria-label={campo(b.parlamento ? 'bloque' : 'bando')} onChange={e => onCambiar({ bloque: e.target.value })} />
         <div className="editor-acciones">
           <button type="button" aria-expanded={abierto} onClick={onAbrir} aria-label={campo('detalles')} title={tx('detalles')}><ChevronDown size={15} aria-hidden="true" /></button>
@@ -88,6 +90,37 @@ function Grupo({ g, i, n, b, tx, error, abierto, onAbrir, onCambiar, onMover, on
         </div>
       )}
     </li>
+  );
+}
+
+// Una cifra que mueve a toda la lista: se aplica al salir de la casilla o con Intro, no a cada tecla.
+function Cifra({ etiqueta, valor, error, onAplicar }) {
+  const [texto, setTexto] = useState(null);
+  const [mal, setMal] = useState(false);
+  const aplicar = () => {
+    if (texto === null) return;
+    const vale = texto === valor || onAplicar(Number(texto));
+    setMal(!vale);
+    if (vale) setTexto(null);
+  };
+  return (
+    <Campo etiqueta={etiqueta} ancho="corto">
+      <input type="number" inputMode="numeric" min="1" step="1" value={texto ?? valor} placeholder="—" aria-invalid={mal} onFocus={e => e.target.select()}
+        onChange={e => { setTexto(e.target.value); setMal(false); }} onBlur={aplicar} onKeyDown={e => { if (e.key === 'Enter') aplicar(); }} />
+      {mal && <span className="editor-error" role="alert">{error}</span>}
+    </Campo>
+  );
+}
+
+function BuscarPais({ tx, idioma, puestos, onElegir }) {
+  const [texto, setTexto] = useState('');
+  const hallados = texto.trim() ? sugerirPaises(texto, idioma, 12).filter(p => p.iso !== 'un' && !puestos.has(p.iso)).slice(0, 5) : [];
+  const elegir = pais => { onElegir(pais); setTexto(''); };
+  return (
+    <div className="editor-buscar">
+      <Campo etiqueta={tx('anadirPais')}><input value={texto} placeholder={tx('anadirPaisEj')} autoComplete="off" onChange={e => setTexto(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && hallados[0]) elegir(hallados[0]); }} /></Campo>
+      {hallados.length > 0 && <div className="editor-chips">{hallados.map(p => <button key={p.iso} type="button" onClick={() => elegir(p)}><CountryFlag bandera={p.iso} nombre={p.nombre} size="sm" />{p.nombre}</button>)}</div>}
+    </div>
   );
 }
 
@@ -147,7 +180,10 @@ export default function EditorCamara({ tipo = 'parlamento', seccion: seccionInic
   const errorDe = clave => errores.find(e => e.clave === clave)?.error;
   const muestra = b.parlamento ? paisesDeBorrador(b).filter(p => !p.observador).map(p => ({ ...p, escanos: Math.min(1000, Math.max(1, Math.trunc(p.escanos) || 1)) })) : [];
   const nombres = { nombreMayoria: clase => tx(`nombre_${clase}`), nombreSituacion: id => (id === 'detenido' || id === 'fuera' ? tx(id) : '') };
-  const secciones = [['general', tx('general')], ['grupos', tx(b.parlamento ? 'grupos' : 'personajes')], ['mayorias', tx('mayorias')], ['fases', tx('fases')], ...(b.personajes ? [['estados', tx('estados')]] : [])];
+  // En un senado los países son los propios grupos; en una cámara de partidos van aparte.
+  const deEstados = b.parlamento && sonPaises(b.grupos);
+  const censo = totalMiembros(b.miembros);
+  const secciones = [['general', tx('general')], ['grupos', tx(b.parlamento ? 'grupos' : 'personajes')], ...(b.parlamento && !deEstados ? [['paises', tx('miembros')]] : []), ['mayorias', tx('mayorias')], ['fases', tx('fases')], ...(b.personajes ? [['estados', tx('estados')]] : [])];
   const bloques = [...new Set(b.grupos.map(g => g.bloque.trim()).filter(Boolean))];
   const salen = inicial.paises.filter(p => b.quitar.includes(p.id));
 
@@ -205,6 +241,8 @@ export default function EditorCamara({ tipo = 'parlamento', seccion: seccionInic
     if (!b.parlamento) setAbiertos(new Set([nuevo.id]));
     cambiar({ grupos: [...b.grupos, nuevo] });
   };
+  const anadirEstado = ({ nombre, iso }) => anadirGrupos([{ nombre, bandera: iso, escanos: mismosEscanos(b.grupos) }]);
+  const ponerTotal = n => { const cambios = conTotal(b, n); if (cambios) cambiar(cambios); return Boolean(cambios); };
   const quitarGrupo = g => cambiar(previo => ({ grupos: previo.grupos.filter(x => x.id !== g.id), quitar: g.nuevo ? previo.quitar : [...previo.quitar, g.id] }));
   const devolver = () => cambiar(previo => ({ grupos: [...previo.grupos, ...original.grupos.filter(g => previo.quitar.includes(g.id))], quitar: [] }));
 
@@ -222,7 +260,7 @@ export default function EditorCamara({ tipo = 'parlamento', seccion: seccionInic
         </nav>
 
         <div className="editor-cuerpo" ref={cuerpo}>
-          {muestra.length > 0 && ['general', 'grupos'].includes(seccion) && !pegando && (
+          {muestra.length > 0 && ['general', 'grupos', 'paises'].includes(seccion) && !pegando && (
             <div className="editor-muestra"><DibujoCamara paises={muestra} disposicion={b.disposicion} marca={() => 'favor'} centro={total} pie={tx('escanos').toLowerCase()} descripcion={tx('total_grupos', { total, n: muestra.length })} /></div>
           )}
 
@@ -262,6 +300,11 @@ export default function EditorCamara({ tipo = 'parlamento', seccion: seccionInic
               {b.parlamento && b.grupos.length > 1 && <button type="button" className="camara-boton" onClick={() => cambiar({ grupos: [...b.grupos].sort((x, y) => (Number(y.escanos) || 1) - (Number(x.escanos) || 1)) })}><ArrowDownWideNarrow size={14} aria-hidden="true" />{tx('ordenar')}</button>}
               <p role="status">{b.parlamento ? tx('total_grupos', { total, n: b.grupos.filter(g => g.nombre.trim()).length }) : tx('total_personajes', { n: b.grupos.filter(g => g.nombre.trim()).length })}</p>
             </div>
+            {b.parlamento && muestra.length > 0 && <div className="editor-campos">
+              <Cifra etiqueta={tx('totalEscanos')} valor={String(total)} error={tx('errorTotal', { min: muestra.length })} onAplicar={ponerTotal} />
+              <Cifra etiqueta={tx('aCadaUno')} valor={mismosEscanos(b.grupos)} error={tx('errorEscanos')} onAplicar={n => { const vale = Number.isSafeInteger(n) && n >= 1 && n <= 1000; if (vale) cambiar({ grupos: conIguales(b.grupos, n) }); return vale; }} />
+              {deEstados && <BuscarPais tx={tx} idioma={i18n.language} puestos={new Set(b.grupos.map(g => g.bandera))} onElegir={anadirEstado} />}
+            </div>}
             {errorDe('') && <p className="editor-error" data-error="true">{tx(errorDe(''))}</p>}
             <datalist id="editor-bloques">{bloques.map(bloque => <option key={bloque} value={bloque} />)}</datalist>
             <ul className="editor-grupos">
@@ -273,6 +316,27 @@ export default function EditorCamara({ tipo = 'parlamento', seccion: seccionInic
             </ul>
             {salen.length > 0 && <p className="editor-salen">{tx('quitados', { lista: salen.map(p => p.nombre).join(', ') })} <button type="button" onClick={devolver}>{tx('volver')}</button></p>}
           </>)}
+
+          {seccion === 'paises' && <>
+            <p className="editor-ayuda">{tx('miembrosAyuda')}</p>
+            <div className="editor-campos"><BuscarPais tx={tx} idioma={i18n.language} puestos={new Set(b.miembros.map(m => m.bandera))} onElegir={({ nombre, iso }) => cambiar(previo => ({ miembros: [{ clave: nuevaClave('p'), nombre, bandera: iso, escanos: '10' }, ...previo.miembros] }))} /></div>
+            {b.miembros.length > 0 && <div className="editor-barra">
+              <span role="status">{tx('total_paises', { total: censo, n: b.miembros.length })}{censo !== total && ` · ${tx('enPartidos', { n: total })}`}</span>
+              {censo !== total && <button type="button" className="camara-boton is-principal" disabled={!conTotal(b, censo)} onClick={() => ponerTotal(censo)}>{tx('repartir', { n: censo })}</button>}
+            </div>}
+            <ul className="editor-grupos">
+              {b.miembros.map(m => (
+                <li key={m.clave} className="editor-grupo" data-error={Boolean(errorDe(m.clave))}>
+                  <div className="editor-miembro">
+                    <CountryFlag bandera={m.bandera} nombre={m.nombre} size="sm" /><span>{m.nombre}</span>
+                    <input className="editor-escanos" type="number" inputMode="numeric" min="1" max="1000" step="1" value={m.escanos} aria-label={tx('de', { campo: tx('escanos'), nombre: m.nombre })} aria-invalid={Boolean(errorDe(m.clave))} onFocus={e => e.target.select()} onChange={e => enLista('miembros', x => x.clave === m.clave, { escanos: e.target.value })} />
+                    <button type="button" className="editor-icono" onClick={() => cambiar({ miembros: b.miembros.filter(x => x.clave !== m.clave) })} aria-label={`${tx('quitar')}: ${m.nombre}`} title={tx('quitar')}><Trash2 size={15} aria-hidden="true" /></button>
+                  </div>
+                  {errorDe(m.clave) && <p className="editor-error">{tx(errorDe(m.clave))}</p>}
+                </li>
+              ))}
+            </ul>
+          </>}
 
           {seccion === 'mayorias' && <>
             <p className="editor-ayuda">{tx('mayoriasAyuda')}</p>

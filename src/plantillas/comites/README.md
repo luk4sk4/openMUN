@@ -9,7 +9,7 @@ La app usa hoy `nombre`, `descripcion`, `categoria`, `aviso` y, de cada delegaci
 | `aviso` | Obligatorio si usa una obra con derechos o un escenario inventado |
 | `inicio` / `inicio_texto` | Fecha de partida, real o de ficción |
 | `apertura` | Situación inicial que lee la mesa |
-| `camara` | `disposicion` (`hemiciclo`, `enfrentada`, `circulo`), `total` de votos, `mayorias` y, si hay, `partidos`, `salas`, `vacantes`, `desempate` |
+| `camara` | `disposicion` (`hemiciclo`, `enfrentada`, `circulo`), `total` de votos, `mayorias` y, si hay, `partidos`, `miembros` (los países que eligen la cámara y cuántos escaños cada uno), `salas`, `vacantes`, `desempate` |
 | `turnos` | Turnos de palabra en segundos; `0` es sin límite |
 | `temas`, `panel` | Temas para empezar y widgets recomendados |
 | `pareja` | Id de la otra cámara, en los sistemas de dos |

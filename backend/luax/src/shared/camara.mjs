@@ -9,6 +9,7 @@ const corto = (value, max = 120) => typeof value === 'string' ? value.trim().sli
 const entero = (value, max) => Number.isSafeInteger(value) && value > 0 && value <= max ? value : null;
 const lista = (value, max) => Array.isArray(value) ? value.slice(0, max) : [];
 const COLOR = /^#[0-9a-f]{6}$/i;
+const BANDERA = /^[a-z]{2}(-[a-z]{2,4})?$/;
 const CLAVE = /^[a-z0-9_-]{1,40}$/i;
 // The largest number of votes a majority can ask for: the National People's Congress of China has 2,980 seats.
 export const MAX_MINIMO = 100_000;
@@ -80,6 +81,9 @@ export function normalizarCamara(value) {
   const terminos = pareja(value.terminos, ['delegacion', 'mesa']);
   const partidos = lista(value.partidos, 20).filter(p => isObject(p) && corto(p.nombre) && entero(p.escanos, 1000))
     .map(p => ({ nombre: corto(p.nombre), siglas: corto(p.siglas, 12), color: COLOR.test(p.color) ? p.color : '', escanos: p.escanos }));
+  // The countries that elect the chamber and how many seats each sends. The parties vote, not them.
+  const miembros = lista(value.miembros, 250).filter(m => isObject(m) && corto(m.nombre) && entero(m.escanos, 1000))
+    .map(m => ({ nombre: corto(m.nombre), bandera: BANDERA.test(m.bandera) ? m.bandera : 'un', escanos: m.escanos }));
   const turnos = lista(value.turnos, 20).map(turno).filter(Boolean);
   const situaciones = conId(value.situaciones, 8, x => ({ vota: x.vota === true }));
   const recursos = conId(value.recursos, 6);
@@ -98,6 +102,7 @@ export function normalizarCamara(value) {
     ...(etiquetas && { etiquetas }),
     ...(terminos && { terminos }),
     ...(partidos.length && { partidos }),
+    ...(miembros.length && { miembros }),
     // Without a list of its own it uses the usual ones; an empty one means nobody is ever out of play.
     ...(Array.isArray(value.situaciones) && { situaciones }),
     ...(recursos.length && { recursos }),

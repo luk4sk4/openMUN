@@ -5,6 +5,7 @@ import { useSession } from '../../context/SessionContext';
 import { useVotacion } from '../../hooks/useVotacion';
 import { fueraDeJuego } from '../../../backend/luax/src/shared/camara.mjs';
 import { admiteAbstencion, estaEnSala, puedeAbstenerse, puedeVotar, votosDe } from '../../utils/votacion';
+import CountryFlag from '../common/CountryFlag';
 import { BotonVotacion, MayoriasCamara } from '../widgets/ControlVotacion';
 import { coloresDe } from '../../utils/hemiciclo';
 import Hemiciclo, { ausentes, Pactos, sentidoDe } from './Hemiciclo';
@@ -81,6 +82,11 @@ export default function HemicicloWidget() {
               );
             })}
           </ul>
+          {camara.miembros?.length > 0 && <details className="camara-miembros">
+            <summary>{t('chamber.members', { count: camara.miembros.length })} · {t('chamber.seats', { count: camara.miembros.reduce((suma, m) => suma + m.escanos, 0) })}</summary>
+            <ul>{camara.miembros.map(m => <li key={m.nombre}><CountryFlag bandera={m.bandera} nombre={m.nombre} size="sm" /><span>{m.nombre}</span><b>{m.escanos}</b></li>)}</ul>
+            <button type="button" className="camara-boton" onClick={() => abrirEditorCamara({ seccion: 'paises' })}><SlidersHorizontal size={13} aria-hidden="true" />{t('chamber.editMembers')}</button>
+          </details>}
         </div>
       )}
     </section>

@@ -80,6 +80,12 @@
 .camara-grupo-pacto[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-color); font-weight: 650; }
 .camara-hueco { width: 15px; }
 
+.camara-miembros summary { min-height: 32px; font-size: 0.86rem; font-weight: 650; cursor: pointer; }
+.camara-miembros ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 18px; margin: 0 0 12px; padding: 0; list-style: none; }
+.camara-miembros li { display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 0.82rem; }
+.camara-miembros li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.camara-miembros b { font-variant-numeric: tabular-nums; }
+
 /* Orden del debate */
 .camara-turno { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px; border-bottom: 1px solid var(--subborder-color); }
 .camara-orador { display: flex; align-items: center; gap: 10px; max-width: 100%; font-size: 1.05rem; }

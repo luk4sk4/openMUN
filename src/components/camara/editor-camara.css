@@ -73,6 +73,10 @@
 .editor-cuerpo > .camara-boton, .editor-camara fieldset > .camara-boton { align-self: flex-start; min-height: 34px; }
 .camara-boton.is-peligro { color: var(--danger-color); }
 .editor-plantilla > p { flex-basis: 100%; }
+.editor-buscar { display: flex; flex: 1 1 260px; flex-direction: column; gap: 8px; min-width: 0; }
+.editor-buscar .editor-campo { flex: none; }
+.editor-buscar .editor-chips button { display: inline-flex; align-items: center; gap: 8px; }
+.editor-miembro { display: grid; grid-template-columns: auto minmax(0, 1fr) 84px auto; align-items: center; gap: 12px; font-size: .86rem; }
 @media (max-width: 640px) {
   .editor-camara-fondo { padding: 0; }
   .editor-camara.camara { height: 100dvh; border: 0; border-radius: 0; }

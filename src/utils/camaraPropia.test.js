@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { borradorDe, cambiosDe, duplicar, erroresDe, grupoNuevo, insignia, leerLista, nuevaClave, paisesDeBorrador, totalDe, votosDeMayoria } from './camaraPropia.js';
+import { readFileSync } from 'node:fs';
+import { borradorDe, cambiosDe, conIguales, conTotal, duplicar, erroresDe, grupoNuevo, insignia, leerLista, mismosEscanos, nuevaClave, paisesDeBorrador, sonPaises, totalDe, totalMiembros, votosDeMayoria } from './camaraPropia.js';
 import { reduceDebate } from '../../backend/luax/src/shared/debate.mjs';
 
 const nombreMayoria = clase => ({ mas_si_que_no: 'Más síes que noes', mitad: 'Mitad más uno' })[clase] ?? clase;
@@ -173,4 +174,47 @@ test('a copy of a character has a name of its own and its powers unspent', () =>
 test('pictures that would not fit in the room are said before saving', () => {
   const grupos = Array.from({ length: 8 }, (_, i) => grupoNuevo({ nombre: `P${i}`, bandera: `data:image/png;base64,${'A'.repeat(100_000)}` }));
   assert.deepEqual(erroresDe({ ...abrir({}, 'personajes'), grupos }).map(e => e.error), ['errorPeso']);
+});
+
+const europa = () => JSON.parse(readFileSync(new URL('../plantillas/comites/parlamentos/europa_federal_camara.json', import.meta.url), 'utf8'));
+const nombres = { nombreMayoria: clase => clase, nombreSituacion: () => '' };
+
+test('another total keeps the share of each party, and going back brings the same seats', () => {
+  const paises = europa().paises.map((p, i) => ({ ...p, id: 'g' + i }));
+  const b = borradorDe({ tipo: 'parlamento', ...europa().camara, escanos: 719 }, paises);
+  const escanos = x => x.grupos.map(g => Number(g.escanos));
+  for (const total of [9, 10, 100, 501, 720, 1500]) {
+    const otro = { ...b, ...conTotal(b, total) };
+    assert.equal(totalDe(otro.grupos), total);
+    assert.ok(escanos(otro).every(n => n >= 1));
+    if (total >= 100) otro.grupos.forEach((g, i) => assert.ok(Math.abs(Number(g.escanos) - Number(b.grupos[i].escanos) * total / 719) <= 1.01, g.nombre));
+    assert.deepEqual(escanos(conTotal(otro, 719)), escanos(b));
+  }
+  for (const malo of [8, 0, -5, 1.5, NaN, 9001]) assert.equal(conTotal(b, malo), null);
+  assert.equal(totalDe(conTotal(b, 9000).grupos), 9000, 'nobody goes over a thousand');
+  const observa = { ...b, grupos: b.grupos.map((g, i) => (i ? g : { ...g, observador: true })) };
+  assert.equal(conTotal(observa, 300).grupos[0].escanos, '45', 'who observes is left alone');
+});
+
+test('the member countries are saved with the chamber, and its majorities follow the new total', () => {
+  const paises = europa().paises.map((p, i) => ({ ...p, id: 'g' + i }));
+  const camara = { tipo: 'parlamento', ...europa().camara, escanos: 719 };
+  const b = borradorDe(camara, paises);
+  assert.equal(totalMiembros(b.miembros), 720);
+  assert.equal(sonPaises(b.grupos), false);
+  const sin = { ...b, miembros: b.miembros.filter(m => m.bandera !== 'fr') };
+  const listo = { ...sin, ...conTotal(sin, totalMiembros(sin.miembros)) };
+  const state = reduceDebate({ paises, camara }, { type: 'configurarCamara', payload: cambiosDe(listo, { camara, paises, ...nombres }) });
+  assert.equal(state.camara.miembros.length, 26);
+  assert.equal(state.paises.reduce((s, p) => s + p.escanos, 0), 639);
+  assert.deepEqual(state.camara.mayorias.map(m => m.votos), [undefined, 320, 426]);
+  assert.deepEqual(erroresDe({ ...b, miembros: [{ clave: 'x', nombre: 'A', bandera: 'un', escanos: '0' }] }).map(e => [e.seccion, e.error]), [['paises', 'errorEscanos']]);
+});
+
+test('a senate of states: its groups are the countries, all with the same seats', () => {
+  const estados = ['de', 'fr', 'es'].map((bandera, i) => grupoNuevo({ nombre: ['Alemania', 'Francia', 'España'][i], bandera, escanos: '4' }));
+  assert.equal(sonPaises(estados), true);
+  assert.equal(mismosEscanos(estados), '4');
+  assert.deepEqual(conIguales(estados, 2).map(g => g.escanos), ['2', '2', '2']);
+  assert.equal(mismosEscanos([...estados, grupoNuevo({ nombre: 'Malta', bandera: 'mt', escanos: '1' })]), '');
 });

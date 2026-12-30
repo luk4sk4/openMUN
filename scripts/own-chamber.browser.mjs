@@ -300,6 +300,72 @@ test('the phone of a character sees its powers, resources and status', { timeout
   } finally { await chair.close(); await phone.close(); }
 });
 
+for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) test(`Federal Europe: other countries, another total and other seats, at ${width} px, ${theme}`, { timeout: 90_000 }, async () => {
+  const { page, errors, close } = await open({ width, theme });
+  const inside = editor => editor.evaluate(e => [...e.querySelectorAll('.editor-cuerpo')].every(c => c.scrollWidth <= c.clientWidth));
+  try {
+    await page.locator('.committee-templates button', { hasText: 'Cámara de la Ciudadanía' }).click();
+    await tab(page, 'Cámara');
+    await page.getByText('27 países miembros · 720 escaños').click();
+    await page.getByRole('button', { name: 'Cambiar países y escaños' }).click();
+    const editor = page.getByRole('dialog', { name: 'Tu cámara' });
+    await editor.getByRole('button', { name: 'Quitar: Francia' }).click();
+    await editor.getByLabel('Añadir un país').fill('noru');
+    await editor.getByRole('button', { name: 'Noruega' }).click();
+    await editor.getByLabel('Escaños de Noruega').fill('20');
+    await editor.getByText('659 escaños de 27 países · 719 en los partidos').waitFor();
+    await shot(page, `editor-miembros-${width}`);
+    assert.ok(await fits(page) && await inside(editor), 'nothing sticks out');
+    await editor.getByRole('button', { name: 'Repartir 659 entre los partidos' }).click();
+    await editor.getByText('659 escaños de 27 países', { exact: true }).waitFor();
+
+    await part(editor, 'Grupos');
+    const whole = editor.getByLabel('Escaños en total');
+    assert.equal(await whole.inputValue(), '659');
+    await whole.fill('3');
+    await whole.press('Enter');
+    await editor.getByRole('alert').getByText('Al menos 9').waitFor();
+    await whole.fill('500');
+    await whole.press('Enter');
+    await editor.getByText('500 escaños en 9 grupos').waitFor();
+    await editor.getByLabel('Escaños de Renew Europe').fill('100');
+    await shot(page, `editor-total-${width}`);
+    assert.ok(await fits(page) && await inside(editor), 'nothing sticks out');
+    await editor.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await editor.waitFor({ state: 'detached' });
+    const seats = (await saved(page, 'openmun_paises')).reduce((sum, p) => sum + p.escanos, 0);
+    assert.equal((await saved(page, 'openmun_paises')).find(p => p.nombre === 'Renew Europe').escanos, 100);
+    const { miembros, mayorias } = await saved(page, 'openmun_camara');
+    assert.deepEqual([miembros.length, miembros[0].nombre, mayorias[1].votos], [27, 'Noruega', Math.floor(seats / 2) + 1]);
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
+test('the federal Senate takes another state with the seats of the others', { timeout: 60_000 }, async () => {
+  const { page, errors, close } = await open();
+  try {
+    await page.locator('.committee-templates button', { hasText: 'Senado de los Estados' }).click();
+    await tab(page, 'Cámara');
+    await page.getByRole('button', { name: 'Personalizar' }).last().click();
+    const editor = page.getByRole('dialog', { name: 'Tu cámara' });
+    await part(editor, 'Grupos');
+    await editor.getByLabel('Añadir un país').fill('Ucrania');
+    await editor.getByLabel('Añadir un país').press('Enter');
+    await editor.getByText('112 escaños en 28 grupos').waitFor();
+    await editor.getByLabel('Iguales para cada uno').fill('2');
+    await editor.getByLabel('Iguales para cada uno').press('Enter');
+    await editor.getByText('56 escaños en 28 grupos').waitFor();
+    await shot(page, 'editor-senado');
+    await editor.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await editor.waitFor({ state: 'detached' });
+    const states = await saved(page, 'openmun_paises');
+    assert.deepEqual([states.length, states.at(-1).bandera, states.at(-1).escanos], [28, 'ua', 2]);
+    assert.equal(await page.locator('.camara-codigo').count(), 28, 'the codes stay after editing');
+    await shot(page, 'senado-28');
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
 test('the editor speaks English', { timeout: 60_000 }, async () => {
   const { page, errors, close } = await open({ locale: 'en-GB' });
   try {

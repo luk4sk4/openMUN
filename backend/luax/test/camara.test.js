@@ -129,6 +129,13 @@ test('the server keeps only well-formed rules and the public fields of a charact
   assert.deepEqual(Object.keys(limpio.paises[0]), ['id', 'nombre', 'cargo', 'poderes', 'poderUsado', 'bloque', 'color', 'siglas', 'situacion'], 'a secret written in the delegation never leaves');
 });
 
+test('a chamber keeps the countries that elect it, and nothing else in them', () => {
+  const camara = normalizarCamara({ ...CONGRESO, miembros: [{ nombre: ' Francia ', bandera: 'fr', escanos: 81, clave: 'x' }, { nombre: 'Rara', bandera: 'https://espia.example/x.png', escanos: 3 }, { nombre: 'Sin', escanos: 0 }, null] });
+  assert.deepEqual(camara.miembros, [{ nombre: 'Francia', bandera: 'fr', escanos: 81 }, { nombre: 'Rara', bandera: 'un', escanos: 3 }]);
+  assert.deepEqual(normalizarCamara(camara), camara);
+  assert.equal('miembros' in normalizarCamara({ ...CONGRESO, miembros: 'x' }), false);
+});
+
 test('the majorities of a chamber follow the votes the chair gives, and one undo brings them back', () => {
   const lista = [{ id: 'a', nombre: 'A', escanos: 200, estatus: 'Presente' }, { id: 'b', nombre: 'B', escanos: 150, estatus: 'Presente' }];
   const camara = { tipo: 'parlamento', escanos: 350, mayorias: [{ nombre: 'Simple', regla: 'mas_si_que_no' }, { nombre: 'Absoluta', votos: 176 }, { nombre: 'Tres quintos', votos: 210 }] };

@@ -34,7 +34,8 @@ export const CLASES_MAYORIA = Object.freeze(['mas_si_que_no', 'mitad_presentes',
 export const esParte = clase => clase in PARTES;
 export const votosDeMayoria = (m, total) => (esParte(m.clase) ? PARTES[m.clase](total) : Number(m.votos) || null);
 // Una plantilla de las que vienen hechas solo trae la cifra: si es de una cámara con escaños, se ve qué parte es.
-const claseDe = (m, total, conEscanos) => m.regla ?? m.parte ?? (!m.fija && conEscanos && Object.keys(PARTES).find(clase => total > 1 && PARTES[clase](total) === m.votos) || 'fija');
+// Con un escaño vacante, la cifra sale de los escaños de los países miembros y no de los que votan.
+const claseDe = (m, total, conEscanos, censo = total) => m.regla ?? m.parte ?? (!m.fija && conEscanos && Object.keys(PARTES).find(clase => total > 1 && [total, censo].some(n => PARTES[clase](n) === m.votos)) || 'fija');
 
 // ── Del comité al borrador ──
 const cifra = n => (n ? String(n) : '');
@@ -57,6 +58,7 @@ export function borradorDe(camara, paises, tipo = 'parlamento', nombre = '') {
   });
   const total = totalDe(grupos);
   const c = normalizarCamara(camara);
+  const miembros = (c?.miembros ?? []).map(m => ({ clave: nuevaClave('p'), nombre: m.nombre, bandera: m.bandera, escanos: String(m.escanos) }));
   return {
     comite: nombre || '',
     parlamento: c ? esParlamento(c) : tipo === 'parlamento',
@@ -64,9 +66,9 @@ export function borradorDe(camara, paises, tipo = 'parlamento', nombre = '') {
     disposicion: c?.disposicion || (tipo === 'personajes' ? 'circulo' : 'hemiciclo'),
     abstencion: c?.sinAbstencion !== true, favor: c?.etiquetas?.favor || '', contra: c?.etiquetas?.contra || '', desempate: c?.desempate || '',
     inicio: c?.inicio || '', apertura: c?.apertura || '',
-    grupos,
+    grupos, miembros,
     // Sin plantilla se empieza con las dos de casi todas las cámaras; en una crisis, con la más sencilla.
-    mayorias: c ? c.mayorias.map(m => ({ clave: nuevaClave('m'), nombre: m.nombre, clase: claseDe(m, total, Boolean(c.escanos)), votos: cifra(m.votos) }))
+    mayorias: c ? c.mayorias.map(m => ({ clave: nuevaClave('m'), nombre: m.nombre, clase: claseDe(m, total, Boolean(c.escanos), miembros.length ? totalMiembros(miembros) : total), votos: cifra(m.votos) }))
       : [{ clave: nuevaClave('m'), nombre: '', clase: 'mas_si_que_no', votos: '' }, ...(tipo === 'parlamento' ? [{ clave: nuevaClave('m'), nombre: '', clase: 'mitad', votos: '' }] : [])],
     turnos: (c?.turnos ?? []).map(turno => ({ clave: nuevaClave('t'), nombre: turno.nombre, minutos: tiempo(turno.segundos), nota: turno.nota || '' })),
     situaciones: situacionesDe(c).map(s => ({ ...s, nombre: s.nombre || '' })),
@@ -79,6 +81,43 @@ const conNombre = lista => lista.filter(x => x.nombre.trim());
 export function totalDe(grupos) {
   return conNombre(grupos).reduce((suma, g) => suma + (g.observador ? 0 : Number(g.escanos) || 1), 0);
 }
+
+export const totalMiembros = miembros => miembros.reduce((suma, m) => suma + (Number(m.escanos) || 0), 0);
+const votan = grupos => grupos.filter(g => g.nombre.trim() && !g.observador);
+/** Un senado de estados: sus grupos son países, no partidos. */
+export const sonPaises = grupos => { const lista = conNombre(grupos); return lista.length > 0 && lista.filter(g => /^[a-z]{2}$/.test(g.bandera) && g.bandera !== 'un').length * 2 > lista.length; };
+/** Los escaños que tienen todos por igual, como texto; '' si no son los mismos. */
+export const mismosEscanos = grupos => { const cifras = new Set(votan(grupos).map(g => Number(g.escanos) || 1)); return cifras.size === 1 ? String([...cifras][0]) : ''; };
+export const MAX_TOTAL = 100_000;
+
+/**
+ * Otro total de escaños, repartido como el que había: a cada grupo su parte, uno como poco, y los que sobran al
+ * redondear a quien más cerca se quedó. null si no hay para todos. peso: lo que tenía antes de repartir, para que
+ * pasar por un total pequeño y volver no deshaga las proporciones.
+ */
+export function conTotal(b, total) {
+  const dentro = votan(b.grupos);
+  if (!dentro.length || !Number.isSafeInteger(total) || total < dentro.length || total > Math.min(MAX_TOTAL, dentro.length * 1000)) return null;
+  const peso = g => g.peso ?? (Number(g.escanos) || 1);
+  const suma = dentro.reduce((s, g) => s + peso(g), 0);
+  const partes = dentro.map(g => { const justo = peso(g) * total / suma; return { g, justo, n: Math.min(1000, Math.max(1, Math.floor(justo))) }; });
+  let faltan = total - partes.reduce((s, p) => s + p.n, 0);
+  while (faltan) {
+    const paso = Math.sign(faltan);
+    const [mejor] = partes.filter(p => p.n + paso >= 1 && p.n + paso <= 1000).sort((x, y) => paso * ((y.justo - y.n) - (x.justo - x.n)));
+    mejor.n += paso;
+    faltan -= paso;
+  }
+  const nuevos = new Map(partes.map(({ g, n }) => [g.id, { ...g, escanos: String(n), peso: peso(g) }]));
+  const antes = totalDe(b.grupos);
+  return {
+    grupos: b.grupos.map(g => nuevos.get(g.id) ?? g),
+    // El mínimo de una regla («dos tercios de los votos, y 361 como poco») guarda su proporción; un número fijo, no.
+    mayorias: b.mayorias.map(m => (m.votos && !esParte(m.clase) && m.clase !== 'fija' && total !== antes ? { ...m, votos: String(Math.max(1, Math.ceil(Number(m.votos) * total / antes))) } : m))
+  };
+}
+/** Los mismos escaños para todos los que votan. */
+export const conIguales = (grupos, n) => { const dentro = new Set(votan(grupos).map(g => g.id)); return grupos.map(g => (dentro.has(g.id) ? { ...g, escanos: String(n), peso: undefined } : g)); };
 
 // ── Del borrador al comité ──
 const numero = texto => Number(String(texto).trim().replace(',', '.'));
@@ -104,6 +143,7 @@ export function erroresDe(b) {
     if (g.habilidades.some(h => h.usos !== '' && !enteroEntre(h.usos, 0, 99))) mal('grupos', g.id, 'errorUsos');
     if (b.recursos.some(r => (g.recursos[r.id] ?? '') !== '' && !enteroEntre(g.recursos[r.id], -99_999, 99_999))) mal('grupos', g.id, 'errorRecurso');
   }
+  for (const m of b.miembros ?? []) if (!enteroEntre(m.escanos, 1, 1000)) mal('paises', m.clave, 'errorEscanos');
   if (pesoDe(b) > PESO_MAXIMO) mal('grupos', '', 'errorPeso');
   if (!vistos.size) mal('grupos', '', b.parlamento ? 'errorSinGrupos' : 'errorSinPersonajes');
   for (const m of b.mayorias) if (m.clase === 'fija' ? !enteroEntre(m.votos, 1, 100_000) : !esParte(m.clase) && m.votos !== '' && !enteroEntre(m.votos, 1, 100_000)) mal('mayorias', m.clave, 'errorVotos');
@@ -132,7 +172,8 @@ export function camaraDe(b, { previa, nombreMayoria, nombreSituacion = () => '' 
     mayorias: b.mayorias.map(m => ({ nombre: m.nombre.trim() || nombreMayoria(m.clase), ...(esParte(m.clase) ? { parte: m.clase } : { fija: true, ...(m.clase !== 'fija' && { regla: m.clase }) }), votos: votosDeMayoria(m, total) })),
     turnos: conNombre(b.turnos).map(turno => ({ nombre: turno.nombre, segundos: segundosDe(turno.minutos), nota: turno.nota })),
     ...(!deSiempre && { situaciones: situaciones.map(s => ({ id: s.id, nombre: s.nombre, vota: s.vota })) }),
-    recursos: b.recursos
+    recursos: b.recursos,
+    ...(b.parlamento && { miembros: (b.miembros ?? []).map(m => ({ nombre: m.nombre, bandera: m.bandera, escanos: numero(m.escanos) })) })
   });
 }
 

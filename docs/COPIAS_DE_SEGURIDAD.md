@@ -2,7 +2,7 @@
 
 Copia diaria y automática de la base `openmun` y de los documentos subidos a los comités, y cómo volver a ponerlos en marcha.
 
-> **Estado (27 de diciembre de 2026): escrita y ensayada, sin instalar.** En LUAX no hay ninguna copia automática: se revisaron los *crontabs* de `ubuntu` y de root, `/etc/cron.*` y los *timers* de systemd. Solo hay volcados hechos a mano antes de cada publicación, el último del 22 de diciembre. Al instalarla, cambiar este aviso.
+> **Estado: instalada y activa en LUAX desde el 30 de diciembre de 2026.** La primera copia (`20261230T194941Z`: 22 conferencias, 31 comités, ningún documento subido) se restauró en una base temporal con `backup-drill.sh` y dio `PASS`. La siguiente, cada día a las 04:15 UTC. Sigue en el mismo disco que la base: falta la [copia fuera del servidor](#copia-fuera-del-servidor).
 
 ## Qué se guarda y qué no
 
@@ -86,7 +86,7 @@ BACKEND_DIR=/home/ubuntu/openMUN/releases/<release activa> \
   scripts/security/backup-drill.sh --copy /home/ubuntu/openmun-backups/daily/<fecha>
 ```
 
-Tiene que terminar en `PASS`. Hasta que se publique una *release* posterior al 27 de diciembre, usar el `backend/luax` del repositorio con sus dependencias instaladas: el comprobador anterior da un fallo falso si alguna conferencia ha subido sus normas generales.
+Tiene que terminar en `PASS`. Hasta que se publique una *release* posterior al 27 de diciembre, usar el `backend/luax` del repositorio con sus dependencias instaladas: el comprobador anterior da un fallo falso si alguna conferencia ha subido sus normas generales. El comprobador tiene que ser el de la *release* que usa esa base: uno más nuevo espera migraciones que la copia aún no tiene y falla en `schema-version`.
 
 ### La base se ha dañado o alguien borró datos
 
@@ -160,10 +160,9 @@ La recomendación es A, con B como segunda red si la capa gratuita de la cuenta 
 
 ## Pendiente
 
-- Instalarla en producción (necesita el visto bueno del responsable).
 - Guardar el `.env` de la *release* activa en un gestor de contraseñas.
 - Decidir la copia fuera del servidor.
-- Política de privacidad: dice cuándo se borran los datos, pero no que siguen hasta 30 días más en las copias. Conviene añadir esa frase cuando se instale.
+- Publicar en producción la frase de la política de privacidad sobre estos 30 días: está en pruebas desde el 30 de diciembre. Si cambia `KEEP_DAYS`, cambiarla también (lo comprueba `scripts/legal-pages.test.mjs`).
 
 ## Pruebas
 

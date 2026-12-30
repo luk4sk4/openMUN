@@ -1213,6 +1213,7 @@
     "sec6Desc": "You have the right to access, rectify, restrict, or request the deletion of the data we keep on our server (including deleting conferences, profiles, the contact email, or your cloud account). You can delete cloud account copies yourself from the account. If an organization has added your profile to its conference, you can ask that organization or us to correct or delete it. To exercise these rights, write to contacto@openmun.app.",
     "sec7Title": "8. Open Source and Transparency",
     "sec7Desc": "OpenMUN is an independent Free Software project. Anyone can audit the public source code on our GitHub repository to verify technical operation and strict respect for privacy.",
+    "lastUpdatedOn": "Last updated: 30 November 2026",
     "sec8Title": "9. Contact",
     "sec8Desc": "If you have questions regarding this policy or the technical handling of data, reach us at contacto@openmun.app."
   },
@@ -1254,7 +1255,10 @@
     "sec5Desc": "The software is provided \"AS IS\", without warranties of any kind regarding uninterrupted availability, error-free operation, or fitness for a particular purpose. OpenMUN is not liable for potential data loss caused by local network failures, user connectivity issues, or third-party infrastructure outages.",
     "sec6Title": "6. Modifications to Terms",
     "sec6Desc": "We reserve the right to update these terms to reflect technical improvements or regulatory changes. The current version will always remain publicly accessible on the platform.",
-    "sec7Title": "7. Contact",
+    "independenceTitle": "7. Independence of the Project",
+    "independenceDesc": "OpenMUN, available at openmun.app, is an independent project. We have no relationship with openmun.org or with any other website, organization, conference, company or product that uses the name “OpenMUN” or a similar one: they do not represent us, we do not represent them, and we are not responsible for their content, their services or how they use your data. Our official website is openmun.app and our email address is contacto@openmun.app.",
+    "lastUpdatedOn": "Last updated: 26 December 2026",
+    "sec7Title": "8. Contact",
     "sec7Desc": "To resolve doubts or inquiries related to these conditions, you can email contacto@openmun.app."
   },
   "conferences": {
@@ -1569,7 +1573,7 @@
     "close": "Close",
     "yourEventIsReadyOnTheServerShareTheCode": "Your conference is ready. Share the code with chairs and delegates.",
     "secretariatEmailAddressOptional": "Organization email (optional)",
-    "eGSecretariatHmunOrg": "e.g. team@openmun.org",
+    "eGSecretariatHmunOrg": "e.g. team@example.org",
     "eGSecret2026": "e.g. secret2026",
     "eGMun2026": "e.g. mun2026",
     "speaking": "Speaking...",
@@ -1595,7 +1599,6 @@
     "accept": "Accept",
     "pointYourPhoneOrTabletCameraAtTheQrCode": "Point your phone or tablet camera at the QR code to connect to the room immediately.",
     "addRemove": "Add / remove",
-    "lastUpdatedNovember": "Last updated: November",
     "default": "Default",
     "liveNewsPreviewMainScreen": "Live news preview (main screen)",
     "eventsIssuedFromTheCrisisManagerAreAutomaticallyProjectedHere": "Events issued from the crisis manager are automatically projected here",

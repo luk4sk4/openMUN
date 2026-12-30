@@ -101,7 +101,8 @@ export const SEARCH_PAGES = [
       h2 sec7Title
       p sec7Desc
       h2 sec8Title
-      p sec8Desc`
+      p sec8Desc
+      p lastUpdatedOn`
   },
   {
     path: '/terms',
@@ -141,8 +142,11 @@ export const SEARCH_PAGES = [
       p sec5Desc
       h2 sec6Title
       p sec6Desc
+      h2 independenceTitle
+      p independenceDesc
       h2 sec7Title
-      p sec7Desc`
+      p sec7Desc
+      p lastUpdatedOn`
   },
   {
     path: '/create-conference',

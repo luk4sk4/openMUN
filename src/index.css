@@ -63,6 +63,9 @@ body:not(.light-theme) {
   color-scheme: dark;
 }
 
+/* Browsers give form controls their own font (Arial on Windows): every button and field uses the one of the page. */
+button, input, select, textarea { font-family: inherit; }
+
 select {
   color-scheme: inherit;
 }
@@ -292,27 +295,9 @@ input[type="range"]::-moz-range-progress {
 }
 
 /* Estilo para flechas personalizadas de ajuste de tiempo */
-.timer-arrow-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid var(--border-color);
-  color: var(--text-color);
-  border-radius: 4px;
-  cursor: pointer;
-  padding: 2px 4px;
-  transition: all 0.15s ease;
-  user-select: none;
-}
-.timer-arrow-btn:hover {
-  background-color: rgba(59, 130, 246, 0.15);
-  border-color: #3b82f6;
-  color: #3b82f6;
-}
-.timer-arrow-btn:active {
-  transform: scale(0.92);
-}
+.timer-exact { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; background: var(--input-bg); border: 1px solid var(--border-color); border-radius: 5px; font-size: .68rem; font-weight: 600; color: var(--muted-text); }
+.timer-exact input { width: 5ch; box-sizing: content-box; padding: 2px 3px; background: var(--panel-color); border: 1px solid var(--border-color); border-radius: 3px; color: var(--text-color); font: inherit; font-size: .78rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.timer-exact input:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 1px; }
 
 @keyframes spin {
   from {
@@ -481,27 +466,6 @@ input[type="range"]::-moz-range-progress {
 }
 
 /* Estilo para flechas personalizadas de ajuste de tiempo */
-.timer-arrow-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid var(--border-color);
-  color: var(--text-color);
-  border-radius: 4px;
-  cursor: pointer;
-  padding: 2px 4px;
-  transition: all 0.15s ease;
-  user-select: none;
-}
-.timer-arrow-btn:hover {
-  background-color: rgba(59, 130, 246, 0.15);
-  border-color: #3b82f6;
-  color: #3b82f6;
-}
-.timer-arrow-btn:active {
-  transform: scale(0.92);
-}
 
 .spin-animation {
   animation: spin 1s linear infinite;
@@ -606,8 +570,13 @@ input[type="range"]::-moz-range-progress {
 
 /* One delegation's vote: name and buttons side by side, or one above the other when the list is narrow
    (a phone, or the panel beside the map). */
+.attendance-observer { padding: 2px 8px; border: 1px solid var(--border-color); border-radius: var(--border-radius); color: var(--muted-text); font-size: .68rem; font-weight: 600; white-space: nowrap; }
 .vote-list { container-type: inline-size; }
 .vote-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-shrink: 0; }
+/* With reservations: only the scales when the words would cover the delegation's name. */
+@container (min-width: 541px) and (max-width: 800px) {
+  .vote-rights-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 .vote-row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .35rem; flex-shrink: 0; }
 .vote-buttons { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--border-color); border-radius: var(--border-radius); background: var(--input-bg, var(--panel-color)); }
 @container (max-width: 540px) {
@@ -621,6 +590,16 @@ input[type="range"]::-moz-range-progress {
   .vote-buttons > button:nth-child(2) { order: 4; grid-column: span 3; }
   .vote-buttons > button:nth-child(4) { order: 5; grid-column: span 3; }
 }
+/* A finger gets no tooltip: on a tablet held upright the votes with reservations keep their words, on a line of their own. */
+@media (pointer: coarse) {
+  @container (min-width: 541px) and (max-width: 800px) {
+    .vote-row { flex-direction: column; align-items: stretch; }
+    .vote-row-actions { justify-content: stretch; }
+    .vote-buttons { flex: 1; }
+    .vote-buttons > button { flex: 1 1 auto; justify-content: center; }
+    .vote-rights-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  }
+}
 
 .dashboard-sidebar-toggle { position: relative; }
 .dashboard-menu-badge { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--btn-bg); color: var(--btn-text); font-size: .62rem; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -631,10 +610,14 @@ input[type="range"]::-moz-range-progress {
 /* A dialog takes focus when it opens (useDialog); the ring belongs to its controls. */
 [role="dialog"]:focus { outline: none; }
 
-.toast-region { position: fixed; top: 1rem; right: 1rem; z-index: 99999; }
-/* On phones the committee tabs and the menu are at the top: notices go at the bottom. */
+/* The tabs, the session state and the menu are at the top: notices go at the bottom, on phones too. */
+.toast-region { position: fixed; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); right: 1rem; z-index: 99999; }
+.toast-region > #aviso-conexion:empty { display: none; }
+/* On a computer they stop above the last row of buttons («Siguiente orador», «Abrir votación»…), which stays free. */
+@media (min-width: 768px) { .toast-region { bottom: 8rem; } }
+/* On a phone a notice is as wide as the screen: while there is one, what scrolls can be scrolled clear of it. */
 @media (max-width: 767px) {
-  .toast-region { top: auto; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+  body:has(.toast-region [role="status"], .toast-region [role="alert"]) :is(.openmun-main-content, .live-dialog)::after { content: ''; display: block; flex: none; height: 84px; }
 }
 .toast-progress {
   position: absolute; bottom: 0; left: 0; height: 2px; width: 100%; opacity: .75;
@@ -645,7 +628,7 @@ input[type="range"]::-moz-range-progress {
 @keyframes toastSlideIn {
   0% {
     opacity: 0;
-    transform: translateY(-12px) scale(0.95);
+    transform: translateY(12px) scale(0.95);
   }
   100% {
     opacity: 1;
@@ -989,8 +972,8 @@ nav, header {
 .dashboard-room-dot.is-offline { background: var(--warning-color); }
 .dashboard-committee-context { display: flex; align-items: center; gap: 20px; height: 44px; padding: 0 20px; min-width: 0; font-size: .75rem; background: var(--card-header-bg); overflow-x: auto; border-top: 1px solid var(--subborder-color); }
 .dashboard-committee-name, .dashboard-agenda { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
-.dashboard-committee-name { flex-shrink: 0; font-weight: 650; max-width: 30%; padding: 5px 9px; border: 1px solid var(--subborder-color); border-radius: 5px; background: var(--panel-color); }
-.dashboard-agenda { min-width: 120px; color: var(--muted-text); flex: 1; gap: 8px; border-left: 1px solid var(--subborder-color); padding-left: 20px; }
+.dashboard-committee-name { font-weight: 650; min-width: 5rem; max-width: 30%; padding: 5px 9px; border: 1px solid var(--subborder-color); border-radius: 5px; background: var(--panel-color); }
+.dashboard-agenda { min-width: 40px; color: var(--muted-text); flex: 1; gap: 8px; border-left: 1px solid var(--subborder-color); padding-left: 20px; }
 .dashboard-committee-context svg { flex-shrink: 0; }
 .dashboard-committee-context span > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dashboard-quorum { display: inline-flex; align-items: center; flex-shrink: 0; color: var(--muted-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1001,12 +984,59 @@ nav, header {
 .dashboard-session-state { padding: 4px 10px; font: inherit; font-weight: 600; color: var(--muted-text); background: transparent; border: 1px solid transparent; border-radius: 3px; cursor: pointer; white-space: nowrap; }
 .dashboard-session-state:hover { color: var(--text-color); background: var(--card-hover); }
 .dashboard-session-state[aria-pressed="true"] { color: var(--text-color); background: var(--accent-soft); border-color: var(--accent-color); }
+.dashboard-undo { display: inline-grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; padding: 0; color: var(--text-color); background: transparent; border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; }
+.dashboard-undo:hover:not(:disabled) { background: var(--card-hover); }
+.dashboard-undo:disabled { opacity: .45; cursor: default; }
+.dashboard-reloj { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 30px; max-width: 220px; padding: 4px 10px; font: inherit; font-weight: 600; color: var(--text-color); background: var(--panel-color); border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; }
+.dashboard-reloj:hover { background: var(--card-hover); }
+.dashboard-reloj b { font-variant-numeric: tabular-nums; }
+.dashboard-reloj.is-ending { color: var(--warning-color); border-color: var(--warning-color); }
+.dashboard-reloj.is-over { color: var(--danger-color); border-color: var(--danger-color); }
+.dashboard-puntuar { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 30px; padding: 4px 10px; font: inherit; font-weight: 600; color: var(--text-color); background: transparent; border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; }
+.dashboard-puntuar:hover { background: var(--card-hover); }
+.dashboard-puntuar[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-color); }
+/* Con el panel de puntuar abierto, el tablero le hace sitio: no tapa el reloj ni la lista. */
+@media (min-width: 769px) and (max-width: 1200px) {
+  .dashboard-committee-context { gap: 10px; padding: 0 12px; }
+  .dashboard-agenda { min-width: 40px; padding-left: 10px; }
+  .dashboard-session-state { padding: 4px 6px; }
+  .dashboard-quorum > span + span { margin-left: 6px; padding-left: 6px; }
+  .dashboard-committee-context > :last-child { white-space: nowrap; margin-left: 0 !important; }
+}
+/* The letters of the dyslexia font are wider: the bars give up air instead of cutting their last button. */
+@media (min-width: 769px) and (max-width: 1500px) {
+  html.dyslexia-mode .dashboard-committee-context { gap: 8px; padding: 0 10px; }
+  html.dyslexia-mode .dashboard-agenda { padding-left: 8px; }
+  html.dyslexia-mode .dashboard-session-state { padding: 4px 5px; }
+  html.dyslexia-mode .dashboard-quorum > span + span { margin-left: 5px; padding-left: 5px; }
+  html.dyslexia-mode .dashboard-tabs-scroll { gap: 14px; }
+}
+@media (min-width: 769px) {
+  .con-puntuar > main { margin-right: 360px; width: auto; }
+}
+/* En un portátil pequeño no caben tres columnas y el panel: queda el reloj y su lista. Añadir países sigue en el
+   buscador de la lista y con la tecla A, y vuelve al cerrar el panel. */
+@media (min-width: 769px) and (max-width: 1280px) {
+  .con-puntuar .dashboard-fixed-grid > [data-widget^="anadir_paises"] { display: none !important; }
+  .con-puntuar .dashboard-fixed-grid > :is([data-widget="lista_oradores"], [data-widget="pizarra_mociones"]) { grid-column: 1 / span 5 !important; }
+  .con-puntuar .dashboard-fixed-grid > :is([data-widget="cronometro_principal"], [data-widget="cronometro_dual"]) { grid-column: 6 / span 7 !important; }
+}
+.info-con-puntuacion { height: 100%; display: flex; flex-direction: column; box-sizing: border-box; }
+.info-selector { display: flex; flex-shrink: 0; align-self: flex-start; gap: 2px; margin: 12px 16px 4px; padding: 3px; border: 1px solid var(--subborder-color); border-radius: 6px; }
+.info-selector button { min-height: 28px; padding: 3px 12px; font: inherit; font-size: .78rem; font-weight: 600; color: var(--muted-text); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+.info-selector button[aria-pressed="true"] { color: var(--text-color); background: var(--accent-soft); border-color: var(--accent-color); }
+.info-selector button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.info-contenido { flex: 1; min-height: 0; }
 .dashboard-sidebar-edge { --dashboard-tools-top: 64px; position: fixed; z-index: 1001; inset: var(--dashboard-tools-top) 0 0 auto; width: 8px; }
 .dashboard-sidebar-edge.has-context { --dashboard-tools-top: 108px; }
 /* The panel starts on the header's bottom line, so its top border redraws that line.
    Its shadow falls only to the left and only while it is shown: parked off-screen, it would tint the page's right edge. */
 .dashboard-sidebar { position: absolute; inset: 0 calc(-1 * var(--dashboard-sidebar-width)) 0 auto; transition: right .18s ease, box-shadow .18s ease; width: var(--dashboard-sidebar-width); display: flex; flex-direction: column; gap: 16px; padding: 16px 10px; background: var(--header-bg); border-top: 1px solid var(--border-color); border-left: 1px solid var(--border-color); overflow-y: auto; }
-.dashboard-sidebar-edge:hover .dashboard-sidebar, .dashboard-sidebar-edge:has(:focus-visible) .dashboard-sidebar, .dashboard-sidebar-edge.is-open .dashboard-sidebar { right: 0; box-shadow: -20px 0 16px -16px rgba(0, 0, 0, .15); }
+.dashboard-sidebar-edge:has(:focus-visible) .dashboard-sidebar, .dashboard-sidebar-edge.is-open .dashboard-sidebar { right: 0; box-shadow: -20px 0 16px -16px rgba(0, 0, 0, .15); }
+/* Only with a mouse: a finger near the edge would open it, and it would stay open. */
+@media (hover: hover) {
+  .dashboard-sidebar-edge:hover .dashboard-sidebar { right: 0; box-shadow: -20px 0 16px -16px rgba(0, 0, 0, .15); }
+}
 @media (prefers-reduced-motion: reduce) {
   .dashboard-sidebar { transition: none; }
 }
@@ -1052,7 +1082,8 @@ nav, header {
 @media (min-width: 1440px) {
   .dashboard-toolbar { grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); }
 }
-.dashboard-toolbar-right { justify-self: end; display: flex; align-items: center; gap: 10px; flex-shrink: 0; border-left: 1px solid var(--border-color); padding-left: 14px; }
+/* Siempre en la última columna: sin título ni pestañas no hay nada en la del medio. */
+.dashboard-toolbar-right { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 10px; flex-shrink: 0; border-left: 1px solid var(--border-color); padding-left: 14px; }
 .dashboard-modulation { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; border: 0; background: transparent; color: var(--muted-text); padding: 6px 0; font: inherit; font-size: .75rem; cursor: pointer; }
 .dashboard-modulation[aria-checked="true"] { color: var(--accent-color); }
 .dashboard-mode-switch { display: inline-flex; flex-shrink: 1; min-width: 0; gap: 2px; padding: 3px; border: 1px solid var(--subborder-color); border-radius: 6px; background: var(--panel-color); }
@@ -1063,6 +1094,17 @@ nav, header {
 .dashboard-mode-option > svg { flex-shrink: 0; }
 .dashboard-mode-detail { min-width: 0; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: var(--muted-text); }
 .dashboard-mode-count { padding: 0 6px; border-radius: 999px; background: var(--success-soft); color: var(--success-color); font-variant-numeric: tabular-nums; }
+/* El idioma en la página de inicio: grande y a la vista, sin abrir el menú. */
+.language-toggle { align-self: flex-end; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--border-color); border-radius: var(--border-radius, 6px); background: var(--panel-color); color: var(--accent-color); }
+.language-toggle > svg { flex-shrink: 0; margin: 0 8px; }
+.language-toggle button { flex: 1; min-width: 112px; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text-color); font: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.language-toggle button:hover { background: var(--card-hover); }
+.language-toggle button[aria-pressed="true"] { border-color: var(--accent-color); background: var(--accent-soft); color: var(--accent-color); font-weight: 700; }
+.language-toggle button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .language-toggle { align-self: stretch; }
+  .language-toggle button { min-width: 0; }
+}
 .dashboard-sidebar-toggle { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--subborder-color); border-radius: 6px; background: transparent; color: var(--muted-text); cursor: pointer; transition: background .15s ease, color .15s ease, border-color .15s ease; }
 .dashboard-widgets-toggle { width: auto; min-height: 32px; padding: 0 10px; gap: 6px; font: inherit; font-size: .78rem; font-weight: 500; white-space: nowrap; }
 .dashboard-sidebar-toggle:hover { background: var(--card-hover); color: var(--text-color); border-color: var(--border-color); }
@@ -1074,6 +1116,52 @@ nav, header {
 .dashboard-fixed-grid > .fixed-panel { border-radius: 0 !important; overflow: hidden; transition: none !important; }
 .country-matrix-add { display: flex; align-items: center; justify-content: center; gap: .4rem; flex-shrink: 0; padding: .55rem; border: 1px solid var(--border-color); border-radius: 6px; background: transparent; color: var(--text-color); font: inherit; font-size: .8rem; cursor: pointer; }
 .country-matrix-add:hover { background: var(--card-header-bg); }
+.committee-templates { flex: 0 1 auto; min-height: 0; width: 100%; margin: 16px 0 0; padding: 4px; box-sizing: border-box; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; list-style: none; }
+.committee-templates button { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; width: 100%; height: 100%; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; background: transparent; color: var(--text-color); font: inherit; text-align: left; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.committee-templates button:hover { background: var(--accent-soft); border-color: var(--accent-color); }
+.committee-templates button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.committee-template-name { font-size: .82rem; font-weight: 600; line-height: 1.4; }
+.committee-template-meta { display: flex; align-items: center; gap: 4px; font-size: .75rem; color: var(--muted-text); font-variant-numeric: tabular-nums; }
+.template-groups { display: flex; flex-wrap: wrap; gap: 4px; }
+.template-groups button { min-height: 32px; padding: 4px 12px; border: 1px solid var(--border-color); border-radius: 6px; background: transparent; color: var(--text-color); font: inherit; font-size: .75rem; cursor: pointer; }
+.template-groups button:hover { background: var(--accent-soft); }
+.template-groups button[aria-pressed="true"] { border-color: var(--accent-color); background: var(--accent-soft); color: var(--accent-color); font-weight: 600; }
+.template-groups button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.empty-state .template-groups { justify-content: center; margin-top: 16px; }
+.template-groups .template-import { display: inline-flex; align-items: center; gap: 6px; border-style: dashed; }
+.template-groups p { flex-basis: 100%; margin: 4px 0 0; color: var(--danger-color); font-size: .78rem; }
+.template-empty { max-width: 52ch; margin: 16px auto 0; color: var(--muted-text); font-size: .82rem; line-height: 1.5; }
+.template-create { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+.template-create button { min-height: 36px; }
+.committee-templates li { display: flex; flex-direction: column; }
+.committee-templates li > button { flex: 1; }
+.template-own-actions { display: flex; justify-content: flex-end; }
+.committee-templates .template-own-actions button, .template-own-actions button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted-text); cursor: pointer; }
+.template-own-actions button:hover { color: var(--text-color); background: var(--card-hover); }
+.template-own-actions button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.template-notices { display: grid; gap: 4px; font-size: .75rem; line-height: 1.4; color: var(--info-color); }
+.attendance-votes { padding: 2px 8px; border-radius: var(--border-radius); background: var(--accent-soft); color: var(--accent-color); font-size: .68rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.attendance-share { display: inline-flex; align-items: center; gap: 4px; padding: .4rem .65rem; border: 1px solid var(--border-color); border-radius: 6px; background: var(--input-bg); color: var(--text-color); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
+.edit-country-votes { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid var(--subborder-color); border-radius: var(--border-radius, 6px); background: var(--card-header-bg); }
+.edit-country-votes strong { display: block; font-size: .8rem; font-weight: 650; }
+.edit-country-votes small { color: var(--muted-text); font-size: .72rem; }
+.edit-country-votes input, .vote-share input { width: 84px; flex-shrink: 0; box-sizing: border-box; padding: 8px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--input-bg); color: var(--text-color); font: inherit; font-size: .85rem; font-variant-numeric: tabular-nums; text-align: right; }
+.vote-share-backdrop { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .55); }
+.vote-share { display: flex; flex-direction: column; width: 100%; max-width: 480px; max-height: 90dvh; box-sizing: border-box; border: 1px solid var(--border-color); border-radius: 10px; background: var(--panel-color); color: var(--text-color); overflow: hidden; }
+.vote-share header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px; border-bottom: 1px solid var(--subborder-color); }
+.vote-share h3 { margin: 0 0 4px; font-size: 1rem; font-weight: 650; }
+.vote-share p { margin: 0; color: var(--muted-text); font-size: .8rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.vote-share-close { display: flex; padding: 4px; border: 0; background: transparent; color: var(--muted-text); cursor: pointer; }
+.vote-share ul { flex: 1; min-height: 0; margin: 0; padding: 4px 16px; overflow-y: auto; list-style: none; }
+.vote-share li + li { border-top: 1px solid var(--subborder-color); }
+.vote-share label { display: flex; align-items: center; gap: 12px; padding: 8px 0; font-size: .85rem; font-weight: 600; }
+.vote-share label span:not(:first-child) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.vote-share footer { display: grid; gap: 12px; padding: 16px; border-top: 1px solid var(--subborder-color); }
+.vote-share footer p { color: var(--text-color); font-weight: 600; }
+.vote-share footer div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.vote-share footer button { padding: 8px 16px; border: 1px solid var(--border-color); border-radius: 6px; background: transparent; color: var(--text-color); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
+.vote-share footer .vote-share-save { border-color: var(--btn-bg); background: var(--btn-bg); color: var(--btn-text); }
+.vote-share button:focus-visible, .vote-share input:focus-visible, .edit-country-votes input:focus-visible, .attendance-share:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .country-import-dialog { width: min(900px, calc(100vw - 32px)); height: min(760px, 85dvh); max-width: none; max-height: none; padding: 0; border: 1px solid var(--border-color); border-radius: 10px; background: var(--panel-color); color: var(--text-color); overflow: hidden; }
 .country-import-dialog::backdrop { background: rgba(0, 0, 0, .55); }
 .country-import-dialog-body { height: 100%; display: flex; flex-direction: column; }
@@ -1082,8 +1170,10 @@ nav, header {
 @media (max-width: 1400px) {
   .dashboard-brand .openmun-logo-text { display: none !important; }
 }
-@media (max-width: 1100px) {
+@media (max-width: 1600px) {
   .dashboard-mode-detail { display: none; }
+}
+@media (max-width: 1100px) {
   .dashboard-toolbar { gap: 12px; padding: 0 12px; }
   .dashboard-tabs-scroll { gap: 16px; }
   .dashboard-tabs-scroll > button > svg { display: none; }
@@ -1102,19 +1192,37 @@ nav, header {
    queda solo el icono (el texto sigue para lectores de pantalla). */
 @media (max-width: 480px) {
   .dashboard-modulation > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  html.dyslexia-mode .dashboard-mode-option > svg { display: none; }
 }
 @media (max-width: 768px) {
   .dashboard-navigation :is(.dashboard-sidebar-toggle, .dashboard-back-btn, .dashboard-modulation, button.dashboard-brand),
   .dashboard-sidebar :is(button, select, summary) { min-height: 44px; min-width: 44px; }
-  .dashboard-committee-context { height: auto; flex-wrap: wrap; gap: 8px; padding: 8px 12px; overflow: visible; }
-  .dashboard-committee-name, .dashboard-role-badge { max-width: 100%; min-width: 0; }
-  .dashboard-agenda { flex: 1 1 8rem; min-width: 0; padding-left: 0; border-left: 0; }
-  .dashboard-session-states { flex: 1 0 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; border: 0; background: transparent; }
-  .dashboard-session-state { min-height: 44px; padding: 4px; white-space: normal; overflow-wrap: anywhere; }
+  /* Only the tabs stay in sight: the committee, its state and its tools go up with the page, in two rows. */
+  .dashboard-navigation { display: contents; }
+  .dashboard-toolbar { position: sticky; top: 0; z-index: 1000; background: var(--header-bg); border-bottom: 1px solid var(--subborder-color); }
+  .dashboard-committee-context { height: auto; flex-wrap: wrap; gap: 8px; padding: 8px 12px; overflow: visible; border-top: 0; border-bottom: 1px solid var(--border-color); }
+  .dashboard-role-badge { max-width: 45%; min-width: 0; }
+  /* Whole, with the agenda on its own line if it must; the chair also has the tools here, and shares the row. */
+  .dashboard-committee-name { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+  .dashboard-committee-context:has(.dashboard-session-states) .dashboard-committee-name { flex: 1 1 6rem; max-width: max-content; }
+  .dashboard-agenda { flex: 1 1 3rem; min-width: 0; padding-left: 0; border-left: 0; }
+  .dashboard-quorum > span + span { display: none; }
+  .dashboard-session-states { order: 1; flex: 1 0 14rem; display: flex; margin: 0; padding: 0; border: 0; background: transparent; }
+  .dashboard-session-state { flex: 1 0 auto; min-height: 44px; padding: 4px; }
+  .dashboard-puntuar { order: 1; }
+  .dashboard-fullscreen { margin-left: 0 !important; }
+  .dashboard-fullscreen > button:only-child { min-width: 44px; min-height: 44px; justify-content: center; }
+  .dashboard-fullscreen > button:only-child > :not(svg:first-child) { display: none !important; }
+  .dashboard-puntuar, .dashboard-reloj { min-height: 44px; }
+  .dashboard-undo { width: 44px; height: 44px; }
+  .con-puntuar > main { padding-bottom: 62dvh !important; }
+  .info-con-puntuacion, .info-contenido { height: auto; }
+  .info-selector { margin: 8px 0 4px; }
   .dashboard-sidebar-edge, .dashboard-sidebar-edge.has-context { --dashboard-tools-top: 56px; width: min(320px, 100%); pointer-events: none; }
   .dashboard-sidebar-edge .dashboard-sidebar { inset: 0; width: auto; visibility: hidden; padding: 12px 12px max(12px, env(safe-area-inset-bottom)); overscroll-behavior: contain; transition: none; }
   .dashboard-sidebar-edge.is-open .dashboard-sidebar { visibility: visible; pointer-events: auto; box-shadow: none; }
   .dashboard-sidebar kbd { display: none; }
+  .dashboard-sidebar .language-selector-container select { max-width: none !important; }
   .dashboard-sidebar-session-menu { inset-inline: auto 8px !important; width: min(360px, calc(100vw - 16px)) !important; }
 
   .chair-workspace.is-fixed { height: auto; min-height: 100dvh !important; overflow: visible; }
@@ -1176,6 +1284,11 @@ nav, header {
 .join-error > svg { flex-shrink: 0; }
 .join-submit { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 12px; border: 0; border-radius: 6px; background: var(--btn-bg); color: var(--btn-text); font: inherit; font-size: .92rem; font-weight: 700; cursor: pointer; }
 .join-submit:disabled { opacity: .6; cursor: wait; }
+/* iOS zooms into a field with smaller letters and does not zoom back out. */
+@media (pointer: coarse) {
+  .join-input-wrap > input { font-size: max(16px, 1rem); }
+  .join-reveal { width: 44px; height: 44px; }
+}
 @media (max-width: 480px) {
   .join-card { padding: 24px 16px; gap: 20px; }
   .join-role-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1193,6 +1306,12 @@ nav, header {
 .delegate-vote-btn.is-neutral[aria-pressed="true"] { color: var(--bg-color); }
 .delegate-vote-btn:disabled { opacity: .45; cursor: not-allowed; }
 .delegate-vote-btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+
+/* Fingers: no gray flash, and two quick taps («+15 s», «+15 s») are two taps, not a zoom. */
+:is(button, a, label, summary, select, [role='button']) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+@media (pointer: coarse) {
+  .toast-region button { min-width: 44px; min-height: 44px; }
+}
 
 /* Let typography and spacing carry the information; color marks status. */
 .attendance-summary > div > span:first-child::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 6px; border-radius: 50%; vertical-align: middle; background: var(--muted-text); }
@@ -2115,26 +2234,9 @@ body.light-theme .dashboard-fixed-grid > .fixed-panel,
   color: var(--muted-text);
 }
 
-.motion-duration-fields input:focus-visible,
-.roll-call-actions button:focus-visible {
+.motion-duration-fields input:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 2px;
-}
-
-.roll-call-actions {
-  display: flex;
-  flex: 0 1 100%;
-  min-width: 0;
-  align-items: center;
-  gap: 4px;
-  overflow-x: auto;
-  padding: 4px;
-}
-
-.roll-call-actions > button {
-  flex: 0 0 auto;
-  padding: 6px 8px;
-  white-space: nowrap;
 }
 
 .timer-readout {
@@ -2149,3 +2251,34 @@ body.light-theme .dashboard-fixed-grid > .fixed-panel,
 /* Histórico: la nota media abre todas las notas del país */
 .historico-notas-btn:not(:disabled):hover { border-color: var(--border-color) !important; }
 .historico-notas-btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+
+/* La campana de los cronómetros (components/common/Campana.jsx) */
+.boton-campana { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--border-color); border-radius: var(--border-radius, 6px); background: transparent; color: var(--text-color); cursor: pointer; }
+.boton-campana[aria-checked='false'] { color: var(--muted-text); }
+@media (max-width: 767px), (pointer: coarse) { .boton-campana { width: 44px; height: 44px; } }
+
+/* Aviso de que el caucus ha gastado su tiempo (CronometroDual) */
+.caucus-agotado { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; border: 1px solid var(--warning-color); border-radius: var(--border-radius, 6px); background: var(--warning-soft); font-size: 0.85rem; }
+.caucus-agotado strong { display: inline-flex; align-items: center; gap: 6px; margin-inline-end: 4px; }
+.caucus-agotado button { min-height: 36px; padding: 0 12px; border: 1px solid var(--border-color); border-radius: var(--border-radius, 6px); background: var(--panel-color); color: var(--text-color); font: inherit; font-weight: 700; cursor: pointer; }
+
+/* Buscar y añadir a una cola de oradores (AnadirALista.jsx) y la marca de quien faltó al pase de lista. */
+.anadir-a-lista { position: relative; flex-shrink: 0; }
+.anadir-a-lista-campo { display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--input-bg); border: 1px solid var(--border-color); border-radius: 6px; color: var(--muted-text); }
+.anadir-a-lista-campo:focus-within { border-color: var(--accent-color); }
+.anadir-a-lista-campo input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text-color); font: inherit; font-size: .85rem; }
+.anadir-a-lista-opciones { position: absolute; z-index: 100; inset: calc(100% + 4px) 0 auto; max-height: 200px; overflow-y: auto; background: var(--panel-color); border: 1px solid var(--border-color); border-radius: 6px; }
+.anadir-a-lista-opciones p { margin: 0; padding: 8px; color: var(--muted-text); font-size: .8rem; text-align: center; }
+.anadir-a-lista-opciones button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--subborder-color); background: transparent; color: var(--text-color); font: inherit; font-size: .85rem; text-align: left; cursor: pointer; }
+.anadir-a-lista-opciones button > span { flex: 1; min-width: 0; }
+.anadir-a-lista-opciones button:hover, .anadir-a-lista-opciones button:focus-visible { background: var(--card-header-bg); outline-offset: -2px; }
+.etiqueta-ausente { flex-shrink: 0; padding: 1px 5px; border: 1px solid var(--warning-color); border-radius: 4px; color: var(--warning-color); font-size: .66rem; font-weight: 700; white-space: nowrap; }
+
+/* The bar and its menu on a touch screen, for the page a tablet enters from and for «Mesa privada». The closed menu
+   is hidden altogether: only its button opens it, and it does not show for an instant when the tablet turns. */
+@media (pointer: coarse) {
+  :is(.join-page, .secretariat-shell) :is(.dashboard-navigation button, .dashboard-sidebar :is(button, select)) { min-width: 44px; min-height: 44px; }
+  :is(.join-page, .secretariat-shell) .dashboard-sidebar { transition: none; }
+  :is(.join-page, .secretariat-shell) .dashboard-sidebar select { font-size: 16px; }
+  :is(.join-page, .secretariat-shell) .dashboard-sidebar-edge:not(.is-open) .dashboard-sidebar { visibility: hidden; }
+}

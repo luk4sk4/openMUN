@@ -10,8 +10,7 @@ import {
   Check,
   Search,
   BookOpen,
-  FileText,
-  Printer
+  FileText
 } from 'lucide-react';
 import { reconstruirTextoResolucion } from '../../../utils/resolutionUtils';
 import {
@@ -77,10 +76,6 @@ const VistaConsolidadaOficial = ({
     } finally {
       setDescargando(null);
     }
-  };
-
-  const handleImprimir = () => {
-    window.print();
   };
 
   const articulosFiltrados = articulos.filter(a => {
@@ -321,7 +316,7 @@ const VistaConsolidadaOficial = ({
               justifyContent: 'center',
               gap: '1rem'
             }}>
-              <span>{operativos.length} {t('ui.operativeClauses2')}</span>
+              <span>{t('counts.operative', { count: operativos.length })}</span>
               {preambulo && <span>{t('ui.preambulatoryClauses2')}</span>}
             </div>
           </div>

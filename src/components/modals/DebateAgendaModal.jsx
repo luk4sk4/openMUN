@@ -54,6 +54,7 @@ export const DebateAgendaModal = ({
 
   const restante = debate.reloj ? segundosRestantes(debate.reloj, ahora) : (debate.duracion || 60);
   const duracionTotal = debate.duracion || 60;
+  const corre = Boolean(debate.reloj?.fin) && restante > 0;
   const progresoPct = duracionTotal > 0 ? Math.min(100, Math.max(0, (restante / duracionTotal) * 100)) : 0;
   const turnoActivoObj = debate.turnos?.find(t => t.id === debate.turnoActivo);
   const turnosFavor = debate.turnos?.filter(t => t.postura === 'favor') || [];
@@ -195,14 +196,12 @@ export const DebateAgendaModal = ({
               <span className="debate-guide-number">1</span>
               <span>{t('agenda.guideStep1', 'Añade delegaciones A favor y En contra')}</span>
             </div>
-            <ArrowRight size={13} style={{ opacity: 0.5 }} />
             <div className="debate-guide-step">
               <span className="debate-guide-number">2</span>
               <span>
                 {t('agenda.guideStep2', 'Haz clic en "Dar la palabra" para iniciar el cronómetro')}
               </span>
             </div>
-            <ArrowRight size={13} style={{ opacity: 0.5 }} />
             <div className="debate-guide-step">
               <span className="debate-guide-number">3</span>
               <span>{t('agenda.guideStep3', 'Concluye las intervenciones y pasa a votación')}</span>
@@ -264,12 +263,13 @@ export const DebateAgendaModal = ({
 
                       <button
                         type="button"
-                        className={`debate-btn ${debate.reloj?.fin ? '' : 'debate-btn-accent'}`}
+                        className={`debate-btn ${corre ? '' : 'debate-btn-accent'}`}
                         onClick={alternarPlayPausa}
-                        aria-label={debate.reloj?.fin ? t('agenda.pauseTimer') : t('agenda.startTimer')}
+                        disabled={restante === 0}
+                        title={restante === 0 ? t('agenda.timeUpHint') : undefined}
                       >
-                        {debate.reloj?.fin ? <Pause size={16} /> : <Play size={16} />}
-                        {debate.reloj?.fin ? t('agenda.pauseTimer', 'Pausar') : t('agenda.startTimer', 'Reanudar')}
+                        {corre ? <Pause size={16} /> : <Play size={16} />}
+                        {t(corre ? 'agenda.pauseTimer' : restante > 0 && restante < duracionTotal ? 'agenda.startTimer' : 'timers.start')}
                       </button>
 
                       <button
@@ -325,7 +325,7 @@ export const DebateAgendaModal = ({
 
               {/* Aviso si no hay presentes */}
               {!presentes.length && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', borderRadius: '6px', background: 'rgba(237, 170, 161, 0.12)', border: '1px solid rgba(237, 170, 161, 0.3)', color: 'var(--danger-color)', fontSize: '0.82rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', borderRadius: '6px', background: 'var(--danger-soft)', border: '1px solid var(--danger-color)', color: 'var(--danger-color)', fontSize: '0.82rem' }}>
                   <AlertTriangle size={18} />
                   <span>{t('agenda.attendanceRequired', 'Marca las delegaciones presentes en la matriz o lista de países para añadir oradores y votar.')}</span>
                 </div>

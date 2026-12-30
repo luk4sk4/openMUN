@@ -1,9 +1,11 @@
 import i18n from '../../languages/index.js';
 import { useCronometroMesa } from '../../hooks/useRelojDebate';
 import React, { useState } from 'react';
-import { Play, Pause, RotateCcw, SkipForward, Clock, ChevronUp, ChevronDown, PictureInPicture2, CheckCircle2, AlertTriangle, Maximize2, Minimize2 } from 'lucide-react';
+import { Play, Pause, RotateCcw, SkipForward, Clock, ChevronUp, ChevronDown, PictureInPicture2, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import CountryFlag from '../common/CountryFlag';
+import { BotonCampana } from '../common/Campana';
+import { sinTurnos } from '../../utils/estadoSala';
 import FloatingPipTimer from '../common/FloatingPipTimer';
 import FullscreenButtonDropdown from '../common/FullscreenButtonDropdown';
 import { usePictureInPictureTimer } from '../../hooks/usePictureInPictureTimer';
@@ -22,21 +24,15 @@ const CronometroDual = ({
   const {
     caucusActivo,
     oradoresCaucus,
+    setCaucusActivo,
     controlarRelojDebate
   } = useSession();
 
-  const handleToggleFullscreen = () => {
-    if (typeof toggleMaximize === 'function') {
-      toggleMaximize();
-    } else {
-      window.dispatchEvent(new CustomEvent('openmun_toggle_fullscreen'));
-    }
-  };
-
-  const tipoMocion = (caucusActivo?.activo && caucusActivo.tipo) || modoInicial || caucusActivo?.tipo || 'Caucus Moderado';
-  // Una moción personalizada sin turnos de palabra solo cuenta el tiempo total.
-  const esPersonalizadaSinTurnos = caucusActivo?.personalizada && tipoMocion === caucusActivo.tipo && !caucusActivo.tiempoOrador;
-  const esTiempoSoloGeneral = tipoMocion === 'Caucus No Moderado' || tipoMocion.includes('Consulta General') || Boolean(esPersonalizadaSinTurnos);
+  const tipoMocion = (caucusActivo?.activo && caucusActivo.tipo) || modoInicial || 'Caucus Moderado';
+  const nombreTipo = t(`sessionValues.${tipoMocion}`, { defaultValue: tipoMocion });
+  // El tema es del caucus en curso: el de uno que ya acabó no se queda en pantalla.
+  const tema = caucusActivo?.activo ? caucusActivo.tema : t('ui.noTopicAssigned');
+  const esTiempoSoloGeneral = sinTurnos(tipoMocion === caucusActivo?.tipo ? caucusActivo : { tipo: tipoMocion });
 
   // El tiempo es el del reloj compartido del comité: este cronómetro solo lo dibuja y le da órdenes.
   const reloj = useCronometroMesa('CAUCUS');
@@ -166,10 +162,10 @@ const CronometroDual = ({
               <Clock size={24} style={{ color: 'var(--accent-color)' }} />
               <div>
                 <div style={{ fontSize: '0.68rem', opacity: 0.6, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: '700' }}>
-                  {tipoMocion}
+                  {nombreTipo}
                 </div>
                 <div style={{ fontWeight: '800', fontSize: '1.2rem', color: 'var(--text-color)', lineHeight: 1.2 }}>
-                  {caucusActivo?.tema || t('ui.noTopicAssigned')}
+                  {tema}
                 </div>
               </div>
             </div>
@@ -224,7 +220,7 @@ const CronometroDual = ({
                 lineHeight: 1.2,
                 maxWidth: '280px'
               }}>
-                {tipoMocion}
+                {nombreTipo}
               </div>
               <div style={{
                 fontSize: '0.72rem',
@@ -232,12 +228,13 @@ const CronometroDual = ({
                 fontWeight: '600',
                 marginTop: '1px',
                 maxWidth: '280px'
-              }} title={caucusActivo?.tema || t('ui.noTopicAssigned')}>
-                {caucusActivo?.tema || t('ui.noTopicAssigned')}
+              }} title={tema}>
+                {tema}
               </div>
             </div>
           )}
 
+          <BotonCampana />
           {isPipSupported && (
             <button
               type="button"
@@ -275,6 +272,15 @@ const CronometroDual = ({
           )}
         </div>
       </div>
+
+      {/* El caucus ha gastado su tiempo: la Mesa decide si sigue */}
+      {caucusActivo?.activo && tiempoTotalInicial > 0 && tiempoTotalSeg <= 0 && (
+        <div className="caucus-agotado" role="status">
+          <strong><AlertTriangle size={16} aria-hidden="true" />{t('timers.caucusTimeUp')}</strong>
+          <button type="button" onClick={() => handleModificarTiempoTotal(300)}>{t('timers.extendCaucus')}</button>
+          <button type="button" onClick={() => setCaucusActivo({ ...caucusActivo, activo: false })}>{t('timers.endCaucus')}</button>
+        </div>
+      )}
 
       {/* ── Banner de Tiempo Total Caucus (Pegado arriba, justo debajo de las banderas) ── */}
       {tipoMocion === 'Caucus Moderado' && (
@@ -493,7 +499,7 @@ const CronometroDual = ({
           }}
         >
           {corriendo ? <Pause size={16} /> : <Play size={16} />}
-          {corriendo ? t('timers.pause', 'Pausar') : t('timers.start', 'Iniciar')}
+          {corriendo ? t('timers.pause', 'Pausar') : t((esTiempoSoloGeneral ? tiempoTotalSeg < tiempoTotalInicial : tiempoOradorSeg < tiempoAsignado) ? 'agenda.startTimer' : 'timers.start')}
         </button>
 
         {/* Reiniciar */}

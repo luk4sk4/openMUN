@@ -44,7 +44,7 @@ const DEBATE_KEYS = ['ajustes', 'articulo', 'articuloId', 'articulos', 'bandera'
   'mocionData', 'nombre', 'nombreComite', 'nuevoEstado', 'nuevoEstatus', 'nuevoTema', 'nuevosCampos', 'oradorId', 'oradorNombre',
   'overtime', 'pais', 'paisObj', 'paises', 'payload', 'prefijo', 'ronda', 'segundosRestantes', 'sesiones', 'settings',
   'temaActual', 'temasPropuestos', 'texto', 'tiempoAsignado', 'tiempoHablado', 'tiempoInicial', 'tipo', 'titulo', 'toIndex',
-  'ultimaActividad', 'vote', 'voto'];
+  'ultimaActividad', 'vote', 'voto', 'a', 'antesDe', 'c', 'cambios', 'criterios', 'd', 'f', 'h', 'lista', 'm', 'n', 's', 't', 'tipos', 'v', 'x'];
 const plausible = fc.oneof(fc.constantFrom('France', 'Spain', 'Italy', 'fr', 0, 1, 2, 60, 'favor', 'GSL', 'formal'),
   fc.integer({ min: -3, max: 5 }), fc.string({ maxLength: 8 }));
 const debatePayload = fc.oneof(
@@ -67,7 +67,7 @@ async function world(server) {
   const org = await server.connect(registered.data.token);
   for (const cid of ['f1', 'f2']) {
     await org.ok('committee.create', { id: cid, nombre: cid, pin_mesa: 'fuzz-chair-pin', datos_json: {
-      paises: [{ nombre: 'France' }, { nombre: 'Spain' }, { nombre: 'Italy' }], roomSettings: { allowLiveVoting: true } } });
+      paises: [{ nombre: 'France' }, { nombre: 'Spain' }, { nombre: 'Italy' }], roomSettings: { allowLiveVoting: true, requireStaffNoteApproval: true } } });
   }
   const { perfiles } = await org.ok('profiles.import', { perfiles: [
     { rol: 'org', nombre: 'Org' }, { rol: 'staff', nombre: 'Staff' }, { rol: 'chair', nombre: 'Chair', comiteId: 'f1' },
@@ -108,6 +108,7 @@ async function world(server) {
   const token = (await signIn.delegate()).data.token;
   w.paperId = (await upload(server.base, token, 'f1', { tipo: 'posicion' }, samples.pdf())).data.documento.id;
   w.draftId = (await upload(server.base, token, 'f1', { tipo: 'resolucion', titulo: 'Draft' }, samples.pdf())).data.documento.id;
+  w.chairDraftId = (await upload(server.base, (await signIn.chair()).data.token, 'f1', { tipo: 'resolucion', titulo: 'Chair draft' }, samples.pdf())).data.documento.id;
   w.saveId = (await c.cloud.ok('cloud.save', { nombre: 'Seed', datos: { paises: [] } })).id;
   // A PIN delegate in the room, the one KICK_PEER may remove.
   const victim = await server.connect((await post('/comites/f1/participantes', { role: 'delegate', password: 'fuzz-access' })).data.token, { record: false });
@@ -125,6 +126,7 @@ const ACTION_BASE = w => ({
   'committee.get': { comiteId: 'f1' },
   'committee.update': { comiteId: 'f1', nombre: 'F1', tipo_sesion: 'formal', topico_actual: 'Topic',
     datos_json: { paises: [{ nombre: 'France' }, { nombre: 'Spain' }, { nombre: 'Italy' }] } },
+  'committee.addCountries': { comiteId: 'f1', paises: [{ nombre: 'Italy', bandera: 'it', veto: false }, { nombre: 'Kenya' }] },
   'committee.delete': { comiteId: 'f2' },
   'committee.credentials': { comiteId: 'f1', staff: 'staff-pass', secretariat: 'sec-pass', backroom: 'back-pass' },
   'committee.session': { comiteId: 'f1', role: 'staff' },
@@ -152,6 +154,8 @@ const ACTION_BASE = w => ({
   'documents.review': { comiteId: 'f1', id: w.paperId, estado: 'revisado', comentario: 'Comment' },
   'documents.visibility': { comiteId: 'f1', id: w.paperId, publico: true },
   'documents.delete': { comiteId: 'f1', id: w.draftId },
+  'documents.endorse': { comiteId: 'f1', id: w.chairDraftId, tipo: 'firma' },
+  'documents.threshold': { comiteId: 'f1', minimo: 3 },
   'cloud.list': {},
   'cloud.load': { id: w.saveId },
   'cloud.save': { nombre: 'Save', datos: { paises: [{ nombre: 'France' }] } },
@@ -171,6 +175,7 @@ const COMMAND_BASE = w => ({
   PROCESS_SPEAKING_REQUEST: { requestId: w.requestId, action: 'accept' },
   CAST_VOTE: { vote: 'favor' },
   REQUEST_SPEAKING: { speechType: 'GSL', details: { tema: 'x' } },
+  WITHDRAW_REQUEST: { requestId: w.requestId },
   SUBMIT_AMENDMENT: { texto: 'Amendment', articulo: 1, tipo: 'modificar' },
   CRISIS_STATE: {},
   CRISIS_PUBLISH: { item: { title: 'Crisis', severity: 'ultima', topic: 'militar', source: 'Gabinete', text: 'Now', scope: 'sala', countries: ['France'] } },

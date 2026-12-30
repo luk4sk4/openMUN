@@ -46,12 +46,24 @@ export function getNormalizedRoute() {
     return 'create-conference';
   }
 
+  if (path === '/debates' || path === '/debate' || pageParam === 'debates') {
+    return 'debates';
+  }
+
+  if (path === '/aprender' || path === '/learn' || pageParam === 'aprender') {
+    return 'aprender';
+  }
+
   if (path === '/admin' || pageParam === 'admin') {
     return 'admin';
   }
 
   return null;
 }
+
+// openmun.app/conf/<id>: la dirección corta de una conferencia, la que se comparte al crearla.
+export const direccionConferencia = id => `${window.location.host}/conf/${id}`;
+export const conferenciaDeRuta = pathname => /^\/conf\/([a-z0-9][a-z0-9_-]{0,63})\/?$/i.exec(pathname)?.[1].toLowerCase() ?? '';
 
 /**
  * Navega a una ruta sin recargar la página.
@@ -71,7 +83,8 @@ export function navigateTo(path) {
     let targetPath = url.pathname;
     const knownSuffixes = [
       '/privacy', '/terms', '/politica-privacidad', '/terminos-condiciones',
-      '/create-conference', '/crear-conferencia', '/nueva-conferencia', '/admin'
+      '/create-conference', '/crear-conferencia', '/nueva-conferencia', '/admin',
+      '/debates', '/debate', '/aprender', '/learn'
     ];
     for (const suffix of knownSuffixes) {
       if (targetPath.endsWith(suffix)) {

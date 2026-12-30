@@ -2,7 +2,7 @@ const fsp = require('node:fs/promises');
 const { pipeline } = require('node:stream/promises');
 const { Router } = require('express');
 const { httpError, id, isGlobal } = require('../services/auth');
-const { TYPES, GUIDE_LIMIT, normalize } = require('../services/documents');
+const { TYPES, GUIDE_LIMIT, delegationOf, listedName } = require('../services/documents');
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const draftLimit = 10;
@@ -11,6 +11,7 @@ const STAFF = ['org', 'chair', 'secretariat'];
 // Who may upload each kind (the committee scope is checked first: a committee session reaches only
 // its own committee; the organization reaches every committee of its conference). A position paper
 // sent by the organization or the committee's Mesa is its correction: it replaces the delegation's file.
+// With recibido=1 it is the delegation's own paper, which reached the Mesa by another route.
 const uploaders = {
   guia: { roles: STAFF, denied: 'Solo la organización y la Mesa y la Secretaría del comité pueden subir guías de estudio.' },
   posicion: { roles: ['delegate', ...STAFF],
@@ -26,8 +27,9 @@ const uploaders = {
 const replaced = `archivo=EXCLUDED.archivo, nombre_archivo=EXCLUDED.nombre_archivo, mime=EXCLUDED.mime,
   tamano=EXCLUDED.tamano, sha256=EXCLUDED.sha256, titulo=COALESCE(EXCLUDED.titulo, documentos.titulo),
   version=documentos.version+1, subido_por_rol=EXCLUDED.subido_por_rol, subido_por=EXCLUDED.subido_por,
+  recibido=EXCLUDED.recibido,
   subido_en=now(), actualizado_en=now()`;
-const inserted = 'conferencia_id,comite_id,tipo,pais,titulo,archivo,nombre_archivo,mime,tamano,sha256,estado,subido_por_rol,subido_por,publico';
+const inserted = 'conferencia_id,comite_id,tipo,pais,titulo,archivo,nombre_archivo,mime,tamano,sha256,estado,subido_por_rol,subido_por,publico,recibido';
 // What a new upload of each kind replaces (guides and drafts are always added). A paper's new version
 // waits for review again and keeps its visibility, last comment and feedback.
 const conflicts = {
@@ -57,25 +59,6 @@ function documentRoutes(db, sessions, documents, live) {
     return actor;
   };
 
-  // The session's delegation as the committee lists it, with the same check the vote path uses:
-  // a document stored under a renamed or removed delegation would reach nobody.
-  async function delegationOf(cid, actor) {
-    const entry = live?.peek(cid);
-    let paises = entry?.state?.paises;
-    if (!entry) {
-      paises = (await db.query(`SELECT COALESCE(estado_debate->'state'->'paises', estado_debate->'paises') AS paises
-        FROM comites WHERE id=$1`, [cid])).rows[0]?.paises;
-    }
-    const wanted = normalize(actor.country);
-    const found = Array.isArray(paises) ? paises.find(pais => normalize(pais?.nombre) === wanted) : null;
-    if (typeof found?.nombre !== 'string') {
-      throw httpError(409, actor.profileId
-        ? 'Tu delegación ya no está en la lista del comité. Pide a la organización que actualice tu perfil.'
-        : 'Tu delegación ya no está en la lista del comité. Vuelve a elegirla.');
-    }
-    return found.nombre;
-  }
-
   function title(value, required) {
     if (value === undefined || value === '') {
       if (required) throw httpError(400, 'Escribe un título para el borrador de resolución (máximo 200 caracteres).');
@@ -101,9 +84,12 @@ function documentRoutes(db, sessions, documents, live) {
     if (typeof tipo !== 'string' || !TYPES.includes(tipo)) throw httpError(400, 'Tipo de documento inválido.');
     if (!uploaders[tipo].roles.includes(actor.role)) throw httpError(403, uploaders[tipo].denied);
     if (tipo === 'correccion') tipo = 'posicion';
-    // The Mesa's (or the organization's) corrected file for a delegation's position paper.
-    const correcting = tipo === 'posicion' && actor.role !== 'delegate';
-    const kind = correcting ? 'correccion' : tipo;
+    // For a delegation's position paper, the Mesa or the organization sends its corrected file or, with
+    // recibido=1, the paper the delegation gave them by email or by hand.
+    const staffPaper = tipo === 'posicion' && actor.role !== 'delegate';
+    const onBehalf = staffPaper && req.query.tipo === 'posicion' && req.query.recibido === '1';
+    const correcting = staffPaper && !onBehalf;
+    const kind = staffPaper ? 'correccion' : tipo;
 
     // The delegation: a delegate's own (never the one in the query), or the one a correction is for.
     let pais = null;
@@ -112,14 +98,21 @@ function documentRoutes(db, sessions, documents, live) {
         throw httpError(409, tipo === 'posicion' ? 'Elige primero tu delegación para enviar el documento de posición.'
           : 'Elige primero tu delegación para enviar un borrador de resolución.');
       }
-      pais = await delegationOf(cid, actor);
-    } else if (correcting) {
+      pais = await delegationOf(db, live, cid, actor);
+    } else if (staffPaper) {
       const value = req.query.pais;
       if (typeof value !== 'string' || !value.trim() || value.length > 128) {
-        throw httpError(400, 'Indica a qué delegación corresponde la corrección.');
+        throw httpError(400, onBehalf ? 'Indica de qué delegación es el documento.' : 'Indica a qué delegación corresponde la corrección.');
       }
       pais = value.trim();
+      if (onBehalf) {
+        pais = await listedName(db, live, cid, pais);
+        if (!pais) throw httpError(409, 'Esa delegación no figura en este comité. Añádela a la lista y vuelve a subir su documento.');
+      }
     }
+    // The version whoever adds a received paper has on screen (0: none). The delegation may have sent
+    // its own meanwhile, and a replaced file is gone: it is never overwritten without being seen.
+    const seen = Number(req.query.version ?? 0);
     const titulo = title(req.query.titulo, tipo === 'resolucion');
     // A guide starts public unless the query says otherwise. Everything else starts private; a
     // paper's new version keeps the visibility the Mesa chose.
@@ -134,7 +127,7 @@ function documentRoutes(db, sessions, documents, live) {
     // before receiving the file (to answer at once) and again, alone, right before storing it.
     async function previous() {
       const query = {
-        posicion: [`SELECT id,archivo,tamano FROM documentos WHERE comite_id=$1 AND tipo='posicion' AND lower(pais)=lower($2::text)`, [cid, pais]],
+        posicion: [`SELECT id,archivo,tamano,version FROM documentos WHERE comite_id=$1 AND tipo='posicion' AND lower(pais)=lower($2::text)`, [cid, pais]],
         normas_comite: [`SELECT id,archivo,tamano FROM documentos WHERE comite_id=$1 AND tipo='normas_comite'`, [cid]],
         normas: [`SELECT id,archivo,tamano FROM documentos WHERE conferencia_id=$1 AND tipo='normas'`, [conference]]
       }[tipo];
@@ -143,6 +136,9 @@ function documentRoutes(db, sessions, documents, live) {
     async function check(size) {
       const old = await previous();
       if (correcting && !old) throw httpError(404, 'Esta delegación aún no ha enviado su documento de posición.');
+      if (onBehalf && Number(old?.version ?? 0) !== seen) {
+        throw httpError(409, 'El documento de esta delegación acaba de cambiar. Míralo antes de sustituirlo.');
+      }
       if (tipo === 'resolucion') {
         const drafts = await db.query(`SELECT count(*)::int AS n FROM documentos WHERE comite_id=$1 AND tipo='resolucion' AND estado='borrador'`, [cid]);
         if (drafts.rows[0].n >= draftLimit) {
@@ -179,18 +175,18 @@ function documentRoutes(db, sessions, documents, live) {
           if (correcting) {
             // The corrected file becomes the paper's new version, reviewed; its comment stays.
             result = await db.query(`UPDATE documentos SET archivo=$3, nombre_archivo=$4, mime=$5, tamano=$6::bigint, sha256=$7,
-                version=version+1, estado='revisado', subido_por_rol=$8, subido_por=$9, subido_en=now(), actualizado_en=now()
+                version=version+1, estado='revisado', subido_por_rol=$8, subido_por=$9, recibido=false, subido_en=now(), actualizado_en=now()
               WHERE comite_id=$1 AND tipo='posicion' AND lower(pais)=lower($2::text) RETURNING *`,
             [cid, pais, key, file.nombre, file.mime, received.size, received.sha256, actor.role, actor.userId]);
           } else {
             const estado = { posicion: 'pendiente', resolucion: 'borrador' }[tipo] ?? null;
             result = await db.query(`INSERT INTO documentos(${inserted})
               SELECT conferencia_id, CASE WHEN $3::text='normas' THEN NULL ELSE id END, $3::text, $4::text, $5::text, $6::text,
-                $7::text, $8::text, $9::bigint, $10::text, $11::text, $12::text, $13::text, $14::boolean
+                $7::text, $8::text, $9::bigint, $10::text, $11::text, $12::text, $13::text, $14::boolean, $15::boolean
               FROM comites WHERE id=$2 AND conferencia_id=$1
               ${conflicts[tipo] ?? ''} RETURNING *`,
             [conference, cid, tipo, pais, titulo, key, file.nombre, file.mime, received.size, received.sha256, estado,
-              actor.role, actor.userId, publico]);
+              actor.role, actor.userId, publico, onBehalf]);
           }
           if (!result.rows[0]) {
             throw correcting ? httpError(404, 'Esta delegación aún no ha enviado su documento de posición.')

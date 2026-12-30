@@ -225,7 +225,7 @@ async function fill(org, conferenceId, countries) {
   for (let i = 0; i < config.globalStaff; i++) add('global', 'staff', null, null, i, 'Global staff ' + i);
   for (const cid of committees) {
     await org.ok('committee.create', { id: cid, nombre: 'Committee ' + cid, datos_json: {
-      paises: countries.map(nombre => ({ nombre })), roomSettings: { allowLiveVoting: true } } });
+      paises: countries.map(nombre => ({ nombre })), roomSettings: { allowLiveVoting: true, requireStaffNoteApproval: true } } });
     for (let i = 0; i < config.chairs; i++) add('chair', 'chair', cid, null, i, 'Chair ' + i);
     for (let i = 0; i < config.staff; i++) add('staff', 'staff', cid, null, i, 'Staff ' + i);
     countries.forEach((country, i) => add('delegate', 'delegate', cid, country, i, 'Delegate ' + country));

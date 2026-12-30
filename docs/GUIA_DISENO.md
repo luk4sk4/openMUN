@@ -15,7 +15,7 @@ La inspección visual se realizó en modo oscuro, en una ventana de 545 × 812 p
 - Bordes finos en controles y separadores; poca elevación.
 - Iconos pequeños que ayudan a reconocer acciones.
 
-Aplicar estos principios a Mesa, Delegados, Secretaría, Backroom, Conferencias y sus diálogos. La densidad y el tamaño pueden adaptarse a cada tarea, conservando el significado de colores, acciones y estados.
+Aplicar estos principios a Mesa, Mesa privada, Delegados, Backroom, Conferencias y sus diálogos. La densidad y el tamaño pueden adaptarse a cada tarea, conservando el significado de colores, acciones y estados.
 
 ## 2. Colores y tokens
 
@@ -135,7 +135,7 @@ Usar `lucide-react`, ya instalado. La navegación y las utilidades actuales empl
 
 ### Ventanas de diálogo
 
-Todas usan [`useDialog`](../src/hooks/useDialog.js): al abrir reciben el foco, el tabulador no sale de ellas, Escape cierra solo la de encima y el foco vuelve a donde estaba. El contenedor lleva `role="dialog"`, `aria-modal="true"` y un nombre (`aria-labelledby` o `aria-label`); con eso los atajos de una tecla dejan de actuar por detrás.
+Todas usan [`useDialog`](../src/hooks/useDialog.js): al abrir reciben el foco, el tabulador no sale de ellas, Escape cierra solo la de encima y el foco vuelve a donde estaba. El contenedor lleva `role="dialog"`, `aria-modal="true"` y un nombre (`aria-labelledby` o `aria-label`); con eso los atajos de una tecla dejan de actuar por detrás. Si se abre para escribir, el campo lleva `data-autofocus` y recibe el foco en ese instante, sin temporizador: con un retraso se pierden las primeras letras.
 
 ## 7. Adaptación y accesibilidad
 
@@ -166,7 +166,7 @@ Las transiciones actuales de controles y barra lateral están alrededor de `150�
 | --- | --- | --- |
 | Mesa | Navegación, contexto, superficies planas y controles compactos | Priorizar el estado de sesión y las acciones de moderación |
 | Delegados | Paleta, tipografía y significado de estados | Una tarea principal por bloque; controles cómodos en móvil |
-| Secretaría / proyección | Colores semánticos y jerarquía | Cifras y nombres mayores, con menos controles visibles |
+| Pantalla de sala / proyección | Colores semánticos y jerarquía | Cifras y nombres mayores, con menos controles visibles |
 | Backroom / Conferencias | Campos, filtros, listas y acciones | Más espacio para lectura y gestión de mensajes |
 | Diálogos | Tokens de superficie, botones y foco | Título claro, cierre accesible y acciones finales reconocibles |
 | Inicio público | Identidad cálida y terracota | Escala de presentación mayor y más espacio entre secciones |
@@ -178,6 +178,8 @@ La plataforma aún mezcla estilos. `HomePage.jsx` conserva acentos azules, fondo
 Estos tratamientos no se consideran el patrón general extraído de Comienzo. Su unificación sería un trabajo posterior; esta guía no modifica la interfaz ni las preferencias del usuario.
 
 En la ventana inspeccionada, el contenido se apila y el área visible de la lista de delegaciones es reducida; la navegación superior también queda ajustada. Debe verificarse el desplazamiento y el acceso a sus acciones antes de tomar ese comportamiento como referencia móvil definitiva.
+
+El tamaño para dedos (controles de 44 px y campos con letra de 16 px, que evitan el zoom de iOS) va en `@media (pointer: coarse)`, no en un ancho: una tablet tumbada mide lo mismo que un portátil. Lo que solo aparece al pasar el ratón va en `@media (hover: hover)`, y lo que dice un tooltip tiene que leerse también sin él. `scripts/mesa-privada-touch.browser.mjs` lo comprueba en Mesa privada.
 
 ## 11. Revisión de una nueva pantalla
 

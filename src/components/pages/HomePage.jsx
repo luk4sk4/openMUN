@@ -13,9 +13,12 @@ import {
   Code2,
   Coffee,
   Building2,
-  Layers
+  Layers,
+  GraduationCap,
+  Speech
 } from 'lucide-react';
 import OpenMunLogo from '../common/OpenMunLogo';
+import LanguageToggle from '../common/LanguageToggle';
 import YoutubeIcon from '../common/YoutubeIcon';
 import { useTranslation } from 'react-i18next';
 import HowToUseModal from '../modals/HowToUseModal';
@@ -31,6 +34,12 @@ const FAQ_ITEMS = [
     respuesta: 'OpenMUN es una plataforma web de código abierto diseñada para facilitar la moderación y gestión de simulaciones de Modelos de Naciones Unidas (MUN). Permite a las Mesas de Presidencia llevar el control de oradores, cronómetros, mociones, votaciones, cálculo de quorum y transmitir el estado de la sesión en vivo a delegados y pantallas de proyección.'
   },
   {
+    id: 'sin-moviles',
+    categoria: 'Uso',
+    pregunta: '¿Hace falta que las delegaciones usen el móvil?',
+    respuesta: 'No. La Mesa puede llevar el comité entero desde su ordenador, en modo Local y sin sala: apunta a quien levanta la placa, anota las mociones y cuenta los votos a mano alzada o por lista. En el proyector, «Pantalla de sala» muestra quién habla, cuánto le queda y quién va después. Los móviles son opcionales: si abres una sala Online, decides en «Ajustes y Permisos» si se puede pedir la palabra, proponer mociones, votar o mandar notas desde ellos.'
+  },
+  {
     id: 'gratuito',
     categoria: 'Licencia',
     pregunta: '¿Es realmente 100% gratuito y de código abierto?',
@@ -39,7 +48,7 @@ const FAQ_ITEMS = [
   {
     id: 'p2p-sync',
     categoria: 'Tecnología',
-    pregunta: '¿Cómo funciona la sincronización en vivo (Mesa, Delegados y Secretaría)?',
+    pregunta: '¿Cómo funciona la sincronización en vivo (Mesa, Delegados y Staff)?',
     respuesta: 'La Mesa elige en la barra superior si trabaja en Local (solo en su navegador) u Online. En Online, OpenMUN usa una conexión WebSocket cifrada con nuestro servidor: la Mesa comparte un código de sala o un código QR, y cada persona entra con ese código o con su código personal. El servidor guarda el estado de cada comité (cronómetro, oradores, mociones y votos) y lo reparte en tiempo real a todos los dispositivos, así que la sala sigue funcionando aunque se cierre la pestaña de una Mesa. Los avisos y mensajes se borran al mes y las conferencias tras un año sin actividad.'
   },
   {
@@ -76,7 +85,7 @@ const FAQ_ITEMS = [
     id: 'modo-offline',
     categoria: 'Tecnología',
     pregunta: '¿Puedo usar OpenMUN sin conexión a internet (offline)?',
-    respuesta: 'Sí. Una vez cargada la página, las herramientas de la Mesa (cronómetros, GSL, mociones, votaciones) funcionan sin conexión y se guardan en tu navegador. El modo Online (delegaciones, Secretaría, Staff, Backroom y conferencias) necesita conexión con el servidor: si se corta, la Mesa sigue trabajando y lo que haga se envía cuando vuelve la conexión.'
+    respuesta: 'Sí. Una vez cargada la página, las herramientas de la Mesa (cronómetros, GSL, mociones, votaciones) funcionan sin conexión y se guardan en tu navegador. El modo Online (delegaciones, Staff, Backroom y conferencias) necesita conexión con el servidor: si se corta, la Mesa sigue trabajando y lo que haga se envía cuando vuelve la conexión.'
   },
   {
     id: 'como-funcionan-conferencias',
@@ -201,6 +210,8 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
           gap: '2.5rem',
           paddingTop: '0.75rem'
         }}>
+          <LanguageToggle />
+
           {/* Bloque Superior: Logo + descripción (izq) y Botones de acción (der) */}
           <div style={{
             display: 'grid',
@@ -409,6 +420,48 @@ const HomePage = ({ onNavigateToComienzo, onNavigateToJoin, isLight }) => {
                 </div>
                 <Layers size={18} style={{ color: textMuted, flexShrink: 0, marginLeft: '0.75rem' }} />
               </button>
+
+              {/* Aprender y practicar, sin sala ni cuenta */}
+              {[['/aprender', 'home.learn', 'home.learnDesc', GraduationCap], ['/debates', 'home.debates', 'home.debatesDesc', Speech]].map(([ruta, nombre, descripcion, Icono]) => (
+              <button
+                key={ruta}
+                onClick={() => navigateTo(ruta)}
+                style={{
+                  width: '100%',
+                  minHeight: '4.25rem',
+                  padding: '0.85rem 1.2rem',
+                  boxSizing: 'border-box',
+                  backgroundColor: controlBg,
+                  color: textPrimary,
+                  border: `1px solid ${borderColor}`,
+                  borderRadius: 'var(--border-radius, 6px)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  transition: 'background-color 0.15s ease, border-color 0.15s ease',
+                  textAlign: 'left'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = controlBgHover;
+                  e.currentTarget.style.borderColor = accentColor;
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = controlBg;
+                  e.currentTarget.style.borderColor = borderColor;
+                }}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', minWidth: 0 }}>
+                  <span style={{ fontSize: '0.92rem', fontWeight: '650', lineHeight: 1.25 }}>
+                    {t(nombre)}
+                  </span>
+                  <span style={{ fontSize: '0.76rem', color: textMuted, fontWeight: '400', lineHeight: 1.3 }}>
+                    {t(descripcion)}
+                  </span>
+                </div>
+                <Icono size={18} style={{ color: textMuted, flexShrink: 0, marginLeft: '0.75rem' }} />
+              </button>
+              ))}
 
               {/* Acceso al modal: ¿Cómo usar OpenMUN? */}
               <button

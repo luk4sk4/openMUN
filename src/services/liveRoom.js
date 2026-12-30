@@ -1,6 +1,6 @@
 import { connectLuax, sendLuax } from './luaxRealtime.js';
 import { crisisStore } from './crisisStore.js';
-import { DEFAULT_ROOM_SETTINGS } from '../../backend/luax/src/shared/debate.mjs';
+import { DEFAULT_ROOM_SETTINGS, relojEn } from '../../backend/luax/src/shared/debate.mjs';
 
 // La sala en vivo de un comité, vista desde este navegador.
 //
@@ -25,8 +25,15 @@ export function noteSenderRole(note) {
   return note?.fromRole || noteRoles[String(note?.from || '').trim().toUpperCase()] || 'delegate';
 }
 
-// Una nota que escribió esta misma persona (su rol y, si es una delegación, su país).
+// La Mesa y «Mesa privada» son la misma mesa en dos pantallas (isDesk en el servidor, realtime/rooms.js).
+const esMesa = role => role === 'chair' || role === 'secretariat';
+const mismoRol = (a, b) => a === b || (esMesa(a) && esMesa(b));
+
+// Una nota que escribió esta misma persona (su rol y, si es una delegación, su país). Entre las dos
+// pantallas de la Mesa, lo que una contesta a los demás es de las dos; lo que se escriben entre ellas, no.
 export function isOwnNote(note, role, country) {
+  const autor = noteSenderRole(note);
+  if (esMesa(role) && esMesa(autor) && autor !== role) return !esMesa(noteRoles[String(note?.to || '').trim().toUpperCase()]);
   return noteSenderRole(note) === role &&
     (role !== 'delegate' || String(note?.from || '').trim().toUpperCase() === String(country || '').trim().toUpperCase());
 }
@@ -37,14 +44,14 @@ export function canReceiveNote(note, role, country) {
   if (!note?.text) return false;
   const senderRole = noteSenderRole(note);
   const countryName = country?.trim().toUpperCase();
-  const isSender = senderRole === role && (role !== 'delegate' || (countryName && note.from?.trim().toUpperCase() === countryName));
+  const isSender = mismoRol(senderRole, role) && (role !== 'delegate' || (countryName && note.from?.trim().toUpperCase() === countryName));
   if (isSender) return true;
   if (role === 'staff' && senderRole === 'delegate') return true;
   if (['pending', 'rejected'].includes(note.status)) return false;
   const target = note.to?.trim().toUpperCase();
   if (target === 'TODOS' || target === 'ALL') return true;
   const targetRole = noteRoles[target];
-  if (targetRole) return role === targetRole;
+  if (targetRole) return mismoRol(role, targetRole);
   return role === 'delegate' && Boolean(countryName) && target === countryName;
 }
 
@@ -60,6 +67,8 @@ export const MSG_TYPES = {
   REQUEST_SPEAKING: 'REQUEST_SPEAKING',
   SPEAKING_PROCESSED: 'SPEAKING_PROCESSED',
   PROCESS_SPEAKING_REQUEST: 'PROCESS_SPEAKING_REQUEST',
+  WITHDRAW_REQUEST: 'WITHDRAW_REQUEST',
+  MY_REQUESTS: 'MY_REQUESTS',
   SEND_NOTE: 'SEND_NOTE',
   NOTE_RECEIVED: 'NOTE_RECEIVED',
   REVIEW_NOTE: 'REVIEW_NOTE',
@@ -87,13 +96,27 @@ function comiteDeEsteNavegador(roomSettings) {
   return {
     comision: nombreComite || 'Comité',
     nombreComite,
+    tipoSesion: localStorage.getItem('openmun_tipo_sesion') || 'formal',
+    // El reloj, como está ahora: el servidor sigue contando desde que lo recibe.
+    relojDebateState: relojEn(leer('openmun_reloj_debate', null), Date.now()),
     paises: leer('openmun_paises', []),
     oradoresCola: leer('openmun_oradores', []),
     oradoresCaucus: leer('openmun_oradores_caucus', []),
     mociones: leer('openmun_mociones', []),
+    historicoMociones: leer('openmun_historico_mociones', []),
+    registroIntervenciones: leer('openmun_intervenciones', []),
+    historicoEnmiendas: leer('openmun_historico_enmiendas', []),
+    historicoVotaciones: leer('openmun_historico_votaciones', []),
+    puntuacion: leer('openmun_puntuacion', null),
+    ajustesHistorico: {
+      discursosExtra: leer('openmun_historico_discursos_extra', {}),
+      preguntasExtra: leer('openmun_historico_preguntas_extra', {}),
+      tiempoExtra: leer('openmun_historico_tiempo_extra', {})
+    },
     caucusActivo: leer('openmun_caucus', null),
     agendaSesion: leer('openmun_agenda', null),
     votacionSesion: leer('openmun_votacion', null),
+    camara: leer('openmun_camara', null),
     enmiendasSesion: leer('openmun_enmiendas', null),
     roomSettings
   };
@@ -113,6 +136,7 @@ class LiveRoom {
     this.latestSpeakingRequests = [];
     this.latestSessionState = null;
     this.latestNotes = [];
+    this.evaluador = null; // quién puntúa desde aquí, si entró con perfil: { id, n }
   }
 
   subscribe(callback) {
@@ -132,6 +156,12 @@ class LiveRoom {
 
   get connected() {
     return Boolean(this.socket?.connected && this.luaxJoined);
+  }
+
+  // La Mesa, en su pestaña principal o en la privada («Mesa privada» entra con el rol secretariat):
+  // recibe la puntuación y puntúa.
+  get esDeMesa() {
+    return this.role === 'chair' || this.role === 'secretariat';
   }
 
   // La Mesa entra en la sala de su comité. Si el comité aún no está en el servidor (un comité sin
@@ -156,7 +186,8 @@ class LiveRoom {
   // Cualquier otro rol entra con el código de sala y, según el rol, su contraseña.
   // sameBrowser: una pestaña de Secretaría o Staff que abrió la Mesa desde este navegador entra en el
   // comité de la Mesa con la contraseña que esta guardó.
-  async join({ roomId, role, password, country, sameBrowser = false }) {
+  // alAutorizar: se llama cuando el servidor ya dejó entrar y aún no ha llegado nada del comité.
+  async join({ roomId, role, password, country, sameBrowser = false, alAutorizar }) {
     const committee = sameBrowser ? localStorage.getItem('openmun_current_comite_id') : null;
     this.destroy();
     this.isChair = false;
@@ -167,7 +198,7 @@ class LiveRoom {
       const stored = { secretariat: 'openmun_secret_pass', staff: 'openmun_staff_pass', backroom: 'openmun_backroom_pass' }[role];
       password = stored ? localStorage.getItem(stored) : password;
     }
-    return connectLuax(this, { password });
+    return connectLuax(this, { password, alAutorizar });
   }
 
   // Envía una orden a la sala. true solo si el servidor la aceptó (o, si es una acción del debate
@@ -200,6 +231,10 @@ class LiveRoom {
     return this.send(MSG_TYPES.REQUEST_SPEAKING, { speechType, details, timestamp: Date.now() });
   }
 
+  withdrawRequest(requestId) {
+    return this.send(MSG_TYPES.WITHDRAW_REQUEST, { requestId });
+  }
+
   processSpeakingRequest(requestId, action, requestData = {}) {
     return this.send(MSG_TYPES.PROCESS_SPEAKING_REQUEST, { requestId, action, requestData });
   }
@@ -227,8 +262,9 @@ class LiveRoom {
     return this.send(MSG_TYPES.SUBMIT_AMENDMENT, amendment);
   }
 
-  sendSessionAction(action, payload, id) {
-    return this.send(MSG_TYPES.SESSION_ACTION, { action, payload, ...(id && { id }), timestamp: Date.now() });
+  // id: el servidor la reconoce por él si le llega dos veces.
+  sendSessionAction(action, payload, id = `s-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`) {
+    return this.send(MSG_TYPES.SESSION_ACTION, { action, payload, id, timestamp: Date.now() });
   }
 
   // Desconecta a alguien de la sala: el servidor cierra su sesión.
@@ -240,7 +276,8 @@ class LiveRoom {
   destroy() {
     if (this.roomId) crisisStore.left();
     this.luaxJoined = false;
-    this.luaxOutbox = [];
+    this.luaxQueue = [];
+    this.luaxAcked = [];
     this.luaxResync = null;
     this.peerMetadata.clear();
     if (this.socket) {
@@ -255,6 +292,10 @@ class LiveRoom {
     this.role = 'none';
     this.clientCountry = null;
     this.roomId = null;
+    if (this.evaluador) {
+      this.evaluador = null;
+      this.emit('evaluador', null);
+    }
   }
 }
 

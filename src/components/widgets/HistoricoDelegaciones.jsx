@@ -1,32 +1,38 @@
 import i18n from '../../languages/index.js';
 import { normalizarSesionesDebate, sesionDelRegistro } from '../../utils/debateSessions';
 import React, { useState, useMemo, useEffect } from 'react';
-import { 
-  Search, 
-  Trophy, 
-  Clock, 
-  FileText, 
-  CheckCircle, 
-  ArrowUpDown, 
-  Calendar, 
-  Layers, 
-  Mic, 
-  Flame, 
+import {
+  Search,
+  Clock,
+  FileText,
+  CheckCircle,
+  ArrowUpDown,
+  Calendar,
+  Layers,
+  Mic,
+  Flame,
   FileSignature,
   BarChart3,
+  Vote,
   Table,
   Loader2,
   Users,
   NotebookPen,
+  Plus
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { filtrarDelegaciones } from '../../utils/paises';
+import { delegacionDe } from '../../../backend/luax/src/shared/puntuacion.mjs';
+import { useToast } from '../../context/ToastContext';
 import { useLiveRoom } from '../../context/LiveRoomContext';
-import { normalizeSpeakerNote, calculateSpeakerScoreStats } from '../../utils/speakerNotes';
+import { calculateSpeakerScoreStats, formatAverage, reunirNotasOradores } from '../../utils/speakerNotes';
+import { notasDeLaRubrica } from '../../utils/puntuacion';
 import CountryFlag from '../common/CountryFlag';
 import ConfirmModal from '../modals/ConfirmModal';
 import GraficosParticipacion from '../dashboard/GraficosParticipacion';
 import { exportCommitteeReportPdf } from '../../utils/committeeReportGenerator';
 import { useTranslation } from 'react-i18next';
+import VotacionesRegistradas from './VotacionesRegistradas';
 
 // Helper para extraer la clave de fecha (YYYY-MM-DD) de cualquier entrada
 const extraerClaveFecha = (item) => {
@@ -35,13 +41,13 @@ const extraerClaveFecha = (item) => {
     try {
       const d = new Date(item.fecha);
       if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
-    } catch (e) {}
+    } catch {}
   }
   if (item.id && !isNaN(Number(item.id)) && Number(item.id) > 1000000000000) {
     try {
       const d = new Date(Number(item.id));
       if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
-    } catch (e) {}
+    } catch {}
   }
   return null;
 };
@@ -57,18 +63,6 @@ const formatearFechaCorta = (fechaStr) => {
   }
 };
 
-// Formatear segundos a formato legible "Xh Ym Zs" o "Xm Ys"
-const formatTiempoLargo = (totalSeg) => {
-  if (!totalSeg || totalSeg <= 0) return '0 min 00 s';
-  const horas = Math.floor(totalSeg / 3600);
-  const mins = Math.floor((totalSeg % 3600) / 60);
-  const secs = totalSeg % 60;
-  if (horas > 0) {
-    return `${horas} h ${mins} min ${secs.toString().padStart(2, '0')} s`;
-  }
-  return `${mins} min ${secs.toString().padStart(2, '0')} s`;
-};
-
 // Formatear tiempo compacto "Xm Ys"
 const formatTiempoCompacto = (totalSeg) => {
   if (!totalSeg || totalSeg <= 0) return '0m 00s';
@@ -77,25 +71,34 @@ const formatTiempoCompacto = (totalSeg) => {
   return `${mins}m ${secs.toString().padStart(2, '0')}s`;
 };
 
+const SIN_AJUSTES = Object.freeze({});
+
 const HistoricoDelegaciones = () => {
   const { t } = useTranslation();
   const { 
     paises, 
     mociones = [], 
     historicoMociones = [], 
+    historicoVotaciones = [],
     registroIntervenciones = [],
     enmiendasSesion,
-    comiteConfig,
+    nombreComite,
     agendaSesion,
     votacionSesion,
-    notasOradores = []
+    notasOradores = [],
+    puntuacion,
+    puntuador,
+    ajustesHistorico,
+    ajustarHistorico,
+    iniciarSesionDebate
   } = useSession();
+  const { addToast } = useToast();
 
   let p2pNotes = [];
   try {
     const liveRoom = useLiveRoom();
     if (liveRoom?.notes) p2pNotes = liveRoom.notes;
-  } catch (e) {
+  } catch {
     p2pNotes = [];
   }
 
@@ -105,70 +108,17 @@ const HistoricoDelegaciones = () => {
   const [diaSeleccionado, setDiaSeleccionado] = useState('TODOS'); // 'TODOS' | 'YYYY-MM-DD'
   const [sesionSeleccionada, setSesionSeleccionada] = useState('TODAS');
   const [filtroEquipo, setFiltroEquipo] = useState('TODOS');
-  const [vistaModo, setVistaModo] = useState('tabla'); // 'tabla' | 'graficos'
+  const [vistaModo, setVistaModo] = useState('tabla'); // 'tabla' | 'graficos' | 'votaciones'
   const [exportandoPdf, setExportandoPdf] = useState(false);
+  const [confirmarNuevaSesion, setConfirmarNuevaSesion] = useState(false);
   const [paisNotasAbierto, setPaisNotasAbierto] = useState(null); // nombre del país cuyas notas se ven
 
-  // Ajustes manuales persistentes por país y por día (o global)
-  const [discursosExtras, setDiscursosExtras] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('openmun_historico_discursos_extra')) || {};
-    } catch {
-      return {};
-    }
-  });
+  // Correcciones a mano por país y por día (o global): del comité, las comparten todas las Mesas.
+  const { discursosExtra: discursosExtras = SIN_AJUSTES, preguntasExtra: preguntasExtras = SIN_AJUSTES, tiempoExtra = SIN_AJUSTES } = ajustesHistorico;
 
-  const [preguntasExtras, setPreguntasExtras] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('openmun_historico_preguntas_extra')) || {};
-    } catch {
-      return {};
-    }
-  });
-
-  const [tiempoExtra, setTiempoExtra] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('openmun_historico_tiempo_extra')) || {};
-    } catch {
-      return {};
-    }
-  });
-
-  useEffect(() => {
-    localStorage.setItem('openmun_historico_discursos_extra', JSON.stringify(discursosExtras));
-  }, [discursosExtras]);
-
-  useEffect(() => {
-    localStorage.setItem('openmun_historico_preguntas_extra', JSON.stringify(preguntasExtras));
-  }, [preguntasExtras]);
-
-  useEffect(() => {
-    localStorage.setItem('openmun_historico_tiempo_extra', JSON.stringify(tiempoExtra));
-  }, [tiempoExtra]);
-
-  // Consolidar todas las notas de oradores provenientes de useLiveRoom, SessionContext y localStorage
-  const todasLasNotas = useMemo(() => {
-    const rawList = [];
-    if (Array.isArray(p2pNotes) && p2pNotes.length > 0) rawList.push(...p2pNotes);
-    if (Array.isArray(notasOradores) && notasOradores.length > 0) rawList.push(...notasOradores);
-    try {
-      const savedOradores = JSON.parse(localStorage.getItem('openmun_notas_oradores') || '[]');
-      if (Array.isArray(savedOradores)) rawList.push(...savedOradores);
-    } catch {}
-    try {
-      const savedNotes = JSON.parse(localStorage.getItem('openmun_notes') || '[]');
-      if (Array.isArray(savedNotes)) rawList.push(...savedNotes);
-    } catch {}
-
-    const mapa = new Map();
-    rawList.forEach(item => {
-      const norm = normalizeSpeakerNote(item);
-      if (norm && norm.pais && !mapa.has(norm.id)) {
-        mapa.set(norm.id, norm);
-      }
-    });
-    return Array.from(mapa.values());
-  }, [p2pNotes, notasOradores]);
+  // Todas las notas puestas a una delegación: las del orador y las de Puntuación.
+  const todasLasNotas = useMemo(() => [...reunirNotasOradores(p2pNotes, notasOradores),
+    ...notasDeLaRubrica({ puntuacion, paises, sesiones: agendaSesion?.sesionesDebate, t })], [p2pNotes, notasOradores, puntuacion, paises, agendaSesion?.sesionesDebate, t]);
 
   const listaMocionesFuente = (historicoMociones && historicoMociones.length > 0) ? historicoMociones : mociones;
   const listaEnmiendasFuente = useMemo(() => enmiendasSesion?.enmiendas || [], [enmiendasSesion]);
@@ -232,72 +182,40 @@ const HistoricoDelegaciones = () => {
     ? `${diaSeleccionado}_${paisId}`
     : `${diaSeleccionado}_sesion_${sesionSeleccionada}_${paisId}`;
 
-  const handleIncrementarDiscurso = (paisId) => {
-    const key = getAdjustmentKey(paisId);
-    setDiscursosExtras(prev => {
-      const next = {
-        ...prev,
-        [key]: (prev[key] || 0) + 1
-      };
-      localStorage.setItem('openmun_historico_discursos_extra', JSON.stringify(next));
-      if (typeof window !== 'undefined') window.dispatchEvent(new Event('storage'));
-      return next;
-    });
-  };
+  const handleIncrementarDiscurso = (paisId) => ajustarHistorico('discursosExtra', getAdjustmentKey(paisId), 1);
 
   const handleDecrementarDiscurso = (paisId) => {
-    const key = getAdjustmentKey(paisId);
     const del = datosPaises.find(d => d.id === paisId);
     if (del && del.totalDiscursos <= 0) return;
-    setDiscursosExtras(prev => {
-      const next = {
-        ...prev,
-        [key]: (prev[key] || 0) - 1
-      };
-      localStorage.setItem('openmun_historico_discursos_extra', JSON.stringify(next));
-      if (typeof window !== 'undefined') window.dispatchEvent(new Event('storage'));
-      return next;
-    });
+    ajustarHistorico('discursosExtra', getAdjustmentKey(paisId), -1);
   };
 
-  const handleIncrementarPregunta = (paisId) => {
-    const key = getAdjustmentKey(paisId);
-    setPreguntasExtras(prev => {
-      const next = {
-        ...prev,
-        [key]: (prev[key] || 0) + 1
-      };
-      localStorage.setItem('openmun_historico_preguntas_extra', JSON.stringify(next));
-      if (typeof window !== 'undefined') window.dispatchEvent(new Event('storage'));
-      return next;
-    });
+  // Los POI son ticks de la puntuación: los comparten todas las Mesas y cuentan para la nota. Lo que se
+  // corrige de otro día o sesión (un tick es de ahora) es un ajuste del Histórico, que no puntúa.
+  const enElFiltro = item => (diaSeleccionado === 'TODOS' || extraerClaveFecha(item) === diaSeleccionado) &&
+    (sesionSeleccionada === 'TODAS' || String(sesionDelRegistro(item, sesionesDebate)) === sesionSeleccionada);
+  const marcasPoi = useMemo(() => Object.entries(puntuacion?.marcas || {}).filter(([, m]) => m.t === 'poi' && !m.x)
+    .map(([id, m]) => ({ id, d: m.d, fecha: m.h })).sort((a, b) => a.fecha - b.fecha), [puntuacion]);
+  const soloAjuste = enElFiltro({ fecha: Date.now() }) ? '' : `. ${t('scoring.ui.adjustOnly')}`;
+  // true: hecho o rechazado con su motivo. false: aquí no se puntúa.
+  const comoTick = (resultado) => {
+    if (resultado.motivo === 'permiso') return false;
+    if (!resultado.ok) addToast({ type: 'error', title: t('scoring.ui.notSaved'), message: t('scoring.errors.' + resultado.motivo) });
+    return true;
   };
 
-  const handleDecrementarPregunta = (paisId) => {
-    const key = getAdjustmentKey(paisId);
-    setPreguntasExtras(prev => {
-      const next = {
-        ...prev,
-        [key]: Math.max(0, (prev[key] || 0) - 1)
-      };
-      localStorage.setItem('openmun_historico_preguntas_extra', JSON.stringify(next));
-      if (typeof window !== 'undefined') window.dispatchEvent(new Event('storage'));
-      return next;
-    });
+  const handleIncrementarPregunta = (pais) => {
+    if (enElFiltro({ fecha: Date.now() }) && comoTick(puntuador.puntuarMarca(delegacionDe(pais), 'poi'))) return;
+    ajustarHistorico('preguntasExtra', getAdjustmentKey(pais.id), 1);
   };
 
-  const handleAjustarTiempo = (paisId, deltaSeg) => {
-    const key = getAdjustmentKey(paisId);
-    setTiempoExtra(prev => {
-      const next = {
-        ...prev,
-        [key]: (prev[key] || 0) + deltaSeg
-      };
-      localStorage.setItem('openmun_historico_tiempo_extra', JSON.stringify(next));
-      if (typeof window !== 'undefined') window.dispatchEvent(new Event('storage'));
-      return next;
-    });
+  const handleDecrementarPregunta = (pais) => {
+    const ultima = marcasPoi.findLast(m => m.d === delegacionDe(pais) && enElFiltro(m));
+    if (ultima && comoTick(puntuador.quitarMarca(ultima.id))) return;
+    ajustarHistorico('preguntasExtra', getAdjustmentKey(pais.id), -1);
   };
+
+  const handleAjustarTiempo = (paisId, deltaSeg) => ajustarHistorico('tiempoExtra', getAdjustmentKey(paisId), deltaSeg);
 
   // 2. Filtrar intervenciones, mociones, enmiendas y notas según el día y sesión seleccionados
   const intervencionesFiltradas = useMemo(() => {
@@ -317,6 +235,12 @@ const HistoricoDelegaciones = () => {
       (diaSeleccionado === 'TODOS' || extraerClaveFecha(e) === diaSeleccionado) &&
       (sesionSeleccionada === 'TODAS' || String(sesionDelRegistro(e, sesionesDebate)) === sesionSeleccionada));
   }, [listaEnmiendasFuente, diaSeleccionado, sesionSeleccionada, sesionesDebate]);
+
+  const votacionesFiltradas = useMemo(() => {
+    return historicoVotaciones.filter(v =>
+      (diaSeleccionado === 'TODOS' || extraerClaveFecha(v) === diaSeleccionado) &&
+      (sesionSeleccionada === 'TODAS' || String(sesionDelRegistro(v, sesionesDebate)) === sesionSeleccionada));
+  }, [historicoVotaciones, diaSeleccionado, sesionSeleccionada, sesionesDebate]);
 
   const notasFiltradas = useMemo(() => {
     return todasLasNotas.filter(n =>
@@ -372,9 +296,10 @@ const HistoricoDelegaciones = () => {
       const discursosGlobalBase = todasIntervencionesPais.length || (Number.isFinite(Number(p.discursos)) ? Number(p.discursos) : 0);
       const totalDiscursosGlobal = Math.max(0, discursosGlobalBase + (discursosExtras[`TODOS_${p.id}`] || 0));
 
-      // Preguntas / POIs (ajustes directos con botones +/-)
-      const totalPreguntas = Math.max(0, preguntasExtras[getAdjustmentKey(p.id)] || 0);
-      const totalPreguntasGlobal = Math.max(0, preguntasExtras[`TODOS_${p.id}`] || 0);
+      // Preguntas / POIs: ticks de la puntuación más los ajustes a mano
+      const suyas = marcasPoi.filter(m => m.d === delegacionDe(p));
+      const totalPreguntas = suyas.filter(enElFiltro).length + Math.max(0, preguntasExtras[getAdjustmentKey(p.id)] || 0);
+      const totalPreguntasGlobal = suyas.length + Math.max(0, preguntasExtras[`TODOS_${p.id}`] || 0);
 
       // Media de notas otorgadas por los Chairs
       const statsNotas = calculateSpeakerScoreStats(notasFiltradas, p.nombre);
@@ -389,8 +314,6 @@ const HistoricoDelegaciones = () => {
       const statsNotasGlobal = diaSeleccionado !== 'TODOS' ? calculateSpeakerScoreStats(todasLasNotas, p.nombre) : null;
       const mediaNotasGlobal = statsNotasGlobal?.average ?? null;
 
-      const minutosExactos = (segHablados / 60).toFixed(1);
-
       return {
         ...p,
         mocPresentadas,
@@ -399,7 +322,6 @@ const HistoricoDelegaciones = () => {
         enmAprobadas,
         segHablados,
         segGlobalHablados,
-        minutosExactos,
         totalDiscursos,
         totalDiscursosGlobal,
         discursos: totalDiscursos,
@@ -417,7 +339,7 @@ const HistoricoDelegaciones = () => {
         notasPais
       };
     });
-  }, [paises, intervencionesFiltradas, mocionesFiltradas, enmiendasFiltradas, registroIntervenciones, tiempoExtra, preguntasExtras, discursosExtras, notasFiltradas, todasLasNotas, diaSeleccionado, sesionSeleccionada]);
+  }, [paises, intervencionesFiltradas, mocionesFiltradas, enmiendasFiltradas, registroIntervenciones, tiempoExtra, preguntasExtras, marcasPoi, discursosExtras, notasFiltradas, todasLasNotas, diaSeleccionado, sesionSeleccionada]);
 
   const notasDelPaisAbierto = paisNotasAbierto !== null
     ? (datosPaises.find(p => p.nombre === paisNotasAbierto)?.notasPais || [])
@@ -426,7 +348,6 @@ const HistoricoDelegaciones = () => {
   // Cómputo global de todo el comité para las métricas de cabecera
   const estadisticasGenerales = useMemo(() => {
     const totalSegundos = datosPaises.reduce((acc, p) => acc + p.segHablados, 0);
-    const totalMinutos = (totalSegundos / 60).toFixed(1);
     const totalIntervenciones = datosPaises.reduce((acc, p) => acc + p.intervencionesCount, 0);
     const totalDiscursos = totalIntervenciones;
     const totalMociones = mocionesFiltradas.length;
@@ -440,14 +361,13 @@ const HistoricoDelegaciones = () => {
 
     const paisesConNota = datosPaises.filter(p => p.mediaNotas !== null);
     const mediaGeneralNotas = paisesConNota.length > 0
-      ? (paisesConNota.reduce((acc, p) => acc + p.mediaNotas, 0) / paisesConNota.length).toFixed(1)
+      ? paisesConNota.reduce((acc, p) => acc + p.mediaNotas, 0) / paisesConNota.length
       : null;
 
     const paisLider = [...datosPaises].sort((a, b) => b.segHablados - a.segHablados)[0];
 
     return {
       totalSegundos,
-      totalMinutos,
       totalIntervenciones,
       totalDiscursos,
       mediaGeneralNotas,
@@ -472,11 +392,7 @@ const HistoricoDelegaciones = () => {
 
   // Filtrar por búsqueda y equipo
   const paisesFiltrados = useMemo(() => {
-    return datosPaises.filter(p => {
-      const q = busqueda.toLowerCase().trim();
-      const matchSearch = !q || p.nombre.toLowerCase().includes(q) || (p.equipo && p.equipo.toLowerCase().includes(q));
-      if (!matchSearch) return false;
-
+    return filtrarDelegaciones(datosPaises, busqueda, p => [p.equipo]).filter(p => {
       if (filtroEquipo !== 'TODOS') {
         if ((p.equipo || '').trim() !== filtroEquipo) return false;
       }
@@ -552,12 +468,13 @@ const HistoricoDelegaciones = () => {
       }));
 
       await exportCommitteeReportPdf({
-        nombreComite: comiteConfig?.nombre || i18n.t('ui.generalCommittee'),
+        nombreComite: nombreComite?.trim() || undefined,
         agendaSesion,
         paises,
         estadisticasDelegaciones: delegacionesParaReporte,
         registroIntervenciones: intervencionesFiltradas,
         mociones: mocionesFiltradas,
+        votaciones: votacionesFiltradas,
         enmiendasSesion: { ...enmiendasSesion, enmiendas: enmiendasFiltradas },
         votacionSesion
       });
@@ -658,6 +575,28 @@ const HistoricoDelegaciones = () => {
             >
               <BarChart3 size={13} />
               <span>{t('history.charts', 'Gráficos')}</span>
+            </button>
+            <button
+              role="tab"
+              aria-selected={vistaModo === 'votaciones'}
+              onClick={() => setVistaModo('votaciones')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                padding: '0.25rem 0.6rem',
+                fontSize: '0.74rem',
+                fontWeight: vistaModo === 'votaciones' ? '650' : '500',
+                border: vistaModo === 'votaciones' ? '1px solid var(--accent-color)' : '1px solid transparent',
+                borderRadius: 'calc(var(--border-radius) - 2px)',
+                backgroundColor: vistaModo === 'votaciones' ? 'var(--accent-soft)' : 'transparent',
+                color: vistaModo === 'votaciones' ? 'var(--accent-color)' : 'var(--muted-text)',
+                cursor: 'pointer',
+                transition: 'all 0.15s ease'
+              }}
+            >
+              <Vote size={13} />
+              <span>{t('voting.log')}</span>
             </button>
           </div>
 
@@ -832,21 +771,47 @@ const HistoricoDelegaciones = () => {
       </div>
 
       {/* ─── CONTENIDO: VISTA GRÁFICOS O VISTA TABLA + KPIs ─── */}
-      <label style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', fontSize: '0.75rem' }}>
-        <Layers size={13} />
-        {t('history.filterBySession', 'FILTRAR POR SESIÓN:')}
-        <select value={sesionSeleccionada} onChange={e => setSesionSeleccionada(e.target.value)} style={{
-          padding: '0.3rem', borderRadius: '6px', border: '1px solid var(--border-color)',
-          background: 'var(--input-bg)', color: 'var(--text-color)', minWidth: 0
-        }}>
-          <option value="TODAS">{t('history.allSessions', 'Todas las sesiones')}</option>
-          {sesionesDisponibles.map(inicio => <option key={inicio} value={inicio}>
-            {inicio === 'SIN_SESION' ? t('history.unassignedSession', 'Sin sesión (registros anteriores)')
-              : `${t('history.sessionNumber', 'Sesión {{number}}', { number: sesionesDebate.indexOf(inicio) + 1 })} · ${new Date(inicio).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
-          </option>)}
-        </select>
-      </label>
-      {vistaModo === 'graficos' ? (
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+        <label style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', fontSize: '0.75rem' }}>
+          <Layers size={13} />
+          {t('history.filterBySession', 'FILTRAR POR SESIÓN:')}
+          <select value={sesionSeleccionada} onChange={e => setSesionSeleccionada(e.target.value)} style={{
+            padding: '0.3rem', borderRadius: '6px', border: '1px solid var(--border-color)',
+            background: 'var(--input-bg)', color: 'var(--text-color)', minWidth: 0
+          }}>
+            <option value="TODAS">{t('history.allSessions', 'Todas las sesiones')}</option>
+            {sesionesDisponibles.map(inicio => <option key={inicio} value={inicio}>
+              {inicio === 'SIN_SESION' ? t('history.unassignedSession', 'Sin sesión (registros anteriores)')
+                : `${t('history.sessionNumber', 'Sesión {{number}}', { number: sesionesDebate.indexOf(inicio) + 1 })} · ${new Date(inicio).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
+            </option>)}
+          </select>
+        </label>
+        <button
+          type="button"
+          onClick={() => setConfirmarNuevaSesion(true)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            padding: '0.3rem 0.65rem',
+            backgroundColor: 'var(--input-bg)',
+            border: '1px solid var(--border-color)',
+            color: 'var(--text-color)',
+            borderRadius: 'var(--border-radius)',
+            fontSize: '0.74rem',
+            fontWeight: '600',
+            cursor: 'pointer'
+          }}
+        >
+          <Plus size={13} aria-hidden="true" />
+          <span>{t('history.newSession')}</span>
+        </button>
+      </div>
+      {vistaModo === 'votaciones' ? (
+        <div style={{ flex: 1, overflowY: 'auto', paddingRight: '4px' }}>
+          <VotacionesRegistradas votaciones={votacionesFiltradas} />
+        </div>
+      ) : vistaModo === 'graficos' ? (
         <div style={{ flex: 1, overflowY: 'auto', paddingRight: '4px' }}>
           <GraficosParticipacion
             paises={paises}
@@ -878,10 +843,7 @@ const HistoricoDelegaciones = () => {
                 <Clock size={13} style={{ color: 'var(--accent-color)' }} />
               </div>
               <div style={{ fontSize: '1.25rem', fontWeight: '650', color: 'var(--text-color)', marginTop: '2px', fontVariantNumeric: 'tabular-nums' }}>
-                {estadisticasGenerales.totalMinutos} <span style={{ fontSize: '0.72rem', fontWeight: '500', color: 'var(--muted-text)' }}>min</span>
-              </div>
-              <div style={{ fontSize: '0.64rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums' }}>
-                ≈ {formatTiempoLargo(estadisticasGenerales.totalSegundos)}
+                {formatTiempoCompacto(estadisticasGenerales.totalSegundos)}
               </div>
             </div>
 
@@ -903,7 +865,7 @@ const HistoricoDelegaciones = () => {
                 {estadisticasGenerales.totalDiscursos}
               </div>
               <div style={{ fontSize: '0.64rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums' }}>
-                {estadisticasGenerales.mediaGeneralNotas !== null ? `${t('history.avgScoreColShort', 'NOTA MEDIA')}: ${estadisticasGenerales.mediaGeneralNotas}/10` : t('history.speechesRecorded', 'Oratorias registradas')}
+                {estadisticasGenerales.mediaGeneralNotas !== null ? `${t('history.avgScoreColShort', 'NOTA MEDIA')}: ${formatAverage(estadisticasGenerales.mediaGeneralNotas, i18n.language)}/10` : t('history.speechesRecorded', 'Oratorias registradas')}
               </div>
             </div>
 
@@ -978,7 +940,7 @@ const HistoricoDelegaciones = () => {
                 </div>
               )}
               <div style={{ fontSize: '0.64rem', color: 'var(--muted-text)', marginTop: '1px', fontVariantNumeric: 'tabular-nums' }}>
-                {estadisticasGenerales.paisLider ? `${estadisticasGenerales.paisLider.minutosExactos} ${t('history.minSpoken', 'min hablados')}` : t('history.registerSpeakers', 'Registra oradores')}
+                {estadisticasGenerales.paisLider ? t('history.timeSpoken', { time: formatTiempoCompacto(estadisticasGenerales.paisLider.segHablados) }) : t('history.registerSpeakers', 'Registra oradores')}
               </div>
             </div>
           </div>
@@ -1215,9 +1177,6 @@ const HistoricoDelegaciones = () => {
                                 }}>
                                   {formatTiempoCompacto(p.segHablados)}
                                 </span>
-                                <span style={{ fontSize: '0.62rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums' }}>
-                                  ({p.minutosExactos} min)
-                                </span>
                               </div>
 
                               <button
@@ -1255,7 +1214,7 @@ const HistoricoDelegaciones = () => {
                           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem' }}>
                               <button
-                                onClick={() => handleDecrementarPregunta(p.id)}
+                                onClick={() => handleDecrementarPregunta(p)}
                                 style={{
                                   background: 'var(--input-bg)',
                                   border: '1px solid var(--border-color)',
@@ -1271,7 +1230,7 @@ const HistoricoDelegaciones = () => {
                                   lineHeight: 1,
                                   transition: 'all 0.15s ease'
                                 }}
-                                title={t('ui.subtract1Question')}
+                                title={t('ui.subtract1Question') + soloAjuste}
                                 aria-label={t('ui.subtract1Question')}
                               >
                                 -
@@ -1280,7 +1239,7 @@ const HistoricoDelegaciones = () => {
                                 {p.totalPreguntas}
                               </span>
                               <button
-                                onClick={() => handleIncrementarPregunta(p.id)}
+                                onClick={() => handleIncrementarPregunta(p)}
                                 style={{
                                   background: 'var(--input-bg)',
                                   border: '1px solid var(--border-color)',
@@ -1297,7 +1256,7 @@ const HistoricoDelegaciones = () => {
                                   fontWeight: '700',
                                   transition: 'all 0.15s ease'
                                 }}
-                                title={t('ui.add1QuestionAsked')}
+                                title={t('ui.add1QuestionAsked') + soloAjuste}
                                 aria-label={t('ui.add1QuestionAsked')}
                               >
                                 +
@@ -1334,14 +1293,14 @@ const HistoricoDelegaciones = () => {
                                       ? 'var(--accent-color)' 
                                       : 'var(--danger-color)'
                                 }}>
-                                  {p.mediaNotas.toFixed(1)}
+                                  {formatAverage(p.mediaNotas, i18n.language)}
                                 </span>
                                 <span style={{ fontSize: '0.6rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums', textDecoration: 'underline', textUnderlineOffset: '2px' }}>
                                   {p.cantidadNotas} {p.cantidadNotas === 1 ? t('history.noteSingular', 'nota') : t('history.notesPlural', 'notas')}
                                 </span>
                                 {diaSeleccionado !== 'TODOS' && p.mediaNotasGlobal !== null && (
                                   <span style={{ fontSize: '0.58rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums', opacity: 0.85 }}>
-                                    {t('history.totalMUN', 'Total MUN')}: {p.mediaNotasGlobal.toFixed(1)}
+                                    {t('history.totalMUN', 'Total MUN')}: {formatAverage(p.mediaNotasGlobal, i18n.language)}
                                   </span>
                                 )}
                               </>
@@ -1396,6 +1355,19 @@ const HistoricoDelegaciones = () => {
         </>
       )}
 
+      <ConfirmModal
+        isOpen={confirmarNuevaSesion}
+        icon={Layers}
+        title={t('history.startSessionTitle', { number: sesionesDebate.length + 1 })}
+        message={t('history.startSessionMessage', { number: sesionesDebate.length + 1 })}
+        confirmText={t('history.startSessionConfirm')}
+        onClose={() => setConfirmarNuevaSesion(false)}
+        onConfirm={() => {
+          setConfirmarNuevaSesion(false);
+          iniciarSesionDebate();
+          addToast({ type: 'success', title: t('history.sessionStarted', { number: sesionesDebate.length + 1 }) });
+        }}
+      />
       <ConfirmModal
         isOpen={notasDelPaisAbierto !== null}
         isAlert

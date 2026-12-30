@@ -98,11 +98,7 @@ const FloatingPipTimer = ({
       {/* Encabezado: Delegación / Orador y Tipo de Debate */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', minHeight: '26px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0, flex: 1 }}>
-          {oradorActual?.bandera ? (
-            <CountryFlag bandera={oradorActual.bandera} nombre={oradorActual.nombre} size="sm" />
-          ) : (
-            <span style={{ fontSize: '1.1rem', lineHeight: 1 }} role="img" aria-label="un-flag">🇺🇳</span>
-          )}
+          <CountryFlag bandera={oradorActual?.bandera} nombre={oradorActual?.nombre} size="sm" />
           <span
             style={{
               fontWeight: '700',

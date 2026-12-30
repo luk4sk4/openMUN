@@ -237,6 +237,11 @@ export function enmiendaLista(articulo, borrador) {
   return !borrador.rangoTexto && borrador.tipo === 'adicion' && !!borrador.textoPropuesto.trim();
 }
 
+// La enmienda del comité que salió de lo que propuso una delegación (el servidor le da otro id), si la Mesa la admitió.
+const DE_LA_PROPUESTA = ['paisProponente', 'tipo', 'articuloId', 'textoOriginal', 'textoPropuesto', 'justificacion'];
+export const enmiendaDePropuesta = (propuesta, enmiendas = []) =>
+  enmiendas.find(e => DE_LA_PROPUESTA.every(campo => (e?.[campo] ?? '') === (propuesta?.[campo] ?? ''))) || null;
+
 export function aplicarEnmiendaAArticulos(articulos = [], enmienda = {}) {
   return compartido.aplicarEnmiendaAArticulos(articulos, enmienda, {
     etiquetas: etiquetasResolucion(),

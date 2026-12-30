@@ -207,23 +207,15 @@
     max-width: none;
   }
 
-  .openmun-legal-footer {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .openmun-legal-links {
-    justify-content: space-between;
-  }
-
-  .openmun-legal-link-btn {
-    flex: 1;
-    justify-content: center;
-  }
-
-  .openmun-legal-accept-btn {
-    width: 100%;
-  }
+  /* On a phone it opens over the form to join: only the sentence, the links and the button. */
+  .openmun-legal-card { padding: 0.75rem; }
+  .openmun-legal-icon-box, .openmun-legal-badge, .openmun-legal-link-icon { display: none; }
+  .openmun-legal-header { margin-bottom: 0.25rem; }
+  .openmun-legal-title { font-size: 0.85rem; }
+  .openmun-legal-desc { margin-bottom: 0.5rem; font-size: 0.75rem; line-height: 1.4; }
+  .openmun-legal-footer { flex-wrap: nowrap; gap: 0.5rem; padding-top: 0.5rem; }
+  .openmun-legal-links { flex: 1; gap: 0 0.75rem; }
+  .openmun-legal-link-btn { padding: 0.25rem 0; border: 0; background: transparent; color: var(--muted-text); font-size: 0.72rem; text-decoration: underline; }
 }
 
 /* Editorial layout for /privacy and /terms (ponytail: shared flat prose styles, zero nested cards) */

@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
+import { esSustantiva } from '../../utils/votacion';
 import CountryFlag from '../common/CountryFlag';
 import CronometroEnmiendas from './CronometroEnmiendas';
 import MiniVotacion from './MiniVotacion';
@@ -18,7 +19,6 @@ const PanelEnmiendasVotacion = () => {
   const paises = Array.isArray(rawPaises) ? rawPaises : [];
   const rawAsunto = votacionSesion?.asunto;
   const asunto = typeof rawAsunto === 'string' ? rawAsunto : '';
-  const tipoVotacion = votacionSesion?.tipoVotacion || 'procedural';
 
   const proponenteDetectado = useMemo(() => {
     const match = asunto.match(/\(([^)]+)\)$/);
@@ -54,17 +54,20 @@ const PanelEnmiendasVotacion = () => {
         flexShrink: 0
       }}>
         <div style={{ minWidth: 0, flex: '1 1 10rem' }}>
-          <div style={{
+          <div title={asunto} style={{
             fontSize: '0.88rem',
             fontWeight: '800',
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis'
+            lineHeight: 1.25,
+            overflowWrap: 'anywhere',
+            display: '-webkit-box',
+            WebkitBoxOrient: 'vertical',
+            WebkitLineClamp: 2,
+            overflow: 'hidden'
           }}>
             {asunto || t('ui.amendmentDebateAndVoting')}
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem', fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '2px' }}>
-            <span>{tipoVotacion === 'substantive' ? t('voting.substantiveShort') : t('voting.proceduralShort')}</span>
+            <span>{esSustantiva(votacionSesion) ? t('voting.substantiveShort') : t('voting.proceduralShort')}</span>
             {proponenteDetectado && (
               <>
                 <span>·</span>

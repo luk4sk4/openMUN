@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, AlertTriangle, CheckCircle2, Download, FileUp, Upload, X } from 'lucide-react';
+import { leerTexto } from '../../utils/leerTexto';
 import { buildCsv, parseProfileRows } from '../../utils/profileCodes';
 
 const PREVIEW_STEP = 100;
@@ -9,8 +10,10 @@ const PREVIEW_STEP = 100;
 async function readMatrix(source) {
   const module = await import('xlsx');
   const XLSX = module.default || module;
-  const workbook = typeof source === 'string'
-    ? XLSX.read(source, { type: 'string', raw: true })
+  // The library reads a text file without a byte order mark in the wrong alphabet: it gets it as text.
+  const text = typeof source === 'string' ? source : /\.(csv|tsv|txt)$/i.test(source.name) ? await leerTexto(source) : null;
+  const workbook = text !== null
+    ? XLSX.read(text, { type: 'string', raw: true })
     : XLSX.read(await source.arrayBuffer(), { type: 'array' });
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   return sheet ? XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false, blankrows: false }) : [];
@@ -27,10 +30,18 @@ const PerfilesImportar = ({ committees, countries, loadCountries, roleLabel, onI
   const [result, setResult] = useState(null);
   const [visible, setVisible] = useState(PREVIEW_STEP);
 
-  const parsed = useMemo(() => (matrix ? parseProfileRows(matrix, committees, { countries }) : null), [matrix, committees, countries]);
+  // null until the person decides. By default a first sheet sets everything up; with committees already
+  // there, a name that matches none is more likely a typo than a new committee.
+  const [createChoice, setCreateChoice] = useState(null);
+  const [addCountries, setAddCountries] = useState(true);
+  const createCommittees = createChoice ?? committees.length === 0;
+
+  const parsed = useMemo(() => (matrix ? parseProfileRows(matrix, committees, { countries, createCommittees }) : null),
+    [matrix, committees, countries, createCommittees]);
+  const missingCountries = parsed ? parsed.newCountries.reduce((sum, item) => sum + item.countries.length, 0) : 0;
   const valid = parsed ? parsed.rows.filter(row => row.input) : [];
   const withErrors = parsed ? parsed.rows.length - valid.length : 0;
-  const withWarnings = parsed ? parsed.rows.filter(row => row.input && row.warnings.length).length : 0;
+  const withWarnings = parsed ? parsed.rows.filter(row => row.input && row.warnings.some(code => code !== 'countryUnknown' || !addCountries)).length : 0;
 
   useEffect(() => {
     if (!parsed) return;
@@ -66,13 +77,15 @@ const PerfilesImportar = ({ committees, countries, loadCountries, roleLabel, onI
     setFileName('');
     setText('');
     setReadError(null);
+    setCreateChoice(null);
+    setAddCountries(true);
   };
 
   const handleImport = async () => {
     if (!valid.length || importing) return;
     setImporting(true);
     setResult(null);
-    const { created, error } = await onImport(valid.map(row => row.input));
+    const { created, error } = await onImport(matrix, { createCommittees, addCountries });
     setImporting(false);
     if (error) {
       setResult({ type: 'error', message: t('profiles.import.partial', { done: created.length, total: valid.length, reason: error.message }) });
@@ -108,7 +121,8 @@ const PerfilesImportar = ({ committees, countries, loadCountries, roleLabel, onI
 
   const issueText = row => [
     ...row.errors.map(code => ({ code, kind: 'error', text: t('profiles.errors.' + code) })),
-    ...row.warnings.map(code => ({ code, kind: 'warning', text: t('profiles.warnings.' + code) }))
+    // A delegation the import is about to add is not a problem of its row.
+    ...row.warnings.filter(code => code !== 'countryUnknown' || !addCountries).map(code => ({ code, kind: 'warning', text: t('profiles.warnings.' + code) }))
   ];
 
   return (
@@ -180,6 +194,36 @@ const PerfilesImportar = ({ committees, countries, loadCountries, roleLabel, onI
             <span><i className="perfiles-dot perfiles-dot-error" aria-hidden="true" />{t('profiles.import.withErrors', { total: withErrors })}</span>
             {withWarnings > 0 && <span><i className="perfiles-dot perfiles-dot-warning" aria-hidden="true" />{t('profiles.import.withWarnings', { total: withWarnings })}</span>}
           </div>
+
+          {parsed.newCommittees.length > 0 && (
+            <div className="perfiles-setup">
+              <label>
+                <input type="checkbox" checked={createCommittees} disabled={importing} onChange={event => setCreateChoice(event.target.checked)} />
+                {t('profiles.import.newCommittees', { count: parsed.newCommittees.length })}
+              </label>
+              <p className="perfiles-help">{t('profiles.import.newCommitteesHelp')}</p>
+              <ul>
+                {parsed.newCommittees.map(item => (
+                  <li key={item.key}><strong>{item.name}</strong> · {[t('counts.people', { count: item.rows }), t('counts.delegations', { count: item.countries.length })].join(', ')}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {missingCountries > 0 && (
+            <div className="perfiles-setup">
+              <label>
+                <input type="checkbox" checked={addCountries} disabled={importing} onChange={event => setAddCountries(event.target.checked)} />
+                {t('profiles.import.newCountries', { count: missingCountries })}
+              </label>
+              <p className="perfiles-help">{t('profiles.import.newCountriesHelp')}</p>
+              <ul>
+                {parsed.newCountries.map(item => (
+                  <li key={item.committeeId}><strong>{item.committeeName}</strong> · {item.countries.join(', ')}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {parsed.rows.length > 0 && (
             <div className="perfiles-preview" role="table" aria-label={t('profiles.import.previewTitle')}>

@@ -1,3 +1,5 @@
+import { MOTIVOS_PUNTUACION } from '../../backend/luax/src/shared/puntuacion.mjs';
+
 // Mensajes claros para los errores del servidor de OpenMUN. El servidor responde con un estado
 // (401, 403, 429…) y un texto técnico en español; aquí se convierten en algo que cualquier
 // persona entiende y que dice qué hacer, en el idioma de la interfaz.
@@ -9,11 +11,22 @@ const MOTIVOS = [
   [/presente y votando.*no puede abstenerse/i, 'connection.errors.presentAndVoting'],
   [/figura como ausente/i, 'connection.errors.markedAbsent'],
   [/votación cambió mientras votabas/i, 'connection.errors.voteChanged'],
+  [/ya ha cerrado esta votación/i, 'connection.errors.voteClosed'],
+  [/votación a mano alzada/i, 'voting.byHands'],
+  [/delegación es observadora/i, 'voting.observerNoVote'],
   [/ya no está en la lista del comité/i, 'connection.errors.delegationGone'],
+  [/documento de esta delegación acaba de cambiar/i, 'documents.position.changedMeanwhile'],
+  [/no admite cambios en sus firmas/i, 'documents.endorsements.approvedMeanwhile'],
   [/bandeja de la Mesa está llena/i, 'connection.errors.trayFull'],
   [/demasiadas (enmiendas|propuestas) pendientes/i, 'connection.errors.tooManyPending'],
+  [/ya no se puede deshacer/i, 'undo.gone'],
+  [/no queda nada que deshacer/i, 'undo.changed'],
+  [/movió el reloj mientras no tenías conexión/i, 'connection.errors.clockMoved'],
+  [/pide un PIN de acceso/i, 'connection.errors.accessPinNeeded'],
+  [/falta la contraseña de este rol/i, 'connection.errors.rolePasswordNeeded'],
   [/texto es demasiado largo/i, 'connection.errors.textTooLong']
 ];
+const MOTIVOS_DE_PUNTUAR = new Map(Object.entries(MOTIVOS_PUNTUACION).map(([motivo, texto]) => [texto, 'scoring.errors.' + motivo]));
 const SIN_RED = /Failed to fetch|NetworkError|Load failed|Sin conexión con el servidor|timed out|Tiempo de conexión agotado|Servicio no disponible/i;
 
 export function mensajeErrorServidor(error, t, contexto = 'general') {
@@ -21,6 +34,7 @@ export function mensajeErrorServidor(error, t, contexto = 'general') {
   const texto = typeof error === 'string' ? error : (error?.message || error?.error || '');
   if (/Delegación ocupada|ya está conectada en otro dispositivo/i.test(texto)) return t('connection.errors.delegationTaken');
   if (/Delegación asignada a un perfil|tiene código personal/i.test(texto)) return t('connection.errors.delegationHasProfile');
+  if (MOTIVOS_DE_PUNTUAR.has(texto)) return t(MOTIVOS_DE_PUNTUAR.get(texto));
   const motivo = MOTIVOS.find(([patron]) => patron.test(texto));
   if (motivo) return t(motivo[1]);
   if (status === 429 || /Demasiados intentos/i.test(texto)) return t('connection.errors.tooMany');

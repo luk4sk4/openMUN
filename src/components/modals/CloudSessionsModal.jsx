@@ -22,6 +22,7 @@ import { useSession } from '../../context/SessionContext';
 import { useLiveRoomOptional } from '../../context/LiveRoomContext';
 import ConfirmModal from './ConfirmModal';
 import { useDialog } from '../../hooks/useDialog';
+import { contarPuntuacion } from '../../utils/contarPuntuacion';
 
 const CloudSessionsModal = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
@@ -41,6 +42,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
     listarComitesCloud,
     guardarComiteCloud,
     cargarComiteCloud,
+    puntuacion,
     eliminarComiteCloud,
     nombreComite
   } = useSession();
@@ -116,12 +118,14 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
     setLoading(false);
   };
 
+  const hayPuntuacion = contarPuntuacion(puntuacion);
   const handleCargarComite = (comite) => {
     setConfirmConfig({
       title: t('ui.loadCommitteeFromTheCloud'),
       message: t('ui.thisWillDownloadAndApplyAllDataFromTheSelected'),
       highlightText: comite.name,
-      submessage: enSala ? t('cloud.loadReplacesRoom') : t('ui.currentDebateDataInThisBrowserWillBeReplacedWith'),
+      submessage: [hayPuntuacion.total > 0 && `${t('scoring.ui.replaceMessage', hayPuntuacion)} ${t('scoring.ui.replaceByCopy')}`,
+        enSala ? t('cloud.loadReplacesRoom') : t('ui.currentDebateDataInThisBrowserWillBeReplacedWith')].filter(Boolean).join(' '),
       confirmText: t('ui.loadCommittee'),
       cancelText: i18n.t('ui.cancel'),
       type: 'load',

@@ -1,0 +1,148 @@
+/* Parlamentos y crisis de personajes. Los colores de los grupos (--grupo) son datos de la plantilla;
+   todo lo demás sale de los tokens del tema. El sentido del voto se ve en la forma, no solo en el color. */
+.camara { container-type: inline-size; display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; color: var(--text-color); font-family: var(--font-family); background: var(--panel-color); }
+.camara :focus-visible, .camara-movil :focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.camara-vacia { align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; color: var(--muted-text); font-size: 0.86rem; }
+.camara-vacia p { margin: 0; max-width: 46ch; }
+.camara-vacia .camara-acciones { justify-content: center; }
+.camara-cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--subborder-color); font-size: 0.76rem; }
+.camara .vote-rules-options { flex-wrap: wrap; max-width: 100%; font-size: 0.76rem; }
+.camara .vote-rules-options button { min-height: 28px; }
+.camara-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.camara-cuerpo { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; padding: 14px; overflow-y: auto; }
+.camara-ayuda { margin: 0; color: var(--muted-text); font-size: 0.8rem; line-height: 1.45; }
+.camara-ayuda svg, .camara-privado svg { vertical-align: -2px; }
+.camara-error { margin: 0; color: var(--danger-color); font-size: 0.8rem; }
+.camara-titulo { margin: 0 0 8px; color: var(--muted-text); font-size: 0.78rem; font-weight: 650; }
+.camara-boton { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; gap: 6px; min-height: 30px; padding: 4px 11px; border: 1px solid var(--border-color); border-radius: var(--border-radius); background: var(--input-bg); color: var(--text-color); font: inherit; font-size: 0.76rem; font-weight: 650; cursor: pointer; }
+.camara-boton:hover:not(:disabled) { border-color: var(--muted-text); }
+.camara-boton:disabled { opacity: 0.45; cursor: not-allowed; }
+.camara-boton.is-principal { border-color: var(--btn-bg); background: var(--btn-bg); color: var(--btn-text); }
+.camara-asunto, .camara-reparto label, .camara-privado label { display: flex; flex-direction: column; gap: 4px; color: var(--muted-text); font-size: 0.76rem; }
+.camara input, .camara textarea { min-width: 0; padding: 7px 9px; border: 1px solid var(--border-color); border-radius: var(--border-radius); background: var(--input-bg); color: var(--text-color); font: inherit; font-size: 0.9rem; }
+.camara input[aria-invalid="true"] { border-color: var(--danger-color); }
+
+/* El dibujo */
+.camara-recuento { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.camara-dibujo { display: block; width: 100%; max-width: 760px; max-height: 52vh; margin: 0 auto; }
+.camara-dibujo path { fill: var(--grupo); stroke: none; opacity: 0.24; transition: opacity 0.18s ease; }
+.camara-dibujo path[data-voto="favor"], .camara-dibujo path[data-voto="abstencion"] { opacity: 1; }
+.camara-dibujo path[data-voto="contra"] { fill: var(--panel-color); stroke: var(--grupo); opacity: 1; }
+.camara-numero { fill: var(--text-color); font-size: 84px; font-weight: 750; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.camara-dibujo:is(.is-enfrentada, .is-circulo, .is-aula) .camara-numero { font-size: 54px; }
+.camara-pie { fill: var(--muted-text); font-size: 21px; text-anchor: middle; }
+.camara-barra { display: flex; gap: 2px; height: 10px; overflow: hidden; border-radius: 3px; background: var(--input-bg); }
+.camara-barra span { flex-basis: 0; min-width: 2px; background: var(--subborder-color); transition: flex-grow 0.25s ease; }
+.camara-barra [data-voto="favor"] { background: var(--success-color); }
+.camara-barra [data-voto="contra"] { background: var(--danger-color); }
+.camara-barra [data-voto="abstencion"] { background: var(--warning-color); }
+.camara-leyenda, .camara-metas, .camara-grupos, .camara-fases, .camara-turnos, .camara-lista, .camara-enviados { margin: 0; padding: 0; list-style: none; }
+.camara-leyenda { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; color: var(--muted-text); font-size: 0.82rem; }
+.camara-leyenda li { display: inline-flex; align-items: center; gap: 5px; }
+.camara-leyenda b { color: var(--text-color); font-variant-numeric: tabular-nums; }
+.camara-leyenda [data-voto="favor"] svg { color: var(--success-color); }
+.camara-leyenda [data-voto="contra"] svg { color: var(--danger-color); }
+.camara-leyenda [data-voto="abstencion"] svg { color: var(--warning-color); }
+.camara-estado { margin: 0; text-align: center; font-size: 0.95rem; font-weight: 700; }
+.camara-estado span { color: var(--muted-text); font-weight: 500; }
+.camara-estado[data-estado="aprobada"] { color: var(--success-color); }
+.camara-estado[data-estado="rechazada"], .camara-estado[data-estado="vetada"] { color: var(--danger-color); }
+.camara-metas { display: flex; flex-direction: column; gap: 4px; align-items: center; font-size: 0.88rem; font-weight: 650; }
+.camara-metas li { display: inline-flex; align-items: center; gap: 6px; color: var(--muted-text); }
+.camara-metas [data-llega="true"] { color: var(--success-color); }
+.camara-aviso { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: var(--border-radius); font-size: 0.82rem; }
+
+/* Los grupos */
+.camara-grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 0 18px; }
+.camara-grupos li { display: flex; align-items: center; gap: 9px; min-height: 42px; border-bottom: 1px solid var(--subborder-color); font-size: 0.86rem; }
+.camara-grupos i { flex: 0 0 12px; height: 12px; border-radius: 50%; background: var(--grupo); }
+.camara-grupos li > span, .camara-grupo-pacto > span:not(.camara-hueco) { flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.camara-grupos b { font-variant-numeric: tabular-nums; }
+.camara-grupos em { color: var(--muted-text); font-size: 0.76rem; font-style: normal; }
+.camara-grupos [data-fuera="true"] > span { color: var(--muted-text); }
+.camara-votos { display: flex; gap: 4px; }
+.camara-votos button { display: grid; place-items: center; width: 34px; height: 32px; border: 1px solid var(--border-color); border-radius: var(--border-radius); background: var(--input-bg); color: var(--muted-text); cursor: pointer; }
+.camara-votos button:disabled { opacity: 0.4; cursor: not-allowed; }
+.camara-votos [aria-pressed="true"][data-voto="favor"] { border-color: var(--success-color); background: var(--success-soft); color: var(--success-color); }
+.camara-votos [aria-pressed="true"][data-voto="contra"] { border-color: var(--danger-color); background: var(--danger-soft); color: var(--danger-color); }
+.camara-votos [aria-pressed="true"][data-voto="abstencion"] { border-color: var(--warning-color); background: var(--warning-soft); color: var(--warning-color); }
+.camara-grupo-pacto { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 42px; padding: 0 6px; border: 0; border-radius: var(--border-radius); background: transparent; color: var(--text-color); font: inherit; cursor: pointer; }
+.camara-grupo-pacto:hover { background: var(--card-hover); }
+.camara-grupo-pacto[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-color); font-weight: 650; }
+.camara-hueco { width: 15px; }
+
+/* Orden del debate */
+.camara-turno { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px; border-bottom: 1px solid var(--subborder-color); }
+.camara-orador { display: flex; align-items: center; gap: 10px; max-width: 100%; font-size: 1.05rem; }
+.camara-orador strong { overflow-wrap: anywhere; }
+.camara-reloj { font-size: clamp(3rem, 19cqi, 5.5rem); font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
+.camara-reloj[data-aviso="fin"] { color: var(--warning-color); }
+.camara-reloj[data-aviso="fuera"] { color: var(--danger-color); }
+.camara-turno progress { width: 100%; height: 6px; border: 0; border-radius: 3px; overflow: hidden; background: var(--input-bg); accent-color: var(--accent-color); appearance: none; }
+.camara-turno progress::-webkit-progress-bar { background: var(--input-bg); }
+.camara-turno progress::-webkit-progress-value { background: var(--accent-color); }
+.camara-turno progress::-moz-progress-bar { background: var(--accent-color); }
+.camara-fases button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 38px; padding: 6px 10px; border: 1px solid transparent; border-bottom-color: var(--subborder-color); background: transparent; color: var(--text-color); font: inherit; font-size: 0.86rem; text-align: left; cursor: pointer; }
+.camara-fases button:hover { background: var(--card-hover); }
+.camara-fases b { flex-shrink: 0; color: var(--muted-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.camara-fases [aria-current="step"] { border-color: var(--accent-color); border-radius: var(--border-radius); background: var(--accent-soft); color: var(--accent-color); font-weight: 650; }
+.camara-reparto { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.camara-reparto input { width: 90px; }
+.camara-turnos { margin: 10px 0; }
+.camara-turnos li { display: flex; align-items: center; gap: 9px; min-height: 34px; border-bottom: 1px solid var(--subborder-color); font-size: 0.86rem; }
+.camara-turnos span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.camara-turnos b { font-variant-numeric: tabular-nums; }
+
+/* Personajes */
+.camara-apertura { padding: 10px 14px; border-bottom: 1px solid var(--subborder-color); font-size: 0.84rem; }
+.camara-apertura summary { cursor: pointer; font-weight: 650; }
+.camara-apertura p { margin: 8px 0 0; max-width: 75ch; line-height: 1.5; }
+.camara-personajes { display: grid; grid-template-columns: minmax(200px, 2fr) 3fr; flex: 1; min-height: 0; }
+.camara-lista { overflow-y: auto; border-right: 1px solid var(--subborder-color); }
+.camara-lista button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 7px 12px; border: 0; border-bottom: 1px solid var(--subborder-color); background: transparent; color: var(--text-color); font: inherit; text-align: left; cursor: pointer; }
+.camara-lista button:hover { background: var(--card-hover); }
+.camara-lista [aria-current="true"] { background: var(--accent-soft); }
+.camara-lista span { min-width: 0; }
+.camara-lista strong, .camara-lista small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.86rem; }
+.camara-lista small { color: var(--muted-text); font-size: 0.74rem; }
+.camara-lista [data-fuera="true"] strong { color: var(--muted-text); text-decoration: line-through; }
+.camara-ficha { display: flex; flex-direction: column; gap: 18px; padding: 16px; overflow-y: auto; }
+.camara-ficha header { display: flex; align-items: center; gap: 12px; }
+.camara-ficha h3 { margin: 0; font-size: 1.15rem; }
+.camara-ficha header p { margin: 2px 0 0; color: var(--muted-text); font-size: 0.84rem; }
+.camara-ficha .camara-ayuda { margin-top: 6px; }
+.camara-ficha header > div { flex: 1; min-width: 0; }
+.camara-ficha header .camara-boton { flex-shrink: 0; }
+.camara-poderes, .camara-recursos { margin: 0; padding: 0; list-style: none; }
+.camara-poderes li + li { margin-top: 14px; }
+.camara-poderes small { display: inline-flex; align-items: center; gap: 6px; color: var(--muted-text); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.camara-recursos { display: flex; flex-wrap: wrap; gap: 8px; }
+.camara-recursos li { display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 6px 0 10px; border: 1px solid var(--border-color); border-radius: var(--border-radius); font-size: 0.84rem; }
+.camara-recursos span { margin-right: 4px; overflow-wrap: anywhere; }
+.camara-recursos b { min-width: 2ch; text-align: center; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.camara-recursos button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--border-radius); background: transparent; color: var(--muted-text); cursor: pointer; }
+.camara-recursos button:hover { background: var(--card-hover); color: var(--text-color); }
+.camara-papel .camara-recursos, .camara-papel .camara-poderes { margin-top: 10px; }
+.camara-papel .camara-poder { margin-bottom: 2px; }
+.camara-poder { margin: 0 0 8px; font-size: 0.92rem; line-height: 1.45; }
+.camara-poder[data-usado="true"] { color: var(--muted-text); }
+.camara-privado { display: flex; flex-direction: column; gap: 8px; }
+.camara-privado textarea { resize: vertical; }
+.camara-enviados li { padding: 8px 0; border-top: 1px solid var(--subborder-color); font-size: 0.82rem; }
+.camara-enviados p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.camara-enviados small { color: var(--muted-text); }
+.camara-enviados .camara-respuesta { margin-top: 5px; }
+@container (max-width: 520px) {
+  .camara-personajes { grid-template-columns: 1fr; overflow-y: auto; }
+  .camara-lista { max-height: 230px; border-right: 0; border-bottom: 1px solid var(--subborder-color); }
+  .camara-ficha { overflow: visible; }
+}
+
+/* Móvil de la delegación */
+.camara-movil { display: flex; flex-direction: column; gap: 24px; width: 100%; max-width: 780px; margin: 0 auto; }
+.camara-movil h2 { margin: 0 0 8px; font-size: 1.05rem; font-weight: 650; }
+.camara-papel { padding: 12px 14px; border: 1px solid var(--border-color); border-radius: var(--border-radius); background: var(--panel-color); }
+.camara-papel h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; color: var(--muted-text); font-size: 0.8rem; font-weight: 650; }
+.camara-papel em { padding: 1px 7px; border: 1px solid var(--warning-color); border-radius: 4px; color: var(--warning-color); font-size: 0.74rem; font-style: normal; font-weight: 650; }
+.camara-papel p { margin: 0; font-size: 0.92rem; }
+@media (prefers-reduced-motion: reduce) { .camara-dibujo path, .camara-barra span { transition: none; } }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { registrarVotoConDerechos } from './votingRights.js';
+import { registrarVotoConDerechos } from '../../backend/luax/src/shared/debate.mjs';
 
 const original = { tipoVotacion: 'substantive', votos: { b: 'abstencion' } };
 const favor = registrarVotoConDerechos(original, 'a', 'favor_derechos');

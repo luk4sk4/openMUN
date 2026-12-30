@@ -1,7 +1,9 @@
 import i18n from '../../../languages/index.js';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '../../../context/ToastContext';
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useId, useState } from 'react';
+import { useDialog } from '../../../hooks/useDialog';
+import '../../live/live.css';
 import {
   Layers,
   Plus,
@@ -25,13 +27,13 @@ const ConfiguradorApartadosModal = ({
   isOpen,
   onClose,
   articulos = [],
-  tituloResolucion = '',
-  onGuardar,
-  isLight = false
+  onGuardar
 }) => {
   const { t } = useTranslation();
   const { addToast } = useToast();
   const [apartados, setApartados] = useState([]);
+  const titleId = useId();
+  const dialogRef = useDialog(isOpen, onClose);
 
   useEffect(() => {
     if (isOpen) {
@@ -154,46 +156,21 @@ const ConfiguradorApartadosModal = ({
   };
 
   return (
-    <div style={{
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: 'rgba(0,0,0,0.8)',
-      backdropFilter: 'blur(5px)',
-      zIndex: 150,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '1rem'
-    }}>
-      <div style={{
-        backgroundColor: 'var(--panel-color)',
-        border: '1px solid var(--subborder-color)',
-        borderRadius: '12px',
-        padding: '1.25rem',
-        width: '100%',
-        maxWidth: '680px',
-        maxHeight: '92%',
-        overflowY: 'auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '0.85rem',
-        boxShadow: '0 20px 48px rgba(0,0,0,0.7)'
-      }}>
+    <div className="live-dialog-backdrop">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="live-dialog" style={{ width: '680px' }}>
         {/* Cabecera */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--subborder-color)', paddingBottom: '0.6rem' }}>
           <div>
             <div style={{ fontSize: '0.95rem', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
               <Layers size={18} style={{ color: 'var(--accent-color)' }} />
-              <span>{t('ui.sectionConfigurationAndOrdering')}</span>
+              <h2 id={titleId} style={{ margin: 0, fontSize: 'inherit' }}>{t('ui.sectionConfigurationAndOrdering')}</h2>
             </div>
             <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '0.15rem' }}>
               {t('ui.reclassifyPreambleAndArticlesSplitOrMergeClausesWithFull')}
             </div>
           </div>
           <button
+            aria-label={t('common.close')}
             onClick={onClose}
             style={{ background: 'transparent', border: 'none', color: 'var(--muted-text)', cursor: 'pointer', padding: '0.2rem' }}
           >
@@ -210,9 +187,9 @@ const ConfiguradorApartadosModal = ({
             type="button"
             onClick={handleAnadir}
             style={{
-              backgroundColor: 'rgba(59, 130, 246, 0.15)',
-              border: '1px solid rgba(59, 130, 246, 0.35)',
-              color: '#3b82f6',
+              backgroundColor: 'transparent',
+              border: '1px solid var(--border-color)',
+              color: 'var(--text-color)',
               padding: '0.3rem 0.65rem',
               borderRadius: '5px',
               fontSize: '0.72rem',

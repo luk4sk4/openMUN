@@ -369,9 +369,11 @@ const FullscreenButtonDropdown = ({
         display: 'inline-block',
         ...style
       }}
+      className="dashboard-fullscreen"
     >
       <button
         type="button"
+        aria-label={t('header.fullscreenShort')}
         onClick={() => setDropdownOpen(prev => !prev)}
         aria-haspopup="true"
         aria-expanded={dropdownOpen}
@@ -382,6 +384,8 @@ const FullscreenButtonDropdown = ({
           padding: '0.28rem 0.6rem',
           fontSize: '0.74rem',
           fontWeight: '600',
+          whiteSpace: 'nowrap',
+          flexShrink: 0,
           borderRadius: 'var(--border-radius, 6px)',
           border: `1px solid ${dropdownOpen ? 'var(--accent-color)' : 'var(--border-color)'}`,
           backgroundColor: dropdownOpen ? 'var(--accent-soft)' : 'transparent',

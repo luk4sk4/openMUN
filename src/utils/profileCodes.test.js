@@ -7,7 +7,9 @@ import {
   parseProfileRows,
   buildCsv,
   chunk,
-  countryKey
+  countryKey,
+  countryIndex,
+  committeeCountry
 } from './profileCodes.js';
 
 const committees = [
@@ -28,6 +30,7 @@ test('role names in Spanish and English map to server roles', () => {
   assert.equal(roleFromText('mesa'), 'chair');
   assert.equal(roleFromText('Secretaría'), 'secretariat');
   assert.equal(roleFromText('secretariado'), 'secretariat');
+  assert.equal(roleFromText('Mesa privada'), 'secretariat');
   assert.equal(roleFromText('Organización'), 'org');
   assert.equal(roleFromText('STAFF'), 'staff');
   assert.equal(roleFromText('backroom'), 'backroom');
@@ -101,4 +104,49 @@ test('CSV export quotes values and neutralises spreadsheet formulas', () => {
 test('imports are split into batches the server accepts', () => {
   assert.deepEqual(chunk([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
   assert.equal(chunk(Array.from({ length: 2500 })).length, 3);
+});
+
+test('a country written another way joins the delegation of its committee', () => {
+  const countries = countryIndex(new Map([['ag', ['Reino Unido', 'Côte d\'Ivoire', 'China']]]));
+  const { rows } = parseProfileRows([
+    ['rol', 'nombre', 'comite', 'pais'],
+    ['delegado', 'Ana', 'ag', 'UK'],
+    ['delegado', 'Luis', 'ag', 'United Kindgom'],
+    ['delegado', 'Eva', 'ag', 'Costa de Marfil'],
+    ['delegado', 'Pau', 'ag', 'Chile']
+  ], committees, { countries });
+  assert.deepEqual(rows.map(row => row.input.pais), ['Reino Unido', 'Reino Unido', 'Côte d\'Ivoire', 'Chile']);
+  assert.deepEqual(rows.map(row => row.warnings), [[], ['duplicateCountry'], [], ['countryUnknown']]);
+  // Two delegations of the same country: nobody can tell which one, so it stays as written.
+  assert.equal(committeeCountry('UK', new Map([['reino unido', 'Reino Unido'], ['great britain', 'Great Britain']])), 'UK');
+});
+
+const sheet = [
+  ['rol', 'nombre', 'comite', 'pais'],
+  ['mesa', 'Luis', 'Consejo de Derechos Humanos', ''],
+  ['delegado', 'Ana', 'Consejo de derechos humanos', 'Reino Unido'],
+  ['delegado', 'Eva', 'Consejo de Derechos Humanos', 'UK'],
+  ['delegado', 'Teo', 'Asamblea General', 'Kenia'],
+  ['delegado', 'Sol', 'ag', 'Francia'],
+  ['faculty', 'Marta', 'Otro', '']
+];
+
+test('a delegate whose committee has an empty list is warned about, and the sheet can fill it', () => {
+  const { rows, newCountries } = parseProfileRows(sheet, committees, { countries: countryIndex(new Map([['ag', []]])) });
+  assert.deepEqual(rows[3].warnings, ['countryUnknown']);
+  assert.deepEqual(newCountries, [{ committeeId: 'ag', committeeName: 'Asamblea General', countries: ['Kenia', 'Francia'] }]);
+  assert.deepEqual(parseProfileRows(sheet, committees).rows[3].warnings, [], 'a list not read yet says nothing');
+});
+
+test('a sheet names the committees to create, with their delegations once each', () => {
+  const refused = parseProfileRows(sheet, committees);
+  assert.deepEqual(refused.newCommittees, [{ key: 'consejo de derechos humanos', name: 'Consejo de Derechos Humanos', countries: ['Reino Unido'], rows: 3 }]);
+  assert.deepEqual(refused.rows[0].errors, ['committee'], 'not without being asked: it may be a typo');
+
+  const { rows } = parseProfileRows(sheet, committees, { createCommittees: true });
+  assert.deepEqual(rows.map(row => Boolean(row.input)), [true, true, true, true, true, false]);
+  assert.equal(rows[0].newCommittee, 'consejo de derechos humanos');
+  assert.equal(rows[2].input.pais, 'Reino Unido');
+  assert.deepEqual(rows[2].warnings, ['duplicateCountry']);
+  assert.equal(rows[3].newCommittee, null);
 });

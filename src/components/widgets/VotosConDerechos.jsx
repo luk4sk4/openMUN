@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, CheckCircle2, ChevronDown, Pause, Play, RotateCcw, Scale, X } from 'lucide-react';
 import CountryFlag from '../common/CountryFlag';
 import { playTimerAlarm } from '../../utils/audioAlerts';
+import { useTurnosDerechos } from '../../hooks/useTurnosDerechos';
 import './VotosConDerechos.css';
 
 const DURACIONES = [30, 45, 60, 90, 120];
@@ -60,104 +61,53 @@ function ListaDerechosContent({ delegaciones, sesion }) {
   const { t } = useTranslation();
   const safeVotos = (sesion && sesion.votos && typeof sesion.votos === 'object') ? sesion.votos : {};
 
-  const [duracionTotal, setDuracionTotal] = useState(60);
-  const [reloj, setReloj] = useState({ restante: 60, fin: null });
+  const turnos = useTurnosDerechos(sesion?.ronda || '');
+  const { duracion: duracionTotal, fin, hechos: turnosRealizados, cambiar, avisarFin } = turnos;
   const [ahora, setAhora] = useState(Date.now());
-  const [turnoActivoId, setTurnoActivoId] = useState(null);
-  const [turnosRealizados, setTurnosRealizados] = useState([]);
   const [expandido, setExpandido] = useState(true);
-  const alarmaSonadaRef = useRef(false);
-
-  // Mantener o seleccionar orador activo
-  useEffect(() => {
-    if (delegaciones.length > 0) {
-      if (!turnoActivoId || !delegaciones.some(d => d.id === turnoActivoId)) {
-        const proximo = delegaciones.find(d => !turnosRealizados.includes(d.id)) || delegaciones[0];
-        setTurnoActivoId(proximo?.id || null);
-      }
-    } else {
-      setTurnoActivoId(null);
-    }
-  }, [delegaciones, turnoActivoId, turnosRealizados]);
+  const turnoActivoId = (delegaciones.find(d => d.id === turnos.turno) || delegaciones.find(d => !turnosRealizados.includes(d.id)) || delegaciones[0]).id;
 
   // Cronómetro activo
   useEffect(() => {
-    if (!reloj.fin) return;
+    if (!fin) return undefined;
     const interval = setInterval(() => {
-      const now = Date.now();
-      setAhora(now);
-      const rest = Math.max(0, Math.ceil((reloj.fin - now) / 1000));
-      if (rest === 0 && !alarmaSonadaRef.current) {
-        alarmaSonadaRef.current = true;
-        try { playTimerAlarm(); } catch {}
+      setAhora(Date.now());
+      if (Date.now() >= fin && avisarFin()) {
+        try { playTimerAlarm(); } catch { /* sin sonido */ }
       }
     }, 250);
     return () => clearInterval(interval);
-  }, [reloj.fin]);
+  });
 
-  const restante = reloj.fin ? Math.max(0, Math.ceil((reloj.fin - ahora) / 1000)) : (reloj.restante ?? duracionTotal);
-
-  const alternarPlayPausa = () => {
-    alarmaSonadaRef.current = false;
-    if (reloj.fin) {
-      setReloj({ restante, fin: null });
-    } else {
-      const tiempo = restante > 0 ? restante : duracionTotal;
-      setReloj({ restante: tiempo, fin: Date.now() + tiempo * 1000 });
-    }
+  const restante = fin ? Math.max(0, Math.ceil((fin - ahora) / 1000)) : turnos.restante;
+  const poner = (segundos, corre = false) => {
+    setAhora(Date.now());
+    cambiar({ restante: segundos, fin: corre ? Date.now() + segundos * 1000 : null, avisado: false });
   };
 
-  const reiniciarTurno = () => {
-    alarmaSonadaRef.current = false;
-    setReloj({ restante: duracionTotal, fin: null });
+  const alternarPlayPausa = () => (fin ? poner(restante) : poner(restante > 0 ? restante : duracionTotal, true));
+  const reiniciarTurno = () => poner(duracionTotal);
+  const ajustarTiempo = segundos => poner(Math.max(0, restante + segundos), Boolean(fin));
+  const cambiarDuracion = seg => {
+    cambiar({ duracion: seg });
+    poner(seg);
   };
-
-  const ajustarTiempo = (segundos) => {
-    const nuevo = Math.max(0, restante + segundos);
-    if (nuevo > 0) alarmaSonadaRef.current = false;
-    setReloj({
-      restante: nuevo,
-      fin: reloj.fin ? Date.now() + nuevo * 1000 : null
-    });
+  const concederPalabra = paisId => {
+    cambiar({ turno: paisId });
+    poner(duracionTotal);
   };
-
-  const cambiarDuracion = (seg) => {
-    setDuracionTotal(seg);
-    alarmaSonadaRef.current = false;
-    setReloj({ restante: seg, fin: null });
-  };
-
-  const concederPalabra = (paisId) => {
-    setTurnoActivoId(paisId);
-    alarmaSonadaRef.current = false;
-    setReloj({ restante: duracionTotal, fin: null });
-  };
-
   const concluirIntervencion = () => {
-    alarmaSonadaRef.current = false;
-    const nuevosRealizados = turnoActivoId && !turnosRealizados.includes(turnoActivoId)
-      ? [...turnosRealizados, turnoActivoId]
-      : turnosRealizados;
-    setTurnosRealizados(nuevosRealizados);
-
-    const siguiente = delegaciones.find(d => !nuevosRealizados.includes(d.id));
-    if (siguiente) {
-      setTurnoActivoId(siguiente.id);
-      setReloj({ restante: duracionTotal, fin: null });
-    } else {
-      setReloj({ restante: 0, fin: null });
-    }
+    const hechos = [...new Set([...turnosRealizados, turnoActivoId])];
+    const siguiente = delegaciones.find(d => !hechos.includes(d.id));
+    cambiar({ hechos, turno: siguiente?.id ?? null });
+    poner(siguiente ? duracionTotal : 0);
   };
-
   const reiniciarTodas = () => {
-    setTurnosRealizados([]);
-    alarmaSonadaRef.current = false;
-    if (delegaciones.length > 0) {
-      setTurnoActivoId(delegaciones[0].id);
-      setReloj({ restante: duracionTotal, fin: null });
-    }
+    cambiar({ hechos: [], turno: delegaciones[0].id });
+    poner(duracionTotal);
   };
 
+  const textoReloj = t(fin ? 'agenda.pauseTimer' : restante > 0 && restante < duracionTotal ? 'agenda.startTimer' : 'timers.start');
   const paisActivo = delegaciones.find(d => d.id === turnoActivoId) || null;
   const progresoPct = Math.max(0, Math.min(100, (restante / duracionTotal) * 100));
   const todosConcluidos = delegaciones.length > 0 && delegaciones.every(d => turnosRealizados.includes(d.id));
@@ -219,8 +169,8 @@ function ListaDerechosContent({ delegaciones, sesion }) {
 
             <span className={`rights-side-badge ${safeVotos[paisActivo.id] === 'favor' ? 'favor' : 'contra'}`}>
               {safeVotos[paisActivo.id] === 'favor'
-                ? `✓ ${t('voting.inFavorWithRights', 'A favor con derechos')}`
-                : `✕ ${t('voting.againstWithRights', 'En contra con derechos')}`}
+                ? t('voting.inFavorWithRights')
+                : t('voting.againstWithRights')}
             </span>
           </div>
 
@@ -249,12 +199,12 @@ function ListaDerechosContent({ delegaciones, sesion }) {
               </button>
               <button
                 type="button"
-                className={`rights-btn-control ${reloj.fin ? '' : 'rights-btn-primary'}`}
+                className={`rights-btn-control ${fin ? '' : 'rights-btn-primary'}`}
                 onClick={alternarPlayPausa}
-                aria-label={reloj.fin ? t('agenda.pauseTimer', 'Pausar') : t('agenda.startTimer', 'Iniciar')}
+                aria-label={textoReloj}
               >
-                {reloj.fin ? <Pause size={13} /> : <Play size={13} fill="currentColor" />}
-                <span>{reloj.fin ? t('agenda.pauseTimer', 'Pausar') : t('agenda.startTimer', 'Iniciar')}</span>
+                {fin ? <Pause size={13} /> : <Play size={13} fill="currentColor" />}
+                <span>{textoReloj}</span>
               </button>
               <button
                 type="button"

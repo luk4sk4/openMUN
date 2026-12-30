@@ -13,7 +13,8 @@ import {
   RefreshCw,
   Bell,
   EyeOff,
-  RotateCcw
+  RotateCcw,
+  X
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -106,7 +107,7 @@ const MensajeriaConferencia = ({
   currentComiteNombre: propComiteNombre,
   comites: propComites = [],
   todos = false, // también los avisos retirados (historial de la organización)
-  layout = 'auto', // 'auto' | 'split' | 'tabs'
+  layout: propLayout = 'auto', // 'auto' | 'split' | 'tabs'
   readOnly = false,
   showHeader = true,
   maxHeight = 'auto',
@@ -158,6 +159,14 @@ const MensajeriaConferencia = ({
   const gruposDestino = useMemo(() => obtenerGruposDestino(listaComites, comiteEmisor), [listaComites, comiteEmisor]);
   const destinoPorDefecto = comiteEmisor || 'GLOBAL';
   const [tabMovil, setTabMovil] = useState('TABLON'); // 'TABLON' | 'EMITIR'
+  // En el móvil, como las notas del comité (MensajeriaComite): primero lo recibido, y redactar en su pestaña.
+  const [enMovil, setEnMovil] = useState(() => window.innerWidth <= 768);
+  useEffect(() => {
+    const alCambiar = () => setEnMovil(window.innerWidth <= 768);
+    window.addEventListener('resize', alCambiar);
+    return () => window.removeEventListener('resize', alCambiar);
+  }, []);
+  const layout = enMovil ? 'tabs' : propLayout;
   const [destino, setDestino] = useState(destinoPorDefecto);
   const [tipo, setTipo] = useState('info');
   const [mensaje, setMensaje] = useState('');
@@ -610,7 +619,7 @@ const MensajeriaConferencia = ({
                       aria-label={t('avisos.clearSearch')}
                       style={{ background: 'transparent', border: 'none', color: 'var(--muted-text)', cursor: 'pointer', fontSize: '0.75rem' }}
                     >
-                      ✕
+                      <X size={14} aria-hidden="true" />
                     </button>
                   )}
                 </div>

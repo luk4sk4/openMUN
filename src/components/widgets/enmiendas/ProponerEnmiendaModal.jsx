@@ -8,6 +8,8 @@ import {
 import CountryFlag from '../../common/CountryFlag';
 import { enmiendaLista } from '../../../utils/resolutionUtils';
 import SeleccionEnmienda from './SeleccionEnmienda';
+import { useDialog } from '../../../hooks/useDialog';
+import '../../live/live.css';
 
 const ProponerEnmiendaModal = ({
   onClose,
@@ -20,6 +22,8 @@ const ProponerEnmiendaModal = ({
 }) => {
   const { t } = useTranslation();
   const id = useId();
+  const titleId = `${id}-titulo`;
+  const dialogRef = useDialog(true, onClose);
   const [selectedArticuloId, setSelectedArticuloId] = useState(initialArticuloId ?? articulos[0]?.id ?? '');
   const [paisProponente, setPaisProponente] = useState(paisesAsistentes[0]?.nombre || '');
   const [borrador, setBorrador] = useState(() => {
@@ -51,40 +55,13 @@ const ProponerEnmiendaModal = ({
   };
 
   return (
-    <div style={{
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: 'rgba(0,0,0,0.75)',
-      backdropFilter: 'blur(5px)',
-      zIndex: 140,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '1rem'
-    }}>
-      <div style={{
-        backgroundColor: 'var(--panel-color)',
-        border: '1px solid var(--subborder-color)',
-        borderRadius: '12px',
-        padding: '1.25rem',
-        width: '100%',
-        maxWidth: '680px',
-        maxHeight: '94%',
-        overflowY: 'auto',
-        boxSizing: 'border-box',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '0.85rem',
-        boxShadow: '0 20px 48px rgba(0,0,0,0.65)'
-      }}>
+    <div className="live-dialog-backdrop">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="live-dialog" style={{ width: '680px' }}>
         {/* Cabecera del modal */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.95rem', fontWeight: '800' }}>
             <FilePlus size={18} style={{ color: 'var(--accent-color)' }} />
-            <span>{t('ui.proposeAmendmentToResolution')}</span>
+            <h2 id={titleId} style={{ margin: 0, fontSize: 'inherit' }}>{t('ui.proposeAmendmentToResolution')}</h2>
           </div>
           <button
             aria-label={t('common.close')}

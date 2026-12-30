@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useId } from 'react';
-import { Radio, Moon, Sun, Maximize2, Eye, Search, Megaphone, LayoutGrid, ToggleLeft, ToggleRight, Menu, Building2, MessageSquare, FolderOpen, Presentation } from 'lucide-react';
+import { Radio, Moon, Sun, Maximize2, Eye, Search, Megaphone, LayoutGrid, ToggleLeft, ToggleRight, Menu, Building2, MessageSquare, FolderOpen, PanelsTopLeft, Presentation, ClipboardCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import OpenMunLogo from '../common/OpenMunLogo';
 import LanguageSelector from '../common/LanguageSelector';
@@ -7,8 +7,11 @@ import SessionMenuDropdown from './SessionMenuDropdown';
 import ModoTrabajoSwitch from './ModoTrabajoSwitch';
 import { TAB_CONFIG } from '../../utils/dashboardTabs';
 import DashboardSubheader from './DashboardSubheader';
+import BotonDeshacer from './BotonDeshacer';
+import RelojEnCurso from './RelojEnCurso';
 import conferenceService from '../../services/conferenceService';
 import useTabIndicator from '../../hooks/useTabIndicator';
+import { abrirMesaPrivada } from '../../services/canalLocal';
 
 const DashboardNavbar = ({
   nombreComite,
@@ -32,6 +35,8 @@ const DashboardNavbar = ({
   openCommandPalette,
   openAvisosModal,
   openDocumentosModal,
+  togglePuntuar,
+  isPuntuarOpen = false,
   // Sala en vivo
   openLiveModal,
   openRoomScreen,
@@ -63,6 +68,13 @@ const DashboardNavbar = ({
 
   // Lo que espera a la Mesa dentro del menú: solicitudes, enmiendas y mensajes sin leer.
   const pendientes = totalSolicitudes + (unreadNotesCount || 0);
+
+  // Al elegir algo del panel, el foco pasa al botón del menú: un botón enfocado mantiene el panel a la vista
+  // (index.css), y el diálogo que se abra se lo devolvería al cerrarse con Escape.
+  const cerrarDesdeDentro = () => {
+    setIsToolsOpen(false);
+    toggleBtnRef.current?.focus({ preventScroll: true });
+  };
 
   // Cerrar el panel al cambiar de pestaña
   useEffect(() => {
@@ -173,6 +185,10 @@ const DashboardNavbar = ({
         quorum={activeTab === 'COMIENZO' ? null : quorum}
         tipoSesion={tipoSesion} cambiarTipoSesion={cambiarTipoSesion}
         activeTab={activeTab}
+        deshacer={<BotonDeshacer />}
+        reloj={<RelojEnCurso onIr={modo => setActiveTab(modo === 'CAUCUS' ? 'DEBATE' : 'GSL')} />}
+        togglePuntuar={togglePuntuar}
+        isPuntuarOpen={isPuntuarOpen}
         fullscreenMode={fullscreenMode}
         setFullscreenMode={setFullscreenMode}
         toggleMaximize={toggleMaximize}
@@ -184,37 +200,45 @@ const DashboardNavbar = ({
     >
       <aside id={sidebarId} className="dashboard-sidebar" aria-label={t('header.tools', 'Herramientas del comité')}>
         <div className="dashboard-toolbar-actions">
-          <button onClick={() => { setIsToolsOpen(false); openCommandPalette(); }} title={t('palette.buttonTooltip', 'Buscar comandos (Ctrl+K)')}>
+          <button onClick={() => { cerrarDesdeDentro(); openCommandPalette(); }} title={t('palette.buttonTooltip', 'Buscar comandos (Ctrl+K)')}>
             <Search size={16} /><span>{t('header.search', 'Buscar')}</span><kbd>Ctrl K</kbd>
           </button>
-          {isModular && <button onClick={() => { setIsToolsOpen(false); setIsSidebarOpen(prev => !prev); }} title={t('header.widgetsTooltip', 'Abrir Gestor de Widgets')}>
+          {isModular && <button onClick={() => { cerrarDesdeDentro(); setIsSidebarOpen(prev => !prev); }} title={t('header.widgetsTooltip', 'Abrir Gestor de Widgets')}>
             <LayoutGrid size={16} /><span>{t('header.widgets', 'Widgets')}</span>
           </button>}
         </div>
         <div className="dashboard-toolbar-actions dashboard-session-actions">
-          <button onClick={() => { setIsToolsOpen(false); openLiveModal(); }} className={chairInRoom ? 'is-live' : ''}
+          <button onClick={() => { cerrarDesdeDentro(); openLiveModal(); }} className={chairInRoom ? 'is-live' : ''}
             title={chairInRoom
               ? t('liveSession.navTooltipLive', { room: roomSettings?.privacyMode === 'hidden' ? t('liveSession.live') : roomId || '', count: connectedPeers?.length || 0 })
               : t('liveSession.navTooltipOff')}>
             <Radio size={16} /><span>{chairInRoom ? `${t('liveRoom.online')} (${connectedPeers?.length || 0})` : t('liveRoom.title')}</span>
           </button>
+          {togglePuntuar && activeTab !== 'HOME' && (
+            <button onClick={() => { cerrarDesdeDentro(); togglePuntuar(); }} title={t('scoring.ui.panelTooltip')}>
+              <ClipboardCheck size={16} /><span>{t('scoring.ui.panel')}</span><kbd>P</kbd>
+            </button>
+          )}
+          <button onClick={() => { cerrarDesdeDentro(); abrirMesaPrivada(); }} title={t('mesaPrivada.tooltip')}>
+            <PanelsTopLeft size={16} /><span>{t('mesaPrivada.open')}</span>
+          </button>
           {openRoomScreen && (
-            <button onClick={() => { setIsToolsOpen(false); openRoomScreen(); }} title={t('roomScreen.tooltip')}>
+            <button onClick={() => { cerrarDesdeDentro(); openRoomScreen(); }} title={t('roomScreen.tooltip')}>
               <Presentation size={16} /><span>{t('roomScreen.open')}</span>
             </button>
           )}
           {openDocumentosModal && (
-            <button onClick={() => { setIsToolsOpen(false); openDocumentosModal(); }} title={t('documents.modalSubtitle')}>
+            <button onClick={() => { cerrarDesdeDentro(); openDocumentosModal(); }} title={t('documents.modalSubtitle')}>
               <FolderOpen size={16} /><span>{t('documents.tab')}</span>
             </button>
           )}
-          <button onClick={() => { setIsToolsOpen(false); openAvisosModal(); }} title={t('avisos.navTitle', 'Mensajería y avisos')}>
+          <button onClick={() => { cerrarDesdeDentro(); openAvisosModal(); }} title={t('avisos.navTitle', 'Mensajería y avisos')}>
             <Megaphone size={16} /><span>{t('header.announcements', 'Mensajería')}</span>
             {unreadNotesCount > 0 && <b className="dashboard-unread">{unreadNotesCount}</b>}
           </button>
           <button
             onClick={() => {
-              setIsToolsOpen(false);
+              cerrarDesdeDentro();
               openLiveModal('SOLICITUDES');
             }}
             title={t('header.requestsTooltip', 'Solicitudes de delegaciones y mociones pendientes')}
@@ -232,7 +256,7 @@ const DashboardNavbar = ({
           />
           <button
             onClick={() => {
-              setIsToolsOpen(false);
+              cerrarDesdeDentro();
               const activeConf = conferenceService.obtenerSesionActiva();
               window.dispatchEvent(new CustomEvent('openmun_navigate_view', {
                 detail: {
@@ -251,7 +275,7 @@ const DashboardNavbar = ({
               {isLight ? <Moon size={16} /> : <Sun size={16} />}
             </button>
             <button onClick={toggleMaximize} title={t('header.fullscreen', 'Pantalla completa (F11)')}><Maximize2 size={16} /></button>
-            <button onClick={() => { setIsToolsOpen(false); setIsAccessOpen(true); }} title={t('accessibility.title', 'Accesibilidad y tema')}><Eye size={16} /></button>
+            <button onClick={() => { cerrarDesdeDentro(); setIsAccessOpen(true); }} title={t('accessibility.title', 'Accesibilidad y tema')}><Eye size={16} /></button>
           </div>
           <LanguageSelector showIcon={false} />
         </div>

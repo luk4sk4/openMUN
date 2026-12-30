@@ -1,6 +1,6 @@
 import i18n from '../../languages/index.js';
 import { useTranslation } from 'react-i18next';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import {
   CheckCircle2,
   AlertOctagon,
@@ -29,7 +29,7 @@ export const ToastNotification = ({ toasts, onDismiss }) => {
   const { currentTheme } = useAccessibility();
   const isLight = currentTheme === 'light';
 
-  if (!toasts || toasts.length === 0) return null;
+  const movil = useMovil();
 
   const hasLargeToast = toasts.some(t => t.isLarge || t.type === 'confirm' || t.onConfirm || t.action);
 
@@ -49,7 +49,9 @@ export const ToastNotification = ({ toasts, onDismiss }) => {
         transition: 'max-width 0.2s ease'
       }}
     >
-      {toasts.map(toast => (
+      {/* Aquí se pinta también el aviso de la conexión (AvisoConexion), para que no se tapen entre ellos. */}
+      <div id="aviso-conexion" />
+      {alaVista(toasts, movil ? 1 : 3).map(toast => (
         <ToastItem
           key={toast.id}
           toast={toast}
@@ -60,6 +62,24 @@ export const ToastNotification = ({ toasts, onDismiss }) => {
     </div>
   );
 };
+
+// Los avisos salen abajo, lejos de las pestañas, el estado de la sesión y el menú. De los que se van solos
+// se ven tres a la vez (uno en un móvil), los errores primero; los demás esperan su turno con su tiempo
+// entero. Los que piden algo se ven siempre.
+const MOVIL = '(max-width: 767px)';
+const useMovil = () => useSyncExternalStore(avisar => {
+  const consulta = window.matchMedia(MOVIL);
+  consulta.addEventListener('change', avisar);
+  return () => consulta.removeEventListener('change', avisar);
+}, () => window.matchMedia(MOVIL).matches);
+
+function alaVista(toasts, cuantos) {
+  const seQueda = toast => toast.type === 'confirm' || typeof toast.onConfirm === 'function' || toast.duration === 0;
+  const pasajeros = toasts.filter(toast => !seQueda(toast));
+  const esError = toast => toast.type === 'error';
+  const visibles = [...pasajeros.filter(esError), ...pasajeros.filter(toast => !esError(toast))].slice(0, cuantos);
+  return toasts.filter(toast => seQueda(toast) || visibles.includes(toast));
+}
 
 const ToastItem = ({ toast, isLight, onDismiss }) => {
   const { t } = useTranslation();
@@ -140,8 +160,9 @@ const ToastItem = ({ toast, isLight, onDismiss }) => {
     <div
       role={isConfirmation || type === 'error' ? 'alert' : 'status'}
       aria-live="polite"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
+      // Con el dedo no hay «encima»: tocarlo lo dejaría quieto y taparía a los siguientes.
+      onPointerEnter={e => { if (e.pointerType === 'mouse') setIsPaused(true); }}
+      onPointerLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
       onBlur={() => setIsPaused(false)}
       style={{

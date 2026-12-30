@@ -1,0 +1,219 @@
+{
+  "id": "wizengamot",
+  "nombre": "Wizengamot: el regreso (1995)",
+  "descripcion": "El Ministerio de Magia niega lo ocurrido. El tribunal de los magos tiene que decidir a quién cree.",
+  "categoria": "Crisis / Fantasía",
+  "aviso": "Plantilla no oficial hecha por aficionados. Harry Potter pertenece a sus titulares; OpenMUN no tiene relación con ellos.",
+  "inicio_texto": "Verano de 1995",
+  "apertura": "Es agosto de 1995. Harry Potter asegura que Voldemort ha vuelto y el Ministerio lo niega. Dos dementores han atacado en un barrio muggle y el tribunal se reúne de urgencia.",
+  "camara": {
+    "disposicion": "circulo",
+    "unidad": "votos",
+    "mayorias": [
+      {
+        "nombre": "Simple",
+        "regla": "mas_si_que_no"
+      }
+    ]
+  },
+  "terminos": {
+    "delegacion": "Personaje",
+    "mesa": "Dirección de crisis"
+  },
+  "turnos": [
+    {
+      "nombre": "Lectura de los cargos",
+      "segundos": 120
+    },
+    {
+      "nombre": "Declaración de testigos",
+      "segundos": 180
+    },
+    {
+      "nombre": "Debate moderado",
+      "segundos": 600
+    },
+    {
+      "nombre": "Votación a mano alzada",
+      "segundos": 120
+    }
+  ],
+  "temas": [
+    "¿Ha vuelto Voldemort?",
+    "Control del Ministerio sobre Hogwarts",
+    "Alianza con gigantes y duendes"
+  ],
+  "panel": [
+    "personajes",
+    "gestor_crisis",
+    "cronometro_dual",
+    "mini_votacion"
+  ],
+  "fuentes": [
+    {
+      "titulo": "BearMUN (Berkeley), comité de Hogwarts",
+      "url": "https://bearmun.berkeley.edu/static/BGs/hogwarts.pdf"
+    },
+    {
+      "titulo": "SSUNS, crisis del Ministerio",
+      "url": "https://www.ssuns.org/expecto-patronum"
+    }
+  ],
+  "actualizado": "2026-12-27",
+  "paises": [
+    {
+      "nombre": "Cornelius Fudge",
+      "siglas": "FUD",
+      "cargo": "Ministro de Magia",
+      "bloque": "Ministerio",
+      "poderes": "Firma los decretos del Ministerio",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EFUD%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Dolores Umbridge",
+      "siglas": "UMB",
+      "cargo": "Subsecretaria",
+      "bloque": "Ministerio",
+      "poderes": "Propone inspeccionar Hogwarts",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EUMB%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Percy Weasley",
+      "siglas": "PER",
+      "cargo": "Asistente del ministro",
+      "bloque": "Ministerio",
+      "poderes": "Filtra quién llega al ministro",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EPER%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Lucius Malfoy",
+      "siglas": "MAL",
+      "cargo": "Benefactor influyente",
+      "bloque": "Ministerio",
+      "poderes": "Compra favores con donaciones",
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EMAL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Amelia Bones",
+      "siglas": "BON",
+      "cargo": "Jefa de Aplicación de la Ley Mágica",
+      "bloque": "Tribunal",
+      "poderes": "Dirige los juicios y pide pruebas",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EBON%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Griselda Marchbanks",
+      "siglas": "MAR",
+      "cargo": "Tribunal de Exámenes",
+      "bloque": "Tribunal",
+      "poderes": "Avala o desmiente a los expertos",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EMAR%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Tiberius Ogden",
+      "siglas": "OGD",
+      "cargo": "Miembro veterano",
+      "bloque": "Tribunal",
+      "poderes": "Puede dimitir en público y arrastrar votos",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EOGD%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Rufus Scrimgeour",
+      "siglas": "SCR",
+      "cargo": "Jefe de los aurores",
+      "bloque": "Tribunal",
+      "poderes": "Despliega a los aurores",
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ESCR%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Albus Dumbledore",
+      "siglas": "DUM",
+      "cargo": "Director de Hogwarts",
+      "bloque": "Orden del Fénix",
+      "poderes": "Convoca a la Orden y presenta testigos",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EDUM%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Minerva McGonagall",
+      "siglas": "MCG",
+      "cargo": "Subdirectora de Hogwarts",
+      "bloque": "Orden del Fénix",
+      "poderes": "Habla por el claustro y protege a los alumnos",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EMCG%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Kingsley Shacklebolt",
+      "siglas": "SHA",
+      "cargo": "Auror",
+      "bloque": "Orden del Fénix",
+      "poderes": "Desvía la búsqueda de Sirius Black",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ESHA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Arthur Weasley",
+      "siglas": "ART",
+      "cargo": "Funcionario del Ministerio",
+      "bloque": "Orden del Fénix",
+      "poderes": "Avisa a la Orden de lo que hace el Ministerio",
+      "color": "#b8403a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b8403a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EART%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Ragnok",
+      "siglas": "RAG",
+      "cargo": "Representante de los duendes",
+      "bloque": "Otros",
+      "poderes": "Decide el trato de los duendes con cada bando",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ERAG%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Rita Skeeter",
+      "siglas": "SKE",
+      "cargo": "Periodista",
+      "bloque": "Otros",
+      "poderes": "Publica lo que escucha",
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ESKE%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    }
+  ]
+}

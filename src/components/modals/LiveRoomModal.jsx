@@ -14,6 +14,7 @@ import ConnectedPeersPanel from '../live/ConnectedPeersPanel';
 import RequestsPanel from '../live/RequestsPanel';
 import '../live/live.css';
 import { useDialog } from '../../hooks/useDialog';
+import { abrirMesaPrivada } from '../../services/canalLocal';
 
 // Enlace para entrar: la dirección pública si se configuró (VITE_PUBLIC_APP_URL), para no mostrar
 // direcciones locales en un proyector; si no, esta misma.
@@ -221,17 +222,37 @@ export default function LiveRoomModal({ isOpen, onClose, initialTab }) {
 
               {salaRapidaInfo && <ClavesSalaRapida info={salaRapidaInfo} onAbrirOrganizacion={abrirPanelOrganizacion} />}
 
+              <section className="live-section" aria-labelledby="live-private-title">
+                <h4 id="live-private-title" className="live-section-title"><ExternalLink size={16} aria-hidden="true" />{t('mesaPrivada.open')}</h4>
+                <p className="live-help">{t('mesaPrivada.openHelp')}</p>
+                <div className="live-actions">
+                  <button type="button" className="live-btn" onClick={abrirMesaPrivada}><ExternalLink size={15} aria-hidden="true" />{t('liveRoom.openAs', { v0: t('mesaPrivada.open') })}</button>
+                </div>
+                {chairInRoom && roomId && (!oculto || revelar) && (
+                  <div className="live-invite">
+                    <div className="live-stack" style={{ gap: '8px' }}>
+                      <span className="live-label">{t('mesaPrivada.onDevice')}</span>
+                      <p className="live-help">{t('mesaPrivada.onDeviceHelp')}</p>
+                      <div className="live-actions">
+                        <button type="button" className="live-btn" onClick={() => { setTab('AJUSTES'); setVerPasswords(true); }}>
+                          <Key size={15} aria-hidden="true" />{t('mesaPrivada.showPassword')}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="live-qr" style={{ cursor: 'default' }}><QRCodeSVG value={`${enlace}&role=secretariat`} size={124} level="M" title={t('mesaPrivada.onDevice')} /></div>
+                  </div>
+                )}
+              </section>
+
               {chairInRoom && (
                 <section className="live-section" aria-labelledby="live-tabs-title">
                   <h4 id="live-tabs-title" className="live-section-title"><ExternalLink size={16} aria-hidden="true" />{t('liveRoom.otherTabTitle')}</h4>
                   <p className="live-help">{t('liveRoom.otherTabHelp')}</p>
                   <div className="live-actions">
-                    {['secretariat', 'staff'].map(rol => (
-                      <button key={rol} type="button" className="live-btn" disabled={passwordsAjenas.includes(rol)} onClick={() => abrirPestana(rol)}
-                        title={passwordsAjenas.includes(rol) ? t('liveRoom.otherTabBlocked') : undefined}>
-                        <ExternalLink size={15} aria-hidden="true" />{t('liveRoom.openAs', { v0: nombresRol[rol] })}
-                      </button>
-                    ))}
+                    <button type="button" className="live-btn" disabled={passwordsAjenas.includes('staff')} onClick={() => abrirPestana('staff')}
+                      title={passwordsAjenas.includes('staff') ? t('liveRoom.otherTabBlocked') : undefined}>
+                      <ExternalLink size={15} aria-hidden="true" />{t('liveRoom.openAs', { v0: nombresRol.staff })}
+                    </button>
                   </div>
                 </section>
               )}

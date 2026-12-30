@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { ClipboardCheck } from 'lucide-react';
 import FullscreenButtonDropdown from '../common/FullscreenButtonDropdown';
 import { useLiveRoomOptional } from '../../context/LiveRoomContext';
 
@@ -13,6 +14,10 @@ const DashboardSubheader = ({
   roomId,
   liveRoom = true,
   activeTab,
+  deshacer = null, // the chair's undo button (BotonDeshacer)
+  reloj = null, // the clock that runs out of sight (RelojEnCurso)
+  togglePuntuar,
+  isPuntuarOpen = false,
   isMaximized = false,
   fullscreenMode = 'with_left',
   setFullscreenMode,
@@ -37,6 +42,7 @@ const DashboardSubheader = ({
         </span>
       )}
       <span className="dashboard-agenda" title={agenda}><span>{agenda}</span></span>
+      {reloj}
       {quorum && quorum.total > 0 && (
         <span className="dashboard-quorum" title={t('flow.quorumTooltip', 'Delegaciones presentes y mayorías necesarias')}>
           <span><b>{quorum.present}</b>/{quorum.total} {t('flow.quorumPresent', 'presentes')}</span>
@@ -64,6 +70,12 @@ const DashboardSubheader = ({
           onClick={() => cambiarTipoSesion(state)}
         >{label}</button>)}
       </div>}
+      {deshacer}
+      {togglePuntuar && (
+        <button type="button" className="dashboard-puntuar" aria-pressed={isPuntuarOpen} title={t('scoring.ui.panelTooltip')} onClick={togglePuntuar}>
+          <ClipboardCheck size={14} aria-hidden="true" /><span>{t('scoring.ui.panel')}</span>
+        </button>
+      )}
       {toggleMaximize && (activeTab === 'GSL' || activeTab === 'DEBATE') && (
         <FullscreenButtonDropdown
           activeTab={activeTab}

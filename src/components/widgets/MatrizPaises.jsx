@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { Suspense, useRef, useState } from 'react';
 import {
   Crown,
   Search,
@@ -13,19 +13,32 @@ import {
   Check,
   Users,
   Globe2,
+  Scale,
+  Landmark,
+  UserRound,
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { filtrarDelegaciones } from '../../utils/paises';
 import CountryFlag from '../common/CountryFlag';
 import EditarPaisModal from '../modals/EditarPaisModal';
 import EmptyState from '../common/EmptyState';
 import VirtualizedList from '../common/VirtualizedList';
 import ImportarPaises from './ImportarPaises';
+import { estaEnSala, mayoriasDe, sumaVotos, votosDe } from '../../utils/votacion';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import GruposPlantillas, { AccionesPropia, AvisosPlantilla } from './GruposPlantillas';
+import { abrirEditorCamara } from '../camara/abrirEditor';
+import { usePlantillas, cargaDePlantilla } from '../../plantillas/comites/usePlantillas';
 import { useTranslation } from 'react-i18next';
+
+const RepartoVotosModal = lazyWithRetry(() => import('../modals/RepartoVotosModal'), 'RepartoVotosModal');
 
 const MatrizPaises = () => {
   const { t } = useTranslation();
   const {
     paises,
+    camara,
+    cargarPlantilla,
     cambiarEstatusPais,
     actualizarPais,
     eliminarPais,
@@ -43,6 +56,9 @@ const MatrizPaises = () => {
   const [paisAEditar, setPaisAEditar] = useState(null);
   const [mostrarImportador, setMostrarImportador] = useState(false);
   const [tabImportador, setTabImportador] = useState(undefined);
+  const [grupoPlantillas, setGrupoPlantillas] = useState('todas');
+  const plantillas = usePlantillas(paises.length === 0);
+  const [mostrarReparto, setMostrarReparto] = useState(false);
   const importDialogRef = useRef(null);
   const abrirImportador = (tab) => {
     setTabImportador(tab);
@@ -50,11 +66,18 @@ const MatrizPaises = () => {
     importDialogRef.current?.showModal();
   };
 
+  // Un comité que ya tiene nombre (el de una conferencia, por ejemplo) lo conserva.
+  const usarPlantilla = (plantilla) => {
+    const carga = cargaDePlantilla(plantilla);
+    cargarPlantilla(carga);
+    window.dispatchEvent(new CustomEvent('openmun_toast', {
+      detail: { type: 'success', message: t('ui.committeeLoadedDelegations', { v0: plantilla.nombre, v1: carga.paises.length }) }
+    }));
+  };
+
   // Estado para Roll Call Nominal de Asistencia
   const [modoRollCall, setModoRollCall] = useState(false);
-  const [rondaRollCall, setRondaRollCall] = useState(1); // 1 = Primera Ronda, 2 = Segunda Ronda (Pasados)
   const [indiceRollCall, setIndiceRollCall] = useState(0);
-  const [paisesPasados, setPaisesPasados] = useState([]); // IDs de países que seleccionaron 'Pasar' en Ronda 1
 
   // Cálculo de Quórum
   const totalPaises = paises.length;
@@ -65,65 +88,25 @@ const MatrizPaises = () => {
   const totalAsistentes = presentes + presentesYVotando;
   const porcentajeAsistencia = totalPaises > 0 ? Math.round((totalAsistentes / totalPaises) * 100) : 0;
 
-  const mayoriaSimple = Math.floor(totalAsistentes / 2) + 1;
-  const mayoriaCualificada = Math.ceil((totalAsistentes * 2) / 3);
+  // Sin nadie en la sala no hay mayoría que alcanzar.
+  const { simple: mayoriaSimple, dosTercios: mayoriaCualificada } = mayoriasDe(sumaVotos(paises.filter(estaEnSala)));
+  // Un parlamento vota por escaños: su plantilla los trae, y desde aquí se cambian todos juntos.
+  const votaPorEscanos = paises.some(p => p.escanos);
 
-  // Lista de Países para la Ronda de Roll Call Actual
-  const listaPaisesRondaRollCall = React.useMemo(() => {
-    const todosOrdenados = [...paises].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-    if (rondaRollCall === 1) {
-      return todosOrdenados;
-    } else {
-      // Ronda 2: Únicamente países que pasaron en Ronda 1 (lista estable)
-      return todosOrdenados.filter(p => paisesPasados.includes(p.id));
-    }
-  }, [paises, rondaRollCall, paisesPasados]);
+  // Paso de lista: se nombra a cada delegación por orden alfabético, y tras la última se cierra solo.
+  const listaRollCall = React.useMemo(() => [...paises].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), [paises]);
+  const paisActualRollCall = listaRollCall[indiceRollCall] || null;
 
-  const paisActualRollCall = listaPaisesRondaRollCall[indiceRollCall] || null;
-
-  // Iniciar / Resetear Modo Roll Call
   const toggleModoRollCall = () => {
-    if (!modoRollCall) {
-      setModoRollCall(true);
-      setRondaRollCall(1);
-      setIndiceRollCall(0);
-      setPaisesPasados([]);
-    } else {
-      setModoRollCall(false);
-    }
+    setIndiceRollCall(0);
+    setModoRollCall(abierto => !abierto);
   };
 
-  // Estatus en Roll Call Nominal con avance de ronda
   const registrarYAvanzarRollCall = (estatus) => {
     if (!paisActualRollCall) return;
-
-    let nuevosPasados = paisesPasados;
-    if (estatus === 'pasar') {
-      if (!paisesPasados.includes(paisActualRollCall.id)) {
-        nuevosPasados = [...paisesPasados, paisActualRollCall.id];
-        setPaisesPasados(nuevosPasados);
-      }
-    } else {
-      cambiarEstatusPais(paisActualRollCall.id, estatus);
-    }
-
-    // Avanzar dentro de la lista actual
-    if (indiceRollCall < listaPaisesRondaRollCall.length - 1) {
-      setIndiceRollCall(prev => prev + 1);
-    } else {
-      // Final de la ronda actual
-      if (rondaRollCall === 1) {
-        if (nuevosPasados.length > 0) {
-          setRondaRollCall(2);
-          setIndiceRollCall(0);
-        } else {
-          setModoRollCall(false);
-        }
-      } else {
-        // Final de la Ronda 2
-        setModoRollCall(false);
-      }
-    }
+    cambiarEstatusPais(paisActualRollCall.id, estatus);
+    if (indiceRollCall < listaRollCall.length - 1) setIndiceRollCall(prev => prev + 1);
+    else setModoRollCall(false);
   };
 
   // Lista única de equipos presentes en la sesión
@@ -137,11 +120,7 @@ const MatrizPaises = () => {
 
   // Filtrado
   const paisesFiltrados = React.useMemo(() => {
-    return paises.filter(p => {
-      const q = busqueda.toLowerCase().trim();
-      const coincideTexto = !q || p.nombre.toLowerCase().includes(q) || (p.equipo && p.equipo.toLowerCase().includes(q));
-      if (!coincideTexto) return false;
-
+    return filtrarDelegaciones(paises, busqueda, p => [p.equipo]).filter(p => {
       if (filtroEstatus === 'VETO' && !p.veto) return false;
       if (filtroEstatus !== 'TODOS' && filtroEstatus !== 'VETO' && p.estatus !== filtroEstatus) return false;
 
@@ -247,7 +226,15 @@ const MatrizPaises = () => {
             </span>
           )}
 
-          {/* Botón / Indicador de Veto 👑 */}
+          {votosDe(p) > 1 && (
+            <span className="attendance-votes" title={t('counts.votes', { count: votosDe(p) })}>
+              <span className="attendance-label-long">{t('counts.votes', { count: votosDe(p) })}</span>
+              <span className="attendance-label-short" aria-hidden="true">{votosDe(p)}</span>
+            </span>
+          )}
+          {p.observador && <span className="attendance-observer" title={t('voting.observerHint')}>{t('voting.observer')}</span>}
+
+          {/* Botón / Indicador de veto */}
           <button
             className={`attendance-veto${p.veto ? ' is-veto' : ''}`}
             onClick={() => toggleVetoPais(p.id)}
@@ -545,6 +532,20 @@ const MatrizPaises = () => {
             <span>A-Z</span>
           </button>
 
+          {votaPorEscanos && (
+            <button type="button" className="attendance-share" onClick={() => setMostrarReparto(true)} title={t('voting.shareHint')}>
+              <Scale size={13} aria-hidden="true" />
+              <span>{t('voting.shareTitle')}</span>
+            </button>
+          )}
+
+          {paises.length > 0 && (
+            <button type="button" className="attendance-share" onClick={() => abrirEditorCamara(camara ? {} : { tipo: 'parlamento' })} title={t('chamber.ownRulesHint')}>
+              <Landmark size={13} aria-hidden="true" />
+              <span>{t(camara ? 'chamber.customize' : 'chamber.ownRules')}</span>
+            </button>
+          )}
+
           <button
             onClick={resetearAsistencia}
             style={{
@@ -573,17 +574,17 @@ const MatrizPaises = () => {
               alignItems: 'center',
               gap: '0.35rem',
               padding: '0.4rem 0.85rem',
-              backgroundColor: modoRollCall ? 'var(--danger-solid)' : 'var(--btn-bg)',
-              border: 'none',
+              backgroundColor: modoRollCall ? 'transparent' : 'var(--btn-bg)',
+              border: `1px solid ${modoRollCall ? 'var(--border-color)' : 'var(--btn-bg)'}`,
               borderRadius: '6px',
-              color: '#ffffff',
+              color: modoRollCall ? 'var(--text-color)' : 'var(--btn-text)',
               fontSize: '0.78rem',
               fontWeight: '700',
               cursor: 'pointer',
               boxShadow: '0 1px 2px rgba(0,0,0,0.08)'
             }}
           >
-            <Play size={13} fill="#ffffff" />
+            {modoRollCall ? <X size={13} /> : <Play size={13} fill="currentColor" />}
             <span>{modoRollCall ? t('countries.closeRollCall', 'Cerrar Paso Nominal') : t('countries.rollCall', 'Paso Nominal (Roll Call)')}</span>
           </button>
         </div>
@@ -605,13 +606,13 @@ const MatrizPaises = () => {
           {/* Banner de Ronda */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.35rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <UserCheck size={15} color={rondaRollCall === 2 ? 'var(--warning-color)' : 'var(--info-color)'} />
-              <span style={{ fontWeight: '800', fontSize: '0.82rem', color: rondaRollCall === 2 ? 'var(--warning-color)' : 'var(--info-color)' }}>
-                {rondaRollCall === 1 ? t('countries.round1', 'PRIMERA RONDA - PASO DE LISTA NOMINAL') : t('countries.round2', 'SEGUNDA RONDA - PASADOS / AUSENTES')}
+              <UserCheck size={15} color="var(--info-color)" />
+              <span style={{ fontWeight: '800', fontSize: '0.82rem', color: 'var(--info-color)' }}>
+                {t('countries.rollCallTitle')}
               </span>
             </div>
             <span style={{ fontSize: '0.7rem', opacity: 0.6 }}>
-              {paisActualRollCall ? `${t('countries.turn', 'Turno')} ${indiceRollCall + 1} ${t('common.of', 'de')} ${listaPaisesRondaRollCall.length}` : t('countries.rollCallFinished', 'Paso de Lista Finalizado')}
+              {paisActualRollCall ? `${t('countries.turn', 'Turno')} ${indiceRollCall + 1} ${t('common.of', 'de')} ${listaRollCall.length}` : t('countries.rollCallFinished', 'Paso de Lista Finalizado')}
             </span>
           </div>
 
@@ -702,13 +703,33 @@ const MatrizPaises = () => {
           <EmptyState
             icon={Globe2}
             title={t('flow.setupTitle', 'Empieza por las delegaciones')}
-            description={t('flow.setupDesc', 'Elige un comité de la ONU ya preparado o importa tu propia lista. Después podrás pasar lista y abrir la sala.')}
-            actionLabel={t('flow.setupTemplates', 'Elegir una plantilla')}
-            onAction={() => abrirImportador('presets')}
+            description={t('flow.setupDesc', 'Elige un comité ya preparado o importa tu propia lista. Después podrás pasar lista y abrir la sala.')}
             secondaryActionLabel={t('flow.setupImport', 'Importar lista o Excel')}
             onSecondaryAction={() => abrirImportador('archivo')}
-            style={{ flex: 1 }}
-          />
+            style={{ flex: 1, minHeight: 0, justifyContent: 'flex-start', padding: '8px 0' }}
+          >
+            <div className="template-create">
+              <button type="button" className="attendance-share" onClick={() => abrirEditorCamara({ tipo: 'parlamento' })}><Landmark size={14} aria-hidden="true" />{t('chamber.create')}</button>
+              <button type="button" className="attendance-share" onClick={() => abrirEditorCamara({ tipo: 'personajes' })}><UserRound size={14} aria-hidden="true" />{t('chamber.createCrisis')}</button>
+            </div>
+            <GruposPlantillas grupo={grupoPlantillas} onCambiar={setGrupoPlantillas} />
+            {grupoPlantillas === 'propias' && plantillas && !plantillas.some(p => p.propia) && <p className="template-empty">{t('countries.templatesOwnEmpty')}</p>}
+            <ul className="committee-templates" aria-label={t('flow.setupTemplates', 'Elegir una plantilla')} aria-busy={!plantillas}>
+              {plantillas?.filter(p => grupoPlantillas === 'todas' || p.grupo === grupoPlantillas).map(plantilla => (
+                <li key={plantilla.id}>
+                  <button type="button" title={plantilla.descripcion} onClick={() => usarPlantilla(plantilla)}>
+                    <span className="committee-template-name">{plantilla.nombre}</span>
+                    <AvisosPlantilla plantilla={plantilla} />
+                    <span className="committee-template-meta">
+                      {plantilla.paises.slice(0, 4).map(p => <CountryFlag key={p.nombre} bandera={p.bandera} nombre={p.nombre} size="xs" />)}
+                      {t('flow.templateDelegations', { count: plantilla.paises.length })}
+                    </span>
+                  </button>
+                  <AccionesPropia plantilla={plantilla} />
+                </li>
+              ))}
+            </ul>
+          </EmptyState>
         ) : paisesFiltrados.length === 0 ? (
           <EmptyState
             title={t('countries.noMatchFound', 'Sin coincidencias')}
@@ -741,6 +762,7 @@ const MatrizPaises = () => {
           <Plus size={14} /> {t('countries.addCountries', 'Añadir países')}
         </button>
       )}
+      {mostrarReparto && <Suspense fallback={null}><RepartoVotosModal onClose={() => setMostrarReparto(false)} /></Suspense>}
       <dialog ref={importDialogRef} className="country-import-dialog" aria-label={t('countries.addCountries', 'Añadir países')} onClose={() => setMostrarImportador(false)}>
         <div className="country-import-dialog-body">
           <button type="button" className="country-import-dialog-close" aria-label={t('common.close', 'Cerrar')} onClick={() => importDialogRef.current.close()}><X size={18} /></button>

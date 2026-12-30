@@ -1,0 +1,259 @@
+{
+  "id": "senado_espana",
+  "nombre": "Senado de España",
+  "descripcion": "Cámara de representación territorial: 17 comunidades y 2 ciudades autónomas, cada una con sus senadores.",
+  "categoria": "Parlamento / España",
+  "camara": {
+    "disposicion": "hemiciclo",
+    "total": 269,
+    "unidad": "senadores",
+    "mayorias": [
+      {
+        "nombre": "Simple",
+        "regla": "mas_si_que_no"
+      },
+      {
+        "nombre": "Absoluta (veto, artículo 155)",
+        "votos": 135
+      },
+      {
+        "nombre": "Tres quintos",
+        "votos": 162
+      }
+    ]
+  },
+  "terminos": {
+    "delegacion": "Territorio",
+    "mesa": "Presidencia del Senado"
+  },
+  "turnos": [
+    {
+      "nombre": "Defensa del veto o la enmienda",
+      "segundos": 600
+    },
+    {
+      "nombre": "Turno por territorio",
+      "segundos": 300
+    },
+    {
+      "nombre": "Réplica",
+      "segundos": 120
+    }
+  ],
+  "temas": [
+    "Veto a una ley orgánica",
+    "Financiación autonómica",
+    "Reparto de agua entre cuencas"
+  ],
+  "panel": [
+    "hemiciclo",
+    "orden_debate",
+    "dos_camaras"
+  ],
+  "pareja": "congreso_espana",
+  "fecha_reparto": "2026-12-23",
+  "nota": "209 electos y 60 designados. Illes Balears elige seis desde que Formentera tiene senador propio (2026). El reparto por territorio se calcula con el artículo 69 de la Constitución.",
+  "fuentes": [
+    {
+      "titulo": "Senado de España, sesión constitutiva (23 de diciembre de 2026)",
+      "url": "https://www.senado.es/web/actividadparlamentaria/actualidad/noticias/NoticiasDetalle/index.html?id=2026_12_23_SCONSTI"
+    },
+    {
+      "titulo": "La Moncloa, reforma del artículo 69.3 (mayo de 2026)",
+      "url": "https://www.lamoncloa.gob.es/presidente/actividades/paginas/2026/190526-sanchez-reforma-articulo-formentera.aspx"
+    }
+  ],
+  "actualizado": "2026-12-27",
+  "paises": [
+    {
+      "nombre": "Andalucía",
+      "siglas": "AND",
+      "cargo": "32 electos y 9 designados",
+      "escanos": 41,
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EAND%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Aragón",
+      "siglas": "ARA",
+      "cargo": "12 electos y 2 designados",
+      "escanos": 14,
+      "color": "#c0592f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23c0592f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EARA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Asturias",
+      "siglas": "AST",
+      "cargo": "4 electos y 2 designados",
+      "escanos": 6,
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EAST%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Illes Balears",
+      "siglas": "BAL",
+      "cargo": "6 electos y 2 designados",
+      "escanos": 8,
+      "color": "#8a5a9e",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%238a5a9e'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EBAL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Canarias",
+      "siglas": "CAN",
+      "cargo": "11 electos y 3 designados",
+      "escanos": 14,
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ECAN%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Cantabria",
+      "siglas": "CTB",
+      "cargo": "4 electos y 1 designado",
+      "escanos": 5,
+      "color": "#2f8f8a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f8f8a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3ECTB%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Castilla y León",
+      "siglas": "CYL",
+      "cargo": "36 electos y 3 designados",
+      "escanos": 39,
+      "color": "#a83d4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23a83d4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ECYL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Castilla-La Mancha",
+      "siglas": "CLM",
+      "cargo": "20 electos y 3 designados",
+      "escanos": 23,
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ECLM%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Cataluña",
+      "siglas": "CAT",
+      "cargo": "16 electos y 9 designados",
+      "escanos": 25,
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ECAT%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Comunitat Valenciana",
+      "siglas": "VAL",
+      "cargo": "12 electos y 6 designados",
+      "escanos": 18,
+      "color": "#c0592f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23c0592f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EVAL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Extremadura",
+      "siglas": "EXT",
+      "cargo": "8 electos y 2 designados",
+      "escanos": 10,
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EEXT%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Galicia",
+      "siglas": "GAL",
+      "cargo": "16 electos y 3 designados",
+      "escanos": 19,
+      "color": "#8a5a9e",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%238a5a9e'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EGAL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Comunidad de Madrid",
+      "siglas": "MAD",
+      "cargo": "4 electos y 8 designados",
+      "escanos": 12,
+      "color": "#b88a1c",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23b88a1c'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EMAD%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Región de Murcia",
+      "siglas": "MUR",
+      "cargo": "4 electos y 2 designados",
+      "escanos": 6,
+      "color": "#2f8f8a",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f8f8a'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EMUR%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Navarra",
+      "siglas": "NAV",
+      "cargo": "4 electos y 1 designado",
+      "escanos": 5,
+      "color": "#a83d4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23a83d4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ENAV%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "País Vasco",
+      "siglas": "PVA",
+      "cargo": "12 electos y 3 designados",
+      "escanos": 15,
+      "color": "#5a6b7d",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%235a6b7d'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3EPVA%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "La Rioja",
+      "siglas": "RIO",
+      "cargo": "4 electos y 1 designado",
+      "escanos": 5,
+      "color": "#2f6fb5",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%232f6fb5'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ERIO%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Ceuta",
+      "siglas": "CEU",
+      "cargo": "2 electos",
+      "escanos": 2,
+      "color": "#c0592f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%23c0592f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%23ffffff'%3ECEU%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Melilla",
+      "siglas": "MEL",
+      "cargo": "2 electos",
+      "escanos": 2,
+      "color": "#3f8f4f",
+      "bandera": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Crect width='40' height='30' fill='%233f8f4f'/%3E%3Ctext x='20' y='20' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='700' font-size='14' fill='%231a1a1a'%3EMEL%3C/text%3E%3C/svg%3E",
+      "veto": false,
+      "estatus": "Ausente"
+    }
+  ]
+}

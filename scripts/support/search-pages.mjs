@@ -1,13 +1,50 @@
-// The HTML that /privacy, /terms and /create-conference answer before any JavaScript runs.
+// The HTML that /privacy, /terms, /create-conference, /aprender and /debates answer before any JavaScript runs.
 // They used to answer the home page's HTML, whose canonical is "/", so a search engine that does
 // not run JavaScript saw three copies of the home page.
 //
 // vite.config.js writes one file per page at build time (dist/privacy.html...) from the built
 // index.html: same scripts and styles, its own title, description, canonical and text. The text
-// comes from src/languages/es.json; React replaces it as soon as it loads.
+// comes from src/languages/es.json, or from the page's own texts (`texts`); React replaces it as soon as it loads.
 // scripts/search-pages.test.mjs fails if a legal page shows a text that is missing here.
 
+import { TEXTOS as LEARN } from '../../src/aprender/textos.js';
+import { TEXTOS as DEBATES } from '../../src/debates/textos.js';
+
 export const SITE = 'https://openmun.app';
+
+const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const all = (items, one) => (items ?? []).map(one);
+const list = (tag, items) => items ? [`<${tag}>${items.map(item => `<li>${item}</li>`).join('')}</${tag}>`] : [];
+const pair = ([name, meaning]) => `<strong>${escape(name)}:</strong> ${escape(meaning)}`;
+const link = ([name, path]) => `<p><a href="${path}">${escape(name)}</a></p>`;
+
+// The guide's own order (Seccion, in src/components/pages/AprenderPage.jsx). A table becomes a list, so
+// that it fits on a phone. The quiz needs JavaScript and is left out.
+const learnSection = s => [
+  `<h3>${escape(s.titulo)}</h3>`,
+  ...all(s.texto, text => `<p>${escape(text)}</p>`),
+  ...list('ol', s.pasos?.map(escape)),
+  ...list('ul', s.lista?.map(escape)),
+  ...list('ul', s.tabla?.filas.map(([name, ...cells]) => `<strong>${escape(name)}.</strong> ${cells.map((cell, i) => `${escape(s.tabla.columnas[i + 1])}: ${escape(cell)}`).join(' ')}`)),
+  ...(s.ejemplo ? [`<p><strong>${escape(s.ejemplo.titulo)}</strong></p>`, ...s.ejemplo.lineas.map(line => `<p>${escape(line).replace(/\*(.+?)\*/g, '<em>$1</em>')}</p>`)] : []),
+  ...(s.nota ? [`<p>${escape(s.nota)}</p>`] : []),
+  ...all(s.enlaces, link)
+];
+const learn = texts => Object.values(texts.pistas).flatMap(track => [
+  `<h2>${escape(track.nombre)}</h2>`,
+  ...track.secciones.flatMap(learnSection),
+  `<h3>${escape(texts.glosario)}</h3>`,
+  ...list('ul', track.glosario.map(pair))
+]);
+const debates = texts => [
+  `<h2>${escape(texts.formato)}</h2>`,
+  ...list('ul', Object.values(texts.formatos).map(escape)),
+  `<h2>${escape(texts.orden)}</h2>`,
+  ...list('ul', [...new Set(Object.values(texts.papeles).map(pair))]),
+  `<h2>${escape(texts.mocion)}</h2>`,
+  ...list('ul', texts.mociones.map(escape)),
+  link([texts.guia, '/aprender'])
+];
 
 // 'h2 sec1Title' is <h2> with the text privacy.sec1Title. 'li a b' joins two texts, the first in bold.
 export const SEARCH_PAGES = [
@@ -39,6 +76,7 @@ export const SEARCH_PAGES = [
       li secRetCloud
       li secRetSessions
       li secRetLogs
+      li secRetBackups
       h2 sec2Title
       p sec2Intro
       li sec2Finalidad
@@ -64,7 +102,8 @@ export const SEARCH_PAGES = [
       h2 sec7Title
       p sec7Desc
       h2 sec8Title
-      p sec8Desc`
+      p sec8Desc
+      p lastUpdatedOn`
   },
   {
     path: '/terms',
@@ -104,8 +143,11 @@ export const SEARCH_PAGES = [
       p sec5Desc
       h2 sec6Title
       p sec6Desc
+      h2 independenceTitle
+      p independenceDesc
       h2 sec7Title
-      p sec7Desc`
+      p sec7Desc
+      p lastUpdatedOn`
   },
   {
     path: '/create-conference',
@@ -122,10 +164,10 @@ export const SEARCH_PAGES = [
       h2 accessPin
       p accessPinHelp
       p expiresShort`
-  }
+  },
+  { path: '/aprender', texts: LEARN.es, content: learn },
+  { path: '/debates', texts: DEBATES.es, content: debates }
 ];
-
-const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // Replaces the one place that matches; an index.html edited past recognition stops the build.
 function swap(html, pattern, replacement) {
@@ -140,12 +182,13 @@ const STYLE = `
       .om-pre .om-doc h2 { margin: 32px 0 8px; }
       .om-pre .om-doc h2:first-child { margin-top: 0; }
       .om-doc h3 { margin: 24px 0 4px; font-size: 1rem; font-weight: 650; }
-      .om-doc p, .om-doc ul { margin: 0 0 12px; color: var(--om-muted); }
-      .om-doc ul { padding-left: 24px; }
+      .om-doc p, .om-doc ul, .om-doc ol { margin: 0 0 12px; color: var(--om-muted); }
+      .om-doc ul, .om-doc ol { padding-left: 24px; }
       .om-doc strong { color: var(--om-text); }
     </style>`;
 
-export function searchPage(html, page, dictionary) {
+// What a page of es.json says: { title, description, kicker, heading, lead, parts }, already escaped.
+function fromDictionary(page, dictionary) {
   const text = key => {
     const value = key.split('.').reduce((node, part) => node?.[part], dictionary);
     if (typeof value !== 'string') throw new Error(`search-pages: es.json has no text ${key}`);
@@ -162,15 +205,22 @@ export function searchPage(html, page, dictionary) {
     return `${open}<${tag}>${content}</${tag}>${close}`;
   });
 
-  const title = text(page.title);
-  const description = escape(page.description);
+  return { title: text(page.title), description: escape(page.description), kicker: page.kicker && own(page.kicker),
+    heading: own(page.heading), lead: own(page.lead), parts };
+}
+
+const fromTexts = ({ texts, content }) => ({ title: escape(texts.tituloPagina), description: escape(texts.descripcion),
+  heading: escape(texts.titulo), lead: escape(texts.entrada), parts: content(texts) });
+
+export function searchPage(html, page, dictionary) {
+  const { title, description, kicker, heading, lead, parts } = page.texts ? fromTexts(page) : fromDictionary(page, dictionary);
   const url = SITE + page.path;
   const main = `<main>
           <section class="om-hero">
-            <div class="om-wrap">${page.kicker ? `
-              <p class="om-kicker">${own(page.kicker)}</p>` : ''}
-              <h1>${own(page.heading)}</h1>
-              <p class="om-lead">${own(page.lead)}</p>
+            <div class="om-wrap">${kicker ? `
+              <p class="om-kicker">${kicker}</p>` : ''}
+              <h1>${heading}</h1>
+              <p class="om-lead">${lead}</p>
               <p class="om-loading" role="status"><span class="om-spinner" aria-hidden="true"></span>Cargando OpenMUN…</p>
             </div>
           </section>

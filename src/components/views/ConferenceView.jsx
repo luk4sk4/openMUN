@@ -1,10 +1,9 @@
 import i18n from '../../languages/index.js';
-import React, { useState, useEffect, useCallback, useRef, useMemo, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo, Suspense } from 'react';
 import {
   Building2,
   Users,
   Shield,
-  Radio,
   Search,
   Plus,
   Play,
@@ -17,13 +16,8 @@ import {
   CheckCircle2,
   AlertCircle,
   AlertTriangle,
-  Info,
   Clock,
-  ExternalLink,
   Layers,
-  ChevronDown,
-  ChevronUp,
-
   RefreshCw,
   Sliders,
   Settings,
@@ -43,7 +37,7 @@ import {
   FolderOpen,
   Unlock,
   GraduationCap,
-  IdCard,
+  IdCard
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -59,19 +53,31 @@ import { useSession } from '../../context/SessionContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAvisos } from '../../services/avisos';
 import MensajeriaConferencia from '../messaging/MensajeriaConferencia';
-import { normalizarDatosComite, SESSION_STORAGE_KEYS } from '../../utils/sessionValidator';
+import { sinRepetidas } from '../../utils/paises';
+import { leerTexto } from '../../utils/leerTexto';
+import { formatearFechaAviso } from '../../utils/announcementHelpers';
+import { normalizarDatosComite } from '../../utils/sessionValidator';
+import { dejarComite } from '../../utils/almacen';
 import { restaurarComites, comitesGuardadosVigentes, cambiosDelComite, losQueFaltan, claveAviso, claveTarea } from '../../utils/copiaConferencia';
 import { mensajeErrorServidor } from '../../utils/mensajesServidor';
+import { useDialog } from '../../hooks/useDialog';
 import EstablecerAgenda from '../widgets/EstablecerAgenda';
 import ImportarPaises, { parsearXLSX, parsearTexto } from '../widgets/ImportarPaises';
 import RendimientoEquiposTab from '../conference/RendimientoEquiposTab';
 import PerfilesTab from '../conference/PerfilesTab';
+import PinesMesa from '../conference/PinesMesa';
+import { crearComiteNuevo, pinDeMesa } from '../../services/comitesNuevos';
+import { codigoComite } from '../../utils/codigoComite';
 import AccesoOrganizacionPin from '../conference/AccesoOrganizacionPin';
 import { luaxAccess } from '../../services/luaxAccess.js';
 import MatrizPaises from '../widgets/MatrizPaises';
+import '../live/live.css';
 
 // The checklist is open to the organization and to conference-wide staff (a staff profile without a committee).
 const hasLuaxChecklist = id => conferenceService.hasLuaxOrganization(id) || Boolean(luaxAccess?.hasConferenceStaff(id));
+
+// Conferencia -> PIN de Mesa sin guardar: cambiar de pantalla no los pierde; recargar, sí.
+const pinesPendientes = new Map();
 
 const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, isLight: propIsLight }) => {
   const { t } = useTranslation();
@@ -81,7 +87,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   const { setViewMode, joinRoom, enterRoomAsChair } = useLiveRoom();
   const {
     setNombreComite,
-    aplicarEstadoExterno,
     establecerEstadoComiteCompleto,
     cambiarTipoSesion,
     paises,
@@ -107,6 +112,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   const [comites, setComites] = useState([]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+  const [pinPedido, setPinPedido] = useState(''); // la conferencia que ha pedido su PIN de acceso
   const [profileOnlyConfId, setProfileOnlyConfId] = useState('');
   const [filtroComite, setFiltroComite] = useState('');
 
@@ -155,7 +161,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       }
       setCambiarPinAcceso(Boolean(conferencia.requierePin));
       try {
-      } catch (e) {}
+      } catch {}
       confSettingsInicializadoRef.current = true;
     }
   }, [conferencia]);
@@ -198,6 +204,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   const [guardandoComite, setGuardandoComite] = useState(false);
   const [guardadoFeedback, setGuardadoFeedback] = useState(null);
 
+  // La conferencia escrita en el formulario ya ha pedido su PIN
+  const pideSuPin = Boolean(pinPedido) && pinPedido === confIdInput.trim().toLowerCase();
+
   // Cargar conferencia inicial
   const cargarConferencia = useCallback(async (id, pin = '') => {
     if (!id || !id.trim()) return;
@@ -231,8 +240,11 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       }
     } catch (err) {
       setProfileOnlyConfId(err.status === 403 ? cleanId : '');
+      // Abrir el enlace de una conferencia con PIN no es un error: se pide el PIN.
+      setPinPedido(err.status === 401 ? cleanId : '');
       if (err.status === 401) {
-        setErrorMsg(t('ui.thisConferenceRequiresAnAccessPinOrThePinEntered'));
+        setConfIdInput(cleanId);
+        if (pin) setErrorMsg(t('conferences.accessPinWrong'));
       } else {
         setErrorMsg(err.message ? mensajeErrorServidor(err, t, 'join') : t('ui.couldNotFindTheConference'));
       }
@@ -425,7 +437,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   };
 
   const handleToggleTareaChecklist = async (task) => {
-    const nuevoCompletado = !Boolean(task.completado || task.done);
+    const nuevoCompletado = !(task.completado || task.done);
     await runLuaxChecklistAction(id => conferenceService.toggleTareaChecklist(task.id, nuevoCompletado, id));
   };
 
@@ -494,7 +506,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
           try {
             const local = localStorage.getItem(`openmun_comite_data_${c.id}`);
             if (local) comiteState = JSON.parse(local);
-          } catch (e) { }
+          } catch { }
         }
         return {
           id: c.id,
@@ -553,9 +565,19 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   // Guarda en el servidor los comités leídos de un archivo y muestra solo los que aceptó.
   const importarComites = async (leidos) => {
     const actuales = (await conferenceService.obtenerResumen(conferencia.id)).comites || [];
+    let pinesNuevos = 0;
     const resultado = await restaurarComites(leidos, {
       propios: actuales.map(c => c.id),
-      crear: c => conferenceService.crearOActualizarComite(conferencia.id, c),
+      // La copia no guarda los PIN de Mesa: cada comité que vuelve recibe uno nuevo, a la vista en Comités.
+      crear: async c => {
+        const pin = c.pin_mesa || pinDeMesa();
+        const respuesta = await conferenceService.crearOActualizarComite(conferencia.id, { ...c, pin_mesa: pin });
+        if (!c.pin_mesa) {
+          guardarPinMesa(conferencia.id, { id: respuesta?.comiteId || c.id, nombre: c.nombre, pin });
+          pinesNuevos++;
+        }
+        return respuesta;
+      },
       actualizar: (id, c) => conferenceService.actualizarComite(id, c, conferencia.id),
       restaurarHistorial: (id, mensajes) => conferenceService.restaurarHistorialComite(conferencia.id, id, mensajes),
       confirmarReemplazo: nombres => confirm({
@@ -569,7 +591,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     const nuevos = resultado.restaurados.map(c => ({
       id: c.id,
       nombre: c.nombre,
-      requierePinMesa: Boolean(c.pin_mesa) || Boolean(actuales.find(a => a.id === c.id)?.requierePinMesa),
+      requierePinMesa: actuales.find(a => a.id === c.id)?.requierePinMesa ?? true,
       tipo_sesion: c.tipo_sesion,
       topico_actual: c.topico_actual,
       datos_json: c.datos
@@ -579,7 +601,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     }
     const unir = prev => {
       const map = new Map((prev || []).map(item => [item.id, item]));
-      nuevos.forEach(c => map.set(c.id, { ...(map.get(c.id) || {}), ...c }));
+      nuevos.forEach(c => map.set(c.id, { ...map.get(c.id), ...c }));
       return Array.from(map.values());
     };
     setComites(prev => {
@@ -588,11 +610,12 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       return list;
     });
     setResumenData(unir);
-    return resultado;
+    return { ...resultado, pinesNuevos };
   };
 
   // Lo que no se restauró, y por qué, en una línea por comité.
-  const detalleImportacion = ({ conservados, fallidos }) => [
+  const detalleImportacion = ({ conservados, fallidos, pinesNuevos }) => [
+    pinesNuevos ? t('conferences.importNewPins', { count: pinesNuevos }) : null,
     conservados.length ? t('conferences.importKept', { list: conservados.join(', ') }) : null,
     ...fallidos.map(({ nombre, error, soloHistorial }) => t(soloHistorial ? 'conferences.importMessagesFailed' : 'conferences.importFailed', {
       name: nombre,
@@ -603,7 +626,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   // Un comité del archivo, tal como se guarda: { id, nombre, pin_mesa, tipo_sesion, topico_actual, datos, mensajes }
   const comiteDelArchivo = (c, nombre, datos) => ({
     id: c.id ? String(c.id).toLowerCase().trim()
-      : `${conferencia.id.toLowerCase()}_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 8)}`,
+      : codigoComite(conferencia.id, nombre, comites.map(({ id }) => id)),
     nombre,
     pin_mesa: c.pin_mesa || datos.pin_mesa || null,
     tipo_sesion: c.tipo_sesion || c.tipoSesion || datos.tipoSesion || 'formal',
@@ -653,7 +676,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         fetchResumen();
         const detalle = detalleImportacion(resultado);
         if (resultado.restaurados.length) {
-          detalle.unshift(t('ui.committeeAddedSuccessfullyDelegationsAgendaAndModulesLoaded', { v0: cleanNom, v1: comiteState.paises.length }));
+          detalle.unshift(t('ui.committeeAddedSuccessfullyDelegationsAgendaAndModulesLoaded', { v0: cleanNom }));
         }
         avisarImportacion(resultado.fallidos.length ? 'error' : resultado.conservados.length ? 'info' : 'success', detalle.join('\n'));
         return;
@@ -690,6 +713,17 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         };
         return [comiteDelArchivo(c, cleanNom, datosComite)];
       });
+      const aRecuperar = [t('counts.committees', { count: leidos.length }),
+        t('counts.notices', { count: (Array.isArray(avisosData) ? avisosData : []).length }),
+        t('counts.tasks', { count: (Array.isArray(checklistData) ? checklistData : []).length })];
+      // Si algún comité ya está, importarComites pregunta qué hacer con él.
+      if (!leidos.some(c => listaComitesConsolidada.some(({ id }) => id === c.id)) && !await confirm({
+        title: t('conferences.importTitle'),
+        message: t('conferences.importMessage', { file: file.name, conference: conferencia.nombre, committees: aRecuperar[0], notices: aRecuperar[1], tasks: aRecuperar[2] }),
+        confirmText: t('conferences.importConfirm'),
+        cancelText: t('common.cancel'),
+        type: 'info'
+      })) return;
       const resultado = await importarComites(leidos);
 
       // 2. Avisos y tareas: solo los que la conferencia aún no tiene.
@@ -739,7 +773,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       if (yaEstaban) detalle.push(t('conferences.importOthersKept', { count: yaEstaban }));
       if (sinRestaurar) detalle.push(t('conferences.importOthersFailed', { count: sinRestaurar }));
       avisarImportacion(resultado.fallidos.length || sinRestaurar ? 'error' : 'success', [
-        t('ui.importCompletedRestoredCommitteesAnnouncementsAndChecklistTasksTo', { v0: resultado.restaurados.length, v1: countAvisos, v2: countChecklist }),
+        t('conferences.importDone', { committees: t('counts.committees', { count: resultado.restaurados.length }),
+          notices: t('counts.notices', { count: countAvisos }), tasks: t('counts.tasks', { count: countChecklist }) }),
         ...detalle
       ].join('\n'));
     } catch (err) {
@@ -911,60 +946,40 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     }
   };
 
-  // Crear nuevo comité desde Secretaría (con estado independiente y aislado)
-  // PIN de Mesa recién generado para un comité nuevo: se muestra una vez para apuntarlo.
-  const [pinMesaGenerado, setPinMesaGenerado] = useState(null);
+  // Los PIN de Mesa generados y todavía sin guardar, de todos los comités creados: el siguiente no borra el anterior.
+  const [pinesMesa, setPinesMesa] = useState([]);
+  const guardarPinMesa = useCallback((conferenciaId, nuevo) => {
+    const lista = [...(pinesPendientes.get(conferenciaId) || []).filter(({ id }) => id !== nuevo.id), nuevo];
+    pinesPendientes.set(conferenciaId, lista);
+    setPinesMesa(lista);
+  }, []);
+  useEffect(() => { setPinesMesa(pinesPendientes.get(conferencia?.id) || []); }, [conferencia?.id]);
 
+  // Crear nuevo comité desde Secretaría (con estado independiente y aislado)
   const handleCrearComite = async (e) => {
     e.preventDefault();
     if (!nuevoNombreComite.trim() || !conferencia?.id) return;
     // Con el servidor, todo comité tiene PIN de Mesa: sin él, solo se entra como Mesa con la sesión de
     // organización, que se quedaría en el portátil de la Mesa, y la Mesa no podría volver a entrar
     // cuando caducara su sesión. Si se deja vacío, se genera uno.
-    let pinMesaNuevo = nuevoPinMesa.trim();
-    if (pinMesaNuevo && pinMesaNuevo.length < 6) {
+    const pinElegido = nuevoPinMesa.trim();
+    if (pinElegido && pinElegido.length < 6) {
       addToast({ type: 'error', message: t('ui.chairPinTooShort') });
       return;
     }
-    const pinGenerado = !pinMesaNuevo;
-    if (pinGenerado) {
-      pinMesaNuevo = Array.from(crypto.getRandomValues(new Uint32Array(6)), n => String(n % 10)).join('');
-    }
     setCreandoComite(true);
     try {
-      const cleanNom = nuevoNombreComite.trim();
-      const customId = `${conferencia.id.toLowerCase()}_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 8)}`;
-
-      const initialComiteState = {
-        comision: cleanNom,
-        nombreComite: cleanNom,
-        paises: [],
-        agendaSesion: {},
-        oradoresCola: [],
-        oradoresCaucus: [],
-        mociones: [],
-        tipoSesion: 'formal'
-      };
-
-      // Guardar localmente indexado por ID
+      const nuevo = await crearComiteNuevo(conferencia.id, { nombre: nuevoNombreComite.trim(), pin: pinElegido }, comites.map(({ id }) => id));
       try {
-        localStorage.setItem(`openmun_comite_data_${customId}`, JSON.stringify(initialComiteState));
-      } catch (e) { }
-
-      // Guardar en la Base de Datos
-      const res = await conferenceService.crearOActualizarComite(conferencia.id, {
-        id: customId,
-        nombre: cleanNom,
-        pin_mesa: pinMesaNuevo || null,
-        datos_json: initialComiteState
-      });
+        localStorage.setItem(`openmun_comite_data_${nuevo.id}`, JSON.stringify(nuevo.datos));
+      } catch { /* sin espacio: el servidor lo tiene */ }
 
       const nuevoComiteObj = {
-        id: res?.comiteId || customId,
-        nombre: cleanNom,
+        id: nuevo.id,
+        nombre: nuevo.nombre,
         pin_mesa: null,
-        requierePinMesa: Boolean(pinMesaNuevo),
-        datos_json: initialComiteState,
+        requierePinMesa: true,
+        datos_json: nuevo.datos,
         tipo_sesion: 'formal'
       };
 
@@ -972,12 +987,12 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         const updated = [...prev, nuevoComiteObj];
         try {
           localStorage.setItem(`openmun_conf_comites_${conferencia.id}`, JSON.stringify(updated));
-        } catch (e) { }
+        } catch { }
         return updated;
       });
       setNuevoNombreComite('');
       setNuevoPinMesa('');
-      setPinMesaGenerado(pinGenerado ? { comite: cleanNom, codigo: nuevoComiteObj.id, pin: pinMesaNuevo } : null);
+      if (!pinElegido) guardarPinMesa(conferencia.id, nuevo);
       fetchResumen();
     } catch (err) {
       addToast({ type: 'error', message: t('ui.errorCreatingCommittee') + mensajeErrorServidor(err, t) });
@@ -987,11 +1002,11 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
   };
 
   // Eliminar comité
-  const handleEliminarComite = async (comiteId) => {
+  const handleEliminarComite = async ({ id: comiteId, nombre } = {}) => {
     if (!comiteId) return;
     const ok = await confirm({
       title: t('ui.deleteCommittee', 'Eliminar comité'),
-      message: t('ui.deleteThisCommitteeFromTheConferenceThisActionCannotBe'),
+      message: t('conferences.deleteCommitteeMessage', { name: nombre || comiteId }),
       confirmText: t('common.delete', 'Eliminar'),
       cancelText: t('common.cancel', 'Cancelar'),
       type: 'danger'
@@ -1003,7 +1018,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       // Limpiar datos locales específicos del comité
       try {
         localStorage.removeItem(`openmun_comite_data_${comiteId}`);
-      } catch (e) {}
+      } catch {}
 
       // Actualizar localStorage de comités de la conferencia
       if (conferencia?.id) {
@@ -1016,7 +1031,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               localStorage.setItem(`openmun_conf_comites_${conferencia.id}`, JSON.stringify(filtrados));
             }
           }
-        } catch (e) {}
+        } catch {}
       }
 
       setComites(prev => prev.filter(c => c.id !== comiteId));
@@ -1026,7 +1041,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         setComiteEnEdicion(null);
       }
 
-      conferenceService.invalidarCache?.(conferencia?.id);
       await fetchResumen();
     } catch (err) {
       addToast({ type: 'error', message: t('ui.errorDeletingCommittee') + mensajeErrorServidor(err, t) });
@@ -1061,7 +1075,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     // Cargar datos aislados estrictos de este comité
     let datos = comite.datos_json;
     if (typeof datos === 'string') {
-      try { datos = JSON.parse(datos); } catch (e) { datos = null; }
+      try { datos = JSON.parse(datos); } catch { datos = null; }
     }
 
     establecerEstadoComiteCompleto(datos || {
@@ -1167,7 +1181,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       try {
         localStorage.setItem(`openmun_comite_data_${comiteEnEdicion.id}`, JSON.stringify(estadoActual));
         localStorage.removeItem(`openmun_comite_pin_${comiteEnEdicion.id}`);
-      } catch (e) { }
+      } catch { }
 
       // Actualizar en el estado local de comites y persistir
       setComites(prev => {
@@ -1181,7 +1195,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         } : c);
         try {
           localStorage.setItem(`openmun_conf_comites_${conferencia.id}`, JSON.stringify(updated));
-        } catch (e) { }
+        } catch { }
         return updated;
       });
 
@@ -1202,8 +1216,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         tipo_sesion: tipoSesionActualizado,
         datos_json: estadoActual
       } : null);
-
-      conferenceService.invalidarCache?.(conferencia.id);
 
       setGuardadoFeedback(t('ui.committeeDataSavedSuccessfullyToTheCentralServer'));
       setTimeout(() => setGuardadoFeedback(null), 3000);
@@ -1234,6 +1246,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     }))) return;
     setComiteEnEdicion(null);
   };
+  const editorRef = useDialog(Boolean(comiteEnEdicion), handleCerrarEditorComite);
+  const pinRef = useDialog(Boolean(comiteSeleccionado), () => setComiteSeleccionado(null));
 
   // Entrar a Comité como Mesa Directiva (Chair) - Carga JSON aislado y entra
   const handleEntrarComoMesa = async (comite) => {
@@ -1258,14 +1272,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         else await conferenceService.enterLuaxChairWithoutPin(conferencia.id, comite.id);
       }
 
-      const prevComiteId = localStorage.getItem('openmun_current_comite_id') || localStorage.getItem('openmun_last_room_id');
-      if (prevComiteId && prevComiteId !== comite.id) {
-        SESSION_STORAGE_KEYS.forEach(k => {
-          try { localStorage.removeItem(k); } catch (e) {}
-        });
-        window.dispatchEvent(new Event('storage'));
-        window.dispatchEvent(new CustomEvent('openmun_session_cleared'));
-      }
+      dejarComite(comite.id);
 
       localStorage.setItem('openmun_current_comite_id', comite.id);
       localStorage.setItem('openmun_current_conf_id', conferencia.id);
@@ -1278,7 +1285,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       if (typeof datosComite === 'string') {
         try {
           datosComite = JSON.parse(datosComite);
-        } catch (e) {
+        } catch {
           datosComite = null;
         }
       }
@@ -1288,19 +1295,19 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
           if (remoto?.datos_json) {
             let parsedRemoto = remoto.datos_json;
             if (typeof parsedRemoto === 'string') {
-              try { parsedRemoto = JSON.parse(parsedRemoto); } catch (e) {}
+              try { parsedRemoto = JSON.parse(parsedRemoto); } catch {}
             }
             if (parsedRemoto && Object.keys(parsedRemoto).length > 0) {
               datosComite = parsedRemoto;
             }
           }
-        } catch (e) { }
+        } catch { }
       }
       if (!datosComite || Object.keys(datosComite).length === 0) {
         try {
           const localSaved = localStorage.getItem(`openmun_comite_data_${comite.id}`);
           if (localSaved) datosComite = JSON.parse(localSaved);
-        } catch (e) { }
+        } catch { }
       }
 
       establecerEstadoComiteCompleto(datosComite || {
@@ -1346,14 +1353,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
 
   // Entrar directamente como Staff a un comité específico
   const handleEntrarComoStaff = async (comite) => {
-    const prevComiteId = localStorage.getItem('openmun_current_comite_id') || localStorage.getItem('openmun_last_room_id');
-    if (prevComiteId && prevComiteId !== comite.id) {
-      SESSION_STORAGE_KEYS.forEach(k => {
-        try { localStorage.removeItem(k); } catch (e) {}
-      });
-      window.dispatchEvent(new Event('storage'));
-      window.dispatchEvent(new CustomEvent('openmun_session_cleared'));
-    }
+    dejarComite(comite.id);
 
     localStorage.setItem('openmun_current_comite_id', comite.id);
     localStorage.setItem('openmun_current_conf_id', conferencia.id);
@@ -1438,12 +1438,12 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
           });
         }
       }
-    } catch (e) { }
+    } catch { }
 
     (comites || []).forEach(c => {
       if (c && (c.id || c.nombre)) {
         const idKey = String(c.id || c.nombre).toLowerCase().trim();
-        comitesMap.set(idKey, { ...(comitesMap.get(idKey) || {}), ...c, id: c.id || idKey });
+        comitesMap.set(idKey, { ...comitesMap.get(idKey), ...c, id: c.id || idKey });
       }
     });
 
@@ -1522,7 +1522,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
             border: '1px solid var(--border-color)',
             borderRadius: 'var(--border-radius, 6px)',
             padding: '2rem 1.75rem',
-            boxShadow: isLight ? '0 1px 3px rgba(0, 0, 0, 0.05)' : 'none',
             display: 'flex',
             flexDirection: 'column',
             gap: '1.25rem',
@@ -1618,7 +1617,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     try {
                       const savedPin = localStorage.getItem(`openmun_conf_pin_${val}`);
                       if (savedPin) setPinAccesoInput(savedPin);
-                    } catch (err) {}
+                    } catch {}
                   }}
                   placeholder={t('conferences.confIdPlaceholder', 'ej. hmun2026')}
                   style={{
@@ -1663,14 +1662,18 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 >
                   {t('conferences.accessPin', 'PIN de Acceso General')}
                 </label>
-                <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)' }}>
+                {!pideSuPin && <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)' }}>
                   {t('common.optional', '(Opcional)')}
-                </span>
+                </span>}
               </div>
 
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                 <input
                   id="conference-join-pin"
+                  key={pideSuPin ? 'pedido' : 'opcional'}
+                  autoFocus={pideSuPin}
+                  required={pideSuPin}
+                  aria-describedby="conference-join-pin-help"
                   type={mostrarPinAcceso ? 'text' : 'password'}
                   value={pinAccesoInput}
                   onChange={(e) => setPinAccesoInput(e.target.value)}
@@ -1727,8 +1730,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 </button>
               </div>
 
-              <span style={{ fontSize: '0.74rem', color: 'var(--muted-text)', lineHeight: 1.35 }}>
-                {t('flow.joinConfPinHelp', 'Solo si la organización protegió la lista de comités con un PIN.')}
+              <span id="conference-join-pin-help" style={{ fontSize: '0.74rem', color: pideSuPin ? 'var(--text-color)' : 'var(--muted-text)', lineHeight: 1.35 }}>
+                {pideSuPin ? t('conferences.accessPinAsked') : t('flow.joinConfPinHelp', 'Solo si la organización protegió la lista de comités con un PIN.')}
               </span>
             </div>
 
@@ -1741,7 +1744,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 padding: '0.72rem 1.15rem',
                 borderRadius: 'var(--border-radius, 6px)',
                 backgroundColor: 'var(--btn-bg)',
-                color: 'var(--btn-text, #ffffff)',
+                color: 'var(--btn-text)',
                 border: '1px solid transparent',
                 fontSize: '0.88rem',
                 fontWeight: '650',
@@ -1792,6 +1795,17 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
       </div>
     );
   }
+
+  // Un PIN que se escribe oculto y se puede ver
+  const campoPin = ({ etiqueta, valor, cambiar, ver, alternar, pista }) => (
+    <div className="live-input-row">
+      <input type={ver ? 'text' : 'password'} autoComplete="new-password" className="live-input" style={{ flex: 1, minWidth: 0 }}
+        aria-label={etiqueta} value={valor} onChange={(e) => cambiar(e.target.value)} placeholder={pista} />
+      <button type="button" className="live-btn live-btn-small" onClick={() => alternar(!ver)} aria-label={ver ? t('ui.hidePin') : t('ui.showPin')}>
+        {ver ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+      </button>
+    </div>
+  );
 
   // ─────────────────────────────────────────────────────────────
   // VISTA PRINCIPAL CON 3 PESTAÑAS
@@ -1845,7 +1859,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               height: '64px',
               borderRadius: 'var(--border-radius, 6px)',
               backgroundColor: 'var(--btn-bg)',
-              color: 'var(--btn-text, #ffffff)',
+              color: 'var(--btn-text)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1867,7 +1881,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         title={t('conferences.title', 'Conferencias')}
         nombreComite={conferencia.nombre}
         roleBadge={t('conferences.title', 'Conferencias')}
-        agendaSesion={`${listaComitesConsolidada.length} ${t('conferences.committees', 'Comités')}`}
+        agendaSesion={t('counts.committees', { count: listaComitesConsolidada.length })}
         roomId={conferencia.id}
         liveRoom={false}
         activeTab={activeMainTab}
@@ -1898,7 +1912,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
 
       {/* Banner de Avisos Oficiales de la Conferencia y Salas */}
       <ConferenceBanner
-        isLight={isLight}
+        comites={listaComitesConsolidada}
         role={activeMainTab === 'STAFF' ? 'staff_global' : (isAdminAuthenticated ? 'secretaria' : 'general')}
       />
 
@@ -1957,9 +1971,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 border: `1px solid ${borderCol}`
               }}>
                 <Layers size={40} style={{ color: textMuted, marginBottom: '0.75rem' }} />
-                <h3 style={{ fontSize: '1.1rem', fontWeight: '700', margin: '0 0 0.4rem 0' }}>{t('ui.noCommitteesFound')}</h3>
+                <h3 style={{ fontSize: '1.1rem', fontWeight: '700', margin: '0 0 0.4rem 0' }}>{t(listaComitesConsolidada.length ? 'ui.noCommitteesFound' : 'ui.noCommitteesYet')}</h3>
                 <p style={{ fontSize: '0.85rem', color: textMuted, margin: 0 }}>
-                  {t('ui.theSecretariatCanAddCommitteesFromTheSecretariatPanelTab')}
+                  {t(listaComitesConsolidada.length ? 'ui.tryAnotherSearch' : 'ui.theSecretariatCanAddCommitteesFromTheSecretariatPanelTab')}
                 </p>
               </div>
             ) : (
@@ -2015,7 +2029,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                             <span style={{
                               padding: '0.2rem 0.5rem',
                               borderRadius: '6px',
-                              backgroundColor: isLight ? '#f1f5f9' : 'rgba(255,255,255,0.08)',
+                              backgroundColor: 'var(--input-bg)',
                               color: textMuted,
                               fontSize: '0.7rem',
                               fontWeight: '700',
@@ -2047,7 +2061,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                             padding: '0.65rem',
                             borderRadius: 'var(--border-radius, 6px)',
                             backgroundColor: 'var(--btn-bg)',
-                            color: 'var(--btn-text, #ffffff)',
+                            color: 'var(--btn-text)',
                             border: 'none',
                             fontWeight: '650',
                             fontSize: '0.85rem',
@@ -2115,7 +2129,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   </h2>
                 </div>
                 <p style={{ fontSize: '0.84rem', color: textMuted, margin: 0 }}>
-                  {t('ui.sendRequestsAndAnnouncementsDirectlyToTheSecretariatOrChairs')}
+                  {t('conferences.staffPanelHelp')}
                 </p>
               </div>
             </div>
@@ -2142,16 +2156,16 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         {t('views.staff.checklistTitle')}
                       </h3>
                     </div>
-                    <span style={{ fontSize: '0.78rem', color: textMuted, fontWeight: '600' }}>
-                      {checklistFiltrada.filter(i => i.completado).length} {t('ui.of')} {checklistFiltrada.length} {t('ui.lists')}
-                    </span>
+                    {checklistFiltrada.length > 0 && <span style={{ fontSize: '0.78rem', color: textMuted, fontWeight: '600' }}>
+                      {t('counts.tasksDone', { count: checklistFiltrada.filter(i => i.completado).length, total: checklistFiltrada.length })}
+                    </span>}
                   </div>
                   <p style={{ fontSize: '0.8rem', color: textMuted, margin: '0 0 0.85rem 0' }}>
                     {t('ui.operationalTasksOrganizedByConferenceAndCommitteeAssignableAndSynced')}
                   </p>
 
                   {/* Filtro por Comité */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.85rem' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.85rem' }}>
                     <span style={{ fontSize: '0.75rem', fontWeight: '700', color: textMuted, whiteSpace: 'nowrap' }}>
                       {t('ui.filterBy')}
                     </span>
@@ -2173,11 +2187,11 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       <option value="GLOBAL">{t('ui.globalTasksOnlyVenue')}</option>
                       <optgroup label={t('ui.byCommittee')}>
                         {listaComitesConsolidada.map(c => (
-                          <option key={`FILTRO_${c.id}`} value={c.id}>🏛️ {c.nombre}</option>
+                          <option key={`FILTRO_${c.id}`} value={c.id}>{c.nombre}</option>
                         ))}
                       </optgroup>
                     </select>
-                  </div>
+                  </label>
 
                   {/* Formulario Añadir Tarea */}
                   <form
@@ -2193,76 +2207,28 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       border: `1px solid ${borderCol}`
                     }}
                   >
-                    <input
-                      type="text"
-                      required
-                      value={nuevaTareaStaff}
-                      onChange={(e) => setNuevaTareaStaff(e.target.value)}
-                      placeholder={t('ui.newOperationalTaskEGTakeCopiesToSc')}
-                      style={{
-                        width: '100%',
-                        padding: '0.55rem 0.75rem',
-                        borderRadius: '6px',
-                        border: `1px solid ${borderCol}`,
-                        backgroundColor: bgCard,
-                        color: 'var(--text-color)',
-                        fontSize: '0.82rem'
-                      }}
-                    />
+                    <label className="live-field">
+                      <span className="live-label">{t('ui.newTask')}</span>
+                      <input type="text" required className="live-input" value={nuevaTareaStaff} onChange={(e) => setNuevaTareaStaff(e.target.value)}
+                        placeholder={t('ui.newOperationalTaskEGTakeCopiesToSc')} />
+                    </label>
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.5rem' }}>
-                      <input
-                        type="text"
-                        value={nuevaTareaAsignado}
-                        onChange={(e) => setNuevaTareaAsignado(e.target.value)}
-                        placeholder={t('ui.assignToEGLogistics')}
-                        style={{
-                          padding: '0.45rem 0.65rem',
-                          borderRadius: '6px',
-                          border: `1px solid ${borderCol}`,
-                          backgroundColor: bgCard,
-                          color: 'var(--text-color)',
-                          fontSize: '0.78rem'
-                        }}
-                      />
+                      <label className="live-field">
+                        <span className="live-label">{t('ui.assignedTo')}</span>
+                        <input type="text" className="live-input" value={nuevaTareaAsignado} onChange={(e) => setNuevaTareaAsignado(e.target.value)}
+                          placeholder={t('ui.assignToEGLogistics')} />
+                      </label>
+                      <label className="live-field">
+                        <span className="live-label">{t('ui.where')}</span>
+                        <select className="live-input" value={nuevaTareaComiteId} onChange={(e) => setNuevaTareaComiteId(e.target.value)}>
+                          <option value="GLOBAL">{t('ui.globalVenue')}</option>
+                          {listaComitesConsolidada.map(c => <option key={`ADD_${c.id}`} value={c.id}>{c.nombre}</option>)}
+                        </select>
+                      </label>
 
-                      <select
-                        value={nuevaTareaComiteId}
-                        onChange={(e) => setNuevaTareaComiteId(e.target.value)}
-                        style={{
-                          padding: '0.45rem 0.65rem',
-                          borderRadius: '6px',
-                          border: `1px solid ${borderCol}`,
-                          backgroundColor: bgCard,
-                          color: 'var(--text-color)',
-                          fontSize: '0.78rem'
-                        }}
-                      >
-                        <option value="GLOBAL">{t('ui.globalVenue')}</option>
-                        {listaComitesConsolidada.map(c => (
-                          <option key={`ADD_${c.id}`} value={c.id}>🏛️ {c.nombre}</option>
-                        ))}
-                      </select>
-
-                      <button
-                        type="submit"
-                        disabled={!nuevaTareaStaff.trim()}
-                        style={{
-                          padding: '0.45rem 0.85rem',
-                          borderRadius: '6px',
-                          backgroundColor: nuevaTareaStaff.trim() ? 'var(--btn-bg)' : 'transparent',
-                          color: nuevaTareaStaff.trim() ? 'var(--btn-text, #ffffff)' : textMuted,
-                          border: nuevaTareaStaff.trim() ? 'none' : `1px solid ${borderCol}`,
-                          fontWeight: '650',
-                          fontSize: '0.78rem',
-                          cursor: nuevaTareaStaff.trim() ? 'pointer' : 'not-allowed',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '0.3rem'
-                        }}
-                      >
-                        <Plus size={14} /> {t('sidebar.add')}
+                      <button type="submit" className="live-btn live-btn-primary" disabled={!nuevaTareaStaff.trim()} style={{ alignSelf: 'end', justifyContent: 'center' }}>
+                        <Plus size={14} aria-hidden="true" /> {t('sidebar.add')}
                       </button>
                     </div>
                   </form>
@@ -2328,18 +2294,18 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                                   {task.comite_id ? (
                                     <span style={{
                                       fontSize: '0.68rem',
-                                      backgroundColor: 'rgba(59, 130, 246, 0.12)',
-                                      color: '#3b82f6',
+                                      backgroundColor: 'var(--info-soft)',
+                                      color: 'var(--info-color)',
                                       padding: '0.08rem 0.35rem',
                                       borderRadius: '4px',
                                       fontWeight: '600'
                                     }}>
-                                      🏛️ {nombreComite}
+                                      {nombreComite}
                                     </span>
                                   ) : (
                                     <span style={{
                                       fontSize: '0.68rem',
-                                      backgroundColor: 'rgba(107, 114, 128, 0.12)',
+                                      backgroundColor: 'var(--input-bg)',
                                       color: textMuted,
                                       padding: '0.08rem 0.35rem',
                                       borderRadius: '4px',
@@ -2351,13 +2317,13 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                                   {task.asignado_a && (
                                     <span style={{
                                       fontSize: '0.68rem',
-                                      backgroundColor: 'rgba(245, 158, 11, 0.12)',
-                                      color: '#f59e0b',
+                                      backgroundColor: 'var(--warning-soft)',
+                                      color: 'var(--warning-color)',
                                       padding: '0.08rem 0.35rem',
                                       borderRadius: '4px',
                                       fontWeight: '600'
                                     }}>
-                                      👤 {task.asignado_a}
+                                      {task.asignado_a}
                                     </span>
                                   )}
                                 </span>
@@ -2394,7 +2360,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 {/* Acciones del pie: Borrado masivo de completadas */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '0.6rem', borderTop: `1px solid ${borderCol}`, flexWrap: 'wrap', gap: '0.5rem' }}>
                   <span style={{ fontSize: '0.74rem', color: textMuted }}>
-                    {checklistFiltrada.filter(i => !i.completado).length} {t('ui.pending')}
+                    {t('counts.pending', { count: checklistFiltrada.filter(i => !i.completado).length })}
                   </span>
 
                   {checklistFiltrada.some(i => i.completado) && (
@@ -2404,7 +2370,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       style={{
                         background: 'transparent',
                         border: 'none',
-                        color: '#ef4444',
+                        color: 'var(--danger-color)',
                         fontSize: '0.74rem',
                         fontWeight: '700',
                         cursor: 'pointer',
@@ -2415,7 +2381,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         borderRadius: '4px'
                       }}
                     >
-                      <Trash2 size={13} /> {t('ui.clearCompleted')}{checklistFiltrada.filter(i => i.completado).length})
+                      <Trash2 size={13} /> {t('ui.clearCompleted', { count: checklistFiltrada.filter(i => i.completado).length })}
                     </button>
                   )}
                 </div>
@@ -2455,7 +2421,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   style={{
                     padding: '0.45rem 0.85rem',
                     borderRadius: 'var(--border-radius, 6px)',
-                    backgroundColor: isLight ? '#f1f5f9' : 'rgba(255,255,255,0.08)',
+                    backgroundColor: 'var(--input-bg)',
                     border: `1px solid ${borderCol}`,
                     color: 'var(--text-color)',
                     fontSize: '0.8rem',
@@ -2492,11 +2458,13 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       }}
                     >
                       <div>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem' }}>
                           <strong style={{ fontSize: '0.98rem', color: 'var(--text-color)' }}>
                             {comite.nombre}
                           </strong>
-                          <span style={{
+                          <span data-room-status style={{
+                            flexShrink: 0,
+                            whiteSpace: 'nowrap',
                             padding: '0.2rem 0.5rem',
                             borderRadius: '4px',
                             backgroundColor: badge.bg,
@@ -2518,7 +2486,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
 
                       {comite.actualizado_en && (
                         <span style={{ fontSize: '0.72rem', color: textMuted, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                          <Clock size={12} /> {t('ui.activity')} {comite.actualizado_en}
+                          <Clock size={12} /> {t('ui.activity')} {formatearFechaAviso(comite.actualizado_en)}
                         </span>
                       )}
                     </div>
@@ -2636,7 +2604,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       padding: '0.75rem 1rem',
                       borderRadius: 'var(--border-radius, 6px)',
                       backgroundColor: 'var(--btn-bg)',
-                      color: 'var(--btn-text, #ffffff)',
+                      color: 'var(--btn-text)',
                       border: 'none',
                       fontWeight: '650',
                       fontSize: '0.9rem',
@@ -2712,7 +2680,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           setChecklistStaff([]);
                           try {
                             localStorage.removeItem(`openmun_conf_admin_pin_${conferencia.id.toLowerCase()}`);
-                          } catch (e) {}
+                          } catch {}
                         }
                       }
                     }}
@@ -2794,8 +2762,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                             borderRadius: '10px',
                             fontSize: '0.72rem',
                             fontWeight: '700',
-                            backgroundColor: isActive ? 'var(--btn-bg)' : (isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'),
-                            color: isActive ? '#ffffff' : textMuted
+                            backgroundColor: isActive ? 'var(--btn-bg)' : 'var(--input-bg)',
+                            color: isActive ? 'var(--btn-text)' : textMuted
                           }}>
                             {tab.badge}
                           </span>
@@ -2805,8 +2773,13 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   })}
                 </div>
 
+                {pinesMesa.length > 0 && ['COMITES', 'PERFILES'].includes(secretariaSubTab) && (
+                  <PinesMesa pines={pinesMesa} conferenceName={conferencia.nombre}
+                    onDismiss={() => { pinesPendientes.delete(conferencia.id); setPinesMesa([]); }} />
+                )}
+
                 {secretariaSubTab === 'PERFILES' && (
-                  <PerfilesTab conferenceId={conferencia.id} conferenceName={conferencia.nombre} />
+                  <PerfilesTab conferenceId={conferencia.id} conferenceName={conferencia.nombre} onChairPin={guardarPinMesa} />
                 )}
 
                 {/* SUB-PESTAÑA 1: GESTIÓN DE COMITÉS */}
@@ -2868,7 +2841,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           {t('ui.addANewCommitteeManuallyOrImportFromAJson')}
                         </span>
                         <span style={{ fontSize: '0.74rem', color: textMuted }}>
-                          {t('ui.youCanImportThe')} <code>{t('ui.activeSessionJson')}</code> {t('ui.exportedFromACommittee')}
+                          {t('ui.youCanImportThe')}
                         </span>
                       </div>
 
@@ -2884,6 +2857,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           value={nuevoNombreComite}
                           onChange={(e) => setNuevoNombreComite(e.target.value)}
                           placeholder={t('ui.newCommitteeNameEGUnhcr')}
+                          aria-label={t('ui.committeeName')}
                           style={{
                             flex: 2,
                             minWidth: 'min(100%, 200px)',
@@ -2900,6 +2874,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           value={nuevoPinMesa}
                           onChange={(e) => setNuevoPinMesa(e.target.value)}
                           placeholder={t('ui.chairPinAutoGenerated')}
+                          aria-label={t('ui.chairPinAutoGenerated')}
                           style={{
                             flex: 1,
                             minWidth: '160px',
@@ -2918,7 +2893,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                             padding: '0.65rem 1.15rem',
                             borderRadius: 'var(--border-radius, 6px)',
                             backgroundColor: 'var(--btn-bg)',
-                            color: 'var(--btn-text, #ffffff)',
+                            color: 'var(--btn-text)',
                             border: 'none',
                             fontWeight: '650',
                             fontSize: '0.85rem',
@@ -2956,67 +2931,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           <Upload size={16} /> {t('ui.importCommitteeJson')}
                         </button>
                       </form>
-
-                      {/* El PIN de Mesa generado: una sola vez, para dárselo a la Mesa */}
-                      {pinMesaGenerado && (
-                        <div role="status" style={{
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          alignItems: 'center',
-                          gap: '0.75rem',
-                          padding: '0.75rem 0.9rem',
-                          backgroundColor: 'var(--card-header-bg)',
-                          border: '1px solid var(--border-color)',
-                          borderRadius: 'var(--border-radius, 6px)'
-                        }}>
-                          <Key size={16} aria-hidden="true" style={{ color: 'var(--accent-color)', flexShrink: 0 }} />
-                          <div style={{ flex: '1 1 260px', minWidth: 0 }}>
-                            <div style={{ fontSize: '0.84rem', fontWeight: '700' }}>
-                              {t('ui.chairPinGeneratedTitle', { v0: pinMesaGenerado.comite })}{' '}
-                              <span style={{ fontFamily: 'monospace', fontSize: '1rem', letterSpacing: '0.08em', fontVariantNumeric: 'tabular-nums' }}>
-                                {pinMesaGenerado.pin}
-                              </span>
-                            </div>
-                            <p style={{ margin: '0.25rem 0 0', fontSize: '0.75rem', color: 'var(--muted-text)', lineHeight: 1.45 }}>
-                              {t('ui.chairPinGeneratedHelp', { v0: pinMesaGenerado.codigo })}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => navigator.clipboard?.writeText(pinMesaGenerado.pin).catch(() => {})}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.35rem',
-                              background: 'transparent',
-                              border: '1px solid var(--border-color)',
-                              borderRadius: 'var(--border-radius, 6px)',
-                              color: 'var(--text-color)',
-                              padding: '0.4rem 0.7rem',
-                              fontSize: '0.78rem',
-                              fontWeight: '700',
-                              cursor: 'pointer'
-                            }}
-                          >
-                            <Copy size={14} aria-hidden="true" /> {t('liveSession.copyValue')}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setPinMesaGenerado(null)}
-                            style={{
-                              background: 'transparent',
-                              border: 'none',
-                              color: 'var(--muted-text)',
-                              fontSize: '0.78rem',
-                              fontWeight: '700',
-                              cursor: 'pointer',
-                              textDecoration: 'underline'
-                            }}
-                          >
-                            {t('ui.chairPinGeneratedDone')}
-                          </button>
-                        </div>
-                      )}
                     </div>
 
                     {/* Lista de comités con botón para configurar widgets */}
@@ -3039,7 +2953,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                             }}
                           >
                             <div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.2rem' }}>
+                              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.35rem 0.6rem', marginBottom: '0.2rem' }}>
                                 <strong style={{ fontSize: '1rem', color: 'var(--text-color)' }}>{comite.nombre}</strong>
                                 <span style={{
                                   padding: '0.15rem 0.45rem',
@@ -3096,7 +3010,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                                   padding: '0.5rem 0.95rem',
                                   borderRadius: 'var(--border-radius, 6px)',
                                   backgroundColor: 'var(--btn-bg)',
-                                  color: 'var(--btn-text, #ffffff)',
+                                  color: 'var(--btn-text)',
                                   border: 'none',
                                   fontSize: '0.82rem',
                                   fontWeight: '650',
@@ -3111,7 +3025,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                               </button>
 
                               <button
-                                onClick={() => handleEliminarComite(comite.id)}
+                                onClick={() => handleEliminarComite(comite)}
                                 style={{
                                   padding: '0.5rem',
                                   borderRadius: 'var(--border-radius, 6px)',
@@ -3124,8 +3038,9 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                                   justifyContent: 'center'
                                 }}
                                 title={t('ui.deleteCommittee')}
+                                aria-label={`${t('ui.deleteCommittee')}: ${comite.nombre}`}
                               >
-                                <Trash2 size={16} />
+                                <Trash2 size={16} aria-hidden="true" />
                               </button>
                             </div>
                           </div>
@@ -3253,237 +3168,46 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       </div>
                     )}
 
-                    <form onSubmit={handleGuardarConfiguracionConferencia} style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '1.25rem'
-                    }}>
-                      <div style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
-                        gap: '1.25rem'
-                      }}>
-                        {/* 1. Nombre de la Conferencia */}
-                        <div>
-                          <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '700', marginBottom: '0.35rem' }}>
-                            {t('conferences.confName')}
-                          </label>
-                          <div style={{ position: 'relative' }}>
-                            <input
-                              type="text"
-                              value={confNombreInput}
-                              onChange={(e) => setConfNombreInput(e.target.value)}
-                              placeholder={t('conferences.confNamePlaceholder')}
-                              style={{
-                                width: '100%',
-                                padding: '0.65rem 0.85rem 0.65rem 2.4rem',
-                                borderRadius: 'var(--border-radius, 6px)',
-                                border: `1px solid ${borderCol}`,
-                                backgroundColor: headerBg,
-                                color: 'var(--text-color)',
-                                fontSize: '0.9rem'
-                              }}
-                            />
-                            <Building2
-                              size={16}
-                              style={{
-                                position: 'absolute',
-                                left: '12px',
-                                top: '50%',
-                                transform: 'translateY(-50%)',
-                                color: textMuted
-                              }}
-                            />
-                          </div>
-                        </div>
+                    <form onSubmit={handleGuardarConfiguracionConferencia} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '1.25rem', alignItems: 'start' }}>
+                        <label className="live-field">
+                          <span className="live-label">{t('conferences.confName')}</span>
+                          <input type="text" className="live-input" value={confNombreInput} onChange={(e) => setConfNombreInput(e.target.value)}
+                            placeholder={t('conferences.confNamePlaceholder')} />
+                        </label>
 
-                        {/* 2. Correo de Secretaría */}
-                        <div>
-                          <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '700', marginBottom: '0.35rem' }}>
-                            {t('ui.secretariatEmailAddressAdmin')}
-                          </label>
-                          <div style={{ position: 'relative' }}>
-                            <input
-                              type="email"
-                              value={confEmailAdminInput}
-                              onChange={(e) => setConfEmailAdminInput(e.target.value)}
-                              placeholder={t('ui.eGSecretaryGeneralHmunOrg')}
-                              style={{
-                                width: '100%',
-                                padding: '0.65rem 0.85rem 0.65rem 2.4rem',
-                                borderRadius: 'var(--border-radius, 6px)',
-                                border: `1px solid ${borderCol}`,
-                                backgroundColor: headerBg,
-                                color: 'var(--text-color)',
-                                fontSize: '0.9rem'
-                              }}
-                            />
-                            <Mail
-                              size={16}
-                              style={{
-                                position: 'absolute',
-                                left: '12px',
-                                top: '50%',
-                                transform: 'translateY(-50%)',
-                                color: textMuted
-                              }}
-                            />
-                          </div>
-                        </div>
+                        <label className="live-field">
+                          <span className="live-label">{t('ui.secretariatEmailAddressAdmin')}</span>
+                          <input type="email" className="live-input" value={confEmailAdminInput} onChange={(e) => setConfEmailAdminInput(e.target.value)}
+                            placeholder={t('ui.eGSecretaryGeneralHmunOrg')} />
+                        </label>
 
-                        {/* 3. PIN de Acceso General / Delegados */}
-                        <div style={{
-                          padding: '0.85rem',
-                          borderRadius: 'var(--border-radius, 6px)',
-                          backgroundColor: headerBg,
-                          border: `1px solid ${borderCol}`,
-                          display: 'flex',
-                          flexDirection: 'column',
-                          justifyContent: 'center',
-                          gap: '0.5rem'
-                        }}>
-                          <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.85rem', fontWeight: '700' }}>
-                            <input
-                              type="checkbox"
-                              checked={cambiarPinAcceso}
-                              onChange={(e) => setCambiarPinAcceso(e.target.checked)}
-                            />
+                        {/* PIN de acceso general (delegaciones) */}
+                        <div className="live-field">
+                          <label className="live-check">
+                            <input type="checkbox" checked={cambiarPinAcceso} onChange={(e) => setCambiarPinAcceso(e.target.checked)} />
                             {t('ui.protectDelegateAccessWithAPin')}
                           </label>
-
-                          {cambiarPinAcceso && (
-                            <div style={{ position: 'relative' }}>
-                              <input
-                                type={mostrarConfPinAcceso ? 'text' : 'password'}
-                                value={confPinAccesoInput}
-                                onChange={(e) => setConfPinAccesoInput(e.target.value)}
-                                placeholder={t('ui.newDelegateAccessPin')}
-                                style={{
-                                  width: '100%',
-                                  padding: '0.55rem 2.5rem 0.55rem 0.75rem',
-                                  borderRadius: 'var(--border-radius, 6px)',
-                                  border: `1px solid ${borderCol}`,
-                                  backgroundColor: bgCard,
-                                  color: 'var(--text-color)',
-                                  fontSize: '0.85rem'
-                                }}
-                              />
-                              <button
-                                type="button"
-                                onClick={() => setMostrarConfPinAcceso(!mostrarConfPinAcceso)}
-                                style={{
-                                  position: 'absolute',
-                                  right: '8px',
-                                  top: '50%',
-                                  transform: 'translateY(-50%)',
-                                  background: 'transparent',
-                                  border: 'none',
-                                  color: textMuted,
-                                  cursor: 'pointer'
-                                }}
-                              >
-                                {mostrarConfPinAcceso ? <EyeOff size={15} /> : <Eye size={15} />}
-                              </button>
-                            </div>
-                          )}
+                          {cambiarPinAcceso && campoPin({
+                            etiqueta: t('ui.newDelegateAccessPin'), valor: confPinAccesoInput, cambiar: setConfPinAccesoInput,
+                            ver: mostrarConfPinAcceso, alternar: setMostrarConfPinAcceso,
+                            pista: conferencia.requierePin ? t('ui.leaveBlankToKeepUnchanged') : t('ui.newDelegateAccessPin')
+                          })}
                         </div>
 
-                        {/* 4. Cambiar Contraseña / PIN de Secretaría (Admin) */}
-                        <div>
-                          <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '700', marginBottom: '0.35rem' }}>
-                            {t('ui.changeSecretariatPinPassword')}
-                          </label>
-                          <div style={{ position: 'relative' }}>
-                            <input
-                              type={mostrarConfNuevoPin ? 'text' : 'password'}
-                              value={confNuevoPinAdmin}
-                              onChange={(e) => setConfNuevoPinAdmin(e.target.value)}
-                              placeholder={t('ui.leaveBlankToKeepUnchanged')}
-                              style={{
-                                width: '100%',
-                                padding: '0.65rem 2.5rem 0.65rem 2.4rem',
-                                borderRadius: 'var(--border-radius, 6px)',
-                                border: `1px solid ${borderCol}`,
-                                backgroundColor: headerBg,
-                                color: 'var(--text-color)',
-                                fontSize: '0.9rem'
-                              }}
-                            />
-                            <Key
-                              size={16}
-                              style={{
-                                position: 'absolute',
-                                left: '12px',
-                                top: '50%',
-                                transform: 'translateY(-50%)',
-                                color: textMuted
-                              }}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setMostrarConfNuevoPin(!mostrarConfNuevoPin)}
-                              style={{
-                                position: 'absolute',
-                                right: '10px',
-                                top: '50%',
-                                transform: 'translateY(-50%)',
-                                background: 'transparent',
-                                border: 'none',
-                                color: textMuted,
-                                cursor: 'pointer'
-                              }}
-                            >
-                              {mostrarConfNuevoPin ? <EyeOff size={16} /> : <Eye size={16} />}
-                            </button>
-                          </div>
-                          <p style={{ margin: '0.4rem 0 0', fontSize: '0.75rem', color: 'var(--muted-text)', lineHeight: 1.45 }}>
-                            {t('ui.orgPinRecoveryHint')}
-                          </p>
-                          <span style={{ fontSize: '0.74rem', color: textMuted, marginTop: '0.25rem', display: 'block' }}>
-                            {t('ui.onlyEnterAValueToAssignANewSecretariatAccess')}
-                          </span>
+                        <div className="live-field">
+                          <span className="live-label" aria-hidden="true">{t('ui.changeSecretariatPinPassword')}</span>
+                          {campoPin({
+                            etiqueta: t('ui.changeSecretariatPinPassword'), valor: confNuevoPinAdmin, cambiar: setConfNuevoPinAdmin,
+                            ver: mostrarConfNuevoPin, alternar: setMostrarConfNuevoPin, pista: t('ui.leaveBlankToKeepUnchanged')
+                          })}
+                          <p className="live-help" style={{ margin: 0 }}>{t('ui.orgPinRecoveryHint')}</p>
                         </div>
                       </div>
 
-
-                        {/* Bloque de Autorización con PIN Actual y Botón Guardar */}
-                      <div style={{
-                        padding: '1rem',
-                        borderRadius: 'var(--border-radius, 6px)',
-                        backgroundColor: 'var(--accent-soft)',
-                        border: '1px solid var(--subborder-color)',
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '1rem',
-                        marginTop: '0.5rem'
-                      }}>
-                        <button
-                          type="submit"
-                          disabled={guardandoConfSettings}
-                          style={{
-                            padding: '0.75rem 1.5rem',
-                            borderRadius: 'var(--border-radius, 6px)',
-                            backgroundColor: 'var(--btn-bg)',
-                            color: 'var(--btn-text, #ffffff)',
-                            border: 'none',
-                            fontWeight: '650',
-                            fontSize: '0.85rem',
-                            cursor: guardandoConfSettings ? 'not-allowed' : 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '0.5rem',
-                            boxShadow: 'none',
-                            opacity: guardandoConfSettings ? 0.7 : 1,
-                            alignSelf: 'flex-end'
-                          }}
-                        >
-                          <Check size={18} />
-                          {guardandoConfSettings ? t('ui.savingToDatabase') : t('ui.saveSettingsToDatabase')}
-                        </button>
-                      </div>
+                      <button type="submit" className="live-btn live-btn-primary" disabled={guardandoConfSettings} style={{ alignSelf: 'flex-start' }}>
+                        <Check size={16} aria-hidden="true" /> {guardandoConfSettings ? t('ui.savingToDatabase') : t('ui.saveSettingsToDatabase')}
+                      </button>
                     </form>
                   </div>
                 )}
@@ -3534,7 +3258,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           padding: '0.65rem 1.25rem',
                           borderRadius: 'var(--border-radius, 6px)',
                           backgroundColor: 'var(--btn-bg)',
-                          color: 'var(--btn-text, #ffffff)',
+                          color: 'var(--btn-text)',
                           border: 'none',
                           fontSize: '0.88rem',
                           fontWeight: '650',
@@ -3553,11 +3277,15 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       onChange={handleImportarConferenciaJSON}
                     />
 
-                    <div
+                    <button
+                      type="button"
+                      disabled={importandoJSON}
                       onDragOver={handleDragOver}
                       onDrop={handleDrop}
                       onClick={() => fileInputRef.current?.click()}
                       style={{
+                        font: 'inherit',
+                        width: '100%',
                         border: `1.5px dashed ${isDraggingFile ? 'var(--accent-color)' : borderCol}`,
                         borderRadius: 'var(--border-radius, 6px)',
                         padding: '2.5rem 1.5rem',
@@ -3572,7 +3300,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         transition: 'border-color 0.15s ease'
                       }}
                     >
-                      <div style={{
+                      <span style={{
                         width: '48px',
                         height: '48px',
                         borderRadius: 'var(--border-radius, 6px)',
@@ -3582,17 +3310,17 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         alignItems: 'center',
                         justifyContent: 'center'
                       }}>
-                        <Upload size={24} />
-                      </div>
-                      <div>
+                        <Upload size={24} aria-hidden="true" />
+                      </span>
+                      <span>
                         <strong style={{ fontSize: '0.95rem', color: 'var(--text-color)', display: 'block', marginBottom: '0.2rem' }}>
                           {importandoJSON ? t('ui.importingJson') : t('ui.importJsonFile')}
                         </strong>
                         <span style={{ fontSize: '0.82rem', color: textMuted }}>
                           {t('conferences.backupDropzoneHint', 'Arrastra aquí el archivo JSON de respaldo o haz clic para seleccionarlo de tu dispositivo')}
                         </span>
-                      </div>
-                    </div>
+                      </span>
+                    </button>
                   </div>
                 )}
 
@@ -3609,7 +3337,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
             conferencia={conferencia}
             listaComites={listaComitesConsolidada}
             isAdmin={isAdminAuthenticated}
-            isLight={isLight}
             onRefresh={fetchResumen}
           />
         )}
@@ -3638,13 +3365,14 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 if (ext === 'xlsx' || ext === 'xls') {
                   newCountries = await parsearXLSX(file);
                 } else if (ext === 'csv' || ext === 'tsv' || ext === 'txt') {
-                  newCountries = parsearTexto(await file.text());
+                  newCountries = parsearTexto(await leerTexto(file));
                 } else if (ext === 'json') {
                   const raw = await file.text();
                   const norm = normalizarDatosComite(raw, file.name.replace(/\.json$/i, ''));
                   if (norm?.paises?.length > 0) newCountries = norm.paises;
                 }
-                if (!newCountries?.length) throw new Error('empty');
+                newCountries = sinRepetidas(newCountries || []);
+                if (!newCountries.length) throw new Error('empty');
                 setPaises(newCountries);
                 setGuardadoFeedback(t('flow.countriesImportedFromFile', { count: newCountries.length, file: file.name }));
               } catch (errDrop) {
@@ -3668,17 +3396,16 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
             padding: '1rem'
           }}
         >
-          <div style={{
+          <div ref={editorRef} role="dialog" aria-modal="true" aria-label={nombreComite || comiteEnEdicion.nombre || t('ui.committeeName')} style={{
             backgroundColor: bgCard,
             border: `1px solid ${borderCol}`,
-            borderRadius: '20px',
+            borderRadius: 'var(--border-radius, 6px)',
             width: '96vw',
             maxWidth: '1440px',
             height: '94vh',
             maxHeight: '94vh',
             display: 'flex',
             flexDirection: 'column',
-            boxShadow: '0 25px 60px rgba(0,0,0,0.6)',
             overflow: 'hidden'
           }}>
             {/* Header Modal Editor de Alta Productividad */}
@@ -3718,6 +3445,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         setComiteEnEdicion(prev => prev ? { ...prev, nombre: val } : null);
                       }}
                       placeholder={t('ui.committeeName')}
+                      aria-label={t('ui.committeeName')}
                       style={{
                         padding: '0.45rem 0.85rem',
                         borderRadius: 'var(--border-radius, 6px)',
@@ -3733,7 +3461,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     <code style={{
                       fontSize: '0.74rem',
                       color: textMuted,
-                      backgroundColor: isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.06)',
+                      backgroundColor: 'var(--input-bg)',
                       padding: '0.2rem 0.5rem',
                       borderRadius: '6px'
                     }}>
@@ -3752,7 +3480,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       alignItems: 'center',
                       gap: '0.3rem'
                     }}>
-                      <Users size={12} /> {paises.length} {t('ui.delegations')}
+                      <Users size={12} /> {t('counts.delegations', { count: paises.length })}
                     </span>
 
                     <span style={{
@@ -3760,13 +3488,13 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       fontWeight: '700',
                       padding: '0.2rem 0.6rem',
                       borderRadius: '6px',
-                      backgroundColor: 'var(--success-soft)',
-                      color: 'var(--success-color)',
+                      backgroundColor: 'var(--input-bg)',
+                      color: textMuted,
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.3rem'
                     }}>
-                      <Globe size={12} /> {(agendaSesion?.temas || []).length} {t('ui.topics')}
+                      <Globe size={12} /> {t('counts.topics', { count: (agendaSesion?.temasPropuestos || []).length })}
                     </span>
 
                     <span style={{
@@ -3798,7 +3526,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     padding: '0.55rem 1rem',
                     borderRadius: 'var(--border-radius, 6px)',
                     backgroundColor: 'var(--btn-bg)',
-                    color: 'var(--btn-text, #ffffff)',
+                    color: 'var(--btn-text)',
                     border: 'none',
                     fontWeight: '650',
                     fontSize: '0.85rem',
@@ -3814,13 +3542,13 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
 
                 <button
                   type="button"
-                  onClick={() => handleEliminarComite(comiteEnEdicion.id)}
+                  onClick={() => handleEliminarComite(comiteEnEdicion)}
                   style={{
                     padding: '0.55rem 0.95rem',
                     borderRadius: 'var(--border-radius, 6px)',
-                    backgroundColor: isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.15)',
-                    color: '#ef4444',
-                    border: '1px solid rgba(239, 68, 68, 0.35)',
+                    backgroundColor: 'var(--danger-soft)',
+                    color: 'var(--danger-color)',
+                    border: '1px solid var(--danger-color)',
                     fontWeight: '700',
                     fontSize: '0.85rem',
                     cursor: 'pointer',
@@ -3841,7 +3569,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     padding: '0.55rem 1.25rem',
                     borderRadius: 'var(--border-radius, 6px)',
                     backgroundColor: 'var(--btn-bg)',
-                    color: 'var(--btn-text, #ffffff)',
+                    color: 'var(--btn-text)',
                     border: 'none',
                     fontWeight: '650',
                     fontSize: '0.88rem',
@@ -3858,7 +3586,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   type="button"
                   onClick={handleCerrarEditorComite}
                   style={{
-                    background: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)',
+                    background: 'var(--input-bg)',
                     border: 'none',
                     borderRadius: 'var(--border-radius, 6px)',
                     color: 'var(--text-color)',
@@ -3869,6 +3597,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     justifyContent: 'center'
                   }}
                   title={t('ui.saveAndCloseWindow')}
+                  aria-label={t('ui.saveAndCloseWindow')}
                 >
                   <X size={20} />
                 </button>
@@ -3878,8 +3607,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
             {guardadoFeedback && (
               <div style={{
                 padding: '0.75rem 1.75rem',
-                backgroundColor: isLight ? '#dcfce7' : 'rgba(34, 197, 94, 0.2)',
-                color: isLight ? '#15803d' : '#4ade80',
+                backgroundColor: 'var(--success-soft)',
+                color: 'var(--success-color)',
                 fontSize: '0.85rem',
                 fontWeight: '700',
                 display: 'flex',
@@ -3904,7 +3633,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 style={{
                   padding: '0.6rem 1.15rem',
                   borderRadius: 'var(--border-radius, 6px)',
-                  border: 'none',
                   backgroundColor: secretariaWidgetTab === 'AGENDA' ? 'var(--accent-soft)' : 'transparent',
                   color: secretariaWidgetTab === 'AGENDA' ? 'var(--accent-color)' : textMuted,
                   border: secretariaWidgetTab === 'AGENDA' ? '1px solid var(--accent-color)' : '1px solid transparent',
@@ -3925,7 +3653,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 style={{
                   padding: '0.6rem 1.15rem',
                   borderRadius: 'var(--border-radius, 6px)',
-                  border: 'none',
                   backgroundColor: secretariaWidgetTab === 'IMPORTAR' ? 'var(--accent-soft)' : 'transparent',
                   color: secretariaWidgetTab === 'IMPORTAR' ? 'var(--accent-color)' : textMuted,
                   border: secretariaWidgetTab === 'IMPORTAR' ? '1px solid var(--accent-color)' : '1px solid transparent',
@@ -3942,7 +3669,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 <span style={{
                   padding: '0.1rem 0.45rem',
                   borderRadius: 'var(--border-radius, 6px)',
-                  backgroundColor: secretariaWidgetTab === 'IMPORTAR' ? 'var(--btn-bg)' : (isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'),
+                  backgroundColor: secretariaWidgetTab === 'IMPORTAR' ? 'var(--btn-bg)' : 'var(--input-bg)',
                   color: secretariaWidgetTab === 'IMPORTAR' ? '#ffffff' : textMuted,
                   fontSize: '0.72rem',
                   fontWeight: '800'
@@ -3956,7 +3683,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 style={{
                   padding: '0.6rem 1.15rem',
                   borderRadius: 'var(--border-radius, 6px)',
-                  border: 'none',
                   backgroundColor: secretariaWidgetTab === 'MATRIZ' ? 'var(--accent-soft)' : 'transparent',
                   color: secretariaWidgetTab === 'MATRIZ' ? 'var(--accent-color)' : textMuted,
                   border: secretariaWidgetTab === 'MATRIZ' ? '1px solid var(--accent-color)' : '1px solid transparent',
@@ -3973,7 +3699,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 <span style={{
                   padding: '0.1rem 0.45rem',
                   borderRadius: 'var(--border-radius, 6px)',
-                  backgroundColor: secretariaWidgetTab === 'MATRIZ' ? 'var(--btn-bg)' : (isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'),
+                  backgroundColor: secretariaWidgetTab === 'MATRIZ' ? 'var(--btn-bg)' : 'var(--input-bg)',
                   color: secretariaWidgetTab === 'MATRIZ' ? '#ffffff' : textMuted,
                   fontSize: '0.72rem',
                   fontWeight: '800'
@@ -3987,7 +3713,6 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                 style={{
                   padding: '0.6rem 1.15rem',
                   borderRadius: 'var(--border-radius, 6px)',
-                  border: 'none',
                   backgroundColor: secretariaWidgetTab === 'AJUSTES' ? 'var(--accent-soft)' : 'transparent',
                   color: secretariaWidgetTab === 'AJUSTES' ? 'var(--accent-color)' : textMuted,
                   border: secretariaWidgetTab === 'AJUSTES' ? '1px solid var(--accent-color)' : '1px solid transparent',
@@ -4029,7 +3754,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
               flex: 1,
               overflowY: 'auto',
               padding: '1.75rem',
-              backgroundColor: isLight ? '#f8fafc' : 'rgba(0, 0, 0, 0.2)'
+              backgroundColor: 'var(--bg-color)'
             }}>
               <Suspense fallback={<div style={{ textAlign: 'center', padding: '3rem', fontSize: '1rem', fontWeight: '700' }}>{t('ui.loadingSettingsModule')}</div>}>
                 {secretariaWidgetTab === 'AGENDA' && <EstablecerAgenda />}
@@ -4048,8 +3773,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       backgroundColor: bgCard,
                       border: `1px solid ${borderCol}`,
                       borderRadius: 'var(--border-radius, 6px)',
-                      padding: '1.5rem',
-                      boxShadow: '0 4px 15px rgba(0,0,0,0.03)'
+                      padding: '1.5rem'
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.35rem' }}>
                         <Lock size={20} color="var(--accent-color)" />
@@ -4065,6 +3789,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         <div style={{ position: 'relative', maxWidth: '420px' }}>
                           <input
                             type={mostrarComiteEditorPinMesa ? 'text' : 'password'}
+                            aria-label={t('ui.chairPin')}
                             value={comiteEditorPinMesa ?? ''}
                             onChange={(e) => setComiteEditorPinMesa(e.target.value)}
                             placeholder={comiteEditorTienePin ? t('ui.chairPin') : t('ui.leaveBlankForAccessWithoutAPin')}
@@ -4091,6 +3816,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                           <button
                             type="button"
                             onClick={() => setMostrarComiteEditorPinMesa(!mostrarComiteEditorPinMesa)}
+                            aria-label={mostrarComiteEditorPinMesa ? t('ui.hidePin') : t('ui.showPin')}
                             style={{
                               position: 'absolute',
                               right: '10px',
@@ -4108,7 +3834,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
 
                         {comiteEditorTienePin ? (
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <span style={{ fontSize: '0.8rem', color: '#10b981', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                            <span style={{ fontSize: '0.8rem', color: 'var(--success-color)', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                               <CheckCircle2 size={14} /> {t('ui.pinConfiguredForThisCommittee')}
                             </span>
                             <button
@@ -4117,7 +3843,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                               style={{
                                 background: 'transparent',
                                 border: 'none',
-                                color: '#ef4444',
+                                color: 'var(--danger-color)',
                                 fontSize: '0.78rem',
                                 fontWeight: '700',
                                 cursor: 'pointer'
@@ -4139,8 +3865,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                       backgroundColor: bgCard,
                       border: `1px solid ${borderCol}`,
                       borderRadius: 'var(--border-radius, 6px)',
-                      padding: '1.5rem',
-                      boxShadow: '0 4px 15px rgba(0,0,0,0.03)'
+                      padding: '1.5rem'
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.35rem' }}>
                         <Sliders size={20} color="var(--accent-color)" />
@@ -4154,20 +3879,21 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
 
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.75rem' }}>
                         {[
-                          { id: 'formal', label: t('header.stateFormal'), desc: t('ui.standardSpeakersList'), color: 'var(--success-color)' },
-                          { id: 'informal', label: t('ui.informalCaucus'), desc: t('ui.moderatedUnmoderatedDebate'), color: 'var(--warning-color)' },
-                          { id: 'receso', label: t('conferences.statusRecess'), desc: t('ui.debateBreakOrRecess'), color: 'var(--muted-text)' },
-                          { id: 'votacion', label: t('conferences.statusVoting'), desc: t('ui.draftResolutionVoting'), color: 'var(--info-color)' }
+                          { id: 'formal', label: t('header.stateFormal'), desc: t('ui.standardSpeakersList') },
+                          { id: 'informal', label: t('ui.informalCaucus'), desc: t('ui.moderatedUnmoderatedDebate') },
+                          { id: 'receso', label: t('conferences.statusRecess'), desc: t('ui.debateBreakOrRecess') },
+                          { id: 'votacion', label: t('conferences.statusVoting'), desc: t('ui.draftResolutionVoting') }
                         ].map((modo) => (
                           <button
                             key={modo.id}
                             type="button"
+                            aria-pressed={comiteEditorTipoSesion === modo.id}
                             onClick={() => setComiteEditorTipoSesion(modo.id)}
                             style={{
                               padding: '1rem',
                               borderRadius: 'var(--border-radius, 6px)',
-                              border: `2px solid ${comiteEditorTipoSesion === modo.id ? modo.color : borderCol}`,
-                              backgroundColor: comiteEditorTipoSesion === modo.id ? (isLight ? `${modo.color}15` : `${modo.color}25`) : headerBg,
+                              border: `1px solid ${comiteEditorTipoSesion === modo.id ? 'var(--accent-color)' : borderCol}`,
+                              backgroundColor: comiteEditorTipoSesion === modo.id ? 'var(--accent-soft)' : headerBg,
                               textAlign: 'left',
                               cursor: 'pointer',
                               display: 'flex',
@@ -4176,7 +3902,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                               transition: 'all 0.15s ease'
                             }}
                           >
-                            <span style={{ fontSize: '0.92rem', fontWeight: '800', color: comiteEditorTipoSesion === modo.id ? modo.color : 'var(--text-color)' }}>
+                            <span style={{ fontSize: '0.92rem', fontWeight: '800', color: comiteEditorTipoSesion === modo.id ? 'var(--accent-color)' : 'var(--text-color)' }}>
                               {modo.label}
                             </span>
                             <span style={{ fontSize: '0.74rem', color: textMuted }}>
@@ -4196,16 +3922,15 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                         style={{
                           padding: '0.85rem 1.75rem',
                           borderRadius: 'var(--border-radius, 6px)',
-                          backgroundColor: '#22c55e',
-                          color: '#ffffff',
+                          backgroundColor: 'var(--btn-bg)',
+                          color: 'var(--btn-text)',
                           border: 'none',
                           fontWeight: '800',
                           fontSize: '0.95rem',
                           cursor: 'pointer',
                           display: 'flex',
                           alignItems: 'center',
-                          gap: '0.5rem',
-                          boxShadow: '0 4px 15px rgba(34, 197, 94, 0.4)'
+                          gap: '0.5rem'
                         }}
                       >
                         <Check size={18} /> {guardandoComite ? t('ui.saving') : t('ui.saveCommitteeSettings')}
@@ -4236,15 +3961,14 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
           zIndex: 9999,
           padding: '1rem'
         }}>
-          <div style={{
+          <div ref={pinRef} role="dialog" aria-modal="true" aria-label={t('ui.chairPin2')} style={{
             backgroundColor: bgCard,
             border: `1px solid ${borderCol}`,
             borderRadius: 'var(--border-radius, 6px)',
             padding: '1.75rem',
             width: '100%',
             maxWidth: '400px',
-            textAlign: 'center',
-            boxShadow: '0 10px 30px rgba(0,0,0,0.3)'
+            textAlign: 'center'
           }}>
             <div style={{
               width: '48px',
@@ -4330,7 +4054,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                     padding: '0.65rem',
                     borderRadius: 'var(--border-radius, 6px)',
                     backgroundColor: 'var(--btn-bg)',
-                    color: 'var(--btn-text, #ffffff)',
+                    color: 'var(--btn-text)',
                     border: 'none',
                     fontWeight: '650',
                     fontSize: '0.85rem',

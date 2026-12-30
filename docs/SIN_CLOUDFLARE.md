@@ -69,7 +69,7 @@ Para volver a cerrarlo: `sudo iptables -D INPUT -p tcp -m state --state NEW -m t
 
 ## Páginas para buscadores
 
-`/privacy`, `/terms` y `/create-conference` tienen su propio HTML (`dist/privacy.html`…), con título, canónica y texto propios, para los buscadores que no ejecutan JavaScript. Lo genera el *build* desde `es.json` ([search-pages.mjs](../scripts/support/search-pages.mjs)). Nginx lo sirve con el `location` de esas tres rutas; con el sitio de Nginx anterior siguen respondiendo la portada, como antes. Tras publicar: `curl -s https://openmun.app/privacy | grep canonical` debe dar `https://openmun.app/privacy`.
+Las páginas del *sitemap* (`/privacy`, `/terms`, `/create-conference`, `/aprender` y `/debates`) tienen su propio HTML (`dist/privacy.html`…), con título, canónica y texto propios, para los buscadores que no ejecutan JavaScript. Lo genera el *build* desde `es.json` o desde los textos de la página ([search-pages.mjs](../scripts/support/search-pages.mjs)). Nginx lo sirve con el `location` de esas rutas, y quita la barra final (`/privacy/` → `/privacy`); con el sitio de Nginx anterior siguen respondiendo la portada, como antes. Tras publicar: `curl -s https://openmun.app/privacy | grep canonical` debe dar `https://openmun.app/privacy`.
 
 ## Volver atrás
 

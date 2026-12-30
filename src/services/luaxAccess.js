@@ -279,6 +279,7 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
     createCommittee: (id, body) => call(key('org', id), 'committee.create', body).then(done),
     updateCommittee: (id, conferenceId, body) => call(current(key('org', conferenceId)) ? key('org', conferenceId) : key('chair', id),
       'committee.update', { comiteId: id, ...body }).then(done),
+    addCountries: (id, conferenceId, paises) => call(key('org', conferenceId), 'committee.addCountries', { comiteId: id, paises }),
     deleteCommittee: (id, conferenceId) => call(key('org', conferenceId), 'committee.delete', { comiteId: id }).then(done),
     getCommitteeHistory: (id, conferenceId) =>
       request(committeePath(id) + '/historial-respaldo', { scope: key('org', conferenceId) }),
@@ -322,16 +323,29 @@ export function createLuaxAccess(baseUrl, fetcher = fetch, now = Date.now, gatew
           data.conferenceId !== conferenceId) throw unauthorized();
       remember(data, committeeId);
     },
+    // Another tab of this same Mesa, in this browser, hands over its session (services/canalLocal.js).
+    adoptSession(data) {
+      if (!validSession(data) || data.role !== 'chair' || !data.committeeId) return false;
+      sessions.set(key(data.role, data.committeeId), data);
+      persist();
+      return true;
+    },
     getSummary,
     listDocuments: (id, conferenceId) => call(committeeScope(id, conferenceId), 'documents.list', { comiteId: id }),
     reviewDocument: (id, conferenceId, body) => call(committeeScope(id, conferenceId), 'documents.review', { comiteId: id, ...body }).then(done),
     setDocumentVisibility: (id, conferenceId, body) => call(committeeScope(id, conferenceId), 'documents.visibility', { comiteId: id, ...body }),
     deleteDocument: (id, conferenceId, documentId) => call(committeeScope(id, conferenceId), 'documents.delete', { comiteId: id, id: documentId }).then(done),
-    async uploadDocument(id, conferenceId, { tipo, file, nombre, pais, titulo, publico }) {
+    endorseDocument: (id, conferenceId, body) => call(committeeScope(id, conferenceId), 'documents.endorse', { comiteId: id, ...body }),
+    setEndorsementThreshold: (id, conferenceId, minimo) => call(committeeScope(id, conferenceId), 'documents.threshold', { comiteId: id, minimo }),
+    async uploadDocument(id, conferenceId, { tipo, file, nombre, pais, titulo, publico, recibido, version }) {
       const params = new URLSearchParams({ tipo, nombre: nombre || file?.name || 'documento' });
       if (pais) params.set('pais', pais);
       if (titulo) params.set('titulo', titulo);
       if (typeof publico === 'boolean') params.set('publico', publico ? '1' : '0');
+      if (recibido) {
+        params.set('recibido', '1');
+        params.set('version', String(version ?? 0));
+      }
       const response = await fileRequest(committeePath(id) + '/documentos?' + params, committeeScope(id, conferenceId),
         { method: 'POST', body: file, type: file?.type || 'application/octet-stream' });
       const data = await response.json().catch(() => null);

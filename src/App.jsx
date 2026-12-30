@@ -10,7 +10,7 @@ import AvisoConexion from './components/common/AvisoConexion';
 import LegalBanner from './components/common/LegalBanner';
 import RootErrorBoundary from './components/common/RootErrorBoundary';
 import { lazyWithRetry } from './utils/lazyWithRetry';
-import { useRouter } from './utils/router';
+import { conferenciaDeRuta, getNormalizedRoute, useRouter } from './utils/router';
 import { luaxAccess } from './services/luaxAccess';
 import { sesionGuardada } from './utils/salaEnVivo';
 import {
@@ -34,6 +34,8 @@ const ConferenceView = lazyWithRetry(() => import('./components/views/Conference
 const CreateConferenceView = lazyWithRetry(() => import('./components/views/CreateConferenceView'), 'CreateConferenceView');
 const PrivacyPolicyPage = lazyWithRetry(() => import('./components/pages/PrivacyPolicyPage'), 'PrivacyPolicyPage');
 const TermsConditionsPage = lazyWithRetry(() => import('./components/pages/TermsConditionsPage'), 'TermsConditionsPage');
+const AprenderPage = lazyWithRetry(() => import('./components/pages/AprenderPage'), 'AprenderPage');
+const DebatesPage = lazyWithRetry(() => import('./components/pages/DebatesPage'), 'DebatesPage');
 const AdminPage = lazyWithRetry(() => import('./components/pages/AdminPage'), 'AdminPage');
 
 
@@ -52,25 +54,27 @@ function AppContent() {
           mode: e.detail.mode || 'explore'
         });
         setViewMode('conference');
+        // La página de crear conferencia tiene su propia dirección: sin salir de ella, seguiría encima.
+        if (getNormalizedRoute() === 'create-conference') navigateTo('/');
       } else if (e.detail?.view === 'create-conference') {
         setViewMode('create-conference');
       }
     };
     window.addEventListener('openmun_navigate_view', handleNavigateView);
     return () => window.removeEventListener('openmun_navigate_view', handleNavigateView);
-  }, [setViewMode]);
+  }, [setViewMode, navigateTo]);
 
   // index.html says canonical "/"; the pages in sitemap.xml with their own content point to themselves.
   useEffect(() => {
     const link = document.querySelector('link[rel="canonical"]');
     if (!link) return;
-    const own = { privacy: '/privacy', terms: '/terms', 'create-conference': '/create-conference' };
+    const own = { privacy: '/privacy', terms: '/terms', 'create-conference': '/create-conference', debates: '/debates', aprender: '/aprender' };
     link.href = 'https://openmun.app' + (own[route] || '/');
   }, [route]);
 
   useEffect(() => {
     if (route === 'privacy') return;
-    if (route === 'terms') return;
+    if (['terms', 'debates', 'aprender'].includes(route)) return; // these pages set their own title
     if (route === 'create-conference' || viewMode === 'create-conference') {
       document.title = t('pageTitles.createConference');
       return;
@@ -115,18 +119,23 @@ function AppContent() {
       const params = new URLSearchParams(window.location.search);
       const isLocal = params.get('local') === 'true';
       const mode = params.get('mode');
+      const confDeRuta = conferenciaDeRuta(window.location.pathname);
+      // Ya se sabe cuál es: la dirección vuelve a la raíz, que es donde el resto de la aplicación escribe la suya.
+      if (confDeRuta) window.history.replaceState({}, document.title, `/?mode=conference&conf=${confDeRuta}`);
 
-      if (mode === 'conference' || params.get('conf')) {
+      if (mode === 'conference' || (!mode && params.get('conf')) || confDeRuta) {
         setConferenceParams({
-          confId: params.get('conf') || '',
+          confId: confDeRuta || params.get('conf') || '',
           mode: params.get('admin') === 'true' ? 'admin' : 'explore'
         });
         setViewMode('conference');
       } else if (mode === 'create-conference' || mode === 'crear-conferencia') {
         setViewMode('create-conference');
-      } else if (isLocal && (mode === 'secretariat' || mode === 'staff')) {
-        // Pestaña de Secretaría o Staff abierta por la Mesa desde «Sala en vivo»: entra por el
-        // servidor en el comité de la Mesa con la contraseña que esta guardó en el navegador.
+      } else if (isLocal && mode === 'secretariat') {
+        // «Mesa privada» en este navegador: LiveRoomContext la lleva a donde esté la Mesa, en Local o en la sala.
+      } else if (isLocal && mode === 'staff') {
+        // Pestaña de Staff abierta por la Mesa desde «Sala en vivo»: entra por el servidor en el comité
+        // de la Mesa con la contraseña que esta guardó en el navegador.
         joinRoom({ targetRole: mode, sameBrowser: true });
       } else if ((mode === 'secretariat' || mode === 'staff') && viewMode === mode) {
         // Reloaded: LiveRoomContext kept this screen because the tab still holds this role's session.
@@ -156,6 +165,18 @@ function AppContent() {
     }
   }, [joinRoom, setViewMode, viewMode]);
 
+  // Al salir de la conferencia, su dirección se va con ella: recargar no vuelve a abrirla.
+  const vistaAnterior = useRef(viewMode);
+  useEffect(() => {
+    const salia = vistaAnterior.current === 'conference' && viewMode !== 'conference';
+    vistaAnterior.current = viewMode;
+    const url = new URL(window.location.href);
+    if (!salia || !url.searchParams.has('conf')) return;
+    url.searchParams.delete('conf');
+    if (url.searchParams.get('mode') === 'conference') url.searchParams.delete('mode');
+    window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+  }, [viewMode]);
+
   // Si la ruta solicitada es Privacidad o Términos, renderizamos su página específica
   if (route === 'privacy') {
     return (
@@ -169,6 +190,22 @@ function AppContent() {
     return (
       <Suspense fallback={<PageSkeleton isLight={isLight} />}>
         <TermsConditionsPage isLight={isLight} onBack={() => navigateTo('/')} />
+      </Suspense>
+    );
+  }
+
+  if (route === 'aprender') {
+    return (
+      <Suspense fallback={<PageSkeleton isLight={isLight} />}>
+        <AprenderPage onBack={() => navigateTo('/')} />
+      </Suspense>
+    );
+  }
+
+  if (route === 'debates') {
+    return (
+      <Suspense fallback={<PageSkeleton isLight={isLight} />}>
+        <DebatesPage onBack={() => navigateTo('/')} />
       </Suspense>
     );
   }

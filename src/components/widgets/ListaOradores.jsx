@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
-import { Search, Trash2, Plus, ArrowUpDown, GripVertical, Mic } from 'lucide-react';
+import { Trash2, ArrowUpDown, GripVertical, Mic } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { figuraAusente } from '../../utils/paises';
+import { haEmpezado } from '../../utils/estadoSala';
+import { useColas } from '../../hooks/useColas';
+import AnadirALista from '../common/AnadirALista';
 import CountryFlag from '../common/CountryFlag';
 import EmptyState from '../common/EmptyState';
 import { useTranslation } from 'react-i18next';
@@ -10,32 +14,17 @@ const ListaOradores = () => {
   const {
     paises,
     oradoresCola,
-    agregarOrador,
+    relojDebateState,
     removerOrador,
-    vaciarOradoresGSL,
     ordenarOradoresGSLAlfabetico,
     reordenarOradoresGSL
   } = useSession();
 
-  const [busqueda, setBusqueda] = useState('');
+  const { vaciar } = useColas();
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [dragOverIndex, setDragOverIndex] = useState(null);
 
-  // Filtrar lista de países disponibles que no estén en la cola
-  const paisesDisponibles = paises.filter(p => 
-    p.nombre.toLowerCase().includes(busqueda.toLowerCase()) &&
-    !oradoresCola.some(o => o.nombre === p.nombre)
-  );
-
-  const handleSeleccionarPaisAñadir = (paisObj) => {
-    agregarOrador(paisObj);
-    setBusqueda('');
-  };
-
-  const handleVaciarLista = () => {
-    if (oradoresCola.length === 0) return;
-    vaciarOradoresGSL();
-  };
+  const hablando = haEmpezado(relojDebateState, 'GSL', oradoresCola[0]);
 
   return (
     <div style={{
@@ -84,7 +73,7 @@ const ListaOradores = () => {
 
           <button
             type="button"
-            onClick={handleVaciarLista}
+            onClick={() => vaciar('GSL')}
             disabled={oradoresCola.length === 0}
             title={t('ui.removeAllSpeakersFromTheGslList')}
             style={{
@@ -109,83 +98,7 @@ const ListaOradores = () => {
         </div>
       </div>
 
-      {/* Buscador / Añadir País */}
-      <div style={{ position: 'relative' }}>
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          backgroundColor: 'var(--input-bg)',
-          border: '1px solid var(--border-color)',
-          borderRadius: '6px',
-          padding: '0.35rem 0.6rem',
-          gap: '0.4rem'
-        }}>
-          <Search size={15} style={{ opacity: 0.5 }} />
-          <input
-            type="text"
-            placeholder={t('timers.addCountryQueuePlaceholder', 'Añadir país a la cola...')}
-            value={busqueda}
-            onChange={e => setBusqueda(e.target.value)}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--text-color)',
-              outline: 'none',
-              fontSize: '0.85rem',
-              width: '100%'
-            }}
-          />
-        </div>
-
-        {/* Dropdown de sugerencias de búsqueda */}
-        {busqueda.trim().length > 0 && (
-          <div style={{
-            position: 'absolute',
-            top: '100%',
-            left: 0,
-            right: 0,
-            backgroundColor: 'var(--panel-color)',
-            border: '1px solid var(--border-color)',
-            borderRadius: '6px',
-            marginTop: '4px',
-            maxHeight: '160px',
-            overflowY: 'auto',
-            zIndex: 10,
-            boxShadow: '0 8px 20px rgba(0,0,0,0.35)'
-          }}>
-            {paisesDisponibles.length === 0 ? (
-              <div style={{ padding: '0.5rem', fontSize: '0.8rem', opacity: 0.5, textAlign: 'center' }}>
-                {t('countries.noMatchingResults', 'Sin resultados coincidentes')}
-              </div>
-            ) : (
-              paisesDisponibles.map(p => (
-                <div
-                  key={p.id}
-                  onClick={() => handleSeleccionarPaisAñadir(p)}
-                  style={{
-                    padding: '0.45rem 0.75rem',
-                    fontSize: '0.85rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    borderBottom: '1px solid var(--subborder-color)',
-                    color: 'var(--text-color)'
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--card-header-bg)'}
-                  onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
-                >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <CountryFlag bandera={p.bandera} nombre={p.nombre} size="sm" />
-                    <span>{p.nombre}</span>
-                  </span>
-                  <Plus size={14} style={{ opacity: 0.7 }} />
-                </div>
-              ))
-            )}
-          </div>
-        )}
-      </div>
+      <AnadirALista destino="GSL" placeholder={t('timers.addCountryQueuePlaceholder')} />
 
       {/* Lista Vertical de Oradores */}
       <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.35rem', paddingRight: '2px' }}>
@@ -270,7 +183,12 @@ const ListaOradores = () => {
                     #{index + 1}
                   </span>
                   <CountryFlag bandera={orador.bandera} nombre={orador.nombre} size="md" />
+                  {/* En una columna estrecha la etiqueta baja de línea: no tapa el botón de quitar. */}
+                  <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.2rem 0.5rem', minWidth: 0 }}>
                   <span style={{
+                    minWidth: 0,
+                    overflowWrap: 'break-word',
+                    hyphens: 'auto', hyphenateLimitChars: '10 5 4',
                     fontWeight: esActual ? '800' : (esSiguiente ? '750' : '600'),
                     fontSize: esActual ? '0.95rem' : '0.88rem',
                     color: 'var(--text-color)'
@@ -282,27 +200,31 @@ const ListaOradores = () => {
                       fontSize: '0.65rem',
                       backgroundColor: 'var(--success-solid)',
                       color: '#ffffff',
-                      padding: '0.1rem 0.4rem',
+                      padding: '0.1rem 0.3rem',
                       borderRadius: '3px',
+                      whiteSpace: 'nowrap',
                       fontWeight: '800'
                     }}>
-                      {t('timers.speaking', 'HABLANDO')}
+                      {t(hablando ? 'timers.speaking' : 'timers.upNow')}
                     </span>
                   )}
+                  {figuraAusente(paises, orador.nombre) && <small className="etiqueta-ausente">{t('timers.absent')}</small>}
                   {esSiguiente && (
                     <span style={{
                       fontSize: '0.68rem',
                       backgroundColor: 'var(--accent-soft)',
                       color: 'var(--accent-color)',
                       border: '1px solid var(--accent-color)',
-                      padding: '0.12rem 0.45rem',
+                      padding: '0.12rem 0.3rem',
                       borderRadius: '3px',
+                      whiteSpace: 'nowrap',
                       fontWeight: '800',
                       letterSpacing: '0.03em'
                     }}>
                       {t('timers.next', 'SIGUIENTE')}
                     </span>
                   )}
+                  </span>
                 </div>
 
                 {/* Botón de acción: Quitar de la lista */}

@@ -22,6 +22,8 @@ const ConsoleNavbar = ({
   agendaSesion,
   tipoSesion,
   cambiarTipoSesion,
+  deshacer,
+  reloj,
   activeTab,
   setActiveTab,
   tabs = [],
@@ -48,6 +50,13 @@ const ConsoleNavbar = ({
   const sidebarId = useId();
   const { tabsNavRef, indicatorStyle } = useTabIndicator(activeTab, tabs);
   const { toggleMaximize } = useFullscreen();
+
+  // Al elegir algo del panel, el foco pasa al botón del menú: un botón enfocado mantiene el panel a la vista
+  // (index.css), y el diálogo que se abra se lo devolvería al cerrarse con Escape.
+  const cerrarDesdeDentro = () => {
+    setIsToolsOpen(false);
+    toggleBtnRef.current?.focus({ preventScroll: true });
+  };
 
   // Cerrar el panel al cambiar de pestaña
   useEffect(() => {
@@ -106,7 +115,7 @@ const ConsoleNavbar = ({
   }, [backDropdownOpen, setBackDropdownOpen]);
 
   const handleExitClick = async () => {
-    setIsToolsOpen(false);
+    cerrarDesdeDentro();
     if (!onExit) return;
     if (exitConfirmMessage) {
       const confirmed = await confirm({
@@ -267,6 +276,8 @@ const ConsoleNavbar = ({
           roleBadge={roleBadge}
           roomId={roomId}
           liveRoom={liveRoom}
+          deshacer={deshacer}
+          reloj={reloj}
         />}
         {children}
       </header>
@@ -278,7 +289,7 @@ const ConsoleNavbar = ({
       >
         <aside id={sidebarId} className="dashboard-sidebar" aria-label={t('header.tools', 'Herramientas')}>
           {/* Información de sala y conexiones */}
-          {roomId && (
+          {roomId && liveRoom !== false && (
             <div className="dashboard-toolbar-actions">
               <div style={{
                 padding: '8px 10px',
@@ -296,7 +307,7 @@ const ConsoleNavbar = ({
                 </div>
                 {connectedPeersCount !== undefined && (
                   <div style={{ color: 'var(--muted-text)', fontSize: '0.7rem' }}>
-                    {connectedPeersCount} {t('liveSession.connectedCount', 'conectados')}
+                    {t('counts.connected', { count: connectedPeersCount })}
                   </div>
                 )}
               </div>
@@ -306,7 +317,7 @@ const ConsoleNavbar = ({
           {/* Acciones contextuales / personalizadas de la vista */}
           {sidebarActions && (
             <div className="dashboard-toolbar-actions" onClick={(event) => {
-              if (event.target.closest('button')) setIsToolsOpen(false);
+              if (event.target.closest('button')) cerrarDesdeDentro();
             }}>
               {sidebarActions}
             </div>
@@ -322,7 +333,7 @@ const ConsoleNavbar = ({
                     key={idx}
                     type="button"
                     onClick={() => {
-                      setIsToolsOpen(false);
+                      cerrarDesdeDentro();
                       opt.onClick();
                     }}
                     style={opt.danger ? { color: 'var(--danger-color)' } : {}}
@@ -345,17 +356,18 @@ const ConsoleNavbar = ({
             >
               {isLight ? <Moon size={16} /> : <Sun size={16} />}
             </button>
-            <button
+            {/* El iPhone no deja poner una página a pantalla completa */}
+            {globalThis.document?.fullscreenEnabled && <button
               type="button"
               onClick={toggleMaximize}
               title={t('header.fullscreen', 'Pantalla completa (F11)')}
             >
               <Maximize2 size={16} />
-            </button>
+            </button>}
             <button
               type="button"
               onClick={() => {
-                setIsToolsOpen(false);
+                cerrarDesdeDentro();
                 if (setIsAccessOpen) setIsAccessOpen(true);
               }}
               title={t('accessibility.title', 'Accesibilidad y tema')}

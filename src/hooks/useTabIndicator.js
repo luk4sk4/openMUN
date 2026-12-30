@@ -12,7 +12,7 @@ export function useTabIndicator(activeTab, tabs) {
     const nav = tabsNavRef.current;
     if (!nav || nav.hidden) return;
 
-    if (activeTab && window.matchMedia('(max-width: 768px)').matches) {
+    if (activeTab && window.matchMedia('(max-width: 768px), (pointer: coarse)').matches) {
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
 

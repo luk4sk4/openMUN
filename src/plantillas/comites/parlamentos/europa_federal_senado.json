@@ -1,0 +1,271 @@
+{
+  "id": "europa_federal_senado",
+  "nombre": "Europa Federal: Senado de los Estados",
+  "descripcion": "Los 27 estados con el mismo peso: cuatro senadores cada uno. Ninguna ley federal sale sin su voto.",
+  "categoria": "Parlamento / Europa Federal",
+  "aviso": "Escenario ficticio: una Europa federal con dos cámaras. Las reglas son una propuesta de OpenMUN y se pueden cambiar.",
+  "camara": {
+    "disposicion": "hemiciclo",
+    "total": 108,
+    "unidad": "senadores",
+    "mayorias": [
+      {
+        "nombre": "Ley federal",
+        "votos": 55
+      },
+      {
+        "nombre": "Reforma constitucional (dos tercios)",
+        "votos": 72
+      }
+    ]
+  },
+  "terminos": {
+    "delegacion": "Estado federado",
+    "mesa": "Presidencia del Senado"
+  },
+  "turnos": [
+    {
+      "nombre": "Estado ponente",
+      "segundos": 180
+    },
+    {
+      "nombre": "Turno por estado",
+      "segundos": 90
+    },
+    {
+      "nombre": "Conciliación con la Cámara",
+      "segundos": 900
+    }
+  ],
+  "temas": [
+    "Ejército federal europeo",
+    "Impuesto federal y deuda común",
+    "¿Qué competencias se quedan los estados?"
+  ],
+  "panel": [
+    "hemiciclo",
+    "orden_debate",
+    "dos_camaras"
+  ],
+  "pareja": "europa_federal_camara",
+  "fuentes": [],
+  "actualizado": "2026-12-27",
+  "paises": [
+    {
+      "nombre": "Alemania",
+      "siglas": "DE",
+      "escanos": 4,
+      "bandera": "de",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Austria",
+      "siglas": "AT",
+      "escanos": 4,
+      "bandera": "at",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Bélgica",
+      "siglas": "BE",
+      "escanos": 4,
+      "bandera": "be",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Bulgaria",
+      "siglas": "BG",
+      "escanos": 4,
+      "bandera": "bg",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Chequia",
+      "siglas": "CZ",
+      "escanos": 4,
+      "bandera": "cz",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Chipre",
+      "siglas": "CY",
+      "escanos": 4,
+      "bandera": "cy",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Croacia",
+      "siglas": "HR",
+      "escanos": 4,
+      "bandera": "hr",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Dinamarca",
+      "siglas": "DK",
+      "escanos": 4,
+      "bandera": "dk",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Eslovaquia",
+      "siglas": "SK",
+      "escanos": 4,
+      "bandera": "sk",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Eslovenia",
+      "siglas": "SI",
+      "escanos": 4,
+      "bandera": "si",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "España",
+      "siglas": "ES",
+      "escanos": 4,
+      "bandera": "es",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Estonia",
+      "siglas": "EE",
+      "escanos": 4,
+      "bandera": "ee",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Finlandia",
+      "siglas": "FI",
+      "escanos": 4,
+      "bandera": "fi",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Francia",
+      "siglas": "FR",
+      "escanos": 4,
+      "bandera": "fr",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Grecia",
+      "siglas": "GR",
+      "escanos": 4,
+      "bandera": "gr",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Hungría",
+      "siglas": "HU",
+      "escanos": 4,
+      "bandera": "hu",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Irlanda",
+      "siglas": "IE",
+      "escanos": 4,
+      "bandera": "ie",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Italia",
+      "siglas": "IT",
+      "escanos": 4,
+      "bandera": "it",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Letonia",
+      "siglas": "LV",
+      "escanos": 4,
+      "bandera": "lv",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Lituania",
+      "siglas": "LT",
+      "escanos": 4,
+      "bandera": "lt",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Luxemburgo",
+      "siglas": "LU",
+      "escanos": 4,
+      "bandera": "lu",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Malta",
+      "siglas": "MT",
+      "escanos": 4,
+      "bandera": "mt",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Países Bajos",
+      "siglas": "NL",
+      "escanos": 4,
+      "bandera": "nl",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Polonia",
+      "siglas": "PL",
+      "escanos": 4,
+      "bandera": "pl",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Portugal",
+      "siglas": "PT",
+      "escanos": 4,
+      "bandera": "pt",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Rumanía",
+      "siglas": "RO",
+      "escanos": 4,
+      "bandera": "ro",
+      "veto": false,
+      "estatus": "Ausente"
+    },
+    {
+      "nombre": "Suecia",
+      "siglas": "SE",
+      "escanos": 4,
+      "bandera": "se",
+      "veto": false,
+      "estatus": "Ausente"
+    }
+  ]
+}

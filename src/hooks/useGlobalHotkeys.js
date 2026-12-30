@@ -1,14 +1,15 @@
 import { DASHBOARD_TABS } from '../utils/dashboardTabs';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 // May a one-key shortcut act now? Not while someone writes, not on a held key (it would advance
-// several speakers), not behind an open dialog, and Space on a focused button presses that button.
-export function atajoPermitido(e, enfocado, dialogoAbierto) {
+// several speakers), not behind an open dialog, and Space on a button reached with the keyboard presses
+// that button. conPuntero: the last button was clicked, and only kept the focus: Space is the clock's.
+export function atajoPermitido(e, enfocado, dialogoAbierto, conPuntero = false) {
   if (e.repeat || dialogoAbierto) return false;
   const tag = enfocado?.tagName?.toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select' || enfocado?.isContentEditable) return false;
   const pulsable = tag === 'button' || tag === 'a' || tag === 'summary' || Boolean(enfocado?.getAttribute?.('role'));
-  return !(e.code === 'Space' && pulsable);
+  return !(e.code === 'Space' && pulsable && !conPuntero);
 }
 const DIALOGO = '[aria-modal="true"], dialog[open]';
 
@@ -17,10 +18,22 @@ export function useGlobalHotkeys({
   onOpenCommandPalette,
   onOpenQuickAddCountry,
   onSwitchTab,
+  onTogglePuntuar,
+  onUndo,
+  onRedo,
   tabs = DASHBOARD_TABS
 }) {
+  const conPuntero = useRef(false);
+  useEffect(() => {
+    const alPulsar = () => { conPuntero.current = true; };
+    window.addEventListener('pointerdown', alPulsar, true);
+    return () => window.removeEventListener('pointerdown', alPulsar, true);
+  }, []);
+
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if (['Tab', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) conPuntero.current = false;
+
       // 1. Abrir Command Palette (Ctrl+K o Cmd+K) - Funciona incluso dentro de inputs
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -39,7 +52,18 @@ export function useGlobalHotkeys({
         }
       }
 
-      if (!atajoPermitido(e, document.activeElement, document.querySelector(DIALOGO))) return;
+      if (!atajoPermitido(e, document.activeElement, document.querySelector(DIALOGO), conPuntero.current)) return;
+
+      // Ctrl+Z / Ctrl+Mayús+Z (o Ctrl+Y) -> deshacer y rehacer. En un campo de texto deshace lo escrito.
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && ['z', 'y'].includes(e.key.toLowerCase())) {
+        const rehace = e.shiftKey || e.key.toLowerCase() === 'y';
+        const orden = rehace ? onRedo : onUndo;
+        if (orden) {
+          e.preventDefault();
+          orden();
+        }
+        return;
+      }
 
       // 3.1 Tecla A -> Buscador rápido de país para añadir al debate activo
       if (e.key.toLowerCase() === 'a' && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -48,9 +72,18 @@ export function useGlobalHotkeys({
         return;
       }
 
+      // 3.2 Tecla P -> Panel para puntuar delegaciones
+      if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && !e.altKey && onTogglePuntuar) {
+        e.preventDefault();
+        onTogglePuntuar();
+        return;
+      }
+
       // 4. Espacio -> Iniciar / Pausar Cronómetro Activo
       if (e.code === 'Space') {
         e.preventDefault();
+        // Un botón enfocado se pulsaría al soltar la tecla.
+        if (document.activeElement !== document.body) document.activeElement?.blur?.();
         window.dispatchEvent(new CustomEvent('openmun_hotkey_toggle_timer'));
         return;
       }
@@ -90,6 +123,9 @@ export function useGlobalHotkeys({
     onOpenCommandPalette,
     onOpenQuickAddCountry,
     onSwitchTab,
+    onTogglePuntuar,
+    onUndo,
+    onRedo,
     tabs
   ]);
 }

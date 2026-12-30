@@ -13,6 +13,7 @@ const EmptyState = ({
   onSecondaryAction,
   badge,
   compact = false,
+  children,
   style = {}
 }) => {
   return (
@@ -151,6 +152,8 @@ const EmptyState = ({
           )}
         </div>
       )}
+
+      {children}
     </div>
   );
 };

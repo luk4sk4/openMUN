@@ -55,6 +55,14 @@ export function createGateway(baseUrl, { connect = io, timeout = 15000, dispatch
     return entry;
   }
 
+  // A tablet left aside is frozen: it comes back with a connection that looks open but that the server already
+  // closed, and until its timer runs what comes from the room is missing. Asking Socket.IO whether the last
+  // ping is overdue (what it does itself before sending) closes that connection, and it connects again.
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    for (const { socket } of connections.values()) if (socket.connected) socket.io?.engine?._hasPingExpired?.();
+  });
+
   function ready(socket) {
     if (socket.connected) return Promise.resolve();
     return new Promise((resolve, reject) => {

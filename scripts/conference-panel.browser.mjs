@@ -67,13 +67,13 @@ test('the committee editor takes a dropped list and can be closed when saving fa
   try {
     const save = page.getByRole('button', { name: 'Guardar Cambios' });
     const shut = () => page.locator('button:has(svg.lucide-x):not([role=region] *)').last().click();
-    await page.getByRole('button', { name: 'Gestionar' }).first().click();
+    await page.getByRole('button', { name: 'Preparar comité' }).first().click();
     await save.waitFor();
     await shut();
     await save.waitFor({ state: 'detached' });
     assert.ok(!refuse.calls.includes('committee.update'), 'nothing changed, nothing saved');
 
-    await page.getByRole('button', { name: 'Gestionar' }).first().click();
+    await page.getByRole('button', { name: 'Preparar comité' }).first().click();
     const file = await page.evaluateHandle(() => {
       const data = new DataTransfer();
       data.items.add(new File(['Italia\nGrecia\n'], 'paises.csv'));
@@ -85,6 +85,27 @@ test('the committee editor takes a dropped list and can be closed when saving fa
     await shut();
     await page.getByRole('button', { name: 'Cerrar sin guardar' }).click();
     await save.waitFor({ state: 'detached' });
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
+test('the committee editor counts the topics as they are written and closes with Escape', { timeout: 60_000 }, async () => {
+  const { page, errors, close } = await panel('admin');
+  try {
+    await page.getByRole('button', { name: 'Preparar comité' }).first().click();
+    const editor = page.getByRole('dialog', { name: 'Consejo Uno' });
+    await editor.getByText('0 temas', { exact: true }).waitFor();
+    const topic = editor.getByRole('textbox', { name: 'Añadir Punto de Agenda' });
+    await topic.fill('Acceso al agua');
+    await topic.press('Enter');
+    await editor.getByText('1 tema', { exact: true }).waitFor();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/committee-editor.png` });
+    await editor.getByRole('button', { name: /Ajustes/ }).last().click();
+    await editor.getByText('Sin PIN, este comité solo puede abrirlo la organización.').waitFor();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/committee-settings.png` });
+    await editor.getByRole('button', { name: 'Guardar y cerrar ventana' }).waitFor();
+    await page.keyboard.press('Escape');
+    await editor.waitFor({ state: 'detached' });
     assert.deepEqual(errors, []);
   } finally { await close(); }
 });
@@ -122,7 +143,7 @@ test('a committee that cannot be opened is told in a notice, not in an alert box
   const { page, errors, refuse, close } = await panel('admin');
   try {
     refuse.action = 'committee.get';
-    await page.getByRole('button', { name: 'Gestionar' }).first().click();
+    await page.getByRole('button', { name: 'Preparar comité' }).first().click();
     await page.getByRole('region', { name: 'Notificaciones' }).getByText(/Error al cargar el comité: No hay conexión/).first().waitFor();
     assert.deepEqual(errors, []);
   } finally { await close(); }
@@ -194,9 +215,13 @@ test('importing the same copy twice adds its notices and tasks once', { timeout:
     await page.getByRole('button', { name: 'Copia de Seguridad' }).first().click();
     const input = page.locator('input[type="file"][accept*="json"]').last();
     const drop = () => input.setInputFiles({ name: 'copia.json', mimeType: 'application/json', buffer: Buffer.from(copy) });
+    // It says what the copy brings before adding it.
+    const restore = () => page.getByRole('dialog', { name: 'Recuperar la copia' }).getByRole('button', { name: 'Recuperar', exact: true }).click();
     await drop();
-    await page.getByText('Se restauraron 0 comités, 1 avisos y 2 tareas.').waitFor();
+    await restore();
+    await page.getByText('Recuperado: 0 comités, 1 aviso y 2 tareas.').waitFor();
     await drop();
+    await restore();
     await page.getByText('3 avisos o tareas ya estaban y no se han repetido.').waitFor();
     const stored = await page.evaluate(async () => {
       const { default: service } = await import('/src/services/conferenceService.js');

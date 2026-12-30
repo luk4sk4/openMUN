@@ -6,15 +6,6 @@ import { Globe, Users, Shield, Landmark, Flag, Layers, Briefcase } from 'lucide-
 // (backend/luax/src/realtime/handlers/notices.js); aquí solo se ponen nombres a los destinos, se
 // arman las opciones del selector y se recuerda qué avisos ha enviado o descartado esta persona.
 
-// Destinos de toda la conferencia. SECRETARIA y ORGANIZACION son la organización (rol org), no la
-// Secretaría de un comité.
-export const CODIGOS_DESTINO = {
-  GLOBAL: 'GLOBAL',
-  SECRETARIA: 'SECRETARIA',
-  STAFF_ALL: 'STAFF_ALL',
-  CHAIRS_ALL: 'CHAIRS_ALL'
-};
-
 // Destinos de un rol en un comité: <prefijo><id del comité>. El orden importa: SECRETARIA_COMITE_
 // va antes que cualquier comprobación de SECRETARIA.
 const PREFIJOS_ROL_COMITE = ['CHAIR_', 'STAFF_COMITE_', 'SECRETARIA_COMITE_', 'BACKROOM_', 'DELEGADOS_'];
@@ -38,8 +29,10 @@ export const desglosarDestino = (codigo) => {
     : { comite: raw.toLowerCase(), prefijo: null };
 };
 
-const nombreComite = (comiteId, comites = []) =>
-  (comites || []).find(c => String(c?.id).toLowerCase() === String(comiteId).toLowerCase())?.nombre || comiteId;
+// Mientras no han llegado los nombres de los comités no se enseña su código, que no le dice nada a nadie.
+const nombreComite = (comiteId, comites = []) => comites?.length
+  ? comites.find(c => String(c?.id).toLowerCase() === String(comiteId).toLowerCase())?.nombre || comiteId
+  : '…';
 
 // Opciones de un comité concreto, en el orden en que se ofrecen.
 const opcionesDeComite = (comiteId) => [
@@ -251,7 +244,7 @@ export const puedeBorrarAviso = (aviso, rolActual = null, comiteActual = null) =
   if (esRolOrganizacion(rolActual)) return true;
   if (obtenerAvisosPropios().includes(String(aviso.id ?? aviso))) return true;
   const rol = String(rolActual || '').trim().toLowerCase();
-  if ((rol === 'chair' || rol === 'mesa') && comiteActual) {
+  if (['chair', 'mesa', 'secretariat'].includes(rol) && comiteActual) {
     const { comite } = desglosarDestino(aviso.comite_id);
     return Boolean(comite) && comite === String(comiteActual).toLowerCase();
   }

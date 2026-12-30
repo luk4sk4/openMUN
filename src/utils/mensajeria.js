@@ -9,7 +9,7 @@ export function destinoRespuesta(nota) {
 }
 
 // El nombre de quien escribe o recibe una nota, en el idioma de la pantalla. Las delegaciones ya lo son.
-const NOMBRE_DEL_DESTINO = { CHAIR: 'ui.chair', SECRETARIA: 'messaging.secretariat', SECRETARIAT: 'messaging.secretariat', TODOS: 'ui.entireRoom' };
+const NOMBRE_DEL_DESTINO = { CHAIR: 'ui.chair', SECRETARIA: 'messaging.secretariat', SECRETARIAT: 'messaging.secretariat', STAFF: 'messaging.staff', BACKROOM: 'messaging.backroom', TODOS: 'ui.entireRoom' };
 export function nombreEnNota(quien, t) {
   const clave = NOMBRE_DEL_DESTINO[quien];
   return clave ? t(clave) : quien;
@@ -22,8 +22,8 @@ export function destinosPermitidos(rol, ajustes = {}) {
   const aOtros = !delegado || ajustes?.allowDelegateNotes !== false;
   return {
     roles: [
-      ...(!delegado || ajustes?.allowChairNotes !== false ? ['CHAIR'] : []),
-      ...(aOtros ? ['STAFF', 'SECRETARIA'] : []),
+      ...(!delegado || ajustes?.allowChairNotes !== false ? ['CHAIR', 'SECRETARIA'] : []),
+      ...(aOtros ? ['STAFF'] : []),
       'BACKROOM',
       ...(delegado ? [] : ['TODOS'])
     ],

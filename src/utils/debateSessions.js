@@ -15,6 +15,7 @@ export function sesionDelRegistro(item, sesiones) {
   return sesiones.findLast(inicio => fecha !== null && inicio <= fecha) ?? 'SIN_SESION';
 }
 
-export function necesitaConfirmarSesion(ultimaActividad, ahora = Date.now()) {
-  return Number.isFinite(ultimaActividad) && ahora - ultimaActividad >= DEBATE_BREAK_MS;
+// ultimoInicio: si la Mesa ya abrió otra sesión a mano después de la última actividad, no hay nada que preguntar.
+export function necesitaConfirmarSesion(ultimaActividad, ahora = Date.now(), ultimoInicio = 0) {
+  return Number.isFinite(ultimaActividad) && ultimoInicio <= ultimaActividad && ahora - ultimaActividad >= DEBATE_BREAK_MS;
 }

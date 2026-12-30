@@ -1,15 +1,18 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   BookOpen, FileText, ScrollText, Download, Trash2, CheckCircle2, ChevronDown, ChevronRight, Search, HardDrive, AlertCircle,
   FileSignature, Eye, EyeOff, Scale, PenLine
 } from 'lucide-react';
-import ZonaArchivo from './ZonaArchivo';
+import ZonaArchivo, { BotonArchivo } from './ZonaArchivo';
+import ResolucionFila from './ResolucionFila';
+import MinimoAvales from './MinimoAvales';
+import { ayuda, botonSecundario, campo, fila, mismaDelegacion, pastilla } from './estilos';
 import { resolucionSeAbre } from '../../hooks/useResolucionesComite';
 import { useConfirm } from '../../context/ConfirmContext';
 import { mensajeErrorServidor } from '../../utils/mensajesServidor';
 import {
-  LIMITES_POR_DEFECTO, MAXIMO_GUIAS, borrarDocumento, cambiarVisibilidad, descargarDocumento, documentosDisponibles,
+  LIMITES_POR_DEFECTO, MAXIMO_GUIAS, avalarResolucion, borrarDocumento, cambiarVisibilidad, descargarDocumento, documentosDisponibles, fijarMinimoAvales,
   listarDocumentos, problemaArchivo, revisarDocumento, subirDocumento, tamanoLegible
 } from '../../services/documentos';
 
@@ -26,26 +29,7 @@ const tarjeta = {
 };
 const titulo = { margin: 0, display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.95rem', fontWeight: '700', color: 'var(--text-color)' };
 const subtitulo = { margin: 0, fontSize: '0.84rem', fontWeight: '700', color: 'var(--text-color)' };
-const ayuda = { margin: 0, fontSize: '0.76rem', color: 'var(--muted-text)', lineHeight: 1.45 };
-const fila = {
-  display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap',
-  padding: '0.6rem 0.7rem', border: '1px solid var(--subborder-color)', borderRadius: 'var(--border-radius, 6px)',
-  backgroundColor: 'var(--card-header-bg)', minWidth: 0
-};
-const botonSecundario = {
-  display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: 'transparent',
-  border: '1px solid var(--border-color)', borderRadius: 'var(--border-radius, 6px)', color: 'var(--text-color)',
-  padding: '0.35rem 0.65rem', fontSize: '0.76rem', fontWeight: '700', cursor: 'pointer', flexShrink: 0
-};
-const campo = {
-  width: '100%', boxSizing: 'border-box', padding: '0.5rem 0.65rem', fontSize: '0.84rem', color: 'var(--text-color)',
-  backgroundColor: 'var(--bg-color)', border: '1px solid var(--border-color)', borderRadius: 'var(--border-radius, 6px)'
-};
 const etiquetaCampo = { display: 'flex', flexDirection: 'column', gap: '0.3rem', fontSize: '0.76rem', fontWeight: '700' };
-const pastilla = {
-  display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.7rem', fontWeight: '800',
-  padding: '0.12rem 0.5rem', borderRadius: '100px', border: '1px solid var(--border-color)', whiteSpace: 'nowrap'
-};
 const ESTILO_ESTADO = {
   pendiente: { bg: 'var(--warning-soft)', color: 'var(--warning-color)' },
   revisado: { bg: 'var(--accent-soft)', color: 'var(--accent-color)' },
@@ -79,7 +63,6 @@ const fecha = (valor, idioma) => {
   const d = new Date(valor);
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(idioma || undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 };
-const mismaDelegacion = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 
 // Documentos de un comité para el rol que lo abre:
 //   · Normas de la conferencia: un archivo para toda la conferencia; lo sube la organización.
@@ -88,8 +71,10 @@ const mismaDelegacion = (a, b) => String(a || '').trim().toLowerCase() === Strin
 //     (las ve el comité) o privadas (solo Mesa y organización).
 //   · Documento de posición: lo sube cada delegación; la Mesa lo revisa (comentario, estado y, si
 //     quiere, un archivo corregido que sustituye al de la delegación) y decide si es público (lo ve
-//     todo el comité) o privado. La delegación sube una nueva versión que reemplaza la anterior.
-//   · Resoluciones: borradores de delegaciones o de la Mesa; la Mesa aprueba una, que se conserva
+//     todo el comité) o privado. Si la delegación lo entregó por correo o en mano, la Mesa lo añade en
+//     su nombre y así consta. La delegación sube una nueva versión que reemplaza la anterior.
+//   · Resoluciones: borradores de delegaciones o de la Mesa, que las delegaciones patrocinan o
+//     firman hasta reunir el mínimo para presentarse (informativo); la Mesa aprueba una, que se conserva
 //     con el comité. Los borradores no aprobados se borran un mes después de su último cambio.
 //     En el panel de la Mesa, cada borrador se puede abrir en el controlador de enmiendas
 //     (onAbrirEnControlador), que señala el que tiene abierto (documentoEnControlador).
@@ -97,7 +82,7 @@ const mismaDelegacion = (a, b) => String(a || '').trim().toLowerCase() === Strin
 export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = null, paises = [], onAbrirEnControlador = null, documentoEnControlador = null }) {
   const { t, i18n } = useTranslation();
   const confirm = useConfirm();
-  const [datos, setDatos] = useState({ documentos: [], limites: LIMITES_POR_DEFECTO, cuota: null });
+  const [datos, setDatos] = useState({ documentos: [], limites: LIMITES_POR_DEFECTO, cuota: null, avales: null });
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
   const [aviso, setAviso] = useState(null);
@@ -116,14 +101,19 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
   const esDelegacion = rol === 'delegate';
   const disponible = documentosDisponibles(comiteId, conferenciaId);
 
+  const ultimaPeticion = useRef(0);
   const cargar = useCallback(async () => {
     if (!disponible) return;
+    // Con muchas firmas seguidas hay varias peticiones a la vez: solo cuenta la última.
+    const peticion = ++ultimaPeticion.current;
     try {
       const resultado = await listarDocumentos(comiteId, conferenciaId);
+      if (peticion !== ultimaPeticion.current) return;
       setDatos({
         documentos: Array.isArray(resultado?.documentos) ? resultado.documentos : [],
-        limites: { ...LIMITES_POR_DEFECTO, ...(resultado?.limites || {}) },
-        cuota: resultado?.cuota || null
+        limites: { ...LIMITES_POR_DEFECTO, ...resultado?.limites },
+        cuota: resultado?.cuota || null,
+        avales: resultado?.avales || null // sin él, un servidor que aún no lleva firmas
       });
       setError(null);
     } catch (err) {
@@ -201,6 +191,48 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
       type: 'danger'
     });
     if (ok) await accion('borrar:' + doc.id, () => borrarDocumento(comiteId, conferenciaId, doc.id), t('documents.deleted'));
+  };
+
+  // Su error se muestra en la propia fila: en un móvil, el aviso general queda fuera de la pantalla.
+  const avalar = async (doc, tipo) => {
+    try {
+      await avalarResolucion(comiteId, conferenciaId, doc.id, tipo);
+      return null;
+    } catch (err) {
+      return mensajeErrorServidor(err, t);
+    } finally {
+      await cargar();
+    }
+  };
+
+  // Por debajo del mínimo de firmas se puede aprobar igual, tras confirmarlo.
+  const aprobar = async (doc) => {
+    const aprobada = doc.estado === 'aprobada';
+    const firmas = doc.avales?.length || 0;
+    if (!aprobada && datos.avales && firmas < datos.avales.minimo) {
+      const ok = await confirm({
+        title: t('documents.endorsements.approveTitle'),
+        message: t('documents.endorsements.approveBelow', { v0: doc.titulo || doc.nombre, v1: firmas, count: datos.avales.minimo }),
+        confirmText: t('documents.endorsements.approveAnyway'),
+        cancelText: t('common.cancel', 'Cancelar'),
+        type: 'warning'
+      });
+      if (!ok) return;
+    }
+    await accion('revisar:' + doc.id, () => revisarDocumento(comiteId, conferenciaId, { id: doc.id, estado: aprobada ? 'borrador' : 'aprobada' }),
+      aprobada ? t('documents.resolutions.unapproved') : t('documents.resolutions.approvedMsg', { v0: doc.titulo || doc.nombre }));
+  };
+
+  // El documento que una delegación entregó por correo o en mano: consta a su nombre. Lleva la versión que
+  // la Mesa tiene delante, para que el servidor no sustituya una que la delegación acabe de enviar.
+  const anadirRecibido = (nombre, doc, archivo) => subir('recibido:' + nombre, 'posicion', archivo,
+    { pais: nombre, recibido: true, version: doc?.version ?? 0 }, t('documents.position.receivedUploaded', { v0: nombre }));
+
+  // Quién subió un documento de posición, cuando no fue la propia delegación.
+  const autoria = (doc) => {
+    if (!doc.subidoPorRol || doc.subidoPorRol === 'delegate') return null;
+    if (!doc.recibido) return t('documents.position.correctedByChair');
+    return doc.subidoPorRol === 'org' ? t('documents.position.addedByOrg') : t('documents.position.addedByChair');
   };
 
   const visibilidad = (doc, publico, mensaje) =>
@@ -432,8 +464,8 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
                   </div>
                   <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)' }}>
                     {detalle(miPosicion)}
-                    {miPosicion.subidoPorRol && miPosicion.subidoPorRol !== 'delegate' && (
-                      <> · <PenLine size={11} aria-hidden="true" style={{ verticalAlign: '-1px' }} /> {t('documents.position.correctedByChair')}</>
+                    {autoria(miPosicion) && (
+                      <> · <PenLine size={11} aria-hidden="true" style={{ verticalAlign: '-1px' }} /> {autoria(miPosicion)}</>
                     )}
                   </span>
                   {miPosicion.comentario && (
@@ -514,13 +546,16 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
                           <Visibilidad publico={doc.publico} texto={textoVisibilidadPosicion(doc.publico)} />
                         </>
                       ) : <Estado estado="falta" texto={t('documents.position.missing')} />}
-                      {doc && botonBajar(doc)}
+                      {doc ? botonBajar(doc) : (
+                        <BotonArchivo etiqueta={t('documents.position.add')} descripcion={t('documents.position.addFor', { v0: nombre })} estilo={botonSecundario}
+                          ocupado={ocupado === 'recibido:' + nombre} onArchivo={(archivo) => anadirRecibido(nombre, null, archivo)} />
+                      )}
                     </div>
                     {expandida && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', paddingLeft: '1.6rem' }}>
                         <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', overflowWrap: 'anywhere' }}>
                           {doc.nombre} · {detalle(doc)}
-                          {doc.subidoPorRol && doc.subidoPorRol !== 'delegate' && ` · ${t('documents.position.correctedByChair')}`}
+                          {autoria(doc) && ` · ${autoria(doc)}`}
                         </span>
                         <label style={etiquetaCampo}>
                           {t('documents.position.commentLabel')}
@@ -551,6 +586,8 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
                             {doc.publico ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />}
                             {doc.publico ? t('documents.position.makePrivate') : t('documents.position.makePublic')}
                           </button>
+                          <BotonArchivo etiqueta={t('documents.position.replaceReceived')} descripcion={`${t('documents.position.replaceReceived')}: ${nombre}`}
+                            estilo={botonSecundario} ocupado={ocupado === 'recibido:' + nombre} onArchivo={(archivo) => anadirRecibido(nombre, doc, archivo)} />
                           {botonBorrar(doc, t('documents.position.deleteConfirm', { v0: nombre }))}
                         </div>
                       </div>
@@ -570,45 +607,52 @@ export default function DocumentosComite({ comiteId, conferenciaId, rol, pais = 
         <div>
           <h3 id={`docs-resolucion-${comiteId}`} style={titulo}><ScrollText size={17} aria-hidden="true" style={{ color: 'var(--accent-color)' }} /> {t('documents.resolutions.title')}</h3>
           <p style={{ ...ayuda, marginTop: '0.25rem' }}>{t('documents.resolutions.help')}</p>
+          {datos.avales && !esMesa && <p style={{ ...ayuda, marginTop: '0.4rem' }}>{t('documents.endorsements.help', { count: datos.avales.minimo })}</p>}
+          {datos.avales && esDelegacion && !pais && resoluciones.length > 0 && <p style={{ ...ayuda, marginTop: '0.4rem' }}>{t('documents.endorsements.chooseDelegation')}</p>}
         </div>
+        {datos.avales && esMesa && (
+          <MinimoAvales avales={datos.avales} ocupado={ocupado === 'minimo'}
+            onGuardar={minimo => accion('minimo', () => fijarMinimoAvales(comiteId, conferenciaId, minimo),
+              minimo === null ? t('documents.endorsements.minimumNowAutomatic') : t('documents.endorsements.minimumSaved', { count: minimo }))} />
+        )}
         {resoluciones.length === 0 && !cargando && <p style={ayuda}>{t('documents.resolutions.none')}</p>}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
           {resoluciones.map(doc => {
             const propia = esDelegacion && pais && mismaDelegacion(doc.pais, pais);
             return (
-              <div key={doc.id} style={fila}>
-                <ScrollText size={16} aria-hidden="true" style={{ color: 'var(--muted-text)', flexShrink: 0 }} />
-                <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <span style={{ fontWeight: '700', fontSize: '0.84rem', overflowWrap: 'anywhere' }}>{doc.titulo || doc.nombre}</span>
-                    <Estado estado={doc.estado} texto={textoEstado(doc.estado)} />
-                    {documentoEnControlador === doc.id && (
-                      <span style={{ fontSize: '0.7rem', fontWeight: '700', color: 'var(--accent-color)', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
-                        <FileSignature size={12} aria-hidden="true" /> {t('amendmentsSync.inController')}
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)' }}>
-                    {(doc.pais || t('documents.resolutions.byChair'))} · {detalle(doc)}
-                  </div>
-                </div>
-                {botonBajar(doc)}
-                {onAbrirEnControlador && resolucionSeAbre(doc) && (
-                  <button type="button" style={botonSecundario} disabled={Boolean(ocupado)} onClick={() => abrirEnControlador(doc)}
-                    aria-label={`${t('amendmentsSync.openInController')}: ${doc.titulo || doc.nombre}`}>
-                    <FileSignature size={13} aria-hidden="true" /> {t('amendmentsSync.openInController')}
-                  </button>
-                )}
-                {revisa && (
-                  <button type="button" disabled={ocupado === 'revisar:' + doc.id}
-                    onClick={() => accion('revisar:' + doc.id, () => revisarDocumento(comiteId, conferenciaId, { id: doc.id, estado: doc.estado === 'aprobada' ? 'borrador' : 'aprobada' }),
-                      doc.estado === 'aprobada' ? t('documents.resolutions.unapproved') : t('documents.resolutions.approvedMsg', { v0: doc.titulo || doc.nombre }))}
-                    style={doc.estado === 'aprobada' ? botonSecundario : { ...botonSecundario, backgroundColor: 'var(--btn-bg)', color: 'var(--btn-text)', border: 'none' }}>
-                    {doc.estado === 'aprobada' ? t('documents.resolutions.unapprove') : <><CheckCircle2 size={13} aria-hidden="true" /> {t('documents.resolutions.approve')}</>}
-                  </button>
-                )}
-                {(esMesa || (propia && doc.estado !== 'aprobada')) && botonBorrar(doc, t('documents.resolutions.deleteConfirm', { v0: doc.titulo || doc.nombre }))}
-              </div>
+              <ResolucionFila
+                key={doc.id}
+                doc={doc}
+                detalle={detalle(doc)}
+                minimo={datos.avales?.minimo ?? null}
+                sinPasarLista={Boolean(datos.avales?.automatico && !datos.avales.presentes)}
+                pais={pais}
+                onAvalar={esDelegacion && pais ? tipo => avalar(doc, tipo) : null}
+                pastillas={<>
+                  <Estado estado={doc.estado} texto={textoEstado(doc.estado)} />
+                  {documentoEnControlador === doc.id && (
+                    <span style={{ fontSize: '0.7rem', fontWeight: '700', color: 'var(--accent-color)', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
+                      <FileSignature size={12} aria-hidden="true" /> {t('amendmentsSync.inController')}
+                    </span>
+                  )}
+                </>}
+                acciones={<>
+                  {botonBajar(doc)}
+                  {onAbrirEnControlador && resolucionSeAbre(doc) && (
+                    <button type="button" style={botonSecundario} disabled={Boolean(ocupado)} onClick={() => abrirEnControlador(doc)}
+                      aria-label={`${t('amendmentsSync.openInController')}: ${doc.titulo || doc.nombre}`}>
+                      <FileSignature size={13} aria-hidden="true" /> {t('amendmentsSync.openInController')}
+                    </button>
+                  )}
+                  {revisa && (
+                    <button type="button" disabled={ocupado === 'revisar:' + doc.id} onClick={() => aprobar(doc)}
+                      style={doc.estado === 'aprobada' ? botonSecundario : { ...botonSecundario, background: 'var(--btn-bg)', color: 'var(--btn-text)', border: 'none' }}>
+                      {doc.estado === 'aprobada' ? t('documents.resolutions.unapprove') : <><CheckCircle2 size={13} aria-hidden="true" /> {t('documents.resolutions.approve')}</>}
+                    </button>
+                  )}
+                  {(esMesa || (propia && doc.estado !== 'aprobada')) && botonBorrar(doc, t('documents.resolutions.deleteConfirm', { v0: doc.titulo || doc.nombre }))}
+                </>}
+              />
             );
           })}
         </div>

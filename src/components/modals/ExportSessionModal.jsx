@@ -6,7 +6,7 @@ import { useDialog } from '../../hooks/useDialog';
 
 const ExportSessionModal = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
-  const { descargarSesionJSON, nombreComite } = useSession();
+  const { descargarSesionJSON, nombreComite, puntuacion } = useSession();
   const [fileName, setFileName] = useState('');
 
   useEffect(() => {
@@ -148,6 +148,7 @@ const ExportSessionModal = ({ isOpen, onClose }) => {
             </div>
             <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '0.4rem', lineHeight: '1.4' }}>
               {t('ui.thisFileContainsACompleteCopyOfDelegationsSpeakersAgenda')}
+              {puntuacion && <strong> {t('scoring.ui.backupWarning')}</strong>}
             </div>
           </div>
 

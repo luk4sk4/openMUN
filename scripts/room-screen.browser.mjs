@@ -44,6 +44,7 @@ test('the room screen shows the speaker, the clock and the vote, and closes with
     assert.deepEqual(await screen.locator('.room-screen-next li').allInnerTexts(), ['España', 'Kenia']);
     const clock = screen.locator('.room-screen-clock');
     assert.equal(await clock.innerText(), '01:00');
+    assert.equal(await screen.getByText('En pausa').count(), 0, 'a turn nobody started is not paused');
     assert.ok(await clock.evaluate(el => parseFloat(getComputedStyle(el).fontSize)) > 200, 'readable from the back');
 
     await page.getByRole('button', { name: 'Iniciar' }).first().click();
@@ -65,6 +66,36 @@ test('the room screen shows the speaker, the clock and the vote, and closes with
   } finally { await close(); }
 });
 
+test('the room screen shows the crisis event sent to the whole room, never one for some delegations', { timeout: 60_000 }, async () => {
+  const { context, page, errors, close } = await open({ width: 1440, height: 900 }, { openmun_paises: COUNTRIES, openmun_oradores: COUNTRIES.map(speaker),
+    openmun_crisis_eventos: [{ id: 'privado', title: 'Mensaje reservado a Kenia', severity: 'ultima', topic: 'militar', scope: 'implicadas', countries: ['Kenia'], at: 480, status: 'activo' }],
+    openmun_crisis_ajustes: { onAir: 'privado' } });
+  try {
+    await page.locator('.dashboard-tabs-scroll button', { hasText: 'Crisis' }).click();
+    const opened = context.waitForEvent('page');
+    await openScreen(page);
+    const screen = await opened;
+    screen.setDefaultTimeout(10_000);
+    await screen.setViewportSize({ width: 1280, height: 720 });
+    await screen.locator('.room-screen-speaker', { hasText: 'Chile' }).waitFor();
+    assert.equal(await screen.getByText(/reservado/).count(), 0, 'an event for Kenya alone is not projected');
+    await page.getByRole('button', { name: 'Nuevo suceso' }).first().click();
+    const dialog = page.locator('dialog[open]');
+    await dialog.getByPlaceholder(/Qué ha pasado/).fill('Un ciclón corta el agua de la capital y deja a cuatro millones de personas sin suministro');
+    await dialog.getByPlaceholder(/Hechos, plazos/).fill('El comité tiene veinte minutos para responder.');
+    await dialog.getByRole('button', { name: 'Emitir ahora' }).click();
+    const crisis = screen.locator('.room-screen-crisis');
+    await crisis.getByText(/Un ciclón corta el agua/).waitFor();
+    assert.match(await crisis.innerText(), /Última hora[^]*veinte minutos/);
+    if (process.env.SHOTS) await screen.screenshot({ path: `${process.env.SHOTS}/crisis.png` });
+    assert.ok(await screen.locator('.room-screen').evaluate(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth), 'everything fits');
+    assert.ok(await screen.locator('.room-screen-turn').evaluate(el => el.scrollHeight <= el.clientHeight), 'the clock is whole');
+    await page.getByRole('button', { name: 'Quitar de pantalla' }).first().click();
+    await crisis.waitFor({ state: 'detached' });
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
 test('a missing piece of the page does not reload it while the room screen is open', { timeout: 60_000 }, async () => {
   const { context, page, close } = await open({ width: 1440, height: 900 }, { openmun_paises: COUNTRIES });
   try {
@@ -82,6 +113,24 @@ test('a missing piece of the page does not reload it while the room screen is op
     await page.waitForTimeout(500); // the reload used to come 100 ms later
     assert.equal(reloads, 0);
     assert.equal(screen.isClosed(), false, 'the projector keeps its screen');
+  } finally { await close(); }
+});
+
+test('a flag asked for without network appears when the network is back', { timeout: 60_000 }, async () => {
+  const { context, page, errors, close } = await open({ width: 1440, height: 900 }, { openmun_paises: COUNTRIES, openmun_oradores: [speaker(COUNTRIES[0])] });
+  try {
+    await page.locator('.dashboard-tabs-scroll button', { hasText: 'GSL' }).click();
+    const add = page.locator('main').getByRole('button', { name: /^España/ }).last();
+    await add.waitFor();
+    await page.route('**/flags/**', route => route.abort());
+    await context.setOffline(true);
+    await add.click();
+    const initials = page.locator('main .country-flag-badge', { hasText: 'ES' });
+    await initials.first().waitFor();
+    await page.unroute('**/flags/**');
+    await context.setOffline(false);
+    await initials.first().waitFor({ state: 'detached' });
+    assert.deepEqual(errors, []);
   } finally { await close(); }
 });
 
@@ -125,7 +174,7 @@ test('a delegate sees who speaks and when their turn comes', { timeout: 60_000 }
     await update([speaker(COUNTRIES[1]), speaker(COUNTRIES[2])]);
     await status.getByText('Hablas después').waitFor();
     await update([speaker(COUNTRIES[2])]);
-    await status.getByText('Tienes la palabra').waitFor();
+    await status.getByText('Te toca: la Mesa te dará la palabra').waitFor(); // the clock has not started
     assert.ok(await delegate.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
     for (const name of ['Proponer Moción', 'Levantar Punto']) {
       const button = delegate.getByRole('button', { name }).first();

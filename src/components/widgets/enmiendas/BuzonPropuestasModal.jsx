@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import React from 'react';
+import React, { useEffect, useId, useRef } from 'react';
+import { useDialog } from '../../../hooks/useDialog';
 import {
   Inbox,
   X,
@@ -10,10 +11,11 @@ import {
   Quote
 } from 'lucide-react';
 import CountryFlag from '../../common/CountryFlag';
+import '../../live/live.css';
 
 /**
- * Modal para el buzón telemático de propuestas de enmienda recibidas vía P2P
- * desde las pantallas de los delegados en sala.
+ * Las enmiendas que las delegaciones proponen desde su dispositivo, a la espera de la Mesa.
+ * Admitir una la apunta como pendiente; el texto solo cambia cuando el comité la aprueba.
  */
 const BuzonPropuestasModal = ({
   isOpen,
@@ -24,44 +26,27 @@ const BuzonPropuestasModal = ({
   onRechazarPropuesta
 }) => {
   const { t } = useTranslation();
+  const titleId = useId();
+  const dialogRef = useDialog(isOpen, onClose);
+  // Atendida la última no queda nada que hacer aquí: se cierra solo.
+  const habia = useRef(0);
+  useEffect(() => {
+    if (isOpen && habia.current > 0 && propuestas.length === 0) onClose();
+    habia.current = isOpen ? propuestas.length : 0;
+  }, [isOpen, propuestas.length, onClose]);
   if (!isOpen) return null;
 
   return (
-    <div style={{
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: 'rgba(0,0,0,0.8)',
-      backdropFilter: 'blur(5px)',
-      zIndex: 140,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '1rem'
-    }}>
-      <div style={{
-        backgroundColor: 'var(--panel-color)',
-        border: '1px solid var(--subborder-color)',
-        borderRadius: '12px',
-        padding: '1.25rem',
-        width: '100%',
-        maxWidth: '540px',
-        maxHeight: '90%',
-        overflowY: 'auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '0.85rem',
-        boxShadow: '0 20px 48px rgba(0,0,0,0.65)'
-      }}>
+    <div className="live-dialog-backdrop">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="live-dialog" style={{ width: '540px' }}>
         {/* Cabecera */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--subborder-color)', paddingBottom: '0.6rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.95rem', fontWeight: '800' }}>
             <Inbox size={18} style={{ color: 'var(--accent-color)' }} />
-            <span>{t('ui.delegateProposalInbox')}{propuestas.length})</span>
+            <h2 id={titleId} style={{ margin: 0, fontSize: 'inherit' }}>{t('ui.delegateProposalInbox')}{propuestas.length})</h2>
           </div>
           <button
+            aria-label={t('common.close')}
             onClick={onClose}
             style={{ background: 'transparent', border: 'none', color: 'var(--muted-text)', cursor: 'pointer', padding: '0.2rem' }}
           >
@@ -116,7 +101,7 @@ const BuzonPropuestasModal = ({
                         {esAdicion && <FilePlus size={11} />}
                         {esSupresion && <FileMinus size={11} />}
                         {!esAdicion && !esSupresion && <Edit3 size={11} />}
-                        <span>{prop.tipo?.toUpperCase()}</span>
+                        <span>{t(`liveRoom.amendmentTypes.${prop.tipo}`, { defaultValue: prop.tipo })}</span>
                       </span>
                     </div>
 
@@ -203,7 +188,7 @@ const BuzonPropuestasModal = ({
                       }}
                     >
                       <Check size={12} />
-                      <span>{t('ui.approveAndIncorporate')}</span>
+                      <span>{t('ui.admitAmendment')}</span>
                     </button>
                   </div>
                 </div>

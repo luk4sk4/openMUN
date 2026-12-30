@@ -1,18 +1,12 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Search, Plus, Check, Globe, X, UserPlus, Flame, Users } from 'lucide-react';
+import { Search, Plus, Check, Globe, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
+import { useToast } from '../../context/ToastContext';
+import { useColas } from '../../hooks/useColas';
 import CountryFlag from '../common/CountryFlag';
+import { filtrarDelegaciones } from '../../utils/paises';
 import { useDialog } from '../../hooks/useDialog';
-
-// Normalizar texto para búsqueda sin tildes ni mayúsculas
-function normalizar(texto) {
-  return String(texto || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim();
-}
 
 /**
  * Modal rápido para buscar y añadir una delegación directamente al debate/cola activa.
@@ -25,15 +19,14 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
     oradoresCola,
     oradoresCaucus,
     caucusActivo,
-    agregarOrador,
     removerOrador,
-    agregarOradorCaucus,
     removerOradorCaucus
   } = useSession();
 
+  const { addToast } = useToast();
+  const { agregar } = useColas();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const inputRef = useRef(null);
   const listRef = useRef(null);
 
   // Determinar el contexto de debate activo:
@@ -58,22 +51,13 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
   }, [isDebateContext, oradoresCaucus, oradoresCola]);
 
   // Filtrar países según consulta
-  const paisesFiltrados = useMemo(() => {
-    const q = normalizar(query);
-    if (!q) {
-      return paises;
-    }
-    return paises.filter(p => normalizar(p.nombre).includes(q));
-  }, [paises, query]);
+  const paisesFiltrados = useMemo(() => filtrarDelegaciones(paises, query), [paises, query]);
 
-  // Enfocar input al abrir
+  // Cada vez que se abre empieza vacío (el foco lo pone useDialog)
   useEffect(() => {
     if (isOpen) {
       setQuery('');
       setSelectedIndex(0);
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 50);
     }
   }, [isOpen]);
 
@@ -96,13 +80,13 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
       if (infoEnLista) {
         removerOradorCaucus(infoEnLista.id);
       } else {
-        agregarOradorCaucus(pais);
+        agregar(pais, 'DEBATE');
       }
     } else {
       if (infoEnLista) {
         removerOrador(infoEnLista.id);
       } else {
-        agregarOrador(pais);
+        agregar(pais, 'GSL');
       }
     }
 
@@ -118,9 +102,11 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
       setSelectedIndex(prev => (prev > 0 ? prev - 1 : Math.max(0, paisesFiltrados.length - 1)));
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (paisesFiltrados[selectedIndex]) {
-        handleToggleCountry(paisesFiltrados[selectedIndex]);
-      }
+      const elegido = paisesFiltrados[selectedIndex];
+      const enLista = elegido && mapaEnLista.get(elegido.nombre.toLowerCase());
+      // Enter solo añade: quitar a alguien de la lista es un clic en su fila.
+      if (enLista) addToast(t('timers.alreadyInList', { country: elegido.nombre, position: enLista.index }), 'info');
+      else handleToggleCountry(elegido);
     }
   };
 
@@ -186,7 +172,7 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
         >
           <Search size={18} style={{ color: 'var(--primary-color)', flexShrink: 0 }} />
           <input
-            ref={inputRef}
+            data-autofocus
             type="text"
             value={query}
             onChange={(e) => {
@@ -255,7 +241,7 @@ const QuickAddCountryModal = ({ isOpen, onClose, activeTab }) => {
             <span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--primary-color)' }}></span>
             <span>{t('quickAddCountry.target', 'Añadiendo a:')} <strong>{targetName}</strong></span>
           </div>
-          <span>{paisesFiltrados.length} {t('common.countries', 'países')}</span>
+          <span>{t('counts.countries', { count: paisesFiltrados.length })}</span>
         </div>
 
         {/* Lista de Resultados */}

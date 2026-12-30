@@ -21,11 +21,6 @@ const formatMinutos = (seg) => {
   return `${mins}m ${s.toString().padStart(2, '0')}s`;
 };
 
-const formatMinutosExactos = (seg) => {
-  if (!seg || seg <= 0) return '0.0 min';
-  return `${(seg / 60).toFixed(1)} min`;
-};
-
 const GraficosParticipacion = ({
   paises = [],
   estadisticasDelegaciones = [],
@@ -58,26 +53,12 @@ const GraficosParticipacion = ({
 
   const totalPaises = paises.length || delegacionesNormalizadas.length;
 
-  // Ordenadas por tiempo
-  const listaPorTiempo = useMemo(() => {
-    return [...delegacionesNormalizadas].sort((a, b) => b.tiempoHabladoTotal - a.tiempoHabladoTotal);
-  }, [delegacionesNormalizadas]);
-
-  // Ordenadas por intervenciones
-  const listaPorIntervenciones = useMemo(() => {
-    return [...delegacionesNormalizadas].sort((a, b) => b.cantidadIntervenciones - a.cantidadIntervenciones);
-  }, [delegacionesNormalizadas]);
-
-  // Ordenadas por preguntas
-  const listaPorPreguntas = useMemo(() => {
-    return [...delegacionesNormalizadas].sort((a, b) => b.totalPreguntas - a.totalPreguntas);
-  }, [delegacionesNormalizadas]);
-
-  const listaActivaParaPodio = useMemo(() => {
-    if (metricaPodio === 'intervenciones') return listaPorIntervenciones;
-    if (metricaPodio === 'preguntas') return listaPorPreguntas;
-    return listaPorTiempo;
-  }, [metricaPodio, listaPorIntervenciones, listaPorPreguntas, listaPorTiempo]);
+  // El ranking: solo quien tiene algo en la medida elegida.
+  const valorPodio = d => metricaPodio === 'intervenciones' ? d.cantidadIntervenciones : metricaPodio === 'preguntas' ? d.totalPreguntas : d.tiempoHabladoTotal;
+  const podio = delegacionesNormalizadas.filter(d => valorPodio(d) > 0).sort((a, b) => valorPodio(b) - valorPodio(a)).slice(0, 8);
+  const textoPodio = d => metricaPodio === 'intervenciones' ? t('counts.speeches', { count: d.cantidadIntervenciones })
+    : metricaPodio === 'preguntas' ? t('counts.questions', { count: d.totalPreguntas })
+      : `${formatMinutos(d.tiempoHabladoTotal)} · ${t('counts.speeches', { count: d.cantidadIntervenciones })}`;
 
   const totalSegHablados = useMemo(() => {
     return delegacionesNormalizadas.reduce((acc, d) => acc + d.tiempoHabladoTotal, 0);
@@ -124,31 +105,11 @@ const GraficosParticipacion = ({
   const { totalMoc, mocAprobadas, mocRechazadas, mocOtras, tasaAprobacionMoc } = useMemo(() => {
     const total = mociones.length;
     const aprob = mociones.filter(m => m.estado === 'Aprobada' || m.estado === 'Aprobado').length;
-    const rech = mociones.filter(m => m.estado === 'Rechazada' || m.estado === 'Rechazado' || m.estado === 'Descartada').length;
+    const rech = mociones.filter(m => ['Fallida', 'Rechazada', 'Rechazado', 'Descartada'].includes(m.estado)).length;
     const otras = total - aprob - rech;
     const tasa = total > 0 ? Math.round((aprob / total) * 100) : 0;
     return { totalMoc: total, mocAprobadas: aprob, mocRechazadas: rech, mocOtras: otras, tasaAprobacionMoc: tasa };
   }, [mociones]);
-
-  const getMaximoSegunMetrica = () => {
-    if (metricaPodio === 'intervenciones') return Math.max(1, ...delegacionesNormalizadas.map(d => d.cantidadIntervenciones));
-    if (metricaPodio === 'preguntas') return Math.max(1, ...delegacionesNormalizadas.map(d => d.totalPreguntas));
-    return Math.max(1, ...delegacionesNormalizadas.map(d => d.tiempoHabladoTotal));
-  };
-
-  const getValorSegunMetrica = (del) => {
-    if (metricaPodio === 'intervenciones') return `${del.cantidadIntervenciones} discursos`;
-    if (metricaPodio === 'preguntas') return `${del.totalPreguntas} preguntas / POI`;
-    return `${formatMinutos(del.tiempoHabladoTotal)} (${del.cantidadIntervenciones} int.)`;
-  };
-
-  const getPorcentajeSegunMetrica = (del) => {
-    const maxVal = getMaximoSegunMetrica();
-    if (maxVal <= 0) return 0;
-    if (metricaPodio === 'intervenciones') return Math.min(100, Math.round((del.cantidadIntervenciones / maxVal) * 100));
-    if (metricaPodio === 'preguntas') return Math.min(100, Math.round((del.totalPreguntas / maxVal) * 100));
-    return Math.min(100, Math.round((del.tiempoHabladoTotal / maxVal) * 100));
-  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
@@ -184,9 +145,6 @@ const GraficosParticipacion = ({
             <div style={{ fontSize: '1.2rem', fontWeight: '650', color: 'var(--text-color)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
               {formatMinutos(totalSegHablados)}
             </div>
-            <div style={{ fontSize: '0.65rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums' }}>
-              {formatMinutosExactos(totalSegHablados)}
-            </div>
           </div>
         </div>
 
@@ -218,10 +176,10 @@ const GraficosParticipacion = ({
               {t('ui.contributions')}
             </div>
             <div style={{ fontSize: '1.2rem', fontWeight: '650', color: 'var(--text-color)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-              {totalDiscursos} {t('ui.speeches')}
+              {t('counts.speeches', { count: totalDiscursos })}
             </div>
             <div style={{ fontSize: '0.65rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums' }}>
-              {totalPreguntasGlobal} {t('ui.questionsPoi')}
+              {t('counts.questions', { count: totalPreguntasGlobal })}
             </div>
           </div>
         </div>
@@ -293,7 +251,7 @@ const GraficosParticipacion = ({
               {tasaAprobacionMoc}%
             </div>
             <div style={{ fontSize: '0.65rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums' }}>
-              {mocAprobadas} {t('ui.approved')} {totalMoc} {t('ui.total')}
+              {t('counts.approvedOf', { count: mocAprobadas, total: totalMoc })}
             </div>
           </div>
         </div>
@@ -349,9 +307,6 @@ const GraficosParticipacion = ({
               <FileCheck2 size={15} style={{ color: 'var(--success-color)' }} />
               {t('ui.motionOutcomes')}{totalMoc})
             </span>
-            <span style={{ fontSize: '0.72rem', color: 'var(--muted-text)', fontVariantNumeric: 'tabular-nums' }}>
-              {mocAprobadas} {t('ui.approved2')} {mocRechazadas} {t('ui.rejected')}
-            </span>
           </div>
 
           {totalMoc === 0 ? (
@@ -362,23 +317,23 @@ const GraficosParticipacion = ({
             <>
               <div style={{ display: 'flex', gap: '0.8rem', fontSize: '0.72rem', flexWrap: 'wrap' }}>
                 <span style={{ color: 'var(--success-color)', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '0.25rem', fontVariantNumeric: 'tabular-nums' }}>
-                  <CheckCircle2 size={12} /> {t('ui.approved3')}{mocAprobadas})
+                  <CheckCircle2 size={12} /> {t('counts.approved', { count: mocAprobadas })}
                 </span>
                 <span style={{ color: 'var(--danger-color)', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '0.25rem', fontVariantNumeric: 'tabular-nums' }}>
-                  <XCircle size={12} /> {t('ui.rejected2')}{mocRechazadas})
+                  <XCircle size={12} /> {t('counts.rejected', { count: mocRechazadas })}
                 </span>
                 {mocOtras > 0 && (
                   <span style={{ color: 'var(--warning-color)', fontWeight: '600', fontVariantNumeric: 'tabular-nums' }}>
-                    {t('ui.otherPending')}{mocOtras})
+                    {t('counts.pending', { count: mocOtras })}
                   </span>
                 )}
               </div>
 
               {/* Barra segmentada de mociones */}
               <div style={{ height: '8px', width: '100%', borderRadius: '4px', backgroundColor: 'var(--subborder-color)', overflow: 'hidden', display: 'flex' }}>
-                <div style={{ width: `${(mocAprobadas / totalMoc) * 100}%`, backgroundColor: 'var(--success-color)', transition: 'width 0.4s ease' }} title={`Aprobadas: ${mocAprobadas}`} />
-                <div style={{ width: `${(mocRechazadas / totalMoc) * 100}%`, backgroundColor: 'var(--danger-color)', transition: 'width 0.4s ease' }} title={`Rechazadas: ${mocRechazadas}`} />
-                <div style={{ width: `${(mocOtras / totalMoc) * 100}%`, backgroundColor: 'var(--warning-color)', transition: 'width 0.4s ease' }} title={`Otras: ${mocOtras}`} />
+                <div style={{ width: `${(mocAprobadas / totalMoc) * 100}%`, backgroundColor: 'var(--success-color)', transition: 'width 0.4s ease' }} />
+                <div style={{ width: `${(mocRechazadas / totalMoc) * 100}%`, backgroundColor: 'var(--danger-color)', transition: 'width 0.4s ease' }} />
+                <div style={{ width: `${(mocOtras / totalMoc) * 100}%`, backgroundColor: 'var(--warning-color)', transition: 'width 0.4s ease' }} />
               </div>
             </>
           )}
@@ -468,35 +423,30 @@ const GraficosParticipacion = ({
           </div>
 
           {/* Lista de delegaciones en Podio */}
-          {listaActivaParaPodio.slice(0, 8).map((del, idx) => {
-            const pct = getPorcentajeSegunMetrica(del);
-            const medalla = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `#${idx + 1}`));
-            const colorBarra = idx === 0 
-              ? 'var(--warning-color)' 
-              : (idx === 1 ? 'var(--muted-text)' : (idx === 2 ? 'var(--accent-color)' : 'var(--info-color)'));
-
+          {podio.map((del, idx) => {
+            const pct = Math.round((valorPodio(del) / valorPodio(podio[0])) * 100);
             return (
               <div key={del.id || idx} style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', overflow: 'hidden' }}>
-                    <span style={{ fontSize: '0.82rem', width: '22px', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{medalla}</span>
+                    <span style={{ fontSize: '0.82rem', width: '22px', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{idx + 1}.</span>
                     <CountryFlag bandera={del.bandera} nombre={del.nombre} size="sm" />
                     <span style={{ fontWeight: '600', color: 'var(--text-color)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {del.nombre}
                     </span>
                   </div>
                   <span style={{ fontWeight: '600', color: 'var(--muted-text)', fontSize: '0.72rem', whiteSpace: 'nowrap', marginLeft: '0.5rem', fontVariantNumeric: 'tabular-nums' }}>
-                    {getValorSegunMetrica(del)}
+                    {textoPodio(del)}
                   </span>
                 </div>
                 <div style={{ height: '5px', width: '100%', borderRadius: '3px', backgroundColor: 'var(--subborder-color)', overflow: 'hidden' }}>
-                  <div style={{ width: `${pct}%`, height: '100%', backgroundColor: colorBarra, borderRadius: '3px', transition: 'width 0.4s ease' }} />
+                  <div style={{ width: `${pct}%`, height: '100%', backgroundColor: 'var(--info-color)', borderRadius: '3px', transition: 'width 0.4s ease' }} />
                 </div>
               </div>
             );
           })}
 
-          {listaActivaParaPodio.length === 0 && (
+          {podio.length === 0 && (
             <div style={{ textAlign: 'center', padding: '1.5rem 1rem', color: 'var(--muted-text)', fontSize: '0.8rem' }}>
               {t('ui.noDataRecordedYet')}
             </div>

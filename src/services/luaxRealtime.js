@@ -1,6 +1,7 @@
 import { luaxAccess } from './luaxAccess.js';
 import { applyOps } from '../../backend/luax/src/shared/debate.mjs';
 import { crisisStore } from './crisisStore.js';
+import { guardarEnCola, leerCola, quitarDeCola } from './colaPuntuacion.js';
 import { mensajeErrorServidor } from '../utils/mensajesServidor.js';
 import i18n from '../languages/index.js';
 
@@ -12,9 +13,14 @@ import i18n from '../languages/index.js';
 
 // Messages only the server produces, from its own state; a browser never sends them.
 const serverOwned = new Set(['SYNC_STATE', 'DELTA_STATE', 'PEER_LIST_UPDATED', 'AUTH_RESULT', 'NOTE_RECEIVED',
-  'SPEAKING_PROCESSED', 'SPEAKING_REQUESTS_UPDATED', 'ROOM_SETTINGS_UPDATED', 'AMENDMENTS_PROPOSALS_UPDATED']);
-// Actions sent while the connection is down wait here, in order, and go out once it is back.
-const outboxLimit = 200;
+  'SPEAKING_PROCESSED', 'SPEAKING_REQUESTS_UPDATED', 'MY_REQUESTS', 'ROOM_SETTINGS_UPDATED', 'AMENDMENTS_PROPOSALS_UPDATED']);
+// What a chair does in the debate can be repeated without counting twice (the server knows each action by
+// its id), and a chair may click faster than the server lets one connection send. The actions wait in one
+// line and go one at a time, each until the server answers it, so a cut, a dead link or a "too many
+// requests" loses none and never changes their order. The line is also kept in this browser, per
+// committee (colaPuntuacion.js), so neither a reload nor leaving the room loses it. Each one says when it
+// was done: a clock paused without connection stops at that moment, not when it reaches the server.
+const queueLimit = 5000;
 
 function setPeers(service, peers) {
   service.peerMetadata = new Map(peers.map(peer => [peer.peerId, peer]));
@@ -58,7 +64,7 @@ export function applyState(service, data) {
     service.latestSessionState = state;
   } else {
     if (data.revision !== service.luaxRevision + 1) return false;
-    const next = { ...(service.latestSessionState || {}), ...data.patch };
+    const next = { ...service.latestSessionState, ...data.patch };
     for (const name of data.removed || []) delete next[name];
     service.latestSessionState = next;
   }
@@ -211,6 +217,7 @@ export async function connectLuax(service, { password, ...options } = {}) {
   }
   const session = luaxAccess.socketSession(cid, conferenceId, service.role);
   if (!session) throw new Error('Sesión no disponible');
+  options.alAutorizar?.();
   service.luaxSession = session;
   luaxAccess.enterScreen(cid, service.role);
   localStorage.setItem('openmun_current_conf_id', session.conferenceId);
@@ -218,7 +225,6 @@ export async function connectLuax(service, { password, ...options } = {}) {
   localStorage.setItem('openmun_current_comite_id', cid);
   service.luaxRevision = 0;
   service.luaxJoined = false;
-  service.luaxOutbox = service.luaxOutbox || [];
   const channel = luaxAccess.gateway.channel(session, cid);
   service.socket = channel;
 
@@ -257,7 +263,10 @@ export async function connectLuax(service, { password, ...options } = {}) {
     service.emit('message', message);
   }
   // The full state, as the server's: applied lists which actions it confirms (none: a full copy).
-  const publish = applied => receive({ type: 'SYNC_STATE', payload: localView(service), servidor: true, applied });
+  const publish = applied => {
+    settleAcked(service);
+    receive({ type: 'SYNC_STATE', payload: localView(service), servidor: true, applied });
+  };
   async function resync() {
     const result = await channel.rpc('committee.command', { type: 'REQUEST_FULL_SYNC', payload: {} });
     noteServerTime(service, result.at);
@@ -298,6 +307,8 @@ export async function connectLuax(service, { password, ...options } = {}) {
       service.latestSessionState = result.sessionState;
       service.latestNotes = result.notes;
       service.luaxCountry = result.country ?? null;
+      service.evaluador = result.evaluador ?? null; // who a personal profile scores as
+      restoreQueue(service);
       service.latestSpeakingRequests = result.speakingRequests;
       service.roomSettings = { ...service.roomSettings, ...result.roomSettings };
       setPeers(service, result.connectedPeers || []);
@@ -307,12 +318,12 @@ export async function connectLuax(service, { password, ...options } = {}) {
       service.emit('notes_replaced', result.notes);
       if (service.role === 'delegate' && result.country) {
         // A personal profile arrives with its delegation already assigned.
-        receive({ type: 'SELECT_COUNTRY_RESULT', payload: { success: true, country: result.country, notes: result.notes } });
+        receive({ type: 'SELECT_COUNTRY_RESULT', payload: { success: true, country: result.country, notes: result.notes, requests: result.requests, alEntrar: true } });
       }
       // Everyone, the Mesa too, enters the same way and starts from the server's state.
       service.emit('connected', { ...result, role: service.role, roomId: service.roomId, roomSettings: service.roomSettings,
         sessionState: localView(service) });
-      void flushOutbox(service);
+      void flushQueue(service);
       return result;
     } finally {
       early = null;
@@ -379,17 +390,75 @@ export async function joinUntilDone(join, { pending, refused, wait = ms => new P
   }
 }
 
-async function flushOutbox(service) {
-  if (service.luaxFlushing) return;
-  service.luaxFlushing = true;
+const tell = (name, detail) => {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(name, { detail }));
+};
+
+// Actions the server accepted whose revision this browser already shows need no local copy.
+function settleAcked(service) {
+  const acked = service.luaxAcked || [];
+  if (!acked.length) return;
+  service.luaxAcked = acked.filter(({ revision }) => revision > service.luaxRevision);
+  for (const { id, revision } of acked) if (revision <= service.luaxRevision) tell('openmun_session_action_done', { id });
+}
+
+const pause = ms => new Promise(resolve => { setTimeout(resolve, ms); });
+
+async function flushQueue(service, wait = pause) {
+  if (service.luaxQueueBusy) return;
+  service.luaxQueueBusy = true;
   try {
-    while (service.luaxOutbox?.length && service.socket?.connected && service.luaxJoined) {
-      const message = service.luaxOutbox.shift();
-      await sendLuax(service, message);
+    let tries = 0;
+    while (service.luaxQueue?.length && service.socket?.connected && service.luaxJoined) {
+      const channel = service.socket;
+      const line = service.luaxQueue;
+      const { message, cid, done } = line[0];
+      try {
+        const at = message.payload.timestamp + (service.luaxClockOffset || 0); // in the server's time
+        const data = await channel.rpc('committee.command', { type: message.type, payload: { ...message.payload, ...(Number.isFinite(at) && { at }) } });
+        quitarDeCola(cid, message.payload.id);
+        if (service.luaxQueue !== line) return; // left the room meanwhile
+        line.shift();
+        tries = 0;
+        if (message.payload.id) (service.luaxAcked ||= []).push({ id: message.payload.id, revision: data?.revision ?? 0 });
+        settleAcked(service);
+        done(true);
+      } catch (error) {
+        if (service.luaxQueue !== line) return; // still kept: it goes when this person comes back
+        // No status: no answer (a cut, or the server too slow). 429: too fast. 503: it could not be stored now.
+        const again = !error.status || error.status === 429 || (error.status === 503 && ++tries < 5);
+        if (!again) {
+          line.shift();
+          tries = 0;
+          quitarDeCola(cid, message.payload.id);
+          done(failed(message, error, service));
+        } else if (channel.connected) await wait(1000);
+      }
     }
   } finally {
-    service.luaxFlushing = false;
+    service.luaxQueueBusy = false;
   }
+}
+
+// On entering: what this person did in this committee and the server has not confirmed yet.
+function restoreQueue(service) {
+  if (!service.esDeMesa) return;
+  const line = service.luaxQueue ||= [];
+  const waiting = new Set(line.map(({ message }) => message.payload.id));
+  const kept = leerCola(service.roomId, service.evaluador?.id ?? null).filter(({ message }) => !waiting.has(message.payload.id));
+  line.unshift(...kept.map(({ message }) => ({ message, cid: service.roomId, done: () => {} })));
+}
+
+function sendInOrder(service, message) {
+  const line = service.luaxQueue ||= [];
+  if (line.length >= queueLimit) return failed(message, Object.assign(new Error('Sin conexión con el servidor'), { status: 503 }), service);
+  const online = service.socket?.connected && service.luaxJoined;
+  const cid = service.roomId;
+  guardarEnCola(cid, message, service.evaluador?.id ?? null);
+  const sent = new Promise(done => { line.push({ message, cid, done }); });
+  if (!online) return true;
+  void flushQueue(service);
+  return sent;
 }
 
 function failed(message, error, service) {
@@ -401,8 +470,8 @@ function failed(message, error, service) {
     service.emit('message', { type: 'SELECT_COUNTRY_RESULT', payload: { success: false, message: error.message, status: error.status,
       ...(refused && { country: service.luaxCountry ?? null }) } });
   }
-  if (message.type === 'SESSION_ACTION' && message.payload?.id && typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('openmun_session_action_failed', { detail: { id: message.payload.id, error: mensajeErrorServidor(error, i18n.t) } }));
+  if (message.type === 'SESSION_ACTION' && message.payload?.id) {
+    tell('openmun_session_action_failed', { id: message.payload.id, error: mensajeErrorServidor(error, i18n.t) });
   }
   service.emit('error', { error: error.message, status: error.status });
   return false;
@@ -410,15 +479,9 @@ function failed(message, error, service) {
 
 export async function sendLuax(service, message) {
   if (serverOwned.has(message.type)) return true;
+  if (message.type === 'SESSION_ACTION') return sendInOrder(service, message);
   const channel = service.socket;
-  if (!channel?.connected || !service.luaxJoined) {
-    // A debate action made while offline is sent once the room is joined again.
-    if (message.type === 'SESSION_ACTION' && service.luaxOutbox) {
-      service.luaxOutbox = [...service.luaxOutbox.slice(-(outboxLimit - 1)), message];
-      return true;
-    }
-    return false;
-  }
+  if (!channel?.connected || !service.luaxJoined) return false;
   try {
     if (message.type === 'REVIEW_NOTE') {
       const note = service.latestNotes.find(note => note.id === message.payload.id);
@@ -434,7 +497,9 @@ export async function sendLuax(service, message) {
     return true;
   } catch (error) {
     // Cut while waiting for the answer: Socket.IO's own text says nothing to the person.
-    if (!error.status && !channel.connected) error = Object.assign(new Error('Sin conexión con el servidor'), { status: 503 });
-    return failed(message, error, service);
+    const err = (!error.status && !channel.connected)
+      ? Object.assign(new Error('Sin conexión con el servidor'), { status: 503 })
+      : error;
+    return failed(message, err, service);
   }
 }

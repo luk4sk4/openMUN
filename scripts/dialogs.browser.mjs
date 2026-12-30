@@ -64,11 +64,26 @@ test('add a delegation', { timeout: 60_000 }, async () => {
   await walk(() => page.keyboard.press('a'), menu());
 });
 for (const name of ['Online', 'Mensajería', 'Documentos']) {
-  test(`menu: ${name}`, { timeout: 60_000 }, () => walk(fromMenu(name)));
+  test(`menu: ${name}`, { timeout: 60_000 }, async () => {
+    await walk(fromMenu(name), menu());
+    await page.waitForTimeout(250); // the panel slides away
+    assert.ok(await page.locator('.dashboard-sidebar').evaluate(el => el.getBoundingClientRect().left >= innerWidth - 8), 'the menu stayed on screen');
+  });
 }
 test('appearance and accessibility', { timeout: 60_000 }, () => walk(async () => {
   await menu().click();
   await page.locator('.dashboard-utilities button').last().press('Enter');
 }));
+
+test('every button and field uses the font of the page', async () => {
+  const other = await page.evaluate(() => {
+    const own = getComputedStyle(document.body).fontFamily;
+    return [...document.querySelectorAll('button, select, textarea, input')].filter(el => {
+      const font = getComputedStyle(el).fontFamily;
+      return font !== own && !/mono/i.test(font);
+    }).map(el => el.innerText || el.placeholder || el.className);
+  });
+  assert.deepEqual(other, []);
+});
 
 test('no errors in the console', () => assert.deepEqual(errors, []));

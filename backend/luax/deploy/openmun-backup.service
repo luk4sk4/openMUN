@@ -1,0 +1,20 @@
+# Installed on LUAX as /etc/systemd/system/openmun-backup.service (docs/COPIAS_DE_SEGURIDAD.md).
+[Unit]
+Description=Backup of the OpenMUN production database and documents
+After=docker.service
+
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/usr/local/bin/openmun-backup
+# A hung pg_dump must end as a failure, not wait forever.
+TimeoutStartSec=30min
+Nice=10
+IOSchedulingClass=idle
+# The whole disk is read-only for this service except the backups: a bug here cannot touch the
+# documents, the releases or Nginx.
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu/openmun-backups
+PrivateTmp=yes
+NoNewPrivileges=yes

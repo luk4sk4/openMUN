@@ -32,6 +32,7 @@ const EXPECTED = {
   'committee.create': ORG,
   'committee.get': MEMBERS,
   'committee.update': [...ORG, ...CHAIRS],
+  'committee.addCountries': ORG,
   'committee.delete': ORG,
   'committee.credentials': [...ORG, ...CHAIRS],
   'committee.session': ORG,
@@ -60,6 +61,8 @@ const EXPECTED = {
   'documents.review': [...ORG, ...CHAIRS, 'secA1'],
   'documents.visibility': [...ORG, ...CHAIRS, 'secA1'],
   'documents.delete': [...ORG, ...CHAIRS, 'secA1', ...DELEGATES],
+  'documents.endorse': DELEGATES,
+  'documents.threshold': [...ORG, ...CHAIRS, 'secA1'],
   // Cloud saves belong to cloud accounts: no conference session reaches them (and a cloud session
   // reaches nothing of a conference, see 'a cloud account reaches only its own saves…').
   'cloud.list': [],
@@ -78,6 +81,7 @@ const PROBES = {
   'committee.create': name => ({ id: 'probe-' + name.toLowerCase(), nombre: 'Probe' }),
   'committee.get': name => ({ comiteId: HOME[name] }),
   'committee.update': name => ({ comiteId: HOME[name], topico_actual: 'Probe topic' }),
+  'committee.addCountries': name => ({ comiteId: HOME[name], paises: [{ nombre: 'Probe' }] }),
   'committee.delete': name => ({ comiteId: ORG.includes(name) ? (name === 'betaOrg' ? 'b3' : 'a3') : HOME[name] }),
   'committee.credentials': name => ({ comiteId: HOME[name] }),
   'committee.session': name => ({ comiteId: HOME[name], role: 'chair' }),
@@ -105,6 +109,8 @@ const PROBES = {
   'documents.review': name => ({ comiteId: HOME[name], id: randomUUID(), estado: 'aprobada' }),
   'documents.visibility': name => ({ comiteId: HOME[name], id: randomUUID(), publico: true }),
   'documents.delete': name => ({ comiteId: HOME[name], id: randomUUID() }),
+  'documents.endorse': name => ({ comiteId: HOME[name], id: randomUUID(), tipo: 'firma' }),
+  'documents.threshold': name => ({ comiteId: HOME[name], minimo: 3 }),
   'cloud.list': () => ({}),
   'cloud.load': () => ({ id: randomUUID() }),
   'cloud.save': () => ({ nombre: 'Probe', datos: { paises: [] } }),
@@ -113,9 +119,9 @@ const PROBES = {
   'session.signOut': () => ({})
 };
 
-const COMMITTEE_ACTIONS = ['committee.get', 'committee.update', 'committee.delete', 'committee.credentials',
+const COMMITTEE_ACTIONS = ['committee.get', 'committee.update', 'committee.addCountries', 'committee.delete', 'committee.credentials',
   'committee.session', 'committee.join', 'committee.leave', 'committee.command', 'speakerNotes.create', 'speakerNotes.list',
-  'documents.review', 'documents.visibility', 'documents.delete'];
+  'documents.review', 'documents.visibility', 'documents.delete', 'documents.endorse', 'documents.threshold'];
 
 const permitted = result => result.ok || ![401, 403].includes(result.status);
 
@@ -128,7 +134,7 @@ async function world(options) {
   const org = await server.connect(tokens.orgPin);
   await org.ok('committee.create', { id: 'a1', nombre: 'A1', pin_mesa: 'chair-a1-pin', datos_json: {
     paises: [{ nombre: 'France' }, { nombre: 'Spain' }, { nombre: 'Italy' }],
-    roomSettings: { allowLiveVoting: true }, notes: ['chair-only note'], speakerNotes: { France: 'private' } } });
+    roomSettings: { allowLiveVoting: true, requireStaffNoteApproval: true }, notes: ['chair-only note'], speakerNotes: { France: 'private' } } });
   await org.ok('committee.create', { id: 'a2', nombre: 'A2', pin_mesa: 'chair-a2-pin',
     datos_json: { paises: [{ nombre: 'Peru' }, { nombre: 'Chile' }] } });
   await org.ok('committee.create', { id: 'a3', nombre: 'A3' });
@@ -257,6 +263,7 @@ test('commands inside a committee follow the role table, for every chair alike',
       PROCESS_SPEAKING_REQUEST: [{ requestId: 'x', action: 'accept' }, PRIVILEGED_A1],
       CAST_VOTE: [{ vote: 'favor' }, ['delFrance', 'delSpain', 'delPinA1']],
       REQUEST_SPEAKING: [{ speechType: 'GSL' }, ['delFrance', 'delSpain', 'delPinA1']],
+      WITHDRAW_REQUEST: [{ requestId: 'x' }, ['delFrance', 'delSpain', 'delPinA1']],
       SUBMIT_AMENDMENT: [{ textoPropuesto: 'probe' }, ['delFrance', 'delSpain', 'delPinA1']],
       CRISIS_STATE: [{}, inside],
       CRISIS_PUBLISH: [{ item: { title: 'probe', severity: 'aviso', topic: 'politico', scope: 'sala' } }, CRISIS_A1],
@@ -281,11 +288,16 @@ test('commands inside a committee follow the role table, for every chair alike',
       }
     }
     // Every debate action, including the ones added with the server-held state, follows the same rule.
+    // Scoring is one of them: 'secretariat' is the chairs' own private tab, so it scores too.
     const { sessionActions } = require('../src/services/policy');
+    const SCORING = ['puntuarMarca', 'quitarMarca', 'puntuarNota', 'anotarHoja', 'guardarElementoPuntuacion', 'ajustarPuntuacion',
+      'aplicarPlantillaPuntuacion', 'nombrarEvaluador'];
+    for (const action of SCORING) assert.ok(sessionActions.has(action), action);
     for (const action of sessionActions) {
+      const allowed = PRIVILEGED_A1;
       for (const name of inside) {
         const result = await c[name].rpc('committee.command', { comiteId: 'a1', type: 'SESSION_ACTION', payload: { action, payload: {} } });
-        if (PRIVILEGED_A1.includes(name)) assert.ok(permitted(result), `${name} ${action}: ${JSON.stringify(result)}`);
+        if (allowed.includes(name)) assert.ok(permitted(result), `${name} ${action}: ${JSON.stringify(result)}`);
         else assert.equal(result.status, 403, `${name} must be refused ${action}`);
       }
     }
@@ -302,6 +314,56 @@ test('commands inside a committee follow the role table, for every chair alike',
     for (const action of ['__proto__', 'constructor', 'toString', 'committee.unknown']) {
       assert.equal((await c.orgPin.rpc(action, {})).status, 400, action);
     }
+  } finally {
+    await w.close();
+  }
+});
+
+// The scoring of the delegations and the adjustments behind the history table are the chairs' own.
+// Everything the others receive, by any way, is searched for them: pushes, answers, HTTP and exports.
+test('marks, scores, comments and adjustments never leave for anyone but the chairs and the organization', { timeout: 60_000 }, async () => {
+  const w = await world({ limits: { rate: 10_000, burst: 10_000 } });
+  const c = w.clients;
+  const SECRETS = ['puntuacion', 'historicoEnmiendas', 'historicoVotaciones', 'ajustesHistorico', 'mediaNotas', 'evaluador', 'zz-comment', 'zz-reason', 'zz-criterion', 'zz-mark', 'abcdef0123456789'];
+  const leaks = value => SECRETS.filter(secret => (JSON.stringify(value) ?? '').includes(secret));
+  try {
+    const inside = ['globalStaff', 'staffA1', 'backA1', 'delFrance', 'delSpain', 'delPinA1'];
+    const scorers = ['chairA1', 'chairPinA1', 'secA1', 'orgPin', 'orgProfile'];
+    // A backup saved by a chair, with what the browser keeps of the history table.
+    await c.chairA1.ok('committee.update', { comiteId: 'a1', datos_json: { ajustesHistorico: { discursosExtra: { 'zz-mark': 3 } } } });
+    const seen = Object.fromEntries(PEOPLE.map(name => [name, []]));
+    for (const name of [...inside, ...scorers]) seen[name].push(await c[name].ok('committee.join', { comiteId: 'a1' }));
+    const act = async (action, payload) => c.chairA1.ok('committee.command', { comiteId: 'a1', type: 'SESSION_ACTION', payload: { action, payload } });
+    await act('guardarElementoPuntuacion', { lista: 'criterios', id: 'zz', cambios: { n: 'zz-criterion' } });
+    await act('puntuarMarca', { id: 'abcdef0123456789', d: 'France', t: 'amon', m: 'zz-reason' });
+    await act('puntuarNota', { d: 'France', s: 0, c: 'ora', v: 9.5 });
+    await act('anotarHoja', { d: 'France', s: 0, c: 'zz-comment' });
+    await act('setPaises', { paises: [{ nombre: 'France', mediaNotas: 9.5 }, { nombre: 'Spain' }, { nombre: 'Italy' }] });
+    await c.orgPin.ok('committee.update', { comiteId: 'a1', datos_json: { nombreComite: 'A1', ajustesHistorico: { discursosExtra: { 'zz-mark': 4 } },
+      paises: [{ nombre: 'France', mediaNotas: 9.5 }, { nombre: 'Spain' }, { nombre: 'Italy' }] } });
+    await act('puntuarNota', { d: 'Spain', s: 0, c: 'ora', v: 4 });
+    await act('configurarVotacion', { ajustes: { decision: 'aprobada' } });
+    await act('cerrarVotacion', {});
+    await settle(300);
+    for (const name of PEOPLE) {
+      if (w.clients[name] && HOME[name] === 'a1') {
+        seen[name].push(await c[name].rpc('committee.get', { comiteId: 'a1' }), await c[name].rpc('committee.command', { comiteId: 'a1', type: 'REQUEST_FULL_SYNC', payload: {} }),
+          await c[name].rpc('teams.performance', { equipo: 'Blue' }), await c[name].rpc('conference.summary', {}), await c[name].rpc('documents.list', {}), await c[name].rpc('profiles.list', {}));
+      }
+      seen[name].push(c[name].events);
+    }
+    for (const name of PEOPLE.filter(name => !scorers.includes(name))) assert.deepEqual(leaks(seen[name]), [], name);
+    for (const name of scorers) {
+      const view = (await c[name].ok('committee.command', { comiteId: 'a1', type: 'REQUEST_FULL_SYNC', payload: {} })).state;
+      assert.equal(view.puntuacion.marcas.abcdef0123456789.m, 'zz-reason', name);
+      assert.equal(Object.keys(view.puntuacion.hojas).length, 2, name);
+      assert.deepEqual(view.ajustesHistorico, { discursosExtra: { 'zz-mark': 4 } }, name);
+    }
+    // After a restart it is read back from the database, with the same rules.
+    w.server.server.live.drop('a1');
+    for (const name of inside) assert.deepEqual(leaks(await c[name].ok('committee.get', { comiteId: 'a1' })), [], name + ' from the database');
+    assert.equal((await c.orgPin.ok('committee.get', { comiteId: 'a1' })).datos_json.puntuacion.marcas.abcdef0123456789.t, 'amon');
+    assert.deepEqual(leaks(await fetch(w.server.base + '/api/conferencias/alpha').then(r => r.text())), []);
   } finally {
     await w.close();
   }
@@ -331,16 +393,16 @@ test('pushes reach only the people allowed to see them', { timeout: 60_000 }, as
     assert.deepEqual(Object.keys(c).filter(name => sinceBefore(name).length).sort(), inA1.sort());
     for (const name of inA1) {
       assert.deepEqual(sinceBefore(name).at(-1).steps.flatMap(([, ops]) => ops),
-        [[['paises'], [{ id: 'fr', nombre: 'France' }, { id: 'es', nombre: 'Spain' }, { id: 'it', nombre: 'Italy' }]]], name);
+        [[['paises'], ['France', 'Spain', 'Italy'].map(nombre => ({ id: nombre, nombre }))]], name + ': a delegation already in the list keeps its id');
     }
-    // The speech log reaches chairs and the organization only; everyone else keeps the revision count.
+    // The speech log reaches the chairs, their private tab and the organization only; everyone else keeps the revision count.
     before = Object.fromEntries(Object.entries(c).map(([name, client]) => [name, client.events.length]));
     const logged = await act(c.secA1, 'registrarIntervencion', { oradorNombre: 'France', tiempoAsignado: 60, tiempoHablado: 30, overtime: 0 });
     await settle();
     for (const name of inA1) {
       const push = sinceBefore(name).at(-1);
       assert.equal(push.revision, logged.revision, name);
-      assert.equal(push.steps.flatMap(([, ops]) => ops).length, ['chairA1', 'chairPinA1', 'orgProfile'].includes(name) ? 1 : 0, name);
+      assert.equal(push.steps.flatMap(([, ops]) => ops).length, ['chairA1', 'chairPinA1', 'orgProfile', 'secA1'].includes(name) ? 1 : 0, name);
     }
     assert.equal((await c.delFrance.ok('committee.command', { comiteId: 'a1', type: 'REQUEST_FULL_SYNC', payload: {} })).state.registroIntervenciones,
       undefined, 'a full state for delegates leaves the speech log out');
@@ -365,8 +427,8 @@ test('pushes reach only the people allowed to see them', { timeout: 60_000 }, as
       payload: { vote: 'favor', country: 'Spain' }, senderMeta: { role: 'chair', country: 'Spain' } });
     await settle();
     assert.deepEqual(c.delSpain.pushes('luax-state').at(-1).steps, [[c.delSpain.pushes('luax-state').at(-1).revision,
-      [[['votacionSesion'], { asunto: 'Votación', tipoVotacion: 'procedural', tipoMayoria: 'simple', aplicarVeto: true,
-        votos: { fr: 'favor' }, derechos: {} }]]]]);
+      [[['votacionSesion'], { asunto: 'Votación', tipoVotacion: 'substantive', tipoMayoria: 'simple', aplicarVeto: true,
+        votos: { France: 'favor' }, derechos: {} }]]]]);
     for (const name of Object.keys(c)) assert.equal(c[name].pushes('luax-command').length, 0, name + ' must not receive forwarded commands');
 
     // Notices: every person's pushes equal what notices.list lets them read.

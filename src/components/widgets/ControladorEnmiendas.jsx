@@ -1,7 +1,6 @@
 import i18n from '../../languages/index.js';
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import {
-  FileSignature,
   Layers,
   BookOpen,
   Upload,
@@ -9,18 +8,11 @@ import {
   Plus,
   Search,
   Filter,
-
   Inbox,
-  AlertCircle,
   Loader2,
   Edit3,
   Check,
   X,
-  RotateCcw,
-  Trash2,
-  Copy,
-  Download,
-  Vote,
   FilePlus,
   FileText,
   ScrollText,
@@ -28,16 +20,13 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { useDialog } from '../../hooks/useDialog';
+import '../live/live.css';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useToast } from '../../context/ToastContext';
 import { useTranslation } from 'react-i18next';
-import {
-  extraerTextoDeArchivo,
-  descargarResolucionDocx,
-  descargarResolucionPdf,
-  descargarResolucionTxt
-} from '../../utils/documentHandlers';
+import { extraerTextoDeArchivo } from '../../utils/documentHandlers';
 import {
   parsearResolucion,
   reconstruirTextoResolucion
@@ -130,7 +119,6 @@ const ControladorEnmiendas = () => {
     agregarArticulo,
     aceptarPropuestaEnmienda,
     configurarVotacion,
-    resetearVotacion,
     registrarIntervencion
   } = useSession();
 
@@ -150,7 +138,6 @@ const ControladorEnmiendas = () => {
   // Pestañas principales: 'articulos' | 'consolidado' | 'importar'
   const [tabInterna, setTabInterna] = useState('articulos');
   const [filtroEstado, setFiltroEstado] = useState('todos'); // 'todos' | 'pendiente' | 'aceptada' | 'rechazada'
-  const [filtroTipo, setFiltroTipo] = useState('todos'); // 'todos' | 'adicion' | 'supresion' | 'modificacion'
   const [busqueda, setBusqueda] = useState('');
 
   // Modales
@@ -160,6 +147,7 @@ const ControladorEnmiendas = () => {
   const [modalConfigApartadosOpen, setModalConfigApartadosOpen] = useState(false);
   const [modalBuzonOpen, setModalBuzonOpen] = useState(false);
   const [modalNuevoArticuloOpen, setModalNuevoArticuloOpen] = useState(false);
+  const nuevaClausulaRef = useDialog(modalNuevoArticuloOpen, () => setModalNuevoArticuloOpen(false));
   const [nuevoArticuloPrefijo, setNuevoArticuloPrefijo] = useState('');
   const [nuevoArticuloTexto, setNuevoArticuloTexto] = useState('');
 
@@ -171,7 +159,6 @@ const ControladorEnmiendas = () => {
   const [rawInputTitulo, setRawInputTitulo] = useState(tituloProyecto || '');
   const [isDragging, setIsDragging] = useState(false);
   const [cargandoArchivo, setCargandoArchivo] = useState(false);
-  const [errorArchivo, setErrorArchivo] = useState(null);
   const fileInputRef = useRef(null);
 
   // Toast de retroalimentación visual no invasivo
@@ -257,7 +244,6 @@ const ControladorEnmiendas = () => {
   const enmiendasFiltradas = useMemo(() => {
     return enmiendas.filter(e => {
       if (filtroEstado !== 'todos' && e.estado?.toLowerCase() !== filtroEstado) return false;
-      if (filtroTipo !== 'todos' && e.tipo?.toLowerCase() !== filtroTipo) return false;
       if (busqueda.trim()) {
         const q = busqueda.toLowerCase();
         const coincidePais = e.paisProponente?.toLowerCase().includes(q);
@@ -268,7 +254,7 @@ const ControladorEnmiendas = () => {
       }
       return true;
     });
-  }, [enmiendas, filtroEstado, filtroTipo, busqueda]);
+  }, [enmiendas, filtroEstado, busqueda]);
 
   // Enmiendas generales / adiciones al final
   const enmiendasGeneralesOFinales = useMemo(() => {
@@ -340,13 +326,8 @@ const ControladorEnmiendas = () => {
 
     const asuntoVoto = t('ui.amendmentSubject', { type: tipoBadge, article: enmienda.articuloNumero || 'Art.', country: enmienda.paisProponente });
 
-    configurarVotacion({
-      asunto: asuntoVoto,
-      tipoVotacion: 'substantive',
-      tipoMayoria: 'simple',
-      aplicarVeto: true
-    });
-    resetearVotacion();
+    // La mayoría y el veto son los que la Mesa tenga puestos. enmiendaId: la única que cambiará el resultado.
+    configurarVotacion({ asunto: asuntoVoto, tipoVotacion: 'substantive', enmiendaId: enmienda.id, votos: {} });
     showToast(t('ui.motionSentToVoting', { v0: asuntoVoto }));
   };
 
@@ -361,10 +342,7 @@ const ControladorEnmiendas = () => {
       textoPropuesto: prop.textoPropuesto || '',
       justificacion: prop.justificacion || ''
     });
-    if (eliminarEnmiendaPropuesta) {
-      eliminarEnmiendaPropuesta(prop.id);
-    }
-    showToast(`Propuesta de ${prop.paisProponente || 'Delegado'} aprobada e incorporada`);
+    showToast(t('ui.proposalAdmitted', { v0: prop.paisProponente || t('ui.aDelegation') }));
   };
 
   // Cada cambio toca una sola cláusula del texto actual: si otra Mesa edita otra cláusula a la vez,
@@ -420,15 +398,10 @@ const ControladorEnmiendas = () => {
   };
 
   // Cargar borrador de ejemplo
-  const handleCargarEjemplo = () => {
-    const parsed = parsearResolucion(t('samples.resolution'));
-    guardarResolucionEnmiendas({
-      titulo: i18n.t('ui.draftResolutionARes79L4'),
-      texto: t('samples.resolution'),
-      articulos: parsed
-    });
+  const handleCargarEjemplo = async () => {
+    if (!await sync.sustituir(t('ui.draftResolutionARes79L4'), t('samples.resolution'))) return;
     setRawInputTexto(t('samples.resolution'));
-    setRawInputTitulo(i18n.t('ui.draftResolutionARes79L4'));
+    setRawInputTitulo(t('ui.draftResolutionARes79L4'));
     setTabInterna('articulos');
     showToast(t('ui.sampleResolutionLoaded'));
   };
@@ -450,31 +423,23 @@ const ControladorEnmiendas = () => {
   const procesarArchivoSubido = async (file) => {
     if (!file) return;
     setCargandoArchivo(true);
-    setErrorArchivo(null);
 
     try {
-      const { texto, nombre } = await extraerTextoDeArchivo(file);
+      const { texto, nombre, titulo } = await extraerTextoDeArchivo(file);
       if (!texto || !texto.trim()) {
         throw new Error(t('ui.couldNotExtractFileTextOrTheDocumentIsEmpty'));
       }
 
-      const parsed = parsearResolucion(texto);
-      const tituloFinal = nombre || i18n.t('ui.draftResolution');
-
-      guardarResolucionEnmiendas({
-        titulo: tituloFinal,
-        texto: texto,
-        articulos: parsed
-      });
+      const tituloFinal = titulo || nombre || i18n.t('ui.draftResolution');
+      if (!await sync.sustituir(tituloFinal, texto)) return;
 
       setRawInputTexto(texto);
       setRawInputTitulo(tituloFinal);
       setTabInterna('articulos');
-      showToast(`Archivo "${file.name}" cargado y parseado`);
+      showToast(t('ui.fileLoaded', { v0: file.name }));
     } catch (err) {
       console.error('Error al procesar archivo:', err);
       const msg = err.message || i18n.t('ui.errorProcessingTheSelectedFile');
-      setErrorArchivo(msg);
       addToast({ type: 'error', message: t('ui.errorProcessingFile2', { v0: msg }) });
     } finally {
       setCargandoArchivo(false);
@@ -629,17 +594,17 @@ const ControladorEnmiendas = () => {
             flexWrap: 'wrap'
           }}>
             <span style={{ fontWeight: '700' }}>
-              {articulosOperativos.length} {articulosOperativos.length === 1 ? t('ui.article') : t('ui.articles')}
+              {t('counts.articles', { count: articulosOperativos.length })}
               {tienePreambulo && t('ui.preamble')}
             </span>
             <span>•</span>
-            <span style={{ color: 'var(--warning-color)', fontWeight: '700' }}>{enmiendasPendientes} {t('ui.pending')}</span>
+            <span style={{ color: 'var(--warning-color)', fontWeight: '700' }}>{t('counts.pending', { count: enmiendasPendientes })}</span>
             <span>•</span>
-            <span style={{ color: 'var(--success-color)', fontWeight: '700' }}>{enmiendasAceptadas} {t('ui.accepted')}</span>
+            <span style={{ color: 'var(--success-color)', fontWeight: '700' }}>{t('counts.accepted', { count: enmiendasAceptadas })}</span>
             {enmiendasRechazadas > 0 && (
               <>
                 <span>•</span>
-                <span style={{ color: 'var(--danger-color)', fontWeight: '700' }}>{enmiendasRechazadas} {t('ui.rejected')}</span>
+                <span style={{ color: 'var(--danger-color)', fontWeight: '700' }}>{t('counts.rejected', { count: enmiendasRechazadas })}</span>
               </>
             )}
             {sync.disponible && sync.documentoOrigen && (
@@ -1286,9 +1251,7 @@ const ControladorEnmiendas = () => {
         isOpen={modalConfigApartadosOpen}
         onClose={() => setModalConfigApartadosOpen(false)}
         articulos={articulosActuales}
-        tituloResolucion={tituloProyecto}
         onGuardar={handleGuardarApartadosManuales}
-        isLight={isLight}
       />
 
       {/* ── MODAL: BUZÓN TELEMÁTICO DE DELEGADOS (P2P) ── */}
@@ -1303,38 +1266,16 @@ const ControladorEnmiendas = () => {
 
       {/* ── MODAL: AÑADIR NUEVA CLÁUSULA DIRECTAMENTE ── */}
       {modalNuevoArticuloOpen && (
-        <div style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(0,0,0,0.8)',
-          backdropFilter: 'blur(5px)',
-          zIndex: 140,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '1rem'
-        }}>
-          <div style={{
-            backgroundColor: 'var(--panel-color)',
-            border: '1px solid var(--subborder-color)',
-            borderRadius: '12px',
-            padding: '1.25rem',
-            width: '100%',
-            maxWidth: '500px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.85rem',
-            boxShadow: '0 20px 48px rgba(0,0,0,0.65)'
-          }}>
+        <div className="live-dialog-backdrop">
+          <div ref={nuevaClausulaRef} role="dialog" aria-modal="true" aria-labelledby="nueva-clausula" className="live-dialog">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.95rem', fontWeight: '800' }}>
                 <Plus size={16} style={{ color: 'var(--accent-color)' }} />
-                <span>{t('ui.addNewClauseToResolution')}</span>
+                <h2 id="nueva-clausula" style={{ margin: 0, fontSize: 'inherit' }}>{t('ui.addNewClauseToResolution')}</h2>
               </div>
               <button
+                type="button"
+                aria-label={t('common.close')}
                 onClick={() => setModalNuevoArticuloOpen(false)}
                 style={{ background: 'transparent', border: 'none', color: 'var(--muted-text)', cursor: 'pointer' }}
               >

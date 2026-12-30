@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { getFlagImageUrl, obtenerIniciales, generarColorAvatar } from '../../utils/flags';
 
 const SIZES = {
@@ -28,13 +28,21 @@ const CountryFlag = ({
   height: customHeight
 }) => {
   const { t } = useTranslation();
-  const [hasError, setHasError] = useState(false);
+  const [failedUrl, setFailedUrl] = useState(null); // only that image: the next country has its own
 
   // Extraer bandera y nombre de forma resiliente tanto si se pasa country objeto como props separadas
   const bandera = propBandera || country?.bandera || country?.flag || (typeof country === 'string' ? country : '');
   const nombre = propNombre || country?.nombre || country?.name || (typeof country === 'string' ? country : '');
 
   const imageUrl = getFlagImageUrl(bandera, nombre);
+
+  // A flag asked for without network comes back with it.
+  useEffect(() => {
+    if (!failedUrl) return undefined;
+    const retry = () => setFailedUrl(null);
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [failedUrl]);
 
   const dimension = SIZES[size] || (typeof size === 'number' ? { width: `${size}px`, height: `${Math.round(size * 0.75)}px`, fontSize: `${Math.round(size * 0.4)}px` } : SIZES.md);
 
@@ -43,7 +51,7 @@ const CountryFlag = ({
   const height = customHeight || dimension.height;
 
   // Fallback si la imagen no existe o falla su carga
-  if (!imageUrl || hasError) {
+  if (!imageUrl || failedUrl === imageUrl) {
     const iniciales = obtenerIniciales(nombre || bandera);
     const bgColor = generarColorAvatar(nombre || bandera || 'Delegación');
 
@@ -81,7 +89,7 @@ const CountryFlag = ({
       src={imageUrl}
       alt={nombre || t('editCountry.flag')}
       title={title || nombre}
-      onError={() => setHasError(true)}
+      onError={() => setFailedUrl(imageUrl)}
       className={`country-flag-img ${className}`}
       style={{
         display: 'inline-block',

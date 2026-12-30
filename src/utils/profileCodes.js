@@ -1,5 +1,6 @@
 // Helpers for individual profiles (personal sign-in codes) on the OpenMUN server.
 // Pure functions: the profile manager and the join screen share them, and tests run them in Node.
+import { mismoPais } from './paises.js';
 
 // faculty: a team's faculty advisor. The form sets it with a checkbox next to the team, not in the
 // role list (FORM_ROLES); lists and filters show it like any other role.
@@ -36,7 +37,7 @@ const compact = value => simplify(value).replace(/[^a-z0-9]/g, '');
 const ROLE_ALIASES = {
   delegate: 'delegate', delegado: 'delegate', delegada: 'delegate', delegados: 'delegate', delegacion: 'delegate', delegation: 'delegate',
   chair: 'chair', mesa: 'chair', presidencia: 'chair', presidente: 'chair', presidenta: 'chair', mesadirectiva: 'chair',
-  secretariat: 'secretariat', secretaria: 'secretariat', secretariado: 'secretariat',
+  secretariat: 'secretariat', secretaria: 'secretariat', secretariado: 'secretariat', mesaprivada: 'secretariat', privatechair: 'secretariat',
   backroom: 'backroom',
   staff: 'staff',
   faculty: 'faculty', facultyadvisor: 'faculty', advisor: 'faculty', profesor: 'faculty', profesora: 'faculty',
@@ -84,7 +85,7 @@ export function committeeMatcher(committees = []) {
   return value => byKey.get(simplify(value)) || null;
 }
 
-// Validates one profile. countries: Map(committeeId -> Set of simplified country names), optional.
+// Validates one profile. countries: what countryIndex returns (or Map(committeeId -> Set of simplified names)), optional.
 export function validateProfile({ role, name, committeeId, country, team = '' }, { committeeKnown = true, countries } = {}) {
   const errors = [];
   const warnings = [];
@@ -98,7 +99,8 @@ export function validateProfile({ role, name, committeeId, country, team = '' },
   if (country) {
     if (role && !roleAllowsCountry(role)) errors.push('countryNotAllowed');
     else if (country.length > MAX_TEXT) errors.push('countryLength');
-    else if (role === 'delegate' && committeeId && countries?.get(committeeId)?.size &&
+    // An empty list too: without the country in it, that person could enter but never speak or vote.
+    else if (role === 'delegate' && countries?.has(committeeId) &&
         !countries.get(committeeId).has(simplify(country))) warnings.push('countryUnknown');
   }
   if (team) {
@@ -110,12 +112,18 @@ export function validateProfile({ role, name, committeeId, country, team = '' },
 
 // Turns spreadsheet rows (first row: headers) into profiles ready for the server, with the
 // problems of each row. Rows with errors are not imported.
-export function parseProfileRows(matrix, committees = [], { countries } = {}) {
+// The sheet may also name what the conference still lacks, so one sheet sets it all up:
+//   newCommittees: [{ key, name, countries, rows }]. With createCommittees their rows are valid, and carry
+//     newCommittee (the key) instead of a committee id until it exists.
+//   newCountries: [{ committeeId, committeeName, countries }], the delegations missing from known lists.
+export function parseProfileRows(matrix, committees = [], { countries, createCommittees = false } = {}) {
   const { index, columns } = readProfileHeader(Array.isArray(matrix) ? matrix : []);
   const missing = ['role', 'name'].filter(field => columns[field] === undefined);
-  if (index < 0 || missing.length) return { rows: [], missing: index < 0 ? ['role', 'name'] : missing };
+  if (index < 0 || missing.length) return { rows: [], missing: index < 0 ? ['role', 'name'] : missing, newCommittees: [], newCountries: [] };
   const findCommittee = committeeMatcher(committees);
   const seenCountries = new Map();
+  const created = new Map();
+  const added = new Map();
   const rows = [];
   matrix.slice(index + 1).forEach((row, offset) => {
     if (isBlankRow(row)) return;
@@ -125,11 +133,28 @@ export function parseProfileRows(matrix, committees = [], { countries } = {}) {
     const committee = committeeText ? findCommittee(committeeText) : null;
     const role = roleFromText(roleText);
     const profile = { role, name: read('name'), committeeId: committee?.id || null, country: read('country'), team: read('team') };
-    const { errors, warnings } = validateProfile(profile, { committeeKnown: !committeeText || Boolean(committee), countries });
-    if (!errors.length && role === 'delegate' && profile.country && profile.committeeId) {
-      const key = profile.committeeId + '\n' + simplify(profile.country);
+    const newCommittee = !committee && role && roleAllowsCommittee(role) && simplify(committeeText).length > 0 && committeeText.length <= MAX_TEXT
+      ? simplify(committeeText) : null;
+    if (newCommittee) {
+      if (!created.has(newCommittee)) created.set(newCommittee, { key: newCommittee, name: committeeText, countries: new Map(), rows: 0 });
+      created.get(newCommittee).rows++;
+    }
+    // The delegations this sheet adds count as known for the rows below: "UK" and "Reino Unido" are one.
+    const listed = countries?.get(profile.committeeId);
+    const extra = newCommittee ? created.get(newCommittee).countries : added.get(profile.committeeId)?.countries;
+    profile.country = committeeCountry(committeeCountry(profile.country, listed), extra);
+    const { errors, warnings } = validateProfile({ ...profile, committeeId: profile.committeeId || (createCommittees && newCommittee) },
+      { committeeKnown: !committeeText || Boolean(committee) || Boolean(createCommittees && newCommittee), countries });
+    if (role === 'delegate' && profile.country && (newCommittee || !errors.length) && (newCommittee || profile.committeeId)) {
+      const country = simplify(profile.country);
+      const key = (newCommittee ? 'new\n' + newCommittee : profile.committeeId) + '\n' + country;
       if (seenCountries.has(key)) warnings.push('duplicateCountry');
       seenCountries.set(key, true);
+      if (newCommittee) created.get(newCommittee).countries.set(country, profile.country);
+      else if (warnings.includes('countryUnknown')) {
+        if (!added.has(committee.id)) added.set(committee.id, { committeeId: committee.id, committeeName: committee.nombre || committee.id, countries: new Map() });
+        added.get(committee.id).countries.set(country, profile.country);
+      }
     }
     rows.push({
       line: index + offset + 2,
@@ -137,6 +162,7 @@ export function parseProfileRows(matrix, committees = [], { countries } = {}) {
       committeeText,
       committeeName: committee?.nombre || committee?.id || '',
       ...profile,
+      newCommittee: createCommittees ? newCommittee : null,
       errors,
       warnings,
       input: errors.length ? null : {
@@ -148,10 +174,25 @@ export function parseProfileRows(matrix, committees = [], { countries } = {}) {
       }
     });
   });
-  return { rows, missing: [] };
+  const names = item => ({ ...item, countries: [...item.countries.values()] });
+  return { rows, missing: [], newCommittees: [...created.values()].map(names), newCountries: [...added.values()].map(names) };
 }
 
 export const countryKey = simplify;
+
+// The delegations of each committee, as validateProfile and committeeCountry expect them.
+export const countryIndex = byCommittee => new Map([...byCommittee]
+  .map(([id, names]) => [id, new Map(names.map(name => [simplify(name), name]))]));
+
+// The committee's own spelling of a country: a profile for "UK" must land on its "Reino Unido", because
+// the server joins them by name. Two delegations of the same country are left as written.
+export function committeeCountry(country, known) {
+  const key = simplify(country);
+  if (!country || !(known instanceof Map)) return country;
+  if (known.has(key)) return known.get(key);
+  const same = [...known.values()].filter(name => mismoPais(name, country));
+  return same.length === 1 ? same[0] : country;
+}
 
 export function chunk(items, size = MAX_PROFILES_PER_IMPORT) {
   const parts = [];

@@ -114,7 +114,7 @@ const ConferenceBanner = ({
       zIndex: 100,
       boxSizing: 'border-box'
     }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flex: '1 1 260px', minWidth: 0, overflow: 'hidden' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap', flex: '1 1 260px', minWidth: 0 }}>
         <IconComponent size={18} style={{ flexShrink: 0 }} aria-hidden="true" />
 
         <span style={{
@@ -145,11 +145,12 @@ const ConferenceBanner = ({
         )}
 
         <span style={{
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          flex: 1,
+          flex: '1 1 220px',
           minWidth: 0,
+          maxHeight: '30dvh',
+          overflowY: 'auto',
+          overflowWrap: 'anywhere',
+          lineHeight: 1.4,
           color: 'var(--text-color)'
         }}>
           {formatearMensajeAviso(aviso.mensaje, null, comites)}

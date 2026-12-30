@@ -1,4 +1,6 @@
 import i18n from '../languages/index.js';
+import { formatAverage } from './speakerNotes.js';
+import { estaEnSala, mayoriasDe, sumaVotos } from './votacion.js';
 
 /**
  * Generador de Reportes y Actas Oficiales de Conferencia para OpenMUN.
@@ -19,16 +21,15 @@ function sanitizarNombre(nombre) {
 }
 
 function formatSegundosLargo(totalSeg = 0) {
-  if (!totalSeg || totalSeg <= 0) return '0 min 00 s';
-  const horas = Math.floor(totalSeg / 3600);
-  const mins = Math.floor((totalSeg % 3600) / 60);
-  const secs = totalSeg % 60;
-  if (horas > 0) return `${horas}h ${mins}m ${secs}s`;
-  return `${mins}m ${secs}s`;
+  const total = Math.max(0, Math.round(totalSeg || 0));
+  const dos = n => String(n).padStart(2, '0');
+  return total >= 3600
+    ? `${Math.floor(total / 3600)} h ${dos(Math.floor((total % 3600) / 60))} min`
+    : `${Math.floor(total / 60)} min ${dos(total % 60)} s`;
 }
 
 // ── TOKENS DEL SISTEMA DE DISEÑO DE OPENMUN (LIGHT DOCUMENT MODE) ──
-const THEME = {
+export const THEME = {
   // Acento Institucional Terracota
   primary: [184, 84, 52],        // #b85434 (--btn-bg)
   accent: [168, 71, 40],         // #a84728 (--accent-color light)
@@ -57,16 +58,21 @@ const THEME = {
   warning: [122, 89, 30]         // #7a591e (--warning-color: Mayoría, Atención)
 };
 
-/**
- * Genera y descarga el Acta Oficial Ejecutiva en PDF conforme a /openmun-design
- */
-export async function exportCommitteeReportPdf({
+/** Descarga el acta del comité en PDF. */
+export async function exportCommitteeReportPdf(datos) {
+  const doc = await crearActa(datos);
+  doc.save(`Acta_Oficial_${sanitizarNombre(datos.nombreComite || i18n.t('ui.generalCommittee'))}_${new Date().toISOString().slice(0, 10)}.pdf`);
+}
+
+/** El acta del comité como documento de jsPDF. */
+export async function crearActa({
   nombreComite = i18n.t('ui.generalCommittee', 'Comité General'),
   agendaSesion = {},
   paises = [],
   estadisticasDelegaciones = [],
   registroIntervenciones = [],
   mociones = [],
+  votaciones = [],
   enmiendasSesion = {},
   votacionSesion = {}
 }) {
@@ -82,6 +88,14 @@ export async function exportCommitteeReportPdf({
   const margin = 38;
   const contentWidth = pageWidth - margin * 2; // ~536 pt
   let cursorY = margin;
+
+  // Lo que no cabe en su columna se corta con puntos suspensivos, con la letra que esté puesta.
+  const recortar = (texto, ancho) => {
+    let corto = String(texto);
+    if (doc.getTextWidth(corto) <= ancho) return corto;
+    while (corto && doc.getTextWidth(corto + '…') > ancho) corto = corto.slice(0, -1);
+    return corto.trimEnd() + '…';
+  };
 
   // Helper de salto de página con reanudación limpia
   const checkPageBreak = (neededSpace = 30, onNewPage = null) => {
@@ -212,8 +226,7 @@ export async function exportCommitteeReportPdf({
   const presYVot = paises.filter(p => p.estatus === 'Presente y Votando').length;
   const ausentes = paises.filter(p => p.estatus === 'Ausente').length;
   const totalAsistentes = presentes + presYVot;
-  const mayoriaSimple = Math.floor(totalAsistentes / 2) + 1;
-  const mayoriaDosTercios = Math.ceil((totalAsistentes * 2) / 3);
+  const { simple: mayoriaSimple, dosTercios: mayoriaDosTercios } = mayoriasDe(sumaVotos(paises.filter(estaEnSala)));
   const totalVetoP5 = paises.filter(p => p.veto).length;
 
   const cardHeightQuorum = 48;
@@ -329,7 +342,7 @@ export async function exportCommitteeReportPdf({
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
   doc.setTextColor(...THEME.textMain);
-  doc.text(`${totalDiscursos} ${i18n.t('ui.speechesCount', 'discursos')}`, margin + metricColW + 10, cursorY + 29);
+  doc.text(i18n.t('report.speeches', { count: totalDiscursos }), margin + metricColW + 10, cursorY + 29);
 
   // Métrica 3: Mociones
   doc.setFont('helvetica', 'normal');
@@ -339,7 +352,7 @@ export async function exportCommitteeReportPdf({
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
   doc.setTextColor(...THEME.textMain);
-  doc.text(`${totalMociones} ${i18n.t('ui.motionsCount', 'mociones')}`, margin + metricColW * 2 + 10, cursorY + 29);
+  doc.text(i18n.t('report.motions', { count: totalMociones }), margin + metricColW * 2 + 10, cursorY + 29);
 
   // Métrica 4: Aprobación
   doc.setFont('helvetica', 'normal');
@@ -372,7 +385,7 @@ export async function exportCommitteeReportPdf({
     i18n.t('history.avgScoreColShort', 'Nota')
   ];
   // Columnas proporcionales sumando 536 pt
-  const colWidths = [20, 140, 78, 88, 50, 46, 60, 54];
+  const colWidths = [20, 132, 92, 82, 50, 46, 60, 54];
   const colAligns = ['center', 'left', 'left', 'left', 'center', 'center', 'center', 'center'];
 
   const drawDelegationsTableHeader = (y) => {
@@ -440,7 +453,7 @@ export async function exportCommitteeReportPdf({
     doc.setTextColor(...THEME.textMain);
     const basePais = String(del.nombre || i18n.t('ui.delegation2', 'Delegación'));
     const equipoTag = del.equipo ? ` [${del.equipo}]` : '';
-    const nombreBase = (basePais + equipoTag).substring(0, 30);
+    const nombreBase = recortar(basePais + equipoTag, colWidths[1] - (del.veto ? 30 : 8));
     doc.text(nombreBase, cellX + 6, cursorY + 12);
 
     if (del.veto) {
@@ -480,7 +493,7 @@ export async function exportCommitteeReportPdf({
 
     // Nota Media
     const notaNum = del.mediaNotas !== null && del.mediaNotas !== undefined ? Number(del.mediaNotas) : null;
-    const notaStr = notaNum !== null && !isNaN(notaNum) ? notaNum.toFixed(1) : '-';
+    const notaStr = notaNum !== null && !isNaN(notaNum) ? formatAverage(notaNum, i18n.resolvedLanguage) : '-';
     doc.text(notaStr, cellX + colWidths[7] / 2, cursorY + 12, { align: 'center' });
 
     cursorY += 18;
@@ -495,7 +508,7 @@ export async function exportCommitteeReportPdf({
     checkPageBreak(80);
     drawSectionTitle(
       i18n.t('ui.4MotionsRecord', '4. REGISTRO DE MOCIONES Y PROCEDIMIENTOS'),
-      `${mociones.length} ${i18n.t('ui.motionsRecordedCount', 'registradas')}`
+      i18n.t('report.motionsRecorded', { count: mociones.length })
     );
 
     const mHeaders = [
@@ -530,7 +543,7 @@ export async function exportCommitteeReportPdf({
     drawMotionsTableHeader(cursorY);
     cursorY += 18;
 
-    mociones.slice(0, 30).forEach((m, mIdx) => {
+    mociones.forEach((m, mIdx) => {
       checkPageBreak(18, () => {
         drawMotionsTableHeader(cursorY);
         cursorY += 18;
@@ -557,24 +570,74 @@ export async function exportCommitteeReportPdf({
       // Delegación proponente
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(...THEME.textMain);
-      doc.text(String(m.pais || m.proponente || '—').substring(0, 22), mCellX + 6, cursorY + 11.5);
+      doc.text(recortar(m.pais || m.proponente || '—', mWidths[1] - 8), mCellX + 6, cursorY + 11.5);
       mCellX += mWidths[1];
 
       // Tipo y Asunto
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(...THEME.textMain);
-      const descMocion = `${m.tipo || i18n.t('ui.motion', 'Moción')} · ${m.tema || m.descripcion || ''}`.trim();
-      doc.text(descMocion.substring(0, 52), mCellX + 6, cursorY + 11.5);
+      const descMocion = [m.tipo ? i18n.t(`sessionValues.${m.tipo}`, m.tipo) : i18n.t('ui.motion', 'Moción'), m.tema || m.descripcion].filter(Boolean).join(' · ');
+      doc.text(recortar(descMocion, mWidths[2] - 8), mCellX + 6, cursorY + 11.5);
       mCellX += mWidths[2];
 
       // Estado con punto semántico
       const estM = m.estado || 'Pendiente';
-      drawStatusWithDot(estM, mCellX + 4, cursorY + 11.5, estM);
+      drawStatusWithDot(i18n.t(`sessionValues.${estM}`, estM), mCellX + 4, cursorY + 11.5, estM);
 
       cursorY += 17;
     });
 
     cursorY += 14;
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  // VOTACIONES: QUÉ SE VOTÓ, QUÉ SALIÓ Y QUIÉN VOTÓ QUÉ
+  // ══════════════════════════════════════════════════════════════
+  if (votaciones.length > 0) {
+    checkPageBreak(80);
+    drawSectionTitle(`${mociones?.length > 0 ? 5 : 4}. ${i18n.t('voting.log').toUpperCase()}`, i18n.t('voting.logCount', { count: votaciones.length }));
+    cursorY += 4;
+    // La más antigua primero, como se lee un acta.
+    [...votaciones].reverse().forEach(v => {
+      const recuento = [`${i18n.t('voting.inFavor')} ${v.favor}`, `${i18n.t('voting.against')} ${v.contra}`,
+        v.tipoVotacion === 'substantive' && `${i18n.t('voting.abstention')} ${v.abstencion}`].filter(Boolean).join(' · ');
+      const resultado = i18n.t(`roomScreen.result.${v.estado}`) + (v.decidida ? ` (${i18n.t('voting.decidedByChair')})` : '');
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      const nombres = ['favor', 'contra', 'abstencion'].map(sentido => {
+        const paises = (v.votos || []).filter(voto => voto.voto === sentido).map(voto => voto.pais);
+        return paises.length ? `${i18n.t({ favor: 'voting.inFavor', contra: 'voting.against', abstencion: 'voting.abstention' }[sentido])}: ${paises.join(', ')}` : null;
+      }).filter(Boolean).flatMap(linea => doc.splitTextToSize(linea, contentWidth - 12));
+      const asunto = doc.splitTextToSize(v.asunto || i18n.t('ui.draftResolutionMotion'), contentWidth - 170);
+
+      checkPageBreak(asunto.length * 10 + 24);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.setTextColor(...THEME.textMain);
+      doc.text(asunto, margin + 6, cursorY + 10);
+      doc.setTextColor(...(v.estado === 'aprobada' ? THEME.success : THEME.danger));
+      doc.text(resultado, pageWidth - margin - 6, cursorY + 10, { align: 'right' });
+      cursorY += asunto.length * 10 + 4;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...THEME.textMuted);
+      doc.text([v.tema, recuento, v.aMano && i18n.t('voting.logByHands')].filter(Boolean).join(' · ').substring(0, 130), margin + 6, cursorY + 8);
+      cursorY += 12;
+      nombres.forEach(linea => {
+        checkPageBreak(12);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(...THEME.textMain);
+        doc.text(linea, margin + 6, cursorY + 8);
+        cursorY += 10;
+      });
+      cursorY += 4;
+      doc.setDrawColor(...THEME.subborder);
+      doc.setLineWidth(0.5);
+      doc.line(margin, cursorY, margin + contentWidth, cursorY);
+      cursorY += 4;
+    });
+    cursorY += 10;
   }
 
   // ══════════════════════════════════════════════════════════════
@@ -630,8 +693,6 @@ export async function exportCommitteeReportPdf({
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(...THEME.textMuted);
       doc.text(` · ${i18n.t('ui.officialMinutesShort', 'ACTA OFICIAL')}: ${comiteUpper}`, margin + subW, 16);
-
-      doc.text(`${i18n.t('ui.page', 'Página')} ${p} / ${totalPages}`, pageWidth - margin, 16, { align: 'right' });
     }
 
     // Pie de página oficial en todas las páginas
@@ -645,10 +706,7 @@ export async function exportCommitteeReportPdf({
     doc.setTextColor(...THEME.textMuted);
     doc.text('OpenMUN · ' + i18n.t('ui.parliamentaryManagementSystem', 'Sistema de Gestión Parlamentaria'), margin, footerY);
     doc.text(nombreComite, pageWidth / 2, footerY, { align: 'center' });
-    doc.text(`${i18n.t('ui.page', 'Página')} ${p} ${i18n.t('ui.of', 'de')} ${totalPages}`, pageWidth - margin, footerY, { align: 'right' });
+    doc.text(i18n.t('report.pageOf', { page: p, total: totalPages }), pageWidth - margin, footerY, { align: 'right' });
   }
-
-  // Descargar PDF
-  const nombreLimpio = sanitizarNombre(nombreComite);
-  doc.save(`Acta_Oficial_${nombreLimpio}_${new Date().toISOString().slice(0, 10)}.pdf`);
+  return doc;
 }

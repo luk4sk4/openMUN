@@ -28,7 +28,11 @@ import {
   Tv,
   Palette,
   Map,
-  FileSignature
+  FileSignature,
+  Trophy,
+  Landmark,
+  ListOrdered,
+  UserRound
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { PRESET_TEMPLATES } from '../../plantillas/widgets';
@@ -210,6 +214,14 @@ export const WIDGET_METADATA = {
     defaultColSpan: 6,
     defaultRowSpan: 4,
   },
+  puntuacion: {
+    get title() { return i18n.t('sidebar.widgets.puntuacion.title'); },
+    get category() { return i18n.t('sidebar.widgets.puntuacion.category'); },
+    get description() { return i18n.t('sidebar.widgets.puntuacion.description'); },
+    icon: Trophy,
+    defaultColSpan: 6,
+    defaultRowSpan: 5,
+  },
   importar_paises: {
     get title() { return i18n.t('sidebar.widgets.importar_paises.title'); },
     get category() { return i18n.t('sidebar.widgets.importar_paises.category'); },
@@ -217,6 +229,30 @@ export const WIDGET_METADATA = {
     icon: Upload,
     defaultColSpan: 6,
     defaultRowSpan: 4,
+  },
+  hemiciclo: {
+    get title() { return i18n.t('sidebar.widgets.hemiciclo.title'); },
+    get category() { return i18n.t('sidebar.widgets.hemiciclo.category'); },
+    get description() { return i18n.t('sidebar.widgets.hemiciclo.description'); },
+    icon: Landmark,
+    defaultColSpan: 7,
+    defaultRowSpan: 6,
+  },
+  orden_debate: {
+    get title() { return i18n.t('sidebar.widgets.orden_debate.title'); },
+    get category() { return i18n.t('sidebar.widgets.orden_debate.category'); },
+    get description() { return i18n.t('sidebar.widgets.orden_debate.description'); },
+    icon: ListOrdered,
+    defaultColSpan: 5,
+    defaultRowSpan: 6,
+  },
+  personajes: {
+    get title() { return i18n.t('sidebar.widgets.personajes.title'); },
+    get category() { return i18n.t('sidebar.widgets.personajes.category'); },
+    get description() { return i18n.t('sidebar.widgets.personajes.description'); },
+    icon: UserRound,
+    defaultColSpan: 7,
+    defaultRowSpan: 6,
   },
 };
 
@@ -239,10 +275,14 @@ export const CANONICAL_WIDGET_IDS = [
   'mapa_votacion',
   'matriz_paises',
   'historico_delegaciones',
+  'puntuacion',
   'selector_aleatorio',
   'gestor_crisis',
   'tele_noticias',
-  'pizarra_interactiva'
+  'pizarra_interactiva',
+  'hemiciclo',
+  'orden_debate',
+  'personajes'
 ];
 
 // Mapeo de widgets por defecto según la pestaña/aspecto activo
@@ -253,6 +293,8 @@ export const DEFAULT_WIDGETS_BY_TAB = {
   VOTING: ['votacion_oficial', 'matriz_paises', 'mapa_votacion'],
   ENMIENDAS: ['controlador_enmiendas', 'panel_enmiendas_votacion', 'mini_votacion', 'cronometro_enmiendas'],
   INFO: ['matriz_paises', 'historico_delegaciones'],
+  CAMARA: ['hemiciclo', 'orden_debate'],
+  PERSONAJES: ['personajes', 'orden_debate'],
   LIBRE: [],
   HOME: ['lista_oradores', 'cronometro_principal', 'pizarra_mociones', 'votacion_oficial', 'matriz_paises']
 };
@@ -264,7 +306,9 @@ export const RECOMMENDED_BY_TAB = {
   DEBATE: ['cronometro_dual', 'pizarra_mociones', 'anadir_paises_debate', 'cronometro_enmiendas', 'cronometro_only_time', 'selector_aleatorio', 'gestor_crisis', 'tele_noticias', 'pizarra_interactiva', 'mapa_votacion'],
   VOTING: ['votacion_oficial', 'matriz_paises', 'mapa_votacion', 'mini_votacion'],
   ENMIENDAS: ['controlador_enmiendas', 'panel_enmiendas_votacion', 'mini_votacion', 'cronometro_enmiendas', 'votacion_oficial', 'matriz_paises'],
-  INFO: ['matriz_paises', 'historico_delegaciones'],
+  INFO: ['matriz_paises', 'historico_delegaciones', 'puntuacion'],
+  CAMARA: ['hemiciclo', 'orden_debate', 'votacion_oficial', 'cronometro_principal'],
+  PERSONAJES: ['personajes', 'orden_debate', 'gestor_crisis', 'mini_votacion'],
   LIBRE: ['mapa_votacion', 'pizarra_interactiva', 'selector_aleatorio', 'gestor_crisis', 'tele_noticias', 'controlador_enmiendas', 'mini_votacion', 'cronometro_enmiendas'],
   HOME: ['lista_oradores', 'cronometro_principal', 'pizarra_mociones', 'votacion_oficial', 'matriz_paises', 'mapa_votacion', 'pizarra_interactiva', 'establecer_agenda', 'selector_aleatorio', 'gestor_crisis', 'tele_noticias', 'controlador_enmiendas', 'mini_votacion', 'cronometro_enmiendas']
 };
@@ -307,7 +351,6 @@ const WidgetSidebar = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCategory, setFilterCategory] = useState('TODOS');
   const [currentView, setCurrentView] = useState('widgets'); // 'widgets' | 'templates'
-  const [feedbackToast, setFeedbackToast] = useState(null);
   const [templateFilterCategory, setTemplateFilterCategory] = useState('TODAS');
   const jsonFileInputRef = useRef(null);
 
@@ -315,9 +358,7 @@ const WidgetSidebar = ({
     addToast({ title: t('ui.widgetsTemplates'), message, type: type === 'error' ? 'error' : 'success' });
   };
 
-  const allWidgetIds = useMemo(() => {
-    return CANONICAL_WIDGET_IDS;
-  }, []);
+  const allWidgetIds = CANONICAL_WIDGET_IDS;
 
   const activeWidgetIds = useMemo(() => {
     return currentLayout.map(item => item.i);
@@ -377,14 +418,14 @@ const WidgetSidebar = ({
   const handleResetToDefault = () => {
     if (onResetDefault) {
       onResetDefault(activeTab);
-      showToast(`Layout restablecido al predeterminado de "${activeTab}"`);
+      showToast(t('ui.layoutReset'));
     }
   };
 
   const handleSelectTemplate = (template) => {
     if (onApplyTemplate) {
       onApplyTemplate(template.widgets, activeTab);
-      showToast(`Plantilla "${template.title}" aplicada en ${activeTab}`);
+      showToast(t('ui.templateApplied', { v0: template.title }));
       setCurrentView('widgets');
     }
   };
@@ -415,7 +456,7 @@ const WidgetSidebar = ({
         if (Array.isArray(parsed) && parsed.length > 0 && parsed.every(item => item.i)) {
           if (onApplyTemplate) {
             onApplyTemplate(parsed, activeTab);
-            showToast(`Plantilla importada con ${parsed.length} widgets`);
+            showToast(t('counts.widgetsImported', { count: parsed.length }));
             setCurrentView('widgets');
           }
         } else {

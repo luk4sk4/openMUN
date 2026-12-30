@@ -1,0 +1,4 @@
+#!/bin/sh
+# State of the daily backup, shown on every SSH login. Installed on LUAX as
+# /etc/update-motd.d/95-openmun-backup (docs/COPIAS_DE_SEGURIDAD.md).
+/usr/local/bin/openmun-backup --status || true

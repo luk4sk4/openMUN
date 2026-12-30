@@ -5,10 +5,32 @@ import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 // Las librerías pesadas (docx, jspdf, mammoth, pdfjs-dist) se importan dinámicamente on-demand para optimizar el tiempo de carga inicial.
 
 
+// El título de un documento no es una cláusula: se separa del texto, o acabaría de preámbulo. Un encabezado que
+// abre una parte de la resolución («CLÁUSULAS PREAMBULATORIAS», «Artículo 1») o que sigue en la línea de abajo
+// («LA ASAMBLEA GENERAL,») se queda donde está.
+const NO_ES_TITULO = /^(?:cl[aá]usula|secci[oó]n|pre[aá]mbul|preamb|antecedentes|considerando|operativ|art[ií]culo|article|art\.|\d)|[,;:]$/i;
+const juntar = texto => texto.replace(/\s+/g, ' ').trim();
+const textoDe = nodo => nodo.type === 'text' ? nodo.value : (nodo.children || []).map(textoDe).join('');
+
+// El primer párrafo de un Word, si lleva el estilo «Título» o «Título 1» (en el archivo, siempre en inglés).
+async function tituloDeWord(mammoth, arrayBuffer) {
+  let titulo = '';
+  await mammoth.convertToHtml({ arrayBuffer }, { transformDocument: documento => {
+    const primero = documento.children.find(nodo => textoDe(nodo).trim());
+    if (/^(?:title|heading 1)$/i.test(primero?.styleName || '')) titulo = textoDe(primero).trim();
+    return documento;
+  } });
+  return NO_ES_TITULO.test(titulo) ? '' : titulo;
+}
+
+// Los PDF que genera openMUN (descargarResolucionPdf) se reconocen por su pie de página.
+const PIE_DE_OPENMUN = /^(?:Página|Page) \d+ (?:de|of) \d+ • .*OpenMUN$/;
+const CUERPO_TITULO = 14; // el del título en esos PDF; el resto va a 10,5 o menos
+
 /**
  * Extrae texto de archivos .txt, .md, .docx y .pdf
  * @param {File} file 
- * @returns {Promise<{ texto: string, nombre: string }>}
+ * @returns {Promise<{ texto: string, nombre: string, titulo?: string }>} titulo: el que lleva escrito el documento
  */
 export async function extraerTextoDeArchivo(file) {
   if (!file) throw new Error(i18n.t('ui.noFileProvided'));
@@ -27,8 +49,10 @@ export async function extraerTextoDeArchivo(file) {
     const mammothModule = await import('mammoth');
     const mammoth = mammothModule.default || mammothModule;
     const arrayBuffer = await file.arrayBuffer();
-    const result = await mammoth.extractRawText({ arrayBuffer });
-    return { texto: result.value || '', nombre: nombreLimpio };
+    const texto = (await mammoth.extractRawText({ arrayBuffer })).value || '';
+    const titulo = await tituloDeWord(mammoth, arrayBuffer);
+    const resto = titulo && texto.trimStart().startsWith(titulo) ? texto.trimStart().slice(titulo.length).trimStart() : '';
+    return resto ? { texto: resto, nombre: nombreLimpio, titulo: juntar(titulo) } : { texto, nombre: nombreLimpio };
   }
 
   // 3. Archivos PDF (.pdf)
@@ -45,11 +69,26 @@ export async function extraerTextoDeArchivo(file) {
     const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) });
     const pdfDoc = await loadingTask.promise;
     let fullText = '';
+    let titulo = '';
 
     for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
       const page = await pdfDoc.getPage(pageNum);
       const textContent = await page.getTextContent();
-      
+      const escritos = textContent.items.filter(item => item.str?.trim());
+      if (PIE_DE_OPENMUN.test(escritos.at(-1)?.str)) {
+        const propios = new Set([escritos.at(-1)]);
+        if (pageNum === 1) {
+          const fin = escritos.findIndex(item => Math.round(item.transform[0]) !== CUERPO_TITULO);
+          const lineas = escritos.slice(0, fin);
+          lineas.forEach(item => propios.add(item));
+          titulo = juntar(lineas.map(item => item.str).join(' '));
+          // El título está impreso en mayúsculas; las propiedades del archivo lo guardan como se escribió.
+          const original = juntar((await pdfDoc.getMetadata()).info?.Title || '');
+          if (original.toUpperCase() === titulo) titulo = original;
+        }
+        textContent.items = textContent.items.filter(item => !propios.has(item));
+      }
+
       let lastY = null;
       let pageText = '';
 
@@ -69,14 +108,14 @@ export async function extraerTextoDeArchivo(file) {
       fullText += (pageNum > 1 ? '\n\n' : '') + pageText.trim();
     }
 
-    return { texto: fullText, nombre: nombreLimpio };
+    return { texto: fullText, nombre: nombreLimpio, titulo };
   }
 
   // Si no coincide con las extensiones anteriores, intentar leer como texto plano por defecto
   try {
     const texto = await file.text();
     return { texto, nombre: nombreLimpio };
-  } catch (err) {
+  } catch {
     throw new Error(`El formato .${extension} no es compatible. Por favor sube un archivo .docx, .pdf o .txt`);
   }
 }
@@ -112,8 +151,7 @@ export async function generarResolucionDocx({ titulo = i18n.t('ui.draftResolutio
     Paragraph,
     TextRun,
     HeadingLevel,
-    AlignmentType,
-    UnderlineType
+    AlignmentType
   } = await import('docx');
 
   const children = [];
@@ -121,7 +159,7 @@ export async function generarResolucionDocx({ titulo = i18n.t('ui.draftResolutio
   // Título principal
   children.push(
     new Paragraph({
-      text: titulo.toUpperCase(),
+      children: [new TextRun({ text: titulo, allCaps: true })],
       heading: HeadingLevel.HEADING_1,
       alignment: AlignmentType.CENTER,
       spacing: { before: 200, after: 300 }
@@ -218,6 +256,7 @@ export async function descargarResolucionPdf({ titulo = i18n.t('ui.draftResoluti
     unit: 'pt',
     format: 'letter'
   });
+  doc.setProperties({ title: titulo });
 
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();

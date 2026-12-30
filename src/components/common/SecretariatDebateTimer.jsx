@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { 
   Play, 
@@ -12,9 +12,10 @@ import {
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import CountryFlag from './CountryFlag';
-import { useRelojDebate } from '../../hooks/useRelojDebate';
+import { useCronometroMesa } from '../../hooks/useRelojDebate';
 import { turnoDe } from '../../../backend/luax/src/shared/debate.mjs';
-import { playTimerAlarm } from '../../utils/audioAlerts';
+import { BotonCampana } from './Campana';
+import { sinTurnos } from '../../utils/estadoSala';
 import './SecretariatDebateTimer.css';
 
 export default function SecretariatDebateTimer({
@@ -34,31 +35,21 @@ export default function SecretariatDebateTimer({
   const modoDebate = modoManual || modoSala;
   const caucus = modoDebate === 'CAUCUS';
 
-  const reloj = useRelojDebate(modoDebate);
+  const reloj = useCronometroMesa(modoDebate);
   const { corriendo, tiempoTotalSeg: tiempoTotalRestante } = reloj;
-  const { tiempoAsignado: tiempoInicial, tiempoRestante: segundosRestantes } = turnoDe(reloj, reloj.timestamp, modoDebate,
-    (caucus ? oradoresCaucus : oradoresGSL)?.[0]);
+  const turno = turnoDe(reloj, reloj.timestamp, modoDebate, (caucus ? oradoresCaucus : oradoresGSL)?.[0]);
+  const soloTotal = caucus && sinTurnos(caucusActivo);
+  const tiempoInicial = soloTotal ? reloj.tiempoTotalInicial : turno.tiempoAsignado;
+  const segundosRestantes = soloTotal ? reloj.tiempoTotalSeg : turno.tiempoRestante;
   const presetActual = caucus ? reloj.limiteOradorSeg : reloj.tiempoInicial;
   const tiempoTotalInit = reloj.tiempoTotalInicial;
-  const alarmPlayedRef = useRef(false);
-
-  // Alerta acústica cuando el contador llega exactamente a 0
-  useEffect(() => {
-    if (corriendo && segundosRestantes === 0 && !alarmPlayedRef.current) {
-      alarmPlayedRef.current = true;
-      try {
-        playTimerAlarm(0.35);
-      } catch { /* ignore */ }
-    }
-    if (!corriendo) {
-      alarmPlayedRef.current = false;
-    }
-  }, [corriendo, segundosRestantes]);
 
   const ordenar = (comando, payload) => controlarRelojDebate(comando, { ...payload, modo: modoDebate });
   const handleToggleTimer = () => ordenar(corriendo ? 'stop' : 'start');
   const handleResetTimer = () => ordenar('reset');
-  const handleAdjustTime = (delta) => ordenar('adjust', { delta });
+  const handleAdjustTime = delta => (soloTotal
+    ? ordenar('sync', { tiempoTotalSeg: Math.max(0, reloj.tiempoTotalSeg + delta), tiempoTotalInicial: Math.max(0, reloj.tiempoTotalInicial + delta) })
+    : ordenar('adjust', { delta }));
   const handleNextSpeaker = () => ordenar('next_speaker');
   const handleSetPreset = (segundos) => ordenar('set_preset', { segundos });
 
@@ -99,6 +90,7 @@ export default function SecretariatDebateTimer({
     return typeof primer === 'string' ? { nombre: primer } : primer;
   }, [modoDebate, oradoresCaucus, oradoresGSL]);
 
+  const textoBoton = t(corriendo ? 'agenda.pauseTimer' : segundosRestantes < tiempoInicial ? 'agenda.startTimer' : 'timers.start');
   const presets = modoDebate === 'CAUCUS' ? [30, 45, 60, 90] : [30, 60, 90, 120];
 
   return (
@@ -152,7 +144,7 @@ export default function SecretariatDebateTimer({
           </span>
         )}
 
-        {modoDebate === 'CAUCUS' && tiempoTotalRestante !== null && (
+        {caucus && !soloTotal && tiempoTotalRestante !== null && (
           <div className="secretariat-timer-caucus-total" title={t('motions.totalDuration', 'Duración total')}>
             <Clock size={11} />
             <span>{formatTime(tiempoTotalRestante)}</span>
@@ -169,11 +161,11 @@ export default function SecretariatDebateTimer({
           type="button"
           className="secretariat-timer-btn secretariat-timer-btn-primary"
           onClick={handleToggleTimer}
-          aria-label={corriendo ? t('agenda.pauseTimer', 'Pausar') : t('agenda.startTimer', 'Iniciar')}
-          title={corriendo ? t('agenda.pauseTimer', 'Pausar') : t('agenda.startTimer', 'Iniciar')}
+          aria-label={textoBoton}
+          title={textoBoton}
         >
           {corriendo ? <Pause size={13} /> : <Play size={13} />}
-          <span>{corriendo ? t('agenda.pauseTimer', 'Pausar') : t('agenda.startTimer', 'Iniciar')}</span>
+          <span>{textoBoton}</span>
         </button>
 
         {/* Reiniciar */}
@@ -186,6 +178,8 @@ export default function SecretariatDebateTimer({
         >
           <RotateCcw size={13} />
         </button>
+
+        <BotonCampana />
 
         {/* Ajuste fino -15s y +15s */}
         <div className="secretariat-timer-adjust-group">
@@ -233,12 +227,6 @@ export default function SecretariatDebateTimer({
               {seg}s
             </button>
           ))}
-        </div>
-
-        {/* Indicador de sincronización en vivo */}
-        <div className="secretariat-sync-pill" title={t('ui.syncedLive', 'Sincronizado en Vivo con la Mesa Directiva')}>
-          <span className="secretariat-sync-dot" />
-          <span className="secretariat-sync-text">{t('ui.syncedWithChair', 'Sincronizado')}</span>
         </div>
       </div>
 

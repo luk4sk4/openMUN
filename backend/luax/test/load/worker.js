@@ -218,7 +218,10 @@ function gaps(user) {
       const requests = copy.state.speakingRequests?.length ?? 0;
       const cast = votes.filter(vote => vote === voteOf(round)).length;
       if (votes.length !== config.delegates || cast !== config.delegates) missing.push(`${cid} votes ${cast}/${config.delegates} ${voteOf(round)}`);
-      if (requests !== config.speakers) missing.push(`${cid} requests to speak ${requests}/${config.speakers}`);
+      // Only the Mesa and the organization (and the Secretaría, which this test does not simulate)
+      // receive what delegations ask the Mesa.
+      const wantRequests = ['chair', 'org'].includes(user.role) ? config.speakers : 0;
+      if (requests !== wantRequests) missing.push(`${cid} requests to speak ${requests}/${wantRequests}`);
       if (!copy.state.relojGSLState) missing.push(`${cid} chair actions missing`);
     }
     const presence = user.presence.get(cid)?.size ?? 0;
@@ -341,7 +344,7 @@ const phases = {
     await pool(users.filter(user => user.socket?.connected && !watchers.has(user.kind)), config.joinConcurrency, async user => {
       const data = await joinRoom(user, user.committee);
       if (user.kind === 'delegate' && data && data.country !== user.country) fail(`${user.label} joined as ${data.country}`);
-      if (user.kind === 'delegate' && data && 'notes' in data.sessionState) fail(`${user.label} received private state`);
+      if (user.kind === 'delegate' && data && ['notes', 'speakingRequests', 'enmiendasPropuestas'].some(key => key in data.sessionState)) fail(`${user.label} received private state`);
     });
   },
   async watch() {

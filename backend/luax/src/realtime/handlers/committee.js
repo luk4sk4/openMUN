@@ -1,14 +1,19 @@
 const { randomUUID } = require('node:crypto');
 const { field, httpError, isGlobal } = require('../../services/auth');
-const { privateState, chairState } = require('../../services/committeeState');
-const { commands, sessionActions, has } = require('../../services/policy');
-const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse, solicitudCorta, enmiendasPendientes, LIMITES_DELEGACION } = require('../../shared/debate.mjs');
+const { privateState, chairState, viewFor } = require('../../services/committeeState');
+const { commands, scoringActions, maySendSessionAction, SCORERS, has } = require('../../services/policy');
+const { VOTES, SPEECHES, speakingOutcome, puedeAbstenerse, soloObserva, esSustantiva, solicitudCorta, enmiendasPendientes, LIMITES_DELEGACION, DEFAULT_ROOM_SETTINGS, solicitudesDe } = require('../../shared/debate.mjs');
+const { aplicarPuntuacion, MOTIVOS_PUNTUACION } = require('../../shared/puntuacion.mjs');
+const { fueraDeJuego } = require('../../shared/camara.mjs');
 const { createBatcher } = require('../../services/batch');
-const { rooms, senderRooms } = require('../rooms');
+const { rooms, senderRooms, isDesk, readersOf } = require('../rooms');
+const { momentOf, actionKey } = require('../debate');
 const { peerView, normalize } = require('../live');
+const { profileEvaluator, signScore } = require('../evaluators');
 
 const symbolicRoles = { CHAIR: 'chair', MESA: 'chair', STAFF: 'staff', BACKROOM: 'backroom', SECRETARIA: 'secretariat' };
 const statusView = { pending_approval: 'pending', delivered: 'approved', rejected: 'rejected' };
+const settledOutcome = { Aprobada: 'passed', Fallida: 'failed', 'No votada': 'notVoted', Retirada: 'withdrawn' };
 const messageIdPattern = /^[1-9][0-9]{0,18}$/;
 const actionIdPattern = /^[A-Za-z0-9_.:-]{1,64}$/;
 // A chair's browser names its actions, so its own copy and the server's give new items the same id;
@@ -27,24 +32,41 @@ const heldCountryMessage = 'Esa delegación se desconectó hace un momento y se 
   'Si era el tuyo, vuelve a entrar desde él o espera unos minutos.';
 const profileCountryMessage = 'Esta delegación tiene código personal: entra con él.';
 
-// Who may read a committee note: its sender, staff while it awaits moderation, and after delivery
-// the whole room, one role, or one delegation. noteRooms must deliver to exactly these members.
+// A browser sends an action again when its answer was lost. The last ones of each committee keep their
+// answer, so a speaker is not passed twice and a tick another chair undid meanwhile does not come back.
+// Loading a committee puts here the ones its log already holds (realtime/live.js).
+const rememberedActions = 1000;
+function once(entry, key, run) {
+  const done = entry.answered ??= new Map();
+  if (done.has(key)) return done.get(key);
+  const answer = run();
+  done.set(key, answer);
+  answer.catch(() => done.delete(key));
+  if (done.size > rememberedActions) done.delete(done.keys().next().value);
+  return answer;
+}
+
+// Who may read a committee note: its sender (for the Mesa, the whole desk: its answers show on both
+// screens), staff while it awaits moderation, and after delivery the whole room, one role, or one delegation. noteRooms must deliver to exactly these members.
 function canReadNote(member, row) {
   return (row.emisor_rol === member.role && row.emisor_id === member.userId) ||
+    (isDesk(member.role) && isDesk(row.emisor_rol)) ||
     (member.role === 'staff' && row.estado === 'pending_approval') ||
-    (row.estado === 'delivered' && (row.destino_tipo === 'all' || (row.destino_rol === member.role &&
+    (row.estado === 'delivered' && (row.destino_tipo === 'all' || (readersOf(row.destino_rol).includes(member.role) &&
       (row.destino_tipo === 'role' || (member.role === 'delegate' && row.destino_id === normalize(member.country))))));
 }
 
 function noteRooms(conferenceId, cid, row, { moderators = false } = {}) {
   const names = senderRooms(conferenceId, row.emisor_rol, row.emisor_id);
+  const toRole = role => readersOf(role).map(reader => rooms.liveRole(cid, reader));
+  if (isDesk(row.emisor_rol)) names.push(...toRole(row.emisor_rol));
   if (row.estado === 'pending_approval' || moderators) names.push(rooms.liveRole(cid, 'staff'));
   if (row.estado === 'delivered') {
     if (row.destino_tipo === 'all') names.push(rooms.live(cid));
-    else if (row.destino_tipo === 'role') names.push(rooms.liveRole(cid, row.destino_rol));
+    else if (row.destino_tipo === 'role') names.push(...toRole(row.destino_rol));
     else names.push(rooms.liveCountry(cid, row.destino_id));
   }
-  return names;
+  return [...new Set(names)];
 }
 
 // Rooms a joined member is in for one committee (besides its identity rooms).
@@ -61,6 +83,44 @@ const trayFull = () => httpError(409, 'La bandeja de la Mesa está llena. Espera
 function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, crisis }) {
   const noteView = row => ({ ...JSON.parse(row.contenido), id: row.client_id, serverId: row.id, status: statusView[row.estado] });
   const send = (target, cid, type, payload) => target.emit('luax-message', { comiteId: cid, type, payload });
+
+  // A delegation's own requests, and what the chairs decided about one: nobody else in the room sees them.
+  function ownRequests(entry, country, extra = {}) {
+    send(io.to(rooms.liveCountry(entry.id, normalize(country))), entry.id, 'MY_REQUESTS', { requests: solicitudesDe(entry.state, country), ...extra });
+  }
+
+  // A motion a delegation asked for leaves the board: it hears what the committee made of it (the
+  // log that says so is only for the chairs).
+  function tellSettledMotions(entry, before) {
+    if (!before || before === entry.state.mociones) return;
+    const onBoard = new Set((entry.state.mociones || []).map(motion => motion?.id));
+    for (const motion of before) {
+      if (!motion?.solicitudId || onBoard.has(motion.id)) continue;
+      const outcome = settledOutcome[entry.private.historicoMociones?.find(item => item?.id === motion.id)?.estado];
+      if (outcome) ownRequests(entry, motion.proponente, { resolved: { id: motion.solicitudId, speechType: 'MOTION', tipo: motion.tipo, tema: motion.tema, outcome } });
+    }
+  }
+
+  // The same for an amendment it proposed: the chairs admit it or leave it out, and the committee votes it.
+  function tellSettledAmendments(entry, { enmiendasPropuestas: proposed = [], enmiendasSesion }, discarded) {
+    const { state } = entry;
+    const tell = (item, outcome) => ownRequests(entry, item.paisProponente,
+      { resolved: { id: item.id, speechType: 'AMENDMENT', tema: String(item.textoPropuesto || item.textoOriginal || '').slice(0, 200), outcome } });
+    const now = new Map((state.enmiendasSesion?.enmiendas || []).map(item => [item?.id, item]));
+    if (proposed !== state.enmiendasPropuestas) {
+      const waiting = new Set((state.enmiendasPropuestas || []).map(item => item?.id));
+      for (const item of proposed) {
+        if (!item?.paisProponente || waiting.has(item.id)) continue;
+        if (now.has(item.id)) tell(item, 'accept');
+        else if (discarded) tell(item, 'reject');
+      }
+    }
+    if (enmiendasSesion === state.enmiendasSesion) return;
+    for (const item of enmiendasSesion?.enmiendas || []) {
+      const outcome = item?.estado === 'pendiente' && { aceptada: 'passed', rechazada: 'failed' }[now.get(item.id)?.estado];
+      if (outcome && item.paisProponente) tell(item, outcome);
+    }
+  }
 
   function membership(ctx) {
     const entry = live.peek(ctx.committeeId);
@@ -289,9 +349,10 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
     const all = ['TODOS', 'ALL'].includes(target.toUpperCase());
     const symbolic = symbolicRoles[target.toUpperCase()];
     const targetRole = symbolic || 'delegate';
-    const settings = entry.state.roomSettings || {};
+    // What the chairs never touched is as they see it in «Ajustes y permisos», not something else.
+    const settings = { ...DEFAULT_ROOM_SETTINGS, ...entry.state.roomSettings };
     if (actor.role === 'delegate' && (!member.country || all)) throw httpError(403, 'Seleccione una delegación y un destinatario');
-    if (actor.role === 'delegate' && (targetRole === 'chair' ? settings.allowChairNotes === false
+    if (actor.role === 'delegate' && (isDesk(targetRole) ? settings.allowChairNotes === false
       : targetRole !== 'backroom' && settings.allowDelegateNotes === false)) throw httpError(403, 'Notas desactivadas');
     if (!all && targetRole === 'delegate' && !delegationNamed(entry, target)) {
       throw httpError(400, 'Destinatario inválido');
@@ -299,7 +360,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
     const clientId = field(payload.id || randomUUID(), 128);
     const note = { id: clientId, from: member.country || actor.role.toUpperCase(), fromRole: actor.role, to: target,
       text: content, type: field(payload.type || 'general', 64), timestamp: Date.now() };
-    const status = actor.role === 'delegate' && settings.requireStaffNoteApproval !== false ? 'pending_approval' : 'delivered';
+    const status = actor.role === 'delegate' && settings.requireStaffNoteApproval ? 'pending_approval' : 'delivered';
     const row = await insertMessages.add({ conferencia_id: entry.conferenceId, comite_id: entry.id, emisor_rol: actor.role,
       emisor_id: actor.userId, destino_tipo: all ? 'all' : symbolic ? 'role' : 'direct', destino_rol: all ? null : targetRole,
       destino_id: targetRole === 'delegate' && !all ? normalize(target) : null, contenido: JSON.stringify(note),
@@ -332,8 +393,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
       const cid = ctx.committeeId;
       const entry = await live.get(cid);
       if (entry.conferenceId !== actor.conferenceId) throw httpError(403, 'Acceso denegado');
-      const privileged = actor.role === 'chair' || actor.role === 'org';
-      const privateRow = privileged
+      const privateRow = SCORERS.includes(actor.role)
         ? (await db.query('SELECT private_state FROM comites WHERE id=$1', [cid])).rows[0] : null;
       await crisis.load(entry);
       // Nothing below awaits: membership and the returned state belong to one instant.
@@ -363,11 +423,12 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
         // After the join answer, so the browser already shows the room when it reads it.
         setImmediate(() => send(socket, cid, 'SELECT_COUNTRY_RESULT', { success: false, country: null, message: countryMessage }));
       }
-      const state = entry.state;
+      const state = viewFor(actor.role, privateRow ? chairState(privateRow.private_state, entry.state) : entry.state, entry.private);
       return { comiteId: cid, revision: entry.revision, at: Date.now(), role: current.role, country,
         ...(countryMessage && { countryMessage }),
-        sessionState: privateRow ? { ...chairState(privateRow.private_state, state), ...entry.private } : state,
-        roomSettings: state.roomSettings || {}, speakingRequests: state.speakingRequests || [],
+        sessionState: state, roomSettings: state.roomSettings || {},
+        ...(SCORERS.includes(actor.role) && { evaluador: profileEvaluator(current), speakingRequests: state.speakingRequests || [] }),
+        ...(country && { requests: solicitudesDe(entry.state, country) }),
         connectedPeers: live.peers(entry), notes, crisis: crisis.view(entry, current.role, country) };
     },
 
@@ -405,8 +466,8 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
         }
         await assignCountry(entry, ctx.digest, selected);
         const notes = history(entry, actor, selected);
-        send(socket, cid, 'SELECT_COUNTRY_RESULT', { success: true, country: selected, notes });
-        return { country: selected, notes };
+        send(socket, cid, 'SELECT_COUNTRY_RESULT', { success: true, country: selected, notes, requests: solicitudesDe(entry.state, selected) });
+        return { country: selected, notes, requests: solicitudesDe(entry.state, selected) };
       }
       if (type === 'SEND_NOTE') return sendNote(entry, member, actor, payload);
       if (type === 'REVIEW_NOTE') return reviewNote(ctx, entry, payload);
@@ -423,17 +484,36 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
       // Everything else changes the debate: the server applies it, whoever sends it. The room sees the
       // change at once; the sender's answer waits until the action is in the debate log, so an
       // acknowledged action survives the server dying right after (realtime/live.js, record).
-      const apply = (name, body, id = null) => debate.apply(entry, { type: name, payload: body, id: id ?? randomUUID(), at: Date.now() },
+      const apply = (name, body, id = null, at = Date.now()) => debate.apply(entry, { type: name, payload: body, id: id ?? randomUUID(), at },
         { echo: id !== null });
       const confirmed = async (result, extra = {}) => {
         await result.stored;
         return { revision: result.revision, ...extra };
       };
       if (type === 'SESSION_ACTION') {
-        if (!sessionActions.has(payload.action)) throw httpError(403, 'Acción no permitida');
-        const inner = payload.payload ?? {};
+        if (!maySendSessionAction(actor.role, payload.action)) throw httpError(403, 'Acción no permitida');
+        let inner = payload.payload ?? {};
         if (!inner || typeof inner !== 'object' || Array.isArray(inner)) throw httpError(400, 'Datos inválidos');
-        return confirmed(apply(payload.action, inner, clientActionId(payload.id)));
+        if (scoringActions.has(payload.action)) {
+          inner = signScore(actor, ctx.digest, inner);
+          const score = async () => {
+            // Refused with its reason (closed, a delegation that is gone…) instead of answered as done:
+            // the browser takes back what it was already showing.
+            const { motivo } = aplicarPuntuacion(entry.private.puntuacion, { type: payload.action, payload: inner, at: Date.now() },
+              { paises: entry.state.paises });
+            if (motivo) throw httpError(409, MOTIVOS_PUNTUACION[motivo]);
+            return confirmed(apply(payload.action, inner, clientActionId(payload.id)));
+          };
+          return clientActionId(payload.id) ? once(entry, actionKey(payload.action, inner, payload.id), score) : score();
+        }
+        const act = async () => {
+          const before = entry.state;
+          const result = apply(payload.action, inner, clientActionId(payload.id), momentOf(entry, payload.action, payload.at));
+          tellSettledMotions(entry, before.mociones);
+          tellSettledAmendments(entry, before, payload.action === 'eliminar_propuesta_enmienda');
+          return confirmed(result);
+        };
+        return clientActionId(payload.id) ? once(entry, actionKey(payload.action, inner, payload.id), act) : act();
       }
       if (type === 'UPDATE_ROOM_SETTINGS') {
         const result = apply('actualizarAjustesSala', { settings: payload });
@@ -441,8 +521,12 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
         return confirmed(result);
       }
       if (type === 'PROCESS_SPEAKING_REQUEST') {
-        if (!['accept', 'reject'].includes(payload.action) || typeof payload.requestId !== 'string') throw httpError(400, 'Solicitud inválida');
-        return confirmed(apply('procesarSolicitud', { requestId: payload.requestId, decision: payload.action }, clientActionId(payload.id)));
+        // answer: a point of the delegation's, answered with a note.
+        if (!['accept', 'reject', 'answer'].includes(payload.action) || typeof payload.requestId !== 'string') throw httpError(400, 'Solicitud inválida');
+        const request = entry.state.speakingRequests?.find(item => item?.id === payload.requestId);
+        const result = apply('procesarSolicitud', { requestId: payload.requestId, decision: payload.action }, clientActionId(payload.id));
+        if (request && result.changed) ownRequests(entry, request.country, { resolved: { ...solicitudesDe({ speakingRequests: [request] }, request.country)[0], outcome: payload.action } });
+        return confirmed(result);
       }
       // Votes, requests and amendments carry the sender's delegation, whatever the payload claims,
       // and only while it is still on the committee's list: a vote stored under a renamed or removed
@@ -460,7 +544,7 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
           throw httpError(409, 'Tu delegación figura como ausente. Pide a la Mesa que registre tu asistencia para votar.');
         }
         if (payload.vote === 'abstencion' && !puedeAbstenerse(delegation, entry.state.votacionSesion)) {
-          throw httpError(409, entry.state.votacionSesion?.tipoVotacion === 'substantive'
+          throw httpError(409, entry.state.votacionSesion?.sinAbstencion ? 'En esta cámara no hay abstenciones.' : esSustantiva(entry.state.votacionSesion)
             ? 'Tu delegación está «presente y votando»: no puede abstenerse.'
             : 'En una votación procedimental no hay abstenciones.');
         }
@@ -470,6 +554,11 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
         if (ronda && entry.state.votacionSesion?.ronda && ronda !== entry.state.votacionSesion.ronda) {
           throw httpError(409, 'La votación cambió mientras votabas. Vota de nuevo en la votación actual.');
         }
+        // These would leave the state as it is: said out loud, or the phone would show a vote that does not count.
+        if (entry.state.votacionSesion?.cerrada) throw httpError(409, 'La Mesa ya ha cerrado esta votación.');
+        if (entry.state.votacionSesion?.manos) throw httpError(409, 'La Mesa está contando esta votación a mano alzada.');
+        if (fueraDeJuego(delegation)) throw httpError(409, 'Tu personaje está fuera de juego y no puede votar.');
+        if (soloObserva(delegation, entry.state.votacionSesion)) throw httpError(409, 'Tu delegación es observadora: no vota lo sustantivo.');
         return confirmed(apply('votoDelegacion', { country, vote: payload.vote, ronda }));
       }
       if (type === 'REQUEST_SPEAKING') {
@@ -480,7 +569,14 @@ function createCommitteeHandlers({ io, db, sessions, live, socketsOf, debate, cr
         const result = apply('solicitarPalabra', { country, speechType: payload.speechType, details: { ...details, country } });
         // Unchanged is fine for a delegation already on the list it joins directly; a request that needs the chairs did not fit.
         if (processed.success && processed.mode !== 'direct' && !result.changed) throw trayFull();
+        if (result.changed && processed.mode !== 'direct') ownRequests(entry, country);
         return confirmed(result, { processed });
+      }
+      if (type === 'WITHDRAW_REQUEST') {
+        if (typeof payload.requestId !== 'string') throw httpError(400, 'Solicitud inválida');
+        const result = apply('retirarSolicitud', { country, requestId: payload.requestId });
+        ownRequests(entry, country); // also when the chairs had just answered it: the browser learns it is gone
+        return confirmed(result);
       }
       if (type === 'SUBMIT_AMENDMENT') {
         if (!solicitudCorta(payload)) throw httpError(400, 'El texto es demasiado largo. Acórtalo y vuelve a enviarlo.');

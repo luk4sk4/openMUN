@@ -18,12 +18,14 @@ test('stored state is read whatever its size; a browser backup keeps only privat
     historicoMociones: [], notasOradores: [{ text: 'mine' }], ajustesHistorico: { tiempoExtra: { fr: 5 } }, version: '2.0' },
   ['registroIntervenciones', 'historicoMociones']);
   assert.deepEqual(backup, { notasOradores: [{ text: 'mine' }], ajustesHistorico: { tiempoExtra: { fr: 5 } }, version: '2.0' },
-    'only the backup saves the chairs\' history adjustments, so they stay');
+    'the chairs\' history adjustments are private: only the backup saves them');
   // A public key an older autosave left in the backup never shows instead of the live state.
   const view = chairState({ enmiendasSesion: { stale: true }, nombreComite: 'Old', ajustesHistorico: { a: 1 }, notasOradores: [] },
     { nombreComite: 'Live' });
   assert.deepEqual(view, { nombreComite: 'Live', ajustesHistorico: { a: 1 }, notasOradores: [] });
-  assert.deepEqual(chairState({ ajustesHistorico: { a: 1 } }, { ajustesHistorico: { a: 2 } }).ajustesHistorico, { a: 2 });
+  // The adjustments are the backup's alone: a copy an older version left in the public state never covers them.
+  assert.deepEqual(chairState({ ajustesHistorico: { a: 1 } }, { ajustesHistorico: { a: 2 } }).ajustesHistorico, { a: 1 });
+  assert.equal(chairState({}, { ajustesHistorico: { a: 2 } }).ajustesHistorico, undefined);
   // An older browser sending the whole state over 1 MB still saves its private part.
   assert.deepEqual(backupState({ mociones: [{ tema: big(1100 * 1024) }], notes: ['n'] }, []), { notes: ['n'] });
 });

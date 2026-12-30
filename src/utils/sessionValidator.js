@@ -2,6 +2,8 @@ import i18n from '../languages/index.js';
 import { normalizarSesionesDebate } from './debateSessions.js';
 import { sanitizeString as baseSanitizeString } from './sanitizeInput.js';
 import { normalizeSpeakerNote } from './speakerNotes.js';
+import { normalizarPuntuacion, puntuacionDeOtraVersion } from '../../backend/luax/src/shared/puntuacion.mjs';
+import { normalizarCamara } from '../../backend/luax/src/shared/camara.mjs';
 /**
  * sessionValidator.js
  * Validador robusto de archivos de sesión JSON para OpenMUN.
@@ -17,8 +19,12 @@ export const SESSION_STORAGE_KEYS = [
   'openmun_intervenciones',
   'openmun_mociones',
   'openmun_historico_mociones',
+  'openmun_historico_enmiendas',
+  'openmun_historico_votaciones',
+  'openmun_puntuacion',
   'openmun_caucus',
   'openmun_votacion',
+  'openmun_camara',
   'openmun_agenda',
   'openmun_comite',
   'openmun_enmiendas',
@@ -55,14 +61,14 @@ export const SESSION_STORAGE_KEYS = [
 /**
  * Limpia los datos de la sesión anterior en localStorage y sessionStorage
  * @param {Array<string>} conservarKeys - Claves que no deben ser eliminadas (opcional)
+ * Quien entra en otro comité usa dejarComite (almacen.js), que antes guarda una copia.
  */
-export function limpiarDatosSesionPrevia(conservarKeys = []) {
-  if (typeof window === 'undefined') return;
+export function limpiarDatosSesionPrevia(conservarKeys = [], almacen = localStorage) {
   const toKeep = new Set(conservarKeys);
   SESSION_STORAGE_KEYS.forEach(k => {
     if (!toKeep.has(k)) {
       try {
-        localStorage.removeItem(k);
+        almacen.removeItem(k);
       } catch (e) {
         console.warn('Error eliminando clave de almacenamiento:', k, e);
       }
@@ -71,7 +77,7 @@ export function limpiarDatosSesionPrevia(conservarKeys = []) {
   try {
     sessionStorage.removeItem('openmun_descartados_avisos');
     sessionStorage.removeItem('openmun_notes');
-  } catch (e) {}
+  } catch {}
 }
 
 export const ALLOWED_STORAGE_KEYS = new Set([
@@ -81,8 +87,12 @@ export const ALLOWED_STORAGE_KEYS = new Set([
   'openmun_intervenciones',
   'openmun_mociones',
   'openmun_historico_mociones',
+  'openmun_historico_enmiendas',
+  'openmun_historico_votaciones',
+  'openmun_puntuacion',
   'openmun_caucus',
   'openmun_votacion',
+  'openmun_camara',
   'openmun_agenda',
   'openmun_comite',
   'openmun_enmiendas',
@@ -142,9 +152,15 @@ const TIPOS_SESION = new Set(['formal', 'informal', 'receso', 'votacion']);
 // Las delegaciones de una copia, vengan de donde vengan. Las banderas propias son imágenes (base64),
 // así que no se recortan como un texto corto.
 function normalizarPaises(paises, estatusPorDefecto, ajustes) {
+  // Los comités antiguos no tienen ids: su nombre hace de id (así se puntúan y votan), y tiene que ser el
+  // mismo cada vez que se lee la copia.
+  const veces = new Map();
+  for (const p of paises) if (p && typeof p === 'object') veces.set(p.nombre, (veces.get(p.nombre) || 0) + 1);
+  const ids = new Set(paises.map(p => texto(p?.id, 100)));
+  const porNombre = p => (veces.get(p.nombre) === 1 && typeof p.nombre === 'string' && p.nombre.length <= 100 && !ids.has(p.nombre) ? texto(p.nombre, 100) : '');
   const extras = ajustes?.discursosExtra || {};
   return paises.filter(p => p && typeof p === 'object').map((p, idx) => {
-    const id = texto(p.id, 100) || `pais_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`;
+    const id = texto(p.id, 100) || porNombre(p) || `pais_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`;
     const dados = [p.discursos, p.discursosDados].map(n => (n === null || n === '' ? NaN : Number(n))).find(Number.isFinite);
     return {
       ...p,
@@ -160,6 +176,26 @@ function normalizarPaises(paises, estatusPorDefecto, ajustes) {
       mediaNotas: Number.isFinite(Number(p.mediaNotas ?? NaN)) ? Number(p.mediaNotas) : undefined
     };
   });
+}
+
+// Lo que trae una copia, sea un valor o el texto JSON que guardaba localStorage.
+const leerValor = valor => {
+  if (typeof valor !== 'string') return valor;
+  try { return JSON.parse(valor); } catch { return undefined; }
+};
+const listaDe = valor => (Array.isArray(valor) ? valor : []);
+
+// Un JSON que solo trae delegaciones (y quizá el nombre del comité) es una lista, no un comité entero:
+// usarlo cambia la lista y no borra el debate ni la puntuación. norm: lo que leyó normalizarDatosComite.
+export function esSoloLista(json, norm) {
+  let datos;
+  try { datos = typeof json === 'string' ? JSON.parse(json) : json; } catch { return false; }
+  if (datos?.localStorageSnapshot || /^openmun_/.test(datos?.tipo || '')) return false;
+  const { agendaSesion: agenda } = norm;
+  const listas = [norm.registroIntervenciones, norm.mociones, norm.historicoMociones, norm.oradoresCola, norm.oradoresCaucus,
+    norm.historicoEnmiendas, norm.historicoVotaciones, norm.notasOradores, norm.notes, norm.eventosCrisis, norm.enmiendasSesion?.articulos,
+    agenda?.temasPropuestos, agenda?.ordenDia, agenda?.sesionesDebate];
+  return !norm.puntuacion && !agenda?.establecida && !agenda?.temaActual && !listas.some(lista => lista?.length);
 }
 
 export function validateSessionJSON(rawInput) {
@@ -243,6 +279,9 @@ export function validateSessionJSON(rawInput) {
     'intervenciones',
     'mociones',
     'historicoMociones',
+    'historicoEnmiendas',
+    'historicoVotaciones',
+    'puntuacion',
     'caucusActivo',
     'votacionSesion',
     'agendaSesion',
@@ -260,6 +299,7 @@ export function validateSessionJSON(rawInput) {
     'speakerNotes',
     'openmun_notas_oradores',
     'ajustesHistorico',
+    'camara',
     'openmun_historico_discursos_extra'
   ];
 
@@ -319,6 +359,9 @@ export function validateSessionJSON(rawInput) {
     sanitized.paises = normalizarPaises(rawPaises, 'Presente', sanitized.ajustesHistorico || snapshot.openmun_ajustes_historico);
   }
 
+  // Las reglas de la cámara, con sus límites; una copia sin ellas es de un comité que no las tiene.
+  if (sanitized.camara !== undefined || snapshot.openmun_camara !== undefined) sanitized.camara = normalizarCamara(leerValor(sanitized.camara ?? snapshot.openmun_camara));
+
   // Oradores
   const rawOradores = sanitized.oradoresCola || sanitized.oradoresGSL || snapshot.openmun_oradores;
   if (rawOradores !== undefined && !Array.isArray(rawOradores)) {
@@ -367,6 +410,26 @@ export function validateSessionJSON(rawInput) {
       errorType: 'CORRUPT_ENMIENDAS',
       message: i18n.t('ui.theAmendmentAndDraftResolutionStructureMustBeAValid')
     };
+  }
+
+  // Puntuación de las delegaciones. Una copia de un comité sin ella es anterior: la deja vacía.
+  const rawPuntuacion = leerValor(sanitized.puntuacion ?? sanitized.openmun_puntuacion ?? snapshot.openmun_puntuacion);
+  if (puntuacionDeOtraVersion(rawPuntuacion)) {
+    return { valid: false, errorType: 'NEWER_SCORING', message: i18n.t('scoring.errors.version') };
+  }
+  if (rawPuntuacion != null || rawPaises !== undefined) {
+    sanitized.puntuacion = normalizarPuntuacion(rawPuntuacion);
+    sanitized.historicoEnmiendas = listaDe(leerValor(sanitized.historicoEnmiendas ?? sanitized.openmun_historico_enmiendas ?? snapshot.openmun_historico_enmiendas));
+    sanitized.historicoVotaciones = listaDe(leerValor(sanitized.historicoVotaciones ?? snapshot.openmun_historico_votaciones));
+  } else {
+    delete sanitized.puntuacion;
+    delete sanitized.historicoEnmiendas;
+    delete sanitized.historicoVotaciones;
+  }
+  // Ya leídas arriba y con sus límites: el texto original no se guarda tal cual en este navegador.
+  for (const clave of ['openmun_puntuacion', 'openmun_historico_enmiendas']) {
+    delete sanitized[clave];
+    delete snapshot[clave];
   }
 
   // Configuración de Layouts / Widgets
@@ -505,6 +568,10 @@ export function normalizarDatosComite(rawInput, fallbackNombre = '') {
   }
   const historicoMociones = Array.isArray(rawHistorico) ? rawHistorico : [];
 
+  const historicoEnmiendas = listaDe(leerValor(inner.historicoEnmiendas ?? snapshot.openmun_historico_enmiendas));
+  const historicoVotaciones = listaDe(leerValor(inner.historicoVotaciones ?? snapshot.openmun_historico_votaciones));
+  const puntuacion = normalizarPuntuacion(leerValor(inner.puntuacion ?? snapshot.openmun_puntuacion));
+
   // 8. Caucus Activo
   let rawCaucus = inner.caucusActivo || inner.caucus || snapshot.openmun_caucus;
   if (typeof rawCaucus === 'string') {
@@ -616,6 +683,9 @@ export function normalizarDatosComite(rawInput, fallbackNombre = '') {
     registroIntervenciones,
     mociones,
     historicoMociones,
+    historicoEnmiendas,
+    historicoVotaciones,
+    puntuacion,
     caucusActivo,
     votacionSesion,
     proyectoResolucion: enmiendasSesion,
@@ -625,6 +695,7 @@ export function normalizarDatosComite(rawInput, fallbackNombre = '') {
     notes,
     notasOradores,
     ajustesHistorico,
+    camara: normalizarCamara(leerValor(inner.camara ?? snapshot.openmun_camara)),
     roomSettings,
     config
   };

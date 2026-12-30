@@ -24,13 +24,17 @@ import {
   FORM_ROLES,
   PROFILE_ROLES,
   chunk,
+  committeeCountry,
+  countryIndex,
   countryKey,
+  parseProfileRows,
   roleAllowsCommittee,
   roleAllowsCountry,
   roleAllowsTeam,
   roleNeedsCommittee,
   validateProfile
 } from '../../utils/profileCodes';
+import { crearComiteNuevo, delegacionNueva } from '../../services/comitesNuevos';
 import './Perfiles.css';
 
 const LIST_STEP = 100;
@@ -43,7 +47,8 @@ const countryNames = committee => (Array.isArray(committee?.datos_json?.paises) 
   .map(country => (typeof country === 'string' ? country : country?.nombre))
   .filter(Boolean);
 
-const PerfilesTab = ({ conferenceId, conferenceName }) => {
+// onChairPin(conferenceId, committee): a committee the import created, with the chair PIN it was given.
+const PerfilesTab = ({ conferenceId, conferenceName, onChairPin }) => {
   const { t } = useTranslation();
   const confirm = useConfirm();
   const { addToast } = useToast();
@@ -161,7 +166,7 @@ const PerfilesTab = ({ conferenceId, conferenceName }) => {
     if (editing?.rol === 'delegate' && editing.comiteId) loadCountries([editing.comiteId]);
   }, [editing?.rol, editing?.comiteId, loadCountries]);
 
-  const countrySets = useMemo(() => new Map([...countries].map(([id, list]) => [id, new Set(list.map(countryKey))])), [countries]);
+  const countrySets = useMemo(() => countryIndex(countries), [countries]);
 
   const addCodes = useCallback(created => {
     const fresh = created.filter(profile => profile?.codigo);
@@ -205,12 +210,43 @@ const PerfilesTab = ({ conferenceId, conferenceName }) => {
     }
   }, [addCodes, conferenceId, describeError]);
 
+  // The whole sheet: first the committees and delegations it names and the conference lacks, then its
+  // people. Read again at this moment, so a retry after a failure never repeats what is already done.
+  const importSheet = useCallback(async (matrix, { createCommittees, addCountries }) => {
+    try {
+      const { comites = [] } = await luaxAccess.getSummary(conferenceId);
+      const ids = new Set(parseProfileRows(matrix, comites).rows.filter(row => row.role === 'delegate' && row.committeeId).map(row => row.committeeId));
+      const lists = new Map(await Promise.all([...ids].map(async id =>
+        [id, countryNames(await luaxAccess.getCommittee(id, conferenceId, { organization: true }))])));
+      const plan = parseProfileRows(matrix, comites, { countries: countryIndex(lists), createCommittees });
+      const used = comites.map(committee => committee.id);
+      const made = new Map();
+      if (createCommittees) {
+        for (const { key, name, countries: names } of plan.newCommittees) {
+          const committee = await crearComiteNuevo(conferenceId, { nombre: name, paises: names }, used);
+          used.push(committee.id);
+          made.set(key, committee.id);
+          onChairPin?.(conferenceId, committee);
+        }
+      }
+      if (addCountries) {
+        for (const { committeeId, countries: names } of plan.newCountries) {
+          await luaxAccess.addCountries(committeeId, conferenceId, names.map(delegacionNueva));
+        }
+      }
+      return await importInputs(plan.rows.filter(row => row.input)
+        .map(row => (row.newCommittee ? { ...row.input, comiteId: made.get(row.newCommittee) } : row.input)));
+    } catch (error) {
+      return { created: [], error: { message: describeError(error) } };
+    }
+  }, [conferenceId, describeError, importInputs, onChairPin]);
+
   const errorText = errors => errors.map(code => t('profiles.errors.' + code)).join(' ');
 
   const handleCreate = async event => {
     event.preventDefault();
     const name = form.name.trim();
-    const country = form.country.trim();
+    const country = committeeCountry(form.country.trim(), countrySets.get(form.committeeId));
     const team = roleAllowsTeam(formRole) ? form.team.trim() : '';
     const committeeId = roleAllowsCommittee(formRole) ? form.committeeId || null : null;
     const { errors } = validateProfile({ role: formRole, name, committeeId, country: roleAllowsCountry(formRole) ? country : '', team });
@@ -320,7 +356,7 @@ const PerfilesTab = ({ conferenceId, conferenceName }) => {
     event.preventDefault();
     if (!editing) return;
     const name = editing.nombre.trim();
-    const country = editing.pais.trim();
+    const country = committeeCountry(editing.pais.trim(), countrySets.get(editing.comiteId));
     const team = roleAllowsTeam(editing.rol) ? editing.equipo.trim() : '';
     const committeeId = roleAllowsCommittee(editing.rol) ? editing.comiteId || null : null;
     const { errors } = validateProfile({ role: editing.rol, name, committeeId, country: roleAllowsCountry(editing.rol) ? country : '', team });
@@ -532,7 +568,7 @@ const PerfilesTab = ({ conferenceId, conferenceName }) => {
             )}
           </form>
         ) : (
-          <PerfilesImportar committees={committees} countries={countrySets} loadCountries={loadCountries} roleLabel={roleLabel} onImport={importInputs} />
+          <PerfilesImportar committees={committees} countries={countrySets} loadCountries={loadCountries} roleLabel={roleLabel} onImport={importSheet} />
         )}
       </section>
 

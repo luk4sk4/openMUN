@@ -96,6 +96,7 @@ export function createSpeakerNote(draft, autor = 'Secretaría') {
 
 export function normalizeSpeakerNote(item) {
   if (!item || typeof item !== 'object') return null;
+  if (item.rubrica) return item; // ya viene completa, y admite medios puntos
 
   // Caso 1: Objeto estructurado de nota de orador
   if (typeof item.pais === 'string' && item.pais.trim() && (item.texto !== undefined || item.nota !== undefined)) {
@@ -143,28 +144,8 @@ export function normalizeSpeakerNote(item) {
 }
 
 export function calculateSpeakerScoreStats(notes, paisNombre) {
-  if (!Array.isArray(notes) || !paisNombre) {
-    return { average: null, count: 0, scores: [] };
-  }
-  const targetCountry = String(paisNombre).toLowerCase().trim();
-  const seenIds = new Set();
-  const matchingNotes = [];
-  for (const rawItem of notes) {
-    const note = normalizeSpeakerNote(rawItem);
-    if (!note || !note.pais || note.nota === null) continue;
-    if (note.id && seenIds.has(note.id)) continue;
-    if (note.id) seenIds.add(note.id);
-    if (note.pais.toLowerCase().trim() === targetCountry) {
-      matchingNotes.push(note.nota);
-    }
-  }
-  const count = matchingNotes.length;
-  if (count === 0) {
-    return { average: null, count: 0, scores: [] };
-  }
-  const sum = matchingNotes.reduce((acc, score) => acc + score, 0);
-  const average = Number((sum / count).toFixed(1));
-  return { average, count, scores: matchingNotes };
+  if (!paisNombre) return { average: null, count: 0, scores: [] };
+  return calculateAllSpeakersStats(notes).get(String(paisNombre).toLowerCase().trim()) || { average: null, count: 0, scores: [] };
 }
 
 export function calculateAllSpeakersStats(notes) {
@@ -199,3 +180,20 @@ export function calculateAllSpeakersStats(notes) {
   return result;
 }
 
+// An average as people write it in their language: 8,7 in Spanish, 8.7 in English.
+export const formatAverage = (value, language) => new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
+
+// Todas las notas sobre oradores que tiene esta Mesa (sala en vivo, sesión y este navegador), sin repetir.
+export function reunirNotasOradores(deLaSala, deLaSesion) {
+  const guardadas = clave => {
+    try { return JSON.parse(localStorage.getItem(clave) || '[]'); } catch { return []; }
+  };
+  const mapa = new Map();
+  for (const lista of [deLaSala, deLaSesion, guardadas('openmun_notas_oradores'), guardadas('openmun_notes')]) {
+    for (const item of Array.isArray(lista) ? lista : []) {
+      const nota = normalizeSpeakerNote(item);
+      if (nota?.pais && !mapa.has(nota.id)) mapa.set(nota.id, nota);
+    }
+  }
+  return [...mapa.values()];
+}

@@ -1,24 +1,15 @@
 import SeleccionEnmienda from '../widgets/enmiendas/SeleccionEnmienda';
-import { canReceiveNote } from '../../services/liveRoom.js';
 import i18n from '../../languages/index.js';
-import React, { useState, useMemo, useEffect } from 'react';
-import { 
-  Radio, 
-  Send, 
-  Mic, 
-  Clock, 
-  MessageSquare, 
-  FileText, 
-  CheckCircle, 
-  AlertTriangle, 
-  ShieldCheck, 
-  Layers, 
+import React, { useState, useMemo, useEffect, Suspense } from 'react';
+import {
+  Send,
+  Mic,
+  Clock,
+  MessageSquare,
+  FileText,
+  Layers,
   Hand,
-  Inbox,
-  PenTool,
   HelpCircle,
-  Vote,
-  Zap,
   CheckCircle2,
   Lock,
   X,
@@ -26,40 +17,34 @@ import {
   AlertCircle,
   LogIn,
   FolderOpen,
-  Eye,
   Search,
   Globe,
   RefreshCw,
-  UserCheck,
-  UserX,
-  ChevronRight,
   Megaphone,
-  Bell,
   Copy,
-  Download,
   BookOpen,
   Filter,
   Edit3,
   Plus,
   FileMinus,
   FileSignature,
-  ArrowRight,
   CheckCheck,
   Trash2,
-  Users,
-  RotateCcw,
-  Hourglass,
-  BarChart2,
-  PencilLine,
-  Siren
+  Siren,
+  Landmark
 } from 'lucide-react';
-import { BotonesConDerechos } from '../widgets/VotosConDerechos';
+import TarjetaVotacion from '../live/TarjetaVotacion';
+import TarjetaTurno from '../live/TarjetaTurno';
+import FormularioMocion from '../live/FormularioMocion';
+import FormularioPunto from '../live/FormularioPunto';
+import MisSolicitudes from '../live/MisSolicitudes';
 import RoomStatus from '../room/RoomStatus';
-import { useDialog } from '../../hooks/useDialog';
 import CountryFlag from '../common/CountryFlag';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
 import { getFlagEmoji } from '../../utils/flags';
+import { filtrarDelegaciones } from '../../utils/paises';
+import { haEmpezado, sinTurnos } from '../../utils/estadoSala';
 import { useLiveRoom } from '../../context/LiveRoomContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import AccessibilityModal from '../modals/AccessibilityModal';
@@ -71,17 +56,27 @@ import { useAvisosIgnorados } from '../../utils/announcementHelpers';
 import { useAvisos } from '../../services/avisos';
 import conferenceService from '../../services/conferenceService';
 
-import { motivoSinAbstencion } from '../../utils/salaEnVivo';
-import { enmiendaLista, parsearResolucion } from '../../utils/resolutionUtils';
+import { guardarEnviadas, leerEnviadas, marcarDescartadas } from '../../utils/enmiendasEnviadas';
+import { enmiendaDePropuesta, enmiendaLista, parsearResolucion } from '../../utils/resolutionUtils';
 import { LUAX_API_URL } from '../../services/luaxAccess';
 import DocumentosComite from '../documentos/DocumentosComite';
 import CrisisBanner from '../crisis/CrisisBanner';
 import DelegateCrisisPanel from '../crisis/DelegateCrisisPanel';
 import { useCrisis } from '../crisis/useCrisis';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { esParlamento } from '../../../backend/luax/src/shared/camara.mjs';
+const CamaraDelegado = lazyWithRetry(() => import('../camara/CamaraDelegado'), 'CamaraDelegado');
+const TuPapel = lazyWithRetry(() => import('../camara/CamaraDelegado').then(m => ({ default: m.TuPapel })), 'TuPapel');
 
 // Parser inteligente de resolución para la vista de delegado (utiliza el motor unificado de resolutionUtils)
 const parsearResolucionTexto = parsearResolucion;
 
+
+// [texto, tono] de una enmienda ya admitida, según lo que decidió el comité.
+const ESTADO_ENMIENDA = { pendiente: ['myTurn.outcome.accepted', 'accent'], aceptada: ['ui.accepted3', 'success'], rechazada: ['ui.rejected3', 'danger'] };
+// El de una propuesta de esta delegación: al admitirla la Mesa, pasa a las enmiendas del comité.
+const estadoPropuesta = (propuesta, enmiendas) => ESTADO_ENMIENDA[enmiendaDePropuesta(propuesta, enmiendas)?.estado]
+  || (propuesta.descartada ? ['myTurn.outcome.refused', 'danger'] : ['ui.sentToTheChair', 'warning']);
 
 const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const { t } = useTranslation();
@@ -94,9 +89,11 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     clientCountry,
     roomId,
     connectionStatus,
-    notes,
-    sendNote,
+    unreadNotesCount,
     requestSpeaking,
+    misSolicitudes,
+    solicitudesResueltas,
+    retirarSolicitud,
     remoteSessionState,
     roomSettings,
     castVote,
@@ -128,9 +125,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const [countrySelectError, setCountrySelectError] = useState(null);
 
   const [activeTab, setActiveTab] = useState('DEBATE'); // 'DEBATE' | 'NOTAS' | 'ENMIENDAS' | 'AVISOS'
-  const [destinatario, setDestinatario] = useState('CHAIR');
-  const [textoNota, setTextoNota] = useState('');
-  const [tipoNota, setTipoNota] = useState('general'); // 'general' | 'urgente' | 'pregunta'
 
   // Avisos de la conferencia para esta delegación: la misma lista que la pestaña Avisos (sin sondeos).
   const confIdAvisos = String(conferenceService.obtenerSesionActiva()?.id || localStorage.getItem('openmun_current_conf_id') || '').toLowerCase() || null;
@@ -139,61 +133,36 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const avisosIgnorados = useAvisosIgnorados();
   const avisosPendientes = avisosConferencia.filter(a => !avisosIgnorados.includes(String(a.id))).length;
 
-  // Estados para Mociones de Debate (alineado con PizarraMociones)
   const [pedirMocionOpen, setPedirMocionOpen] = useState(false);
-  const [tipoMocion, setTipoMocion] = useState('Caucus Moderado');
-  const [varianteConsultaMocion, setVarianteConsultaMocion] = useState('Estándar');
-  // Moción personalizada: la delegación le pone nombre y elige si lleva tiempo o solo se vota.
-  const [nombrePersonalizadaMocion, setNombrePersonalizadaMocion] = useState('');
-  const [formatoPersonalizadaMocion, setFormatoPersonalizadaMocion] = useState('votacion'); // 'votacion' | 'tiempo' | 'turnos'
-  const [posicionProponenteMocion, setPosicionProponenteMocion] = useState('Primero');
-  const [temaMocion, setTemaMocion] = useState('');
-  const [tiempoTotalMinMocion, setTiempoTotalMinMocion] = useState(10);
-  const [tiempoOradorSegMocion, setTiempoOradorSegMocion] = useState(45);
-  const [solicitudMocionHecha, setSolicitudMocionHecha] = useState(false);
-
-  // Estados para Puntos Parlamentarios & POI
   const [pedirPuntoOpen, setPedirPuntoOpen] = useState(false);
-  const mocionRef = useDialog(pedirMocionOpen, () => setPedirMocionOpen(false));
-  const puntoRef = useDialog(pedirPuntoOpen, () => setPedirPuntoOpen(false));
-  const [tipoPunto, setTipoPunto] = useState('Punto de Información (POI)');
-  const [motivoPunto, setMotivoPunto] = useState('');
-  const [solicitudPuntoHecha, setSolicitudPuntoHecha] = useState(false);
-
-  const [solicitudGSLHecha, setSolicitudGSLHecha] = useState(false);
-  const [solicitudCaucusHecha, setSolicitudCaucusHecha] = useState(false);
-  const [subTabNotas, setSubTabNotas] = useState('BUZON'); // 'BUZON' | 'REDACTAR'
-  const [miVotoEmitido, setMiVotoEmitido] = useState(null);
 
   // Estados de Enmiendas de Delegados y Visor de Resolución
   const [subTabEnmiendas, setSubTabEnmiendas] = useState('DOCUMENTO'); // 'DOCUMENTO' | 'ARTICULOS' | 'PROPONER' | 'HISTORIAL'
   const [busquedaDocEnmiendas, setBusquedaDocEnmiendas] = useState('');
   const [filtroEstadoEnmiendas, setFiltroEstadoEnmiendas] = useState('todos'); // 'todos' | 'pendiente' | 'aceptada' | 'rechazada'
   const [copiadoFeedback, setCopiadoFeedback] = useState(null);
-  const [articuloExpandidoMap, setArticuloExpandidoMap] = useState({});
 
   const [artIdDel, setArtIdDel] = useState(null);
   const [borradorDel, setBorradorDel] = useState(null);
   const [justificacionDel, setJustificacionDel] = useState('');
   const [enmiendaEnviadaFeedback, setEnmiendaEnviadaFeedback] = useState(false);
   const [misEnmiendasEnviadas, setMisEnmiendasEnviadas] = useState([]);
+  const cambiarEnviadas = cambio => setMisEnmiendasEnviadas(prev => guardarEnviadas(roomId, clientCountry, cambio(prev)));
 
-  // Si cambia el roomId de la sesión, limpiar estados y selecciones locales del delegado
+  // Cada sala y cada delegación tienen las suyas; la que la Mesa deja fuera queda dicha.
+  useEffect(() => { setMisEnmiendasEnviadas(leerEnviadas(roomId, clientCountry)); }, [roomId, clientCountry]);
   useEffect(() => {
-    setMiVotoEmitido(null);
-    setSolicitudGSLHecha(false);
-    setSolicitudCaucusHecha(false);
-    setSolicitudMocionHecha(false);
-    setSolicitudPuntoHecha(false);
-    setMisEnmiendasEnviadas([]);
-  }, [roomId]);
+    setMisEnmiendasEnviadas(prev => {
+      const marcadas = marcarDescartadas(prev, solicitudesResueltas || []);
+      return marcadas === prev ? prev : guardarEnviadas(roomId, clientCountry, marcadas);
+    });
+  }, [solicitudesResueltas, roomId, clientCountry]);
 
   // Estado sincronizado desde el Chair
   const state = remoteSessionState || {};
   const settings = roomSettings || {};
   const oradoresCola = state.oradoresCola || [];
   const oradoresCaucus = state.oradoresCaucus || [];
-  const votacionSesion = state.votacionSesion || {};
 
   // Resolución y Cláusulas estructuradas
   const resolucionData = state.enmiendasSesion || {};
@@ -227,30 +196,12 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     );
   }, [articulosOperativosDoc, busquedaDocEnmiendas]);
 
-  const estaEnGSL = oradoresCola.some(o => (typeof o === 'string' ? o : o.nombre)?.toLowerCase() === clientCountry?.toLowerCase());
-  const estaEnCaucus = oradoresCaucus.some(o => (typeof o === 'string' ? o : o.nombre)?.toLowerCase() === clientCountry?.toLowerCase());
   const paisesDisponibles = state.paises || [];
 
   const miPaisObj = useMemo(() => {
     if (!clientCountry) return null;
     return (paisesDisponibles || []).find(p => (typeof p === 'string' ? p : p.nombre)?.toLowerCase() === clientCountry.toLowerCase());
   }, [paisesDisponibles, clientCountry]);
-
-  // Cuando la Mesa reinicia la votación (o pasa de tema), el voto de la anterior deja de mostrarse.
-  const rondaVotacion = votacionSesion?.ronda;
-  const votosVacios = !votacionSesion?.votos || Object.keys(votacionSesion.votos).length === 0;
-  useEffect(() => {
-    setMiVotoEmitido(null);
-  }, [rondaVotacion, votacionSesion?.asunto]);
-  useEffect(() => {
-    if (votosVacios) setMiVotoEmitido(null);
-  }, [votosVacios]);
-
-  // Voto registrado en la sesión
-  const miVotoRegistrado = useMemo(() => {
-    const targetKey = miPaisObj?.id || clientCountry;
-    return votacionSesion?.votos?.[targetKey] || (clientCountry ? votacionSesion?.votos?.[clientCountry] : null) || miVotoEmitido || null;
-  }, [votacionSesion, miPaisObj, clientCountry, miVotoEmitido]);
 
   // Países ocupados por otros peers conectados
   const paisesOcupadosSet = useMemo(() => {
@@ -284,7 +235,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const paisesFiltrados = useMemo(() => {
     if (!busquedaPais.trim()) return listaPaisesNormalizada;
     const query = busquedaPais.toLowerCase().trim();
-    return listaPaisesNormalizada.filter(p => p.nombre.toLowerCase().includes(query));
+    return filtrarDelegaciones(listaPaisesNormalizada, query);
   }, [listaPaisesNormalizada, busquedaPais]);
 
   const handleConfirmCountrySelection = async (countryName) => {
@@ -307,159 +258,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
       setIsSubmittingCountry(false);
     }
   };
-
-  // Manejador de Solicitud de Turno GSL
-  const handlePedirGSL = async () => {
-    if (settings.speakerRequestMode === 'disabled') return;
-    if (!await requestSpeaking('GSL', { country: clientCountry })) return;
-    setSolicitudGSLHecha(true);
-    setTimeout(() => setSolicitudGSLHecha(false), 4000);
-  };
-
-  // Manejador de Solicitud de Turno Caucus
-  const handlePedirCaucus = async () => {
-    if (settings.caucusRequestMode === 'disabled') return;
-    if (!await requestSpeaking('CAUCUS', { country: clientCountry })) return;
-    setSolicitudCaucusHecha(true);
-    setTimeout(() => setSolicitudCaucusHecha(false), 4000);
-  };
-
-  const presetsTotalMinMocion = [5, 10, 12, 15, 20];
-  const presetsOradorSegMocion = [30, 45, 60, 90, 120];
-
-  const esModeradoMocion = tipoMocion === 'Caucus Moderado';
-  const esConsultaMocion = tipoMocion === 'Consulta General';
-  const esNoModeradoMocion = tipoMocion === 'Caucus No Moderado';
-  const esTourMocion = tipoMocion === 'Tour de Table';
-  const esPersonalizadaMocion = tipoMocion === 'Personalizada';
-  const muestraTiempoTotalMocion = !esTourMocion && !(esPersonalizadaMocion && formatoPersonalizadaMocion === 'votacion');
-  const muestraTiempoOradorMocion = esModeradoMocion || esTourMocion || (esPersonalizadaMocion && formatoPersonalizadaMocion === 'turnos');
-  const puedeEnviarMocion = Boolean(clientCountry)
-    && (esPersonalizadaMocion ? Boolean(nombrePersonalizadaMocion.trim()) : Boolean(temaMocion.trim()));
-
-  const intervencionesEstimadasMocion = useMemo(() => {
-    if (!esModeradoMocion || !tiempoOradorSegMocion || tiempoOradorSegMocion <= 0) return 0;
-    return Math.floor((Number(tiempoTotalMinMocion) * 60) / Number(tiempoOradorSegMocion));
-  }, [esModeradoMocion, tiempoTotalMinMocion, tiempoOradorSegMocion]);
-
-  const tiposMocionConfig = [
-    {
-      id: 'Caucus Moderado',
-      nombre: 'Caucus Moderado',
-      subtitulo: t('ui.timedSpeakingTurns'),
-      icon: Mic,
-      color: '#3b82f6',
-      activeBg: 'rgba(59, 130, 246, 0.15)',
-      activeBorder: '#3b82f6',
-      textColor: '#93c5fd'
-    },
-    {
-      id: 'Caucus No Moderado',
-      nombre: 'Caucus No Moderado',
-      subtitulo: t('ui.freeNegotiationAndDrafting'),
-      icon: Users,
-      color: '#a855f7',
-      activeBg: 'rgba(168, 85, 247, 0.15)',
-      activeBorder: '#a855f7',
-      textColor: '#d8b4fe'
-    },
-    {
-      id: 'Consulta General',
-      nombre: 'Consulta General',
-      subtitulo: t('ui.openDialogueOrThemedPingPong'),
-      icon: MessageSquare,
-      color: '#10b981',
-      activeBg: 'rgba(16, 185, 129, 0.15)',
-      activeBorder: '#10b981',
-      textColor: '#6ee7b7'
-    },
-    {
-      id: 'Tour de Table',
-      nombre: 'Tour de Table',
-      subtitulo: t('ui.contributionsFromAllDelegations'),
-      icon: RotateCcw,
-      color: '#f59e0b',
-      activeBg: 'rgba(245, 158, 11, 0.15)',
-      activeBorder: '#f59e0b',
-      textColor: '#fcd34d'
-    },
-    {
-      id: 'Personalizada',
-      nombre: t('motions.customMotion', 'Moción personalizada'),
-      icon: PencilLine,
-      color: 'var(--accent-color)',
-      activeBg: 'var(--accent-soft)',
-      activeBorder: 'var(--accent-color)',
-      textColor: 'var(--accent-color)',
-      personalizada: true
-    }
-  ];
-
-  const formatosPersonalizadaMocion = [
-    { id: 'votacion', label: t('motions.customFormatVoteOnly', 'Solo votación') },
-    { id: 'tiempo', label: t('motions.customFormatTotalTime', 'Tiempo total') },
-    { id: 'turnos', label: t('motions.customFormatSpeakers', 'Con turnos') }
-  ];
-
-  const handleEnviarMocion = async (e) => {
-    e.preventDefault();
-    if (!settings.allowMotions) return;
-    if (!puedeEnviarMocion) return;
-
-    let totalSeg = Number(tiempoTotalMinMocion) * 60;
-    let oradorSeg = Number(tiempoOradorSegMocion);
-    if (tipoMocion === 'Caucus No Moderado' || tipoMocion === 'Consulta General') {
-      oradorSeg = 0;
-    } else if (tipoMocion === 'Tour de Table') {
-      totalSeg = 0;
-    } else if (esPersonalizadaMocion) {
-      if (formatoPersonalizadaMocion === 'votacion') totalSeg = 0;
-      if (formatoPersonalizadaMocion !== 'turnos') oradorSeg = 0;
-    }
-    const nombrePersonalizada = nombrePersonalizadaMocion.trim();
-
-    const enviada = await requestSpeaking('MOTION', {
-      country: clientCountry,
-      tipo: esPersonalizadaMocion ? nombrePersonalizada
-        : tipoMocion === 'Consulta General' ? `Consulta General (${varianteConsultaMocion})` : tipoMocion,
-      varianteConsulta: tipoMocion === 'Consulta General' ? varianteConsultaMocion : '',
-      posicionProponente: posicionProponenteMocion,
-      tema: temaMocion.trim() || nombrePersonalizada,
-      tiempoTotal: totalSeg,
-      tiempoOrador: oradorSeg,
-      ...(esPersonalizadaMocion && { personalizada: true })
-    });
-    if (!enviada) return;
-    setPedirMocionOpen(false);
-    setTemaMocion('');
-    setNombrePersonalizadaMocion('');
-    setSolicitudMocionHecha(true);
-    setTimeout(() => setSolicitudMocionHecha(false), 5000);
-  };
-
-  const handleEnviarPunto = async (e) => {
-    e.preventDefault();
-    const enviado = await requestSpeaking('POINT', {
-      country: clientCountry,
-      tipo: tipoPunto,
-      tema: motivoPunto.trim() || tipoPunto,
-      urgente: true
-    });
-    if (!enviado) return;
-    setPedirPuntoOpen(false);
-    setMotivoPunto('');
-    setSolicitudPuntoHecha(true);
-    setTimeout(() => setSolicitudPuntoHecha(false), 5000);
-  };
-
-
-
-  // El voto se muestra como emitido solo cuando el servidor lo registró.
-  const handleEmitirVoto = async (opcion) => {
-    if (await castVote(opcion)) setMiVotoEmitido(opcion);
-  };
-
-  const sinAbstencion = motivoSinAbstencion(miPaisObj, votacionSesion);
 
   const articuloEnmienda = artIdDel === null
     ? articulosDoc[0]
@@ -487,7 +285,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   };
 
   const handleEliminarPropuestaEnviada = (propId) => {
-    setMisEnmiendasEnviadas(prev => prev.filter(p => p.id !== propId));
+    cambiarEnviadas(prev => prev.filter(p => p.id !== propId));
   };
 
   const handleEnviarEnmiendaDelegado = async (e) => {
@@ -510,22 +308,22 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
     // Solo se marca «Enviada a la Mesa» cuando el servidor la recibió; si no, el borrador sigue aquí.
     if (!submitAmendment || !await submitAmendment(nuevaPropuesta)) return;
 
-    setMisEnmiendasEnviadas(prev => [nuevaPropuesta, ...prev]);
+    cambiarEnviadas(prev => [nuevaPropuesta, ...prev]);
     setEnmiendaEnviadaFeedback(true);
     setBorradorDel(null);
     setJustificacionDel('');
     setTimeout(() => setEnmiendaEnviadaFeedback(false), 5000);
   };
 
-  const misNotas = notes.filter(note => canReceiveNote(note, 'delegate', clientCountry));
   // The crisis tab appears once the room has crisis events for this delegation.
   const crisis = useCrisis();
   const crisisSinResponder = crisis.events.filter(event => event.status === 'activo' && !crisis.received.includes(event.id)).length;
 
   const delegateTabs = [
     { id: 'DEBATE', label: t('views.delegate.debateTab', 'Debate en Vivo'), icon: Mic },
+    ...(esParlamento(state.camara) ? [{ id: 'CAMARA', label: t('tabs.chamber'), icon: Landmark }] : []),
     { id: 'ENMIENDAS', label: t('views.delegate.amendments', 'Enmiendas'), icon: FileText },
-    { id: 'NOTAS', label: t('views.delegate.notesTab', 'Mensajes'), icon: MessageSquare, badge: misNotas.length },
+    { id: 'NOTAS', label: t('views.delegate.notesTab', 'Mensajes'), icon: MessageSquare, badge: activeTab === 'NOTAS' ? 0 : unreadNotesCount },
     { id: 'AVISOS', label: t('views.staff.announcementsTab', 'Avisos'), icon: Megaphone, badge: avisosPendientes },
     ...(crisis.events.length ? [{ id: 'CRISIS', label: t('crisisRoom.delegate.tab'), icon: Siren, badge: crisisSinResponder }] : []),
     ...(LUAX_API_URL ? [{ id: 'DOCUMENTOS', label: t('documents.tab'), icon: FolderOpen }] : [])
@@ -534,7 +332,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
   const delegateNavbar = (
     <ConsoleNavbar
       title={t('views.delegate.title', 'Panel de Delegación')}
-      roleBadge={fueraDeLaSala ? t('connection.notConnectedBadge') : clientCountry ? <><CountryFlag nombre={clientCountry} size="sm" />{clientCountry}</> : t('views.join.selectCountry', 'Selección de Delegación')}
+      roleBadge={fueraDeLaSala ? t('connection.notConnectedBadge') : clientCountry ? <><CountryFlag bandera={miPaisObj?.bandera} nombre={clientCountry} size="sm" />{clientCountry}</> : t('views.join.selectCountry', 'Selección de Delegación')}
       nombreComite={state.comision || state.nombreComite}
       agendaSesion={state.agendaSesion}
       roomId={roomId}
@@ -606,12 +404,11 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
             display: 'flex',
             flexDirection: 'column',
             gap: '0.65rem',
-            boxShadow: '0 10px 30px rgba(0,0,0,0.1)'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
               <div style={{
-                backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                color: '#22c55e',
+                backgroundColor: 'var(--success-soft)',
+                color: 'var(--success-color)',
                 borderRadius: '8px',
                 padding: '0.35rem 0.75rem',
                 fontSize: '0.75rem',
@@ -625,7 +422,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 <Globe size={14} /> {t('ui.officialSessionList')}
               </div>
               <span style={{ fontSize: '0.8rem', color: 'var(--muted-text)' }}>
-                {paisesFiltrados.length} {t('ui.delegationsAvailable')}
+                {t('counts.delegationsAvailable', { count: paisesFiltrados.filter(p => !paisesOcupadosSet.has(p.nombre.toLowerCase().trim())).length })}
               </span>
             </div>
 
@@ -641,14 +438,14 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
           {/* Mensaje de Error */}
           {countrySelectError && (
             <div style={{
-              backgroundColor: 'rgba(239, 68, 68, 0.12)',
-              border: '1px solid rgba(239, 68, 68, 0.35)',
+              backgroundColor: 'var(--danger-soft)',
+              border: '1px solid var(--danger-color)',
               borderRadius: '12px',
               padding: '0.85rem 1.15rem',
               display: 'flex',
               alignItems: 'center',
               gap: '0.65rem',
-              color: '#f87171',
+              color: 'var(--danger-color)',
               fontSize: '0.85rem'
             }}>
               <AlertCircle size={18} style={{ flexShrink: 0 }} />
@@ -732,14 +529,13 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               justifyContent: 'center',
               textAlign: 'center',
               gap: '1rem',
-              boxShadow: '0 10px 30px rgba(0,0,0,0.08)'
             }}>
               <div style={{
                 width: '56px',
                 height: '56px',
                 borderRadius: '50%',
-                backgroundColor: 'rgba(234, 179, 8, 0.12)',
-                color: '#eab308',
+                backgroundColor: 'var(--warning-soft)',
+                color: 'var(--warning-color)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
@@ -768,7 +564,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.45rem',
-                  boxShadow: '0 4px 14px rgba(0,0,0,0.2)'
                 }}
               >
                 <RefreshCw size={14} /> {t('ui.syncSession')}
@@ -865,31 +660,13 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     >
                       <span style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
                         <CountryFlag bandera={p.bandera} nombre={p.nombre} size="md" />
-                        <span style={{
-                          fontWeight: isSelected ? '800' : '700',
-                          fontSize: '0.88rem',
-                          color: isSelected ? 'var(--success-color)' : 'var(--text-color)',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis'
-                        }}>
+                        <span style={{ minWidth: 0, color: isSelected ? 'var(--success-color)' : 'var(--text-color)', fontSize: '0.88rem', fontWeight: '700', lineHeight: 1.25, overflowWrap: 'anywhere' }}>
                           {p.nombre}
+                          {estaOcupado && <small style={{ display: 'block', color: 'var(--danger-color)', fontSize: '0.7rem' }}>{t('ui.occupied')}</small>}
                         </span>
                       </span>
 
-                      {estaOcupado ? (
-                        <span style={{
-                          fontSize: '0.65rem',
-                          fontWeight: '800',
-                          color: 'var(--danger-color)',
-                          backgroundColor: 'var(--danger-soft)',
-                          padding: '0.15rem 0.45rem',
-                          borderRadius: '4px',
-                          whiteSpace: 'nowrap'
-                        }}>
-                          {t('ui.occupied')}
-                        </span>
-                      ) : isSelected ? (
+                      {isSelected ? (
                         <CheckCircle2 size={18} color="var(--success-color)" aria-hidden="true" style={{ flexShrink: 0 }} />
                       ) : null}
                     </button>
@@ -956,14 +733,13 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: '1rem',
-            boxShadow: '0 15px 35px rgba(0,0,0,0.45)',
             zIndex: 90
           }}>
             <div>
               <div style={{ fontSize: '0.72rem', fontWeight: '800', color: 'var(--muted-text)', textTransform: 'uppercase' }}>
                 {t('ui.selectedDelegation')}
               </div>
-              <div style={{ fontSize: '1.05rem', fontWeight: '800', color: (paisSeleccionadoTemp || paisPersonalizadoInput) ? '#22c55e' : 'var(--muted-text)', marginTop: '2px' }}>
+              <div style={{ fontSize: '1.05rem', fontWeight: '800', color: (paisSeleccionadoTemp || paisPersonalizadoInput) ? 'var(--success-color)' : 'var(--muted-text)', marginTop: '2px' }}>
                 {paisSeleccionadoTemp || paisPersonalizadoInput || t('ui.noCountrySelected')}
               </div>
             </div>
@@ -972,7 +748,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               disabled={(!paisSeleccionadoTemp && !paisPersonalizadoInput.trim()) || isSubmittingCountry}
               onClick={() => handleConfirmCountrySelection(paisSeleccionadoTemp || paisPersonalizadoInput)}
               style={{
-                backgroundColor: (!paisSeleccionadoTemp && !paisPersonalizadoInput.trim()) ? 'rgba(255,255,255,0.05)' : 'var(--btn-bg)',
+                backgroundColor: (!paisSeleccionadoTemp && !paisPersonalizadoInput.trim()) ? 'var(--subborder-color)' : 'var(--btn-bg)',
                 color: (!paisSeleccionadoTemp && !paisPersonalizadoInput.trim()) ? 'var(--muted-text)' : 'var(--btn-text)',
                 border: 'none',
                 borderRadius: '10px',
@@ -983,7 +759,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.45rem',
-                boxShadow: (!paisSeleccionadoTemp && !paisPersonalizadoInput.trim()) ? 'none' : '0 4px 16px rgba(0,0,0,0.3)',
                 transition: 'all 0.15s ease'
               }}
             >
@@ -1022,317 +797,43 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
       {/* ── Cuerpo Principal del Delegado ── */}
       <main className="openmun-main-content" style={{ padding: '1.25rem 1.5rem', flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1.25rem', maxWidth: '1300px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+        {/* 1. La votación mientras está abierta y, al cerrarse, su resultado: en cualquier pestaña */}
+        <TarjetaVotacion state={state} pais={miPaisObj} puedeVotar={settings.allowLiveVoting !== false} votar={castVote} />
+
         {activeTab === 'DEBATE' && (
           <>
-            {/* 1. Votación en Vivo si está activa y permitida */}
-            {settings.allowLiveVoting && votacionSesion?.asunto && (
-              <div style={{
-                backgroundColor: 'var(--info-soft)',
-                border: '1px solid var(--info-color)',
-                borderRadius: 'var(--border-radius, 6px)',
-                padding: '1rem',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.75rem'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: '800', fontSize: '0.9rem', color: 'var(--info-color)' }}>
-                    <Vote size={18} aria-hidden="true" /> {t('liveSession.allowLiveVoting')}
-                  </div>
-                  {miVotoRegistrado && (
-                    <span style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--success-color)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                      <Check size={13} aria-hidden="true" /> {t('ui.voteCast')} {
-                        miVotoRegistrado === 'favor_derechos' ? t('voting.inFavorWithRights') :
-                        miVotoRegistrado === 'contra_derechos' ? t('voting.againstWithRights') :
-                        miVotoRegistrado === 'favor' ? t('voting.inFavor') :
-                        miVotoRegistrado === 'contra' ? t('voting.against') :
-                        miVotoRegistrado === 'abstencion' ? t('voting.abstention') :
-                        miVotoRegistrado === 'pasar' ? t('ui.pass') : miVotoRegistrado
-                      }{votacionSesion.derechos?.[miPaisObj?.id || clientCountry] && ' · ' + t('voting.withRights')}
-                    </span>
-                  )}
-                </div>
+            {state.camara?.tipo && <Suspense fallback={null}><TuPapel pais={miPaisObj} camara={state.camara} /></Suspense>}
+            <MisSolicitudes />
 
-                <div style={{ fontSize: '1rem', fontWeight: '750', lineHeight: 1.35 }}>
-                  {votacionSesion.asunto}
-                </div>
-
-                {sinAbstencion === 'ui.proceduralVoteAbstentionsAreNotAllowed' && (
-                  <div style={{ fontSize: '0.75rem', color: 'var(--warning-color)', fontWeight: '600' }}>
-                    {t('ui.proceduralVoteAbstentionsAreNotAllowed')}
-                  </div>
-                )}
-
-                {/* Main choices first; 'with rights' options follow as a secondary row. */}
-                <div className="openmun-grid-4col delegate-vote-grid" role="group" aria-label={t('liveSession.allowLiveVoting')}>
-                  {[
-                    { value: 'favor', label: t('voting.inFavor'), tone: 'success' },
-                    { value: 'contra', label: t('voting.against'), tone: 'danger' },
-                    { value: 'abstencion', label: t('voting.abstention'), tone: 'warning', disabled: Boolean(sinAbstencion), title: sinAbstencion && t(sinAbstencion) },
-                    { value: 'pasar', label: t('ui.pass'), tone: 'neutral' }
-                  ].map(({ value, label, tone, disabled, title }) => (
-                    <button
-                      key={value}
-                      type="button"
-                      className={`delegate-vote-btn is-${tone}`}
-                      aria-pressed={miVotoRegistrado === value}
-                      disabled={disabled}
-                      title={disabled ? title : label}
-                      onClick={() => handleEmitirVoto(value)}
-                    >
-                      {miVotoRegistrado === value && <Check size={14} aria-hidden="true" />}
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <BotonesConDerechos tipoVotacion={votacionSesion.tipoVotacion} onVote={handleEmitirVoto} voto={miVotoRegistrado?.replace('_derechos', '')} conDerechos={votacionSesion.derechos?.[miPaisObj?.id || clientCountry] || miVotoRegistrado?.endsWith('_derechos')} />
-              </div>
-            )}
-
-            {/* 2. Panel de Acciones de Orador (GSL y Caucus) adaptativo */}
+            {/* 2. Pedir la palabra en cada lista */}
             <div className="openmun-grid-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-              {/* Botón / Estado GSL */}
-              <div style={{
-                backgroundColor: 'var(--panel-color)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '12px',
-                padding: '1rem',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: '0.75rem'
-              }}>
-                <div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <Zap size={16} color="#3b82f6" /> {t('ui.generalSpeakersListGsl')}
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '3px' }}>
-                    {settings.speakerRequestMode === 'direct'
-                      ? t('ui.directModeJoinImmediately')
-                      : (settings.speakerRequestMode === 'approval'
-                          ? t('ui.requiresChairApproval')
-                          : t('ui.requestsClosedByTheChair'))}
-                  </div>
-                </div>
-
-                {estaEnGSL ? (
-                  <div style={{
-                    backgroundColor: 'rgba(34, 197, 94, 0.12)',
-                    border: '1px solid rgba(34, 197, 94, 0.3)',
-                    color: '#22c55e',
-                    borderRadius: '8px',
-                    padding: '0.5rem',
-                    textAlign: 'center',
-                    fontSize: '0.78rem',
-                    fontWeight: '800',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem'
-                  }}>
-                    <CheckCircle size={14} /> {t('ui.youAreAlreadyOnTheGsl')}
-                  </div>
-                ) : (
-                  <button
-                    disabled={settings.speakerRequestMode === 'disabled' || solicitudGSLHecha}
-                    onClick={handlePedirGSL}
-                    style={{
-                      backgroundColor: settings.speakerRequestMode === 'disabled'
-                        ? 'rgba(255,255,255,0.05)'
-                        : (solicitudGSLHecha ? '#22c55e' : 'var(--btn-bg)'),
-                      color: settings.speakerRequestMode === 'disabled' ? 'var(--muted-text)' : 'var(--btn-text)',
-                      border: 'none',
-                      borderRadius: '8px',
-                      padding: '0.6rem',
-                      fontWeight: '800',
-                      fontSize: '0.82rem',
-                      cursor: settings.speakerRequestMode === 'disabled' ? 'not-allowed' : 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.35rem',
-                      boxShadow: settings.speakerRequestMode === 'disabled' ? 'none' : '0 4px 12px rgba(0,0,0,0.2)',
-                      transition: 'all 0.15s ease'
-                    }}
-                  >
-                    {settings.speakerRequestMode === 'disabled' ? (
-                      <><Lock size={14} /> {t('ui.closed')}</>
-                    ) : (
-                      solicitudGSLHecha ? <><Check size={14} /> {t('ui.requestSent')}</> : <><Mic size={14} /> {t('ui.requestGslSpeakingTurn')}</>
-                    )}
-                  </button>
-                )}
-              </div>
-
-              {/* Botón / Estado Debate */}
-              <div style={{
-                backgroundColor: 'var(--panel-color)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '12px',
-                padding: '1rem',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: '0.75rem'
-              }}>
-                <div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <Clock size={16} color="var(--info-color)" aria-hidden="true" /> {t('flow.caucusCardTitle', 'Caucus moderado')}
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '3px' }}>
-                    {settings.caucusRequestMode === 'direct'
-                      ? t('ui.directModeJoinImmediately')
-                      : (settings.caucusRequestMode === 'approval'
-                          ? t('ui.requiresChairApproval')
-                          : t('ui.requestsClosed'))}
-                  </div>
-                </div>
-
-                {estaEnCaucus ? (
-                  <div style={{
-                    backgroundColor: 'rgba(168, 85, 247, 0.12)',
-                    border: '1px solid rgba(168, 85, 247, 0.3)',
-                    color: '#c084fc',
-                    borderRadius: '8px',
-                    padding: '0.5rem',
-                    textAlign: 'center',
-                    fontSize: '0.78rem',
-                    fontWeight: '800',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem'
-                  }}>
-                    <CheckCircle size={14} /> {t('ui.onTheDebateList')}
-                  </div>
-                ) : (
-                  <button
-                    disabled={settings.caucusRequestMode === 'disabled' || solicitudCaucusHecha}
-                    onClick={handlePedirCaucus}
-                    style={{
-                      backgroundColor: settings.caucusRequestMode === 'disabled'
-                        ? 'rgba(255,255,255,0.05)'
-                        : (solicitudCaucusHecha ? '#a855f7' : 'var(--btn-bg)'),
-                      color: settings.caucusRequestMode === 'disabled' ? 'var(--muted-text)' : 'var(--btn-text)',
-                      border: 'none',
-                      borderRadius: '8px',
-                      padding: '0.6rem',
-                      fontWeight: '800',
-                      fontSize: '0.82rem',
-                      cursor: settings.caucusRequestMode === 'disabled' ? 'not-allowed' : 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.35rem',
-                      boxShadow: settings.caucusRequestMode === 'disabled' ? 'none' : '0 4px 12px rgba(0,0,0,0.2)',
-                      transition: 'all 0.15s ease'
-                    }}
-                  >
-                    {settings.caucusRequestMode === 'disabled' ? (
-                      <><Lock size={14} /> {t('ui.closed')}</>
-                    ) : (
-                      solicitudCaucusHecha ? <><Check size={14} /> {t('ui.requestSent')}</> : <><Mic size={14} /> {t('flow.requestCaucusTurn', 'Pedir turno en el caucus')}</>
-                    )}
-                  </button>
-                )}
-              </div>
+              <TarjetaTurno titulo={t('ui.generalSpeakersListGsl')} icon={Mic} ajuste={settings.speakerRequestMode} cola={oradoresCola} pais={clientCountry} hablando={haEmpezado(state.relojDebateState, 'GSL', oradoresCola[0])} enPausa={Boolean(state.caucusActivo?.activo)}
+                solicitud={misSolicitudes.find(s => s.speechType === 'GSL')} onPedir={() => requestSpeaking('GSL', { country: clientCountry })} onRetirar={retirarSolicitud} />
+              {/* Solo con un caucus abierto que tenga lista: en los demás momentos no hay nada que pedir */}
+              {state.caucusActivo?.activo && !sinTurnos(state.caucusActivo) && <TarjetaTurno titulo={t('flow.caucusCardTitle', 'Caucus moderado')} icon={Clock} ajuste={settings.caucusRequestMode} cola={oradoresCaucus} pais={clientCountry} hablando={haEmpezado(state.relojDebateState, 'CAUCUS', oradoresCaucus[0])}
+                solicitud={misSolicitudes.find(s => s.speechType === 'CAUCUS')} onPedir={() => requestSpeaking('CAUCUS', { country: clientCountry })} onRetirar={retirarSolicitud} />}
             </div>
 
-            {/* 3. Panel Separado: Mociones de Debate y Puntos Parlamentarios */}
+            {/* 3. Mociones y puntos parlamentarios */}
             <div className="openmun-grid-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-              {/* Card A: Mociones de Debate */}
-              <div style={{
-                backgroundColor: 'var(--panel-color)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '12px',
-                padding: '1rem',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: '0.75rem'
-              }}>
+              <section className="live-turn" aria-label={t('ui.debateMotion')}>
                 <div>
-                  <div style={{ fontWeight: '800', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#3b82f6' }}>
-                    <FileText size={16} /> {t('ui.debateMotion')}
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '4px', lineHeight: '1.4' }}>
-                    {settings.allowMotions
-                      ? t('ui.proposeADebateUnmoderatedCaucusConsultationOrRoundRobin')
-                      : t('ui.motionsDisabledByTheChair')}
-                  </div>
+                  <h3 className="live-section-title"><FileText size={16} aria-hidden="true" />{t('ui.debateMotion')}</h3>
+                  <p className="live-help">{settings.allowMotions ? t('ui.proposeADebateUnmoderatedCaucusConsultationOrRoundRobin') : t('ui.motionsDisabledByTheChair')}</p>
                 </div>
-
-                <button
-                  disabled={!settings.allowMotions}
-                  onClick={() => setPedirMocionOpen(true)}
-                  style={{
-                    backgroundColor: settings.allowMotions ? 'var(--card-header-bg)' : 'rgba(255,255,255,0.04)',
-                    border: '1px solid var(--subborder-color)',
-                    color: settings.allowMotions ? 'var(--text-color)' : 'var(--muted-text)',
-                    borderRadius: '8px',
-                    padding: '0.55rem 0.75rem',
-                    fontWeight: '700',
-                    fontSize: '0.8rem',
-                    cursor: settings.allowMotions ? 'pointer' : 'not-allowed',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  {settings.allowMotions ? (
-                    solicitudMocionHecha ? (
-                      <><Check size={14} style={{ color: '#22c55e' }} /> {t('ui.motionSent')}</>
-                    ) : (
-                      <><Plus size={14} /> {t('views.delegate.raiseMotion')}</>
-                    )
-                  ) : (
-                    <><Lock size={14} /> {t('ui.blocked')}</>
-                  )}
+                <button type="button" className="live-btn live-turn-ask" disabled={!settings.allowMotions} onClick={() => setPedirMocionOpen(true)}>
+                  {settings.allowMotions ? <><Plus size={16} aria-hidden="true" />{t('views.delegate.raiseMotion')}</> : <><Lock size={16} aria-hidden="true" />{t('ui.blocked')}</>}
                 </button>
-              </div>
-
-              {/* Card B: Puntos Parlamentarios & POI */}
-              <div style={{
-                backgroundColor: 'var(--panel-color)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '12px',
-                padding: '1rem',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: '0.75rem'
-              }}>
+              </section>
+              <section className="live-turn" aria-label={t('ui.pointsPoi')}>
                 <div>
-                  <div style={{ fontWeight: '800', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#eab308' }}>
-                    <HelpCircle size={16} /> {t('ui.pointsPoi')}
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '4px', lineHeight: '1.4' }}>
-                    {t('ui.pointOfInformationPoiPersonalPrivilegeOrderOrParliamentaryInquiry')}
-                  </div>
+                  <h3 className="live-section-title"><HelpCircle size={16} aria-hidden="true" />{t('ui.pointsPoi')}</h3>
+                  <p className="live-help">{t('ui.pointOfInformationPoiPersonalPrivilegeOrderOrParliamentaryInquiry')}</p>
                 </div>
-
-                <button
-                  onClick={() => setPedirPuntoOpen(true)}
-                  style={{
-                    backgroundColor: 'rgba(234, 179, 8, 0.12)',
-                    border: '1px solid rgba(234, 179, 8, 0.35)',
-                    color: '#eab308',
-                    borderRadius: '8px',
-                    padding: '0.55rem 0.75rem',
-                    fontWeight: '800',
-                    fontSize: '0.8rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem'
-                  }}
-                >
-                  <Hand size={14} /> {t('ui.raisePointPoi')}
+                <button type="button" className="live-btn live-turn-ask" onClick={() => setPedirPuntoOpen(true)}>
+                  <Hand size={16} aria-hidden="true" />{t('ui.raisePointPoi')}
                 </button>
-              </div>
+              </section>
             </div>
           </>
         )}
@@ -1366,23 +867,17 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               display: 'flex',
               flexDirection: 'column',
               gap: '0.75rem',
-              boxShadow: '0 2px 10px rgba(0,0,0,0.06)'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <div>
                   <div style={{ fontSize: '0.95rem', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                    <FileSignature size={18} color="#3b82f6" />
+                    <FileSignature size={18} color="var(--info-color)" />
                     <span>{tituloResolucion}</span>
                   </div>
                   <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <span>{articulosDoc.length} {t('ui.clausesArticles')}</span>
+                    <span>{t('counts.articles', { count: articulosDoc.filter(a => !a.esPreambulo).length })}{articulosDoc.some(a => a.esPreambulo) && t('ui.preamble')}</span>
                     <span>•</span>
-                    <span>{enmiendasGlobales.length} {t('ui.amendmentsInSession')}</span>
-                    <span>•</span>
-                    <span style={{ color: '#22c55e', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                      <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: '#22c55e' }} />
-                      {t('ui.syncedLive')}
-                    </span>
+                    <span>{t('counts.amendments', { count: enmiendasGlobales.length })}</span>
                   </div>
                 </div>
 
@@ -1414,160 +909,26 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     <Copy size={13} />
                     <span>{t('ui.copyText')}</span>
                   </button>
-
-                  <button
-                    onClick={requestFullSync}
-                    style={{
-                      backgroundColor: 'var(--card-header-bg)',
-                      border: '1px solid var(--subborder-color)',
-                      color: 'var(--text-color)',
-                      borderRadius: '7px',
-                      padding: '0.4rem 0.65rem',
-                      fontSize: '0.74rem',
-                      fontWeight: '700',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.3rem',
-                      transition: 'all 0.15s ease'
-                    }}
-                    title={t('ui.reloadTheLatestResolutionAndAmendmentStateFromTheChair')}
-                  >
-                    <RefreshCw size={13} />
-                    <span>{t('conferences.sync')}</span>
-                  </button>
                 </div>
               </div>
 
               {/* Sub-navegación interna de Enmiendas */}
-              <div style={{
-                display: 'flex',
-                gap: '0.35rem',
-                backgroundColor: 'var(--card-header-bg)',
-                padding: '0.25rem',
-                borderRadius: '8px',
-                border: '1px solid var(--subborder-color)',
-                overflowX: 'auto'
-              }}>
-                <button
-                  type="button"
-                  onClick={() => setSubTabEnmiendas('DOCUMENTO')}
-                  style={{
-                    flex: 1,
-                    minWidth: '130px',
-                    padding: '0.45rem 0.6rem',
-                    borderRadius: '6px',
-                    border: 'none',
-                    backgroundColor: subTabEnmiendas === 'DOCUMENTO' ? 'var(--btn-bg)' : 'transparent',
-                    color: subTabEnmiendas === 'DOCUMENTO' ? 'var(--btn-text)' : 'var(--muted-text)',
-                    fontWeight: '700',
-                    fontSize: '0.76rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <BookOpen size={13} />
-                  <span>{t('ui.viewDocument')}</span>
-                  {articulosDoc.length > 0 && (
-                    <span style={{
-                      fontSize: '0.65rem',
-                      padding: '0.05rem 0.35rem',
-                      borderRadius: '10px',
-                      backgroundColor: subTabEnmiendas === 'DOCUMENTO' ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.08)',
-                      fontWeight: '800'
-                    }}>
-                      {articulosDoc.length}
-                    </span>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSubTabEnmiendas('ARTICULOS')}
-                  style={{
-                    flex: 1,
-                    minWidth: '120px',
-                    padding: '0.45rem 0.6rem',
-                    borderRadius: '6px',
-                    border: 'none',
-                    backgroundColor: subTabEnmiendas === 'ARTICULOS' ? 'var(--btn-bg)' : 'transparent',
-                    color: subTabEnmiendas === 'ARTICULOS' ? 'var(--btn-text)' : 'var(--muted-text)',
-                    fontWeight: '700',
-                    fontSize: '0.76rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <Layers size={13} />
-                  <span>{t('ui.byClause')}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSubTabEnmiendas('PROPONER')}
-                  style={{
-                    flex: 1,
-                    minWidth: '130px',
-                    padding: '0.45rem 0.6rem',
-                    borderRadius: '6px',
-                    border: 'none',
-                    backgroundColor: subTabEnmiendas === 'PROPONER' ? 'var(--btn-bg)' : 'transparent',
-                    color: subTabEnmiendas === 'PROPONER' ? 'var(--btn-text)' : 'var(--muted-text)',
-                    fontWeight: '700',
-                    fontSize: '0.76rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <Edit3 size={13} />
-                  <span>{t('ui.draftAmendment')}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSubTabEnmiendas('HISTORIAL')}
-                  style={{
-                    flex: 1,
-                    minWidth: '130px',
-                    padding: '0.45rem 0.6rem',
-                    borderRadius: '6px',
-                    border: 'none',
-                    backgroundColor: subTabEnmiendas === 'HISTORIAL' ? 'var(--btn-bg)' : 'transparent',
-                    color: subTabEnmiendas === 'HISTORIAL' ? 'var(--btn-text)' : 'var(--muted-text)',
-                    fontWeight: '700',
-                    fontSize: '0.76rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <Clock size={13} />
-                  <span>{t('ui.history')}{misEnmiendasEnviadas.length})</span>
-                </button>
+              <div className="live-subtabs" role="tablist" aria-label={t('views.delegate.amendments')}>
+                {[['DOCUMENTO', BookOpen, t('ui.viewDocument'), articulosDoc.length], ['ARTICULOS', Layers, t('ui.byClause')],
+                  ['PROPONER', Edit3, t('ui.draftAmendment')], ['HISTORIAL', Clock, t('ui.history'), misEnmiendasEnviadas.length]].map(([id, Icono, texto, cuenta]) => (
+                  <button key={id} type="button" role="tab" className="live-tab" aria-selected={subTabEnmiendas === id} onClick={() => setSubTabEnmiendas(id)}>
+                    <Icono size={14} aria-hidden="true" />{texto}{cuenta > 0 && ` (${cuenta})`}
+                  </button>
+                ))}
               </div>
             </div>
 
             {/* Notificaciones de Feedback (Copiado / Enmienda enviada) */}
             {copiadoFeedback && (
               <div style={{
-                backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                border: '1px solid rgba(59, 130, 246, 0.4)',
-                color: '#60a5fa',
+                backgroundColor: 'var(--info-soft)',
+                border: '1px solid var(--info-color)',
+                color: 'var(--info-color)',
                 borderRadius: '8px',
                 padding: '0.65rem 1rem',
                 fontSize: '0.8rem',
@@ -1583,9 +944,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
 
             {enmiendaEnviadaFeedback && (
               <div style={{
-                backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                border: '1px solid rgba(34, 197, 94, 0.4)',
-                color: '#22c55e',
+                backgroundColor: 'var(--success-soft)',
+                border: '1px solid var(--success-color)',
+                color: 'var(--success-color)',
                 borderRadius: '8px',
                 padding: '0.75rem 1rem',
                 fontSize: '0.82rem',
@@ -1685,9 +1046,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       <button
                         onClick={() => handlePrepararEnmiendaDeArticulo(null, 'adicion')}
                         style={{
-                          backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                          border: '1px solid rgba(34, 197, 94, 0.4)',
-                          color: '#22c55e',
+                          backgroundColor: 'var(--success-soft)',
+                          border: '1px solid var(--success-color)',
+                          color: 'var(--success-color)',
                           borderRadius: '6px',
                           padding: '0.45rem 0.9rem',
                           fontSize: '0.78rem',
@@ -1711,7 +1072,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '1.25rem',
-                    boxShadow: '0 4px 20px rgba(0,0,0,0.1)'
                   }}>
                     {/* Membrete Oficial */}
                     <div style={{
@@ -1730,7 +1090,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       }}>
                         {t('ui.unitedNationsOfficialWorkingPaper')}
                       </div>
-                      <div style={{ fontSize: '1.2rem', fontWeight: '900', color: '#60a5fa', lineHeight: 1.3 }}>
+                      <div style={{ fontSize: '1.2rem', fontWeight: '900', color: 'var(--info-color)', lineHeight: 1.3 }}>
                         {tituloResolucion}
                       </div>
                       <div style={{ fontSize: '0.8rem', color: 'var(--muted-text)' }}>
@@ -1741,8 +1101,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     {/* Sección Preambular */}
                     {preambuloDoc && (
                       <div style={{
-                        backgroundColor: 'rgba(168, 85, 247, 0.04)',
-                        borderLeft: '3px solid #a855f7',
+                        backgroundColor: 'var(--accent-soft)',
+                        borderLeft: '3px solid var(--accent-color)',
                         borderRadius: '0 8px 8px 0',
                         padding: '1rem',
                         display: 'flex',
@@ -1757,7 +1117,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           <span style={{
                             fontSize: '0.72rem',
                             fontWeight: '800',
-                            color: '#a855f7',
+                            color: 'var(--accent-color)',
                             textTransform: 'uppercase',
                             letterSpacing: '0.05em'
                           }}>
@@ -1766,9 +1126,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           <button
                             onClick={() => handlePrepararEnmiendaDeArticulo(preambuloDoc, 'modificacion')}
                             style={{
-                              backgroundColor: 'rgba(168, 85, 247, 0.15)',
-                              border: '1px solid rgba(168, 85, 247, 0.3)',
-                              color: '#c084fc',
+                              backgroundColor: 'var(--accent-soft)',
+                              border: '1px solid var(--accent-color)',
+                              color: 'var(--accent-color)',
                               borderRadius: '5px',
                               padding: '0.2rem 0.5rem',
                               fontSize: '0.68rem',
@@ -1799,7 +1159,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       <div style={{
                         fontSize: '0.74rem',
                         fontWeight: '800',
-                        color: '#3b82f6',
+                        color: 'var(--info-color)',
                         textTransform: 'uppercase',
                         letterSpacing: '0.06em',
                         display: 'flex',
@@ -1810,9 +1170,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                         <button
                           onClick={() => handlePrepararEnmiendaDeArticulo(null, 'adicion')}
                           style={{
-                            backgroundColor: 'rgba(34, 197, 94, 0.12)',
-                            border: '1px solid rgba(34, 197, 94, 0.3)',
-                            color: '#22c55e',
+                            backgroundColor: 'var(--success-soft)',
+                            border: '1px solid var(--success-color)',
+                            color: 'var(--success-color)',
                             borderRadius: '5px',
                             padding: '0.25rem 0.55rem',
                             fontSize: '0.7rem',
@@ -1837,7 +1197,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                             key={art.id}
                             style={{
                               backgroundColor: 'var(--card-header-bg)',
-                              border: `1px solid ${art.modificado || tieneEnmiendasAprobadas ? 'rgba(34, 197, 94, 0.4)' : 'var(--subborder-color)'}`,
+                              border: `1px solid ${art.modificado || tieneEnmiendasAprobadas ? 'var(--success-color)' : 'var(--subborder-color)'}`,
                               borderRadius: '8px',
                               padding: '0.9rem',
                               display: 'flex',
@@ -1853,8 +1213,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                                 <span style={{
                                   fontSize: '0.75rem',
                                   fontWeight: '800',
-                                  backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                                  color: '#3b82f6',
+                                  backgroundColor: 'var(--info-soft)',
+                                  color: 'var(--info-color)',
                                   padding: '0.15rem 0.5rem',
                                   borderRadius: '4px'
                                 }}>
@@ -1865,8 +1225,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                                   <span style={{
                                     fontSize: '0.65rem',
                                     fontWeight: '800',
-                                    backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                                    color: '#22c55e',
+                                    backgroundColor: 'var(--success-soft)',
+                                    color: 'var(--success-color)',
                                     padding: '0.1rem 0.4rem',
                                     borderRadius: '4px',
                                     display: 'flex',
@@ -1881,8 +1241,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                                   <span style={{
                                     fontSize: '0.65rem',
                                     fontWeight: '800',
-                                    backgroundColor: 'rgba(234, 179, 8, 0.15)',
-                                    color: '#eab308',
+                                    backgroundColor: 'var(--warning-soft)',
+                                    color: 'var(--warning-color)',
                                     padding: '0.1rem 0.4rem',
                                     borderRadius: '4px'
                                   }}>
@@ -1916,9 +1276,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                                 <button
                                   onClick={() => handlePrepararEnmiendaDeArticulo(art, 'modificacion')}
                                   style={{
-                                    backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                                    border: '1px solid rgba(59, 130, 246, 0.3)',
-                                    color: '#60a5fa',
+                                    backgroundColor: 'var(--info-soft)',
+                                    border: '1px solid var(--info-color)',
+                                    color: 'var(--info-color)',
                                     borderRadius: '4px',
                                     padding: '0.2rem 0.5rem',
                                     fontSize: '0.7rem',
@@ -1936,9 +1296,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                                 <button
                                   onClick={() => handlePrepararEnmiendaDeArticulo(art, 'supresion')}
                                   style={{
-                                    backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                                    color: '#f87171',
+                                    backgroundColor: 'var(--danger-soft)',
+                                    border: '1px solid var(--danger-color)',
+                                    color: 'var(--danger-color)',
                                     borderRadius: '4px',
                                     padding: '0.2rem 0.45rem',
                                     fontSize: '0.7rem',
@@ -2016,9 +1376,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   <button
                     onClick={() => handlePrepararEnmiendaDeArticulo(null, 'adicion')}
                     style={{
-                      backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                      border: '1px solid rgba(34, 197, 94, 0.3)',
-                      color: '#22c55e',
+                      backgroundColor: 'var(--success-soft)',
+                      border: '1px solid var(--success-color)',
+                      color: 'var(--success-color)',
                       borderRadius: '6px',
                       padding: '0.3rem 0.65rem',
                       fontSize: '0.74rem',
@@ -2049,7 +1409,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '0.65rem',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.06)'
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
@@ -2057,7 +1416,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           <span style={{
                             fontSize: '0.8rem',
                             fontWeight: '800',
-                            color: '#60a5fa'
+                            color: 'var(--info-color)'
                           }}>
                             {art.prefijo || t('ui.article3', { v0: art.numero })}
                           </span>
@@ -2065,8 +1424,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                             <span style={{
                               fontSize: '0.65rem',
                               fontWeight: '800',
-                              backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                              color: '#22c55e',
+                              backgroundColor: 'var(--success-soft)',
+                              color: 'var(--success-color)',
                               padding: '0.1rem 0.4rem',
                               borderRadius: '4px'
                             }}>
@@ -2079,9 +1438,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           <button
                             onClick={() => handlePrepararEnmiendaDeArticulo(art, 'modificacion')}
                             style={{
-                              backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                              border: '1px solid rgba(59, 130, 246, 0.3)',
-                              color: '#60a5fa',
+                              backgroundColor: 'var(--info-soft)',
+                              border: '1px solid var(--info-color)',
+                              color: 'var(--info-color)',
                               borderRadius: '5px',
                               padding: '0.25rem 0.55rem',
                               fontSize: '0.72rem',
@@ -2097,9 +1456,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           <button
                             onClick={() => handlePrepararEnmiendaDeArticulo(art, 'supresion')}
                             style={{
-                              backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                              border: '1px solid rgba(239, 68, 68, 0.3)',
-                              color: '#f87171',
+                              backgroundColor: 'var(--danger-soft)',
+                              border: '1px solid var(--danger-color)',
+                              color: 'var(--danger-color)',
                               borderRadius: '5px',
                               padding: '0.25rem 0.55rem',
                               fontSize: '0.72rem',
@@ -2137,7 +1496,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                               key={e.id}
                               style={{
                                 backgroundColor: 'var(--card-header-bg)',
-                                border: `1px solid ${e.estado === 'aceptada' ? 'rgba(34, 197, 94, 0.4)' : e.estado === 'rechazada' ? 'rgba(239, 68, 68, 0.3)' : 'var(--subborder-color)'}`,
+                                border: `1px solid ${e.estado === 'aceptada' ? 'var(--success-color)' : e.estado === 'rechazada' ? 'var(--danger-soft)' : 'var(--subborder-color)'}`,
                                 borderRadius: '6px',
                                 padding: '0.5rem 0.65rem',
                                 fontSize: '0.75rem',
@@ -2147,22 +1506,22 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                               }}
                             >
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                <span style={{ fontWeight: '800', color: '#60a5fa' }}>
-                                  {e.tipo?.toUpperCase()} {t('ui.by')} {e.paisProponente}
+                                <span style={{ fontWeight: '800', color: 'var(--info-color)' }}>
+                                  {t(`liveRoom.amendmentTypes.${e.tipo}`, { defaultValue: e.tipo })} {t('ui.by')} {e.paisProponente}
                                 </span>
                                 <span style={{
                                   fontSize: '0.65rem',
                                   fontWeight: '800',
                                   padding: '0.1rem 0.35rem',
                                   borderRadius: '4px',
-                                  backgroundColor: e.estado === 'aceptada' ? 'rgba(34, 197, 94, 0.2)' : e.estado === 'rechazada' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(234, 179, 8, 0.2)',
-                                  color: e.estado === 'aceptada' ? '#22c55e' : e.estado === 'rechazada' ? '#ef4444' : '#eab308'
+                                  backgroundColor: e.estado === 'aceptada' ? 'var(--success-soft)' : e.estado === 'rechazada' ? 'var(--danger-soft)' : 'var(--warning-soft)',
+                                  color: e.estado === 'aceptada' ? 'var(--success-color)' : e.estado === 'rechazada' ? 'var(--danger-color)' : 'var(--warning-color)'
                                 }}>
-                                  {e.estado?.toUpperCase() || t('ui.inDebate')}
+                                  {t(ESTADO_ENMIENDA[e.estado]?.[0] || 'ui.inDebate')}
                                 </span>
                               </div>
                               {e.textoPropuesto && (
-                                <div style={{ color: '#22c55e', fontSize: '0.75rem' }}>
+                                <div style={{ color: 'var(--success-color)', fontSize: '0.75rem' }}>
                                   + {e.textoPropuesto}
                                 </div>
                               )}
@@ -2188,11 +1547,10 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '1rem',
-                boxShadow: '0 4px 20px rgba(0,0,0,0.12)'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                    <Edit3 size={18} color="#3b82f6" />
+                    <Edit3 size={18} color="var(--info-color)" />
                     <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: '800' }}>
                       {t('ui.draftAmendmentProposal')}
                     </h3>
@@ -2200,8 +1558,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   <span style={{
                     fontSize: '0.7rem',
                     fontWeight: '800',
-                    backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                    color: '#60a5fa',
+                    backgroundColor: 'var(--info-soft)',
+                    color: 'var(--info-color)',
                     padding: '0.2rem 0.5rem',
                     borderRadius: '5px'
                   }}>
@@ -2275,6 +1633,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                   />
                 </div>
 
+                {!enmiendaDelLista && <p className="live-help" role="status">{t('ui.missingAmendment')}</p>}
                 <button
                   type="submit"
                   disabled={!enmiendaDelLista}
@@ -2293,7 +1652,6 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     justifyContent: 'center',
                     gap: '0.45rem',
                     marginTop: '0.25rem',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.2)'
                   }}
                 >
                   <Send size={15} /> {t('ui.sendProposalToTheChair')}
@@ -2312,7 +1670,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                     <span>{t('ui.yourSubmittedProposals')}{misEnmiendasEnviadas.length})</span>
                     {misEnmiendasEnviadas.length > 0 && (
                       <button
-                        onClick={() => setMisEnmiendasEnviadas([])}
+                        onClick={() => cambiarEnviadas(() => [])}
                         style={{
                           background: 'transparent',
                           border: 'none',
@@ -2339,7 +1697,9 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       {t('ui.youHaveNotProposedAnyAmendmentsDuringThisSessionYet')}
                     </div>
                   ) : (
-                    misEnmiendasEnviadas.map(prop => (
+                    misEnmiendasEnviadas.map(prop => {
+                      const [estado, tono] = estadoPropuesta(prop, enmiendasGlobales);
+                      return (
                       <div
                         key={prop.id}
                         style={{
@@ -2356,21 +1716,12 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           <span style={{
                             fontSize: '0.75rem',
                             fontWeight: '800',
-                            color: prop.tipo === 'supresion' ? '#ef4444' : prop.tipo === 'adicion' ? '#22c55e' : '#60a5fa'
+                            color: prop.tipo === 'supresion' ? 'var(--danger-color)' : prop.tipo === 'adicion' ? 'var(--success-color)' : 'var(--info-color)'
                           }}>
-                            {prop.tipo?.toUpperCase()} · {prop.articuloNumero}
+                            {t(`liveRoom.amendmentTypes.${prop.tipo}`, { defaultValue: prop.tipo })} · {prop.articuloNumero}
                           </span>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                            <span style={{
-                              fontSize: '0.65rem',
-                              fontWeight: '700',
-                              backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                              color: '#60a5fa',
-                              padding: '0.1rem 0.4rem',
-                              borderRadius: '4px'
-                            }}>
-                              {t('ui.sentToTheChair')}
-                            </span>
+                            <span className="live-tag" data-tone={tono}>{t(estado)}</span>
                             <button
                               onClick={() => handleEliminarPropuestaEnviada(prop.id)}
                               style={{
@@ -2388,13 +1739,13 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                         </div>
 
                         {prop.textoOriginal && (
-                          <div style={{ fontSize: '0.75rem', textDecoration: 'line-through', color: '#ef4444' }}>
+                          <div style={{ fontSize: '0.75rem', textDecoration: 'line-through', color: 'var(--danger-color)' }}>
                             {prop.textoOriginal}
                           </div>
                         )}
 
                         {prop.textoPropuesto && (
-                          <div style={{ fontSize: '0.78rem', color: '#22c55e', fontWeight: '700' }}>
+                          <div style={{ fontSize: '0.78rem', color: 'var(--success-color)', fontWeight: '700' }}>
                             + {prop.textoPropuesto}
                           </div>
                         )}
@@ -2409,7 +1760,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                           {new Date(prop.timestamp || Date.now()).toLocaleTimeString()}
                         </div>
                       </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
 
@@ -2437,7 +1789,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                         key={e.id}
                         style={{
                           backgroundColor: 'var(--panel-color)',
-                          border: `1px solid ${e.estado === 'aceptada' ? 'rgba(34, 197, 94, 0.4)' : e.estado === 'rechazada' ? 'rgba(239, 68, 68, 0.3)' : 'var(--border-color)'}`,
+                          border: `1px solid ${e.estado === 'aceptada' ? 'var(--success-color)' : e.estado === 'rechazada' ? 'var(--danger-soft)' : 'var(--border-color)'}`,
                           borderRadius: '8px',
                           padding: '0.85rem',
                           display: 'flex',
@@ -2447,32 +1799,32 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                       >
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                           <span style={{ fontSize: '0.76rem', fontWeight: '800', color: 'var(--text-color)' }}>
-                            {e.tipo?.toUpperCase()} {t('ui.on')} {e.articuloNumero || t('ui.article4')}
+                            {t(`liveRoom.amendmentTypes.${e.tipo}`, { defaultValue: e.tipo })} {t('ui.on')} {e.articuloNumero || t('ui.article4')}
                           </span>
                           <span style={{
                             fontSize: '0.68rem',
                             fontWeight: '800',
                             padding: '0.15rem 0.45rem',
                             borderRadius: '4px',
-                            backgroundColor: e.estado === 'aceptada' ? 'rgba(34, 197, 94, 0.2)' : e.estado === 'rechazada' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(234, 179, 8, 0.2)',
-                            color: e.estado === 'aceptada' ? '#22c55e' : e.estado === 'rechazada' ? '#ef4444' : '#eab308'
+                            backgroundColor: e.estado === 'aceptada' ? 'var(--success-soft)' : e.estado === 'rechazada' ? 'var(--danger-soft)' : 'var(--warning-soft)',
+                            color: e.estado === 'aceptada' ? 'var(--success-color)' : e.estado === 'rechazada' ? 'var(--danger-color)' : 'var(--warning-color)'
                           }}>
-                            {e.estado?.toUpperCase() || t('ui.inDebate')}
+                            {t(ESTADO_ENMIENDA[e.estado]?.[0] || 'ui.inDebate')}
                           </span>
                         </div>
 
                         <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)' }}>
-                          {t('ui.proponent')} <strong style={{ color: '#60a5fa' }}>{e.paisProponente || t('history.delegation')}</strong>
+                          {t('ui.proponent')} <strong style={{ color: 'var(--info-color)' }}>{e.paisProponente || t('history.delegation')}</strong>
                         </div>
 
                         {e.textoOriginal && (
-                          <div style={{ fontSize: '0.75rem', textDecoration: 'line-through', color: '#ef4444' }}>
+                          <div style={{ fontSize: '0.75rem', textDecoration: 'line-through', color: 'var(--danger-color)' }}>
                             {e.textoOriginal}
                           </div>
                         )}
 
                         {e.textoPropuesto && (
-                          <div style={{ fontSize: '0.78rem', color: '#22c55e', fontWeight: '700' }}>
+                          <div style={{ fontSize: '0.78rem', color: 'var(--success-color)', fontWeight: '700' }}>
                             + {e.textoPropuesto}
                           </div>
                         )}
@@ -2504,6 +1856,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
           />
         )}
 
+        {activeTab === 'CAMARA' && esParlamento(state.camara) && <Suspense fallback={null}><CamaraDelegado state={state} /></Suspense>}
         {activeTab === 'CRISIS' && (
           <section aria-labelledby="crisis-delegate-head" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxWidth: '780px', width: '100%', margin: '0 auto' }}>
             <h2 id="crisis-delegate-head" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 650 }}>{t('crisisRoom.delegate.title')}</h2>
@@ -2525,823 +1878,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
         )}
       </main>
 
-      {/* ── Modal para Proponer Moción de Debate (Estilo Pizarra de Mociones) ── */}
-      {pedirMocionOpen && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.75)',
-          backdropFilter: 'blur(6px)',
-          zIndex: 99999,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '1rem'
-        }}>
-          <div ref={mocionRef} role="dialog" aria-modal="true" aria-label={t('ui.proposeDebateMotion')} className="openmun-modal-box" style={{
-            backgroundColor: 'var(--panel-color)',
-            border: '1px solid var(--border-color)',
-            borderRadius: '12px',
-            padding: '1.05rem 1.15rem',
-            width: '490px',
-            maxWidth: '96vw',
-            maxHeight: '92vh',
-            overflowY: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.75rem',
-            boxShadow: '0 20px 50px rgba(0, 0, 0, 0.4)',
-            boxSizing: 'border-box'
-          }}>
-            {/* Cabecera del Formulario */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <Vote size={16} style={{ color: 'var(--accent-color)' }} />
-                <div>
-                  <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: '800', letterSpacing: '-0.01em', color: 'var(--text-color)' }}>
-                    {t('ui.proposeDebateMotion')}
-                  </h4>
-                  <span style={{ fontSize: '0.68rem', opacity: 0.6, fontWeight: '500' }}>
-                    {t('ui.draftAndSendToTheChair')}
-                  </span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setPedirMocionOpen(false)}
-                style={{
-                  background: 'var(--card-header-bg)',
-                  border: '1px solid var(--border-color)',
-                  color: 'var(--text-color)',
-                  borderRadius: '5px',
-                  padding: '0.25rem',
-                  cursor: 'pointer',
-                  opacity: 0.8,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transition: 'opacity 0.15s ease'
-                }}
-                title={t('ui.closeForm')}
-              >
-                <X size={15} />
-              </button>
-            </div>
-
-            <form onSubmit={handleEnviarMocion} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {/* 1. Selector Visual de Modalidad de Debate (Grid 2x2) */}
-              <div>
-                <label style={{ fontSize: '0.7rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', opacity: 0.7, display: 'block', marginBottom: '0.35rem' }}>
-                  {t('motions.motionType', '1. Modalidad de Debate')}
-                </label>
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                  gap: '0.45rem'
-                }}>
-                  {tiposMocionConfig.map(tItem => {
-                    const IconComponent = tItem.icon;
-                    const isSelected = tipoMocion === tItem.id;
-                    return (
-                      <button
-                        key={tItem.id}
-                        type="button"
-                        onClick={() => {
-                          setTipoMocion(tItem.id);
-                          if (tItem.id === 'Caucus Moderado') {
-                            setTiempoTotalMinMocion(10);
-                            setTiempoOradorSegMocion(60);
-                          } else if (tItem.id === 'Caucus No Moderado') {
-                            setTiempoTotalMinMocion(15);
-                          } else if (tItem.id === 'Consulta General') {
-                            setTiempoTotalMinMocion(10);
-                            setVarianteConsultaMocion('Estándar');
-                          } else if (tItem.id === 'Tour de Table') {
-                            setTiempoOradorSegMocion(45);
-                          } else if (tItem.id === 'Personalizada') {
-                            setFormatoPersonalizadaMocion('votacion');
-                          }
-                        }}
-                        aria-pressed={isSelected}
-                        style={{
-                          gridColumn: tItem.personalizada ? '1 / -1' : undefined,
-                          padding: '0.55rem 0.65rem',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.5rem',
-                          cursor: 'pointer',
-                          textAlign: 'left',
-                          backgroundColor: isSelected ? tItem.activeBg : 'var(--card-header-bg, rgba(255, 255, 255, 0.03))',
-                          border: isSelected ? `1.5px solid ${tItem.activeBorder}` : '1px solid var(--border-color, rgba(255, 255, 255, 0.1))',
-                          borderRadius: '8px',
-                          color: isSelected ? tItem.textColor : 'var(--text-color)',
-                          boxShadow: isSelected && !tItem.personalizada ? `0 0 12px ${tItem.color}30` : 'none',
-                          transition: 'all 0.15s ease',
-                          outline: 'none'
-                        }}
-                      >
-                        <div style={{
-                          width: '26px',
-                          height: '26px',
-                          borderRadius: '6px',
-                          backgroundColor: isSelected ? tItem.color : 'rgba(255, 255, 255, 0.08)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          color: isSelected ? '#ffffff' : 'var(--muted-text, #94a3b8)',
-                          flexShrink: 0
-                        }}>
-                          <IconComponent size={14} />
-                        </div>
-                        <div style={{ minWidth: 0, flex: 1 }}>
-                          <div style={{
-                            fontSize: '0.8rem',
-                            fontWeight: isSelected ? '800' : '600',
-                            color: isSelected ? tItem.textColor : 'var(--text-color)',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis'
-                          }}>
-                            {tItem.nombre}
-                          </div>
-                        </div>
-                        {isSelected && (
-                          <div style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: tItem.color, flexShrink: 0 }} />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Moción personalizada: nombre y formato */}
-              {esPersonalizadaMocion && (
-                <div style={{
-                  backgroundColor: 'var(--card-header-bg)',
-                  border: '1px solid var(--border-color)',
-                  borderRadius: 'var(--border-radius, 6px)',
-                  padding: '0.5rem 0.65rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.45rem'
-                }}>
-                  <label htmlFor="delegado-mocion-personalizada-nombre" style={{ fontSize: '0.7rem', fontWeight: '700', color: 'var(--muted-text)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                    <PencilLine size={12} style={{ color: 'var(--accent-color)' }} aria-hidden="true" />
-                    <span>{t('motions.customName', 'Nombre de la moción *')}</span>
-                  </label>
-                  <input
-                    id="delegado-mocion-personalizada-nombre"
-                    type="text"
-                    autoFocus
-                    maxLength={80}
-                    placeholder={t('motions.customNamePlaceholder', 'Ej. Suspender la sesión')}
-                    value={nombrePersonalizadaMocion}
-                    onChange={e => setNombrePersonalizadaMocion(e.target.value)}
-                    required
-                    style={{
-                      width: '100%',
-                      padding: '0.48rem 0.65rem',
-                      backgroundColor: 'var(--input-bg)',
-                      border: '1px solid var(--border-color)',
-                      color: 'var(--text-color)',
-                      borderRadius: 'var(--border-radius, 6px)',
-                      fontSize: '0.82rem',
-                      boxSizing: 'border-box'
-                    }}
-                  />
-                  <div role="group" aria-label={t('motions.customFormat', 'Formato')} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.35rem' }}>
-                    {formatosPersonalizadaMocion.map(f => {
-                      const activo = formatoPersonalizadaMocion === f.id;
-                      return (
-                        <button
-                          key={f.id}
-                          type="button"
-                          aria-pressed={activo}
-                          onClick={() => setFormatoPersonalizadaMocion(f.id)}
-                          style={{
-                            padding: '0.35rem 0.4rem',
-                            backgroundColor: activo ? 'var(--accent-soft)' : 'var(--input-bg)',
-                            color: activo ? 'var(--accent-color)' : 'var(--text-color)',
-                            border: activo ? '1px solid var(--accent-color)' : '1px solid var(--border-color)',
-                            borderRadius: '4px',
-                            fontSize: '0.72rem',
-                            fontWeight: '700',
-                            cursor: 'pointer',
-                            textAlign: 'center'
-                          }}
-                        >
-                          {f.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {formatoPersonalizadaMocion === 'votacion' && (
-                    <p style={{ margin: 0, fontSize: '0.7rem', color: 'var(--muted-text)' }}>
-                      {t('motions.customVoteOnlyHint', 'Al aprobarla queda registrada; no abre debate ni cronómetro.')}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* 2. País Proponente (Fijo a la propia Delegación) */}
-              <div>
-                <label style={{ fontSize: '0.7rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', opacity: 0.7, display: 'flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.25rem' }}>
-                  <span>{t('motions.proponent', '2. País Proponente *')}</span>
-                </label>
-                <div
-                  style={{
-                    width: '100%',
-                    padding: '0.5rem 0.75rem',
-                    backgroundColor: 'var(--card-header-bg, rgba(255, 255, 255, 0.04))',
-                    border: '1px solid var(--border-color)',
-                    color: 'var(--text-color)',
-                    borderRadius: '7px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '0.5rem',
-                    boxSizing: 'border-box'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0, flex: 1 }}>
-                    <CountryFlag bandera={miPaisObj?.bandera} nombre={clientCountry} size="sm" />
-                    <span style={{ fontWeight: '700', fontSize: '0.85rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {clientCountry || t('ui.yourDelegation')}
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <span style={{
-                      fontSize: '0.67rem',
-                      padding: '2px 7px',
-                      borderRadius: '4px',
-                      backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                      color: '#60a5fa',
-                      border: '1px solid rgba(59, 130, 246, 0.3)',
-                      fontWeight: '700',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.25rem'
-                    }}>
-                      <UserCheck size={11} /> {t('ui.yourDelegation')}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* 3. Tema / Propósito del Debate */}
-              <div>
-                <label style={{ fontSize: '0.7rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', opacity: 0.7, display: 'block', marginBottom: '0.25rem' }}>
-                  {t('motions.topic', '3. Tema / Propósito del Debate *')}
-                </label>
-                <input
-                  type="text"
-                  placeholder={t('motions.topicPlaceholder', 'Ej. Estrategias de cooperación económica...')}
-                  value={temaMocion}
-                  onChange={e => setTemaMocion(e.target.value)}
-                  required={!esPersonalizadaMocion}
-                  style={{
-                    width: '100%',
-                    padding: '0.48rem 0.65rem',
-                    backgroundColor: 'var(--card-header-bg)',
-                    border: '1px solid var(--border-color)',
-                    color: 'var(--text-color)',
-                    borderRadius: '6px',
-                    fontSize: '0.82rem',
-                    outline: 'none',
-                    boxSizing: 'border-box'
-                  }}
-                />
-              </div>
-
-              {/* Opciones Específicas: Turno del Proponente en Caucus Moderado */}
-              {esModeradoMocion && (
-                <div style={{
-                  backgroundColor: 'rgba(59, 130, 246, 0.06)',
-                  border: '1px solid rgba(59, 130, 246, 0.2)',
-                  borderRadius: '7px',
-                  padding: '0.5rem 0.65rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.35rem'
-                }}>
-                  <label style={{ fontSize: '0.7rem', fontWeight: '700', color: '#93c5fd', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                    <Mic size={12} /> {t('motions.speakerTurn', 'Turno de la delegación')} ({clientCountry || t('ui.proponent3')}):
-                  </label>
-                  <div style={{ display: 'flex', gap: '0.4rem' }}>
-                    <button
-                      type="button"
-                      onClick={() => setPosicionProponenteMocion('Primero')}
-                      style={{
-                        flex: 1,
-                        padding: '0.38rem 0.5rem',
-                        backgroundColor: posicionProponenteMocion === 'Primero' ? '#3b82f6' : 'rgba(255, 255, 255, 0.05)',
-                        color: posicionProponenteMocion === 'Primero' ? '#ffffff' : 'var(--text-color)',
-                        border: posicionProponenteMocion === 'Primero' ? '1px solid #3b82f6' : '1px solid rgba(255, 255, 255, 0.1)',
-                        borderRadius: '5px',
-                        fontSize: '0.74rem',
-                        fontWeight: '700',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '0.35rem',
-                        transition: 'all 0.15s ease'
-                      }}
-                    >
-                      <Mic size={13} />
-                      <span>{t('motions.speakFirst', 'Hablar Primero')}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPosicionProponenteMocion('Ultimo')}
-                      style={{
-                        flex: 1,
-                        padding: '0.38rem 0.5rem',
-                        backgroundColor: posicionProponenteMocion === 'Ultimo' ? '#3b82f6' : 'rgba(255, 255, 255, 0.05)',
-                        color: posicionProponenteMocion === 'Ultimo' ? '#ffffff' : 'var(--text-color)',
-                        border: posicionProponenteMocion === 'Ultimo' ? '1px solid #3b82f6' : '1px solid rgba(255, 255, 255, 0.1)',
-                        borderRadius: '5px',
-                        fontSize: '0.74rem',
-                        fontWeight: '700',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '0.35rem',
-                        transition: 'all 0.15s ease'
-                      }}
-                    >
-                      <Hourglass size={13} />
-                      <span>{t('motions.speakLast', 'Hablar Al Final')}</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Opciones Específicas: Modalidad de Consulta General */}
-              {esConsultaMocion && (
-                <div style={{
-                  backgroundColor: 'rgba(16, 185, 129, 0.06)',
-                  border: '1px solid rgba(16, 185, 129, 0.2)',
-                  borderRadius: '7px',
-                  padding: '0.5rem 0.65rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.35rem'
-                }}>
-                  <label style={{ fontSize: '0.7rem', fontWeight: '700', color: '#6ee7b7', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                    <MessageSquare size={12} /> {t('motions.consultationMode', 'Modalidad de Consulta:')}
-                  </label>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.35rem' }}>
-                    {[
-                      { id: 'Estándar', label: t('accessibility.densityStandard') },
-                      { id: 'Cadena / Ping-Pong', label: 'Ping-Pong' },
-                      { id: 'Moderada por el Proponente', label: t('ui.countryMod') }
-                    ].map(v => (
-                      <button
-                        key={v.id}
-                        type="button"
-                        onClick={() => setVarianteConsultaMocion(v.id)}
-                        style={{
-                          padding: '0.35rem 0.4rem',
-                          backgroundColor: varianteConsultaMocion === v.id ? '#10b981' : 'rgba(255, 255, 255, 0.05)',
-                          color: varianteConsultaMocion === v.id ? '#000000' : 'var(--text-color)',
-                          border: varianteConsultaMocion === v.id ? '1px solid #10b981' : '1px solid rgba(255, 255, 255, 0.1)',
-                          borderRadius: '5px',
-                          fontSize: '0.72rem',
-                          fontWeight: '700',
-                          cursor: 'pointer',
-                          textAlign: 'center',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis'
-                        }}
-                      >
-                        {v.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* 4. Configuración de Tiempos y Presets */}
-              <div className="openmun-grid-2col" style={{ display: 'grid', gridTemplateColumns: (muestraTiempoTotalMocion && muestraTiempoOradorMocion) ? '1fr 1fr' : '1fr', gap: '0.5rem' }}>
-                {/* Tiempo Total (excepto Tour de Table) */}
-                {muestraTiempoTotalMocion && (
-                  <div style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.02)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                    borderRadius: '7px',
-                    padding: '0.5rem 0.65rem',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.35rem'
-                  }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <label style={{ fontSize: '0.7rem', fontWeight: '700', opacity: 0.8, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                        <Clock size={12} style={{ color: '#38bdf8' }} /> {t('motions.totalDuration', 'Total')}
-                      </label>
-                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#38bdf8', fontFamily: 'monospace' }}>
-                        {tiempoTotalMinMocion}m
-                      </span>
-                    </div>
-
-                    {/* Controles de Stepper */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                      <button
-                        type="button"
-                        onClick={() => setTiempoTotalMinMocion(prev => Math.max(1, Number(prev) - 1))}
-                        style={{
-                          width: '26px',
-                          height: '26px',
-                          borderRadius: '5px',
-                          border: '1px solid rgba(255, 255, 255, 0.15)',
-                          backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                          color: 'var(--text-color)',
-                          fontSize: '0.9rem',
-                          fontWeight: '700',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          padding: 0
-                        }}
-                      >
-                        -
-                      </button>
-
-                      <input
-                        type="number"
-                        min="1"
-                        max="90"
-                        value={tiempoTotalMinMocion}
-                        onChange={e => setTiempoTotalMinMocion(Math.max(1, Number(e.target.value)))}
-                        style={{
-                          flex: 1,
-                          minWidth: 0,
-                          textAlign: 'center',
-                          padding: '0.25rem 0.2rem',
-                          backgroundColor: 'rgba(0, 0, 0, 0.4)',
-                          border: '1px solid rgba(255, 255, 255, 0.12)',
-                          color: 'var(--text-color)',
-                          borderRadius: '5px',
-                          fontSize: '0.82rem',
-                          fontWeight: '700',
-                          fontFamily: 'monospace'
-                        }}
-                      />
-
-                      <button
-                        type="button"
-                        onClick={() => setTiempoTotalMinMocion(prev => Math.min(90, Number(prev) + 1))}
-                        style={{
-                          width: '26px',
-                          height: '26px',
-                          borderRadius: '5px',
-                          border: '1px solid rgba(255, 255, 255, 0.15)',
-                          backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                          color: 'var(--text-color)',
-                          fontSize: '0.9rem',
-                          fontWeight: '700',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          padding: 0
-                        }}
-                      >
-                        +
-                      </button>
-                    </div>
-
-                    {/* Presets Rápidos */}
-                    <div style={{ display: 'flex', gap: '0.25rem', justifyContent: 'space-between' }}>
-                      {presetsTotalMinMocion.map(p => (
-                        <button
-                          key={p}
-                          type="button"
-                          onClick={() => setTiempoTotalMinMocion(p)}
-                          style={{
-                            flex: 1,
-                            padding: '0.15rem 0',
-                            fontSize: '0.67rem',
-                            borderRadius: '4px',
-                            border: Number(tiempoTotalMinMocion) === p ? '1px solid #38bdf8' : '1px solid rgba(255, 255, 255, 0.08)',
-                            backgroundColor: Number(tiempoTotalMinMocion) === p ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.03)',
-                            color: Number(tiempoTotalMinMocion) === p ? '#38bdf8' : 'inherit',
-                            cursor: 'pointer',
-                            fontWeight: '600',
-                            textAlign: 'center'
-                          }}
-                        >
-                          {p}m
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Tiempo por Orador (para Caucus Moderado o Tour de Table) */}
-                {muestraTiempoOradorMocion && (
-                  <div style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.02)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                    borderRadius: '7px',
-                    padding: '0.5rem 0.65rem',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.35rem'
-                  }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <label style={{ fontSize: '0.7rem', fontWeight: '700', opacity: 0.8, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                        <Mic size={12} style={{ color: '#a855f7' }} /> {t('motions.speakerDuration', 'Orador')}
-                      </label>
-                      <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#c084fc', fontFamily: 'monospace' }}>
-                        {tiempoOradorSegMocion}s
-                      </span>
-                    </div>
-
-                    {/* Controles de Stepper */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                      <button
-                        type="button"
-                        onClick={() => setTiempoOradorSegMocion(prev => Math.max(10, Number(prev) - 5))}
-                        style={{
-                          width: '26px',
-                          height: '26px',
-                          borderRadius: '5px',
-                          border: '1px solid rgba(255, 255, 255, 0.15)',
-                          backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                          color: 'var(--text-color)',
-                          fontSize: '0.9rem',
-                          fontWeight: '700',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          padding: 0
-                        }}
-                      >
-                        -
-                      </button>
-
-                      <input
-                        type="number"
-                        min="10"
-                        max="300"
-                        step="5"
-                        value={tiempoOradorSegMocion}
-                        onChange={e => setTiempoOradorSegMocion(Math.max(10, Number(e.target.value)))}
-                        style={{
-                          flex: 1,
-                          minWidth: 0,
-                          textAlign: 'center',
-                          padding: '0.25rem 0.2rem',
-                          backgroundColor: 'rgba(0, 0, 0, 0.4)',
-                          border: '1px solid rgba(255, 255, 255, 0.12)',
-                          color: 'var(--text-color)',
-                          borderRadius: '5px',
-                          fontSize: '0.82rem',
-                          fontWeight: '700',
-                          fontFamily: 'monospace'
-                        }}
-                      />
-
-                      <button
-                        type="button"
-                        onClick={() => setTiempoOradorSegMocion(prev => Math.min(300, Number(prev) + 5))}
-                        style={{
-                          width: '26px',
-                          height: '26px',
-                          borderRadius: '5px',
-                          border: '1px solid rgba(255, 255, 255, 0.15)',
-                          backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                          color: 'var(--text-color)',
-                          fontSize: '0.9rem',
-                          fontWeight: '700',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          padding: 0
-                        }}
-                      >
-                        +
-                      </button>
-                    </div>
-
-                    {/* Presets Rápidos */}
-                    <div style={{ display: 'flex', gap: '0.25rem', justifyContent: 'space-between' }}>
-                      {presetsOradorSegMocion.map(p => (
-                        <button
-                          key={p}
-                          type="button"
-                          onClick={() => setTiempoOradorSegMocion(p)}
-                          style={{
-                            flex: 1,
-                            padding: '0.15rem 0',
-                            fontSize: '0.67rem',
-                            borderRadius: '4px',
-                            border: Number(tiempoOradorSegMocion) === p ? '1px solid #c084fc' : '1px solid rgba(255, 255, 255, 0.08)',
-                            backgroundColor: Number(tiempoOradorSegMocion) === p ? 'rgba(192, 132, 252, 0.2)' : 'rgba(255, 255, 255, 0.03)',
-                            color: Number(tiempoOradorSegMocion) === p ? '#c084fc' : 'inherit',
-                            cursor: 'pointer',
-                            fontWeight: '600',
-                            textAlign: 'center'
-                          }}
-                        >
-                          {p}s
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Banner de cálculo inteligente para Caucus Moderado */}
-              {esModeradoMocion && intervencionesEstimadasMocion > 0 && (
-                <div style={{
-                  backgroundColor: 'rgba(56, 189, 248, 0.08)',
-                  border: '1px dashed rgba(56, 189, 248, 0.3)',
-                  borderRadius: '6px',
-                  padding: '0.35rem 0.65rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  fontSize: '0.72rem',
-                  color: '#bae6fd'
-                }}>
-                  <span><BarChart2 size={13} style={{ display: 'inline', marginRight: '0.35rem', verticalAlign: '-1px' }} />{t('ui.estimatedCapacity')}</span>
-                  <strong style={{ fontSize: '0.76rem', color: '#38bdf8' }}>
-                    ~{intervencionesEstimadasMocion} {t('motions.estimatedInterventions', 'intervenciones')}
-                  </strong>
-                </div>
-              )}
-
-              {/* Botones de Envío / Cancelar */}
-              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.2rem' }}>
-                <button
-                  type="button"
-                  onClick={() => setPedirMocionOpen(false)}
-                  style={{
-                    flex: 1,
-                    padding: '0.5rem 0.75rem',
-                    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-                    border: '1px solid rgba(255, 255, 255, 0.12)',
-                    color: 'var(--text-color)',
-                    borderRadius: '6px',
-                    fontSize: '0.8rem',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    transition: 'background 0.15s ease'
-                  }}
-                >
-                  {t('common.cancel', 'Cancelar')}
-                </button>
-
-                <button
-                  type="submit"
-                  disabled={!puedeEnviarMocion}
-                  style={{
-                    flex: 2,
-                    padding: '0.5rem 0.85rem',
-                    background: !puedeEnviarMocion
-                      ? 'rgba(255, 255, 255, 0.1)'
-                      : 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '6px',
-                    fontSize: '0.82rem',
-                    fontWeight: '800',
-                    letterSpacing: '0.02em',
-                    cursor: !puedeEnviarMocion ? 'not-allowed' : 'pointer',
-                    opacity: !puedeEnviarMocion ? 0.5 : 1,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem',
-                    boxShadow: !puedeEnviarMocion ? 'none' : '0 3px 10px rgba(37, 99, 235, 0.35)',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <Send size={14} /> {t('ui.sendMotionToTheChair')}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ── Modal para Levantar Punto Parlamentario ── */}
-      {pedirPuntoOpen && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(0,0,0,0.75)',
-          backdropFilter: 'blur(6px)',
-          zIndex: 99999,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '1rem'
-        }}>
-          <div ref={puntoRef} role="dialog" aria-modal="true" aria-label={t('ui.raiseParliamentaryPointPoi')} className="openmun-modal-box" style={{
-            backgroundColor: 'var(--panel-color)',
-            border: '1px solid var(--border-color)',
-            borderRadius: '14px',
-            padding: '1.5rem',
-            width: '460px',
-            maxWidth: '95vw',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '1rem'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: '800', fontSize: '1.1rem', color: '#eab308' }}>
-                <HelpCircle size={18} /> {t('ui.raiseParliamentaryPointPoi')}
-              </div>
-              <button
-                onClick={() => setPedirPuntoOpen(false)}
-                style={{ background: 'transparent', border: 'none', color: 'var(--muted-text)', cursor: 'pointer' }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleEnviarPunto} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: '700', color: 'var(--muted-text)' }}>{t('ui.pointOrPoiType')}</label>
-                <select
-                  value={tipoPunto}
-                  onChange={e => setTipoPunto(e.target.value)}
-                  style={{
-                    width: '100%',
-                    marginTop: '0.35rem',
-                    backgroundColor: 'var(--card-header-bg)',
-                    border: '1px solid var(--subborder-color)',
-                    borderRadius: '8px',
-                    padding: '0.6rem',
-                    color: 'var(--text-color)',
-                    fontWeight: '700'
-                  }}
-                >
-                  <option value="Punto de Información (POI)">{t('ui.pointOfInformationPoiQuestionToTheCurrentSpeaker')}</option>
-                  <option value="Punto de Información a la Mesa">{t('ui.pointOfInformationToTheChair')}</option>
-                  <option value="Punto de Privilegio Personal">{t('ui.pointOfPersonalPrivilegeSoundVisibilityDiscomfort')}</option>
-                  <option value="Punto de Orden">{t('ui.pointOfOrderViolationOfTheRules')}</option>
-                  <option value="Punto de Duda Parlamentaria">{t('ui.parliamentaryInquiryQuestionAboutProcedure')}</option>
-                </select>
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: '700', color: 'var(--muted-text)' }}>{t('ui.reasonQuestionExplanationToTheChair')}</label>
-                <textarea
-                  rows={3}
-                  required
-                  placeholder={t('ui.explainYourQuestionPoiOrReasonForRaisingAPoint')}
-                  value={motivoPunto}
-                  onChange={e => setMotivoPunto(e.target.value)}
-                  style={{
-                    width: '100%',
-                    marginTop: '0.35rem',
-                    backgroundColor: 'var(--card-header-bg)',
-                    border: '1px solid var(--subborder-color)',
-                    borderRadius: '8px',
-                    padding: '0.6rem',
-                    color: 'var(--text-color)',
-                    fontSize: '0.82rem'
-                  }}
-                />
-              </div>
-
-              <button
-                type="submit"
-                style={{
-                  backgroundColor: '#eab308',
-                  color: '#000000',
-                  border: 'none',
-                  borderRadius: '8px',
-                  padding: '0.65rem',
-                  fontWeight: '800',
-                  fontSize: '0.85rem',
-                  cursor: 'pointer',
-                  marginTop: '0.5rem',
-                  boxShadow: '0 4px 14px rgba(234, 179, 8, 0.3)'
-                }}
-              >
-                {t('ui.sendPointPoiToTheChair')}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
+      <FormularioMocion abierta={pedirMocionOpen} onCerrar={() => setPedirMocionOpen(false)} pais={clientCountry} onPedir={requestSpeaking} />
+      <FormularioPunto abierta={pedirPuntoOpen} onCerrar={() => setPedirPuntoOpen(false)} pais={clientCountry} onPedir={requestSpeaking} />
     </div>
   );
 };

@@ -9,6 +9,7 @@
 // joined: the socket must have entered that committee with committee.join first.
 
 const { SESSION_ACTIONS } = require('../shared/debate.mjs');
+const { PUNTUACION_ACTIONS } = require('../shared/puntuacion.mjs');
 
 // faculty: a team's faculty advisor (a profile with no committee). It reads what an observer reads,
 // plus its own team's performance (teams.performance), and joins no committee.
@@ -27,6 +28,8 @@ const actions = Object.freeze({
   'committee.create': { roles: ['org'] },
   'committee.get': { roles: MEMBERS, committee: true },
   'committee.update': { roles: ['org', 'chair'], committee: true },
+  // Delegations an organizer's sheet names and the committee's list lacks.
+  'committee.addCountries': { roles: ['org'], committee: true },
   'committee.delete': { roles: ['org'], committee: true },
   'committee.credentials': { roles: ['org', 'chair'], committee: true },
   'committee.session': { roles: ['org'], committee: true },
@@ -59,6 +62,9 @@ const actions = Object.freeze({
   // Public or private: study guides and position papers.
   'documents.visibility': { roles: PRIVILEGED, committee: true },
   'documents.delete': { roles: ['org', 'chair', 'secretariat', 'delegate'], committee: true },
+  // Draft resolutions: a delegation sponsors or signs one; the Mesa sets how many signatures it needs.
+  'documents.endorse': { roles: ['delegate'], committee: true },
+  'documents.threshold': { roles: PRIVILEGED, committee: true },
   // Cloud saves of a Mesa's session (handlers/cloud.js). Only a cloud account's session reaches them,
   // always on its own account, and such a session reaches nothing else.
   'cloud.list': { roles: ['cloud'] },
@@ -83,6 +89,7 @@ const commands = Object.freeze({
   PROCESS_SPEAKING_REQUEST: { roles: PRIVILEGED },
   CAST_VOTE: { roles: ['delegate'], country: true },
   REQUEST_SPEAKING: { roles: ['delegate'], country: true },
+  WITHDRAW_REQUEST: { roles: ['delegate'], country: true },
   SUBMIT_AMENDMENT: { roles: ['delegate'], country: true },
   // The crisis room (src/realtime/crisis.js). The Backroom runs it from its own device, without a
   // chair relaying; everyone in the room reads what reaches them; a delegation acknowledges and
@@ -104,7 +111,14 @@ const commands = Object.freeze({
 
 // SESSION_ACTION names: the debate actions of the shared rules.
 const sessionActions = new Set(SESSION_ACTIONS);
+// Who scores the delegations, and receives the scoring and the chair-only logs with it. 'secretariat'
+// is the Mesa's private tab («Mesa privada»), the chairs' own second screen, so it holds the same as
+// the chair. Nobody else in the room ever receives a score.
+const SCORERS = PRIVILEGED;
+const scoringActions = new Set(PUNTUACION_ACTIONS);
+const maySendSessionAction = (role, action) => sessionActions.has(action) && commands.SESSION_ACTION.roles.includes(role) &&
+  (!scoringActions.has(action) || SCORERS.includes(role));
 
 const has = (table, key) => typeof key === 'string' && Object.hasOwn(table, key);
 
-module.exports = { actions, commands, sessionActions, has, ALL, MEMBERS, PRIVILEGED, CRISIS_MANAGERS };
+module.exports = { actions, commands, sessionActions, scoringActions, maySendSessionAction, SCORERS, has, ALL, MEMBERS, PRIVILEGED, CRISIS_MANAGERS };

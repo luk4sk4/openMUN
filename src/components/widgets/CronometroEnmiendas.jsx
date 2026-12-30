@@ -1,4 +1,5 @@
 import { useDebateRunning } from '../../hooks/useDebateRunning';
+import { useCronometroEnmiendas } from '../../hooks/useRelojDebate';
 import React, { useState, useEffect, useMemo, memo } from 'react';
 import {
   Play,
@@ -12,6 +13,7 @@ import { useSession } from '../../context/SessionContext';
 import CountryFlag from '../common/CountryFlag';
 import { useTranslation } from 'react-i18next';
 import { playTimerAlarm } from '../../utils/audioAlerts';
+import { minutosSegundos } from '../../utils/estadoSala';
 
 const PRESETS = [30, 45, 60, 90, 120];
 
@@ -35,6 +37,7 @@ const CronometroEnmiendas = memo(({
   const [segundosRestantes, setSegundosRestantes] = useState(60);
   const [corriendo, setCorriendo] = useDebateRunning();
   const [paisSeleccionado, setPaisSeleccionado] = useState('');
+  useCronometroEnmiendas(paisSeleccionado);
   const [sonidoHabilitado, setSonidoHabilitado] = useState(true);
   const [intervencionGuardadaFeedback, setIntervencionGuardadaFeedback] = useState(false);
 
@@ -50,7 +53,7 @@ const CronometroEnmiendas = memo(({
       interval = setInterval(() => {
         setSegundosRestantes(prev => {
           if (prev === 1 && sonidoHabilitado) {
-            playTimerAlarm(0.3);
+            playTimerAlarm();
           }
           return prev - 1;
         });
@@ -89,14 +92,6 @@ const CronometroEnmiendas = memo(({
     setSegundosRestantes(tiempoInicial);
     setIntervencionGuardadaFeedback(true);
     setTimeout(() => setIntervencionGuardadaFeedback(false), 2000);
-  };
-
-  const formatTiempo = (totalSeg) => {
-    const isNeg = totalSeg < 0;
-    const abs = Math.abs(totalSeg);
-    const mins = Math.floor(abs / 60);
-    const secs = abs % 60;
-    return `${isNeg ? '-' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
   };
 
   const paisObj = useMemo(() => {
@@ -210,7 +205,7 @@ const CronometroEnmiendas = memo(({
               lineHeight: 1
             }}
           >
-            {formatTiempo(segundosRestantes)}
+            {minutosSegundos(segundosRestantes)}
           </div>
 
           {/* Presets compactos */}
@@ -464,7 +459,7 @@ const CronometroEnmiendas = memo(({
           color: colorReloj,
           lineHeight: 1
         }}>
-          {formatTiempo(segundosRestantes)}
+          {minutosSegundos(segundosRestantes)}
         </div>
 
         <div style={{

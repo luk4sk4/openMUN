@@ -22,3 +22,8 @@ test('a held key is one order, and Space on a focused button presses the button'
   assert.equal(atajoPermitido(SPACE, element('DIV', 'switch'), null), false);
   assert.equal(atajoPermitido(N, element('BUTTON'), null), true, 'other keys do nothing on a button, so the shortcut acts');
 });
+
+test('a button that was clicked does not keep Space for itself', () => {
+  assert.equal(atajoPermitido(SPACE, element('BUTTON'), null, true), true, 'the clock starts, whatever was clicked last');
+  assert.equal(atajoPermitido(SPACE, element('INPUT'), null, true), false, 'a clicked field is being written in');
+});

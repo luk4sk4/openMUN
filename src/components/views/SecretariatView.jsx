@@ -1,61 +1,36 @@
-import i18n from '../../languages/index.js';
-import React, { useState, useEffect } from 'react';
-import { 
-  Radio, 
-  Layers, 
-  Search, 
-  Filter, 
-  Download, 
-  Trash2, 
-  Users, 
-  Clock, 
-  MessageSquare, 
-  RefreshCw,
-  Building2,
-  Sliders,
-  X,
-  Zap,
-  Vote,
-  FileText,
-  AlertCircle,
-  FileSpreadsheet,
-  BarChart3,
-  Calendar,
-  UserPlus,
-  Flame,
-  Tv,
-  Map,
-  Globe,
-  Dices,
-
-  SkipForward,
-  AlertTriangle,
-  ChevronDown,
-  LayoutDashboard,
-  GripVertical,
-  FolderOpen
+import React, { Suspense, useEffect, useState } from 'react';
+import {
+  BarChart3, Building2, Calendar, ClipboardCheck, Clock, Dices, Download, FileText, Flame, FolderOpen, Globe, LayoutDashboard,
+  Map, MessageSquare, Mic, Sliders, UserPlus, Users, Vote, X, Zap
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import CountryFlag from '../common/CountryFlag';
-import SpeakerNotesPanel from '../common/SpeakerNotesPanel';
-import SecretariatDebateTimer from '../common/SecretariatDebateTimer';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { getCurrentSpeaker } from '../../utils/speakerNotes';
-import { getFlagEmoji } from '../../utils/flags';
+import { LUAX_API_URL } from '../../services/luaxAccess';
+import { useAvisos } from '../../services/avisos';
+import { useGlobalHotkeys } from '../../hooks/useGlobalHotkeys';
+import { usePantallaEncendida } from '../../hooks/usePantallaEncendida';
+import BotonDeshacer from '../dashboard/BotonDeshacer';
+import RelojEnCurso from '../dashboard/RelojEnCurso';
+import { useDeshacer } from '../../hooks/useDeshacer';
+import { useAvisosIgnorados } from '../../utils/announcementHelpers';
 import { useLiveRoom } from '../../context/LiveRoomContext';
-import RequestsPanel from '../live/RequestsPanel';
-import TurnRequestsInline from '../live/TurnRequestsInline';
-import ConnectedPeersPanel from '../live/ConnectedPeersPanel';
 import { useSession } from '../../context/SessionContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
+import conferenceService from '../../services/conferenceService';
+import EmptyState from '../common/EmptyState';
+import SecretariatDebateTimer from '../common/SecretariatDebateTimer';
+import Campana from '../common/Campana';
+import ConferenceBanner from '../common/ConferenceBanner';
+import WidgetErrorBoundary from '../common/WidgetErrorBoundary';
+import ConsoleNavbar from '../dashboard/ConsoleNavbar';
+import RequestsPanel from '../live/RequestsPanel';
+import ConnectedPeersPanel from '../live/ConnectedPeersPanel';
+import MensajeriaComite from '../messaging/MensajeriaComite';
+import MensajeriaConferencia from '../messaging/MensajeriaConferencia';
 import AccessibilityModal from '../modals/AccessibilityModal';
 import SecretariatSettingsModal from '../modals/SecretariatSettingsModal';
-import OpenMunLogo from '../common/OpenMunLogo';
-import LanguageSelector from '../common/LanguageSelector';
-import ConferenceBanner from '../common/ConferenceBanner';
-import conferenceService from '../../services/conferenceService';
-import useTopBarOverflow from '../../hooks/useTopBarOverflow';
-import { useAvisos } from '../../services/avisos';
-import { useAvisosIgnorados } from '../../utils/announcementHelpers';
+import DocumentosComite from '../documentos/DocumentosComite';
 import MatrizPaises from '../widgets/MatrizPaises';
 import HistoricoDelegaciones from '../widgets/HistoricoDelegaciones';
 import EstablecerAgenda from '../widgets/EstablecerAgenda';
@@ -66,1223 +41,280 @@ import MapaVotacion from '../widgets/MapaVotacion';
 import AnadirPaises from '../widgets/AnadirPaises';
 import PizarraMociones from '../widgets/PizarraMociones';
 import SelectorAleatorio from '../widgets/SelectorAleatorio';
-import MensajeriaComite from '../messaging/MensajeriaComite';
-import MensajeriaConferencia from '../messaging/MensajeriaConferencia';
-import ConsoleNavbar from '../dashboard/ConsoleNavbar';
+import ColaOradores from './ColaOradores';
 import './SecretariatView.css';
-import { LUAX_API_URL } from '../../services/luaxAccess';
-import DocumentosComite from '../documentos/DocumentosComite';
 
-const SecretariatView = ({ isLight: propIsLight, onExit }) => {
+const PanelRapido = lazyWithRetry(() => import('../scoring/PanelRapido'), 'PanelRapido');
+const VistaPuntuacion = lazyWithRetry(() => import('../scoring/VistaPuntuacion'), 'VistaPuntuacion');
+
+// Selector de las partes de una pestaña.
+const Partes = ({ etiqueta, partes, actual, alElegir, className = '' }) => (
+  <div className={`secretariat-inbox-tabs ${className}`} role="group" aria-label={etiqueta}>
+    {partes.map(({ id, label, icon: Icon, count }) => (
+      <button key={id} type="button" aria-pressed={actual === id} onClick={() => alElegir(id)}>
+        <Icon size={15} aria-hidden="true" />{label}{count > 0 && <b className="dashboard-unread">{count}</b>}
+      </button>
+    ))}
+  </div>
+);
+
+// «Mesa privada»: la pantalla de los chairs mientras la principal se proyecta. En otra pestaña de este
+// navegador va con la principal, con sala o sin ella (services/canalLocal.js); en otro dispositivo entra en
+// la sala con su contraseña o su perfil (rol `secretariat` en el servidor).
+export default function SecretariatView({ isLight: propIsLight, onExit }) {
   const { t } = useTranslation();
   const { isLight: contextIsLight, toggleThemeMode } = useAccessibility();
-  const isLight = propIsLight !== undefined ? propIsLight : contextIsLight;
-  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
-  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
-
-  // Hook para detectar overflow en la barra de secretaría y compactar el logo automáticamente
-  const { containerRef: headerRef, isLogoCompact, isExtraCompact } = useTopBarOverflow();
-
+  const isLight = propIsLight ?? contextIsLight;
+  const session = useSession();
+  const { paises, oradoresCola, oradoresCaucus, caucusActivo, agendaSesion, tipoSesion, cambiarTipoSesion, aplicarEstadoExterno } = session;
   const {
-    paises: sessionPaises,
-    oradoresCola: sessionOradoresCola,
-    oradoresCaucus: sessionOradoresCaucus,
-    caucusActivo: sessionCaucusActivo,
-    agendaSesion: sessionAgendaSesion,
-    nombreComite: sessionNombreComite,
-    tipoSesion,
-    cambiarTipoSesion,
-    removerOrador,
-    removerOradorCaucus,
-    avanzarOradorCaucus,
-    reordenarOradoresGSL,
-    reordenarOradoresDebate,
-    aplicarEstadoExterno,
-    agregarEnmiendaResolucion,
-    controlarRelojDebate
-  } = useSession();
-
-  const {
-    roomId,
-    notes,
-    connectedPeers,
-    remoteSessionState,
-    leaveRoom,
-    sendNote,
-    roomSettings,
-    updateRoomSettings,
-    speakingRequests,
-    enmiendasPropuestas = [],
-    kick,
-    setStateReceiver,
-    setViewMode,
-    connectionStatus
+    role, roomId, notes, unreadNotesCount, connectedPeers, connectionStatus, leaveRoom, roomSettings, updateRoomSettings, speakingRequests = [],
+    enmiendasPropuestas = [], kick, setStateReceiver, setViewMode, esPestanaDeMesa
   } = useLiveRoom();
 
-  // Estados y gestión de retorno / volver atrás
-  const [volverMenuOpen, setVolverMenuOpen] = useState(false);
-  const confIdActiva = typeof window !== 'undefined' ? localStorage.getItem('openmun_current_conf_id') : null;
-  const isLocalTab = typeof window !== 'undefined' && (new URLSearchParams(window.location.search).get('local') === 'true' || Boolean(window.opener));
-  const hasMultipleDestinations = Boolean(confIdActiva) || isLocalTab;
+  const enSala = ['connected', 'reconnecting'].includes(connectionStatus);
+  const rol = role === 'chair' ? 'chair' : 'secretariat'; // con qué sesión habla con el servidor
+  const [pestana, setPestana] = useState('DEBATE');
+  const [anadiendo, setAnadiendo] = useState(false);
+  const [parteDebate, setParteDebate] = useState('ORADORES'); // en un móvil no caben las colas y puntuar a la vez
+  const [parteSolicitudes, setParteSolicitudes] = useState('SOLICITUDES');
+  const [parteMensajes, setParteMensajes] = useState('NOTAS');
+  const [parteVotacion, setParteVotacion] = useState('OFICIAL');
+  const [parteComite, setParteComite] = useState('MATRIZ');
+  const [accesoAbierto, setAccesoAbierto] = useState(false);
+  const [ajustesAbiertos, setAjustesAbiertos] = useState(false);
+  const [volverAbierto, setVolverAbierto] = useState(false);
 
-  const handleNavigateBack = (destination) => {
-    setVolverMenuOpen(false);
-    // Limpiar parámetros de modo en URL para evitar quedar atrapado en secretaría
-    if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href);
-      let changed = false;
-      ['mode', 'local'].forEach(p => {
-        if (url.searchParams.has(p)) {
-          url.searchParams.delete(p);
-          changed = true;
-        }
-      });
-      if (changed) {
-        window.history.replaceState({}, document.title, url.pathname + (url.search ? url.search : '') + url.hash);
-      }
-    }
-
-    if (destination === 'close') {
-      if (typeof window !== 'undefined') {
-        window.close();
-      }
-      return;
-    }
-
-    if (leaveRoom) {
-      leaveRoom();
-    }
-
-    if (destination === 'conference') {
-      if (confIdActiva) {
-        window.dispatchEvent(new CustomEvent('openmun_navigate_view', {
-          detail: { view: 'conference', confId: confIdActiva, mode: 'explore' }
-        }));
-      }
-      if (setViewMode) setViewMode('conference');
-      return;
-    }
-
-    if (onExit) {
-      onExit();
-    } else if (setViewMode) {
-      setViewMode('chair');
-    }
-  };
-
-  const handleClickVolver = () => {
-    if (hasMultipleDestinations) {
-      setVolverMenuOpen(prev => !prev);
-    } else {
-      handleNavigateBack('chair');
-    }
-  };
-
+  usePantallaEncendida();
 
   // Cada estado del comité que manda el servidor se aplica a lo que muestra esta pestaña.
   useEffect(() => {
-    setStateReceiver((state, meta) => aplicarEstadoExterno(state, meta));
+    setStateReceiver((estado, meta) => aplicarEstadoExterno(estado, meta));
     return () => setStateReceiver(null);
   }, [setStateReceiver, aplicarEstadoExterno]);
 
-  // Sincronizar remoteSessionState con SessionContext si ya existe al montar o actualizarse
+  // Las piezas de puntuar piden pestañas de la principal (irAPestana): aquí son estas.
   useEffect(() => {
-    if (remoteSessionState) {
-      aplicarEstadoExterno(remoteSessionState);
-    }
-  }, [remoteSessionState, aplicarEstadoExterno]);
+    const ir = (e) => {
+      if (e.detail === 'INFO') setPestana('PUNTUACION');
+      if (e.detail === 'COMIENZO') { setPestana('COMITE'); setParteComite('MATRIZ'); }
+    };
+    window.addEventListener('openmun_ir_a_pestana', ir);
+    return () => window.removeEventListener('openmun_ir_a_pestana', ir);
+  }, []);
 
-  const [activeTab, setActiveTab] = useState('NOTAS');
-  const [subTabNotas, setSubTabNotas] = useState('COMITE'); // 'COMITE' (notas) | 'CONFERENCIA' (avisos)
-  const [subTabInfo, setSubTabInfo] = useState('MATRIZ'); // 'MATRIZ' | 'ANADIR' | 'HISTORICO' | 'AGENDA' | 'IMPORTAR' | 'MOCIONES' | 'RULETA'
-  const [subTabVotacion, setSubTabVotacion] = useState('OFICIAL'); // 'OFICIAL' | 'MAPA'
-  const [subTabDebate, setSubTabDebate] = useState('MONITOR'); // 'MONITOR' | 'ANADIR'
-  const [subTabConexiones, setSubTabConexiones] = useState('SOLICITUDES'); // 'SOLICITUDES' | 'CONEXIONES'
-
-  // Estados para Drag & Drop de oradores en el monitor de debate
-  const [draggedGslIndex, setDraggedGslIndex] = useState(null);
-  const [dragOverGslIndex, setDragOverGslIndex] = useState(null);
-  const [draggedCaucusIndex, setDraggedCaucusIndex] = useState(null);
-  const [dragOverCaucusIndex, setDragOverCaucusIndex] = useState(null);
-
-  const [comitesConf, setComitesConf] = useState([]);
+  // ── La conferencia, si la hay ──
   const confActiva = conferenceService.obtenerSesionActiva();
-  const currentComiteId = roomId || (typeof window !== 'undefined' ? localStorage.getItem('openmun_current_comite_id') : null) || null;
-
-  // Avisos de la conferencia: la misma lista que lee la pestaña de avisos (sin sondeos).
-  const { avisos: avisosConferencia } = useAvisos({
-    conferenciaId: (confActiva?.id || confIdActiva || '').toLowerCase() || null,
-    comiteId: currentComiteId ? String(currentComiteId).toLowerCase() : null,
-    rol: 'secretariat'
-  });
-  const avisosIgnorados = useAvisosIgnorados();
-  const avisosPendientes = avisosConferencia.filter(a => !avisosIgnorados.includes(String(a.id))).length;
-
-  // Cargar comités de la conferencia si está vinculada
+  const confId = confActiva?.id || localStorage.getItem('openmun_current_conf_id') || null;
+  const comiteId = (localStorage.getItem('openmun_current_comite_id') || roomId || '').toLowerCase() || null;
+  const nombreComite = session.nombreComite || t('ui.liveCommittee');
+  const [comites, setComites] = useState([]);
   useEffect(() => {
-    if (confActiva?.id) {
-      conferenceService.obtenerResumen(confActiva.id).then(res => {
-        if (res?.comites && Array.isArray(res.comites)) {
-          setComitesConf(res.comites);
-        }
-      }).catch(() => {});
+    if (!confActiva?.id || !enSala) return;
+    conferenceService.obtenerResumen(confActiva.id).then((res) => { if (Array.isArray(res?.comites)) setComites(res.comites); }).catch(() => {});
+  }, [confActiva?.id, enSala]);
+  const { avisos } = useAvisos({ conferenciaId: enSala ? confId?.toLowerCase() || null : null, comiteId, rol });
+  const ignorados = useAvisosIgnorados();
+  const avisosPendientes = avisos.filter(a => !ignorados.includes(String(a.id))).length;
+
+  // ── Lo que está pasando ──
+  const orador = getCurrentSpeaker(oradoresCola, oradoresCaucus, caucusActivo);
+  const solicitudes = speakingRequests.length + enmiendasPropuestas.length;
+  // Los turnos se aprueban en su propia cola; el resto (puntos, mociones, enmiendas), en Solicitudes.
+  const fueraDeLasColas = speakingRequests.filter(r => !['GSL', 'CAUCUS'].includes(r.speechType)).length + enmiendasPropuestas.length;
+
+  // Sin sala no hay solicitudes ni documentos; Mensajes explica cómo tenerlos.
+  const pestanas = [
+    { id: 'DEBATE', label: t('views.secretariat.tabDebate'), icon: Clock },
+    { id: 'PUNTUACION', label: t('scoring.ui.title'), icon: ClipboardCheck },
+    ...(enSala ? [{ id: 'SOLICITUDES', label: t('views.secretariat.tabRequests'), icon: Zap, badge: solicitudes }] : []),
+    { id: 'MENSAJES', label: t('mesaPrivada.messages'), icon: MessageSquare, badge: enSala ? unreadNotesCount + avisosPendientes : 0 },
+    { id: 'VOTACION', label: t('views.secretariat.tabVoting'), icon: Vote },
+    { id: 'COMITE', label: t('views.secretariat.tabManagement'), icon: BarChart3 }
+  ];
+  const deSala = ['SOLICITUDES', 'DOCUMENTOS'];
+  const activa = !enSala && deSala.includes(pestana) ? 'DEBATE' : pestana;
+
+  // Los mismos atajos que la pestaña principal.
+  const { deshacer, rehacer } = useDeshacer();
+  useGlobalHotkeys({
+    onUndo: deshacer,
+    onRedo: rehacer,
+    tabs: pestanas.map(p => p.id),
+    onSwitchTab: tab => setPestana(tab === 'VOTING' ? 'VOTACION' : tab),
+    onTogglePuntuar: () => { setPestana('DEBATE'); setParteDebate('PUNTUAR'); },
+    onOpenQuickAddCountry: () => { setPestana('DEBATE'); setParteDebate('ORADORES'); setAnadiendo(true); }
+  });
+
+  // ── Salir ──
+  const irA = (destino) => {
+    setVolverAbierto(false);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('mode');
+    url.searchParams.delete('local');
+    // Esta pestaña es la propia Mesa: cerrarla o pasar al panel no saca a nadie de la sala.
+    if (destino === 'cerrar') {
+      window.close();
+      destino = 'panel'; // el navegador no deja cerrar una pestaña que no abrió la página
     }
-  // La pestaña que abre la Mesa pide la lista antes de estar en la sala: se repite al entrar.
-  }, [confActiva?.id, connectionStatus === 'connected']);
-
-  const state = remoteSessionState || {};
-  const isRemote = Boolean(remoteSessionState);
-  const nombreComite = (isRemote ? (state.comision || state.nombreComite) : null) || sessionNombreComite || state.comision || state.nombreComite || i18n.t('ui.liveCommittee');
-
-  const temaActual = (isRemote ? (state.agendaSesion?.temaActual || state.caucusActivo?.tema) : null) || sessionAgendaSesion?.temaActual || sessionCaucusActivo?.tema || state.agendaSesion?.temaActual || state.caucusActivo?.tema || t('ui.underDiscussion');
-  const oradoresGSL = (isRemote && Array.isArray(state.oradoresCola))
-    ? state.oradoresCola
-    : (sessionOradoresCola || []);
-  const oradoresCaucus = (isRemote && Array.isArray(state.oradoresCaucus))
-    ? state.oradoresCaucus
-    : (sessionOradoresCaucus || []);
-  const caucusActivo = (isRemote && state.caucusActivo && typeof state.caucusActivo === 'object')
-    ? state.caucusActivo
-    : (sessionCaucusActivo || {});
-  const oradorActual = getCurrentSpeaker(oradoresGSL, oradoresCaucus, caucusActivo);
-  const paises = (isRemote && Array.isArray(state.paises) && state.paises.length > 0)
-    ? state.paises
-    : (sessionPaises?.length > 0 ? sessionPaises : (state.paises || []));
-
-  // Registra lo que habló el orador con el reloj compartido y pasa al siguiente con el reloj reiniciado.
-  const handleAvanzarOradorCaucus = () => {
-    if (!controlarRelojDebate) {
-      avanzarOradorCaucus();
-      return;
-    }
-    const tiempoOrador = caucusActivo?.tiempoOrador || 60;
-    controlarRelojDebate('next_speaker', {
-      source: 'secretariat',
-      tiempoOradorSeg: tiempoOrador,
-      limiteOradorSeg: tiempoOrador,
-      modo: 'CAUCUS'
-    });
+    window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+    if (!esPestanaDeMesa) leaveRoom();
+    if (destino === 'conferencia') {
+      window.dispatchEvent(new CustomEvent('openmun_navigate_view', { detail: { view: 'conference', confId, mode: 'explore' } }));
+      setViewMode('conference');
+    } else if (esPestanaDeMesa || !onExit) setViewMode('chair');
+    else onExit();
   };
+  const salidas = [
+    ...(confId && !esPestanaDeMesa ? [{ label: t('views.secretariat.backToConference'), icon: Building2, onClick: () => irA('conferencia') }] : []),
+    { label: t('views.secretariat.backToDashboard'), icon: LayoutDashboard, onClick: () => irA('panel') },
+    ...(esPestanaDeMesa ? [{ label: t('views.secretariat.closeTab'), icon: X, onClick: () => irA('cerrar') }] : [])
+  ];
 
-  const handleReordenarGSL = (fromIndex, toIndex) => {
-    if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
-    if ((!sessionOradoresCola || sessionOradoresCola.length === 0) && state.oradoresCola?.length > 0) {
-      aplicarEstadoExterno({ oradoresCola: state.oradoresCola });
-    }
-    reordenarOradoresGSL(fromIndex, toIndex);
-  };
-
-  const handleReordenarCaucus = (fromIndex, toIndex) => {
-    if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
-    if ((!sessionOradoresCaucus || sessionOradoresCaucus.length === 0) && state.oradoresCaucus?.length > 0) {
-      aplicarEstadoExterno({ oradoresCaucus: state.oradoresCaucus });
-    }
-    reordenarOradoresDebate(fromIndex, toIndex);
-  };
-
-  const handleExportarNotasCSV = () => {
-    let csv = 'ID,Fecha,De,Rol,Para,Tipo,Mensaje\n';
-    notes.forEach(n => {
-      const fecha = new Date(n.timestamp || Date.now()).toLocaleTimeString();
-      const msg = `"${(n.text || '').replace(/"/g, '""')}"`;
-      csv += `${n.id || ''},${fecha},${n.from || ''},${n.fromRole || ''},${n.to || ''},${n.type || ''},${msg}\n`;
-    });
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `registro_notas_${roomId || 'openmun'}_${Date.now()}.csv`;
-    a.click();
+  const exportarNotas = () => {
+    const celda = valor => `"${String(valor ?? '').replace(/"/g, '""')}"`;
+    const filas = notes.map(n => [n.id, new Date(n.timestamp || Date.now()).toLocaleTimeString(), n.from, n.fromRole, n.to, n.type, n.text].map(celda).join(','));
+    const url = URL.createObjectURL(new Blob([['ID,Fecha,De,Rol,Para,Tipo,Mensaje', ...filas].join('\n')], { type: 'text/csv;charset=utf-8;' }));
+    Object.assign(document.createElement('a'), { href: url, download: `registro_notas_${roomId || 'openmun'}_${Date.now()}.csv` }).click();
     URL.revokeObjectURL(url);
   };
-
-  const backOptions = [
-    ...(confIdActiva ? [{
-      label: t('views.secretariat.backToConference', 'Volver a Conferencia'),
-      icon: Building2,
-      color: 'var(--accent-color)',
-      onClick: () => handleNavigateBack('conference')
-    }] : []),
-    {
-      label: t('views.secretariat.backToDashboard', 'Volver a Modo Mesa (Chair)'),
-      icon: LayoutDashboard,
-      color: 'var(--accent-color)',
-      onClick: () => handleNavigateBack('chair')
-    },
-    ...(isLocalTab ? [{
-      label: t('views.secretariat.closeTab', 'Cerrar esta pestaña'),
-      icon: X,
-      color: 'var(--danger-color)',
-      danger: true,
-      onClick: () => handleNavigateBack('close')
-    }] : [])
-  ];
-
-  const comiteNotesCount = notes.filter(n => n.type !== 'speaker_annotation').length;
-  const inboxTabs = [
-    { id: 'COMITE', label: t('avisos.tabNotes'), icon: MessageSquare, count: comiteNotesCount },
-    { id: 'CONFERENCIA', label: t('avisos.tabNotices'), icon: Globe, count: avisosPendientes }
-  ];
-
-  const totalSolicitudes = speakingRequests.length + enmiendasPropuestas.length;
-
-  const solicitudesConexionesTabs = [
-    { id: 'SOLICITUDES', label: t('views.secretariat.speakingRequestsTab', 'Solicitudes'), shortLabel: t('views.secretariat.tabRequests', 'Solicitudes'), icon: Zap, count: totalSolicitudes },
-    { id: 'CONEXIONES', label: t('views.secretariat.connections', 'Conexiones'), icon: Users, count: connectedPeers.length }
-  ];
-
-  const secretariatTabs = [
-    { id: 'NOTAS', label: t('views.delegate.inbox', 'Buzón de Entrada'), icon: MessageSquare, badge: comiteNotesCount + avisosPendientes },
-    { id: 'DEBATE', label: t('views.secretariat.debateMonitor', 'Monitor de Debate & Oradores'), shortLabel: t('views.secretariat.tabDebate', 'Debate'), icon: Clock },
-    { id: 'SOLICITUDES', label: t('views.secretariat.requestsAndConnections', 'Solicitudes & Conexiones'), shortLabel: t('views.secretariat.tabRequests', 'Solicitudes'), icon: Zap, badge: totalSolicitudes > 0 ? totalSolicitudes : undefined },
-    { id: 'VOTACION', label: t('views.secretariat.votingMap', 'Votaciones & Mapa'), shortLabel: t('views.secretariat.tabVoting', 'Votación'), icon: Vote },
-    { id: 'INFO', label: t('views.secretariat.committeeManagement', 'Gestión de Comité & Widgets'), shortLabel: t('views.secretariat.tabManagement', 'Comité'), icon: BarChart3 },
-    { id: 'CRISIS', label: t('views.secretariat.crisisCabinet', 'Gabinete de Crisis & Noticiero'), shortLabel: t('views.secretariat.tabCrisis', 'Crisis'), icon: Flame },
-    ...(LUAX_API_URL ? [{ id: 'DOCUMENTOS', label: t('documents.tab'), icon: FolderOpen }] : [])
-  ];
-
-  const secretariatSidebarActions = (
-    <>
-      <button
-        type="button"
-        onClick={() => setIsSettingsModalOpen(true)}
-        title={t('views.secretariat.settingsPermissions', 'Ajustes y Permisos')}
-      >
-        <Sliders size={16} aria-hidden="true" />
-        <span>{t('views.secretariat.settingsPermissions', 'Ajustes y Permisos')}</span>
-      </button>
-      <button
-        type="button"
-        onClick={handleExportarNotasCSV}
-        title={t('views.secretariat.exportCsv', 'Exportar notas en CSV')}
-      >
-        <Download size={16} />
-        <span>{t('views.secretariat.exportCsv', 'Exportar CSV')}</span>
-      </button>
-    </>
+  const accion = (Icon, texto, alPulsar, count = 0) => (
+    <button type="button" onClick={alPulsar}><Icon size={16} aria-hidden="true" /><span>{texto}</span>{count > 0 && <b className="dashboard-unread">{count}</b>}</button>
   );
 
+  const widget = contenido => <div className="mesa-widget"><WidgetErrorBoundary>{contenido}</WidgetErrorBoundary></div>;
+
   return (
-    <div className="dashboard-shell secretariat-shell" style={{
-      minHeight: '100vh',
-      backgroundColor: 'var(--bg-color)',
-      color: 'var(--text-color)',
-      fontFamily: 'var(--font-family, Inter, system-ui, sans-serif)',
-      display: 'flex',
-      flexDirection: 'column'
-    }}>
-      <AccessibilityModal isOpen={isAccessModalOpen} onClose={() => setIsAccessModalOpen(false)} />
-      <SecretariatSettingsModal
-        isOpen={isSettingsModalOpen}
-        onClose={() => setIsSettingsModalOpen(false)}
-        roomSettings={roomSettings}
-        updateRoomSettings={updateRoomSettings}
-      />
+    <div className="dashboard-shell secretariat-shell">
+      <AccessibilityModal isOpen={accesoAbierto} onClose={() => setAccesoAbierto(false)} />
+      <SecretariatSettingsModal isOpen={ajustesAbiertos} onClose={() => setAjustesAbiertos(false)} roomSettings={roomSettings} updateRoomSettings={updateRoomSettings} />
 
       <ConsoleNavbar
-        title={t('views.secretariat.consoleTitle', 'Consola de Secretaría y Pajes')}
-        roleBadge={t('views.secretariat.badge', 'Secretaría')}
-        roomId={roomId || 'Local'}
-        connectedPeersCount={connectedPeers?.length || 0}
+        deshacer={<BotonDeshacer />}
+        reloj={<RelojEnCurso onIr={() => setPestana('DEBATE')} />}
+        title={t('views.secretariat.consoleTitle')}
+        roleBadge={t('views.secretariat.badge')}
+        roomId={enSala ? roomId : t('liveRoom.local')}
+        liveRoom={enSala}
+        connectedPeersCount={enSala ? connectedPeers.length : undefined}
         nombreComite={nombreComite}
-        agendaSesion={temaActual}
-        tipoSesion={tipoSesion || state.tipoSesion || 'formal'}
+        agendaSesion={agendaSesion}
+        tipoSesion={tipoSesion || 'formal'}
         cambiarTipoSesion={cambiarTipoSesion}
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        tabs={secretariatTabs}
+        activeTab={activa}
+        setActiveTab={setPestana}
+        tabs={pestanas}
         isLight={isLight}
         toggleThemeMode={toggleThemeMode}
-        setIsAccessOpen={setIsAccessModalOpen}
-        onBack={handleClickVolver}
-        hasBackDropdown={hasMultipleDestinations}
-        backDropdownOpen={volverMenuOpen}
-        setBackDropdownOpen={setVolverMenuOpen}
-        backOptions={backOptions}
-        sidebarActions={secretariatSidebarActions}
-        onExit={() => handleNavigateBack(confIdActiva ? 'conference' : 'chair')}
-        exitConfirmMessage={t('views.secretariat.confirmExit', '¿Deseas salir del panel de Secretaría?')}
+        setIsAccessOpen={setAccesoAbierto}
+        onBack={() => setVolverAbierto(v => !v)}
+        hasBackDropdown
+        backDropdownOpen={volverAbierto}
+        setBackDropdownOpen={setVolverAbierto}
+        backOptions={salidas}
+        sidebarActions={<>
+          {accion(Flame, t('views.secretariat.tabCrisis'), () => setPestana('CRISIS'))}
+          {enSala && LUAX_API_URL && accion(FolderOpen, t('documents.tab'), () => setPestana('DOCUMENTOS'))}
+          {enSala && accion(Sliders, t('views.secretariat.settingsPermissions'), () => setAjustesAbiertos(true))}
+          {enSala && accion(Download, t('views.secretariat.exportCsv'), exportarNotas)}
+        </>}
+        onExit={() => irA(confId && !esPestanaDeMesa ? 'conferencia' : 'panel')}
+        exitConfirmMessage={esPestanaDeMesa ? undefined : t('views.secretariat.confirmExit')}
       />
 
-      {/* Banner de Avisos Oficiales */}
-      <ConferenceBanner isLight={isLight} role="secretariat" comiteId={currentComiteId} comiteNombre={nombreComite} comites={comitesConf} />
+      <Campana />
+      {enSala && <ConferenceBanner isLight={isLight} role={rol} comiteId={comiteId} comiteNombre={nombreComite} comites={comites} />}
 
-      {/* ── Contenido Principal de Secretaría ── */}
-      <main className="openmun-main-content" style={{ padding: activeTab === 'DEBATE' ? '0.75rem 1.25rem' : '1.5rem', flex: 1, overflowY: 'auto' }}>
-        {/* ═══════════════════════════════════════════════════════ */}
-        {/* PESTAÑA: CRISIS & NOTICIERO                             */}
-        {/* ═══════════════════════════════════════════════════════ */}
-        {activeTab === 'CRISIS' && (
-          <div style={{
-            maxWidth: '1280px',
-            margin: '0 auto',
-            height: 'calc(100dvh - 160px)',
-            minHeight: '520px',
-            backgroundColor: 'var(--panel-color)',
-            borderRadius: 'var(--border-radius, 6px)',
-            border: '1px solid var(--border-color)',
-            overflow: 'hidden'
-          }}>
-            <GestorCrisis />
+      <main className="openmun-main-content mesa-contenido">
+        {activa === 'DEBATE' && (
+          <div className="mesa-debate" data-parte={parteDebate}>
+            <SecretariatDebateTimer oradorActual={orador} caucusActivo={caucusActivo} oradoresGSL={oradoresCola} oradoresCaucus={oradoresCaucus} />
+            <Partes className="mesa-debate-partes" etiqueta={t('views.secretariat.tabDebate')} actual={parteDebate} alElegir={setParteDebate} partes={[
+              { id: 'ORADORES', label: t('mesaPrivada.speakers'), icon: Mic, count: solicitudes },
+              { id: 'PUNTUAR', label: t('scoring.ui.panel'), icon: ClipboardCheck }
+            ]} />
+            <div className="mesa-debate-principal">
+              <div className="mesa-acciones">
+                <button type="button" className="live-btn" aria-expanded={anadiendo} onClick={() => setAnadiendo(v => !v)}>
+                  {anadiendo ? <X size={15} aria-hidden="true" /> : <UserPlus size={15} aria-hidden="true" />}{t(anadiendo ? 'mesaPrivada.closeAdd' : 'mesaPrivada.addCountries')}
+                </button>
+                {fueraDeLasColas > 0 && (
+                  <button type="button" className="live-btn" onClick={() => { setPestana('SOLICITUDES'); setParteSolicitudes('SOLICITUDES'); }}>
+                    <Zap size={15} aria-hidden="true" />{t('mesaPrivada.otherRequests', { count: fueraDeLasColas })}
+                  </button>
+                )}
+              </div>
+              {anadiendo && widget(<AnadirPaises />)}
+              <div className="mesa-colas">
+                <ColaOradores tipo="GSL" titulo={t('mesaPrivada.generalList')} vacia={t('ui.gslListEmpty')} oradores={oradoresCola} enTurno={!caucusActivo?.activo}
+                  alReordenar={session.reordenarOradoresGSL} alMover={session.moverOrador} alQuitar={session.removerOrador} textoQuitar={t('ui.removeFromList')} />
+                <ColaOradores tipo="CAUCUS" titulo={t('mesaPrivada.caucus')} vacia={t('ui.noCaucusSpeakers')} oradores={oradoresCaucus} enTurno={Boolean(caucusActivo?.activo)}
+                  detalle={caucusActivo?.activo ? [t('agenda.active'), caucusActivo.tema].filter(Boolean).join(' · ') : t('ui.inactive')}
+                  alReordenar={session.reordenarOradoresDebate} alMover={session.moverOradorCaucus} alQuitar={session.removerOradorCaucus} textoQuitar={t('ui.removeFromCaucus')} />
+              </div>
+            </div>
+            <Suspense fallback={null}><PanelRapido fijo /></Suspense>
           </div>
         )}
 
-        {activeTab === 'NOTAS' && (
-          <>
-            <div className="secretariat-inbox-tabs" role="group" aria-label={t('views.delegate.inbox')}>
-              {inboxTabs.map(({ id, label, icon: Icon, count }) => (
-                <button key={id} type="button" aria-pressed={subTabNotas === id} onClick={() => setSubTabNotas(id)}>
-                  <Icon size={15} aria-hidden="true" />
-                  {label}
-                  {count > 0 && <b className="dashboard-unread">{count}</b>}
-                </button>
-              ))}
-            </div>
-            {subTabNotas === 'COMITE' && (
-              <MensajeriaComite
-                currentRole="secretariat"
-                currentComiteId={currentComiteId}
-                currentComiteNombre={nombreComite}
-                paises={paises}
-                layout="split"
-                showHeader={false}
-              />
-            )}
+        {activa === 'PUNTUACION' && <Suspense fallback={null}><VistaPuntuacion /></Suspense>}
 
-            {subTabNotas === 'CONFERENCIA' && (
-              <MensajeriaConferencia
-                currentRole="secretariat"
-                conferenciaId={confActiva?.id || (typeof window !== 'undefined' ? localStorage.getItem('openmun_current_conf_id') : null)}
-                currentComiteId={currentComiteId}
-                currentComiteNombre={nombreComite}
-                comites={comitesConf}
-                layout="split"
-                showHeader={false}
-              />
+        {activa === 'SOLICITUDES' && (
+          <>
+            <Partes etiqueta={t('views.secretariat.tabRequests')} actual={parteSolicitudes} alElegir={setParteSolicitudes} partes={[
+              { id: 'SOLICITUDES', label: t('views.secretariat.speakingRequestsTab'), icon: Zap, count: solicitudes },
+              { id: 'CONEXIONES', label: t('views.secretariat.connections'), icon: Users, count: connectedPeers.length }
+            ]} />
+            {parteSolicitudes === 'SOLICITUDES' && <div className="mesa-estrecho"><RequestsPanel /></div>}
+            {parteSolicitudes === 'CONEXIONES' && <div className="mesa-estrecho"><ConnectedPeersPanel peers={connectedPeers} onKick={kick} /></div>}
+          </>
+        )}
+
+        {activa === 'MENSAJES' && !enSala && (
+          <EmptyState icon={MessageSquare} title={t('mesaPrivada.messagesOffline')} description={t('mesaPrivada.messagesOfflineHelp')} />
+        )}
+        {activa === 'MENSAJES' && enSala && (
+          <>
+            <Partes etiqueta={t('mesaPrivada.messages')} actual={parteMensajes} alElegir={setParteMensajes} partes={[
+              { id: 'NOTAS', label: t('mesaPrivada.committeeMessages'), icon: MessageSquare, count: unreadNotesCount },
+              { id: 'AVISOS', label: t('mesaPrivada.conferenceMessages'), icon: Globe, count: avisosPendientes }
+            ]} />
+            {parteMensajes === 'NOTAS' && (
+              <MensajeriaComite currentRole={rol} currentComiteId={comiteId} currentComiteNombre={nombreComite} paises={paises} layout="split" showHeader={false} />
+            )}
+            {parteMensajes === 'AVISOS' && (
+              <MensajeriaConferencia currentRole={rol} conferenciaId={confId} currentComiteId={comiteId} currentComiteNombre={nombreComite} comites={comites} layout="split" showHeader={false} />
             )}
           </>
         )}
 
-        {activeTab === 'DEBATE' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxWidth: '1320px', margin: '0 auto' }}>
-            {/* Sub-selector de Monitor, Notas y Añadir Países */}
-            <div style={{
-              display: 'flex',
-              gap: '0.5rem',
-              borderBottom: '1px solid var(--border-color)',
-              paddingBottom: '0.45rem',
-              overflowX: 'auto'
-            }}>
-              <button
-                onClick={() => setSubTabDebate('MONITOR')}
-                style={{
-                  padding: '0.45rem 0.9rem',
-                  borderRadius: '6px',
-                  border: '1px solid var(--border-color)',
-                  backgroundColor: subTabDebate === 'MONITOR' ? 'var(--btn-bg)' : 'var(--card-header-bg)',
-                  color: subTabDebate === 'MONITOR' ? 'var(--btn-text)' : 'var(--muted-text)',
-                  fontWeight: '700',
-                  fontSize: '0.82rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.45rem'
-                }}
-              >
-                <Users size={15} /> {t('ui.queueMonitorGslCaucus')}
-              </button>
-
-              <button
-                onClick={() => setSubTabDebate('ANADIR')}
-                style={{
-                  padding: '0.45rem 0.9rem',
-                  borderRadius: '6px',
-                  border: '1px solid var(--border-color)',
-                  backgroundColor: subTabDebate === 'ANADIR' ? 'var(--btn-bg)' : 'var(--card-header-bg)',
-                  color: subTabDebate === 'ANADIR' ? 'var(--btn-text)' : 'var(--muted-text)',
-                  fontWeight: '700',
-                  fontSize: '0.82rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.45rem'
-                }}
-              >
-                <UserPlus size={15} /> {t('ui.addCountriesToQueues')}
-              </button>
-            </div>
-
-            {subTabDebate === 'ANADIR' ? (
-              <div style={{
-                backgroundColor: 'var(--panel-color)',
-                border: '1px solid var(--border-color)',
-                borderRadius: 'var(--border-radius, 6px)',
-                overflow: 'hidden',
-                minHeight: '540px'
-              }}>
-                <AnadirPaises />
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                {/* Cronómetro Sincronizado con la Mesa Principal */}
-                <SecretariatDebateTimer
-                  oradorActual={oradorActual}
-                  caucusActivo={caucusActivo}
-                  oradoresGSL={oradoresGSL}
-                  oradoresCaucus={oradoresCaucus}
-                />
-
-                <div className="secretariat-debate-notes-layout">
-                {/* Panel de Notas de Orador */}
-                <div style={{
-                  backgroundColor: 'var(--panel-color)',
-                  border: '1px solid var(--border-color)',
-                  borderRadius: 'var(--border-radius, 6px)',
-                  padding: '0.85rem 1rem',
-                  boxSizing: 'border-box',
-                  minWidth: 0
-                }}>
-                  <SpeakerNotesPanel
-                    orador={oradorActual}
-                    modalidad={caucusActivo.activo ? caucusActivo.tipo || 'Caucus' : 'GSL'}
-                    tema={temaActual}
-                    notes={notes}
-                    sendNote={sendNote}
-                    paises={paises}
-                  />
-                </div>
-
-                {/* Monitor de Debate: GSL y Caucus Moderado juntos */}
-                <div className="secretariat-debate-queues-stack">
-                  {/* Tarjeta Lista General GSL */}
-                  <div style={{
-                    backgroundColor: 'var(--panel-color)',
-                    border: '1px solid var(--border-color)',
-                    borderRadius: 'var(--border-radius, 6px)',
-                    padding: '0.75rem 0.95rem',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.55rem'
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-                      <div style={{ fontWeight: '800', fontSize: '0.92rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                        <Users size={16} color="var(--accent-color)" /> {t('ui.generalSpeakersList')}{oradoresGSL.length})
-                      </div>
-                      <button
-                        onClick={() => {
-                          setActiveTab('DEBATE');
-                          setSubTabDebate('ANADIR');
-                        }}
-                        style={{
-                          backgroundColor: 'var(--card-header-bg)',
-                          border: '1px solid var(--border-color)',
-                          color: 'var(--text-color)',
-                          borderRadius: '6px',
-                          padding: '0.25rem 0.6rem',
-                          fontSize: '0.74rem',
-                          fontWeight: '700',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.3rem'
-                        }}
-                      >
-                        <UserPlus size={12} /> {t('ui.addSpeakers')}
-                      </button>
-                    </div>
-
-                    <TurnRequestsInline speechType="GSL" />
-
-                    {oradoresGSL.length === 0 ? (
-                      <div style={{ textAlign: 'center', padding: '1.5rem 1rem', color: 'var(--muted-text)', fontSize: '0.82rem' }}>
-                        {t('ui.gslListEmpty')}
-                      </div>
-                    ) : (
-                      <div style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '0.35rem',
-                        maxHeight: '210px',
-                        overflowY: 'auto',
-                        paddingRight: '3px'
-                      }}>
-                        {oradoresGSL.map((o, idx) => {
-                          const isDragging = draggedGslIndex === idx;
-                          const isDragOver = dragOverGslIndex === idx;
-
-                          return (
-                            <div
-                              key={o.id || idx}
-                              draggable
-                              onDragStart={(e) => {
-                                e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'gsl', index: idx }));
-                                e.dataTransfer.effectAllowed = 'move';
-                                setDraggedGslIndex(idx);
-                              }}
-                              onDragOver={(e) => {
-                                e.preventDefault();
-                                e.dataTransfer.dropEffect = 'move';
-                              }}
-                              onDragEnter={(e) => {
-                                e.preventDefault();
-                                if (draggedGslIndex !== idx) {
-                                  setDragOverGslIndex(idx);
-                                }
-                              }}
-                              onDragLeave={() => {
-                                if (dragOverGslIndex === idx) {
-                                  setDragOverGslIndex(null);
-                                }
-                              }}
-                              onDrop={(e) => {
-                                e.preventDefault();
-                                try {
-                                  const raw = e.dataTransfer.getData('text/plain');
-                                  let fromIdx = null;
-                                  if (raw && raw.startsWith('{')) {
-                                    const parsed = JSON.parse(raw);
-                                    if (parsed.type === 'gsl') fromIdx = parsed.index;
-                                  } else {
-                                    fromIdx = parseInt(raw, 10);
-                                  }
-                                  if (fromIdx !== null && !isNaN(fromIdx) && fromIdx !== idx) {
-                                    handleReordenarGSL(fromIdx, idx);
-                                  }
-                                } catch (err) {
-                                  console.error('Error al reordenar oradores GSL:', err);
-                                }
-                                setDraggedGslIndex(null);
-                                setDragOverGslIndex(null);
-                              }}
-                              onDragEnd={() => {
-                                setDraggedGslIndex(null);
-                                setDragOverGslIndex(null);
-                              }}
-                              style={{
-                                backgroundColor: isDragging
-                                  ? 'var(--accent-soft)'
-                                  : (idx === 0 ? 'var(--accent-soft)' : 'var(--card-header-bg)'),
-                                border: isDragOver
-                                  ? '2px dashed var(--accent-color)'
-                                  : `1px solid ${isDragging || idx === 0 ? 'var(--accent-color)' : 'var(--border-color)'}`,
-                                borderRadius: 'var(--border-radius, 6px)',
-                                padding: '0.35rem 0.65rem',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                opacity: isDragging ? 0.45 : 1,
-                                cursor: 'grab',
-                                userSelect: 'none',
-                                transition: 'background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease'
-                              }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
-                                <span
-                                  title={t('motions.dragToReorder', 'Arrastrar para reordenar')}
-                                  aria-label={t('motions.dragToReorder', 'Arrastrar para reordenar')}
-                                  style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    color: 'var(--muted-text)',
-                                    cursor: 'grab',
-                                    flexShrink: 0
-                                  }}
-                                >
-                                  <GripVertical size={14} />
-                                </span>
-                                <span style={{
-                                  width: '22px',
-                                  height: '22px',
-                                  borderRadius: '50%',
-                                  backgroundColor: idx === 0 ? 'var(--btn-bg)' : 'var(--input-bg)',
-                                  color: idx === 0 ? 'var(--btn-text)' : 'var(--muted-text)',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  fontSize: '0.72rem',
-                                  fontWeight: '800',
-                                  fontVariantNumeric: 'tabular-nums',
-                                  flexShrink: 0
-                                }}>
-                                  {idx + 1}
-                                </span>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
-                                  <CountryFlag bandera={o.bandera} nombre={o.nombre} size="sm" />
-                                  <span style={{
-                                    fontWeight: '700',
-                                    fontSize: '0.85rem',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap'
-                                  }}>
-                                    {o.nombre}
-                                  </span>
-                                </div>
-                              </div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
-                                {idx === 0 && (
-                                  <span style={{ fontSize: '0.68rem', fontWeight: '800', color: 'var(--success-color)' }}>
-                                    {t('ui.speaking2')}
-                                  </span>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    removerOrador(o.id || o.nombre);
-                                  }}
-                                  onMouseDown={(e) => e.stopPropagation()}
-                                  title={t('ui.removeFromList')}
-                                  aria-label={t('ui.removeFromList')}
-                                  style={{
-                                    background: 'transparent',
-                                    border: 'none',
-                                    color: 'var(--muted-text)',
-                                    cursor: 'pointer',
-                                    padding: '0.2rem',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    borderRadius: '4px'
-                                  }}
-                                >
-                                  <Trash2 size={13} />
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Tarjeta Caucus Moderado */}
-                  <div style={{
-                    backgroundColor: 'var(--panel-color)',
-                    border: '1px solid var(--border-color)',
-                    borderRadius: 'var(--border-radius, 6px)',
-                    padding: '0.75rem 0.95rem',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.55rem'
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-                      <div style={{ fontWeight: '800', fontSize: '0.92rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                        <Clock size={16} color="var(--accent-color)" /> {t('ui.moderatedCaucus')}{oradoresCaucus.length})
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                        {oradoresCaucus.length > 0 && (
-                          <button
-                            onClick={handleAvanzarOradorCaucus}
-                            style={{
-                              backgroundColor: 'var(--btn-bg)',
-                              border: '1px solid var(--border-color)',
-                              color: 'var(--btn-text)',
-                              borderRadius: '6px',
-                              padding: '0.25rem 0.6rem',
-                              fontSize: '0.72rem',
-                              fontWeight: '700',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.3rem'
-                            }}
-                          >
-                            <SkipForward size={12} /> {t('ui.next')}
-                          </button>
-                        )}
-                        <button
-                          onClick={() => {
-                            setActiveTab('DEBATE');
-                            setSubTabDebate('ANADIR');
-                          }}
-                          style={{
-                            backgroundColor: 'var(--card-header-bg)',
-                            border: '1px solid var(--border-color)',
-                            color: 'var(--text-color)',
-                            borderRadius: '6px',
-                            padding: '0.25rem 0.6rem',
-                            fontSize: '0.74rem',
-                            fontWeight: '700',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.3rem'
-                          }}
-                        >
-                          <UserPlus size={12} /> {t('ui.addSpeakers')}
-                        </button>
-                        <span style={{
-                          fontSize: '0.7rem',
-                          fontWeight: '800',
-                          padding: '0.15rem 0.45rem',
-                          borderRadius: '4px',
-                          backgroundColor: 'var(--card-header-bg)',
-                          border: '1px solid var(--subborder-color)',
-                          color: caucusActivo.activo ? 'var(--success-color)' : 'var(--muted-text)'
-                        }}>
-                          {caucusActivo.activo ? t('agenda.active') : t('ui.inactive')}
-                        </span>
-                      </div>
-                    </div>
-
-                    {caucusActivo.activo && caucusActivo.tema && (
-                      <div style={{ fontSize: '0.8rem', color: 'var(--muted-text)' }}>
-                        {t('ui.topic2')} <strong>{caucusActivo.tema}</strong>
-                      </div>
-                    )}
-
-                    <TurnRequestsInline speechType="CAUCUS" />
-
-                    {oradoresCaucus.length === 0 ? (
-                      <div style={{ textAlign: 'center', padding: '1.5rem 1rem', color: 'var(--muted-text)', fontSize: '0.82rem' }}>
-                        {t('ui.noCaucusSpeakers')}
-                      </div>
-                    ) : (
-                      <div style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '0.35rem',
-                        maxHeight: '145px',
-                        overflowY: 'auto',
-                        paddingRight: '3px'
-                      }}>
-                        {oradoresCaucus.map((o, idx) => {
-                          const isDragging = draggedCaucusIndex === idx;
-                          const isDragOver = dragOverCaucusIndex === idx;
-
-                          return (
-                            <div
-                              key={o.id || idx}
-                              draggable
-                              onDragStart={(e) => {
-                                e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'caucus', index: idx }));
-                                e.dataTransfer.effectAllowed = 'move';
-                                setDraggedCaucusIndex(idx);
-                              }}
-                              onDragOver={(e) => {
-                                e.preventDefault();
-                                e.dataTransfer.dropEffect = 'move';
-                              }}
-                              onDragEnter={(e) => {
-                                e.preventDefault();
-                                if (draggedCaucusIndex !== idx) {
-                                  setDragOverCaucusIndex(idx);
-                                }
-                              }}
-                              onDragLeave={() => {
-                                if (dragOverCaucusIndex === idx) {
-                                  setDragOverCaucusIndex(null);
-                                }
-                              }}
-                              onDrop={(e) => {
-                                e.preventDefault();
-                                try {
-                                  const raw = e.dataTransfer.getData('text/plain');
-                                  let fromIdx = null;
-                                  if (raw && raw.startsWith('{')) {
-                                    const parsed = JSON.parse(raw);
-                                    if (parsed.type === 'caucus') fromIdx = parsed.index;
-                                  } else {
-                                    fromIdx = parseInt(raw, 10);
-                                  }
-                                  if (fromIdx !== null && !isNaN(fromIdx) && fromIdx !== idx) {
-                                    handleReordenarCaucus(fromIdx, idx);
-                                  }
-                                } catch (err) {
-                                  console.error('Error al reordenar oradores Caucus:', err);
-                                }
-                                setDraggedCaucusIndex(null);
-                                setDragOverCaucusIndex(null);
-                              }}
-                              onDragEnd={() => {
-                                setDraggedCaucusIndex(null);
-                                setDragOverCaucusIndex(null);
-                              }}
-                              style={{
-                                backgroundColor: isDragging
-                                  ? 'var(--accent-soft)'
-                                  : (idx === 0 ? 'var(--accent-soft)' : 'var(--card-header-bg)'),
-                                border: isDragOver
-                                  ? '2px dashed var(--accent-color)'
-                                  : `1px solid ${isDragging || idx === 0 ? 'var(--accent-color)' : 'var(--border-color)'}`,
-                                borderRadius: 'var(--border-radius, 6px)',
-                                padding: '0.35rem 0.65rem',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                opacity: isDragging ? 0.45 : 1,
-                                cursor: 'grab',
-                                userSelect: 'none',
-                                transition: 'background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease'
-                              }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
-                                <span
-                                  title={t('motions.dragToReorder', 'Arrastrar para reordenar')}
-                                  aria-label={t('motions.dragToReorder', 'Arrastrar para reordenar')}
-                                  style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    color: 'var(--muted-text)',
-                                    cursor: 'grab',
-                                    flexShrink: 0
-                                  }}
-                                >
-                                  <GripVertical size={14} />
-                                </span>
-                                <span style={{
-                                  width: '22px',
-                                  height: '22px',
-                                  borderRadius: '50%',
-                                  backgroundColor: idx === 0 ? 'var(--btn-bg)' : 'var(--input-bg)',
-                                  color: idx === 0 ? 'var(--btn-text)' : 'var(--muted-text)',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  fontSize: '0.72rem',
-                                  fontWeight: '800',
-                                  fontVariantNumeric: 'tabular-nums',
-                                  flexShrink: 0
-                                }}>
-                                  {idx + 1}
-                                </span>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
-                                  <CountryFlag bandera={o.bandera} nombre={o.nombre} size="sm" />
-                                  <span style={{
-                                    fontWeight: '700',
-                                    fontSize: '0.85rem',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap'
-                                  }}>
-                                    {o.nombre}
-                                  </span>
-                                </div>
-                              </div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
-                                {idx === 0 && (
-                                  <span style={{ fontSize: '0.68rem', fontWeight: '800', color: 'var(--success-color)' }}>
-                                    {t('ui.speaking2')}
-                                  </span>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    removerOradorCaucus(o.id || o.nombre);
-                                  }}
-                                  onMouseDown={(e) => e.stopPropagation()}
-                                  title={t('ui.removeFromCaucus')}
-                                  aria-label={t('ui.removeFromCaucus')}
-                                  style={{
-                                    background: 'transparent',
-                                    border: 'none',
-                                    color: 'var(--muted-text)',
-                                    cursor: 'pointer',
-                                    padding: '0.2rem',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    borderRadius: '4px'
-                                  }}
-                                >
-                                  <Trash2 size={13} />
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-              </div>
-            )}
-          </div>
+        {activa === 'VOTACION' && (
+          <>
+            <Partes etiqueta={t('views.secretariat.tabVoting')} actual={parteVotacion} alElegir={setParteVotacion} partes={[
+              { id: 'OFICIAL', label: t('mesaPrivada.rollCall'), icon: Vote }, { id: 'MAPA', label: t('mesaPrivada.votingMap'), icon: Map }
+            ]} />
+            {widget(parteVotacion === 'OFICIAL' ? <VotacionOficial /> : <MapaVotacion />)}
+          </>
         )}
 
-        {/* ═══════════════════════════════════════════════════════ */}
-        {/* PESTAÑA: SOLICITUDES & CONEXIONES (INTEGRADA)          */}
-        {/* ═══════════════════════════════════════════════════════ */}
-        {(activeTab === 'SOLICITUDES' || activeTab === 'CONEXIONES') && (
-          <div style={{ maxWidth: '900px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            <div className="secretariat-inbox-tabs" role="tablist" aria-label={t('views.secretariat.requestsAndConnections', 'Solicitudes & Conexiones')}>
-              {solicitudesConexionesTabs.map(({ id, label, icon: Icon, count }) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={subTabConexiones === id}
-                  aria-pressed={subTabConexiones === id}
-                  onClick={() => setSubTabConexiones(id)}
-                >
-                  <Icon size={15} aria-hidden="true" />
-                  <span>{label}</span>
-                  {count > 0 && <b className="dashboard-unread">{count}</b>}
-                </button>
-              ))}
-            </div>
-            {/* Las mismas piezas que la Mesa ve en «Sala en vivo». */}
-            {subTabConexiones === 'SOLICITUDES' && <RequestsPanel />}
-            {subTabConexiones === 'CONEXIONES' && <ConnectedPeersPanel peers={connectedPeers} onKick={kick} />}
-          </div>
+        {activa === 'COMITE' && (
+          <>
+            <Partes etiqueta={t('views.secretariat.tabManagement')} actual={parteComite} alElegir={setParteComite} partes={[
+              { id: 'MATRIZ', label: t('mesaPrivada.attendance'), icon: Globe },
+              { id: 'AGENDA', label: t('mesaPrivada.agenda'), icon: Calendar },
+              { id: 'MOCIONES', label: t('sidebar.widgets.pizarra_mociones.title'), icon: FileText },
+              { id: 'HISTORICO', label: t('ui.delegationHistory'), icon: BarChart3 },
+              { id: 'IMPORTAR', label: t('sidebar.widgets.importar_paises.title'), icon: Users },
+              { id: 'RULETA', label: t('ui.rouletteSelector'), icon: Dices }
+            ]} />
+            {widget({ MATRIZ: <MatrizPaises />, AGENDA: <EstablecerAgenda />, MOCIONES: <PizarraMociones />, HISTORICO: <HistoricoDelegaciones />,
+              IMPORTAR: <ImportarPaises />, RULETA: <SelectorAleatorio /> }[parteComite])}
+          </>
         )}
 
-        {/* ═══════════════════════════════════════════════════════ */}
-        {/* PESTAÑA: VOTACIONES (OFICIAL & MAPA MUNDIAL)            */}
-        {/* ═══════════════════════════════════════════════════════ */}
-        {activeTab === 'VOTACION' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            {/* Sub-selector de Votación */}
-            <div style={{
-              display: 'flex',
-              gap: '0.5rem',
-              borderBottom: '1px solid var(--border-color)',
-              paddingBottom: '0.75rem',
-              overflowX: 'auto'
-            }}>
-              <button
-                onClick={() => setSubTabVotacion('OFICIAL')}
-                style={{
-                  padding: '0.5rem 1rem',
-                  borderRadius: '8px',
-                  border: 'none',
-                  backgroundColor: subTabVotacion === 'OFICIAL' ? 'var(--btn-bg)' : 'var(--card-header-bg)',
-                  color: subTabVotacion === 'OFICIAL' ? 'var(--btn-text)' : 'var(--muted-text)',
-                  fontWeight: '700',
-                  fontSize: '0.82rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.45rem'
-                }}
-              >
-                <Vote size={15} /> {t('ui.officialVotingSystemRollCallMajorities')}
-              </button>
-
-              <button
-                onClick={() => setSubTabVotacion('MAPA')}
-                style={{
-                  padding: '0.5rem 1rem',
-                  borderRadius: '8px',
-                  border: 'none',
-                  backgroundColor: subTabVotacion === 'MAPA' ? 'var(--btn-bg)' : 'var(--card-header-bg)',
-                  color: subTabVotacion === 'MAPA' ? 'var(--btn-text)' : 'var(--muted-text)',
-                  fontWeight: '700',
-                  fontSize: '0.82rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.45rem'
-                }}
-              >
-                <Map size={15} /> {t('ui.worldVotingMapGeopolitical')}
-              </button>
-            </div>
-
-            {/* Renderizado de Votación */}
-            <div style={{
-              backgroundColor: 'var(--panel-color)',
-              border: '1px solid var(--border-color)',
-              borderRadius: '16px',
-              overflow: 'hidden',
-              minHeight: '580px',
-              boxShadow: '0 4px 20px rgba(0,0,0,0.15)'
-            }}>
-              {subTabVotacion === 'OFICIAL' && <VotacionOficial />}
-              {subTabVotacion === 'MAPA' && <MapaVotacion />}
-            </div>
-          </div>
-        )}
-
-        {/* ═══════════════════════════════════════════════════════ */}
-        {/* PESTAÑA: INFO Y GESTIÓN DE COMITÉ & WIDGETS             */}
-        {/* ═══════════════════════════════════════════════════════ */}
-        {activeTab === 'DOCUMENTOS' && (
-          <div style={{ maxWidth: '960px', margin: '0 auto' }}>
-            <DocumentosComite
-              comiteId={(currentComiteId || '').toLowerCase()}
-              conferenciaId={localStorage.getItem('openmun_current_conf_id')}
-              rol="secretariat"
-              paises={paises || []}
-            />
-          </div>
-        )}
-
-        {activeTab === 'INFO' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            {/* Sub-selector de Widgets de Información y Gestión */}
-            <div style={{
-              display: 'flex',
-              gap: '0.5rem',
-              borderBottom: '1px solid var(--border-color)',
-              paddingBottom: '0.75rem',
-              overflowX: 'auto'
-            }}>
-              <button
-                onClick={() => setSubTabInfo('MATRIZ')}
-                style={{
-                  padding: '0.5rem 1rem',
-                  borderRadius: '8px',
-                  border: 'none',
-                  backgroundColor: subTabInfo === 'MATRIZ' ? 'var(--btn-bg)' : 'var(--card-header-bg)',
-                  color: subTabInfo === 'MATRIZ' ? 'var(--btn-text)' : 'var(--muted-text)',
-                  fontWeight: '700',
-                  fontSize: '0.82rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                <Globe size={15} /> {t('ui.attendanceQuorumMatrix')}
-              </button>
-
-              <button
-                onClick={() => setSubTabInfo('ANADIR')}
-                style={{
-                  padding: '0.5rem 1rem',
-                  borderRadius: '8px',
-                  border: 'none',
-                  backgroundColor: subTabInfo === 'ANADIR' ? 'var(--btn-bg)' : 'var(--card-header-bg)',
-                  color: subTabInfo === 'ANADIR' ? 'var(--btn-text)' : 'var(--muted-text)',
-                  fontWeight: '700',
-                  fontSize: '0.82rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                <UserPlus size={15} /> {t('ui.addCountriesToSpeakers')}
-              </button>
-
-              <button
-                onClick={() => setSubTabInfo('HISTORICO')}
-                style={{
-                  padding: '0.5rem 1rem',
-                  borderRadius: '8px',
-                  border: 'none',
-                  backgroundColor: subTabInfo === 'HISTORICO' ? 'var(--btn-bg)' : 'var(--card-header-bg)',
-                  color: subTabInfo === 'HISTORICO' ? 'var(--btn-text)' : 'var(--muted-text)',
-                  fontWeight: '700',
-                  fontSize: '0.82rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                <BarChart3 size={15} /> {t('ui.delegationHistory')}
-              </button>
-
-              <button
-                onClick={() => setSubTabInfo('AGENDA')}
-                style={{
-                  padding: '0.5rem 1rem',
-                  borderRadius: '8px',
-                  border: 'none',
-                  backgroundColor: subTabInfo === 'AGENDA' ? 'var(--btn-bg)' : 'var(--card-header-bg)',
-                  color: subTabInfo === 'AGENDA' ? 'var(--btn-text)' : 'var(--muted-text)',
-                  fontWeight: '700',
-                  fontSize: '0.82rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                <Calendar size={15} /> {t('ui.setAgendaAndTopics')}
-              </button>
-
-              <button
-                onClick={() => setSubTabInfo('IMPORTAR')}
-                style={{
-                  padding: '0.5rem 1rem',
-                  borderRadius: '8px',
-                  border: 'none',
-                  backgroundColor: subTabInfo === 'IMPORTAR' ? 'var(--btn-bg)' : 'var(--card-header-bg)',
-                  color: subTabInfo === 'IMPORTAR' ? 'var(--btn-text)' : 'var(--muted-text)',
-                  fontWeight: '700',
-                  fontSize: '0.82rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                <Users size={15} /> {t('sidebar.widgets.importar_paises.title')}
-              </button>
-
-              <button
-                onClick={() => setSubTabInfo('MOCIONES')}
-                style={{
-                  padding: '0.5rem 1rem',
-                  borderRadius: '8px',
-                  border: 'none',
-                  backgroundColor: subTabInfo === 'MOCIONES' ? 'var(--btn-bg)' : 'var(--card-header-bg)',
-                  color: subTabInfo === 'MOCIONES' ? 'var(--btn-text)' : 'var(--muted-text)',
-                  fontWeight: '700',
-                  fontSize: '0.82rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                <FileText size={15} /> {t('sidebar.widgets.pizarra_mociones.title')}
-              </button>
-
-              <button
-                onClick={() => setSubTabInfo('RULETA')}
-                style={{
-                  padding: '0.5rem 1rem',
-                  borderRadius: '8px',
-                  border: 'none',
-                  backgroundColor: subTabInfo === 'RULETA' ? 'var(--btn-bg)' : 'var(--card-header-bg)',
-                  color: subTabInfo === 'RULETA' ? 'var(--btn-text)' : 'var(--muted-text)',
-                  fontWeight: '700',
-                  fontSize: '0.82rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                <Dices size={15} /> {t('ui.rouletteSelector')}
-              </button>
-            </div>
-
-            {/* Renderizado dinámico del Widget Activo */}
-            <div style={{
-              backgroundColor: 'var(--panel-color)',
-              border: '1px solid var(--border-color)',
-              borderRadius: '16px',
-              overflow: 'hidden',
-              minHeight: '540px',
-              boxShadow: '0 4px 20px rgba(0,0,0,0.15)'
-            }}>
-              {subTabInfo === 'MATRIZ' && <MatrizPaises />}
-              {subTabInfo === 'ANADIR' && <AnadirPaises />}
-              {subTabInfo === 'HISTORICO' && <HistoricoDelegaciones />}
-              {subTabInfo === 'AGENDA' && <EstablecerAgenda />}
-              {subTabInfo === 'IMPORTAR' && <ImportarPaises />}
-              {subTabInfo === 'MOCIONES' && <PizarraMociones />}
-              {subTabInfo === 'RULETA' && <SelectorAleatorio />}
-            </div>
-          </div>
-        )}
-
+        {activa === 'CRISIS' && <div className="mesa-widget mesa-crisis"><GestorCrisis /></div>}
+        {activa === 'DOCUMENTOS' && <div className="mesa-estrecho"><DocumentosComite comiteId={comiteId || ''} conferenciaId={confId} rol={rol} paises={paises || []} /></div>}
       </main>
     </div>
   );
-};
-
-export default SecretariatView;
+}

@@ -6,9 +6,11 @@ const CronometroPrincipal = lazyWithRetry(() => import('./CronometroPrincipal'),
 const ListaOradores = lazyWithRetry(() => import('./ListaOradores'), 'ListaOradores');
 const PizarraMociones = lazyWithRetry(() => import('./PizarraMociones'), 'PizarraMociones');
 const CronometroDual = lazyWithRetry(() => import('./CronometroDual'), 'CronometroDual');
-const CronometroOnlyTime = lazyWithRetry(() => import('./CronometroOnlyTime'), 'CronometroOnlyTime');
+// El comité tiene un solo reloj: este es el del caucus, contando el tiempo total mientras no haya otro formato.
+const CronometroOnlyTime = props => <CronometroDual {...props} modoInicial="Caucus No Moderado" />;
 const MatrizPaises = lazyWithRetry(() => import('./MatrizPaises'), 'MatrizPaises');
-const HistoricoDelegaciones = lazyWithRetry(() => import('./HistoricoDelegaciones'), 'HistoricoDelegaciones');
+const HistoricoYPuntuacion = lazyWithRetry(() => import('./HistoricoYPuntuacion'), 'HistoricoYPuntuacion');
+const VistaPuntuacion = lazyWithRetry(() => import('../scoring/VistaPuntuacion'), 'VistaPuntuacion');
 const VotacionOficial = lazyWithRetry(() => import('./VotacionOficial'), 'VotacionOficial');
 const EstablecerAgenda = lazyWithRetry(() => import('./EstablecerAgenda'), 'EstablecerAgenda');
 const ImportarPaises = lazyWithRetry(() => import('./ImportarPaises'), 'ImportarPaises');
@@ -25,6 +27,9 @@ const ControladorEnmiendas = lazyWithRetry(() => import('./ControladorEnmiendas'
 const CronometroEnmiendas = lazyWithRetry(() => import('./CronometroEnmiendas'), 'CronometroEnmiendas');
 const PanelEnmiendasVotacion = lazyWithRetry(() => import('./PanelEnmiendasVotacion'), 'PanelEnmiendasVotacion');
 
+const HemicicloWidget = lazyWithRetry(() => import('../camara/HemicicloWidget'), 'HemicicloWidget');
+const OrdenDebate = lazyWithRetry(() => import('../camara/OrdenDebate'), 'OrdenDebate');
+const Personajes = lazyWithRetry(() => import('../camara/Personajes'), 'Personajes');
 
 const WidgetRegistry = {
   // Widgets Canónicos Únicos
@@ -44,11 +49,15 @@ const WidgetRegistry = {
   "panel_enmiendas_votacion": PanelEnmiendasVotacion,
   "mapa_votacion": MapaVotacion,
   "matriz_paises": MatrizPaises,
-  "historico_delegaciones": HistoricoDelegaciones,
+  "historico_delegaciones": HistoricoYPuntuacion,
+  "puntuacion": VistaPuntuacion,
   "selector_aleatorio": SelectorAleatorio,
   "gestor_crisis": GestorCrisis,
   "tele_noticias": TeleNoticiasCrisis,
   "pizarra_interactiva": PizarraInteractiva,
+  "hemiciclo": HemicicloWidget,
+  "orden_debate": OrdenDebate,
+  "personajes": Personajes,
 
   // Alias y Compatibilidad Retroactiva
   "mini_voting": MiniVotacion,

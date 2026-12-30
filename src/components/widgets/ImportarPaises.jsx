@@ -20,44 +20,31 @@ import {
   Download,
   ArrowUpDown,
   Check,
-  RotateCcw,
-  Users,
+  Users
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useSession } from '../../context/SessionContext';
+import { leerTexto } from '../../utils/leerTexto';
+import { useConfirmarSustitucion } from '../../hooks/useConfirmarSustitucion';
 import CountryFlag from '../common/CountryFlag';
 import {
   emojiToIso,
   normalizarBandera,
-  procesarImagenBandera,
-  DICCIONARIO_PAISES_ISO
+  procesarImagenBandera
 } from '../../utils/flags';
-import { PLANTILLAS_COMITES as PLANTILLAS_PAISES } from '../../plantillas/comites';
-import { normalizarDatosComite } from '../../utils/sessionValidator';
+import { filtrarDelegaciones, identificarPais, mismoPais, nombreCorrecto, normalizarTexto, sinRepetidas, sugerirPaises, tieneVeto } from '../../utils/paises';
+import { usePlantillas, cargaDePlantilla } from '../../plantillas/comites/usePlantillas';
+import GruposPlantillas, { AccionesPropia, AvisosPlantilla } from './GruposPlantillas';
+import { esSoloLista, normalizarDatosComite } from '../../utils/sessionValidator';
 import { leerCSV } from '../../utils/csv';
 
-const P5_SET = new Set([
-  'estados unidos', 'eeuu', 'usa', 'united states', 'ee.uu.',
-  'reino unido', 'uk', 'united kingdom', 'gran bretaña', 'gran bretana',
-  'francia', 'france',
-  'rusia', 'federacion rusa', 'federación rusa', 'russia',
-  'china'
-]);
-
-function normalizarTexto(texto) {
-  return String(texto || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim();
-}
+// Para saber qué celda es el país solo cuentan los nombres bien escritos: «No» también es el código
+// de Noruega y hay apellidos que se parecen a un país.
+const esNombreDePais = texto => identificarPais(texto)?.tipo === 'nombre';
 
 function autodetectarBanderaYVeto(nombre) {
-  const norm = normalizarTexto(nombre);
-  const bandera = normalizarBandera('', nombre);
-  const veto = P5_SET.has(norm);
-  return { bandera, veto };
+  return { bandera: normalizarBandera('', nombre), veto: tieneVeto(nombre) };
 }
 
 // ── Funciones detectoras de columnas para ignorar datos no requeridos ────────
@@ -177,18 +164,20 @@ function detectarColumnasTabla(filas) {
   }
 
   // 2. Si no hay fila de cabecera clara, detección por scoring estadístico de celdas
-  const scorePais = new Array(maxCols).fill(0);
-  const scoreVeto = new Array(maxCols).fill(0);
-  const scoreBandera = new Array(maxCols).fill(0);
+  const scorePais = Array.from({ length: maxCols }, () => 0);
+  const scoreVeto = Array.from({ length: maxCols }, () => 0);
+  const scoreBandera = Array.from({ length: maxCols }, () => 0);
 
   filas.forEach(r => {
     if (!Array.isArray(r)) return;
     r.forEach((cell, colIdx) => {
       const val = String(cell ?? '').trim();
       if (!val) return;
-      const norm = normalizarTexto(val);
-      if (DICCIONARIO_PAISES_ISO[norm] !== undefined || P5_SET.has(norm)) {
-        scorePais[colIdx] += 4; // Fuerte preferencia para países reconocidos en diccionario
+      const pais = identificarPais(val);
+      if (pais?.tipo === 'nombre') {
+        scorePais[colIdx] += 4; // Fuerte preferencia para países reconocidos
+      } else if (pais && !/^(si|no)$/i.test(val)) {
+        scorePais[colIdx] += pais.tipo === 'parecido' ? 3 : 2;
       } else if (!/^\d+$/.test(val) && !/@/.test(val) && !/^(true|false|si|no)$/i.test(val) && val.length > 2) {
         scorePais[colIdx] += 1;
       }
@@ -256,7 +245,7 @@ function procesarFilaArray(fila, index, indicesCol = null) {
 
     return {
       id: `pais_${Date.now()}_${index}`,
-      nombre,
+      nombre: nombreCorrecto(nombre, i18n.language),
       bandera,
       veto: Boolean(veto),
       delegado: rawDelegado || undefined,
@@ -273,10 +262,7 @@ function procesarFilaArray(fila, index, indicesCol = null) {
   if (celdas.length === 0) return null;
 
   // 1. Buscar celda que coincida con país conocido en el diccionario
-  let cellPais = celdas.find(c => {
-    const norm = normalizarTexto(c.val);
-    return DICCIONARIO_PAISES_ISO[norm] !== undefined || P5_SET.has(norm);
-  });
+  let cellPais = celdas.find(c => esNombreDePais(c.val));
 
   // 2. Si no coincide con país conocido, descartar valores numéricos, emails, urls, booleans
   if (!cellPais) {
@@ -326,7 +312,7 @@ function procesarFilaArray(fila, index, indicesCol = null) {
 
   return {
     id: `pais_${Date.now()}_${index}`,
-    nombre,
+    nombre: nombreCorrecto(nombre, i18n.language),
     bandera,
     veto: Boolean(veto),
     delegado: cellDelegado ? cellDelegado.val : undefined,
@@ -344,7 +330,7 @@ function filaAPais(fila, index, indicesCol = null) {
     const { bandera, veto } = autodetectarBanderaYVeto(limpio);
     return {
       id: `pais_${Date.now()}_${index}`,
-      nombre: limpio,
+      nombre: nombreCorrecto(limpio, i18n.language),
       bandera,
       veto,
       estatus: 'Ausente'
@@ -370,10 +356,7 @@ function filaAPais(fila, index, indicesCol = null) {
     colNombre = allKeys.find(k => esHeaderNombreGenerico(k));
   }
   if (!colNombre && !keyPais) {
-    colNombre = allKeys.find(k => {
-      const val = normalizarTexto(fila[k]);
-      return DICCIONARIO_PAISES_ISO[val] !== undefined || P5_SET.has(val);
-    });
+    colNombre = allKeys.find(k => esNombreDePais(fila[k]));
   }
   if (!colNombre && !keyPais) {
     colNombre = allKeys.find(k => {
@@ -414,7 +397,7 @@ function filaAPais(fila, index, indicesCol = null) {
 
   return {
     id: String(id),
-    nombre,
+    nombre: nombreCorrecto(nombre, i18n.language),
     bandera,
     veto: Boolean(veto),
     delegado: rawDelegado || undefined,
@@ -431,11 +414,20 @@ function limpiarLineaTexto(txt) {
     .trim();
 }
 
+// «Korea, Republic of», como lo escriben las listas de la ONU, es un país y no dos.
+const esPaisConComa = linea => /,\s*(the\s+)?(rep|dem|fed|isl|bol|plur|united|state|estado|kingdom|reino|prov|north|south|norte|sur)/i.test(linea) &&
+  esNombreDePais(linea);
+
 function parsearTexto(texto) {
   if (!texto || !texto.trim()) return [];
 
   const lineas = texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   if (lineas.length === 0) return [];
+
+  // Una lista con un país por línea, donde las comas que hay son parte del nombre.
+  if (lineas.some(esPaisConComa) && lineas.every(l => !/[,;\t]/.test(l) || esPaisConComa(l))) {
+    return lineas.map((l, i) => filaAPais(limpiarLineaTexto(l), i)).filter(Boolean);
+  }
 
   const primera = lineas[0];
   const separador = primera.includes('\t') ? '\t' : primera.includes(';') ? ';' : primera.includes(',') ? ',' : null;
@@ -514,15 +506,8 @@ function parsearJSON(texto) {
 }
 
 async function parsearXLSX(archivo) {
-  let XLSX;
-  try {
-    const mod = await import('xlsx');
-    XLSX = mod.default || mod;
-  } catch (err) {
-    console.warn('Error al importar xlsx local, probando fallback CDN:', err);
-    const cdnMod = await import('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs');
-    XLSX = cdnMod.default || cdnMod;
-  }
+  const mod = await import('xlsx');
+  const XLSX = mod.default || mod;
 
   const buffer = await archivo.arrayBuffer();
   const wb = XLSX.read(buffer, { type: 'array' });
@@ -568,18 +553,18 @@ async function parsearXLSX(archivo) {
   return filasMatriz.map((fila, index) => filaAPais(fila, index, infoCols)).filter(Boolean);
 }
 
-const parsearExcel = parsearXLSX;
-
 // ── Componente Principal ────────────────────────────────────────────────────
 const ImportarPaises = ({ initialTab } = {}) => {
   const { t } = useTranslation();
   const confirm = useConfirm();
+  const confirmarSustitucion = useConfirmarSustitucion();
   const {
     paises,
     setPaises,
     agregarPais,
     nombreComite,
     setNombreComite,
+    cargarPlantilla,
     agendaSesion,
     establecerAgenda,
     establecerEstadoComiteCompleto
@@ -597,18 +582,19 @@ const ImportarPaises = ({ initialTab } = {}) => {
   const [error, setError] = useState('');
   const [exito, setExito] = useState('');
   const [preview, setPreview] = useState(null);
+  const [plantillaVista, setPlantillaVista] = useState(null); // la plantilla de la que sale la vista previa
+  useEffect(() => { if (!preview) setPlantillaVista(null); }, [preview]);
   const [selectedPreviewIndex, setSelectedPreviewIndex] = useState(null);
   const [sesionCompletaDetectada, setSesionCompletaDetectada] = useState(null);
   const [busquedaPreview, setBusquedaPreview] = useState('');
   const [filtroPreview, setFiltroPreview] = useState('TODOS'); // 'TODOS' | 'VETO' | 'SIN_VETO'
   const [busquedaPreset, setBusquedaPreset] = useState('');
+  const [grupoPreset, setGrupoPreset] = useState('todas');
+  const plantillas = usePlantillas(tab === 'presets');
   const [confirmandoVaciar, setConfirmandoVaciar] = useState(false);
 
   const [urlInputIndividual, setUrlInputIndividual] = useState('');
-  const [filtroIsoIndividual, setFiltroIsoIndividual] = useState('');
-  const [mostrarBuscadorIsoIndividual, setMostrarBuscadorIsoIndividual] = useState(false);
   const [mostrarPersonalizarBandera, setMostrarPersonalizarBandera] = useState(false);
-  const [isDraggingIndividual, setIsDraggingIndividual] = useState(false);
   const [mensajeFeedbackIndividual, setMensajeFeedbackIndividual] = useState('');
 
   const fileInputRef = useRef(null);
@@ -660,21 +646,9 @@ const ImportarPaises = ({ initialTab } = {}) => {
   // Sugerencias de autocompletado para el formulario individual
   const sugerenciasNombres = useMemo(() => {
     if (!nuevoNombre.trim() || nuevoNombre.length < 2) return [];
-    const q = normalizarTexto(nuevoNombre);
-    const resultados = [];
-    const vistos = new Set();
-
-    for (const [clave, iso] of Object.entries(DICCIONARIO_PAISES_ISO)) {
-      if (clave.includes(q)) {
-        const nombreFormateado = clave.charAt(0).toUpperCase() + clave.slice(1);
-        if (!vistos.has(nombreFormateado)) {
-          vistos.add(nombreFormateado);
-          resultados.push({ nombre: nombreFormateado, iso });
-        }
-      }
-      if (resultados.length >= 6) break;
-    }
-    return resultados;
+    const sugerencias = sugerirPaises(nuevoNombre, i18n.language);
+    // Si ya está escrito tal cual, no hay nada que proponer.
+    return sugerencias[0]?.nombre === nuevoNombre.trim() ? [] : sugerencias;
   }, [nuevoNombre]);
 
   // Actualización automática de bandera e indicación de veto al escribir nombre individual
@@ -715,7 +689,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
                   copy[selectedPreviewIndex] = { ...copy[selectedPreviewIndex], bandera: base64 };
                   return copy;
                 });
-                setExito(`Imagen asignada a "${preview[selectedPreviewIndex].nombre}"`);
+                setExito(t('ui.imageAssigned', { v0: preview[selectedPreviewIndex].nombre }));
                 setTimeout(() => setExito(''), 3000);
               } else if (tab === 'individual') {
                 e.preventDefault();
@@ -736,6 +710,17 @@ const ImportarPaises = ({ initialTab } = {}) => {
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
   }, [preview, selectedPreviewIndex, tab]);
+
+  // La lista leída, sin repetidas: se enseña y se dice cuántas sobraban.
+  const mostrarPreview = (leidas, mensaje) => {
+    const unicas = sinRepetidas(leidas);
+    const repetidas = leidas.length - unicas.length;
+    setPreview(unicas);
+    setPlantillaVista(null);
+    setSelectedPreviewIndex(null);
+    setExito([mensaje(unicas.length), repetidas > 0 && t('importCountries.repeated', { count: repetidas })].filter(Boolean).join(' '));
+    setTimeout(() => setExito(''), repetidas > 0 ? 7000 : 3500);
+  };
 
   // Procesar archivo seleccionado o soltado
   const procesarArchivoObjeto = async (archivo) => {
@@ -758,12 +743,12 @@ const ImportarPaises = ({ initialTab } = {}) => {
         const norm = normalizarDatosComite(rawText, archivo.name?.replace(/\.json$/i, ''));
         if (norm && norm.paises && norm.paises.length > 0) {
           parsed = norm.paises;
-          setSesionCompletaDetectada(norm);
+          if (!esSoloLista(rawText, norm)) setSesionCompletaDetectada(norm);
         } else {
           parsed = parsearJSON(rawText);
         }
       } else if (ext === 'csv' || ext === 'txt' || ext === 'tsv') {
-        parsed = parsearTexto(await archivo.text());
+        parsed = parsearTexto(await leerTexto(archivo));
       } else if (ext === 'xlsx' || ext === 'xls') {
         parsed = await parsearXLSX(archivo);
       } else {
@@ -773,9 +758,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
       if (parsed.length === 0) {
         throw new Error(t('ui.noValidDelegationsDetectedInTheFile'));
       }
-      setPreview(parsed);
-      setExito(t('ui.fileProcessedSuccessfullyReviewTheListBeforeSaving'));
-      setTimeout(() => setExito(''), 3500);
+      mostrarPreview(parsed, () => t('ui.fileProcessedSuccessfullyReviewTheListBeforeSaving'));
     } catch (err) {
       setError(err.message || t('ui.errorProcessingFile'));
     } finally {
@@ -825,7 +808,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
           const norm = normalizarDatosComite(textoPegar);
           if (norm && norm.paises && norm.paises.length > 0) {
             parsed = norm.paises;
-            setSesionCompletaDetectada(norm);
+            if (!esSoloLista(textoPegar, norm)) setSesionCompletaDetectada(norm);
           } else {
             parsed = parsearJSON(textoPegar);
           }
@@ -840,10 +823,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
         setError(t('ui.noValidCountriesFoundInTheText'));
         return;
       }
-      setPreview(parsed);
-      setSelectedPreviewIndex(null);
-      setExito(`Se detectaron ${parsed.length} delegaciones.`);
-      setTimeout(() => setExito(''), 3000);
+      mostrarPreview(parsed, unicas => t('importCountries.detected', { count: unicas }));
     } catch (err) {
       setError(err.message || t('ui.errorParsingPastedText'));
     }
@@ -871,25 +851,25 @@ const ImportarPaises = ({ initialTab } = {}) => {
   };
 
   // Cargar preset de comisión desde los archivos JSON
-  const handleCargarPreset = (preset, aplicarDirecto = false) => {
-    const parsed = preset.paises.map((p, i) => ({
-      id: `preset_${preset.id}_${i}_${Date.now()}`,
-      nombre: p.nombre,
-      bandera: p.bandera,
-      veto: !!p.veto,
-      estatus: 'Ausente'
-    }));
-
-    if (preset.nombre && typeof setNombreComite === 'function') {
-      setNombreComite(preset.nombre);
-    }
+  const handleCargarPreset = async (preset, aplicarDirecto = false) => {
+    const carga = cargaDePlantilla(preset);
+    const parsed = carga.paises;
 
     if (aplicarDirecto) {
-      setPaises(parsed);
+      if (paises.length && !await confirm({
+        title: t('importCountries.replaceTitle'),
+        message: t('importCountries.replaceMessage', { count: paises.length, template: preset.nombre }),
+        confirmText: t('importCountries.replaceConfirm'),
+        cancelText: t('common.cancel'),
+        type: 'warning'
+      })) return;
+      // Un comité que ya tiene nombre (el de una conferencia, por ejemplo) lo conserva.
+      cargarPlantilla(carga);
       setExito(t('ui.committeeLoadedDelegations', { v0: preset.nombre, v1: parsed.length }));
       setTimeout(() => setExito(''), 3500);
     } else {
       setPreview(parsed);
+      setPlantillaVista(preset);
       setSelectedPreviewIndex(null);
     }
   };
@@ -913,12 +893,16 @@ const ImportarPaises = ({ initialTab } = {}) => {
       estatus: 'Ausente'
     };
 
-    // Validar duplicado exacto
-    const existe = paises.some(p => p.nombre.toLowerCase() === nuevo.nombre.toLowerCase());
+    // Avisar si ya está, aunque sea con otro nombre («UK» y «Reino Unido»)
+    const existe = paises.find(p => p.nombre.toLowerCase() === nuevo.nombre.toLowerCase() || mismoPais(p.nombre, nuevo.nombre));
+    if (existe && normalizarTexto(existe.nombre) === normalizarTexto(nuevo.nombre)) {
+      setError(t('importCountries.alreadyIn', { country: existe.nombre }));
+      return;
+    }
     if (existe) {
       const ok = await confirm({
         title: t('common.notice', 'Aviso'),
-        message: t('ui.alreadyExistsInTheSessionAddItAnyway', { v0: nuevo.nombre }),
+        message: t('ui.alreadyExistsInTheSessionAddItAnyway', { v0: existe.nombre }),
         confirmText: t('common.add', 'Añadir de todos modos'),
         cancelText: t('common.cancel', 'Cancelar'),
         type: 'warning'
@@ -951,7 +935,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
         copy[selectedPreviewIndex] = { ...copy[selectedPreviewIndex], bandera: base64 };
         return copy;
       });
-      setExito(`Imagen asignada a "${preview[selectedPreviewIndex].nombre}"`);
+      setExito(t('ui.imageAssigned', { v0: preview[selectedPreviewIndex].nombre }));
       setTimeout(() => setExito(''), 3000);
     } catch (err) {
       console.error(err);
@@ -974,22 +958,6 @@ const ImportarPaises = ({ initialTab } = {}) => {
     } catch (err) {
       console.error(err);
       setError(t('ui.errorProcessingImage2'));
-    }
-  };
-
-  const handleDropIndividual = async (e) => {
-    e.preventDefault();
-    setIsDraggingIndividual(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file && file.type.startsWith('image/')) {
-      try {
-        const base64 = await procesarImagenBandera(file);
-        setNuevaBandera(base64);
-        setMensajeFeedbackIndividual(t('ui.droppedImageProcessed'));
-        setTimeout(() => setMensajeFeedbackIndividual(''), 3000);
-      } catch (err) {
-        console.error('Error al procesar drop:', err);
-      }
     }
   };
 
@@ -1023,6 +991,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
     if (sesionCompletaDetectada) {
       if (modo === 'reemplazar') {
         if (typeof establecerEstadoComiteCompleto === 'function') {
+          if (!await confirmarSustitucion(sesionCompletaDetectada.puntuacion)) return;
           // Con la sala en vivo, la importación vale cuando el servidor la tiene: si no, las
           // delegaciones siguen con el estado anterior y este panel volvería a él.
           const publicada = await establecerEstadoComiteCompleto(sesionCompletaDetectada, '', { publicar: true });
@@ -1041,18 +1010,17 @@ const ImportarPaises = ({ initialTab } = {}) => {
         if ((!agendaSesion?.temasPropuestos || agendaSesion.temasPropuestos.length === 0) && sesionCompletaDetectada.agendaSesion && typeof establecerAgenda === 'function') {
           establecerAgenda(sesionCompletaDetectada.agendaSesion);
         }
-        const nombresExistentes = new Set(paises.map(p => p.nombre.toLowerCase()));
-        const nuevos = preview.filter(p => !nombresExistentes.has(p.nombre.toLowerCase()));
+        const nuevos = sinRepetidas(preview, paises);
         setPaises([...paises, ...nuevos]);
         setExito(t('ui.newDelegationsAdded', { v0: nuevos.length }));
       }
     } else {
       if (modo === 'reemplazar') {
-        setPaises(preview);
-        setExito(`Lista actualizada: ${preview.length} delegaciones.`);
+        if (plantillaVista) cargarPlantilla(cargaDePlantilla(plantillaVista, preview));
+        else setPaises(preview);
+        setExito(t('importCountries.replaced', { count: preview.length }));
       } else {
-        const nombresExistentes = new Set(paises.map(p => p.nombre.toLowerCase()));
-        const nuevos = preview.filter(p => !nombresExistentes.has(p.nombre.toLowerCase()));
+        const nuevos = sinRepetidas(preview, paises);
         setPaises([...paises, ...nuevos]);
         setExito(t('ui.newDelegationsAdded', { v0: nuevos.length }));
       }
@@ -1075,10 +1043,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
   // Filtrado de la previsualización
   const previewFiltrada = useMemo(() => {
     if (!preview) return [];
-    const q = normalizarTexto(busquedaPreview);
-    return preview.filter(p => {
-      const matchNombre = normalizarTexto(p.nombre).includes(q);
-      if (!matchNombre) return false;
+    return filtrarDelegaciones(preview, busquedaPreview).filter(p => {
       if (filtroPreview === 'VETO') return p.veto;
       if (filtroPreview === 'SIN_VETO') return !p.veto;
       return true;
@@ -1087,20 +1052,13 @@ const ImportarPaises = ({ initialTab } = {}) => {
 
   // Filtrado de presets JSON
   const presetsFiltrados = useMemo(() => {
-    if (!busquedaPreset.trim()) return PLANTILLAS_PAISES;
-    const q = normalizarTexto(busquedaPreset);
-    return PLANTILLAS_PAISES.filter(p => 
-      normalizarTexto(p.nombre).includes(q) || 
+    const q = normalizarTexto(busquedaPreset.trim());
+    return (plantillas ?? []).filter(p => (grupoPreset === 'todas' || p.grupo === grupoPreset) && (
+      normalizarTexto(p.nombre).includes(q) ||
       normalizarTexto(p.descripcion).includes(q) ||
       normalizarTexto(p.categoria).includes(q)
-    );
-  }, [busquedaPreset]);
-
-  // Acciones en lote en la previsualización
-  const handleMarcarTodosVeto = (valor) => {
-    if (!preview) return;
-    setPreview(prev => prev.map(p => ({ ...p, veto: valor })));
-  };
+    ));
+  }, [plantillas, busquedaPreset, grupoPreset]);
 
   const handleOrdenarPreviewAZ = () => {
     if (!preview) return;
@@ -1617,7 +1575,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
                 fontSize: '0.65rem',
                 color: 'var(--muted-text)'
               }}>
-                {textoPegar.split(/\r?\n/).filter(Boolean).length} {t('ui.lines')}
+                {t('counts.lines', { count: textoPegar.split(/\r?\n/).filter(Boolean).length })}
               </div>
             )}
           </div>
@@ -1683,7 +1641,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
             boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
           }}>
             {/* Fila compacta de entrada rápida */}
-            <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+            <div style={{ position: 'relative', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem' }}>
               {/* Bandera interactiva en vivo */}
               <div
                 onClick={() => setMostrarPersonalizarBandera(prev => !prev)}
@@ -1709,7 +1667,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
               </div>
 
               {/* Input con autocompletado */}
-              <div style={{ flex: 1, position: 'relative' }}>
+              <div style={{ flex: '1 1 180px', position: 'relative' }}>
                 <input
                   ref={inputIndividualRef}
                   type="text"
@@ -2064,6 +2022,9 @@ const ImportarPaises = ({ initialTab } = {}) => {
             )}
           </div>
 
+          {/* Grupos de plantillas */}
+          <GruposPlantillas grupo={grupoPreset} onCambiar={setGrupoPreset} />
+
           {/* Lista de Presets JSON */}
           <div style={{
             flex: 1,
@@ -2073,6 +2034,11 @@ const ImportarPaises = ({ initialTab } = {}) => {
             gap: '0.45rem',
             paddingRight: '2px'
           }}>
+            {plantillas && presetsFiltrados.length === 0 && (
+              <p role="status" style={{ margin: '0.75rem 0', fontSize: '0.8rem', color: 'var(--muted-text)' }}>
+                {t(grupoPreset === 'propias' && !busquedaPreset.trim() ? 'countries.templatesOwnEmpty' : 'countries.templatesEmpty')}
+              </p>
+            )}
             {presetsFiltrados.map(p => {
               const vetosCount = p.paises.filter(x => x.veto).length;
               return (
@@ -2098,8 +2064,10 @@ const ImportarPaises = ({ initialTab } = {}) => {
                       <div style={{ fontSize: '0.67rem', color: 'var(--muted-text)', lineHeight: '1.25', marginTop: '1px' }}>
                         {p.descripcion}
                       </div>
+                      <AvisosPlantilla plantilla={p} />
+                      <AccionesPropia plantilla={p} />
                     </div>
-                    <span style={{
+                    {p.categoria && <span style={{
                       fontSize: '0.62rem',
                       fontWeight: '700',
                       padding: '0.1rem 0.35rem',
@@ -2110,7 +2078,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
                       whiteSpace: 'nowrap'
                     }}>
                       {p.categoria}
-                    </span>
+                    </span>}
                   </div>
 
                   {/* Banderas muestra & Badges */}
@@ -2128,7 +2096,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                       <span style={{ fontSize: '0.68rem', fontWeight: '700', color: 'var(--accent-color)' }}>
-                        {p.paises.length} {t('ui.delegations2')}
+                        {t('counts.delegations', { count: p.paises.length })}
                       </span>
                       {vetosCount > 0 && (
                         <span style={{ fontSize: '0.64rem', color: 'var(--success-color)', display: 'inline-flex', alignItems: 'center', gap: '1px', fontWeight: '700' }}>
@@ -2207,7 +2175,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
               <CheckCircle2 size={14} color="var(--accent-color)" />
               <span style={{ fontWeight: '800', fontSize: '0.8rem' }}>
-                {t('ui.review')} <strong style={{ color: 'var(--accent-color)' }}>{preview.length} {t('ui.delegations2')}</strong>
+                {t('ui.review')} <strong style={{ color: 'var(--accent-color)' }}>{t('counts.delegations', { count: preview.length })}</strong>
               </span>
             </div>
 

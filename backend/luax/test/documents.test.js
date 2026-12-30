@@ -158,6 +158,49 @@ test('guides add up to ten; a paper and its Mesa correction share one file, each
   }
 });
 
+test('the Mesa adds the paper a delegation gave it by another route, in the delegation\'s name', { timeout: 60_000 }, async () => {
+  const r = await room();
+  const add = (who, query, body) => r.send(who, { tipo: 'posicion', recibido: '1', ...query }, body);
+  const paper = async who => (await r.list(who)).find(doc => doc.tipo === 'posicion' && doc.pais === 'Spain');
+  try {
+    const body = samples.pdf(2500);
+    const added = await add('chair', { pais: ' spain ', nombre: 'por correo.pdf' }, body);
+    assert.equal(added.status, 201);
+    const { id, pais, estado, version, recibido, subidoPorRol, publico } = added.data.documento;
+    assert.deepEqual({ pais, estado, version, recibido, subidoPorRol, publico },
+      { pais: 'Spain', estado: 'pendiente', version: 1, recibido: true, subidoPorRol: 'chair', publico: false });
+    assert.equal((await paper('spain')).id, id, 'the delegation finds it as its own');
+    assert.ok((await r.fetch('spain', id)).body.equals(body));
+    assert.equal((await r.fetch('france', id)).status, 404, 'and it is as private as any other');
+
+    // A newer one arrives by email. What the chair has on screen is what it replaces.
+    const newer = await add('org', { pais: 'Spain', version: '1' }, samples.docx());
+    assert.deepEqual([newer.status, newer.data.documento.version, newer.data.documento.recibido, newer.data.documento.estado], [201, 2, true, 'pendiente']);
+    const own = await r.send('spain', { tipo: 'posicion' }, samples.odt());
+    assert.deepEqual([own.data.documento.version, own.data.documento.recibido], [3, false]);
+    for (const version of ['2', '0', undefined, 'x']) {
+      const late = await add('chair', { pais: 'Spain', ...(version && { version }) });
+      assert.deepEqual([late.status, late.data.error], [409, 'El documento de esta delegación acaba de cambiar. Míralo antes de sustituirlo.']);
+    }
+    assert.equal((await paper('chair')).version, 3, 'what the delegation sent is still there');
+    const corrected = await r.send('chair', { tipo: 'correccion', pais: 'Spain' });
+    assert.deepEqual([corrected.data.documento.version, corrected.data.documento.recibido, corrected.data.documento.estado], [4, false, 'revisado']);
+
+    // Two chairs add the same one at once: one gets in, the other is told.
+    const both = await Promise.all([add('chair', { pais: 'France' }), add('org', { pais: 'France' })]);
+    assert.deepEqual(both.map(result => result.status).sort(), [201, 409]);
+
+    assert.deepEqual((await add('chair', { pais: 'Atlantis' })).status, 409, 'only for a delegation of the committee');
+    assert.equal((await add('chair', {})).status, 400);
+    // A delegation cannot pass its paper off as received, nor send another's.
+    const claimed = await add('spain', { pais: 'France', version: '4' });
+    assert.deepEqual([claimed.data.documento.pais, claimed.data.documento.recibido, claimed.data.documento.subidoPorRol], ['Spain', false, 'delegate']);
+    assert.equal(filesIn(path.join(r.dir, '.tmp')).length, 0);
+  } finally {
+    await r.close();
+  }
+});
+
 test('one resolution is approved at a time, drafts are capped at ten and need a title', { timeout: 60_000 }, async () => {
   const r = await room();
   try {

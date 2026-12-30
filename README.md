@@ -9,7 +9,7 @@
 [![i18next](https://img.shields.io/badge/i18n-react--i18next-26A69A?logo=i18next&logoColor=white)](https://react.i18next.com/)
 [![License: GNU AGPLv3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 
-*Una plataforma integral, modular y en tiempo real para mesas directivas (Chairs), delegaciones, secretarías y gabinetes de crisis en Modelos de Naciones Unidas.*
+*Una plataforma integral, modular y en tiempo real para mesas directivas (Chairs), delegaciones y gabinetes de crisis en Modelos de Naciones Unidas.*
 
 **[Abrir openMUN → openmun.app](https://openmun.app)**
 
@@ -43,7 +43,9 @@
   - Matriz de países con estados: *Presente*, *Presente y Votando* y *Ausente*.
   - Cálculo automático y en tiempo real de mayorías (Simple, 2/3, Mayoría Cualificada).
 - 🗳️ **Sistema Oficial de Votaciones y Mapas**:
-  - Modos de votación Procedimental y Sustantiva.
+  - Modos de votación Procedimental y Sustantiva, con pase de lista, mano alzada o voto desde el móvil.
+  - Las reglas las pone la Mesa: mínimo de votos, observadores, veto y la última palabra sobre el resultado.
+  - Cada votación queda registrada, con quién votó qué, en Info y en el acta.
   - Opciones de *A favor*, *En contra*, *Abstención* y *Pase* con registro de segundas rondas.
   - Visualización gráfica de resultados y Mapa de Votación interactivo.
 - 💡 **Pizarra de Mociones**:
@@ -59,6 +61,9 @@
 - 🔄 **Salas en vivo**:
   - Se entra con un código QR o el código de la sala; el servidor guarda el estado y todos ven lo mismo.
   - Un solo reloj por comité: una recarga, otra pestaña u otra Mesa muestran siempre el mismo tiempo.
+- 📵 **Móviles opcionales**:
+  - La Mesa puede llevar el comité entero desde su ordenador, sin sala ni móviles: apunta a quien levanta la placa, anota las mociones y cuenta los votos.
+  - Con sala, decide si se puede pedir la palabra, proponer mociones, votar o mandar notas desde ellos.
 - 📽️ **Pantalla de sala**:
   - Una segunda ventana para el proyector con quién habla, el tiempo, los siguientes y la votación, mientras la Mesa sigue en su panel.
 - 🌐 **Internacionalización (i18n)**:
@@ -77,7 +82,7 @@ openMUN se adapta a cada participante del debate:
 | Rol / Vista | Descripción |
 | :--- | :--- |
 | **Mesa Directiva (Chair)** | Panel de control integral con sistema drag-and-drop para gestionar tiempos, listas, mociones y votaciones. |
-| **Proyector / Secretaría** | Vista limpia y de alto impacto visual adaptada a proyectores de sala y seguimiento de secretaría. |
+| **Mesa privada** | La segunda pantalla de los chairs: llevan el debate, puntúan y, con sala, atienden los mensajes del comité y de la conferencia mientras la principal se proyecta. |
 | **Delegación (Delegate View)** | Pantalla para delegados con información en vivo del orador actual, tiempos restantes, mociones activas y alertas. |
 | **Gabinete de Crisis (Backroom)** | Entorno especializado para el equipo de crisis para redactar actualizaciones, enviar alertas y gestionar noticias. |
 
@@ -106,7 +111,7 @@ El dashboard modular permite organizar el espacio de trabajo con una cuadrícula
 
 ### 1. Salas en vivo
 1. En la barra superior, pasa de **Local** a **Online**.
-2. Comparte el código **QR** o el **código de la sala** con delegaciones, Secretaría, Staff y Backroom.
+2. Comparte el código **QR** o el **código de la sala** con delegaciones, Staff y Backroom.
 3. Todos los cambios (oradores, cronómetros, votaciones, crisis) llegan al momento. Cómo funciona: [docs/COMUNICACION_EN_VIVO.md](docs/COMUNICACION_EN_VIVO.md).
 
 ### 2. Cómo viajan los datos

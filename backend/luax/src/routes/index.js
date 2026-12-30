@@ -3,14 +3,14 @@ const { randomUUID, timingSafeEqual } = require('node:crypto');
 const { registerCommitteeHistory } = require('./committeeHistory');
 const { registerCloudSignIn } = require('./cloud');
 const { createLoginLimiter, field, id, httpError, hashPin, matchesPin, pinInput, newPin, requireScope, codeDigest } = require('../services/auth');
-const { privateState, publicState } = require('../services/committeeState');
+const { importedState, publicState } = require('../services/committeeState');
 
 // HTTP exists only to sign in (each route returns a session token for the realtime gateway) and
 // to move committee history backups as files. Everything else goes through the socket gateway.
 // Cloud accounts (saved copies of a Mesa's session) sign in here too: routes/cloud.js.
-function routes(db, sessions, { bootstrapToken, pepper, live }) {
+function routes(db, sessions, { bootstrapToken, pepper, live, signInLimits }) {
   const router = Router();
-  const limiter = createLoginLimiter();
+  const limiter = createLoginLimiter(signInLimits);
   const session = req => sessions.get(/^Bearer (\S+)$/.exec(req.get('authorization') || '')?.[1]);
   async function issue(res, identity, status = 200, extra = {}) {
     const { token, expiresAt } = await sessions.issue(identity);
@@ -53,7 +53,9 @@ function routes(db, sessions, { bootstrapToken, pepper, live }) {
     if (room !== null && (typeof room !== 'object' || Array.isArray(room))) throw httpError(400, 'Datos de la sala inválidos');
     const roomId = room && id(room.id);
     const roomName = room && field(room.nombre, 255);
-    const roomState = room && privateState(room.datos_json || {});
+    const roomState = room && importedState(room.datos_json || {});
+    // The browser sent its clock as it stood on leaving: it goes on from here, in the server's time.
+    if (roomState?.relojDebateState) roomState.relojDebateState.timestamp = Date.now();
     const admin = await hashPin(newPin(body.pin_admin, 'org'), pepper);
     const access = body.pin_acceso ? await hashPin(body.pin_acceso, pepper) : null;
     const chairPin = room?.pin_mesa == null ? null : await hashPin(newPin(room.pin_mesa, 'chair'), pepper);
@@ -64,10 +66,10 @@ function routes(db, sessions, { bootstrapToken, pepper, live }) {
       } else {
         await db.query(`WITH conference AS (
             INSERT INTO conferencias(id,nombre,pin_admin,pin_acceso,email_admin) VALUES($1,$2,$3,$4,$5) RETURNING id)
-          INSERT INTO comites(id,conferencia_id,nombre,pin_mesa,private_state,estado_debate,debate_revision)
-          SELECT $6::text, id, $7::text, $8::text, $9::jsonb, $10::jsonb, 1 FROM conference`,
+          INSERT INTO comites(id,conferencia_id,nombre,pin_mesa,private_state,estado_debate,debate_revision,tipo_sesion)
+          SELECT $6::text, id, $7::text, $8::text, $9::jsonb, $10::jsonb, 1, $11::text FROM conference`,
         [...conference, roomId, roomName, chairPin, JSON.stringify(roomState),
-          JSON.stringify({ version: 2, state: publicState(roomState) })]);
+          JSON.stringify({ version: 2, state: publicState(roomState, { limit: false }) }), field(roomState.tipoSesion || 'formal', 32)]);
       }
     } catch (error) {
       if (error.code === '23505') throw httpError(409, room ? 'Ese código de sala ya está en uso' : 'Ese código de conferencia ya está en uso');
@@ -126,8 +128,11 @@ function routes(db, sessions, { bootstrapToken, pepper, live }) {
       const verifier = role === 'delegate' ? row.pin_acceso : row.role_credentials[role];
       const access = session(req);
       const conferenceAccess = role === 'delegate' && access?.conferenceId === row.conferencia_id;
-      if (!conferenceAccess && (verifier ? !await matchesPin(field(req.body?.password, 64), verifier, pepper) : role !== 'delegate')) {
-        throw denied();
+      if (!conferenceAccess) {
+        const password = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
+        // Nothing typed is not a failed attempt: a room full of people scanning the QR would lock itself out.
+        if (verifier && !password) throw httpError(400, role === 'delegate' ? 'Esta conferencia pide un PIN de acceso' : 'Falta la contraseña de este rol');
+        if (verifier ? password.length > 64 || !await matchesPin(password, verifier, pepper) : role !== 'delegate') throw denied();
       }
       await issue(res, { conferenceId: row.conferencia_id, committeeId: cid, role, userId: randomUUID() });
     });

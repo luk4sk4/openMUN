@@ -37,6 +37,8 @@ async function filled() {
   await org.ok('checklist.create', { titulo: 'Task', comite_id: 'w1' });
   const guide = await upload(server.base, registered.data.token, 'w1', { tipo: 'guia' }, samples.pdf());
   await upload(server.base, delegateToken, 'w1', { tipo: 'posicion' }, samples.docx());
+  // The rules of the whole conference belong to no committee.
+  await upload(server.base, registered.data.token, 'w1', { tipo: 'normas' }, samples.pdf());
   const cloudLogin = await server.post('/nube/registro', { nombre: 'Whole Cloud', password: 'whole-cloud-pass' });
   const cloud = await server.connect(cloudLogin.data.token);
   await cloud.ok('cloud.save', { nombre: 'Saved', datos: { paises: [] } });
@@ -55,7 +57,7 @@ test('a database the server filled has no violation', { timeout: 60_000 }, async
     assert.deepEqual(result.violations, []);
     assert.deepEqual(result.warnings, []);
     assert.equal(result.counts.conferencias, 1);
-    assert.equal(result.counts.documentos, 2);
+    assert.equal(result.counts.documentos, 3);
     assert.ok(result.counts.mensajes >= 2);
   } finally {
     await db.end();

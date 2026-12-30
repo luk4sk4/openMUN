@@ -11,13 +11,17 @@ import {
   LogOut,
   ShieldCheck,
   Building2,
-  Save
+  Save,
+  History,
+  X
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import { useLiveRoomOptional } from '../../context/LiveRoomContext';
 import { navigateTo } from '../../utils/router';
 import conferenceService from '../../services/conferenceService';
+import { comiteAnterior, recuperarComiteAnterior } from '../../utils/almacen';
 
 const SessionMenuDropdown = ({
   placement,
@@ -31,6 +35,7 @@ const SessionMenuDropdown = ({
   addToast
 }) => {
   const { t } = useTranslation();
+  const confirmar = useConfirm();
   const menuContainerRef = useRef(null);
 
   const {
@@ -46,6 +51,7 @@ const SessionMenuDropdown = ({
     nombreComite
   } = useSession();
 
+  const anterior = sessionMenuOpen ? comiteAnterior() : null;
   const [quickSaveOpen, setQuickSaveOpen] = useState(false);
   const [quickSaveName, setQuickSaveName] = useState('');
   const [cloudLoading, setCloudLoading] = useState(false);
@@ -281,28 +287,79 @@ const SessionMenuDropdown = ({
               </div>
             </button>
 
+            {/* El comité que había aquí antes de entrar en el de ahora */}
+            {anterior && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setSessionMenuOpen(false);
+                  if (recuperarComiteAnterior()) window.location.assign('/');
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.85rem',
+                  padding: '0.65rem 0.75rem',
+                  borderRadius: 'var(--border-radius, 6px)',
+                  border: '1px solid transparent',
+                  backgroundColor: 'transparent',
+                  color: 'var(--text-color)',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  width: '100%',
+                  transition: 'background-color 0.15s ease'
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.backgroundColor = 'var(--card-hover)';
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.backgroundColor = 'transparent';
+                }}
+              >
+                <div style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: 'var(--border-radius, 6px)',
+                  backgroundColor: 'var(--accent-soft)',
+                  color: 'var(--accent-color)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}>
+                  <History size={18} />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
+                  <span style={{ fontSize: '0.92rem', fontWeight: '600', color: 'var(--text-color)', lineHeight: 1.25 }}>
+                    {t('session.recover', { name: anterior.nombre || t('ui.committee') })}
+                  </span>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--muted-text)', lineHeight: 1.3, marginTop: '3px' }}>
+                    {t('session.recoverDesc', { when: new Date(anterior.fecha).toLocaleString(i18n.resolvedLanguage, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })}
+                  </span>
+                </div>
+              </button>
+            )}
+
             {/* Botón Eliminar Sesión */}
             <button
               type="button"
               role="menuitem"
-              onClick={() => {
+              onClick={async () => {
                 setSessionMenuOpen(false);
+                if (!await confirmar({
+                  type: 'danger',
+                  title: t('toast.confirmClearSessionTitle'),
+                  message: t('toast.confirmClearSessionDesc'),
+                  confirmText: t('toast.confirmClearSessionBtn'),
+                  cancelText: t('toast.cancelBtn')
+                })) return;
+                borrarDatosLocales();
                 addToast({
-                  type: 'confirm',
-                  isLarge: true,
-                  title: t('toast.confirmClearSessionTitle', '¿Eliminar sesión y datos locales?'),
-                  message: t('toast.confirmClearSessionDesc', 'Esta acción restablecerá el comité actual, la conferencia conectada, lista de oradores, votaciones y datos guardados en el navegador. No se puede deshacer si no tienes una copia de seguridad.'),
-                  confirmText: t('toast.confirmClearSessionBtn', 'Eliminar sesión'),
-                  cancelText: t('toast.cancelBtn', 'Cancelar'),
-                  onConfirm: () => {
-                    borrarDatosLocales();
-                    addToast({
-                      type: 'success',
-                      title: t('toast.sessionClearedTitle', '¡Sesión eliminada!'),
-                      message: t('toast.sessionClearedDesc', 'Se ha restablecido la sesión local y la información de la conferencia por completo.'),
-                      duration: 3500
-                    });
-                  }
+                  type: 'success',
+                  title: t('toast.sessionClearedTitle'),
+                  message: t('toast.sessionClearedDesc'),
+                  duration: 3500
                 });
               }}
               style={{
@@ -660,7 +717,7 @@ const SessionMenuDropdown = ({
                       >
                         {cloudLoading ? '...' : t('ui.save')}
                       </button>
-                      <button
+                      <button aria-label={t('common.cancel')}
                         type="button"
                         onClick={() => setQuickSaveOpen(false)}
                         style={{
@@ -673,7 +730,7 @@ const SessionMenuDropdown = ({
                           cursor: 'pointer'
                         }}
                       >
-                        ✕
+                        <X size={14} aria-hidden="true" />
                       </button>
                     </div>
                   </div>

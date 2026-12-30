@@ -1,5 +1,5 @@
 const { field, id, httpError, isGlobal } = require('../../services/auth');
-const { rooms, senderRooms } = require('../rooms');
+const { rooms, senderRooms, isDesk, readersOf } = require('../rooms');
 
 // Every notice of the conference, also those for one committee or one role in it (they replaced the
 // old room announcements). Target codes:
@@ -28,16 +28,16 @@ function canReadNotice(actor, row) {
   if (actor.role === 'org') return true;
   if (row.emisor_rol === actor.role && row.emisor_id === actor.userId) return true;
   const committee = !row.comite_id || row.comite_id === actor.committeeId || (isGlobal(actor) && actor.role === 'staff');
-  return committee && (!row.destino_rol || row.destino_rol === actor.role);
+  return committee && (!row.destino_rol || readersOf(row.destino_rol).includes(actor.role));
 }
 
 function noticeRooms(row) {
   const c = row.conferencia_id;
   const names = [...senderRooms(c, row.emisor_rol, row.emisor_id), rooms.conferenceRole(c, 'org')];
-  if (!row.comite_id) names.push(row.destino_rol ? rooms.conferenceRole(c, row.destino_rol) : rooms.conference(c));
+  if (!row.comite_id) names.push(...(row.destino_rol ? readersOf(row.destino_rol).map(role => rooms.conferenceRole(c, role)) : [rooms.conference(c)]));
   else if (!row.destino_rol) names.push(rooms.member(c, row.comite_id), rooms.global(c));
   else {
-    names.push(rooms.memberRole(c, row.comite_id, row.destino_rol));
+    names.push(...readersOf(row.destino_rol).map(role => rooms.memberRole(c, row.comite_id, role)));
     if (row.destino_rol === 'staff') names.push(rooms.globalRole(c, 'staff'));
   }
   return names;
@@ -65,8 +65,8 @@ function createNoticeHandlers({ io, db }) {
   async function modify({ actor, payload }, remove) {
     const result = await db.query(`${remove ? 'DELETE FROM mensajes' : "UPDATE mensajes SET estado='archived'"}
       WHERE id=$1 AND conferencia_id=$2 AND tipo_aviso IS NOT NULL AND tipo_aviso <> 'room_announcement'
-      AND ($3='org' OR (emisor_rol=$3 AND emisor_id=$4) OR ($3='chair' AND comite_id=$5)) RETURNING *`,
-    [noticeId(payload.id), actor.conferenceId, actor.role, actor.userId, actor.committeeId || null]);
+      AND ($3='org' OR (emisor_rol=$3 AND emisor_id=$4) OR ($6 AND comite_id=$5)) RETURNING *`,
+    [noticeId(payload.id), actor.conferenceId, actor.role, actor.userId, actor.committeeId || null, isDesk(actor.role)]);
     const row = result.rows[0];
     if (!row) throw httpError(404, 'Aviso no disponible');
     emit(row, 'notice.archived', { id: row.id, conferencia_id: row.conferencia_id });

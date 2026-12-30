@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Search, UserX, Users } from 'lucide-react';
 import { useConfirm } from '../../context/ConfirmContext';
-import CountryFlag from '../common/CountryFlag';
+import BanderaDelegacion from './BanderaDelegacion';
 import liveRoom from '../../services/liveRoom';
 import './live.css';
 
@@ -61,7 +61,7 @@ export default function ConnectedPeersPanel({ peers = [], onKick, canKick = true
           {visibles.map(peer => (
             <li key={peer.peerId} className="live-item" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <span className="live-item-who">
-                {peer.role === 'delegate' && peer.country && <CountryFlag nombre={peer.country} size="sm" />}
+                {peer.role === 'delegate' && peer.country && <BanderaDelegacion nombre={peer.country} />}
                 <span>{nombre(peer)}</span>
                 {peer.country && <span className="live-tag">{nombreRol(peer.role)}</span>}
                 {peer.peerId === propio && <span className="live-tag" data-tone="accent">{t('liveRoom.you')}</span>}

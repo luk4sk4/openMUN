@@ -26,7 +26,7 @@ const tempPattern = /^upload-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-
 const sweepGrace = 2 * 60 * 60 * 1000;
 
 // Child column → parent table, for every reference in the schema (src/db/*.sql). Some columns are
-// nullable on purpose (a notice has no committee); `required` ones may not be null either.
+// nullable on purpose (a notice or a conference's own rules have no committee); `required` ones may not be null either.
 const references = [
   { table: 'comites', column: 'conferencia_id', parent: 'conferencias', required: true },
   { table: 'resoluciones', column: 'comite_id', parent: 'comites', required: true },
@@ -42,7 +42,7 @@ const references = [
   { table: 'sesiones', column: 'perfil_id', parent: 'perfiles' },
   { table: 'sesiones', column: 'cuenta_nube_id', parent: 'cuentas_nube' },
   { table: 'documentos', column: 'conferencia_id', parent: 'conferencias', required: true },
-  { table: 'documentos', column: 'comite_id', parent: 'comites', required: true },
+  { table: 'documentos', column: 'comite_id', parent: 'comites' },
   { table: 'comites_nube', column: 'cuenta_id', parent: 'cuentas_nube', required: true },
   { table: 'acciones_debate', column: 'comite_id', parent: 'comites', required: true }
 ];

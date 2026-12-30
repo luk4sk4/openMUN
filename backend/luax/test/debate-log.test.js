@@ -57,10 +57,13 @@ test('actions acknowledged but never snapshotted come back on the next start, th
     }
     await r.chair.ok('committee.command', { comiteId: 'k1', type: 'SESSION_ACTION',
       payload: { action: 'registrarIntervencion', payload: { oradorNombre: 'Spain', tiempoAsignado: 60, tiempoHablado: 40, overtime: 0 } } });
+    // A score too: it is private, but logged and applied again like the rest.
+    await r.chair.ok('committee.command', { comiteId: 'k1', type: 'SESSION_ACTION',
+      payload: { action: 'puntuarNota', payload: { d: 'Spain', s: 0, c: 'ora', v: 8 } } });
     const expected = (await r.orgClient.ok('committee.get', { comiteId: 'k1' })).datos_json;
     const after = await stored(db);
     assert.equal(after.debate_revision, before.debate_revision, 'no snapshot was written');
-    assert.equal(await logged(db), 1 + countries.length + ACTIONS + 1, 'every acknowledged action is in the log');
+    assert.equal(await logged(db), 1 + countries.length + ACTIONS + 2, 'every acknowledged action is in the log');
     assert.equal(expected.mociones.length, ACTIONS);
 
     // Loading twice applies them again identically and writes nothing (dying half-way changes nothing).
@@ -71,8 +74,10 @@ test('actions acknowledged but never snapshotted come back on the next start, th
       views.push(JSON.stringify({ state: entry.state, private: entry.private, revision: entry.revision }));
     }
     assert.equal(views[0], views[1]);
+    assert.deepEqual(JSON.parse(views[0]).private.puntuacion, expected.puntuacion);
+    assert.equal(Object.keys(expected.puntuacion.hojas).length, 1);
     assert.deepEqual(await stored(db), after);
-    assert.equal(await logged(db), 1 + countries.length + ACTIONS + 1);
+    assert.equal(await logged(db), 1 + countries.length + ACTIONS + 2);
 
     // The next server recovers them at startup: its snapshot holds them and the log is emptied.
     second = await serve(db, { persistDelay: 50 });

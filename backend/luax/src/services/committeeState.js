@@ -1,12 +1,17 @@
 const { httpError, withinDepth } = require('./auth');
+const { SCORERS } = require('./policy');
+const { normalizarPuntuacion, puntuacionDeOtraVersion, MOTIVOS_PUNTUACION } = require('../shared/puntuacion.mjs');
+const { normalizarAjustes } = require('../shared/debate.mjs');
+const { normalizarCamara } = require('../shared/camara.mjs');
 
+// The debate state, which the server owns. Not all of it reaches everyone: see viewFor.
 const publicKeys = new Set(['comision', 'nombreComite', 'tipoSesion', 'paises', 'oradoresCola',
   'oradoresCaucus', 'mociones', 'caucusActivo', 'agendaSesion', 'votacionSesion', 'enmiendasSesion',
-  'roomSettings', 'speakingRequests', 'enmiendasPropuestas', 'relojGSLState', 'relojDebateState', 'ajustesHistorico']);
-// Public keys that no debate action sets, so only the browser's backup saves them (see backupState).
-const backupKeys = new Set(['ajustesHistorico']);
+  'roomSettings', 'speakingRequests', 'enmiendasPropuestas', 'relojGSLState', 'relojDebateState', 'camara']);
+// What delegations write to the Mesa (turns, points, motions and amendments awaiting an answer).
+const REQUEST_KEYS = ['speakingRequests', 'enmiendasPropuestas'];
 const secretKey = /(?:pin|password|passwd|secret|token|credential|^__proto__$|^constructor$|^prototype$)/i;
-const privateKey = /^(notes|openmun_notes|notas|speakerNotes|notasOradores|registroIntervenciones|historicoMociones|config|email|correo|telefono)$/i;
+const privateKey = /^(notes|openmun_notes|notas|speakerNotes|notasOradores|registroIntervenciones|historicoMociones|historicoEnmiendas|historicoVotaciones|puntuacion|ajustesHistorico|mediaNotas|config|email|correo|telefono)$/i;
 
 // previous: what this same value was cleaned into last time (same publicOnly), or undefined. The
 // debate rules change state without touching the parts they keep, so an object found again is the
@@ -67,6 +72,7 @@ function publicState(value, { limit = stateLimit } = {}, previous) {
     checkState(value, limit);
     state = cleanJson(pick(value), true, 0, previous);
   }
+  if (state.camara != null && state.camara !== previous?.camara) state.camara = normalizarCamara(state.camara);
   for (const name of ['paises', 'oradoresCola', 'oradoresCaucus']) {
     if (state[name] == null) continue;
     if (!Array.isArray(state[name]) || state[name].length > 1000) throw httpError(400, 'Lista inválida');
@@ -77,9 +83,26 @@ function publicState(value, { limit = stateLimit } = {}, previous) {
       if (known?.has(item)) return item;
       if (typeof item === 'string') return { nombre: item };
       if (!item || typeof item !== 'object' || Array.isArray(item)) throw httpError(400, 'Delegación inválida');
-      return Object.fromEntries(Object.entries(item).filter(([key]) => ['id', 'nombre', 'bandera', 'flag', 'estatus', 'veto', 'tieneVeto', 'discursos', 'discursosDados', 'mediaNotas',
-        'esProponenteUltimo', 'tiempoCedido'].includes(key)));
+      return Object.fromEntries(Object.entries(item).filter(([key]) => ['id', 'nombre', 'bandera', 'flag', 'estatus', 'veto', 'tieneVeto', 'observador', 'escanos', 'discursos', 'discursosDados',
+        'esProponenteUltimo', 'tiempoCedido', 'preguntas',
+        // A party or a character: everybody in the room sees them.
+        'siglas', 'color', 'bloque', 'cargo', 'poderes', 'poderUsado', 'habilidades', 'recursos', 'situacion', 'sinVotar'].includes(key)));
     });
+  }
+  return state;
+}
+
+// A whole committee that somebody imports or creates. Its public state and its private part have
+// their own limit each, as they do once in the room: a full scoring and full logs come back in.
+function importedState(value) {
+  checkState(value, 2 * stateLimit);
+  if (puntuacionDeOtraVersion(value.puntuacion)) throw httpError(400, MOTIVOS_PUNTUACION.version);
+  const state = cleanJson(value);
+  if (state.puntuacion !== undefined) state.puntuacion = normalizarPuntuacion(state.puntuacion);
+  if (state.ajustesHistorico !== undefined) state.ajustesHistorico = normalizarAjustes(state.ajustesHistorico);
+  for (const isPublic of [true, false]) {
+    const part = Object.fromEntries(Object.entries(state).filter(([key]) => publicKeys.has(key) === isPublic));
+    if (Buffer.byteLength(JSON.stringify(part)) > stateLimit) throw tooLarge();
   }
   return state;
 }
@@ -87,19 +110,17 @@ function publicState(value, { limit = stateLimit } = {}, previous) {
 // What a browser keeps only as a backup: its private notes and settings. Public keys are the
 // server's (the debate state) and so are the speech log and the motion history, which the server
 // writes itself; a tab saving a few seconds late must never replace them.
-// ajustesHistorico is public but no debate action sets it: the browser's backup is the only way it is
-// saved (the chairs' speech and score adjustments), so the backup keeps it.
 function backupState(value, serverKeys) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return privateState(value);
   const owned = new Set(serverKeys);
   return privateState(Object.fromEntries(Object.entries(value)
-    .filter(([key]) => (!publicKeys.has(key) || backupKeys.has(key)) && !owned.has(key))));
+    .filter(([key]) => !publicKeys.has(key) && !owned.has(key))));
 }
 
 // The chairs' view: stored backup plus the current public state. A public key left in the backup
-// by an older autosave never shows instead of the live state; only ajustesHistorico comes from the
-// backup, when the live state has none. Reading never fails on size, and an unreadable backup only
-// hides the backup, so chairs can always enter their committee.
+// by an older autosave never shows instead of the live state. Each delegation keeps the private
+// fields of the backup (its delegate, its average mark). Reading never fails on size, and an unreadable
+// backup only hides the backup, so chairs can always enter their committee.
 function chairState(backup, snapshot) {
   let stored = {};
   try {
@@ -109,7 +130,6 @@ function chairState(backup, snapshot) {
   }
   const current = publicState(snapshot || {}, { limit: false });
   const merged = { ...Object.fromEntries(Object.entries(stored).filter(([key]) => !publicKeys.has(key))), ...current };
-  for (const key of backupKeys) if (current[key] === undefined && stored[key] !== undefined) merged[key] = stored[key];
   for (const name of ['paises', 'oradoresCola', 'oradoresCaucus']) {
     if (!Array.isArray(current[name])) continue;
     const previous = Array.isArray(stored[name]) ? stored[name] : [];
@@ -121,4 +141,12 @@ function chairState(backup, snapshot) {
   return merged;
 }
 
-module.exports = { privateState, publicState, chairState, backupState, publicKeys, stateLimit, tooLarge };
+// What one role receives of a committee's state: the only place that decides it, for every way out
+// (committee.join, REQUEST_FULL_SYNC, committee.get and imports; realtime/debate.js filters the pushes
+// the same way). chairPart: what only the chairs («Mesa privada» included) and the organization receive.
+function viewFor(role, state, chairPart) {
+  if (SCORERS.includes(role)) return { ...state, ...chairPart };
+  return Object.fromEntries(Object.entries(state).filter(([key]) => !REQUEST_KEYS.includes(key)));
+}
+
+module.exports = { privateState, publicState, importedState, chairState, backupState, viewFor, publicKeys, REQUEST_KEYS, stateLimit, tooLarge };

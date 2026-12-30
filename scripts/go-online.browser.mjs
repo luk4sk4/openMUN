@@ -139,6 +139,37 @@ for (const organizesAnother of [false, true]) test(`a chair whose session ended 
   } finally { await close(); }
 });
 
+for (const width of [1440, 375]) test(`the «not in the room» notice can be closed and comes back when going back in fails again, ${width} px`, { timeout: 60_000 }, async () => {
+  const { page, id, errors, online, close } = await chairWithoutSession({ width });
+  try {
+    await page.evaluate(committee => localStorage.setItem('openmun_sala_en_vivo', committee), id + '-a');
+    await page.reload();
+    const notice = page.getByRole('alert').filter({ hasText: 'No estás conectado a la sala' });
+    const modal = page.getByRole('dialog', { name: 'Online' });
+    const tryAgain = async () => {
+      await online().click();
+      await modal.getByRole('button', { name: 'Entrar con el PIN de Mesa' }).waitFor();
+      assert.equal(await page.getByText(/Tu sesión de Mesa caducó o se cerró/).count(), 1, 'the reason is said once');
+      await page.keyboard.press('Escape');
+      await modal.waitFor({ state: 'detached' });
+      await notice.waitFor();
+    };
+    await tryAgain();
+    assert.ok(await fits(page));
+    // On a phone the button goes under the text instead of over it.
+    const [text, button] = [await notice.locator('p').last().boundingBox(), await notice.getByRole('button', { name: 'Entrar con el PIN de Mesa' }).boundingBox()];
+    assert.ok(text.width > 200 && (button.y >= text.y + text.height || button.x >= text.x + text.width), 'the text is readable');
+    await page.waitForTimeout(300);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/aviso-${width}.png` });
+    await notice.getByRole('button', { name: 'Cerrar' }).click();
+    await notice.waitFor({ state: 'detached' });
+
+    // The way back in is still behind the Online button, and failing again says it again.
+    await tryAgain();
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
 test('a room created here opens again with its own keys, whatever conference this tab organizes', { timeout: 60_000 }, async () => {
   const { page, created, errors, online, close } = await open();
   try {

@@ -76,7 +76,7 @@ test('PostgreSQL rehearsal: migrate twice, app role without DDL, profiles, scope
   const orgSocket = await open(org.token);
   await orgSocket.ok('conference.update', { nombre: 'Renamed rehearsal' });
   assert.equal((await orgSocket.ok('conference.summary', {})).nombre, 'Renamed rehearsal');
-  await orgSocket.ok('committee.create', { id: 'one', nombre: 'One', pin_mesa: '000700', datos_json: {
+  await orgSocket.ok('committee.create', { id: 'one', nombre: 'One', pin_mesa: '000700', datos_json: { roomSettings: { requireStaffNoteApproval: true },
     paises: [{ nombre: 'Spain', delegado: 'private person' }], notes: [{ text: 'private note' }] } });
   let chair = await orgSocket.ok('committee.session', { comiteId: 'one', role: 'chair' });
   let chairSocket = await open(chair.token);
@@ -190,12 +190,19 @@ test('PostgreSQL rehearsal: migrate twice, app role without DDL, profiles, scope
   assert.equal((await upload(base, chair.token, 'one', { tipo: 'normas_comite' }, samples.pdf())).status, 201);
   await chairSocket.ok('documents.review', { comiteId: 'one', id: paper.data.documento.id, comentario: 'Revisa la cita 3' });
   const draft = await upload(base, delegate.token, 'one', { tipo: 'resolucion', titulo: 'Proyecto' }, samples.doc());
+  // Signatures and their minimum need the column grants of schema 15.
+  const mesaDraft = await upload(base, chair.token, 'one', { tipo: 'resolucion', titulo: 'De la Mesa' }, samples.doc());
+  const signed = await delegateSocket.ok('documents.endorse', { comiteId: 'one', id: mesaDraft.data.documento.id, tipo: 'firma' });
+  assert.deepEqual(signed.documento.avales, [{ pais: 'Spain', tipo: 'firma' }]);
+  assert.equal((await chairSocket.ok('documents.threshold', { comiteId: 'one', minimo: 4 })).avales.minimo, 4);
+  await chairSocket.ok('documents.delete', { comiteId: 'one', id: mesaDraft.data.documento.id });
   await chairSocket.ok('documents.review', { comiteId: 'one', id: draft.data.documento.id, estado: 'aprobada' });
   assert.equal((await download(base, delegate.token, paper.data.documento.id)).status, 200);
   // A renamed delegation takes its paper and its approved resolution along, and back.
+  // A list sent again keeps the id each delegation already had: here, its name.
   await act('setPaises', { paises: [{ id: 'es', nombre: 'Spain' }] });
   for (const nombre of ['España', 'Spain']) {
-    await act('actualizarPais', { id: 'es', nuevosCampos: { nombre } });
+    await act('actualizarPais', { id: 'Spain', nuevosCampos: { nombre } });
     let names;
     for (let attempt = 0; attempt < 100 && names?.join() !== [nombre, nombre].join(); attempt++) {
       names = (await admin.query("SELECT pais FROM documentos WHERE tipo IN ('posicion','resolucion')")).rows.map(item => item.pais);

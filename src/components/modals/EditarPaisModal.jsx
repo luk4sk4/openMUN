@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Upload,
@@ -18,6 +19,8 @@ import {
   normalizarBandera
 } from '../../utils/flags';
 import { useDialog } from '../../hooks/useDialog';
+import { MAX_VOTOS, votosDe } from '../../utils/votacion';
+import { filtrarDelegaciones } from '../../utils/paises';
 
 const PAISES_POPULARES_ISO = [
   { nombre: 'Naciones Unidas (ONU)', iso: 'un' },
@@ -50,6 +53,8 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
   const [equipo, setEquipo] = useState('');
   const [bandera, setBandera] = useState('');
   const [veto, setVeto] = useState(false);
+  const [observador, setObservador] = useState(false);
+  const [votos, setVotos] = useState('1');
   const [urlInput, setUrlInput] = useState('');
   const [filtroIso, setFiltroIso] = useState('');
   const [mostrarBuscadorIso, setMostrarBuscadorIso] = useState(false);
@@ -66,6 +71,8 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
       setEquipo(pais.equipo || '');
       setBandera(pais.bandera || 'un');
       setVeto(pais.veto || false);
+      setObservador(pais.observador === true);
+      setVotos(String(votosDe(pais)));
       setUrlInput('');
       setFiltroIso('');
       setMostrarBuscadorIso(false);
@@ -163,20 +170,18 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
       nombre: nombre.trim(),
       bandera: bandera || 'un',
       veto,
+      observador,
+      ...(Number(votos) !== votosDe(pais) && { escanos: Number(votos) }),
       equipo: equipo.trim()
     });
     onClose();
   };
 
-  const listaIsoFiltrada = PAISES_POPULARES_ISO.filter(p => {
-    const nombreTraducido = t(`editCountry.popularCountries.${p.iso}`, p.nombre);
-    const q = filtroIso.toLowerCase();
-    return p.nombre.toLowerCase().includes(q) ||
-      nombreTraducido.toLowerCase().includes(q) ||
-      p.iso.toLowerCase().includes(q);
-  });
+  const listaIsoFiltrada = filtrarDelegaciones(PAISES_POPULARES_ISO, filtroIso,
+    p => [t(`editCountry.popularCountries.${p.iso}`, p.nombre), p.iso]);
 
-  return (
+  // En el cuerpo de la página: dentro de su tarjeta, la barra de arriba la taparía en un móvil.
+  return createPortal(
     <div
       style={{
         position: 'fixed',
@@ -621,6 +626,48 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
             />
           </div>
 
+          {/* Votos: los escaños de un partido o los senadores de un estado */}
+          <label className="edit-country-votes">
+            <span>
+              <strong>{t('voting.shareField')}</strong>
+              <small>{t('voting.shareFieldHint')}</small>
+            </span>
+            <input type="number" inputMode="numeric" min="1" max={MAX_VOTOS} step="1" required value={votos}
+              onChange={e => setVotos(e.target.value)} />
+          </label>
+
+          {/* Observador: habla y vota lo procedimental, pero no lo sustantivo */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0.75rem 0.85rem',
+            backgroundColor: 'var(--card-header-bg)',
+            border: '1px solid var(--subborder-color)',
+            borderRadius: 'var(--border-radius, 6px)'
+          }}>
+            <div>
+              <div style={{ fontSize: '0.8rem', fontWeight: '650', color: 'var(--text-color)' }}>
+                {t('voting.observer')}
+              </div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)', marginTop: '0.15rem' }}>
+                {t('voting.observerHint')}
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={observador}
+              onChange={(e) => setObservador(e.target.checked)}
+              aria-label={t('voting.observer')}
+              style={{
+                width: '18px',
+                height: '18px',
+                cursor: 'pointer',
+                accentColor: 'var(--btn-bg)'
+              }}
+            />
+          </div>
+
           {/* Botones de acción */}
           <div style={{
             display: 'flex',
@@ -705,7 +752,8 @@ const EditarPaisModal = ({ isOpen, onClose, pais, onGuardar, onEliminar }) => {
 
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

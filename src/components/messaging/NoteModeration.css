@@ -1,10 +1,39 @@
-.note-review-actions button,
+.note-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.note-state {
+  padding: 1px 6px;
+  border: 1px solid var(--accent-color);
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent-color);
+  font-size: 0.68rem;
+  font-weight: 750;
+}
+
+.note-state[data-tone="success"] { border-color: var(--success-color); background: var(--success-soft); color: var(--success-color); }
+.note-state[data-tone="warning"] { border-color: var(--warning-color); background: var(--warning-soft); color: var(--warning-color); }
+.note-state[data-tone="danger"] { border-color: var(--danger-color); background: var(--danger-soft); color: var(--danger-color); }
+
+.note-shortcut {
+  margin-top: 2px;
+  color: var(--muted-text);
+  font-size: 0.68rem;
+}
+
 .note-approval-toggle input {
   font: inherit;
 }
 
-.note-review-actions button:focus-visible,
 .note-approval-toggle input:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 3px;
+}
+
+/* A phone has no Ctrl key. */
+@media (pointer: coarse) {
+  .note-shortcut { display: none; }
 }

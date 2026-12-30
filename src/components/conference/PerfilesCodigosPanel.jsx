@@ -30,8 +30,10 @@ async function copyText(text) {
 }
 
 // message(row): what the copy buttons take, when a code alone is not enough to send someone.
+// title, onlyOnce, instructions and link(row): what a set of codes that is not personal says, prints and opens (PinesMesa).
 // Codes exist only in this panel's memory: the server keeps a digest, never the code itself.
-const PerfilesCodigosPanel = ({ codes, conferenceName, describe, onDismiss, message = null, help = null }) => {
+const PerfilesCodigosPanel = ({ codes, conferenceName, describe, onDismiss, message = null, help = null, title = null, instructions = null, onlyOnce = null,
+  link: linkOf = row => signInLink(row.codigo) }) => {
   const { t } = useTranslation();
   const confirm = useConfirm();
   const { addToast } = useToast();
@@ -113,7 +115,7 @@ const PerfilesCodigosPanel = ({ codes, conferenceName, describe, onDismiss, mess
         <div>
           <h3 id="perfiles-codes-title" className="perfiles-title">
             <KeyRound size={18} aria-hidden="true" />
-            {t('profiles.codes.title', { total: rows.length })}
+            {title || t('profiles.codes.title', { total: rows.length })}
           </h3>
           <p className="perfiles-help">{help || t('profiles.codes.help')}</p>
         </div>
@@ -140,7 +142,7 @@ const PerfilesCodigosPanel = ({ codes, conferenceName, describe, onDismiss, mess
 
       <div className="perfiles-message perfiles-message-warning" role="note">
         <AlertTriangle size={16} aria-hidden="true" />
-        <span>{t('profiles.codes.onlyOnce')}</span>
+        <span>{onlyOnce || t('profiles.codes.onlyOnce')}</span>
       </div>
 
       <div className="perfiles-codes-list">
@@ -170,13 +172,13 @@ const PerfilesCodigosPanel = ({ codes, conferenceName, describe, onDismiss, mess
       {printing && createPortal(
         <div className="perfiles-print-sheet">
           <h1>{conferenceName}</h1>
-          <p>{t('profiles.print.instructions', { url: window.location.origin + window.location.pathname + '?mode=join' })}</p>
+          <p>{instructions || t('profiles.print.instructions', { url: window.location.origin + window.location.pathname + '?mode=join' })}</p>
           <div className="perfiles-print-grid">
             {rows.map(row => (
               <div className="perfiles-print-card" key={row.id}>
                 <strong>{row.nombre}</strong>
                 <span>{[row.role, row.committee, row.country, row.team].filter(Boolean).join(' · ')}</span>
-                <QRCodeSVG value={signInLink(row.codigo)} size={104} level="M" marginSize={1} title={row.codigo} />
+                <QRCodeSVG value={linkOf(row)} size={104} level="M" marginSize={1} title={row.codigo} />
                 <span className="perfiles-print-code">{row.codigo}</span>
               </div>
             ))}

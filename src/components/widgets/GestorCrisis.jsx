@@ -315,7 +315,7 @@ function OnAir({ event, crisis, paises, run, onEdit }) {
         <span className="crisis-muted crisis-num">{formatTime(event.at)}</span>
       </div>
       <div className="crisis-onair-title">{event.title}</div>
-      {picture && <img src={picture} alt="" />}
+      {picture && <img className="crisis-picture" src={picture} alt="" />}
       {event.text && <p className="crisis-onair-text" style={{ margin: 0 }}>{event.text}</p>}
       {event.source && <span className="crisis-muted">{t('crisisRoom.sourceLabel', { source: event.source })}</span>}
       {event.countries.length > 0 && <div className="crisis-meta"><span className="crisis-muted">{t('crisisRoom.involved')}</span><CrisisCountries names={event.countries} paises={paises} /></div>}

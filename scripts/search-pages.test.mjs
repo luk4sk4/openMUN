@@ -34,6 +34,17 @@ test('a legal page says everything its React page says', () => {
   }
 });
 
+test('the guide and the debates page say their own texts, all of them', () => {
+  const { pistas } = SEARCH_PAGES.find(page => page.path === '/aprender').texts;
+  for (const { secciones, glosario } of Object.values(pistas)) {
+    for (const { titulo } of secciones) assert.ok(html['/aprender'].includes(`<h3>${titulo}</h3>`), titulo);
+    for (const [word] of glosario) assert.ok(html['/aprender'].includes(`<strong>${word}:</strong>`), word);
+  }
+  const { mociones } = SEARCH_PAGES.find(page => page.path === '/debates').texts;
+  for (const motion of mociones) assert.ok(html['/debates'].includes(`<li>${motion}</li>`), motion);
+  for (const path of ['/aprender', '/debates']) assert.doesNotMatch(html[path], /undefined|\[object/);
+});
+
 test('the sitemap and both Nginx sites know the same pages', () => {
   const sitemap = [...read('public/sitemap.xml').matchAll(/<loc>(.*)<\/loc>/g)].map(match => match[1]);
   assert.deepEqual(sitemap.sort(), [`${SITE}/`, ...SEARCH_PAGES.map(page => SITE + page.path)].sort());
@@ -41,7 +52,16 @@ test('the sitemap and both Nginx sites know the same pages', () => {
   for (const site of ['openmun', 'pruebas']) {
     const found = read(`backend/luax/deploy/${site}.nginx.conf`).match(/location ~ \^\/\(([\w|-]+)\)\$ \{/);
     assert.deepEqual(found?.[1].split('|').sort(), names, site);
+    // With a slash at the end they used to answer the home page: they go to the address without it.
+    const slash = read(`backend/luax/deploy/${site}.nginx.conf`).match(/location ~ \^\/\(([\w|-]+)\)\/\$ \{([^}]*)\}/);
+    assert.deepEqual(slash?.[1].split('|').sort(), names, `${site}, with a slash at the end`);
+    assert.match(slash[2], /return 301 \/\$1\$is_args\$args;/);
   }
+});
+
+test('the app asks nothing of another site: the security headers would block it', () => {
+  assert.doesNotMatch(read('vite.config.js'), /googleapis|gstatic/);
+  assert.doesNotMatch(read('src/components/widgets/ImportarPaises.jsx'), /import\('https?:/);
 });
 
 test('a missing text or an unrecognised index.html stops the build', () => {

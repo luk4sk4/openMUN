@@ -11,7 +11,7 @@ test('a delegation may abstain only in a substantive vote and when not present a
   assert.equal(motivoSinAbstencion(presente, { tipoVotacion: 'substantive' }), null);
   assert.equal(motivoSinAbstencion(votando, { tipoVotacion: 'substantive' }), 'ui.presentAndVotingCannotAbstain2');
   assert.equal(motivoSinAbstencion(presente, { tipoVotacion: 'procedural' }), 'ui.proceduralVoteAbstentionsAreNotAllowed');
-  assert.equal(motivoSinAbstencion(presente, {}), 'ui.proceduralVoteAbstentionsAreNotAllowed', 'a vote is procedural until the Mesa says otherwise');
+  assert.equal(motivoSinAbstencion(presente, {}), null, 'a vote is on a text until the Mesa says otherwise, as its own screen shows');
 });
 
 test('an amendment the server refused is not reported as a lost connection', () => {

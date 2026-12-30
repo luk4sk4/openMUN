@@ -1,28 +1,23 @@
 import i18n from '../../languages/index.js';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { 
-  Dices, 
-  RotateCw, 
- 
-  UserPlus, 
-  Volume2, 
-  VolumeX, 
-  Users, 
-  History, 
-  CheckCircle2, 
-  HelpCircle, 
-  Shuffle, 
-  Filter, 
-  ChevronRight, 
-  Trash2, 
+import {
+  Dices,
+  RotateCw,
+  UserPlus,
+  Volume2,
+  VolumeX,
+  History,
+  CheckCircle2,
+  HelpCircle,
+  Shuffle,
+  Trash2,
   Layers,
-  ArrowRight,
-  TrendingDown,
   Clock,
-  Play,
-  RotateCcw
+  RotateCcw,
+  X
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { useColas } from '../../hooks/useColas';
 import CountryFlag from '../common/CountryFlag';
 import { useTranslation } from 'react-i18next';
 import { playTickSound, playFanfareSound } from '../../utils/audioAlerts';
@@ -38,11 +33,10 @@ const SelectorAleatorio = () => {
   const { t } = useTranslation();
   const { 
     paises, 
-    oradoresCola, 
-    agregarOrador, 
     registroIntervenciones, 
     registrarIntervencion 
   } = useSession();
+  const { agregar } = useColas();
 
   // Estados del Widget
   const [modoVista, setModoVista] = useState('ruleta'); // 'ruleta' | 'tarjeta'
@@ -195,13 +189,6 @@ const SelectorAleatorio = () => {
     ctx.strokeStyle = '#60a5fa';
     ctx.lineWidth = 3;
     ctx.stroke();
-
-    // Icono central
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '14px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('⚖️', 0, 1);
 
     ctx.restore();
 
@@ -367,7 +354,7 @@ const SelectorAleatorio = () => {
   // Añadir directamente a la cola GSL
   const handleAnadirAGSL = () => {
     if (!paisSeleccionado) return;
-    agregarOrador(paisSeleccionado);
+    agregar(paisSeleccionado, 'GSL');
     triggerFeedback(`${paisSeleccionado.nombre} ${t('random.addedGSLFeedback', 'añadido a la Lista GSL')}`);
   };
 
@@ -468,9 +455,9 @@ const SelectorAleatorio = () => {
               outline: 'none'
             }}
           >
-            <option value="PRESENTES">🟢 {t('random.onlyPresent', 'Solo Presentes')}</option>
-            <option value="MENOS_INTERVENCIONES">📉 {t('random.leastInterventions', 'Menos Participación')}</option>
-            <option value="TODOS">🌐 {t('random.allDelegations', 'Todas las Delegaciones')}</option>
+            <option value="PRESENTES">{t('random.onlyPresent', 'Solo Presentes')}</option>
+            <option value="MENOS_INTERVENCIONES">{t('random.leastInterventions', 'Menos Participación')}</option>
+            <option value="TODOS">{t('random.allDelegations', 'Todas las Delegaciones')}</option>
           </select>
         </div>
 
@@ -614,7 +601,7 @@ const SelectorAleatorio = () => {
                 }}
               >
                 <RotateCcw size={13} />
-                {t('ui.resetRound')}{paisesExcluidosRonda.length} {t('ui.drawn')}
+                {t('counts.drawn', { count: paisesExcluidosRonda.length })}
               </button>
             )}
           </div>
@@ -785,7 +772,7 @@ const SelectorAleatorio = () => {
                   {paisSeleccionado.nombre}
                 </div>
                 <div style={{ fontSize: '0.68rem', color: 'var(--muted-text)' }}>
-                  {mapaIntervenciones[paisSeleccionado.nombre] || 0} {t('random.previousInterventions', 'intervenciones previas')}
+                  {t('counts.previousSpeeches', { count: mapaIntervenciones[paisSeleccionado.nombre] || 0 })}
                 </div>
               </div>
             </div>
@@ -943,7 +930,7 @@ const SelectorAleatorio = () => {
                   <Trash2 size={14} />
                 </button>
               )}
-              <button
+              <button aria-label={t('common.close')}
                 onClick={() => setMostrarHistorial(false)}
                 style={{
                   background: 'transparent',
@@ -955,7 +942,7 @@ const SelectorAleatorio = () => {
                   padding: '0 4px'
                 }}
               >
-                ✕
+                <X size={14} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -1001,7 +988,7 @@ const SelectorAleatorio = () => {
 
                   <button
                     onClick={() => {
-                      agregarOrador(item.pais);
+                      agregar(item.pais, 'GSL');
                       triggerFeedback(`${item.pais.nombre} ${t('random.addedGSLFeedback', 'añadido a la Lista GSL')}`);
                     }}
                     title={t('ui.addToGsl')}

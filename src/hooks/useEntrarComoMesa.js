@@ -4,7 +4,7 @@ import { luaxAccess } from '../services/luaxAccess.js';
 import { useLiveRoom } from '../context/LiveRoomContext';
 import { useSession } from '../context/SessionContext';
 import { useToast } from '../context/ToastContext';
-import { SESSION_STORAGE_KEYS } from '../utils/sessionValidator';
+import { dejarComite } from '../utils/almacen';
 
 export const limpiarParametrosDeEntrada = () => {
   try {
@@ -15,21 +15,18 @@ export const limpiarParametrosDeEntrada = () => {
 };
 
 // Entrar como Mesa en un comité con una sesión de Mesa ya abierta (código personal o PIN de
-// Mesa): carga el comité y lleva al panel de Mesa. Los mismos pasos que desde la conferencia.
+// Mesa): carga el comité, lleva al panel de Mesa y entra en su sala. Los mismos pasos que desde la
+// conferencia: un comité de conferencia se modera Online, y lo que se hiciera antes de entrar en la sala se
+// perdería al entrar, porque manda lo que tiene el servidor.
 export function useEntrarComoMesa() {
   const { t } = useTranslation();
-  const { setViewMode } = useLiveRoom();
+  const { setViewMode, enterRoomAsChair } = useLiveRoom();
   const { establecerEstadoComiteCompleto, cambiarTipoSesion } = useSession();
   const { addToast } = useToast();
 
   return useCallback(async ({ committeeId, conferenceId }) => {
     const committee = await luaxAccess.getCommittee(committeeId, conferenceId);
-    const previous = localStorage.getItem('openmun_current_comite_id') || localStorage.getItem('openmun_last_room_id');
-    if (previous && previous.toLowerCase() !== committeeId) {
-      SESSION_STORAGE_KEYS.forEach(key => { try { localStorage.removeItem(key); } catch { /* storage unavailable */ } });
-      window.dispatchEvent(new Event('storage'));
-      window.dispatchEvent(new CustomEvent('openmun_session_cleared'));
-    }
+    dejarComite(committeeId);
     localStorage.setItem('openmun_current_comite_id', committeeId);
     localStorage.setItem('openmun_current_conf_id', conferenceId);
     localStorage.setItem('openmun_mesa_activa', 'true');
@@ -54,5 +51,6 @@ export function useEntrarComoMesa() {
     limpiarParametrosDeEntrada();
     addToast({ type: 'success', title: t('ui.sessionLoadedSuccessfully'), message: t('ui.youHaveJoinedTheChairOf', { v0: name }), duration: 4000 });
     setViewMode('chair');
-  }, [t, setViewMode, establecerEstadoComiteCompleto, cambiarTipoSesion, addToast]);
+    await enterRoomAsChair();
+  }, [t, setViewMode, enterRoomAsChair, establecerEstadoComiteCompleto, cambiarTipoSesion, addToast]);
 }

@@ -52,6 +52,44 @@ test('on a phone a notice does not cover the tabs', { timeout: 60_000 }, async (
   } finally { await close(); }
 });
 
+test('notices stay clear of the tabs, the session state and the menu, three at a time', { timeout: 60_000 }, async () => {
+  const { page, close } = await open();
+  try {
+    await page.locator('.dashboard-tabs-scroll button', { hasText: 'GSL' }).click();
+    await page.locator('.dashboard-committee-context').first().waitFor();
+    await page.evaluate(() => ['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco'].forEach(message =>
+      window.dispatchEvent(new CustomEvent('openmun_toast', { detail: { message, type: message === 'Cinco' ? 'error' : 'info', duration: 3000 } }))));
+    const notices = page.locator('.toast-region').locator('[role="status"], [role="alert"]');
+    await notices.first().waitFor();
+    await page.waitForTimeout(400); // they slide in
+    assert.deepEqual((await notices.allInnerTexts()).map(text => text.trim()), ['Uno', 'Dos', 'Cinco'], 'the error does not wait');
+    const bar = await page.locator('.dashboard-committee-context').first().boundingBox();
+    assert.ok((await notices.first().boundingBox()).y > bar.y + bar.height);
+    await page.getByText('Cuatro').waitFor();
+  } finally { await close(); }
+});
+
+test('deleting the session asks in a dialog that Escape closes', { timeout: 60_000 }, async () => {
+  const { page, close } = await open();
+  try {
+    const remove = async () => {
+      await page.locator('.dashboard-sidebar-toggle').last().click();
+      await page.getByRole('button', { name: /Gestión de Sesión/ }).first().click();
+      await page.getByRole('menuitem', { name: /Eliminar/ }).click();
+      await page.getByRole('dialog', { name: '¿Eliminar sesión y datos locales?' }).waitFor();
+    };
+    const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('openmun_paises') || '[]').length);
+    await remove();
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    assert.equal(await stored(), 1);
+    await remove();
+    await page.getByRole('dialog').getByRole('button', { name: 'Eliminar sesión' }).click();
+    await page.getByText('¡Sesión eliminada!').waitFor();
+    assert.equal(await stored(), 0);
+  } finally { await close(); }
+});
+
 test('Local mode with the committee of an old room open does not say the session expired', { timeout: 60_000 }, async () => {
   const { page, close } = await open(1440, { openmun_current_comite_id: 'old-room', openmun_current_conf_id: 'old-conf' });
   try {

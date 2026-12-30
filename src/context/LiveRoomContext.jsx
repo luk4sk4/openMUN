@@ -3,10 +3,14 @@ import { useTranslation } from 'react-i18next';
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import liveRoom, { MSG_TYPES, generateRoomCode, DEFAULT_ROOM_SETTINGS, isOwnNote } from '../services/liveRoom';
 import { useConfirm } from './ConfirmContext';
-import { limpiarDatosSesionPrevia } from '../utils/sessionValidator';
+import { dejarComite, guardar } from '../utils/almacen';
+import { nombreEnNota } from '../utils/mensajeria';
 import { luaxAccess } from '../services/luaxAccess';
 import { salaRapida, leaveLuax, entradaDeMesa } from '../services/luaxRealtime';
 import { SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
+import { esAccionPuntuacion } from '../../backend/luax/src/shared/puntuacion.mjs';
+import { guardarSinSala } from '../services/colaPuntuacion';
+import { canalLocal } from '../services/canalLocal';
 import {
   resultadoEnvio, delegacionGuardada, guardarDelegacion, delegacionAlEntrar, delegacionTrasRespuesta, mensajeErrorSala,
   sesionGuardada, pantallaInicial, avisoDeConexion
@@ -62,7 +66,6 @@ export const LiveRoomProvider = ({ children }) => {
     if (typeof window === 'undefined') return generateRoomCode();
     const urlRoom = new URLSearchParams(window.location.search).get('room');
     const prevRoom = localStorage.getItem('openmun_last_room_id');
-    if (urlRoom && prevRoom && urlRoom.trim().toUpperCase() !== prevRoom.trim().toUpperCase()) limpiarDatosSesionPrevia();
     return urlRoom || prevRoom || generateRoomCode();
   });
 
@@ -97,18 +100,34 @@ export const LiveRoomProvider = ({ children }) => {
     }
   });
   const [unreadNotesCount, setUnreadNotesCount] = useState(0);
-  const [speakingRequests, setSpeakingRequests] = useState([]);
+  const [bandeja, setSpeakingRequests] = useState([]);
+  // Las que llevan más tiempo esperando, primero: así las atiende la Mesa.
+  const speakingRequests = useMemo(() => [...bandeja].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0)), [bandeja]);
+  // Las de esta delegación: las que esperan y lo que la Mesa decidió de las demás.
+  const [misSolicitudes, setMisSolicitudes] = useState([]);
+  const [solicitudesResueltas, setSolicitudesResueltas] = useState([]);
   const [enmiendasPropuestas, setEnmiendasPropuestas] = useState([]);
   const [remoteSessionState, setRemoteSessionState] = useState(null);
   const [isLiveModalOpen, setIsLiveModalOpen] = useState(false);
+  const ventanaOnlineRef = useRef(false);
+  useEffect(() => { ventanaOnlineRef.current = isLiveModalOpen; }, [isLiveModalOpen]);
   const [liveModalTab, setLiveModalTab] = useState('SALA');
 
   useEffect(() => {
-    if (role === 'chair' || role === 'none') localStorage.setItem('openmun_notes', JSON.stringify(notes));
+    if (role === 'chair' || role === 'none') guardar('openmun_notes', notes);
   }, [notes, role]);
+
+  // De vuelta al panel de Mesa desde otra pantalla: SessionContext recupera la puntuación guardada aquí.
+  useEffect(() => {
+    if (viewMode === 'chair' && role === 'none') window.dispatchEvent(new CustomEvent('openmun_vista_mesa'));
+  }, [viewMode, role]);
 
   const roleRef = useRef(role);
   const countryRef = useRef(clientCountry);
+  const viewModeRef = useRef(viewMode);
+  viewModeRef.current = viewMode;
+  const ajustesRef = useRef(roomSettings);
+  ajustesRef.current = roomSettings;
   useEffect(() => { roleRef.current = role; countryRef.current = clientCountry; }, [role, clientCountry]);
 
   // Una sesión importada trae sus ajustes de sala, contraseñas y notas.
@@ -151,18 +170,28 @@ export const LiveRoomProvider = ({ children }) => {
 
   // Quien muestra el debate (SessionContext) recibe aquí cada estado del servidor.
   const stateReceiverRef = useRef(null);
-  const setStateReceiver = useCallback(receiver => { stateReceiverRef.current = receiver; }, []);
+  // El estado que llega antes de que la vista del rol esté montada (se carga al entrar) la espera aquí.
+  const estadoEnEsperaRef = useRef(null);
+  const setStateReceiver = useCallback(receiver => {
+    stateReceiverRef.current = receiver;
+    if (!receiver || !estadoEnEsperaRef.current) return;
+    receiver(estadoEnEsperaRef.current, { servidor: true });
+    estadoEnEsperaRef.current = null;
+  }, []);
   const entregarEstado = useCallback((state, meta) => {
     setRemoteSessionState(state);
     if (Array.isArray(state?.enmiendasPropuestas)) setEnmiendasPropuestas(state.enmiendasPropuestas);
     if (state?.speakingRequests) setSpeakingRequests(state.speakingRequests);
     if (state?.roomSettings) setRoomSettings(prev => ({ ...prev, ...state.roomSettings }));
-    stateReceiverRef.current?.(state, meta);
+    if (stateReceiverRef.current) stateReceiverRef.current(state, meta);
+    else if (meta?.servidor) estadoEnEsperaRef.current = state;
   }, []);
 
   // Solicitudes y propuestas ya vistas, para avisar a la Mesa y a la Secretaría solo de las nuevas.
   const vistosRef = useRef({ solicitudes: null, propuestas: null });
 
+  const notesRef = useRef(notes);
+  notesRef.current = notes;
   const lastNotificationRef = useRef({ text: '', timestamp: 0 });
   const addNotification = useCallback((text, type = 'info') => {
     if (!text) return;
@@ -197,9 +226,9 @@ export const LiveRoomProvider = ({ children }) => {
           const sala = String(data.roomId || '');
           setRoomId(sala);
           setSalaRapidaInfo(salaRapida(sala.toLowerCase()));
-          localStorage.setItem('openmun_last_room_id', sala);
+          guardar('openmun_last_room_id', sala);
           // Si se recarga la página, este navegador vuelve a entrar en la sala solo (ver más abajo).
-          localStorage.setItem(SALA_EN_VIVO, sala.toLowerCase());
+          guardar(SALA_EN_VIVO, sala.toLowerCase());
         }
         if (data.role === 'delegate') {
           // Solo la delegación que da el servidor. Si no da ninguna, se le pide la que esta persona
@@ -214,7 +243,8 @@ export const LiveRoomProvider = ({ children }) => {
         if (Array.isArray(data.connectedPeers)) setConnectedPeers(data.connectedPeers);
         if (data.roomSettings) setRoomSettings(prev => ({ ...prev, ...data.roomSettings }));
         if (data.speakingRequests) setSpeakingRequests(data.speakingRequests);
-        addNotification(volvio ? t('connection.restored')
+        // Quien aún tiene que elegir su delegación ya ve que ha entrado; al elegirla se le confirma.
+        if (volvio || data.role !== 'delegate' || data.country) addNotification(volvio ? t('connection.restored')
           : data.role === 'chair' ? t('ui.liveRoomStartedSuccessfully', { v0: data.roomId })
             : data.country ? t('ui.connectedToTheRoomAs', { v0: data.country })
               : t('connection.connectedAs', { v0: t(`connection.roles.${data.role}`, { defaultValue: data.role }) }), 'success');
@@ -230,7 +260,7 @@ export const LiveRoomProvider = ({ children }) => {
         const motivo = mensajeErrorSala(data, t, 'join');
         setError(motivo);
         setConnectionStatus('error');
-        addNotification(motivo, 'error');
+        if (liveRoom.role === 'delegate') addNotification(motivo, 'error'); // a los demás se lo dice AvisoConexion
         return;
       }
 
@@ -248,7 +278,7 @@ export const LiveRoomProvider = ({ children }) => {
           setViewMode('join');
           setError(t('connection.sessionEndedParticipant'));
         }
-        addNotification(eraMesa ? t('connection.sessionEndedChair') : t('connection.sessionEndedParticipant'), 'warning');
+        if (!eraMesa) addNotification(t('connection.sessionEndedParticipant'), 'warning'); // a la Mesa se lo dice AvisoConexion
         return;
       }
 
@@ -270,6 +300,7 @@ export const LiveRoomProvider = ({ children }) => {
       if (event !== 'message') return;
       const message = data;
       if (message.type === MSG_TYPES.SELECT_COUNTRY_RESULT) {
+        if (message.payload?.success) setMisSolicitudes(message.payload.requests || []);
         const pais = delegacionTrasRespuesta(message.payload);
         if (pais !== null) {
           setClientCountry(pais);
@@ -277,7 +308,7 @@ export const LiveRoomProvider = ({ children }) => {
         }
         if (!message.payload?.success) {
           addNotification(message.payload?.message ? mensajeErrorSala(message.payload, t) : t('ui.errorSelectingCountry'), 'error');
-        } else if (pais) addNotification(t('ui.assignedDelegation', { v0: pais }), 'success');
+        } else if (pais && !message.payload.alEntrar) addNotification(t('ui.assignedDelegation', { v0: pais }), 'success');
       } else if (message.type === MSG_TYPES.SYNC_STATE) {
         entregarEstado(message.payload, message.servidor ? { servidor: true, applied: message.applied } : undefined);
         if (['chair', 'secretariat'].includes(liveRoom.role)) {
@@ -285,9 +316,12 @@ export const LiveRoomProvider = ({ children }) => {
           const vistos = vistosRef.current;
           const solicitudes = message.payload?.speakingRequests || [];
           const propuestas = message.payload?.enmiendasPropuestas || [];
-          if (vistos.solicitudes) {
+          // «Mesa privada» ya las tiene a la vista: en su cola o en la cuenta de «Solicitudes».
+          if (vistos.solicitudes && viewModeRef.current !== 'secretariat') {
             for (const req of solicitudes.filter(r => !vistos.solicitudes.has(r.id))) {
-              addNotification(t('ui.requestedASpeakingTurn', { v0: req.country, v1: tipoSolicitud(req.speechType) }), 'info');
+              const clave = { POINT: 'liveRoom.newPoint', MOTION: 'liveRoom.newMotion', POINT_MOTION: 'liveRoom.newMotion' }[req.speechType];
+              const que = req.details?.tipo ? t(`sessionValues.${req.details.tipo}`, { defaultValue: req.details.tipo }) : tipoSolicitud(req.speechType);
+              addNotification(clave ? t(clave, { country: req.country, what: que }) : t('ui.requestedASpeakingTurn', { v0: req.country, v1: que }), 'info');
             }
             for (const prop of propuestas.filter(a => !vistos.propuestas.has(a.id))) {
               addNotification(t('liveRoom.newAmendmentProposal', { v0: prop.paisProponente }), 'info');
@@ -297,27 +331,48 @@ export const LiveRoomProvider = ({ children }) => {
           vistos.propuestas = new Set(propuestas.map(a => a.id));
         }
       } else if (message.type === MSG_TYPES.ROOM_SETTINGS_UPDATED) {
+        // A quien los cambió ya se le dice que están guardados; aquí llega lo mismo que tiene puesto.
+        const nuevos = Object.entries(message.payload || {}).some(([clave, valor]) => ajustesRef.current[clave] !== valor);
         setRoomSettings(prev => ({ ...prev, ...message.payload }));
-        addNotification(t('ui.roomSettingsAndPermissionsUpdated'), 'info');
+        if (nuevos) addNotification(t('ui.roomSettingsAndPermissionsUpdated'), 'info');
+      } else if (message.type === MSG_TYPES.MY_REQUESTS) {
+        const { requests = [], resolved } = message.payload || {};
+        setMisSolicitudes(requests);
+        if (resolved) {
+          const enLista = resolved.outcome === 'accept' && ['GSL', 'CAUCUS'].includes(resolved.speechType);
+          // Un turno concedido ya se ve en su tarjeta, y una respuesta avisa al llegar su nota.
+          if (!enLista) setSolicitudesResueltas(prev => [resolved, ...prev.filter(s => s.id !== resolved.id)].slice(0, 5));
+          const que = resolved.tipo ? t(`sessionValues.${resolved.tipo}`, { defaultValue: resolved.tipo }) : tipoSolicitud(resolved.speechType);
+          if (resolved.speechType === 'AMENDMENT') {
+            addNotification(t(`myTurn.amendment.${resolved.outcome}`), ['accept', 'passed'].includes(resolved.outcome) ? 'success' : 'warning');
+          } else if (['passed', 'failed', 'notVoted', 'withdrawn'].includes(resolved.outcome)) {
+            addNotification(t(`myTurn.toast.${resolved.outcome}`, { what: resolved.tema && resolved.tema !== resolved.tipo ? resolved.tema : que }), resolved.outcome === 'passed' ? 'success' : 'info');
+          } else if (resolved.outcome !== 'answer') {
+            const enPizarra = resolved.outcome === 'accept' && ['MOTION', 'POINT_MOTION'].includes(resolved.speechType);
+            addNotification(t(enLista ? 'myTurn.toast.listed' : enPizarra ? 'myTurn.toast.onBoard' : resolved.outcome === 'accept' ? 'myTurn.toast.accepted' : 'myTurn.toast.refused', { what: que }),
+              resolved.outcome === 'accept' ? 'success' : 'warning');
+          }
+        }
       } else if (message.type === MSG_TYPES.SPEAKING_PROCESSED) {
         // El servidor responde con el resultado (modo); el texto se elige aquí, en el idioma de cada persona.
         const { success, mode, speechType, message: msgText } = message.payload || {};
         const textoPorModo = mode === 'disabled'
           ? (speechType === 'CAUCUS' ? t('ui.theChairHasClosedModeratedCaucusRequests')
             : speechType === 'GSL' ? t('ui.theChairHasClosedSpeakersListRequests') : t('ui.theChairHasDisabledMotionSubmissions'))
-          : mode === 'direct' ? (speechType === 'CAUCUS' ? t('ui.youHaveJoinedTheCaucusList') : t('ui.youHaveJoinedTheSpeakersList'))
-            : mode === 'amendment' ? t('ui.amendmentSentToTheChairForReview')
-              : mode === 'point' ? t('liveRoom.pointSent')
-                : mode === 'approval' ? t('liveRoom.requestSentForApproval') : null;
-        addNotification(msgText || textoPorModo || (success ? t('ui.requestProcessed') : t('ui.couldNotProcess')), success ? 'success' : 'warning');
+          : null;
+        // Lo que llegó ya se ve donde se pidió: «Tus solicitudes», la tarjeta de la lista o el formulario de la enmienda.
+        if (success) return;
+        addNotification(msgText || textoPorModo || t('ui.couldNotProcess'), 'warning');
       } else if (message.type === MSG_TYPES.NOTE_RECEIVED) {
         const nota = message.payload;
+        // Una nota que cambia (Staff la aprueba) no es otra nota nueva para quien ya la tenía.
+        const yaEstaba = notesRef.current.some(n => n.id === nota.id);
         setNotes(prev => prev.some(n => n.id === nota.id)
           ? prev.map(n => n.id === nota.id ? { ...n, ...nota } : n)
           : [nota, ...prev]);
-        if (nota?.type !== 'speaker_annotation' && !isOwnNote(nota, roleRef.current, countryRef.current)) {
+        if (!yaEstaba && nota?.type !== 'speaker_annotation' && !isOwnNote(nota, roleRef.current, countryRef.current)) {
           setUnreadNotesCount(prev => prev + 1);
-          addNotification(t('ui.newNoteFrom', { v0: nota.from }), 'info');
+          addNotification(t('ui.newNoteFrom', { v0: nombreEnNota(nota.from, t) }), 'info');
         }
       } else if (message.type === 'CRISIS') {
         // A new event the room did not have: one notice, in each person's language.
@@ -328,20 +383,39 @@ export const LiveRoomProvider = ({ children }) => {
     return unsubscribe;
   }, [addNotification, entregarEstado, tipoSolicitud, t]);
 
+  useEffect(() => {
+    const alGuardar = ({ detail }) => addNotification(t('session.previousKept', { name: detail.nombre || t('ui.committee') }), 'info');
+    const sinEspacio = () => addNotification(t('session.browserFull'), 'error');
+    window.addEventListener('openmun_comite_guardado', alGuardar);
+    window.addEventListener('openmun_sin_espacio', sinEspacio);
+    return () => {
+      window.removeEventListener('openmun_comite_guardado', alGuardar);
+      window.removeEventListener('openmun_sin_espacio', sinEspacio);
+    };
+  }, [addNotification, t]);
+
   // Contraseñas y ajustes de esta Mesa: se guardan para la próxima vez que abra la sala.
   useEffect(() => {
-    localStorage.setItem('openmun_secret_pass', secretPassword);
-    localStorage.setItem('openmun_backroom_pass', backroomPassword);
-    localStorage.setItem('openmun_staff_pass', staffPassword);
+    guardar('openmun_secret_pass', secretPassword);
+    guardar('openmun_backroom_pass', backroomPassword);
+    guardar('openmun_staff_pass', staffPassword);
   }, [secretPassword, backroomPassword, staffPassword]);
 
   useEffect(() => {
-    localStorage.setItem('openmun_room_settings', JSON.stringify(roomSettings));
+    guardar('openmun_room_settings', roomSettings);
   }, [roomSettings]);
 
   const enSala = ['connected', 'reconnecting'].includes(connectionStatus);
   // Esta Mesa está en la sala en vivo de su comité.
   const chairInRoom = role === 'chair' && enSala;
+
+  // «Mesa privada» abierta desde esta Mesa (?mode=secretariat&local=true) es ella misma en otra pestaña:
+  // va a donde va la principal, con su sesión, y en Local comparten el debate por canalLocal.
+  const [abiertaPorLaMesa] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('mode') === 'secretariat' && params.get('local') === 'true';
+  });
+  const esPestanaDeMesa = viewMode === 'chair' || (viewMode === 'secretariat' && abiertaPorLaMesa);
 
   // Lo enviado sin conexión no llega: se dice claramente.
   const avisarNoEnviado = useCallback(() => {
@@ -384,7 +458,8 @@ export const LiveRoomProvider = ({ children }) => {
 
   // La Mesa entra en la sala en vivo de su comité. Si es un comité sin conferencia, pregunta antes de
   // crearle una. alEmpezar: se llama cuando la entrada empieza (no, si la Mesa prefiere seguir en Local).
-  const enterRoomAsChair = useCallback(async ({ alEmpezar } = {}) => {
+  // enSilencio: un intento automático; mientras siga sin haber red, no avisa otra vez.
+  const enterRoomAsChair = useCallback(async ({ alEmpezar, enSilencio = false } = {}) => {
     let sala = roomId || generateRoomCode();
     if (luaxAccess && entradaDeMesa(sala) === 'crear') {
       const crear = await confirm({
@@ -417,13 +492,17 @@ export const LiveRoomProvider = ({ children }) => {
       if (codigoOcupado) {
         const nuevo = generateRoomCode();
         setRoomId(nuevo);
-        localStorage.setItem('openmun_last_room_id', nuevo);
+        guardar('openmun_last_room_id', nuevo);
       }
       const mensaje = codigoOcupado ? t('connection.roomCodeTaken') : mensajeErrorSala(err, t, 'chair');
       setError(mensaje);
       setFaltaPinMesa(err?.status === 401);
       setConnectionStatus('error');
-      addNotification(`${t('connection.startFailed')}: ${mensaje}`, 'error');
+      const red = !err?.status || err.status === 503;
+      setSinRed(red);
+      // Se dice una vez: en la ventana «Online» si está abierta, o en AvisoConexion si esta Mesa estaba en la sala.
+      const yaSeDice = ventanaOnlineRef.current || localStorage.getItem(SALA_EN_VIVO) === comiteActual();
+      if (!yaSeDice && (!enSilencio || !red)) addNotification(`${t('connection.startFailed')}: ${mensaje}`, 'error');
       return false;
     }
   }, [roomId, secretPassword, backroomPassword, staffPassword, roomSettings, addNotification, confirm, t]);
@@ -444,6 +523,7 @@ export const LiveRoomProvider = ({ children }) => {
 
   // Sale solo esta Mesa: la sala sigue abierta para las delegaciones y las demás Mesas.
   const leaveRoomAsChair = useCallback(() => {
+    canalLocal.salirDeSala();
     liveRoom.destroy();
     localStorage.removeItem(SALA_EN_VIVO);
     setConnectionStatus('disconnected');
@@ -455,16 +535,44 @@ export const LiveRoomProvider = ({ children }) => {
   // Una Mesa que recarga la página con la sala en vivo vuelve a entrar sola (también en una sala
   // rápida): así lo que haga después llega a la sala. SALA_EN_VIVO solo existe mientras este
   // navegador está en la sala como Mesa.
+  const [sinRed, setSinRed] = useState(false);
+  useEffect(() => {
+    if (!sinRed || connectionStatus !== 'error' || !esPestanaDeMesa || localStorage.getItem(SALA_EN_VIVO) !== comiteActual()) return;
+    // Recargó sin conexión: se vuelve a entrar en cuanto la hay, sin que la Mesa tenga que hacer nada.
+    const reintentar = () => enterRoomAsChair({ enSilencio: true });
+    const espera = setTimeout(reintentar, 10_000);
+    window.addEventListener('online', reintentar);
+    return () => { clearTimeout(espera); window.removeEventListener('online', reintentar); };
+  }, [sinRed, connectionStatus, esPestanaDeMesa, enterRoomAsChair]);
   const reentradaRef = useRef(false);
   useEffect(() => {
     if (!luaxAccess || reentradaRef.current) return;
     reentradaRef.current = true;
     const cid = comiteActual();
-    if (!cid || localStorage.getItem(SALA_EN_VIVO) !== cid || viewMode !== 'chair') return;
+    if (!cid || localStorage.getItem(SALA_EN_VIVO) !== cid || !esPestanaDeMesa) return;
     if (!luaxAccess.hasChair(cid) && !salaRapida(cid)) return;
     enterRoomAsChair();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const puedeSerDeLaMesa = esPestanaDeMesa && (role === 'none' || role === 'chair');
+  useEffect(() => {
+    if (!puedeSerDeLaMesa) canalLocal.ponerModo('fuera');
+    else if (!chairInRoom) canalLocal.ponerModo('local');
+    else {
+      const cid = String(liveRoom.roomId || '').toLowerCase();
+      canalLocal.ponerModo('sala', { cid, sesion: luaxAccess?.socketSession(cid, conferenciaActual(), 'chair') || null });
+    }
+  }, [puedeSerDeLaMesa, chairInRoom]);
+  useEffect(() => {
+    canalLocal.escuchar({
+      sala: ({ cid, sesion }) => {
+        if (viewMode !== 'secretariat' || !abiertaPorLaMesa || !sesion || cid !== comiteActual() || connectionStatus === 'connecting') return;
+        if (luaxAccess.adoptSession(sesion)) enterRoomAsChair();
+      },
+      local: () => { if (viewMode === 'secretariat' && abiertaPorLaMesa) leaveRoomAsChair(); }
+    });
+  }, [viewMode, abiertaPorLaMesa, connectionStatus, enterRoomAsChair, leaveRoomAsChair]);
 
   // Cada entrada tiene su número: si esta persona sale mientras aún se conecta, esa entrada ya no cuenta.
   const entradaRef = useRef(0);
@@ -476,16 +584,16 @@ export const LiveRoomProvider = ({ children }) => {
     setError(null);
     try {
       const sala = (targetRoomId || roomId || '').trim();
-      const anterior = localStorage.getItem('openmun_last_room_id');
-      // Otra sala: lo de la anterior se borra antes de entrar.
-      if (anterior && sala && anterior.trim().toUpperCase() !== sala.toUpperCase()) {
-        limpiarDatosSesionPrevia();
+      // Otra sala: lo de la anterior se aparta cuando el servidor deja entrar, y antes de que llegue lo suyo.
+      // Un código mal escrito no toca el comité que hay en este navegador.
+      const alAutorizar = () => {
+        if (sameBrowser || entrada !== entradaRef.current || !dejarComite(sala)) return;
         setNotes([]);
         setSpeakingRequests([]);
         setEnmiendasPropuestas([]);
         setRemoteSessionState(null);
-        window.dispatchEvent(new CustomEvent('openmun_session_cleared'));
-      }
+        estadoEnEsperaRef.current = null;
+      };
 
       // La delegación de esta persona en esta sala, si ya tenía una.
       let pais = '';
@@ -497,16 +605,16 @@ export const LiveRoomProvider = ({ children }) => {
       const comite = comiteActual();
       const sigueDentro = sameBrowser && Boolean(sesionGuardada(luaxAccess, comite, targetRole, conferenciaActual()));
       await liveRoom.join({ roomId: sigueDentro ? comite : sala, role: targetRole, password: sigueDentro ? '' : password,
-        country: pais || null, sameBrowser: sameBrowser && !sigueDentro });
+        country: pais || null, sameBrowser: sameBrowser && !sigueDentro, alAutorizar });
       if (entrada !== entradaRef.current) return false;
       // Esta pestaña ya no es la Mesa de una sala: al recargar no vuelve a entrar como Mesa.
       if (!sameBrowser) localStorage.removeItem(SALA_EN_VIVO);
 
       if (sala) {
-        localStorage.setItem('openmun_last_room_id', sala);
+        guardar('openmun_last_room_id', sala);
         if (!sameBrowser) {
-          localStorage.setItem('openmun_current_comite_id', liveRoom.luaxSession?.committeeId || sala);
-          localStorage.setItem('openmun_user_role', targetRole);
+          guardar('openmun_current_comite_id', liveRoom.luaxSession?.committeeId || sala);
+          guardar('openmun_user_role', targetRole);
         }
         setRoomId(sala);
       }
@@ -529,18 +637,18 @@ export const LiveRoomProvider = ({ children }) => {
       setError(mensajeErrorSala(err, t, 'join'));
       setConnectionStatus('error');
       // La pantalla de este rol ya no se puede usar (al recargar, la sesión había terminado): se entra de nuevo.
-      if (targetRole !== 'delegate' && [401, 403, 404].includes(err?.status)) setViewMode(vista => (vista === targetRole ? 'join' : vista));
+      if (targetRole !== 'delegate' && [400, 401, 403, 404].includes(err?.status)) setViewMode(vista => (vista === targetRole ? 'join' : vista));
       return false;
     }
   }, [roomId, t]);
 
   // «Reintentar»: la misma entrada otra vez, con la sesión de esta pestaña si la hay.
   const volverAEntrar = useCallback(() => {
-    if (viewMode === 'chair' || sesionTerminada?.mesa) return enterRoomAsChair();
+    if (esPestanaDeMesa || sesionTerminada?.mesa) return enterRoomAsChair();
     const entrada = ultimaEntradaRef.current || { targetRoomId: roomId, targetRole: viewMode };
     const sesion = sesionGuardada(luaxAccess, entrada.targetRoomId || roomId, entrada.targetRole, conferenciaActual());
     return joinRoom({ ...entrada, password: sesion ? '' : entrada.password });
-  }, [viewMode, sesionTerminada, roomId, enterRoomAsChair, joinRoom]);
+  }, [esPestanaDeMesa, viewMode, sesionTerminada, roomId, enterRoomAsChair, joinRoom]);
 
   const selectCountry = useCallback((countryName) => {
     if (!countryName?.trim()) return Promise.resolve({ success: false, message: t('ui.invalidCountry') });
@@ -570,6 +678,8 @@ export const LiveRoomProvider = ({ children }) => {
 
   const resetCountrySelection = useCallback(() => {
     setClientCountry('');
+    setMisSolicitudes([]);
+    setSolicitudesResueltas([]);
     guardarDelegacion(liveRoom.roomId || localStorage.getItem('openmun_last_room_id'), '');
     liveRoom.releaseCountry();
   }, []);
@@ -588,8 +698,11 @@ export const LiveRoomProvider = ({ children }) => {
     setViewMode('join');
     setNotes([]);
     setSpeakingRequests([]);
+    setMisSolicitudes([]);
+    setSolicitudesResueltas([]);
     setEnmiendasPropuestas([]);
     setRemoteSessionState(null);
+    estadoEnEsperaRef.current = null;
     try {
       const url = new URL(window.location.href);
       url.searchParams.delete('mode');
@@ -621,8 +734,14 @@ export const LiveRoomProvider = ({ children }) => {
     const enviado = await liveRoom.processSpeakingRequest(req.id, 'accept', req);
     if (!enviado) return avisarNoEnviado();
     setSpeakingRequests(prev => prev.filter(r => r.id !== req.id));
-    addNotification(t('ui.approvalSentFor', { v0: req.country }), 'info');
+    addNotification(t(/MOTION/.test(req.speechType) ? 'liveRoom.motionToBoard' : /POINT/.test(req.speechType) ? 'liveRoom.pointAttended' : 'liveRoom.addedToList', { country: req.country }), 'success');
   }, [addNotification, avisarNoEnviado, t]);
+
+  // La delegación retira lo que pidió; la lista se pone al día cuando el servidor lo confirma.
+  const retirarSolicitud = useCallback(async (id) => {
+    if (!await liveRoom.withdrawRequest(id)) avisarNoEnviado();
+  }, [avisarNoEnviado]);
+  const olvidarSolicitud = useCallback(id => setSolicitudesResueltas(prev => prev.filter(s => s.id !== id)), []);
 
   const rejectSpeakingRequest = useCallback(async (reqId) => {
     const enviado = await liveRoom.processSpeakingRequest(reqId, 'reject');
@@ -635,7 +754,7 @@ export const LiveRoomProvider = ({ children }) => {
   const respondToPointWithNote = useCallback(async (pointReq, noteText) => {
     if (!pointReq || !noteText) return false;
     if (!await sendNote(pointReq.country, noteText, 'urgente')) return false;
-    await liveRoom.processSpeakingRequest(pointReq.id, 'reject');
+    await liveRoom.processSpeakingRequest(pointReq.id, 'answer');
     setSpeakingRequests(prev => prev.filter(r => r.id !== pointReq.id));
     addNotification(t('ui.replySentToByNote', { v0: pointReq.country }), 'success');
     return true;
@@ -674,7 +793,13 @@ export const LiveRoomProvider = ({ children }) => {
   useEffect(() => {
     const handleAction = (e) => {
       const action = e.detail?.action;
-      if (action && accionesServidor.has(action) && liveRoom.socket) liveRoom.sendSessionAction(action, e.detail.payload, e.detail.id);
+      if (!action || !accionesServidor.has(action)) return;
+      if (liveRoom.socket) liveRoom.sendSessionAction(action, e.detail.payload, e.detail.id);
+      // Fuera de la sala, lo que se puntúa espera a que esta Mesa vuelva a ella. Y todo lo demás, si se
+      // recargó sin conexión y aún no ha podido volver a entrar.
+      else if (esAccionPuntuacion(action) || localStorage.getItem(SALA_EN_VIVO) === comiteActual()) {
+        guardarSinSala(comiteActual(), { type: MSG_TYPES.SESSION_ACTION, payload: { action, payload: e.detail.payload, id: e.detail.id, timestamp: Date.now() } });
+      }
     };
     window.addEventListener('openmun_session_action', handleAction);
     return () => window.removeEventListener('openmun_session_action', handleAction);
@@ -691,8 +816,8 @@ export const LiveRoomProvider = ({ children }) => {
       const enviado = connectionStatus === 'connected' && await liveRoom.submitAmendment(formatted);
       // Si el servidor la rechazó, su motivo ya salió como aviso (evento 'error').
       const resultado = resultadoEnvio(enviado, liveRoom.connected);
-      if (resultado === 'enviado') addNotification(t('ui.amendmentProposalSentToTheChair'), 'success');
-      else if (resultado === 'sin-conexion') addNotification(t('connection.errors.notSent'), 'error');
+      // Que llegó ya lo dice el formulario, donde se está mirando.
+      if (resultado === 'sin-conexion') addNotification(t('connection.errors.notSent'), 'error');
       return Boolean(enviado);
     }
     // Una Mesa sin sala en vivo apunta la propuesta en su bandeja.
@@ -726,10 +851,11 @@ export const LiveRoomProvider = ({ children }) => {
     connectedPeers, kick,
     notes, unreadNotesCount, markNotesAsRead, sendNote, reviewNote,
     speakingRequests, approveSpeakingRequest, rejectSpeakingRequest, respondToPointWithNote, requestSpeaking,
+    misSolicitudes, solicitudesResueltas, retirarSolicitud, olvidarSolicitud,
     enmiendasPropuestas, submitAmendment, eliminarEnmiendaPropuesta,
     castVote, remoteSessionState, requestFullSync, setStateReceiver,
     isLiveModalOpen, liveModalTab, setLiveModalTab, openLiveModal, closeLiveModal,
-    enterRoomAsChair, leaveRoomAsChair, joinRoom, leaveRoom, selectCountry, resetCountrySelection,
+    enterRoomAsChair, leaveRoomAsChair, joinRoom, leaveRoom, selectCountry, resetCountrySelection, esPestanaDeMesa,
   }), [
     viewMode, role, connectionStatus, chairInRoom, error, roomId,
     clientCountry,
@@ -739,10 +865,11 @@ export const LiveRoomProvider = ({ children }) => {
     connectedPeers, kick,
     notes, unreadNotesCount, markNotesAsRead, sendNote, reviewNote,
     speakingRequests, approveSpeakingRequest, rejectSpeakingRequest, respondToPointWithNote, requestSpeaking,
+    misSolicitudes, solicitudesResueltas, retirarSolicitud, olvidarSolicitud,
     enmiendasPropuestas, submitAmendment, eliminarEnmiendaPropuesta,
     castVote, remoteSessionState, requestFullSync, setStateReceiver,
     isLiveModalOpen, liveModalTab, openLiveModal, closeLiveModal,
-    enterRoomAsChair, leaveRoomAsChair, joinRoom, leaveRoom, selectCountry, resetCountrySelection,
+    enterRoomAsChair, leaveRoomAsChair, joinRoom, leaveRoom, selectCountry, resetCountrySelection, esPestanaDeMesa,
   ]);
 
   return <LiveRoomContext.Provider value={contextValue}>{children}</LiveRoomContext.Provider>;

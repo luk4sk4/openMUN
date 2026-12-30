@@ -1,6 +1,7 @@
 import i18n from '../../languages/index.js';
 import React, { useState, useMemo } from 'react';
-import { avanzarPaseLista, delegacionParaMano, listaPaseLista, PASE_INICIAL, puedeAbstenerse, resultadoVotacion } from '../../utils/votacion';
+import { admiteAbstencion, puedeAbstenerse } from '../../utils/votacion';
+import { ajustesDeMayoria, mayoriaActiva } from '../../../backend/luax/src/shared/camara.mjs';
 import {
   Vote,
   Settings,
@@ -9,11 +10,8 @@ import {
   CheckCircle2,
   XCircle,
   RotateCcw,
-  ChevronLeft,
-  ChevronRight,
   ShieldAlert,
   ListFilter,
-  Check,
   X,
   Minus,
 
@@ -32,54 +30,31 @@ import CountryFlag from '../common/CountryFlag';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '../../context/ToastContext';
 import { useDialog } from '../../hooks/useDialog';
+import { useVotacion } from '../../hooks/useVotacion';
+import { BotonVotacion, PaseDeLista, ReglasVotacion } from './ControlVotacion';
 
 const MiniVotacion = ({ hideHeader = false }) => {
   const { t } = useTranslation();
   const { addToast } = useToast();
   const { isLight } = useAccessibility();
-  const {
-    paises: rawPaises,
-    votacionSesion,
-    registrarVotoPais,
-    registrarVotos,
-    configurarVotacion,
-    resetearVotacion,
-    enmiendasSesion,
-    resolverEnmiendaResolucion,
-    siguienteTemaAgenda,
-    irASiguienteTema
-  } = useSession();
+  const { votacionSesion, registrarVotoPais, configurarVotacion, enmiendasSesion, resolverEnmiendaResolucion, siguienteTemaAgenda, camara } = useSession();
+  const votacion = useVotacion();
+  const { paises, votantes: paisesAsistentes, votos, resultado, tipoVotacion, tipoMayoria, aplicarVeto, hayVeto, terminada: votacionTerminada } = votacion;
 
-  const paises = Array.isArray(rawPaises) ? rawPaises : [];
-
-  const [modoVista, setModoVista] = useState('manos'); // 'manos' | 'rollcall' | 'lista'
+  const [modoVista, setModoVista] = useState(() => (votacion.enTurno ? 'rollcall' : 'manos')); // 'manos' | 'rollcall' | 'lista'
   const [showSettings, setShowSettings] = useState(false);
   const [showExpandedModal, setShowExpandedModal] = useState(false);
   const expandedRef = useDialog(showExpandedModal, () => setShowExpandedModal(false));
   const [showResultModal, setShowResultModal] = useState(false);
 
-  // Estados de Roll Call
-  const [pase, setPase] = useState(PASE_INICIAL);
-  const { indice: indiceRollCall, ronda: rondaRollCall } = pase; // ronda 2: los que pasaron
-
-  // Configuración de la votación actual (null-safe)
-  const {
-    asunto: rawAsunto,
-    tipoVotacion: rawTipoVotacion,
-    tipoMayoria: rawTipoMayoria,
-    aplicarVeto: rawAplicarVeto,
-    votos: rawVotos
-  } = votacionSesion || {};
-  const asunto = typeof rawAsunto === 'string' && rawAsunto.trim() ? rawAsunto : i18n.t('ui.amendmentVote');
-  const tipoVotacion = rawTipoVotacion || 'procedural';
-  const tipoMayoria = rawTipoMayoria || 'simple';
-  const aplicarVeto = rawAplicarVeto ?? true;
-  const votos = (rawVotos && typeof rawVotos === 'object' && !Array.isArray(rawVotos)) ? rawVotos : {};
+  const asunto = typeof votacionSesion?.asunto === 'string' && votacionSesion.asunto.trim() ? votacionSesion.asunto : i18n.t('ui.amendmentVote');
 
   // Formulario local de ajustes
   const [tempAsunto, setTempAsunto] = useState(asunto);
   const [tempTipoVotacion, setTempTipoVotacion] = useState(tipoVotacion);
-  const [tempTipoMayoria, setTempTipoMayoria] = useState(tipoMayoria);
+  // Con las mayorías de una cámara, el ajuste es su puesto en la lista ('m0', 'm1'…): dos pueden tener el mismo tipo.
+  const mayoriaElegida = camara?.mayorias.length ? `m${Math.max(0, mayoriaActiva(camara, votacionSesion))}` : tipoMayoria;
+  const [tempTipoMayoria, setTempTipoMayoria] = useState(mayoriaElegida);
   const [tempAplicarVeto, setTempAplicarVeto] = useState(aplicarVeto);
 
   // Intentar extraer el país proponente del asunto (ej. "Enmienda de Adición - Artículo 2 (Francia)")
@@ -93,63 +68,20 @@ const MiniVotacion = ({ hideHeader = false }) => {
     return null;
   }, [asunto, paises]);
 
-  // Delegaciones presentes (excluyendo ausentes)
-  const paisesAsistentes = useMemo(() => {
-    return paises.filter(p => p && (p.estatus === 'Presente' || p.estatus === 'Presente y Votando'));
-  }, [paises]);
-
   const totalAsistentes = paisesAsistentes.length;
-
-  // Lista de países para la ronda activa de Roll Call
-  const listaRollCall = useMemo(() => listaPaseLista(paisesAsistentes, pase), [paisesAsistentes, pase]);
-
-  // Asegurar que el índice esté dentro del rango
-  const paisActual = listaRollCall[indiceRollCall] || listaRollCall[0] || null;
-
-  // Conteo y dictamen: la misma regla en todos los widgets (resultadoVotacion)
-  const resultado = useMemo(() => resultadoVotacion(paises, votacionSesion), [paises, votacionSesion]);
-  const { favor, contra, abstencion, emitidos: votosEmitidos, requeridos, vetada } = resultado;
+  const { favor, contra, abstencion, emitidos: votosEmitidos, requeridos } = resultado;
   const estadoVotacion = { vetada: 'VETO EJERCIDO', aprobada: 'APROBADA', rechazada: 'RECHAZADA' }[resultado.estado] || 'EN CURSO';
-  const etiquetaEstado = { vetada: t('ui.vetoExercised'), aprobada: t('voting.stateApproved'), rechazada: t('voting.stateRejected') }[resultado.estado] || t('voting.stateInProgress');
-  const votacionTerminada = resultado.finalizada || vetada;
+  const etiquetaEstado = { vetada: t('ui.vetoExercised'), aprobada: t('voting.stateApproved'), rechazada: t('voting.stateRejected') }[resultado.estado] || t(votacion.abierta && !votacion.cerrada ? 'voting.stateInProgress' : 'voting.stateNotOpen');
 
-  // Enmienda asociada si existe en el controlador de enmiendas
+  // La enmienda que se vota, si la votación se abrió desde ella: es la única que su resultado cambia.
   const enmiendaAsociada = useMemo(() => {
-    const list = Array.isArray(enmiendasSesion?.enmiendas) ? enmiendasSesion.enmiendas : [];
-    if (proponenteDetectado?.nombre) {
-      return list.find(e => e && e.paisProponente?.toLowerCase() === proponenteDetectado.nombre.toLowerCase() && e.estado === 'pendiente') || null;
-    }
-    return list.find(e => e && e.estado === 'pendiente') || null;
-  }, [enmiendasSesion, proponenteDetectado]);
+    const id = votacionSesion?.enmiendaId;
+    const lista = Array.isArray(enmiendasSesion?.enmiendas) ? enmiendasSesion.enmiendas : [];
+    return (id && lista.find(e => e?.id === id && e.estado === 'pendiente')) || null;
+  }, [enmiendasSesion, votacionSesion?.enmiendaId]);
 
-  // Manejo de voto en Roll Call
-  const handleVotarRollCall = (tipoVoto) => {
-    if (!paisActual) return;
-
-    if (tipoVoto !== 'pasar') registrarVotoPais(paisActual.id, tipoVoto);
-    const siguiente = avanzarPaseLista(pase, paisActual.id, tipoVoto, listaRollCall.length);
-    setPase(siguiente);
-    if (siguiente.terminado) setShowResultModal(true);
-  };
-
-  const handleReset = () => {
-    resetearVotacion();
-    setPase(PASE_INICIAL);
-    setShowResultModal(false);
-  };
-
-  const incrementarVoto = (tipo) => {
-    const candidato = delegacionParaMano(paisesAsistentes, votacionSesion, tipo);
-    if (candidato) registrarVotoPais(candidato.id, tipo);
-  };
-
-  const decrementarVoto = (tipo) => {
-    const candidato = [...paisesAsistentes].reverse().find(p => votos[p.id] === tipo);
-    if (candidato) registrarVotoPais(candidato.id, null);
-  };
-
-  const votarTodos = (tipo) => {
-    registrarVotos(Object.fromEntries(paisesAsistentes.map(p => [p.id, tipo])));
+  const handleReset = async () => {
+    if (await votacion.reiniciar()) setShowResultModal(false);
   };
 
   const handleGuardarAjustes = (e) => {
@@ -157,7 +89,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
     configurarVotacion({
       asunto: tempAsunto,
       tipoVotacion: tempTipoVotacion,
-      tipoMayoria: tempTipoMayoria,
+      ...(camara?.mayorias.length ? ajustesDeMayoria(camara.mayorias[Number(tempTipoMayoria.slice(1))]) : { tipoMayoria: tempTipoMayoria }),
       aplicarVeto: tempAplicarVeto
     });
     setShowSettings(false);
@@ -165,8 +97,9 @@ const MiniVotacion = ({ hideHeader = false }) => {
 
   const handleAplicarDecisionEnmienda = (decision) => {
     if (enmiendaAsociada && resolverEnmiendaResolucion) {
-      if (!resolverEnmiendaResolucion(enmiendaAsociada.id, decision)) {
-        addToast(t('ui.amendmentSelectionOutdated'), 'error');
+      const resultado = resolverEnmiendaResolucion(enmiendaAsociada.id, decision);
+      if (resultado !== true) {
+        addToast(t(resultado === 'texto' ? 'ui.amendmentConflictText' : 'ui.amendmentSelectionOutdated'), 'error');
         return;
       }
     }
@@ -310,7 +243,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
             onClick={() => {
               setTempAsunto(asunto);
               setTempTipoVotacion(tipoVotacion);
-              setTempTipoMayoria(tipoMayoria);
+              setTempTipoMayoria(mayoriaElegida);
               setTempAplicarVeto(aplicarVeto);
               setShowSettings(true);
             }}
@@ -407,501 +340,31 @@ const MiniVotacion = ({ hideHeader = false }) => {
           </div>
         ) : modoVista === 'manos' ? (
           /* ── MODO MANO ALZADA (Estilo Debate Agenda con Steppers) ── */
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', flex: 1, justifyContent: 'center' }}>
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: tipoVotacion === 'substantive' ? 'repeat(3, 1fr)' : 'repeat(2, 1fr)',
-              gap: '0.4rem'
-            }}>
-              {/* Tarjeta A Favor */}
-              <div style={{
-                backgroundColor: 'var(--input-bg, rgba(255, 255, 255, 0.04))',
-                border: '1px solid var(--border-color)',
-                borderRadius: '8px',
-                padding: '0.6rem 0.35rem',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '0.35rem',
-                textAlign: 'center'
-              }}>
-                <span style={{ fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase', color: 'var(--success-color)' }}>
-                  {t('voting.inFavor')}
-                </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <button
-                    onClick={() => decrementarVoto('favor')}
-                    disabled={favor <= 0}
-                    style={{
-                      width: '28px',
-                      height: '28px',
-                      borderRadius: '6px',
-                      border: '1px solid var(--border-color)',
-                      background: 'var(--panel-color)',
-                      color: 'var(--text-color)',
-                      cursor: favor <= 0 ? 'not-allowed' : 'pointer',
-                      opacity: favor <= 0 ? 0.35 : 1,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}
-                  >
-                    <Minus size={14} />
-                  </button>
-                  <span style={{
-                    fontFamily: 'var(--font-family)',
-                    fontVariantNumeric: 'tabular-nums',
-                    fontSize: '1.9rem',
-                    fontWeight: '800',
-                    color: 'var(--success-color)',
-                    minWidth: '36px',
-                    textAlign: 'center',
-                    lineHeight: 1
-                  }}>
-                    {favor}
-                  </span>
-                  <button
-                    onClick={() => incrementarVoto('favor')}
-                    disabled={votosEmitidos >= totalAsistentes}
-                    style={{
-                      width: '28px',
-                      height: '28px',
-                      borderRadius: '6px',
-                      border: '1px solid var(--border-color)',
-                      background: 'var(--panel-color)',
-                      color: 'var(--text-color)',
-                      cursor: votosEmitidos >= totalAsistentes ? 'not-allowed' : 'pointer',
-                      opacity: votosEmitidos >= totalAsistentes ? 0.35 : 1,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}
-                  >
-                    <Plus size={14} />
-                  </button>
+          <div className="vote-hands">
+            {[['favor', favor, 'voting.inFavor', 'agenda.allVotesFavor'], ['contra', contra, 'voting.against', 'agenda.allVotesContra'],
+              ...(admiteAbstencion(votacionSesion) ? [['abstencion', abstencion, 'voting.abstention', 'ui.allAbstain']] : [])].map(([voto, cuenta, nombre, todos]) => (
+              <div key={voto} role="group" aria-label={t(nombre)} data-vote={voto}>
+                <span>{t(nombre)}</span>
+                <div>
+                  <button type="button" onClick={() => votacion.contarManos(voto, -1)} disabled={cuenta <= 0} aria-label={t('voting.oneHandLess', { vote: t(nombre) })}><Minus size={14} aria-hidden="true" /></button>
+                  <output aria-live="polite">{cuenta}</output>
+                  <button type="button" onClick={() => votacion.contarManos(voto, 1)} disabled={votosEmitidos >= resultado.asistentes} aria-label={t('voting.oneHandMore', { vote: t(nombre) })}><Plus size={14} aria-hidden="true" /></button>
                 </div>
-                <button
-                  onClick={() => votarTodos('favor')}
-                  style={{
-                    border: '1px solid var(--border-color)',
-                    background: 'transparent',
-                    color: 'var(--muted-text)',
-                    borderRadius: '4px',
-                    padding: '2px 8px',
-                    fontSize: '0.62rem',
-                    fontWeight: '700',
-                    cursor: 'pointer'
-                  }}
-                >
-                  {t('agenda.allVotesFavor')}
-                </button>
+                <button type="button" onClick={() => votacion.contarManos(voto, 'todos')}>{t(todos)}</button>
               </div>
-
-              {/* Tarjeta En Contra */}
-              <div style={{
-                backgroundColor: 'var(--input-bg, rgba(255, 255, 255, 0.04))',
-                border: '1px solid var(--border-color)',
-                borderRadius: '8px',
-                padding: '0.6rem 0.35rem',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '0.35rem',
-                textAlign: 'center'
-              }}>
-                <span style={{ fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase', color: 'var(--danger-color)' }}>
-                  {t('voting.against')}
-                </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <button
-                    onClick={() => decrementarVoto('contra')}
-                    disabled={contra <= 0}
-                    style={{
-                      width: '28px',
-                      height: '28px',
-                      borderRadius: '6px',
-                      border: '1px solid var(--border-color)',
-                      background: 'var(--panel-color)',
-                      color: 'var(--text-color)',
-                      cursor: contra <= 0 ? 'not-allowed' : 'pointer',
-                      opacity: contra <= 0 ? 0.35 : 1,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}
-                  >
-                    <Minus size={14} />
-                  </button>
-                  <span style={{
-                    fontFamily: 'var(--font-family)',
-                    fontVariantNumeric: 'tabular-nums',
-                    fontSize: '1.9rem',
-                    fontWeight: '800',
-                    color: 'var(--danger-color)',
-                    minWidth: '36px',
-                    textAlign: 'center',
-                    lineHeight: 1
-                  }}>
-                    {contra}
-                  </span>
-                  <button
-                    onClick={() => incrementarVoto('contra')}
-                    disabled={votosEmitidos >= totalAsistentes}
-                    style={{
-                      width: '28px',
-                      height: '28px',
-                      borderRadius: '6px',
-                      border: '1px solid var(--border-color)',
-                      background: 'var(--panel-color)',
-                      color: 'var(--text-color)',
-                      cursor: votosEmitidos >= totalAsistentes ? 'not-allowed' : 'pointer',
-                      opacity: votosEmitidos >= totalAsistentes ? 0.35 : 1,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}
-                  >
-                    <Plus size={14} />
-                  </button>
-                </div>
-                <button
-                  onClick={() => votarTodos('contra')}
-                  style={{
-                    border: '1px solid var(--border-color)',
-                    background: 'transparent',
-                    color: 'var(--muted-text)',
-                    borderRadius: '4px',
-                    padding: '2px 8px',
-                    fontSize: '0.62rem',
-                    fontWeight: '700',
-                    cursor: 'pointer'
-                  }}
-                >
-                  {t('agenda.allVotesContra')}
-                </button>
-              </div>
-
-              {/* Tarjeta Abstención (solo si sustantiva) */}
-              {tipoVotacion === 'substantive' && (
-                <div style={{
-                  backgroundColor: 'var(--input-bg, rgba(255, 255, 255, 0.04))',
-                  border: '1px solid var(--border-color)',
-                  borderRadius: '8px',
-                  padding: '0.6rem 0.35rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: '0.35rem',
-                  textAlign: 'center'
-                }}>
-                  <span style={{ fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase', color: 'var(--warning-color)' }}>
-                    {t('voting.abstention')}
-                  </span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                    <button
-                      onClick={() => decrementarVoto('abstencion')}
-                      disabled={abstencion <= 0}
-                      style={{
-                        width: '28px',
-                        height: '28px',
-                        borderRadius: '6px',
-                        border: '1px solid var(--border-color)',
-                        background: 'var(--panel-color)',
-                        color: 'var(--text-color)',
-                        cursor: abstencion <= 0 ? 'not-allowed' : 'pointer',
-                        opacity: abstencion <= 0 ? 0.35 : 1,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}
-                    >
-                      <Minus size={14} />
-                    </button>
-                    <span style={{
-                      fontFamily: 'var(--font-family)',
-                      fontVariantNumeric: 'tabular-nums',
-                      fontSize: '1.9rem',
-                      fontWeight: '800',
-                      color: 'var(--warning-color)',
-                      minWidth: '36px',
-                      textAlign: 'center',
-                      lineHeight: 1
-                    }}>
-                      {abstencion}
-                    </span>
-                    <button
-                      onClick={() => incrementarVoto('abstencion')}
-                      disabled={votosEmitidos >= totalAsistentes}
-                      style={{
-                        width: '28px',
-                        height: '28px',
-                        borderRadius: '6px',
-                        border: '1px solid var(--border-color)',
-                        background: 'var(--panel-color)',
-                        color: 'var(--text-color)',
-                        cursor: votosEmitidos >= totalAsistentes ? 'not-allowed' : 'pointer',
-                        opacity: votosEmitidos >= totalAsistentes ? 0.35 : 1,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}
-                    >
-                      <Plus size={14} />
-                    </button>
-                  </div>
-                  <button
-                    onClick={() => votarTodos('abstencion')}
-                    style={{
-                      border: '1px solid var(--border-color)',
-                      background: 'transparent',
-                      color: 'var(--muted-text)',
-                      borderRadius: '4px',
-                      padding: '2px 8px',
-                      fontSize: '0.62rem',
-                      fontWeight: '700',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    {t('ui.allAbstain')}
-                  </button>
-                </div>
-              )}
-            </div>
+            ))}
           </div>
         ) : modoVista === 'rollcall' ? (
-          /* ── MODO ROLL CALL ULTRA COMPACTO ── */
-          <div style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: '0.35rem' }}>
-            {/* Navegación y Ronda */}
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              backgroundColor: 'var(--card-hover, rgba(255,255,255,0.03))',
-              padding: '0.2rem 0.45rem',
-              borderRadius: '4px',
-              border: '1px solid var(--subborder-color)',
-              fontSize: '0.68rem'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                <span style={{
-                  backgroundColor: rondaRollCall === 1 ? 'var(--info-soft)' : 'var(--warning-soft)',
-                  color: rondaRollCall === 1 ? 'var(--info-color)' : 'var(--warning-color)',
-                  padding: '0.04rem 0.3rem',
-                  borderRadius: '3px',
-                  fontWeight: '800',
-                  fontSize: '0.6rem'
-                }}>
-                  {rondaRollCall === 1 ? t('ui.round1') : t('ui.round2')}
-                </span>
-                <span style={{ color: 'var(--muted-text)', fontWeight: '700' }}>
-                  {indiceRollCall + 1} / {listaRollCall.length}
-                </span>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.15rem' }}>
-                <button
-                  onClick={() => setPase(prev => ({ ...prev, indice: Math.max(0, prev.indice - 1), terminado: false }))}
-                  disabled={indiceRollCall === 0}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: 'var(--text-color)',
-                    opacity: indiceRollCall === 0 ? 0.3 : 1,
-                    cursor: indiceRollCall === 0 ? 'not-allowed' : 'pointer',
-                    padding: '2px'
-                  }}
-                >
-                  <ChevronLeft size={13} />
-                </button>
-                <button
-                  onClick={() => setPase(prev => ({ ...prev, indice: Math.min(listaRollCall.length - 1, prev.indice + 1) }))}
-                  disabled={indiceRollCall >= listaRollCall.length - 1}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: 'var(--text-color)',
-                    opacity: indiceRollCall >= listaRollCall.length - 1 ? 0.3 : 1,
-                    cursor: indiceRollCall >= listaRollCall.length - 1 ? 'not-allowed' : 'pointer',
-                    padding: '2px'
-                  }}
-                >
-                  <ChevronRight size={13} />
-                </button>
-              </div>
-            </div>
-
-            {/* Tarjeta de Delegación Activa Horizontal y Ultra Compacta */}
-            {paisActual && (
-              <div style={{
-                backgroundColor: 'var(--card-header-bg)',
-                border: '1px solid var(--subborder-color)',
-                borderRadius: '6px',
-                padding: '0.45rem 0.6rem',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.35rem'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', minWidth: 0, flex: 1 }}>
-                    <CountryFlag
-                      country={paisActual}
-                      bandera={paisActual.bandera}
-                      nombre={paisActual.nombre}
-                      size="sm"
-                      style={{ borderRadius: '3px' }}
-                    />
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontSize: '0.82rem', fontWeight: '800', color: 'var(--text-color)', lineHeight: 1.1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {paisActual.nombre}
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', marginTop: '1px' }}>
-                        <span style={{
-                          fontSize: '0.55rem',
-                          fontWeight: '700',
-                          padding: '0.02rem 0.25rem',
-                          borderRadius: '2px',
-                          backgroundColor: paisActual.estatus === 'Presente y Votando' ? 'var(--warning-soft)' : 'var(--success-soft)',
-                          color: paisActual.estatus === 'Presente y Votando' ? 'var(--warning-color)' : 'var(--success-color)'
-                        }}>
-                          {t(`sessionValues.${paisActual.estatus}`, paisActual.estatus)}
-                        </span>
-                        {paisActual.veto && (
-                          <span style={{
-                            fontSize: '0.55rem',
-                            fontWeight: '800',
-                            padding: '0.02rem 0.2rem',
-                            borderRadius: '2px',
-                            backgroundColor: 'var(--danger-soft)',
-                            color: 'var(--danger-color)'
-                          }}>
-                            {t('voting.vetoP5')}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Voto Actual Emitido Badge */}
-                  {votos[paisActual.id] ? (
-                    <span style={{
-                      fontSize: '0.62rem',
-                      fontWeight: '800',
-                      padding: '0.1rem 0.35rem',
-                      borderRadius: '3px',
-                      backgroundColor: votos[paisActual.id] === 'favor'
-                        ? 'var(--success-soft)'
-                        : votos[paisActual.id] === 'contra'
-                          ? 'var(--danger-soft)'
-                          : 'var(--warning-soft)',
-                      color: votos[paisActual.id] === 'favor' ? 'var(--success-color)' : votos[paisActual.id] === 'contra' ? 'var(--danger-color)' : 'var(--warning-color)'
-                    }}>
-                      {votos[paisActual.id].toUpperCase()}
-                    </span>
-                  ) : (
-                    <span style={{ fontSize: '0.6rem', color: 'var(--muted-text)', fontWeight: '600' }}>
-                      {t('agenda.pending')}
-                    </span>
-                  )}
-                </div>
-
-                <BotonesConDerechos tipoVotacion={tipoVotacion} onVote={handleVotarRollCall} />
-                {/* Fila de 4 Botones Rápidos (Favor, Contra, Abs, Pasar) */}
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(4, 1fr)',
-                  gap: '0.25rem',
-                  width: '100%',
-                  marginTop: '0.15rem'
-                }}>
-                  <button
-                    onClick={() => handleVotarRollCall('favor')}
-                    style={{
-                      backgroundColor: votos[paisActual.id] === 'favor' ? 'var(--success-soft)' : 'transparent',
-                      border: `1px solid ${votos[paisActual.id] === 'favor' ? 'var(--success-color)' : 'var(--border-color)'}`,
-                      color: 'var(--success-color)',
-                      fontWeight: '800',
-                      padding: '0.35rem 0.2rem',
-                      borderRadius: '4px',
-                      cursor: 'pointer',
-                      fontSize: '0.7rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.15rem',
-                      transition: 'all 0.15s ease'
-                    }}
-                  >
-                    <Check size={12} /> {t('ui.for')}
-                  </button>
-
-                  <button
-                    onClick={() => handleVotarRollCall('contra')}
-                    style={{
-                      backgroundColor: votos[paisActual.id] === 'contra' ? 'var(--danger-soft)' : 'transparent',
-                      border: `1px solid ${votos[paisActual.id] === 'contra' ? 'var(--danger-color)' : 'var(--border-color)'}`,
-                      color: 'var(--danger-color)',
-                      fontWeight: '800',
-                      padding: '0.35rem 0.2rem',
-                      borderRadius: '4px',
-                      cursor: 'pointer',
-                      fontSize: '0.7rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.15rem',
-                      transition: 'all 0.15s ease'
-                    }}
-                  >
-                    <X size={12} /> {t('ui.against')}
-                  </button>
-
-                  <button
-                    onClick={() => handleVotarRollCall('abstencion')}
-                    disabled={!puedeAbstenerse(paisActual, votacionSesion)}
-                    title={paisActual.estatus === 'Presente y Votando' ? t('ui.cannotAbstainPresentAndVoting') : t('voting.abstention')}
-                    style={{
-                      backgroundColor: votos[paisActual.id] === 'abstencion' ? 'var(--warning-soft)' : 'transparent',
-                      border: `1px solid ${votos[paisActual.id] === 'abstencion' ? 'var(--warning-color)' : 'var(--border-color)'}`,
-                      color: 'var(--warning-color)',
-                      fontWeight: '700',
-                      padding: '0.35rem 0.2rem',
-                      borderRadius: '4px',
-                      cursor: !puedeAbstenerse(paisActual, votacionSesion) ? 'not-allowed' : 'pointer',
-                      opacity: !puedeAbstenerse(paisActual, votacionSesion) ? 0.35 : 1,
-                      fontSize: '0.7rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.15rem'
-                    }}
-                  >
-                    <Minus size={12} /> {t('ui.abst')}
-                  </button>
-
-                  <button
-                    onClick={() => handleVotarRollCall('pasar')}
-                    disabled={rondaRollCall === 2}
-                    title={rondaRollCall === 2 ? t('ui.cannotPassInTheSecondRound') : t('ui.passToSecondRound')}
-                    style={{
-                      backgroundColor: 'rgba(168, 85, 247, 0.12)',
-                      border: '1px solid rgba(168, 85, 247, 0.35)',
-                      color: 'var(--accent-color)',
-                      fontWeight: '700',
-                      padding: '0.35rem 0.2rem',
-                      borderRadius: '4px',
-                      cursor: rondaRollCall === 2 ? 'not-allowed' : 'pointer',
-                      opacity: rondaRollCall === 2 ? 0.35 : 1,
-                      fontSize: '0.7rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.15rem'
-                    }}
-                  >
-                    <RotateCcw size={11} /> {t('countries.pass')}
-                  </button>
-                </div>
-              </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+            {votacion.enTurno ? (
+              <>
+                <PaseDeLista votacion={votacion} onTerminar={() => setShowResultModal(true)} />
+                <button type="button" className="vote-text-button" onClick={votacion.dejarPase}>{t('voting.exitRollCall')}</button>
+              </>
+            ) : (
+              <button type="button" className="vote-open-button" style={{ alignSelf: 'center' }} onClick={votacion.empezarPase}>
+                <ListFilter size={13} aria-hidden="true" />{t('voting.startRollCall')}
+              </button>
             )}
           </div>
         ) : (
@@ -996,6 +459,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
         borderTop: '1px solid var(--subborder-color)',
         backgroundColor: 'var(--card-header-bg)',
         display: 'flex',
+        flexWrap: 'wrap',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: '0.3rem',
@@ -1009,7 +473,8 @@ const MiniVotacion = ({ hideHeader = false }) => {
           fontSize: '0.74rem',
           fontWeight: '750',
           fontFamily: 'var(--font-family)',
-          fontVariantNumeric: 'tabular-nums'
+          fontVariantNumeric: 'tabular-nums',
+          whiteSpace: 'nowrap'
         }}>
           <span style={{ color: 'var(--success-color)' }}>{t('ui.f')} {favor}</span>
           <span style={{ color: 'var(--danger-color)' }}>{t('ui.ag')} {contra}</span>
@@ -1018,42 +483,19 @@ const MiniVotacion = ({ hideHeader = false }) => {
         </div>
 
         {/* Estado / Dictamen Interactivo y Reset */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: '0.35rem', marginLeft: 'auto' }}>
+          <BotonVotacion votacion={votacion} compacto />
           {votacionTerminada && (
             <button
               type="button"
-              onClick={() => {
-                const res = irASiguienteTema();
-                setPase(PASE_INICIAL);
-                setShowResultModal(false);
-                if (res?.siguienteTema) {
-                  const msg = t('voting.nextTopicActivatedDesc', {
-                    topic: res.siguienteTema,
-                    defaultValue: `Tema activo: ${res.siguienteTema}`
-                  });
-                  addToast({
-                    title: t('voting.nextTopicActivatedTitle', 'Siguiente punto de agenda'),
-                    message: msg,
-                    description: msg,
-                    type: 'success'
-                  });
-                } else {
-                  const msg = t('voting.allTopicsCompletedDesc', 'Se han concluido todos los puntos de agenda propuestos.');
-                  addToast({
-                    title: t('voting.agendaCompletedTitle', 'Agenda concluida'),
-                    message: msg,
-                    description: msg,
-                    type: 'info'
-                  });
-                }
-              }}
+              onClick={() => { votacion.siguienteTema(); setShowResultModal(false); }}
               title={siguienteTemaAgenda
                 ? `${t('voting.goToNextTopicTitle', 'Avanzar automáticamente al siguiente punto de agenda')}: ${siguienteTemaAgenda.titulo}`
                 : t('voting.goToNextTopicTitle', 'Avanzar automáticamente al siguiente punto de agenda')}
               style={{
-                backgroundColor: 'var(--btn-bg)',
-                border: '1px solid var(--btn-bg)',
-                color: 'var(--btn-text)',
+                backgroundColor: 'transparent',
+                border: '1px solid var(--border-color)',
+                color: 'var(--text-color)',
                 padding: '0.18rem 0.5rem',
                 borderRadius: 'var(--border-radius, 4px)',
                 fontSize: '0.68rem',
@@ -1215,7 +657,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
             </div>
 
             <div style={{ fontSize: '0.68rem', color: 'var(--muted-text)' }}>
-              {t('ui.requiredThreshold')} {requeridos} {t('ui.votes')}{tipoMayoria === 'simple' ? t('ui.simpleMajority') : tipoMayoria === '2/3' ? '2/3' : t('voting.consensusShort')})
+              {votacion.textoRequerido}
             </div>
 
             {/* Acciones directas */}
@@ -1244,31 +686,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
 
               <button
                 type="button"
-                onClick={() => {
-                  const res = irASiguienteTema();
-                  setPase(PASE_INICIAL);
-                  setShowResultModal(false);
-                  if (res?.siguienteTema) {
-                    const msg = t('voting.nextTopicActivatedDesc', {
-                      topic: res.siguienteTema,
-                      defaultValue: `Tema activo: ${res.siguienteTema}`
-                    });
-                    addToast({
-                      title: t('voting.nextTopicActivatedTitle', 'Siguiente punto de agenda'),
-                      message: msg,
-                      description: msg,
-                      type: 'success'
-                    });
-                  } else {
-                    const msg = t('voting.allTopicsCompletedDesc', 'Se han concluido todos los puntos de agenda propuestos.');
-                    addToast({
-                      title: t('voting.agendaCompletedTitle', 'Agenda concluida'),
-                      message: msg,
-                      description: msg,
-                      type: 'info'
-                    });
-                  }
-                }}
+                onClick={() => { votacion.siguienteTema(); setShowResultModal(false); }}
                 style={{
                   backgroundColor: 'var(--btn-bg)',
                   border: '1px solid var(--btn-bg)',
@@ -1426,13 +844,15 @@ const MiniVotacion = ({ hideHeader = false }) => {
                     fontSize: '0.74rem'
                   }}
                 >
-                  <option value="simple">{t('ui.simpleMajority501')}</option>
-                  <option value="2/3">{t('ui.twoThirds23')}</option>
-                  <option value="consensus">{t('voting.consensusShort')}</option>
+                  {camara?.mayorias.length ? camara.mayorias.map((m, i) => <option key={m.nombre} value={`m${i}`}>{m.nombre}{m.votos ? `: ${m.votos}` : ''}</option>) : <>
+                    <option value="simple">{t('ui.simpleMajority501')}</option>
+                    <option value="2/3">{t('ui.twoThirds23')}</option>
+                    <option value="consensus">{t('voting.consensusShort')}</option>
+                  </>}
                 </select>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.1rem' }}>
+              {(hayVeto || tempTipoVotacion === 'substantive') && <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.1rem' }}>
                 <input
                   type="checkbox"
                   id="chkMiniVeto"
@@ -1442,7 +862,9 @@ const MiniVotacion = ({ hideHeader = false }) => {
                 <label htmlFor="chkMiniVeto" style={{ fontSize: '0.7rem', fontWeight: '600', cursor: 'pointer' }}>
                   {t('ui.enableVetoPowerP5')}
                 </label>
-              </div>
+              </div>}
+
+              <ReglasVotacion votacion={votacion} />
 
               <div style={{ display: 'flex', gap: '0.3rem', marginTop: '0.3rem' }}>
                 <button
@@ -1522,7 +944,7 @@ const MiniVotacion = ({ hideHeader = false }) => {
                 <div>
                   <div style={{ fontSize: '1rem', fontWeight: '800' }}>{asunto}</div>
                   <div style={{ fontSize: '0.72rem', color: 'var(--muted-text)' }}>
-                    {totalAsistentes} {t('ui.delegationsMajority')} {tipoMayoria} · {tipoVotacion === 'substantive' ? t('voting.substantiveShort') : t('voting.proceduralShort')}
+                    {t('counts.delegationsMajority', { count: totalAsistentes })} {camara?.mayorias[mayoriaActiva(camara, votacionSesion)]?.nombre ?? (tipoMayoria === 'relativa' ? t('voting.relative') : tipoMayoria)} · {tipoVotacion === 'substantive' ? t('voting.substantiveShort') : t('voting.proceduralShort')}
                   </div>
                 </div>
               </div>

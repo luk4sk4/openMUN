@@ -41,7 +41,7 @@ function noJspdfCdn() {
   }
 }
 
-// /privacy, /terms and /create-conference answer their own HTML (dist/privacy.html...), so search
+// The pages of the sitemap answer their own HTML (dist/privacy.html...), so search
 // engines that do not run JavaScript stop seeing copies of the home page.
 function searchPages() {
   return {
@@ -108,30 +108,6 @@ export default defineConfig({
               cacheName: 'openmun-static-on-demand',
               cacheableResponse: { statuses: [200] },
               expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 365 }
-            }
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'StaleWhileRevalidate',
-            options: {
-              cacheName: 'google-fonts-stylesheets',
-              cacheableResponse: {
-                statuses: [0, 200]
-              }
-            }
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts-webfonts',
-              cacheableResponse: {
-                statuses: [0, 200]
-              },
-              expiration: {
-                maxEntries: 30,
-                maxAgeSeconds: 60 * 60 * 24 * 365
-              }
             }
           }
         ]

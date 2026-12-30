@@ -1,9 +1,15 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Plus, Check, X, Clock, MessageSquare, Users, Mic, RotateCcw, AlertCircle, ArrowUpDown, GripVertical, Hourglass, BarChart2, Timer, ChevronDown, Search, Trash2, StopCircle, PencilLine } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { figuraAusente, filtrarDelegaciones } from '../../utils/paises';
+import { haEmpezado, sinTurnos } from '../../utils/estadoSala';
+import { useColas } from '../../hooks/useColas';
+import AnadirALista from '../common/AnadirALista';
 import CountryFlag from '../common/CountryFlag';
 import EmptyState from '../common/EmptyState';
+import TurnRequestsInline from '../live/TurnRequestsInline';
 import { useTranslation } from 'react-i18next';
+import { estaEnSala, mayoriasDe, sumaVotos } from '../../utils/votacion';
 
 const PizarraMociones = () => {
   const { t } = useTranslation();
@@ -18,15 +24,18 @@ const PizarraMociones = () => {
     caucusActivo,
     setCaucusActivo,
     oradoresCaucus,
-    agregarOradorCaucus,
     removerOradorCaucus,
-    vaciarOradoresDebate,
     ordenarOradoresDebateAlfabetico,
-    reordenarOradoresDebate
+    reordenarOradoresDebate,
+    relojDebateState
   } = useSession();
+  const { vaciar } = useColas();
+  const hablando = haEmpezado(relojDebateState, 'CAUCUS', oradoresCaucus[0]);
 
   // Vista activa: 'mociones' o 'oradores'
   const [vistaActiva, setVistaActiva] = useState(caucusActivo?.activo ? 'oradores' : 'mociones');
+  // En un caucus sin turnos no se habla por lista.
+  const sinLista = caucusActivo?.activo && sinTurnos(caucusActivo) && !oradoresCaucus.length;
   const [mostrarForm, setMostrarForm] = useState(false);
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [dragOverIndex, setDragOverIndex] = useState(null);
@@ -48,11 +57,6 @@ const PizarraMociones = () => {
   const [busquedaPais, setBusquedaPais] = useState('');
   const dropdownPaisRef = useRef(null);
 
-  // Estado para buscador rápido de oradores en debate
-  const [busquedaOrador, setBusquedaOrador] = useState('');
-  const [mostrarDropdownOrador, setMostrarDropdownOrador] = useState(false);
-  const dropdownOradorRef = useRef(null);
-
   // Rastrear activación de caucus para conmutar automáticamente a la lista de oradores
   const prevCaucusActivoRef = useRef(caucusActivo?.activo);
   const prevTimestampRef = useRef(caucusActivo?.timestampActivacion);
@@ -71,9 +75,6 @@ const PizarraMociones = () => {
       if (dropdownPaisRef.current && !dropdownPaisRef.current.contains(event.target)) {
         setMostrarDropdownPais(false);
       }
-      if (dropdownOradorRef.current && !dropdownOradorRef.current.contains(event.target)) {
-        setMostrarDropdownOrador(false);
-      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -83,29 +84,20 @@ const PizarraMociones = () => {
   const presentes = useMemo(() => paises.filter(p => p.estatus === 'Presente').length, [paises]);
   const presentesYVotando = useMemo(() => paises.filter(p => p.estatus === 'Presente y Votando').length, [paises]);
   const totalAsistentes = presentes + presentesYVotando;
-  const mayoriaSimple = totalAsistentes > 0 ? Math.floor(totalAsistentes / 2) + 1 : 0;
-  const mayoriaCualificada = totalAsistentes > 0 ? Math.ceil((totalAsistentes * 2) / 3) : 0;
+  const { simple: mayoriaSimple, dosTercios: mayoriaCualificada } = mayoriasDe(sumaVotos(paises.filter(estaEnSala)));
 
   const paisSeleccionado = useMemo(() => {
     return paises.find(p => p.nombre === proponente);
   }, [paises, proponente]);
 
   const paisesFiltrados = useMemo(() => {
-    const q = busquedaPais.toLowerCase().trim();
-    if (!q) return paises;
-    return paises.filter(p =>
-      p.nombre.toLowerCase().includes(q) ||
-      (p.estatus && p.estatus.toLowerCase().includes(q))
-    );
+    return filtrarDelegaciones(paises, busquedaPais, p => [p.estatus]);
   }, [paises, busquedaPais]);
 
-  const paisesDisponiblesOrador = useMemo(() => {
-    const q = busquedaOrador.toLowerCase().trim();
-    return paises.filter(p =>
-      !oradoresCaucus.some(o => o.nombre === p.nombre) &&
-      (!q || p.nombre.toLowerCase().includes(q))
-    );
-  }, [paises, oradoresCaucus, busquedaOrador]);
+  const elegirProponente = pais => {
+    setProponente(pais.nombre);
+    setMostrarDropdownPais(false);
+  };
 
   const handleSubmitMocion = (e) => {
     e.preventDefault();
@@ -165,14 +157,16 @@ const PizarraMociones = () => {
 
   const esModerado = tipo === 'Caucus Moderado';
   const esConsulta = tipo === 'Consulta General';
-  const esNoModerado = tipo === 'Caucus No Moderado';
   const esTour = tipo === 'Tour de Table';
   const esPersonalizada = tipo === 'Personalizada';
   const muestraTiempoTotal = !esTour && !(esPersonalizada && formatoPersonalizada === 'votacion');
   const muestraTiempoOrador = esModerado || esTour || (esPersonalizada && formatoPersonalizada === 'turnos');
-  const puedeRegistrar = Boolean(proponente)
-    && (esPersonalizada ? Boolean(nombrePersonalizada.trim()) : Boolean(tema.trim()))
-    && (!muestraTiempoTotal || duracionTotal > 0);
+  // Lo primero que falta para registrarla, dicho junto al botón.
+  const falta = !proponente ? t('motions.missingProposer')
+    : esPersonalizada && !nombrePersonalizada.trim() ? t('motions.missingName')
+      : esModerado && !tema.trim() ? t('motions.missingTopic')
+        : muestraTiempoTotal && !(duracionTotal > 0) ? t('motions.missingTime') : '';
+  const puedeRegistrar = !falta;
 
   const intervencionesEstimadas = useMemo(() => {
     if (!esModerado || !tiempoOradorSeg || tiempoOradorSeg <= 0) return 0;
@@ -362,7 +356,8 @@ const PizarraMociones = () => {
                 backgroundColor: 'var(--success-soft)',
                 color: 'var(--success-color)',
                 border: '1px solid var(--success-color)',
-                lineHeight: 1.2
+                lineHeight: 1.2,
+                whiteSpace: 'nowrap'
               }}
               title={t('timers.inProgress', 'Debate en curso')}
             >
@@ -602,9 +597,8 @@ const PizarraMociones = () => {
                             fontSize: '0.78rem',
                             fontWeight: isSelected ? '700' : '600',
                             color: isSelected ? 'var(--accent-color)' : 'var(--text-color)',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis'
+                            lineHeight: 1.2,
+                            overflowWrap: 'anywhere'
                           }}>
                             {tItem.personalizada ? tItem.nombre : t(`sessionValues.${tItem.id}`, tItem.nombre)}
                           </div>
@@ -781,6 +775,11 @@ const PizarraMociones = () => {
                               placeholder={t('motions.searchCountryPlaceholder', 'Buscar país...')}
                               value={busquedaPais}
                               onChange={(e) => setBusquedaPais(e.target.value)}
+                              onKeyDown={e => {
+                                if (e.key !== 'Enter') return;
+                                e.preventDefault(); // elige la primera; no envía la moción
+                                if (paisesFiltrados[0]) elegirProponente(paisesFiltrados[0]);
+                              }}
                               style={{
                                 width: '100%',
                                 border: 'none',
@@ -810,13 +809,16 @@ const PizarraMociones = () => {
                               paisesFiltrados.map((p) => {
                                 const isSelected = proponente === p.nombre;
                                 return (
-                                  <div
+                                  <button
+                                    type="button"
                                     key={p.id || p.nombre}
-                                    onClick={() => {
-                                      setProponente(p.nombre);
-                                      setMostrarDropdownPais(false);
-                                    }}
+                                    aria-pressed={isSelected}
+                                    onClick={() => elegirProponente(p)}
                                     style={{
+                                      width: '100%',
+                                      border: 'none',
+                                      font: 'inherit',
+                                      textAlign: 'left',
                                       padding: '0.4rem 0.65rem',
                                       display: 'flex',
                                       alignItems: 'center',
@@ -839,7 +841,7 @@ const PizarraMociones = () => {
                                       {p.nombre}
                                     </span>
                                     {isSelected && <Check size={13} style={{ color: 'var(--accent-color)', flexShrink: 0 }} />}
-                                  </div>
+                                  </button>
                                 );
                               })
                             )}
@@ -853,14 +855,14 @@ const PizarraMociones = () => {
                 {/* Tema / Propósito */}
                 <div>
                   <label style={{ fontSize: '0.68rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--muted-text)', display: 'block', marginBottom: '0.25rem' }}>
-                    {t('motions.topic', '3. Tema / Propósito del Debate *')}
+                    {t('motions.topic')}{esModerado ? ' *' : ` ${t('common.optional')}`}
                   </label>
                   <input
                     type="text"
                     placeholder={t('motions.topicPlaceholder', 'Ej. Estrategias de cooperación económica...')}
                     value={tema}
                     onChange={e => setTema(e.target.value)}
-                    required={!esPersonalizada}
+                    required={esModerado}
                     style={{
                       width: '100%',
                       padding: '0.45rem 0.65rem',
@@ -1180,11 +1182,12 @@ const PizarraMociones = () => {
                 }}>
                   <span><BarChart2 size={13} style={{ display: 'inline', marginRight: '0.35rem', verticalAlign: '-1px' }} />{t('ui.estimatedCapacity')}</span>
                   <strong style={{ fontSize: '0.76rem', color: 'var(--text-color)' }}>
-                    ~{intervencionesEstimadas} {t('motions.estimatedInterventions', 'intervenciones')}
+                    {t('counts.speechesEstimated', { count: intervencionesEstimadas })}
                   </strong>
                 </div>
               )}
 
+              {falta && <p role="status" style={{ margin: 0, fontSize: '0.75rem', color: 'var(--muted-text)' }}>{falta}</p>}
               {/* Botones de Envío / Cancelar */}
               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.2rem' }}>
                 <button
@@ -1217,8 +1220,8 @@ const PizarraMociones = () => {
                     borderRadius: 'var(--border-radius, 6px)',
                     fontSize: '0.82rem',
                     fontWeight: '700',
-                    cursor: (!proponente || !tema.trim()) ? 'not-allowed' : 'pointer',
-                    opacity: (!proponente || !tema.trim()) ? 0.45 : 1,
+                    cursor: puedeRegistrar ? 'pointer' : 'not-allowed',
+                    opacity: puedeRegistrar ? 1 : 0.45,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -1233,6 +1236,7 @@ const PizarraMociones = () => {
 
           {/* Lista de Tarjetas de Mociones */}
           <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.5rem', paddingRight: '2px' }}>
+            <TurnRequestsInline speechType="MOTION" />
             {mociones.length === 0 ? (
               <EmptyState
                 icon={MessageSquare}
@@ -1414,7 +1418,7 @@ const PizarraMociones = () => {
                     </div>
 
                     {/* Tema / Propósito */}
-                    <div style={{
+                    {m.tema && <div style={{
                       fontSize: '0.84rem',
                       fontWeight: '600',
                       color: 'var(--text-color)',
@@ -1423,7 +1427,7 @@ const PizarraMociones = () => {
                       padding: '0.1rem 0'
                     }}>
                       {m.tema}
-                    </div>
+                    </div>}
 
                     {/* Métricas y Botonera */}
                     <div style={{
@@ -1484,7 +1488,7 @@ const PizarraMociones = () => {
                             whiteSpace: 'nowrap'
                           }}>
                             <BarChart2 size={11} />
-                            <span>~{Math.floor(m.tiempoTotal / m.tiempoOrador)} {t('ui.turns')}</span>
+                            <span>~{t('counts.turns', { count: Math.floor(m.tiempoTotal / m.tiempoOrador) })}</span>
                           </span>
                         )}
                       </div>
@@ -1597,11 +1601,7 @@ const PizarraMociones = () => {
 
               <button
                 type="button"
-                onClick={() => {
-                  if (oradoresCaucus.length > 0) {
-                    vaciarOradoresDebate();
-                  }
-                }}
+                onClick={() => vaciar('DEBATE')}
                 disabled={oradoresCaucus.length === 0}
                 title={t('ui.removeAllDebateSpeakers')}
                 style={{
@@ -1668,7 +1668,7 @@ const PizarraMociones = () => {
                   {caucusActivo.personalizada ? caucusActivo.tipo : t(`sessionValues.${caucusActivo.tipo}`, caucusActivo.tipo)}
                 </div>
                 <div style={{ fontWeight: '700', color: 'var(--text-color)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {caucusActivo.tema || t('ui.noTopicAssigned')}
+                  {caucusActivo.tema}
                 </div>
               </div>
               {caucusActivo.proponente && (
@@ -1679,97 +1679,7 @@ const PizarraMociones = () => {
             </div>
           )}
 
-          {/* Buscador Rápido de Delegación para Añadir al Debate */}
-          <div style={{ position: 'relative', flexShrink: 0 }} ref={dropdownOradorRef}>
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              backgroundColor: 'var(--input-bg)',
-              border: '1px solid var(--border-color)',
-              borderRadius: 'var(--border-radius, 6px)',
-              padding: '0.35rem 0.6rem',
-              gap: '0.4rem'
-            }}>
-              <Search size={13} style={{ color: 'var(--muted-text)', flexShrink: 0 }} />
-              <input
-                type="text"
-                placeholder={t('timers.addDelegatePlaceholder', 'Añadir delegado al caucus...')}
-                value={busquedaOrador}
-                onChange={e => {
-                  setBusquedaOrador(e.target.value);
-                  setMostrarDropdownOrador(true);
-                }}
-                onFocus={() => setMostrarDropdownOrador(true)}
-                style={{
-                  width: '100%',
-                  border: 'none',
-                  background: 'transparent',
-                  color: 'var(--text-color)',
-                  fontSize: '0.8rem',
-                  outline: 'none'
-                }}
-              />
-              {busquedaOrador && (
-                <button
-                  type="button"
-                  onClick={() => setBusquedaOrador('')}
-                  style={{ background: 'transparent', border: 'none', color: 'var(--muted-text)', cursor: 'pointer', padding: 0 }}
-                >
-                  <X size={12} />
-                </button>
-              )}
-            </div>
-
-            {/* Dropdown flotante con delegaciones disponibles */}
-            {mostrarDropdownOrador && busquedaOrador.trim().length > 0 && (
-              <div style={{
-                position: 'absolute',
-                top: 'calc(100% + 4px)',
-                left: 0,
-                right: 0,
-                backgroundColor: 'var(--panel-color)',
-                border: '1px solid var(--border-color)',
-                borderRadius: 'var(--border-radius, 6px)',
-                maxHeight: '160px',
-                overflowY: 'auto',
-                zIndex: 100,
-                boxShadow: '0 4px 14px rgba(0,0,0,0.2)'
-              }}>
-                {paisesDisponiblesOrador.length === 0 ? (
-                  <div style={{ padding: '0.55rem', textAlign: 'center', fontSize: '0.74rem', color: 'var(--muted-text)' }}>
-                    {t('ui.noDelegationsAvailable')}
-                  </div>
-                ) : (
-                  paisesDisponiblesOrador.map(p => (
-                    <div
-                      key={p.id || p.nombre}
-                      onClick={() => {
-                        agregarOradorCaucus(p);
-                        setBusquedaOrador('');
-                        setMostrarDropdownOrador(false);
-                      }}
-                      style={{
-                        padding: '0.4rem 0.65rem',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        cursor: 'pointer',
-                        fontSize: '0.8rem',
-                        color: 'var(--text-color)',
-                        transition: 'background-color 0.1s ease'
-                      }}
-                      onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'var(--card-header-bg)'; }}
-                      onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; }}
-                    >
-                      <CountryFlag bandera={p.bandera} nombre={p.nombre} size="xs" />
-                      <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.nombre}</span>
-                      <Plus size={13} style={{ color: 'var(--accent-color)' }} />
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
+          {!sinLista && <AnadirALista destino="DEBATE" placeholder={t('timers.addDelegatePlaceholder')} />}
 
           {/* Lista de Oradores (Drag & Drop) */}
           <div style={{
@@ -1783,7 +1693,9 @@ const PizarraMociones = () => {
             flexDirection: 'column',
             gap: '0.35rem'
           }}>
-            {oradoresCaucus.length === 0 ? (
+            {sinLista ? (
+              <EmptyState icon={Users} title={t('timers.noTurnsTitle')} description={t('timers.noTurnsDesc')} compact={true} />
+            ) : oradoresCaucus.length === 0 ? (
               <EmptyState
                 icon={Mic}
                 title={t('timers.noSpeakersTitle', 'Sin oradores en debate')}
@@ -1873,9 +1785,10 @@ const PizarraMociones = () => {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                       {idx === 0 && (
                         <span style={{ backgroundColor: 'var(--success-solid)', color: '#ffffff', fontWeight: '800', fontSize: '0.62rem', padding: '0.1rem 0.4rem', borderRadius: '3px' }}>
-                          {t('timers.speaking')}
+                          {t(hablando ? 'timers.speaking' : 'timers.upNow')}
                         </span>
                       )}
+                      {figuraAusente(paises, o.nombre) && <small className="etiqueta-ausente">{t('timers.absent')}</small>}
                       {idx === 1 && (
                         <span style={{ backgroundColor: 'var(--accent-color)', color: '#ffffff', fontWeight: '700', fontSize: '0.62rem', padding: '0.1rem 0.4rem', borderRadius: '3px' }}>
                           {t('timers.next')}

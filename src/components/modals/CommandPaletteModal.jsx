@@ -2,13 +2,12 @@ import i18n from '../../languages/index.js';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Search,
-  Command,
   Play,
-  Pause,
   SkipForward,
   RotateCcw,
   Plus,
-  Minus, Home,
+  Minus,
+  Home,
   Settings,
   Mic,
   Timer,
@@ -21,21 +20,24 @@ import {
   Eye,
   Radio,
   Download,
-  Shuffle,
   Users,
   X,
-  Keyboard,
-  PictureInPicture2,
-  FileSpreadsheet,
-  FileText,
   Megaphone,
+  PanelsTopLeft,
   Presentation,
-  MessageSquare
+  MessageSquare,
+  ClipboardCheck,
+  Trophy,
+  Undo2,
+  Redo2
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useSession } from '../../context/SessionContext';
+import { useDeshacer } from '../../hooks/useDeshacer';
 import { useDialog } from '../../hooks/useDialog';
+import { cambiarPuntuarUi } from '../../hooks/usePuntuarUi';
+import { abrirMesaPrivada } from '../../services/canalLocal';
 
 const CommandPaletteModal = ({
   isOpen,
@@ -48,25 +50,23 @@ const CommandPaletteModal = ({
   openExportModal,
   openAccessModal,
   openQuickAddCountry,
-  openAvisosModal
+  openAvisosModal,
+  openPuntuar
 }) => {
   const { t } = useTranslation();
   const { isLight, toggleThemeMode } = useAccessibility();
-  const { oradoresCola, oradoresCaucus, avanzarOradorCaucus, removerOrador, paises, controlarRelojDebate } = useSession();
+  const { controlarRelojDebate } = useSession();
+  const { puede, puedeRehacer, deshacer, rehacer } = useDeshacer();
 
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const inputRef = useRef(null);
   const listRef = useRef(null);
 
-  // Enfocar input al abrir
+  // Cada vez que se abre empieza vacío (el foco lo pone useDialog)
   useEffect(() => {
     if (isOpen) {
       setQuery('');
       setSelectedIndex(0);
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 50);
     }
   }, [isOpen]);
 
@@ -80,7 +80,6 @@ const CommandPaletteModal = ({
         title: t('avisos.title'),
         desc: t('ui.issueAndReviewOfficialAnnouncementsBetweenChairsStaffAndOrganizers'),
         icon: Megaphone,
-        shortcut: 'V',
         action: () => {
           openAvisosModal?.();
         }
@@ -96,6 +95,25 @@ const CommandPaletteModal = ({
           openQuickAddCountry?.();
         }
       },
+      ...(puede ? [{ id: 'undo', category: 'Debate', title: t('undo.undoCommand'), desc: puede, icon: Undo2, shortcut: 'Ctrl Z', action: deshacer }] : []),
+      ...(puedeRehacer ? [{ id: 'redo', category: 'Debate', title: t('undo.redoCommand'), desc: puedeRehacer, icon: Redo2, action: rehacer }] : []),
+      {
+        id: 'puntuar',
+        category: 'Debate',
+        title: t('scoring.ui.panel'),
+        desc: t('scoring.ui.panelTooltip'),
+        icon: ClipboardCheck,
+        shortcut: 'P',
+        action: () => openPuntuar?.()
+      },
+      {
+        id: 'puntuacion',
+        category: 'Debate',
+        title: t('scoring.ui.title'),
+        desc: t('scoring.ui.titleDesc'),
+        icon: Trophy,
+        action: () => { cambiarPuntuarUi({ vista: 'puntuacion' }); setActiveTab('INFO'); }
+      },
       {
         id: 'room-screen',
         category: 'Debate',
@@ -103,6 +121,14 @@ const CommandPaletteModal = ({
         desc: t('roomScreen.tooltip'),
         icon: Presentation,
         action: () => openRoomScreen?.()
+      },
+      {
+        id: 'mesa-privada',
+        category: 'Debate',
+        title: t('mesaPrivada.open'),
+        desc: t('mesaPrivada.tooltip'),
+        icon: PanelsTopLeft,
+        action: abrirMesaPrivada
       },
       {
         id: 'timer-toggle',
@@ -289,7 +315,7 @@ const CommandPaletteModal = ({
         action: () => openExportModal?.()
       }
     ];
-  }, [t, isModular, setActiveTab, toggleThemeMode, isLight, openAccessModal, openLiveModal, openRoomScreen, openExportModal]);
+  }, [t, isModular, setActiveTab, toggleThemeMode, isLight, openAccessModal, openLiveModal, openRoomScreen, openExportModal, openPuntuar, puede, puedeRehacer, deshacer, rehacer]);
 
   // Filtrar comandos según texto de búsqueda
   const filteredCommands = useMemo(() => {
@@ -385,7 +411,7 @@ const CommandPaletteModal = ({
         >
           <Search size={18} style={{ color: 'var(--muted-text)', flexShrink: 0 }} />
           <input
-            ref={inputRef}
+            data-autofocus
             type="text"
             value={query}
             onChange={(e) => {

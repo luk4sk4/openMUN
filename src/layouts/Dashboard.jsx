@@ -1,5 +1,5 @@
 import { prepararMotoresDocumentos } from '../utils/motoresDocumentos';
-import React, { useState, useRef, useEffect, Suspense } from 'react';
+import React, { useCallback, useState, useRef, useEffect, useMemo, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
 import { useSegundaVentana } from '../hooks/useSegundaVentana';
@@ -15,14 +15,19 @@ const CloudSessionsModal = lazyWithRetry(() => import('../components/modals/Clou
 const ExportSessionModal = lazyWithRetry(() => import('../components/modals/ExportSessionModal'), 'ExportSessionModal');
 const CommandPaletteModal = lazyWithRetry(() => import('../components/modals/CommandPaletteModal'), 'CommandPaletteModal');
 const QuickAddCountryModal = lazyWithRetry(() => import('../components/modals/QuickAddCountryModal'), 'QuickAddCountryModal');
+const DocumentosModal = lazyWithRetry(() => import('../components/documentos/DocumentosModal'), 'DocumentosModal');
 const AvisosModal = lazyWithRetry(() => import('../components/modals/AvisosModal'), 'AvisosModal');
 const RoomScreen = lazyWithRetry(() => import('../components/room/RoomScreen'), 'RoomScreen');
+const EditorCamara = lazyWithRetry(() => import('../components/camara/EditorCamara'), 'EditorCamara');
+const PanelRapido = lazyWithRetry(() => import('../components/scoring/PanelRapido'), 'PanelRapido');
 const WidgetSidebar = lazyWithRetry(() => import('../components/panels/WidgetSidebar'), 'WidgetSidebar');
 
 
-import PermanentCrisisBanner from '../components/common/PermanentCrisisBanner';
+import Campana from '../components/common/Campana';
+import CrisisBanner from '../components/crisis/CrisisBanner';
 import ConferenceBanner from '../components/common/ConferenceBanner';
 import LibreWidgetBanner from '../components/common/LibreWidgetBanner';
+import WidgetErrorBoundary from '../components/common/WidgetErrorBoundary';
 import { useToast } from '../context/ToastContext';
 import HomePage from '../components/pages/HomePage';
 
@@ -36,18 +41,20 @@ import { useSession } from '../context/SessionContext';
 import { useLiveRoom } from '../context/LiveRoomContext';
 import { useAccessibility } from '../context/AccessibilityContext';
 import conferenceService from '../services/conferenceService';
-import DocumentosModal from '../components/documentos/DocumentosModal';
 import useResolucionesComite from '../hooks/useResolucionesComite';
 import { comiteDeLaSala } from '../services/documentos';
 import { LUAX_API_URL } from '../services/luaxAccess';
 
 // Utilidades y Hooks personalizados
 import { validateSessionJSON } from '../utils/sessionValidator';
+import { useConfirmarSustitucion } from '../hooks/useConfirmarSustitucion';
 import { TAB_CONFIG, getDashboardTabs, updateDocumentTitleForTab } from '../utils/dashboardTabs';
 import { useFullscreen } from '../hooks/useFullscreen';
-import { useLiveRoomState } from '../hooks/useLiveRoomState';
 import { useGridLayout } from '../hooks/useGridLayout';
 import { useGlobalHotkeys } from '../hooks/useGlobalHotkeys';
+import { useDeshacer } from '../hooks/useDeshacer';
+import { estaEnSala, mayoriasDe, sumaVotos } from '../utils/votacion';
+import { EDITAR_CAMARA } from '../components/camara/abrirEditor';
 
 const Dashboard = () => {
   const { t } = useTranslation();
@@ -69,7 +76,6 @@ const Dashboard = () => {
   }, [activeTab]);
   useEffect(() => prepararMotoresDocumentos(), []);
   const [isModular, setIsModular] = useState(false);
-  const tabs = getDashboardTabs(isModular);
   const toggleModulation = () => {
     setIsSidebarOpen(false);
     setFocusedWidgetId(null);
@@ -85,10 +91,26 @@ const Dashboard = () => {
   const [isQuickCountryOpen, setIsQuickCountryOpen] = useState(false);
   const [isDocumentosOpen, setIsDocumentosOpen] = useState(false);
   const [isAvisosModalOpen, setIsAvisosModalOpen] = useState(false);
+  const [isPuntuarOpen, setIsPuntuarOpen] = useState(false);
+  const [editorCamara, setEditorCamara] = useState(null);
+  useEffect(() => {
+    const abrir = e => setEditorCamara(e.detail || {});
+    window.addEventListener(EDITAR_CAMARA, abrir);
+    return () => window.removeEventListener(EDITAR_CAMARA, abrir);
+  }, []);
+  const togglePuntuar = useCallback(() => setIsPuntuarOpen(abierto => !abierto), []);
   const { addToast } = useToast();
+  const confirmarSustitucion = useConfirmarSustitucion();
 
   // Contextos globales
   const session = useSession();
+  const { tipo: tipoCamara, ambas } = session.camara || {};
+  const tabs = useMemo(() => getDashboardTabs(isModular, tipoCamara && { tipo: tipoCamara, ambas }), [isModular, tipoCamara, ambas]);
+  // Al crear una cámara o una crisis se enseña, en cuanto existe su pestaña.
+  const [estrenar, setEstrenar] = useState(null);
+  useEffect(() => { if (estrenar && tabs.includes(estrenar)) { setActiveTab(estrenar); setEstrenar(null); } }, [estrenar, tabs]);
+  // La pestaña de la cámara se va con ella (otra plantilla, un comité vacío).
+  useEffect(() => { if (['CAMARA', 'PERSONAJES'].includes(activeTab) && !tabs.includes(activeTab)) setActiveTab('COMIENZO'); }, [activeTab, tabs]);
   const liveRoom = useLiveRoom();
   const {
     config,
@@ -99,11 +121,21 @@ const Dashboard = () => {
     setIsAccessOpen
   } = useAccessibility();
 
+  // Hook de pantalla completa
+  const { isMaximized, toggleMaximize, fullscreenMode, setFullscreenMode } = useFullscreen();
+  // Lo que se proyecta no lleva notas: al presentar, el panel se cierra y no vuelve solo.
+  useEffect(() => { if (isMaximized || activeTab === 'HOME') setIsPuntuarOpen(false); }, [isMaximized, activeTab]);
+
+  const { deshacer, rehacer } = useDeshacer();
+
   // Hook de atajos de teclado globales
   useGlobalHotkeys({
     onOpenCommandPalette: () => setIsCommandPaletteOpen(prev => !prev),
     onOpenQuickAddCountry: () => setIsQuickCountryOpen(prev => !prev),
     onSwitchTab: (tab) => setActiveTab(tab),
+    onTogglePuntuar: activeTab === 'HOME' || isMaximized ? undefined : togglePuntuar,
+    onUndo: deshacer,
+    onRedo: rehacer,
     tabs
   });
 
@@ -117,11 +149,13 @@ const Dashboard = () => {
     addToast({ title: t('ui.amendmentsResolution'), message: t('amendmentsSync.opened', { v0: doc.titulo || doc.nombre }), type: 'success' });
   };
 
-  // Hook de pantalla completa
-  const { isMaximized, toggleMaximize, fullscreenMode, setFullscreenMode } = useFullscreen();
-
-  // Hook de sincronización y handlers P2P
-  useLiveRoomState({ session, liveRoom });
+  const { aplicarEstadoExterno } = session;
+  const { setStateReceiver } = liveRoom;
+  useEffect(() => {
+    if (!setStateReceiver) return undefined;
+    setStateReceiver((state, meta) => aplicarEstadoExterno(state, meta));
+    return () => setStateReceiver(null);
+  }, [setStateReceiver, aplicarEstadoExterno]);
 
   // Hook de cuadrícula de widgets (Drag & Drop, Resize, Toggles, Dimensiones)
   const {
@@ -153,19 +187,22 @@ const Dashboard = () => {
   // Quorum summary shown in the context bar on every working tab.
   const quorum = React.useMemo(() => {
     const paises = session.paises || [];
-    const present = paises.filter(p => p.estatus === 'Presente' || p.estatus === 'Presente y Votando').length;
-    return {
-      present,
-      total: paises.length,
-      simple: Math.floor(present / 2) + 1,
-      twoThirds: Math.ceil((present * 2) / 3)
-    };
+    const enSala = paises.filter(estaEnSala);
+    const { simple, dosTercios } = mayoriasDe(sumaVotos(enSala));
+    return { present: enSala.length, total: paises.length, simple, twoThirds: dosTercios };
   }, [session.paises]);
 
   // Actualización dinámica del título del documento
   useEffect(() => {
     updateDocumentTitleForTab(activeTab);
   }, [activeTab, t]);
+
+  // Un widget puede pedir otra pestaña (irAPestana, hooks/usePuntuarUi.js)
+  useEffect(() => {
+    const ir = e => { if (TAB_CONFIG[e.detail]) setActiveTab(e.detail); };
+    window.addEventListener('openmun_ir_a_pestana', ir);
+    return () => window.removeEventListener('openmun_ir_a_pestana', ir);
+  }, []);
 
   // Verificar si hay navegación pendiente (ej. entrar como Mesa desde Conferencia)
   useEffect(() => {
@@ -188,7 +225,7 @@ const Dashboard = () => {
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       try {
         const rawContent = event.target.result;
         const validation = validateSessionJSON(rawContent);
@@ -211,6 +248,8 @@ const Dashboard = () => {
           }
           return;
         }
+
+        if (validation.data.puntuacion !== undefined && !await confirmarSustitucion(validation.data.puntuacion)) return;
 
         const ok = session.cargarSesionJSON(validation.data, (newConfig) => {
           if (newConfig) {
@@ -267,7 +306,7 @@ const Dashboard = () => {
   };
 
   return (
-    <div className={`chair-workspace${isMaximized ? '' : ' dashboard-shell'}${isModular ? '' : ' is-fixed'}`} style={themeStyles}>
+    <div className={`chair-workspace${isMaximized ? '' : ' dashboard-shell'}${isModular ? '' : ' is-fixed'}${isPuntuarOpen ? ' con-puntuar' : ''}`} style={themeStyles}>
       {/* File Input Oculto para Cargar Sesión */}
       <input
         type="file"
@@ -277,7 +316,8 @@ const Dashboard = () => {
         style={{ display: 'none' }}
       />
 
-      {/* Modales y Notificaciones */}
+      {/* Modales y Notificaciones. Los que se montan solo al abrirse no se descargan antes; los que se abren
+          con el teclado están siempre: quien pulsa Ctrl+K escribe enseguida, y esas teclas son atajos fuera de ellos. */}
       <Suspense fallback={null}>
         <AccessibilityModal
           isOpen={isAccessOpen}
@@ -290,14 +330,14 @@ const Dashboard = () => {
           onClose={liveRoom.closeLiveModal}
           initialTab={liveRoom.liveModalTab}
         />
-        <CloudSessionsModal
-          isOpen={isCloudModalOpen}
+        {isCloudModalOpen && <CloudSessionsModal
+          isOpen
           onClose={() => setIsCloudModalOpen(false)}
-        />
-        <ExportSessionModal
-          isOpen={isExportModalOpen}
+        />}
+        {isExportModalOpen && <ExportSessionModal
+          isOpen
           onClose={() => setIsExportModalOpen(false)}
-        />
+        />}
         <CommandPaletteModal
           isOpen={isCommandPaletteOpen}
           onClose={() => setIsCommandPaletteOpen(false)}
@@ -310,6 +350,7 @@ const Dashboard = () => {
           openAccessModal={() => setIsAccessOpen(true)}
           openQuickAddCountry={() => setIsQuickCountryOpen(true)}
           openAvisosModal={() => setIsAvisosModalOpen(true)}
+          openPuntuar={() => { if (activeTab === 'HOME') setActiveTab('GSL'); if (!isMaximized) setTimeout(() => setIsPuntuarOpen(true)); }}
         />
         <AvisosModal
           isOpen={isAvisosModalOpen}
@@ -320,8 +361,8 @@ const Dashboard = () => {
           currentComiteNombre={session.nombreComite}
           conferenciaId={(typeof window !== 'undefined' ? localStorage.getItem('openmun_current_conf_id') : null) || conferenceService.obtenerSesionActiva()?.id || null}
         />
-        <DocumentosModal
-          isOpen={isDocumentosOpen}
+        {isDocumentosOpen && <DocumentosModal
+          isOpen
           onClose={() => setIsDocumentosOpen(false)}
           comiteId={salaDocumentos.comiteId}
           conferenciaId={salaDocumentos.conferenciaId}
@@ -329,7 +370,7 @@ const Dashboard = () => {
           paises={session.paises || []}
           onAbrirEnControlador={abrirResolucionEnControlador}
           documentoEnControlador={resolucionesComite.documentoOrigen?.id || null}
-        />
+        />}
         <QuickAddCountryModal
           isOpen={isQuickCountryOpen}
           onClose={() => setIsQuickCountryOpen(false)}
@@ -350,6 +391,14 @@ const Dashboard = () => {
 
       {pantallaSala.ventana && createPortal(
         <Suspense fallback={null}><RoomScreen ventana={pantallaSala.ventana.win} /></Suspense>, pantallaSala.ventana.contenedor)}
+
+      {editorCamara && <Suspense fallback={null}><EditorCamara {...editorCamara} onClose={destino => { setEditorCamara(null); setEstrenar(destino || null); }} /></Suspense>}
+
+      {isPuntuarOpen && !isMaximized && activeTab !== 'HOME' && (
+        <WidgetErrorBoundary widgetId="puntuar" widgetTitle={t('scoring.ui.panel')} isLight={isLight}>
+          <Suspense fallback={null}><PanelRapido onClose={() => setIsPuntuarOpen(false)} /></Suspense>
+        </WidgetErrorBoundary>
+      )}
 
       {/* Menú flotante en pantalla completa */}
       {isMaximized && (
@@ -390,6 +439,8 @@ const Dashboard = () => {
             openCommandPalette={() => setIsCommandPaletteOpen(true)}
             openQuickAddCountry={() => setIsQuickCountryOpen(true)}
             openAvisosModal={() => setIsAvisosModalOpen(true)}
+            togglePuntuar={togglePuntuar}
+            isPuntuarOpen={isPuntuarOpen}
             openDocumentosModal={LUAX_API_URL ? () => setIsDocumentosOpen(true) : undefined}
             openLiveModal={liveRoom.openLiveModal}
             openRoomScreen={abrirPantallaSala}
@@ -413,7 +464,8 @@ const Dashboard = () => {
 
 
           {/* Banner Permanente de Alerta de Crisis Activa */}
-          <PermanentCrisisBanner isLight={isLight} />
+          <Campana />
+          <CrisisBanner isLight={isLight} />
 
           {/* Avisos para esta Mesa (de Staff, Secretaría, la organización…), como en las demás pantallas */}
           {LUAX_API_URL && (

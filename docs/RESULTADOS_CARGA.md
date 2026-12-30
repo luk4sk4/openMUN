@@ -271,6 +271,20 @@ Las dos versiones pasan la prueba completa: 0 pérdidas, 0 duplicados y 0 fugas.
 
 Con todo a la vez (`LOAD_ACTIVITY_WINDOW_MS=0`), las dos versiones fallan el límite de votar (unos 2 s de p95) con el bucle de eventos ocupado solo al 24 %. En local, ahí el freno es PGlite, de un solo hilo, que escribe el registro de acciones y las notas. En LUAX, con PostgreSQL real, la ejecución de noviembre mostró lo contrario: el freno era la CPU de Node.
 
+### Producción frente a `mejora/plantillas-comites`, en local (28 de diciembre)
+
+`npm run test:load` (5.192 personas, PGlite), las dos versiones en el mismo PC y alternadas. Las cuatro pasan, y también una quinta ejecución previa de la rama.
+
+| Medida | Producción (`8635b81`) | Rama (`c772b17`) |
+| --- | --- | --- |
+| Bucle de eventos ocupado | 63 / 64 % | 42 / 64 % |
+| CPU del proceso, núcleos | 0,99 / 1,04 | 0,79 / 1,11 |
+| Votar, p95 | 130 / 114 ms | 93 / 113 ms |
+| Acción de la Mesa, p95 | 225 / 165 ms | 125 / 123 ms |
+| El estado llega a cada pantalla, p95 | 1.000 / 943 ms | 910 / 987 ms |
+
+La rama no es más lenta que producción. Las dos salen peor que en la tabla de arriba, así que esa diferencia es del PC de ese día y no de la rama. Aquí no hay red ni PostgreSQL real: no explica por qué votar tardó más contra pruebas el 27 de diciembre.
+
 ### Resultado en LUAX
 
 Mismo día, contra `pruebasapi.openmun.app`. «Antes» es la release de producción de ese momento (`8bfb9f4`, Node 20.20.2). «Después» es esta rama en Node 24.14.0, instalado junto al Node del sistema (ver el README del backend). El generador corrió en el PC del responsable, a través de Nginx y TLS, como un usuario real.

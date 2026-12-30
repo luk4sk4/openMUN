@@ -1,9 +1,10 @@
 const { field, httpError } = require('../../services/auth');
 const { chairState } = require('../../services/committeeState');
-const { CHAIR_ONLY_KEYS } = require('../../shared/debate.mjs');
 
 const normalize = value => typeof value === 'string' ? value.trim().toLocaleLowerCase('es') : '';
 const list = value => Array.isArray(value) ? value : [];
+// Written out on purpose: the scoring of the delegations is never even read here.
+const logs = ['registroIntervenciones', 'historicoMociones'];
 const countryFields = ['id', 'nombre', 'bandera', 'flag', 'estatus', 'veto', 'tieneVeto', 'delegado'];
 
 // Team performance (the Faculty Advisor view). A delegation belongs to a team when its profile
@@ -31,7 +32,7 @@ function createTeamHandlers({ db, live }) {
           jsonb_build_object('paises',private_state->'paises') AS backup,
           jsonb_build_object('paises',estado_debate->'state'->'paises','mociones',estado_debate->'state'->'mociones',
             'enmiendasSesion',estado_debate->'state'->'enmiendasSesion') AS public_state,
-          jsonb_build_object(${CHAIR_ONLY_KEYS.map(key => `'${key}',private_state->'${key}'`).join(',')}) AS chair_only
+          jsonb_build_object(${logs.map(key => `'${key}',private_state->'${key}'`).join(',')}) AS chair_only
           FROM comites WHERE conferencia_id=$1 ORDER BY nombre,id`, [actor.conferenceId]),
         db.query(`SELECT comite_id,pais,nombre,equipo FROM perfiles WHERE conferencia_id=$1 AND rol='delegate'
           AND revocado_en IS NULL AND comite_id IS NOT NULL AND pais IS NOT NULL`, [actor.conferenceId])
@@ -42,7 +43,8 @@ function createTeamHandlers({ db, live }) {
         const cached = live.peek(row.id);
         const strip = value => Object.fromEntries(Object.entries(value || {}).filter(([, item]) => item != null));
         const state = { ...chairState(strip(row.backup), cached ? cached.state : strip(row.public_state)),
-          ...strip(row.chair_only), ...cached?.private };
+          ...strip(row.chair_only),
+          ...Object.fromEntries(logs.filter(key => cached?.private[key]).map(key => [key, cached.private[key]])) };
         const members = [];
         for (const country of list(state.paises)) {
           const name = typeof country === 'string' ? country : country?.nombre;

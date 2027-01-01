@@ -5,6 +5,7 @@ import liveRoom, { MSG_TYPES, generateRoomCode, DEFAULT_ROOM_SETTINGS, isOwnNote
 import { useConfirm } from './ConfirmContext';
 import { dejarComite, guardar } from '../utils/almacen';
 import { nombreEnNota } from '../utils/mensajeria';
+import { mesaProyectada } from '../utils/mesaProyectada';
 import { luaxAccess } from '../services/luaxAccess';
 import { salaRapida, leaveLuax, entradaDeMesa } from '../services/luaxRealtime';
 import { SESSION_ACTIONS } from '../../backend/luax/src/shared/debate.mjs';
@@ -377,7 +378,10 @@ export const LiveRoomProvider = ({ children }) => {
       } else if (message.type === 'CRISIS') {
         // A new event the room did not have: one notice, in each person's language.
         const nuevo = (message.payload?.events || []).find(event => event.status === 'activo' && !event.imported && Date.now() - (event.issuedAt || 0) < 15000);
-        if (nuevo && roleRef.current !== 'backroom' && nuevo.by !== roleRef.current) addNotification(t('liveRoom.crisisAlert', { v0: nuevo.title }), nuevo.severity === 'aviso' ? 'info' : 'error');
+        if (nuevo && roleRef.current !== 'backroom' && nuevo.by !== roleRef.current) {
+          const callar = nuevo.scope === 'implicadas' && mesaProyectada(roleRef.current);
+          addNotification(callar ? t('liveRoom.privateCrisisAlert') : t('liveRoom.crisisAlert', { v0: nuevo.title }), callar || nuevo.severity === 'aviso' ? 'info' : 'error');
+        }
       }
     });
     return unsubscribe;

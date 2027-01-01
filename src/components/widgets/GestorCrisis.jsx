@@ -352,7 +352,7 @@ function OnAir({ event, crisis, paises, run, onEdit }) {
               <CrisisCountries names={[reply.country]} paises={paises} />
               <p>{reply.text}</p>
             </div>
-          )) : <span className="crisis-muted" style={{ padding: '6px 0' }}>{t('crisisRoom.noReplies')}</span>}
+          )) : <span className="crisis-muted" style={{ padding: '6px 0' }}>{t(event.countries.length ? 'crisisRoom.noReplies' : 'crisisRoom.nobodyCanReply')}</span>}
         </div>
       )}
     </div>

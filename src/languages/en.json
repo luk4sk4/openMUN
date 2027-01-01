@@ -3322,6 +3322,7 @@
     "newAmendmentProposal": "New amendment proposal from {{v0}}",
     "crisisAlert": "CRISIS ALERT: {{v0}}",
     "synced": "Synced with the server.",
+    "privateCrisisAlert": "Private event from the crisis room. It is in “Crisis”.",
     "settingsSavedForLater": "Settings saved. They will apply when you go Online.",
     "providerMissing": "useLiveRoom must be used inside LiveRoomProvider",
     "title": "Online",
@@ -3542,6 +3543,7 @@
     "replies_other": "{{count}} replies",
     "noReplies": "No delegation has replied yet.",
     "notManager": "The crisis cabinet is run by the Chair and the Backroom.",
+    "nobodyCanReply": "Only the delegations involved can reply, and this event has none. Add them in “Correct”.",
     "undo": "Undo",
     "toast": {
       "issuedRoom": "Event issued to the whole room.",
@@ -3638,7 +3640,8 @@
       "needReply": "Write the reply before sending it.",
       "yourReply": "Your reply:"
     },
-    "replyFrom": "{{country}} has answered an event"
+    "replyFrom": "{{country}} has answered an event",
+    "privateReply": "A delegation has answered a private event. It is in “Crisis”."
   },
   "flow": {
     "setupTitle": "Start with the delegations",

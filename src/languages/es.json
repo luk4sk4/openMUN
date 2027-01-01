@@ -3322,6 +3322,7 @@
     "newAmendmentProposal": "Nueva propuesta de enmienda de {{v0}}",
     "crisisAlert": "ALERTA DE CRISIS: {{v0}}",
     "synced": "Sincronizado con el servidor.",
+    "privateCrisisAlert": "Suceso privado del gabinete de crisis. Está en «Crisis».",
     "settingsSavedForLater": "Ajustes guardados. Se aplicarán al pasar a Online.",
     "providerMissing": "useLiveRoom debe usarse dentro de LiveRoomProvider",
     "title": "Online",
@@ -3542,6 +3543,7 @@
     "replies_other": "{{count}} respuestas",
     "noReplies": "Ninguna delegación ha respondido todavía.",
     "notManager": "El gabinete de crisis lo llevan la Mesa y el Backroom.",
+    "nobodyCanReply": "Solo responden las delegaciones implicadas, y este suceso no tiene ninguna. Añádelas en «Corregir».",
     "undo": "Deshacer",
     "toast": {
       "issuedRoom": "Suceso emitido a toda la sala.",
@@ -3638,7 +3640,8 @@
       "needReply": "Escribe la respuesta antes de enviarla.",
       "yourReply": "Tu respuesta:"
     },
-    "replyFrom": "{{country}} ha respondido a un suceso"
+    "replyFrom": "{{country}} ha respondido a un suceso",
+    "privateReply": "Una delegación ha respondido a un suceso privado. Está en «Crisis»."
   },
   "flow": {
     "setupTitle": "Empieza por las delegaciones",

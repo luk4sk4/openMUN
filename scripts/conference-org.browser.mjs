@@ -282,3 +282,48 @@ test('whoever runs the crisis hears a delegation answer, and sees the whole pict
     assert.deepEqual([chair.errors, spain.errors], [[], []]);
   } finally { await chair.close(); await spain.close(); }
 });
+
+test('what the Backroom sends to one delegation never shows on the projected screen of the Mesa', { timeout: 60_000 }, async () => {
+  const chair = await openPerson(app, LOCAL);
+  const spain = await openPerson(app, LOCAL);
+  const backroom = await openPerson(app, LOCAL);
+  try {
+    const room = 'MUN-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+    await live(chair, 'async (room, access, roomId) => { await room.enterAsChair({ roomId, passwords: { backroom: "crisis-77" } }); }', room);
+    await live(spain, 'async (room, access, roomId) => { await room.join({ roomId, role: "delegate" }); await room.selectCountry("España"); }', room);
+    await live(backroom, 'async (room, access, roomId) => { await room.join({ roomId, role: "backroom", password: "crisis-77" }); }', room);
+    // The same Mesa, in its private tab.
+    const secret = await chair.page.context().newPage();
+    await secret.goto(app.url + '/?mode=secretariat&local=true&room=' + room);
+    await secret.locator('main').first().waitFor();
+    await chair.page.evaluate(() => {
+      window.leido = '';
+      new MutationObserver(() => { window.leido += document.querySelector('.toast-region')?.innerText || ''; }).observe(document.body, { childList: true, subtree: true });
+    });
+    await backroom.page.evaluate(async () => {
+      const { crisisStore } = await import('/src/services/crisisStore.js');
+      await crisisStore.publishEvent({ title: 'Reunión secreta en el puerto', severity: 'ultima', topic: 'militar', source: '', text: 'Ven sin escolta.', scope: 'implicadas', countries: ['España'] });
+    });
+    await toast(spain, 'Reunión secreta en el puerto').waitFor();
+    await toast(chair, 'Suceso privado del gabinete de crisis').waitFor();
+    await spain.page.evaluate(async () => {
+      const { crisisStore } = await import('/src/services/crisisStore.js');
+      await crisisStore.reply(crisisStore.getSnapshot().events[0].id, 'Voy.');
+    });
+    await toast(chair, 'Una delegación ha respondido a un suceso privado').waitFor();
+    await toast(backroom, 'España ha respondido a un suceso').waitFor();
+    await shot(chair, 'suceso-privado');
+    await secret.getByText('Reunión secreta en el puerto').first().waitFor();
+    const leido = await chair.page.evaluate(() => window.leido);
+    assert.doesNotMatch(leido, /Reunión secreta|España/);
+
+    // With nobody involved there is nobody to answer, and it says so.
+    await backroom.page.evaluate(async () => {
+      const { crisisStore } = await import('/src/services/crisisStore.js');
+      await crisisStore.publishEvent({ title: 'Niebla en el estrecho', severity: 'aviso', topic: 'militar', source: '', text: '', scope: 'sala', countries: [] });
+    });
+    await chair.page.locator('.dashboard-tabs-scroll button', { hasText: 'Crisis' }).click();
+    await chair.page.getByText('Solo responden las delegaciones implicadas').waitFor();
+    assert.deepEqual([chair.errors, spain.errors, backroom.errors], [[], [], []]);
+  } finally { await chair.close(); await spain.close(); await backroom.close(); }
+});

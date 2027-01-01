@@ -1,5 +1,6 @@
 import i18n from '../languages/index.js';
 import { mensajeErrorServidor } from '../utils/mensajesServidor.js';
+import { mesaProyectada } from '../utils/mesaProyectada.js';
 import { LUAX_API_URL } from './luaxAccess.js';
 import {
   SEVERITIES, TOPICS, SCOPES, SPEEDS, LIMITS, DEFAULT_CHANNEL, DEFAULT_CLOCK, LEGACY_CATEGORIES,
@@ -337,7 +338,9 @@ function createCrisisStore() {
       if (change.replies && room.manager) for (const reply of change.replies) {
         const event = state.events.find(item => item.id === reply.eventId);
         if (event && !state.replies.some(other => other.id === reply.id)) window.dispatchEvent(new CustomEvent('openmun_toast', { detail: {
-          type: 'info', title: i18n.t('crisisRoom.replyFrom', { country: reply.country }), message: event.title } }));
+          type: 'info', ...(event.scope === 'implicadas' && mesaProyectada(room.role)
+            ? { message: i18n.t('crisisRoom.privateReply') }
+            : { title: i18n.t('crisisRoom.replyFrom', { country: reply.country }), message: event.title }) } }));
       }
       if (change.replies) next.replies = [...state.replies.filter(reply => !change.replies.some(other => other.id === reply.id)), ...change.replies];
       state = next;

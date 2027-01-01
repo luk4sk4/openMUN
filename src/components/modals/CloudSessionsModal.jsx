@@ -708,7 +708,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                   <label style={{ fontSize: '0.75rem', fontWeight: '600', color: 'var(--text-color)' }}>
                     {t('ui.committeeProjectName')}
                   </label>
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                     <input
                       type="text"
                       value={nuevoNombre}
@@ -717,7 +717,8 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                       required
                       autoFocus
                       style={{
-                        flex: 1,
+                        flex: '1 1 220px',
+                        minWidth: 0,
                         padding: '7px 10px',
                         borderRadius: 'var(--border-radius, 6px)',
                         border: '1px solid var(--border-color)',
@@ -806,8 +807,9 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                           key={comite.id}
                           style={{
                             display: 'flex',
+                            flexWrap: 'wrap',
                             alignItems: 'center',
-                            justifyContent: 'space-between',
+                            gap: '0.5rem 0.65rem',
                             padding: '0.65rem 0.85rem',
                             borderRadius: 'var(--border-radius, 6px)',
                             backgroundColor: isActive ? 'var(--accent-soft)' : 'var(--card-header-bg)',
@@ -815,7 +817,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                             transition: 'all 0.15s ease'
                           }}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', overflow: 'hidden' }}>
+                          <div style={{ display: 'flex', flex: '1 1 200px', alignItems: 'center', gap: '0.65rem', overflow: 'hidden' }}>
                             <div
                               style={{
                                 color: isActive ? 'var(--accent-color)' : 'var(--muted-text)',
@@ -825,7 +827,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                             >
                               <FileText size={18} />
                             </div>
-                            <div style={{ overflow: 'hidden' }}>
+                            <div className="cloud-copy-text" style={{ overflow: 'hidden' }}>
                               <div
                                 style={{
                                   fontSize: '0.84rem',

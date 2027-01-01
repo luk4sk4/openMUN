@@ -68,6 +68,13 @@ for (const [width, typed, copy] of [[1440, 'Consejo', 'Consejo'], [375, '', 'Com
 
       // Another name: both copies live, and from then on it saves by itself again.
       await choice.getByRole('button', { name: 'Guardar con otro nombre' }).click();
+      // On a phone its form and the list of copies fit: no button past the edge, no name or date cut.
+      assert.deepEqual(await window_.evaluate(box => ({
+        copies: box.querySelectorAll('.cloud-copy-text').length,
+        past: [...box.querySelectorAll('button')].filter(b => b.getBoundingClientRect().right > box.getBoundingClientRect().right - 16).map(b => b.textContent),
+        cut: [...box.querySelectorAll('.cloud-copy-text, .cloud-copy-text > *')].filter(el => el.scrollWidth > el.clientWidth).map(el => el.textContent)
+      })), { copies: 1, past: [], cut: [] });
+      await shot(bea, `cloud-rename-${width}`);
       await window_.getByRole('textbox').fill('Consejo del sábado');
       await window_.getByRole('button', { name: 'Guardar', exact: true }).click();
       await choice.waitFor({ state: 'detached' });

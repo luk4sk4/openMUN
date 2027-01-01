@@ -48,6 +48,9 @@ for (const width of [1440, 375]) {
       await unread.waitFor({ state: 'detached' });
       await page.locator('.dashboard-tabs-scroll button', { hasText: 'Debate en Vivo' }).click();
       assert.equal(await unread.count(), 0, 'read notes stay read');
+      // An urgent one says so where it is announced, not only once it is open.
+      await live(chair, 'async (room) => { if (!await room.sendNote("España", "Ven a la tarima", "urgente")) throw new Error("not sent"); }');
+      await page.locator('.toast-region').getByText(/^Nota urgente de /).waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
       assert.deepEqual(spain.errors, []);
     } finally { await chair.close(); await spain.close(); }

@@ -373,7 +373,8 @@ export const LiveRoomProvider = ({ children }) => {
           : [nota, ...prev]);
         if (!yaEstaba && nota?.type !== 'speaker_annotation' && !isOwnNote(nota, roleRef.current, countryRef.current)) {
           setUnreadNotesCount(prev => prev + 1);
-          addNotification(t('ui.newNoteFrom', { v0: nombreEnNota(nota.from, t) }), 'info');
+          const urgente = nota.type === 'urgente';
+          addNotification(t(urgente ? 'ui.urgentNoteFrom' : 'ui.newNoteFrom', { v0: nombreEnNota(nota.from, t) }), urgente ? 'warning' : 'info');
         }
       } else if (message.type === 'CRISIS') {
         // A new event the room did not have: one notice, in each person's language.

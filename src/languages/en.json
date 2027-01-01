@@ -2352,6 +2352,7 @@
     "connectedToTheRoomAs": "Connected to the room as {{v0}}",
     "requestedASpeakingTurn": "{{v0}} requested a speaking turn ({{v1}})",
     "assignedDelegation": "Assigned delegation: {{v0}}",
+    "urgentNoteFrom": "Urgent note from {{v0}}",
     "newNoteFrom": "New note from {{v0}}",
     "replySentToByNote": "Reply sent to {{v0}} by note",
     "chairOf3": "Chair of {{v0}}",

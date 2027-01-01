@@ -66,3 +66,56 @@ test('going Online keeps the clock and the mode, and a full browser does not bre
     assert.deepEqual(ana.errors, []);
   } finally { await ana.close(); }
 });
+
+test('deleting the session also deletes its votes and notes, and they do not come back with the next vote', { timeout: 60_000 }, async () => {
+  const ana = await openPerson(app, LOCAL);
+  const { page } = ana;
+  const tab = name => page.locator('.dashboard-tabs-scroll button', { hasText: name }).first().click();
+  const vote = async title => {
+    await tab('Votación');
+    await page.getByPlaceholder(/Asunto o Título/).first().fill(title);
+    await page.locator('.vote-open-button').first().click();
+    await page.getByRole('group', { name: 'Resultado' }).first().getByRole('button', { name: 'Aprobada' }).click();
+    await page.locator('.vote-open-button').first().click();
+    await ana.until(text => window.sesion().historicoVotaciones.some(v => v.asunto === text), title);
+  };
+  const titles = () => page.evaluate(() => [window.sesion().historicoVotaciones, JSON.parse(localStorage.getItem('openmun_historico_votaciones') || '[]')].map(list => list.map(v => v.asunto)));
+  try {
+    await vote('Del comité anterior');
+    await page.evaluate(() => window.sesion().setNotasOradores([{ id: 'n1', pais: 'Chile', nota: 'Del comité anterior' }]));
+
+    await page.locator('.dashboard-sidebar-toggle').last().click();
+    await page.getByRole('button', { name: /Gestión de Sesión/ }).click();
+    await page.getByRole('menuitem', { name: /Eliminar sesión/i }).click();
+    await page.getByRole('button', { name: 'Eliminar sesión', exact: true }).last().click();
+    await ana.until(() => window.sesion().paises.length === 0);
+    assert.deepEqual(await titles(), [[], []]);
+    assert.equal(await page.evaluate(() => window.sesion().notasOradores.length), 0);
+
+    await page.evaluate(countries => window.sesion().setPaises(countries), LOCAL.openmun_paises);
+    await vote('Del comité nuevo');
+    await page.reload();
+    await page.waitForFunction(() => window.sesion?.());
+    assert.deepEqual(await titles(), [['Del comité nuevo'], ['Del comité nuevo']]);
+    await tab('Info');
+    await page.getByRole('tab', { name: 'Votaciones' }).click();
+    await page.locator('.vote-log li', { hasText: 'Del comité nuevo' }).waitFor();
+    assert.equal(await page.locator('.vote-log li').count(), 1);
+    assert.deepEqual(ana.errors, []);
+  } finally { await ana.close(); }
+});
+
+test('going into another committee leaves the votes and notes of the previous one behind', { timeout: 60_000 }, async () => {
+  const ana = await openPerson(app, { ...LOCAL, openmun_comite: 'Mi comité',
+    openmun_historico_votaciones: [{ id: 'v1', asunto: 'Del comité anterior', estado: 'aprobada', fecha: new Date().toISOString() }],
+    openmun_notas_oradores: [{ id: 'n1', pais: 'Chile', nota: 'Del comité anterior' }] });
+  try {
+    const before = await ana.page.evaluate(() => [window.sesion().historicoVotaciones.length, window.sesion().notasOradores.length]);
+    assert.deepEqual(before, [1, 1]);
+    await ana.page.evaluate(async () => { const { dejarComite } = await import('/src/utils/almacen.js'); dejarComite('mun-otro'); });
+    await ana.until(() => window.sesion().paises.length === 0);
+    const after = await ana.page.evaluate(() => [window.sesion().historicoVotaciones.length, window.sesion().notasOradores.length]);
+    assert.deepEqual(after, [0, 0]);
+    assert.deepEqual(ana.errors, []);
+  } finally { await ana.close(); }
+});

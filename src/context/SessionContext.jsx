@@ -1468,6 +1468,7 @@ export const SessionProvider = ({ children }) => {
       setAjustesHistoricoState(ajustesGuardados());
     };
 
+    // La única lista de lo que se vacía: «Eliminar sesión» y entrar en otro comité llegan aquí con el aviso.
     const handleSessionCleared = () => {
       soltarServidor();
       setPaisesState(PAISES_INICIALES);
@@ -1477,6 +1478,8 @@ export const SessionProvider = ({ children }) => {
       setMocionesState([]);
       setHistoricoMocionesState([]);
       setHistoricoEnmiendasState([]);
+      setHistoricoVotacionesState([]);
+      setNotasOradoresState([]);
       setPuntuacionState(null);
       setAjustesHistoricoState(SIN_AJUSTES);
       setCaucusActivoState({
@@ -2074,41 +2077,6 @@ export const SessionProvider = ({ children }) => {
   const borrarDatosLocales = useCallback(() => {
     soltarServidor();
     olvidarCola();
-    setPaisesState(PAISES_INICIALES);
-    setOradoresColaState([]);
-    setOradoresCaucusState([]);
-    setRegistroIntervencionesState([]);
-    setNotasOradoresState([]);
-    setMocionesState([]);
-    setHistoricoMocionesState([]);
-    setHistoricoEnmiendasState([]);
-    setPuntuacionState(null);
-    setCaucusActivoState({
-      activo: false,
-      proponente: '',
-      posicionProponente: 'Primero',
-      tipo: 'Caucus Moderado',
-      varianteConsulta: '',
-      tema: '',
-      tiempoTotal: 600,
-      tiempoOrador: 45
-    });
-    setVotacionSesionState(votacionInicial());
-    setCamaraState(null);
-    setAgendaSesionState({
-      establecida: false,
-      temaActual: '',
-      temasPropuestos: []
-    });
-    setNombreComiteState('');
-    setEnmiendasSesionState({
-      tituloProyecto: i18n.t('ui.draftResolutionARes791'),
-      textoResolucion: '',
-      articulos: [],
-      enmiendas: []
-    });
-    setTipoSesionState('formal');
-    setRelojDebateState(RELOJ_INICIAL);
 
     // 1. Limpiar estado de la cuenta de la nube
     cerrarSesionConferencia().catch((e) => {
@@ -2166,7 +2134,7 @@ export const SessionProvider = ({ children }) => {
       window.dispatchEvent(new CustomEvent('openmun_crisis_update', { 
         detail: { eventos: [], reloj: { dia: 1, hora: 9, minutos: 0, activo: false } } 
       }));
-      window.dispatchEvent(new CustomEvent('openmun_session_cleared'));
+      window.dispatchEvent(new CustomEvent('openmun_session_cleared')); // vacía lo que hay en pantalla (handleSessionCleared)
       window.dispatchEvent(new CustomEvent('openmun_conference_cleared'));
     }
     emitirAccion('RESET_SESSION', {});

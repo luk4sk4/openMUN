@@ -807,6 +807,8 @@
     "noCountriesFound": "No se encontraron países",
     "attendance": "Asistencia",
     "rollCallTitle": "Paso de lista nominal",
+    "rollCallPrevious": "Anterior",
+    "rollCallPreviousHint": "Volver a la delegación anterior para cambiar lo marcado",
     "templatesOwn": "Mías",
     "templatesOwnEmpty": "Aún no tienes plantillas tuyas. Crea una cámara o una crisis y pulsa «Guardar como plantilla» en su editor.",
     "templateImport": "Importar archivo",

@@ -807,6 +807,8 @@
     "noCountriesFound": "No countries found",
     "attendance": "Attendance",
     "rollCallTitle": "Roll call",
+    "rollCallPrevious": "Previous",
+    "rollCallPreviousHint": "Go back to the previous delegation to change what was marked",
     "templatesOwn": "Mine",
     "templatesOwnEmpty": "You have no templates of your own yet. Create a chamber or a crisis and press “Save as template” in its editor.",
     "templateImport": "Import file",

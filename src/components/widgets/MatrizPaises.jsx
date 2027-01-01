@@ -16,8 +16,10 @@ import {
   Scale,
   Landmark,
   UserRound,
+  ChevronLeft,
 } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
+import { llamarEnPase, posicionEnPase, usePaseAsistencia } from '../../hooks/usePaseAsistencia';
 import { filtrarDelegaciones } from '../../utils/paises';
 import CountryFlag from '../common/CountryFlag';
 import EditarPaisModal from '../modals/EditarPaisModal';
@@ -75,10 +77,6 @@ const MatrizPaises = () => {
     }));
   };
 
-  // Estado para Roll Call Nominal de Asistencia
-  const [modoRollCall, setModoRollCall] = useState(false);
-  const [indiceRollCall, setIndiceRollCall] = useState(0);
-
   // Cálculo de Quórum
   const totalPaises = paises.length;
   const presentes = paises.filter(p => p.estatus === 'Presente').length;
@@ -95,18 +93,17 @@ const MatrizPaises = () => {
 
   // Paso de lista: se nombra a cada delegación por orden alfabético, y tras la última se cierra solo.
   const listaRollCall = React.useMemo(() => [...paises].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), [paises]);
+  const llamada = usePaseAsistencia();
+  const modoRollCall = Boolean(llamada) && totalPaises > 0;
+  const indiceRollCall = modoRollCall ? posicionEnPase(listaRollCall, llamada) : 0;
   const paisActualRollCall = listaRollCall[indiceRollCall] || null;
 
-  const toggleModoRollCall = () => {
-    setIndiceRollCall(0);
-    setModoRollCall(abierto => !abierto);
-  };
+  const toggleModoRollCall = () => llamarEnPase(modoRollCall ? null : listaRollCall[0]);
 
   const registrarYAvanzarRollCall = (estatus) => {
     if (!paisActualRollCall) return;
     cambiarEstatusPais(paisActualRollCall.id, estatus);
-    if (indiceRollCall < listaRollCall.length - 1) setIndiceRollCall(prev => prev + 1);
-    else setModoRollCall(false);
+    llamarEnPase(listaRollCall[indiceRollCall + 1]);
   };
 
   // Lista única de equipos presentes en la sesión
@@ -593,7 +590,7 @@ const MatrizPaises = () => {
 
       {/* ── MODO ROLL CALL NOMINAL INTERACTIVO ── */}
       {modoRollCall && (
-        <div style={{
+        <div className="roll-call" style={{
           backgroundColor: 'var(--card-header-bg)',
           border: '2px solid var(--info-color)',
           borderRadius: '8px',
@@ -611,7 +608,7 @@ const MatrizPaises = () => {
                 {t('countries.rollCallTitle')}
               </span>
             </div>
-            <span style={{ fontSize: '0.7rem', opacity: 0.6 }}>
+            <span style={{ fontSize: '0.7rem', opacity: 0.6, fontVariantNumeric: 'tabular-nums' }}>
               {paisActualRollCall ? `${t('countries.turn', 'Turno')} ${indiceRollCall + 1} ${t('common.of', 'de')} ${listaRollCall.length}` : t('countries.rollCallFinished', 'Paso de Lista Finalizado')}
             </span>
           </div>
@@ -632,7 +629,18 @@ const MatrizPaises = () => {
               </div>
 
               {/* Botones de Asistencia Roll Call */}
-              <div style={{ display: 'flex', gap: '0.35rem' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                <button
+                  type="button"
+                  className="attendance-share"
+                  disabled={indiceRollCall === 0}
+                  onClick={() => llamarEnPase(listaRollCall[indiceRollCall - 1])}
+                  title={t('countries.rollCallPreviousHint')}
+                >
+                  <ChevronLeft size={14} aria-hidden="true" />
+                  <span>{t('countries.rollCallPrevious')}</span>
+                </button>
+
                 <button
                   onClick={() => registrarYAvanzarRollCall('Presente')}
                   style={{

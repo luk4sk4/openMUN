@@ -32,6 +32,7 @@ import { normalizarCamara } from '../../backend/luax/src/shared/camara.mjs';
 import { esAccionPuntuacion, normalizarPuntuacion } from '../../backend/luax/src/shared/puntuacion.mjs';
 import { copiaDe, olvidarCola, olvidarCopia } from '../services/colaPuntuacion';
 import { CLAVE_ASIENTO, usePuntuador } from '../hooks/usePuntuador';
+import { llamarEnPase } from '../hooks/usePaseAsistencia';
 
 // Esta Mesa está en la sala en vivo de su comité: el servidor guarda cada cambio.
 const mesaEnSala = () => liveRoom.isChair && Boolean(liveRoom.socket);
@@ -1471,6 +1472,7 @@ export const SessionProvider = ({ children }) => {
     // La única lista de lo que se vacía: «Eliminar sesión» y entrar en otro comité llegan aquí con el aviso.
     const handleSessionCleared = () => {
       soltarServidor();
+      llamarEnPase(null);
       setPaisesState(PAISES_INICIALES);
       setOradoresColaState([]);
       setOradoresCaucusState([]);
@@ -1869,6 +1871,7 @@ export const SessionProvider = ({ children }) => {
       // estaba abierto (cargar desde la nube vuelve a poner el suyo).
       setCloudActiveComiteName('');
       localStorage.removeItem('openmun_cloud_active_comite');
+      llamarEnPase(null);
       if (sesionData.tipoSesion) setTipoSesionState(sesionData.tipoSesion);
       setRelojDebateState(RELOJ_INICIAL);
 

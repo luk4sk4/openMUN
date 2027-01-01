@@ -77,6 +77,7 @@ export function limpiarDatosSesionPrevia(conservarKeys = [], almacen = localStor
   try {
     sessionStorage.removeItem('openmun_descartados_avisos');
     sessionStorage.removeItem('openmun_notes');
+    sessionStorage.removeItem('openmun_pase_asistencia');
   } catch {}
 }
 

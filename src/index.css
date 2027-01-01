@@ -1161,6 +1161,7 @@ nav, header {
 .vote-share footer div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .vote-share footer button { padding: 8px 16px; border: 1px solid var(--border-color); border-radius: 6px; background: transparent; color: var(--text-color); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
 .vote-share footer .vote-share-save { border-color: var(--btn-bg); background: var(--btn-bg); color: var(--btn-text); }
+.attendance-share:disabled { opacity: .45; cursor: not-allowed; }
 .vote-share button:focus-visible, .vote-share input:focus-visible, .edit-country-votes input:focus-visible, .attendance-share:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .country-import-dialog { width: min(900px, calc(100vw - 32px)); height: min(760px, 85dvh); max-width: none; max-height: none; padding: 0; border: 1px solid var(--border-color); border-radius: 10px; background: var(--panel-color); color: var(--text-color); overflow: hidden; }
 .country-import-dialog::backdrop { background: rgba(0, 0, 0, .55); }

@@ -295,25 +295,26 @@ test('what the Backroom sends to one delegation never shows on the projected scr
     // The same Mesa, in its private tab.
     const secret = await chair.page.context().newPage();
     await secret.goto(app.url + '/?mode=secretariat&local=true&room=' + room);
-    await secret.locator('main').first().waitFor();
+    await secret.getByText('Comité online').first().waitFor(); // what was there before it came in is not announced
     await chair.page.evaluate(() => {
       window.leido = '';
       new MutationObserver(() => { window.leido += document.querySelector('.toast-region')?.innerText || ''; }).observe(document.body, { childList: true, subtree: true });
     });
+    // Notices go away by themselves: each screen is looked at from before they come.
+    const told = Promise.all([toast(spain, 'Reunión secreta en el puerto').waitFor(), toast(chair, 'Suceso privado del gabinete de crisis').waitFor(),
+      secret.getByText('Reunión secreta en el puerto').first().waitFor()]);
     await backroom.page.evaluate(async () => {
       const { crisisStore } = await import('/src/services/crisisStore.js');
       await crisisStore.publishEvent({ title: 'Reunión secreta en el puerto', severity: 'ultima', topic: 'militar', source: '', text: 'Ven sin escolta.', scope: 'implicadas', countries: ['España'] });
     });
-    await toast(spain, 'Reunión secreta en el puerto').waitFor();
-    await toast(chair, 'Suceso privado del gabinete de crisis').waitFor();
+    await told;
+    const answered = Promise.all([toast(chair, 'Una delegación ha respondido a un suceso privado').waitFor(), toast(backroom, 'España ha respondido a un suceso').waitFor()]);
     await spain.page.evaluate(async () => {
       const { crisisStore } = await import('/src/services/crisisStore.js');
       await crisisStore.reply(crisisStore.getSnapshot().events[0].id, 'Voy.');
     });
-    await toast(chair, 'Una delegación ha respondido a un suceso privado').waitFor();
-    await toast(backroom, 'España ha respondido a un suceso').waitFor();
+    await answered;
     await shot(chair, 'suceso-privado');
-    await secret.getByText('Reunión secreta en el puerto').first().waitFor();
     const leido = await chair.page.evaluate(() => window.leido);
     assert.doesNotMatch(leido, /Reunión secreta|España/);
 

@@ -104,3 +104,63 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 
     } finally { await org.close(); await chair.close(); }
   });
 }
+
+// What the organization prepares is what the chair finds: the chamber of a parliament with its hemicycle, and
+// a pasted list where France has no veto outside the Security Council.
+test('the chair gets the committee as the organization prepared it', { timeout: 90_000 }, async () => {
+  const org = await person({ width: 1440, height: 900 });
+  const chair = await person({ width: 1440, height: 900 });
+  const { page } = org;
+  try {
+    const id = 'mun' + Math.random().toString(36).slice(2, 8);
+    await page.goto(app.url + '/create-conference');
+    await page.locator('#conf-name-input').fill('MUN de prueba');
+    await page.locator('#conf-id-input').fill(id);
+    for (const field of await page.locator('form input[type=password]').all()) await field.fill('org-pin-12345');
+    await page.locator('form button[type=submit]').click();
+    await page.getByRole('button', { name: 'Ir al Panel de Organización' }).click();
+    const name = page.getByPlaceholder('Nombre del nuevo comité');
+    const prepare = async (committee, fill) => {
+      await name.fill(committee);
+      await page.getByRole('button', { name: 'Crear Comité' }).click();
+      await page.locator('.perfiles-code-row', { hasText: committee }).waitFor();
+      await page.getByRole('button', { name: 'Preparar comité' }).last().click();
+      const editor = page.getByRole('dialog', { name: committee });
+      await editor.getByRole('button', { name: /Importar Países/i }).click();
+      await fill(editor);
+      await editor.getByRole('button', { name: 'Guardar Cambios' }).click();
+      await editor.getByText('Comité guardado.').waitFor();
+      await editor.getByRole('button', { name: 'Guardar y cerrar ventana' }).click();
+      await editor.waitFor({ state: 'detached' });
+    };
+    await prepare('Congreso', async editor => {
+      await editor.getByRole('button', { name: /Plantillas|Presets/i }).first().click();
+      const card = editor.locator('div').filter({ hasText: 'Congreso de los Diputados' }).filter({ has: page.getByRole('button', { name: 'Usar esta plantilla', exact: true }) }).last();
+      await card.getByRole('button', { name: 'Usar esta plantilla', exact: true }).click();
+    });
+    await prepare('ACNUR', async editor => {
+      await editor.getByRole('button', { name: /Pegar/ }).first().click();
+      await editor.locator('textarea').fill('España\nFrancia\nEEUU\nKenia');
+      await editor.locator('textarea').locator('xpath=../following-sibling::button').click();
+      await editor.getByRole('button', { name: /Reemplazar/ }).first().click();
+    });
+
+    const read = committee => page.evaluate(async ([committee, id]) => {
+      const { luaxAccess } = await import('/src/services/luaxAccess.js');
+      return (await luaxAccess.getCommittee(committee, id, { organization: true })).datos_json;
+    }, [committee, id]);
+    const [congress, unhcr] = [await read(id + '-congreso'), await read(id + '-acnur')];
+    assert.deepEqual([congress.paises.length, congress.camara?.tipo], [10, 'parlamento']);
+    assert.deepEqual(unhcr.paises.map(p => [p.nombre, p.veto]), [['España', false], ['Francia', false], ['EEUU', false], ['Kenia', false]]);
+
+    await page.locator('.perfiles-code-row', { hasText: `${id}-congreso` }).getByRole('button').click();
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    await chair.page.goto(/https?:\S+/.exec(text)[0]);
+    await chair.page.locator('input[type=password]').first().fill(/PIN de Mesa: (\d{6})/.exec(text)[1]);
+    await chair.page.locator('.join-submit').click();
+    await chair.page.locator('.dashboard-tabs-scroll button', { hasText: 'Cámara' }).click();
+    await chair.page.locator('.camara-dibujo').waitFor();
+    await chair.shot('chamber');
+    assert.deepEqual([...org.errors, ...chair.errors], []);
+  } finally { await org.close(); await chair.close(); }
+});

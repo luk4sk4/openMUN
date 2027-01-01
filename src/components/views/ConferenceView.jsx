@@ -101,6 +101,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     caucusActivo,
     votacionSesion,
     enmiendasSesion,
+    camara,
     tipoSesion
   } = useSession();
 
@@ -1126,6 +1127,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
           },
       roomSettings: prevDatos.roomSettings || null,
       config: prevDatos.config || null,
+      // Las reglas de un parlamento y los personajes de una crisis: sin ellas el comité llega a la Mesa sin su hemiciclo.
+      camara: camara || null,
       tipoSesion: tipoSesionActualizado,
       pin_mesa: undefined
     };

@@ -284,6 +284,11 @@ test('closing the vote of an amendment settles the amendment, and one undo takes
 
   const undone = aplicarInverso(passed, inverso(voted, passed));
   assert.deepEqual([texto(undone), undone.tipoSesion], [['pendiente', 'uno'], 'votacion']);
+
+  // A new vote after it is about something else; while the amendment is pending, it is its vote again.
+  const again = state => { const { asunto, enmiendaId, votos } = run('abrirVotacion', { asunto: 'Draft' }, state).votacionSesion; return [asunto, enmiendaId, votos]; };
+  assert.deepEqual(again(passed), ['Draft', null, {}]);
+  assert.deepEqual(again(edited), ['Amendment 1', 'e1', {}]);
 });
 
 test('a losing vote with a P5 against is lost, not vetoed', () => {

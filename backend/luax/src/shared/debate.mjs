@@ -269,10 +269,13 @@ function votosNuevos(state, id, at) {
 }
 
 // Opening the vote is putting the committee in voting mode: the room screen shows it and the
-// delegations can vote from their phones. asunto: the title it gets if it has none.
+// delegations can vote from their phones. asunto: the title it gets if it has none, or if the one it has is
+// of an amendment already settled: the next vote is about something else.
 function abrirVotacion(state, p, id, at) {
-  const next = object(state.votacionSesion).cerrada ? votosNuevos(state, id, at) : state;
-  const sesion = votacionDe(next);
+  const { cerrada, enmiendaId } = object(state.votacionSesion);
+  const next = cerrada ? votosNuevos(state, id, at) : state;
+  const resuelta = cerrada && enmiendaId && !list(object(state.enmiendasSesion).enmiendas).some(e => e?.id === enmiendaId && e.estado === 'pendiente');
+  const sesion = { ...votacionDe(next), ...(resuelta && { asunto: '', enmiendaId: null }) };
   if (next.tipoSesion === 'votacion' && text(sesion.asunto).trim()) return next;
   return set(next, { tipoSesion: 'votacion', votacionSesion: { ...sesion, asunto: text(sesion.asunto).trim() ? sesion.asunto : text(p.asunto),
     ronda: sesion.ronda ?? id, modoPrevio: next.tipoSesion === 'votacion' ? 'formal' : next.tipoSesion || 'formal' } });

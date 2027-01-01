@@ -1183,7 +1183,7 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
                             gap: '0.25rem'
                           }}
                         >
-                          <Plus size={12} /> {t('ui.addClause')}
+                          <Plus size={12} /> {t('ui.addClause2')}
                         </button>
                       </div>
 

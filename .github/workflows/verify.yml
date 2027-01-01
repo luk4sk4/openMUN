@@ -1,5 +1,5 @@
 # The verification gate on every push and pull request: the same four parts as `npm run verify`,
-# each in its own job, plus the browser check of the chair's top bar.
+# each in its own job, plus the browser checks and the one that needs a real PostgreSQL.
 name: Verify
 
 on:
@@ -52,3 +52,38 @@ jobs:
       - run: npm --prefix backend/luax ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+
+  # What the room promises: an action the server confirmed is still there if the process dies right after.
+  # npm test skips it without a PostgreSQL, so here a skipped test is a failure.
+  crash:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: disposable
+          POSTGRES_DB: openmun_crash
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d openmun_crash"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:disposable@127.0.0.1:5432/openmun_crash
+    defaults:
+      run:
+        working-directory: backend/luax
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/luax/package-lock.json
+      - run: npm ci
+      - run: node --test --test-reporter=tap test/crash.test.js | tee crash.tap
+      - name: It ran, it was not skipped
+        run: grep -qx '# pass 1' crash.tap && grep -qx '# skipped 0' crash.tap

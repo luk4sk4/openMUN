@@ -3416,7 +3416,17 @@
     "loadReplacesRoom": "Estás Online: la copia reemplazará el comité para todos (delegaciones y Mesas).",
     "roomSavesItself": "Online, guarda el servidor",
     "roomSavesShort": "Guarda el servidor",
-    "saveCopy": "Guardar copia en la nube"
+    "saveCopy": "Guardar copia en la nube",
+    "copyExists": "Ya hay una copia con ese nombre en la nube.",
+    "conflictTitle": "La nube no está guardando esta sesión",
+    "conflictMessage": "Ya hay una copia llamada «{{name}}» que no se abrió aquí y puede ser de otro comité. No se ha tocado.",
+    "conflictChoose": "Elegir qué hacer",
+    "conflictShort": "Sin guardar",
+    "conflictExists": "Ya hay una copia llamada «{{name}}»",
+    "conflictExplain": "No se abrió en este navegador y puede ser de otro comité, así que no se ha tocado. Esta sesión no se guarda en la nube hasta que elijas.",
+    "conflictOpen": "Abrir esa copia",
+    "conflictReplace": "Sustituirla",
+    "conflictRename": "Guardar con otro nombre"
   },
   "crisisRoom": {
     "errors": {

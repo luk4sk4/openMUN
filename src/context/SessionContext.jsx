@@ -10,14 +10,15 @@ import {
   registrarConferencia,
   loginConferencia,
   cerrarSesionConferencia,
-  guardarComite,
   listarComites,
   cargarComite,
   eliminarComite,
   obtenerCuentaActiva,
   obtenerCuentaSinSesion,
+  idUltimaCuenta,
   CLOUD_SIGNED_OUT_EVENT
 } from '../services/cloudService';
+import { apuntarCopia, guardarCopia, olvidarCopias } from '../services/copiasNube';
 import { validateSessionJSON, normalizarDatosComite, SESSION_STORAGE_KEYS } from '../utils/sessionValidator';
 import { guardar, olvidarComiteAnterior } from '../utils/almacen';
 import { getFlagEmoji } from '../utils/flags';
@@ -309,12 +310,14 @@ export const SessionProvider = ({ children }) => {
   // Cuenta cuya sesión terminó sin cerrarla aquí (caducó, o venía de Supabase): ya no se guarda y hay
   // que volver a entrar. Se muestra como error para que nadie crea que sigue guardando.
   const [cloudSignedOutName, setCloudSignedOutName] = useState(() => obtenerCuentaActiva() ? '' : obtenerCuentaSinSesion());
-  const [cloudSyncStatus, setCloudSyncStatus] = useState(() => !obtenerCuentaActiva() && obtenerCuentaSinSesion() ? 'error' : 'idle'); // 'idle' | 'syncing' | 'synced' | 'error'
+  const [cloudSyncStatus, setCloudSyncStatus] = useState(() => !obtenerCuentaActiva() && obtenerCuentaSinSesion() ? 'error' : 'idle'); // 'idle' | 'syncing' | 'synced' | 'error' | 'conflict'
   const [cloudComitesList, setCloudComitesList] = useState([]);
   const [cloudLastSync, setCloudLastSync] = useState(null);
   const [cloudActiveComiteName, setCloudActiveComiteName] = useState(() => {
     return (typeof window !== 'undefined' ? localStorage.getItem('openmun_cloud_active_comite') : '') || '';
   });
+  // Nombre de una copia que ya existe y no es de esta sesión: con ese nombre no se guarda hasta que la Mesa elija.
+  const [cloudConflicto, setCloudConflicto] = useState('');
   const isInitialCloudSyncRef = useRef(false);
   // Lo que devolvió el último envío al servidor de una sesión cargada (true, null o el error).
   const ultimaPublicacionRef = useRef(null);
@@ -1473,6 +1476,9 @@ export const SessionProvider = ({ children }) => {
     const handleSessionCleared = () => {
       soltarServidor();
       llamarEnPase(null);
+      olvidarCopias();
+      setCloudActiveComiteName('');
+      setCloudConflicto('');
       setPaisesState(PAISES_INICIALES);
       setOradoresColaState([]);
       setOradoresCaucusState([]);
@@ -1653,12 +1659,21 @@ export const SessionProvider = ({ children }) => {
   // ─────────────────────────────────────────────────────────────
   // GUARDADO EN LA NUBE (CUENTAS DE CONFERENCIA EN EL SERVIDOR DE OPENMUN)
   // ─────────────────────────────────────────────────────────────
+  const nombreEnNube = cloudActiveComiteName || (nombreComite || '').trim() || i18n.t('ui.mainCommittee');
+  const olvidarCopiaAbierta = () => {
+    olvidarCopias();
+    setCloudActiveComiteName('');
+    setCloudConflicto('');
+  };
+
   const conectarCloud = async (nombre, password, isRegister = false) => {
     try {
       setCloudSyncStatus('syncing');
+      const anterior = idUltimaCuenta();
       const account = isRegister
         ? await registrarConferencia(nombre, password)
         : await loginConferencia(nombre, password);
+      if (account.id !== anterior) olvidarCopiaAbierta(); // en otra cuenta, el mismo nombre es otra copia
       setCloudAccount(account);
       setIsCloudLinked(true);
       setCloudSignedOutName('');
@@ -1685,8 +1700,7 @@ export const SessionProvider = ({ children }) => {
     setCloudSignedOutName('');
     setCloudSyncStatus('idle');
     setCloudComitesList([]);
-    setCloudActiveComiteName('');
-    localStorage.removeItem('openmun_cloud_active_comite');
+    olvidarCopiaAbierta();
   };
 
   const listarComitesCloud = async () => {
@@ -1701,14 +1715,18 @@ export const SessionProvider = ({ children }) => {
     }
   };
 
-  const guardarComiteCloud = async (customName) => {
+  // modo (copiasNube.js): 'propia' no sustituye la copia de otra sesión; 'nueva', ninguna; 'sustituir', la que sea.
+  // Si ya existe, falla con error.yaExiste, y quien lo pidió pregunta.
+  const guardarComiteCloud = async (customName, modo = 'propia') => {
+    const estadoPrevio = cloudSyncStatus;
     try {
       setCloudSyncStatus('syncing');
-      const finalName = (customName || nombreComite || i18n.t('ui.mainCommittee')).trim();
+      const finalName = customName?.trim() || nombreEnNube;
       const snapshot = generarSnapshotSesion();
-      const res = await guardarComite(finalName, snapshot);
+      const res = await guardarCopia(finalName, snapshot, modo);
       setCloudActiveComiteName(finalName);
       localStorage.setItem('openmun_cloud_active_comite', finalName);
+      setCloudConflicto('');
       setCloudSyncStatus('synced');
       setCloudLastSync(new Date());
 
@@ -1716,7 +1734,7 @@ export const SessionProvider = ({ children }) => {
       await listarComitesCloud();
       return { success: true, name: finalName, res };
     } catch (err) {
-      setCloudSyncStatus('error');
+      setCloudSyncStatus(err.yaExiste ? estadoPrevio : 'error');
       throw err;
     }
   };
@@ -1738,6 +1756,7 @@ export const SessionProvider = ({ children }) => {
         if (comiteName) {
           setCloudActiveComiteName(comiteName);
           localStorage.setItem('openmun_cloud_active_comite', comiteName);
+          apuntarCopia(comiteName);
         }
         setCloudSyncStatus('synced');
         setCloudLastSync(new Date());
@@ -1754,18 +1773,33 @@ export const SessionProvider = ({ children }) => {
 
   const eliminarComiteCloud = async (comiteId) => {
     await eliminarComite(comiteId);
-    await listarComitesCloud();
+    const quedan = await listarComitesCloud();
+    if (cloudConflicto && !quedan.some(comite => comite.name === cloudConflicto)) setCloudConflicto('');
     return true;
+  };
+
+  // Ya hay una copia con ese nombre y no es de esta sesión: se para y se dice (el aviso está en Dashboard).
+  const pararPorConflicto = (nombre) => {
+    setCloudConflicto(nombre);
+    setCloudSyncStatus('conflict');
+    listarComitesCloud(); // la ventana de la nube dice de cuándo es
   };
 
   // Al abrir una sala rápida con una cuenta en la nube, se guarda una copia en seguida: así la cuenta
   // tiene las claves de la sala y la Mesa puede volver a entrar desde otro ordenador.
   const guardarComiteCloudRef = useRef(null);
   guardarComiteCloudRef.current = guardarComiteCloud;
+  const pararPorConflictoRef = useRef(null);
+  pararPorConflictoRef.current = pararPorConflicto;
+  const nombreEnNubeRef = useRef('');
+  nombreEnNubeRef.current = nombreEnNube;
   useEffect(() => liveRoom.subscribe(event => {
     if (event !== 'quick_room' || !obtenerCuentaActiva()) return;
     // Tras el aviso, cuando las claves ya están guardadas en este navegador.
-    setTimeout(() => guardarComiteCloudRef.current?.().catch(err => console.warn('[Nube] Copia de la sala rápida:', err)), 0);
+    setTimeout(() => guardarComiteCloudRef.current?.().catch(err => {
+      if (err.yaExiste) pararPorConflictoRef.current(nombreEnNubeRef.current);
+      else console.warn('[Nube] Copia de la sala rápida:', err);
+    }), 0);
   }), []);
 
   // Cargar comités guardados al montar si ya está autenticado
@@ -1802,14 +1836,14 @@ export const SessionProvider = ({ children }) => {
     }
     if (mesaEnSala() || ocultaRef.current || canalLocal.sigueAOtra()) return;
 
-    const comiteNameTarget = (cloudActiveComiteName || nombreComite || i18n.t('ui.mainCommittee')).trim();
-    if (!comiteNameTarget) return;
+    if (nombreEnNube === cloudConflicto) return setCloudSyncStatus('conflict');
 
     setCloudSyncStatus('syncing');
     const debounceTimer = setTimeout(async () => {
       try {
-        const snapshot = generarSnapshotSesion();
-        await guardarComite(comiteNameTarget, snapshot);
+        // null: detrás va otro más nuevo, que dirá cómo ha ido.
+        if (!await guardarCopia(nombreEnNube, generarSnapshotSesion(), 'auto')) return;
+        setCloudConflicto('');
         setCloudSyncStatus('synced');
         setCloudLastSync(new Date());
 
@@ -1818,6 +1852,7 @@ export const SessionProvider = ({ children }) => {
           if (list) setCloudComitesList(list);
         }).catch(() => {});
       } catch (err) {
+        if (err.yaExiste) return pararPorConflictoRef.current(nombreEnNube);
         console.warn('[Autoguardado en la nube]:', err);
         setCloudSyncStatus('error');
       }
@@ -1837,7 +1872,8 @@ export const SessionProvider = ({ children }) => {
     nombreComite,
     enmiendasSesion,
     isCloudLinked,
-    cloudActiveComiteName,
+    nombreEnNube,
+    cloudConflicto,
     generarSnapshotSesion
   ]);
 
@@ -1868,10 +1904,9 @@ export const SessionProvider = ({ children }) => {
 
       const snapshot = sesionData.localStorageSnapshot || {};
 
-      // Otra sesión en pantalla: el autoguardado no puede escribirla sobre el comité de la nube que
-      // estaba abierto (cargar desde la nube vuelve a poner el suyo).
-      setCloudActiveComiteName('');
-      localStorage.removeItem('openmun_cloud_active_comite');
+      // Otra sesión en pantalla: el autoguardado no puede escribirla sobre ninguna copia de la que había
+      // (cargar desde la nube vuelve a poner la suya).
+      olvidarCopiaAbierta();
       llamarEnPase(null);
       if (sesionData.tipoSesion) setTipoSesionState(sesionData.tipoSesion);
       setRelojDebateState(RELOJ_INICIAL);
@@ -2091,7 +2126,6 @@ export const SessionProvider = ({ children }) => {
     setCloudSignedOutName('');
     setCloudSyncStatus('idle');
     setCloudComitesList([]);
-    setCloudActiveComiteName('');
 
     // 2. Limpiar sesión activa y almacenamiento de conferencias
     try {
@@ -2254,6 +2288,7 @@ export const SessionProvider = ({ children }) => {
     cloudComitesList,
     cloudLastSync,
     cloudActiveComiteName,
+    cloudConflicto,
     conectarCloud,
     desconectarCloud,
     listarComitesCloud,
@@ -2364,6 +2399,7 @@ export const SessionProvider = ({ children }) => {
     cloudComitesList,
     cloudLastSync,
     cloudActiveComiteName,
+    cloudConflicto,
     conectarCloud,
     desconectarCloud,
     listarComitesCloud,

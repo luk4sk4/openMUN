@@ -23,6 +23,7 @@ import { useLiveRoomOptional } from '../../context/LiveRoomContext';
 import ConfirmModal from './ConfirmModal';
 import { useDialog } from '../../hooks/useDialog';
 import { contarPuntuacion } from '../../utils/contarPuntuacion';
+import { tonoNube } from '../../services/copiasNube';
 
 const CloudSessionsModal = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
@@ -37,6 +38,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
     cloudLastSync,
     cloudComitesList,
     cloudActiveComiteName,
+    cloudConflicto,
     conectarCloud,
     desconectarCloud,
     listarComitesCloud,
@@ -75,6 +77,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
   }, [isOpen, isCloudLinked, nombreComite, cloudSignedOutName]);
 
   const dialogRef = useDialog(isOpen, onClose);
+  const tono = tonoNube(cloudSyncStatus);
 
   if (!isOpen) return null;
 
@@ -146,24 +149,26 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
 
   const handleGuardarNuevo = async (e) => {
     e.preventDefault();
-    if (!nuevoNombre.trim()) return;
+    const nombre = nuevoNombre.trim();
+    if (!nombre) return;
     setLoading(true);
     try {
-      const res = await guardarComiteCloud(nuevoNombre.trim());
+      const res = await guardarComiteCloud(nombre, 'nueva');
       showNotification(t('ui.committeeSavedSuccessfullyToTheCloud', { v0: res.name }));
       setMostrarCrear(false);
     } catch (err) {
-      showNotification(err.message || t('ui.errorSavingCommittee'), 'error');
+      if (err.yaExiste) handleSobrescribir(nombre);
+      else showNotification(err.message || t('ui.errorSavingCommittee'), 'error');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSobrescribir = (comite) => {
+  const handleSobrescribir = (nombre) => {
     setConfirmConfig({
       title: t('ui.overwriteCommitteeInTheCloud'),
       message: t('ui.thisWillReplaceCloudDataWithTheSessionCurrentlyOn'),
-      highlightText: comite.name,
+      highlightText: nombre,
       submessage: t('ui.thePreviousCloudDataForThisCommitteeWillBeUpdated'),
       confirmText: t('cloud.overwrite'),
       cancelText: i18n.t('ui.cancel'),
@@ -172,8 +177,9 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
         setConfirmConfig(null);
         setLoading(true);
         try {
-          await guardarComiteCloud(comite.name);
-          showNotification(t('ui.committeeUpdatedInTheCloud', { v0: comite.name }));
+          await guardarComiteCloud(nombre, 'sustituir');
+          setMostrarCrear(false);
+          showNotification(t('ui.committeeUpdatedInTheCloud', { v0: nombre }));
         } catch (err) {
           showNotification(err.message || t('ui.errorUpdatingCommittee'), 'error');
         } finally {
@@ -222,6 +228,8 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
       return isoString;
     }
   };
+
+  const copiaEnConflicto = cloudComitesList.find(comite => comite.name === cloudConflicto);
 
   return (
     <div
@@ -557,28 +565,16 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                       fontWeight: '700',
                       padding: '1px 6px',
                       borderRadius: 'var(--border-radius, 6px)',
-                      backgroundColor: cloudSyncStatus === 'syncing'
-                        ? 'var(--info-soft, rgba(166, 184, 201, 0.15))'
-                        : cloudSyncStatus === 'error'
-                          ? 'var(--danger-soft)'
-                          : 'var(--success-soft)',
-                      color: cloudSyncStatus === 'syncing'
-                        ? 'var(--info-color)'
-                        : cloudSyncStatus === 'error'
-                          ? 'var(--danger-color)'
-                          : 'var(--success-color)',
-                      border: `1px solid ${
-                        cloudSyncStatus === 'syncing'
-                          ? 'var(--info-color)'
-                          : cloudSyncStatus === 'error'
-                            ? 'var(--danger-color)'
-                            : 'var(--success-color)'
-                      }`
+                      backgroundColor: `var(--${tono}-soft)`,
+                      color: `var(--${tono}-color)`,
+                      border: `1px solid var(--${tono}-color)`
                     }}>
                       {cloudSyncStatus === 'syncing'
                         ? t('ui.savingChanges')
                         : cloudSyncStatus === 'error'
                           ? t('ui.errorSaving')
+                          : cloudSyncStatus === 'conflict'
+                          ? t('cloud.conflictShort')
                           : enSala ? t('cloud.roomSavesItself') : t('ui.autosaveActive')}
                     </span>
                   </div>
@@ -637,6 +633,41 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                   </button>
                 </div>
               </div>
+
+              {cloudConflicto && (
+                <div
+                  role="group"
+                  aria-labelledby="cloud-conflict-title"
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px',
+                    padding: '12px 16px',
+                    border: '1px solid var(--warning-color)',
+                    borderRadius: 'var(--border-radius, 6px)',
+                    fontSize: '0.82rem',
+                    lineHeight: 1.45,
+                    overflowWrap: 'anywhere'
+                  }}
+                >
+                  <strong id="cloud-conflict-title">{t('cloud.conflictExists', { name: cloudConflicto })}</strong>
+                  <span style={{ color: 'var(--muted-text)' }}>
+                    {copiaEnConflicto && <>{t('ui.lastSaved')} <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatDate(copiaEnConflicto.updated_at)}</span>. </>}
+                    {t('cloud.conflictExplain')}
+                  </span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                    <button type="button" className="attendance-share" disabled={loading || !copiaEnConflicto} onClick={() => handleCargarComite(copiaEnConflicto)}>
+                      <Download size={13} aria-hidden="true" />{t('cloud.conflictOpen')}
+                    </button>
+                    <button type="button" className="attendance-share" disabled={loading} onClick={() => handleSobrescribir(cloudConflicto)}>
+                      <RefreshCw size={13} aria-hidden="true" />{t('cloud.conflictReplace')}
+                    </button>
+                    <button type="button" className="attendance-share" disabled={loading} onClick={() => setMostrarCrear(true)}>
+                      <Plus size={13} aria-hidden="true" />{t('cloud.conflictRename')}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Botón para Crear / Guardar Nuevo Comité */}
               {!mostrarCrear ? (
@@ -853,7 +884,7 @@ const CloudSessionsModal = ({ isOpen, onClose }) => {
                             </button>
 
                             <button
-                              onClick={() => handleSobrescribir(comite)}
+                              onClick={() => handleSobrescribir(comite.name)}
                               title={t('ui.updateThisCommitteeWithTheDataOnScreen')}
                               style={{
                                 display: 'inline-flex',

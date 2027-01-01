@@ -1,5 +1,6 @@
 import { prepararMotoresDocumentos } from '../utils/motoresDocumentos';
 import React, { useCallback, useState, useRef, useEffect, useMemo, Suspense } from 'react';
+import { Cloud } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
 import { useSegundaVentana } from '../hooks/useSegundaVentana';
@@ -99,11 +100,25 @@ const Dashboard = () => {
     return () => window.removeEventListener(EDITAR_CAMARA, abrir);
   }, []);
   const togglePuntuar = useCallback(() => setIsPuntuarOpen(abierto => !abierto), []);
-  const { addToast } = useToast();
+  const { addToast, removeToast } = useToast();
   const confirmarSustitucion = useConfirmarSustitucion();
 
   // Contextos globales
   const session = useSession();
+  // El autoguardado está parado: se queda a la vista hasta que la Mesa elija en la ventana de la nube, que ya lo dice.
+  const { cloudConflicto } = session;
+  useEffect(() => {
+    if (!cloudConflicto || isCloudModalOpen) return undefined;
+    const id = addToast({
+      id: 'nube-conflicto',
+      type: 'warning',
+      duration: 0,
+      title: t('cloud.conflictTitle'),
+      message: t('cloud.conflictMessage', { name: cloudConflicto }),
+      action: { label: t('cloud.conflictChoose'), icon: <Cloud size={13} aria-hidden="true" />, dismissOnClick: false, onClick: () => setIsCloudModalOpen(true) }
+    });
+    return () => removeToast(id);
+  }, [cloudConflicto, isCloudModalOpen, addToast, removeToast, t]);
   const { tipo: tipoCamara, ambas } = session.camara || {};
   const tabs = useMemo(() => getDashboardTabs(isModular, tipoCamara && { tipo: tipoCamara, ambas }), [isModular, tipoCamara, ambas]);
   // Al crear una cámara o una crisis se enseña, en cuanto existe su pestaña.

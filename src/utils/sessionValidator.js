@@ -54,6 +54,7 @@ export const SESSION_STORAGE_KEYS = [
   'openmun_last_room_id',
   'openmun_active_conference',
   'openmun_cloud_active_comite',
+  'openmun_cloud_propias',
   'openmun_cloud_account',
   'openmun_conf_comites'
 ];

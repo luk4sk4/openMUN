@@ -3416,7 +3416,17 @@
     "loadReplacesRoom": "You are Online: the copy will replace the committee for everyone (delegations and chairs).",
     "roomSavesItself": "Online, the server saves",
     "roomSavesShort": "Server saves",
-    "saveCopy": "Save a copy to the cloud"
+    "saveCopy": "Save a copy to the cloud",
+    "copyExists": "There is already a copy with that name in the cloud.",
+    "conflictTitle": "The cloud is not saving this session",
+    "conflictMessage": "There is already a copy called “{{name}}” that was not opened here and may belong to another committee. It has not been touched.",
+    "conflictChoose": "Choose what to do",
+    "conflictShort": "Not saving",
+    "conflictExists": "There is already a copy called “{{name}}”",
+    "conflictExplain": "It was not opened in this browser and may belong to another committee, so it has not been touched. This session is not saved to the cloud until you choose.",
+    "conflictOpen": "Open that copy",
+    "conflictReplace": "Replace it",
+    "conflictRename": "Save under another name"
   },
   "crisisRoom": {
     "errors": {

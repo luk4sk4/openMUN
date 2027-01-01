@@ -18,6 +18,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
 import { useConfirm } from '../../context/ConfirmContext';
+import { tonoNube } from '../../services/copiasNube';
 import { useLiveRoomOptional } from '../../context/LiveRoomContext';
 import { navigateTo } from '../../utils/router';
 import conferenceService from '../../services/conferenceService';
@@ -109,12 +110,12 @@ const SessionMenuDropdown = ({
             backgroundColor: 'var(--success-color)',
             flexShrink: 0
           }} />
-        ) : cloudSyncStatus === 'error' ? (
+        ) : ['error', 'conflict'].includes(cloudSyncStatus) ? (
           <span style={{
             width: '6px',
             height: '6px',
             borderRadius: '50%',
-            backgroundColor: 'var(--danger-color)',
+            backgroundColor: `var(--${tonoNube(cloudSyncStatus)}-color)`,
             flexShrink: 0
           }} />
         ) : null}
@@ -441,30 +442,16 @@ const SessionMenuDropdown = ({
                   fontWeight: '700',
                   padding: '2px 8px',
                   borderRadius: '3px',
-                  border: `1px solid ${
-                    cloudSyncStatus === 'syncing'
-                      ? 'var(--info-color)'
-                      : cloudSyncStatus === 'error'
-                        ? 'var(--danger-color)'
-                        : 'var(--success-color)'
-                  }`,
-                  backgroundColor:
-                    cloudSyncStatus === 'syncing'
-                      ? 'var(--info-soft)'
-                      : cloudSyncStatus === 'error'
-                        ? 'var(--danger-soft)'
-                        : 'var(--success-soft)',
-                  color:
-                    cloudSyncStatus === 'syncing'
-                      ? 'var(--info-color)'
-                      : cloudSyncStatus === 'error'
-                        ? 'var(--danger-color)'
-                        : 'var(--success-color)'
+                  border: `1px solid var(--${tonoNube(cloudSyncStatus)}-color)`,
+                  backgroundColor: `var(--${tonoNube(cloudSyncStatus)}-soft)`,
+                  color: `var(--${tonoNube(cloudSyncStatus)}-color)`
                 }}>
                   {cloudSyncStatus === 'syncing'
                     ? t('ui.saving')
                     : cloudSyncStatus === 'error'
                       ? t('ui.error')
+                      : cloudSyncStatus === 'conflict'
+                      ? t('cloud.conflictShort')
                       : enSala ? t('cloud.roomSavesShort') : t('ui.synced')}
                 </span>
               )}
@@ -691,10 +678,24 @@ const SessionMenuDropdown = ({
                       <button
                         type="button"
                         onClick={async () => {
-                          if (!quickSaveName.trim()) return;
+                          const nombre = quickSaveName.trim();
+                          if (!nombre) return;
                           setCloudLoading(true);
                           try {
-                            await guardarComiteCloud(quickSaveName.trim());
+                            try {
+                              await guardarComiteCloud(nombre);
+                            } catch (err) {
+                              if (!err.yaExiste) throw err;
+                              if (!await confirmar({
+                                type: 'warning',
+                                title: t('ui.overwriteCommitteeInTheCloud'),
+                                message: t('ui.thisWillReplaceCloudDataWithTheSessionCurrentlyOn'),
+                                highlightText: nombre,
+                                confirmText: t('cloud.overwrite'),
+                                cancelText: t('common.cancel')
+                              })) return;
+                              await guardarComiteCloud(nombre, 'sustituir');
+                            }
                             if (addToast) addToast(t('ui.committeeSavedToTheCloud', { v0: quickSaveName.trim() }), 'success');
                             setQuickSaveOpen(false);
                           } catch (err) {

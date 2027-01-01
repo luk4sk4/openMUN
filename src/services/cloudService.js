@@ -72,6 +72,11 @@ export const obtenerCuentaActiva = () => {
 };
 
 /**
+ * La última cuenta usada aquí, también si su sesión ya terminó.
+ */
+export const idUltimaCuenta = () => readStored()?.id || '';
+
+/**
  * Nombre de la cuenta cuya sesión terminó sin cerrarla aquí: una cuenta de Supabase de antes del
  * cambio de servidor, o una sesión caducada o cerrada en el servidor. Sirve para pedir que se vuelva
  * a entrar en lugar de dejar de guardar sin avisar.
@@ -123,11 +128,13 @@ export const formatCloudError = (err, { signingIn = false } = {}) => {
   if (status === 401) return t('ui.cloudSessionEnded');
   if (status === 413) return t('ui.cloudSaveTooLarge');
   if (status === 409 && /comités guardados/.test(err?.message || '')) return t('ui.cloudSaveLimitReached');
+  if (yaExiste(err)) return t('cloud.copyExists');
   if (status === 404) return t('ui.noDataFoundForThisCommittee');
   return mensajeErrorServidor(err, t);
 };
 
-const fail = (err, options) => Object.assign(new Error(formatCloudError(err, options)), { status: err?.status });
+const yaExiste = err => err?.status === 409 && String(err.message).startsWith('Ya hay una copia');
+const fail = (err, options) => Object.assign(new Error(formatCloudError(err, options)), { status: err?.status, yaExiste: yaExiste(err) });
 
 async function signIn(path, nombre, password) {
   let response;
@@ -215,14 +222,15 @@ export async function cerrarSesionConferencia() {
 }
 
 /**
- * 3. Guardar o actualizar un comité con su JSON (un nombre ya usado se sustituye).
+ * 3. Guardar o actualizar un comité con su JSON. Un nombre ya usado se sustituye; con soloNuevo, falla con
+ * error.yaExiste y deja esa copia como estaba. Quién puede sustituir qué lo decide copiasNube.js.
  */
-export async function guardarComite(nombreComite, payloadJSON) {
+export async function guardarComite(nombreComite, payloadJSON, { soloNuevo = false } = {}) {
   const cleanName = sanitizeString(nombreComite || 'Comité', 255);
   const cleanPayload = sanitizeJsonObject(payloadJSON || {});
   // Por encima del límite el servidor lo rechazaría; se avisa sin enviarlo.
   if (new Blob([JSON.stringify(cleanPayload)]).size > CLOUD_MAX_BYTES) throw new Error(i18n.t('ui.cloudSaveTooLarge'));
-  return call('cloud.save', { nombre: cleanName, datos: cleanPayload });
+  return call('cloud.save', { nombre: cleanName, datos: cleanPayload, ...(soloNuevo && { soloNuevo: true }) });
 }
 
 /**

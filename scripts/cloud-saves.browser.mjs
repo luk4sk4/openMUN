@@ -1,9 +1,10 @@
-// The cloud saves window on a phone: its buttons stay inside their card, with a long account name too.
+// The cloud saves: the buttons of the window stay inside their card on a phone, and every change is saved.
 //
 //   node scripts/cloud-saves.browser.mjs
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { startApp } from './support/app.mjs';
+import { LOCAL, openPerson } from './support/person.mjs';
 
 let app;
 before(async () => { app = await startApp(); });
@@ -38,4 +39,21 @@ test('the account buttons of the cloud saves window fit on a phone', { timeout: 
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/cloud-${width}.png` });
     }
   } finally { await context.close(); }
+});
+
+test('the first change after opening the page is saved too', { timeout: 60_000 }, async () => {
+  const ana = await openPerson(app, LOCAL);
+  const { page } = ana;
+  const names = () => page.evaluate(async () => (await (await import('/src/services/cloudService.js')).listarComites()).map(row => row.name));
+  try {
+    await page.evaluate(async name => { await (await import('/src/services/cloudService.js')).registrarConferencia(name, 'cloud-pass-1'); }, 'Primer cambio ' + Math.random().toString(36).slice(2, 8));
+    await page.reload();
+    await page.waitForFunction(() => window.sesion?.()?.isCloudLinked);
+    await page.waitForTimeout(3500);
+    assert.deepEqual(await names(), [], 'opening the page saves nothing by itself');
+    await page.evaluate(() => window.sesion().agregarPais({ nombre: 'Argelia' }));
+    await ana.until(() => window.sesion().cloudSyncStatus === 'synced', null, { timeout: 8000 });
+    assert.deepEqual(await names(), ['Consejo']);
+    assert.deepEqual(ana.errors, []);
+  } finally { await ana.close(); }
 });

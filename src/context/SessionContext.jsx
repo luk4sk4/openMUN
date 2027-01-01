@@ -1793,13 +1793,14 @@ export const SessionProvider = ({ children }) => {
   // cambio, y la nube guarda copias cuando la Mesa pulsa «Guardar copia».
   useEffect(() => {
     if (!isCloudLinked || !obtenerCuentaActiva()) return;
-    if (mesaEnSala() || ocultaRef.current || canalLocal.sigueAOtra()) return;
 
-    // Saltar el primer ciclo de renderizado para no disparar guardado antes de hidratar
+    // Abrir la página o entrar en la cuenta no es un cambio. Va antes de mirar si esta pestaña sigue a otra:
+    // al abrirla aún no se sabe, y se saltaría el primer cambio de la Mesa.
     if (!isInitialCloudSyncRef.current) {
       isInitialCloudSyncRef.current = true;
       return;
     }
+    if (mesaEnSala() || ocultaRef.current || canalLocal.sigueAOtra()) return;
 
     const comiteNameTarget = (cloudActiveComiteName || nombreComite || i18n.t('ui.mainCommittee')).trim();
     if (!comiteNameTarget) return;

@@ -3,6 +3,7 @@
   "nombre": "AG2 - ECOFIN (Asuntos Económicos y Financieros)",
   "descripcion": "Segunda Comisión de la Asamblea General: desarrollo macroeconómico, deuda soberana, comercio y desarrollo sostenible.",
   "categoria": "Comisión Asamblea General",
+  "en": { "nombre": "GA2 - ECOFIN (Economic and Financial)", "descripcion": "Second Committee of the General Assembly: macroeconomic development, sovereign debt, trade and sustainable development.", "categoria": "General Assembly Committee" },
   "paises": [
     { "nombre": "Alemania", "bandera": "de", "veto": false, "estatus": "Ausente" },
     { "nombre": "Arabia Saudita", "bandera": "sa", "veto": false, "estatus": "Ausente" },

@@ -3,6 +3,7 @@
   "nombre": "Organización Internacional del Trabajo (OIT / ILO)",
   "descripcion": "Órgano tripartito de la ONU dedicado a promover los derechos laborales y el trabajo decente.",
   "categoria": "Agencia Especializada ONU",
+  "en": { "nombre": "International Labour Organization (ILO)", "descripcion": "The tripartite UN agency for labour rights and decent work.", "categoria": "UN Specialised Agency" },
   "paises": [
     { "nombre": "Alemania", "bandera": "de", "veto": false, "estatus": "Ausente" },
     { "nombre": "Arabia Saudita", "bandera": "sa", "veto": false, "estatus": "Ausente" },

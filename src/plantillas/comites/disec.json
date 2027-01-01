@@ -3,6 +3,7 @@
   "nombre": "AG1 - DISEC (Desarme y Seguridad Internacional)",
   "descripcion": "Primera Comisión de la Asamblea General: desarme global, no proliferación de armamento y ciberseguridad.",
   "categoria": "Comisión Asamblea General",
+  "en": { "nombre": "GA1 - DISEC (Disarmament and International Security)", "descripcion": "First Committee of the General Assembly: disarmament, arms non-proliferation and cybersecurity.", "categoria": "General Assembly Committee" },
   "paises": [
     { "nombre": "Alemania", "bandera": "de", "veto": false, "estatus": "Ausente" },
     { "nombre": "Arabia Saudita", "bandera": "sa", "veto": false, "estatus": "Ausente" },

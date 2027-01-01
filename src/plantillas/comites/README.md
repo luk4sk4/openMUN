@@ -6,6 +6,7 @@ La app usa hoy `nombre`, `descripcion`, `categoria`, `aviso` y, de cada delegaci
 
 | Campo | Qué es |
 | --- | --- |
+| `en` | `nombre`, `descripcion` y `categoria` en inglés, para las de organismos. Los países se traducen solos; `en.paises` es para los que no están en el catálogo (la URSS) |
 | `aviso` | Obligatorio si usa una obra con derechos o un escenario inventado |
 | `inicio` / `inicio_texto` | Fecha de partida, real o de ficción |
 | `apertura` | Situación inicial que lee la mesa |

@@ -3,6 +3,7 @@
   "nombre": "Organización Mundial de la Salud (OMS / WHO)",
   "descripcion": "Agencia especializada en salud pública internacional, respuesta ante epidemias y gobernanza sanitaria global.",
   "categoria": "Salud / Agencia ONU",
+  "en": { "nombre": "World Health Organization (WHO)", "descripcion": "The agency for international public health, the response to epidemics and global health governance.", "categoria": "Health / UN Agency" },
   "paises": [
     { "nombre": "Alemania", "bandera": "de", "veto": false, "estatus": "Ausente" },
     { "nombre": "Argentina", "bandera": "ar", "veto": false, "estatus": "Ausente" },

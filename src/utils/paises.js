@@ -175,6 +175,12 @@ export function nombreCorrecto(texto, idioma = 'es') {
   return tipo === 'parecido' || !lejos(nombre) ? nombre + (numero || '') : escrito;
 }
 
+/** Un país bien escrito, en otro idioma: «Estados Unidos» → «United States». Lo que no es un país se queda igual. */
+export function nombreEnIdioma(nombre, idioma) {
+  const { iso, tipo } = identificarPais(nombre) || {};
+  return tipo === 'nombre' ? porIso.get(iso)[String(idioma).startsWith('en') ? 'en' : 'es'] : nombre;
+}
+
 const cifras = texto => normalizarTexto(texto).replace(/\D+/g, ' ').trim();
 // La misma delegación escrita dos veces: «kenia» y «Kenia», o «UK» y «Reino Unido». «Francia 1» y «Francia 2» son dos.
 const mismaDelegacion = (a, b) => normalizarTexto(a) === normalizarTexto(b) || (mismoPais(a, b) && cifras(a) === cifras(b));

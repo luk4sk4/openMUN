@@ -3,6 +3,7 @@
   "nombre": "Gabinete de Crisis Histórico (Guerra Fría)",
   "descripcion": "Bloques oriental, occidental y delegaciones clave de mediación.",
   "categoria": "Crisis / Histórico",
+  "en": { "nombre": "Historical Crisis Cabinet (Cold War)", "descripcion": "The eastern and western blocs, and the delegations that mediate between them.", "categoria": "Crisis / Historical", "paises": {"Unión Soviética (URSS)": "Soviet Union (USSR)", "Alemania Oriental (RDA)": "East Germany (GDR)", "Alemania Occidental (RFA)": "West Germany (FRG)", "Yugoslavia": "Yugoslavia"} },
   "paises": [
     { "nombre": "Estados Unidos", "bandera": "us", "veto": true, "estatus": "Ausente" },
     { "nombre": "Unión Soviética (URSS)", "bandera": "ru", "veto": true, "estatus": "Ausente" },

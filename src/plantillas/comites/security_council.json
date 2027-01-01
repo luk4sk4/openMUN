@@ -3,6 +3,7 @@
   "nombre": "Consejo de Seguridad (UNSC / CSNU)",
   "descripcion": "5 miembros permanentes con derecho a veto (P5) y 10 miembros no permanentes elegidos por la AG.",
   "categoria": "ONU Principal / Seguridad",
+  "en": { "nombre": "Security Council (UNSC)", "descripcion": "5 permanent members with a veto (P5) and 10 non-permanent members elected by the GA.", "categoria": "Main UN Body / Security" },
   "paises": [
     { "nombre": "China", "bandera": "cn", "veto": true, "estatus": "Ausente" },
     { "nombre": "Estados Unidos", "bandera": "us", "veto": true, "estatus": "Ausente" },

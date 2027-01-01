@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
+import { esConsejoDeSeguridad } from '../../utils/paises.js';
+import { enIdioma } from './usePlantillas.js';
 
 const carpeta = new URL('./', import.meta.url);
 const plantillas = readdirSync(carpeta).filter(f => f.endsWith('.json')).map(f => [f, JSON.parse(readFileSync(new URL(f, carpeta), 'utf8'))]);
@@ -9,6 +11,23 @@ test('only the Security Council and the Cold War cabinet have a veto: no other t
   const conVeto = plantillas.filter(([, p]) => p.paises.some(pais => pais.veto)).map(([f]) => f).sort();
   assert.deepEqual(conVeto, ['crisis.json', 'security_council.json']);
   for (const [f, p] of plantillas) if (conVeto.includes(f)) assert.equal(p.paises.filter(pais => pais.veto).length, 5, f);
+});
+
+// Someone with the page in English got «Consejo de Seguridad» with «Reino Unido» and «Estados Unidos».
+test('in English, the templates of the organisations and their countries are in English', () => {
+  const spanish = new Set(plantillas.flatMap(([, p]) => p.paises.map(pais => pais.nombre)));
+  const same = new Set(); // names written alike in both languages: «China»
+  for (const [f, p] of plantillas) {
+    const en = enIdioma(p, 'en-GB');
+    assert.equal(enIdioma(p, 'es'), p, f);
+    for (const campo of ['nombre', 'descripcion', 'categoria']) assert.doesNotMatch(en[campo], /[áéíóúñ]|\b(de|del|la|los|y)\b/, `${f}: ${campo}`);
+    assert.deepEqual(en.paises.map(({ nombre: _, ...resto }) => resto), p.paises.map(({ nombre: _, ...resto }) => resto), f);
+    assert.equal(new Set(en.paises.map(pais => pais.nombre)).size, p.paises.length, f);
+    for (const { nombre } of en.paises) if (spanish.has(nombre)) same.add(nombre);
+  }
+  for (const nombre of ['Reino Unido', 'Estados Unidos', 'Alemania', 'Unión Soviética (URSS)']) assert.ok(spanish.has(nombre) && !same.has(nombre), nombre);
+  const consejo = enIdioma(plantillas.find(([f]) => f === 'security_council.json')[1], 'en');
+  assert.ok(esConsejoDeSeguridad(consejo.nombre));
 });
 
 test('no template has a country twice', () => {

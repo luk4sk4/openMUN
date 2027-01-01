@@ -3,6 +3,7 @@
   "nombre": "Consejo del Atlántico Norte (OTAN / NATO)",
   "descripcion": "Alianza militar y política intergubernamental de defensa colectiva y seguridad transatlántica.",
   "categoria": "Seguridad / Defensa",
+  "en": { "nombre": "North Atlantic Council (NATO)", "descripcion": "The military and political alliance for collective defence and transatlantic security.", "categoria": "Security / Defence" },
   "paises": [
     { "nombre": "Albania", "bandera": "al", "veto": false, "estatus": "Ausente" },
     { "nombre": "Alemania", "bandera": "de", "veto": false, "estatus": "Ausente" },

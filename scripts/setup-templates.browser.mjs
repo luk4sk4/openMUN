@@ -107,7 +107,7 @@ test('a committee that already has a name keeps it, and the keyboard works', { t
 test('it is told in English too, and a list can still be imported', { timeout: 60_000 }, async () => {
   const { page, errors, close } = await open({ seed: { openmun_language: 'en' } });
   try {
-    await page.getByRole('list', { name: 'Choose a template' }).getByRole('button', { name: /^Consejo de Seguridad \(UNSC.*15 delegations/ }).waitFor();
+    await page.getByRole('list', { name: 'Choose a template' }).getByRole('button', { name: /^Security Council \(UNSC.*15 delegations/ }).waitFor();
     await page.getByRole('button', { name: 'Import a list or Excel' }).click();
     await page.locator('dialog.country-import-dialog[open]').waitFor();
     assert.deepEqual(errors, []);
@@ -139,4 +139,22 @@ test('Staff, who cannot change the list, is told to wait instead of being offere
     assert.equal(await page.locator('.committee-templates').count(), 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   } finally { await context.close(); await closeOrganizer(); }
+});
+
+// The page in English: the committee and its countries too, also on the screens of the whole room.
+test('with the page in English, a UN committee is loaded in English', { timeout: 60_000 }, async () => {
+  const { page, errors, shot, close } = await open({ seed: { openmun_language: 'en' } });
+  try {
+    await page.locator('.committee-templates button', { hasText: 'Security Council (UNSC)' }).click();
+    await page.locator('.attendance-row', { hasText: 'United Kingdom' }).waitFor();
+    const { committee, names, vetoes } = await page.evaluate(() => {
+      const list = JSON.parse(localStorage.getItem('openmun_paises'));
+      return { committee: localStorage.getItem('openmun_comite'), names: list.map(p => p.nombre), vetoes: list.filter(p => p.veto).length };
+    });
+    assert.match(committee, /Security Council/);
+    assert.ok(names.includes('United States') && !names.includes('Estados Unidos'));
+    assert.equal(vetoes, 5);
+    await shot('en-ingles');
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
 });

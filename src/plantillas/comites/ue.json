@@ -3,6 +3,7 @@
   "nombre": "Consejo de la Unión Europea",
   "descripcion": "Estados miembros de la Unión Europea y representación institucional.",
   "categoria": "Regional / Integración",
+  "en": { "nombre": "Council of the European Union", "descripcion": "The member states of the European Union and its institutions.", "categoria": "Regional / Integration" },
   "paises": [
     { "nombre": "Alemania", "bandera": "de", "veto": false, "estatus": "Ausente" },
     { "nombre": "Austria", "bandera": "at", "veto": false, "estatus": "Ausente" },

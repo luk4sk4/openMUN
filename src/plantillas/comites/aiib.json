@@ -3,6 +3,7 @@
   "nombre": "Banco Asiático de Inversión en Infraestructura (AIIB)",
   "descripcion": "Institución financiera multilateral para el desarrollo de infraestructuras sostenibles y conectividad regional.",
   "categoria": "Financiero / Multilateral",
+  "en": { "nombre": "Asian Infrastructure Investment Bank (AIIB)", "descripcion": "Multilateral bank that funds sustainable infrastructure and regional connectivity.", "categoria": "Financial / Multilateral" },
   "paises": [
     { "nombre": "Alemania", "bandera": "de", "veto": false, "estatus": "Ausente" },
     { "nombre": "Arabia Saudita", "bandera": "sa", "veto": false, "estatus": "Ausente" },

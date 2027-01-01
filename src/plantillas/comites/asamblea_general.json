@@ -3,6 +3,7 @@
   "nombre": "Asamblea General de la ONU (AG / UNGA)",
   "descripcion": "Órgano deliberativo plenario con representación universal de los 193 Estados miembros de las Naciones Unidas.",
   "categoria": "ONU Plenario",
+  "en": { "nombre": "UN General Assembly (UNGA)", "descripcion": "The plenary body where the 193 member states of the United Nations debate.", "categoria": "UN Plenary" },
   "paises": [
     { "nombre": "Alemania", "bandera": "de", "veto": false, "estatus": "Ausente" },
     { "nombre": "Arabia Saudita", "bandera": "sa", "veto": false, "estatus": "Ausente" },

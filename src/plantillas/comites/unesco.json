@@ -3,6 +3,7 @@
   "nombre": "UNESCO (Educación, Ciencia y Cultura)",
   "descripcion": "Organización de las Naciones Unidas para la Educación, la Ciencia, la Cultura y la Preservación del Patrimonio.",
   "categoria": "Cultura / Educación ONU",
+  "en": { "nombre": "UNESCO (Education, Science and Culture)", "descripcion": "The UN organisation for education, science, culture and the protection of heritage.", "categoria": "Culture / UN Education" },
   "paises": [
     { "nombre": "Alemania", "bandera": "de", "veto": false, "estatus": "Ausente" },
     { "nombre": "Argentina", "bandera": "ar", "veto": false, "estatus": "Ausente" },

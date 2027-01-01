@@ -3,6 +3,7 @@
   "nombre": "Oficina de las Naciones Unidas contra la Droga y el Delito (UNODC)",
   "descripcion": "Comisión de Prevención del Delito y Justicia Penal / Estupefacientes contra el crimen organizado y el narcotráfico.",
   "categoria": "Programa ONU / Justicia",
+  "en": { "nombre": "UN Office on Drugs and Crime (UNODC)", "descripcion": "Crime prevention, criminal justice and narcotics: against organised crime and drug trafficking.", "categoria": "UN Programme / Justice" },
   "paises": [
     { "nombre": "Afganistán", "bandera": "af", "veto": false, "estatus": "Ausente" },
     { "nombre": "Alemania", "bandera": "de", "veto": false, "estatus": "Ausente" },

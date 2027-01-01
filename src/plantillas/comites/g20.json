@@ -3,6 +3,7 @@
   "nombre": "Cumbre del G20",
   "descripcion": "Las principales 20 economías mundiales y organizaciones regionales.",
   "categoria": "Económico / Político",
+  "en": { "nombre": "G20 Summit", "descripcion": "The 20 largest economies and the regional organisations.", "categoria": "Economic / Political" },
   "paises": [
     { "nombre": "Alemania", "bandera": "de", "veto": false, "estatus": "Ausente" },
     { "nombre": "Arabia Saudita", "bandera": "sa", "veto": false, "estatus": "Ausente" },

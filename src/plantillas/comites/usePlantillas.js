@@ -1,8 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { escanosDe } from '../../../backend/luax/src/shared/camara.mjs';
+import { nombreEnIdioma } from '../../utils/paises.js';
 import { leerPropias, PROPIAS_CAMBIAN } from './propias.js';
 
 let cargadas = null;
+
+// La plantilla en el idioma de la página. Las de organismos traen su texto en inglés ('en') y sus países salen
+// del catálogo; las de parlamentos, crisis y ficción están escritas solo en español.
+export function enIdioma(plantilla, idioma) {
+  if (!plantilla.en || !String(idioma).startsWith('en')) return plantilla;
+  const { paises: nombres = {}, ...textos } = plantilla.en;
+  return { ...plantilla, ...textos, paises: plantilla.paises.map(p => ({ ...p, nombre: nombres[p.nombre] || nombreEnIdioma(p.nombre, 'en') })) };
+}
 
 /**
  * Las plantillas de comité, o null mientras llegan. Son datos grandes (delegaciones, insignias,
@@ -11,6 +21,7 @@ let cargadas = null;
  * Las de quien usa el navegador (propias.js) van delante.
  */
 export function usePlantillas(activo = true) {
+  const { i18n: { language } } = useTranslation();
   const [plantillas, setPlantillas] = useState(cargadas);
   const [propias, setPropias] = useState(leerPropias);
   useEffect(() => {
@@ -29,7 +40,7 @@ export function usePlantillas(activo = true) {
     }).catch(() => { if (montado) setPlantillas([]); });
     return () => { montado = false; };
   }, [activo, plantillas]);
-  return useMemo(() => plantillas && [...propias, ...plantillas], [propias, plantillas]);
+  return useMemo(() => plantillas && [...propias, ...plantillas.map(p => enIdioma(p, language))], [propias, plantillas, language]);
 }
 
 // Las delegaciones de una plantilla, listas para la lista del comité.

@@ -3,6 +3,7 @@
   "nombre": "América Latina y Caribe (CELAC)",
   "descripcion": "Bloque representativo de América Latina y las naciones del Caribe.",
   "categoria": "Regional",
+  "en": { "nombre": "Latin America and the Caribbean (CELAC)", "descripcion": "The bloc of the Latin American and Caribbean states.", "categoria": "Regional" },
   "paises": [
     { "nombre": "Argentina", "bandera": "ar", "veto": false, "estatus": "Ausente" },
     { "nombre": "Bolivia", "bandera": "bo", "veto": false, "estatus": "Ausente" },

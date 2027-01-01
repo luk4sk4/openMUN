@@ -949,11 +949,13 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
 
   // Los PIN de Mesa generados y todavía sin guardar, de todos los comités creados: el siguiente no borra el anterior.
   const [pinesMesa, setPinesMesa] = useState([]);
-  const guardarPinMesa = useCallback((conferenciaId, nuevo) => {
-    const lista = [...(pinesPendientes.get(conferenciaId) || []).filter(({ id }) => id !== nuevo.id), nuevo];
+  const cambiarPinesMesa = useCallback((conferenciaId, comiteId, nuevo) => {
+    const lista = (pinesPendientes.get(conferenciaId) || []).filter(({ id }) => id !== comiteId);
+    if (nuevo) lista.push(nuevo);
     pinesPendientes.set(conferenciaId, lista);
     setPinesMesa(lista);
   }, []);
+  const guardarPinMesa = useCallback((conferenciaId, nuevo) => cambiarPinesMesa(conferenciaId, nuevo.id, nuevo), [cambiarPinesMesa]);
   useEffect(() => { setPinesMesa(pinesPendientes.get(conferencia?.id) || []); }, [conferencia?.id]);
 
   // Crear nuevo comité desde Secretaría (con estado independiente y aislado)
@@ -1007,7 +1009,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
     if (!comiteId) return;
     const ok = await confirm({
       title: t('ui.deleteCommittee', 'Eliminar comité'),
-      message: t('conferences.deleteCommitteeMessage', { name: nombre || comiteId }),
+      message: t('conferences.deleteCommitteeMessage', { name: nombre || comiteId, code: comiteId }),
       confirmText: t('common.delete', 'Eliminar'),
       cancelText: t('common.cancel', 'Cancelar'),
       type: 'danger'
@@ -1035,6 +1037,8 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
         } catch {}
       }
 
+      // Su PIN ya no abre nada.
+      cambiarPinesMesa(conferencia?.id, comiteId);
       setComites(prev => prev.filter(c => c.id !== comiteId));
       setResumenData(prev => prev.filter(c => c.id !== comiteId));
 

@@ -63,6 +63,17 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 
         await page.locator('.perfiles-code-row', { hasText: committee }).waitFor();
       }
       assert.equal(await page.locator('.perfiles-code-row').count(), 2);
+      // Two with the same name: the one to delete is told apart by its code, and its PIN goes with it.
+      await name.fill('ACNUR');
+      await page.getByRole('button', { name: 'Crear Comité' }).click();
+      await page.locator('.perfiles-code-row').nth(2).waitFor();
+      await page.getByRole('button', { name: 'Eliminar comité: ACNUR' }).last().click();
+      const sure = page.getByRole('dialog', { name: 'Eliminar comité' });
+      const code = /código ([\w-]+)/.exec(await sure.innerText())?.[1];
+      assert.match(code, new RegExp(`^${id}-`));
+      await sure.getByRole('button', { name: 'Eliminar', exact: true }).click();
+      await page.locator('.perfiles-code-row').nth(2).waitFor({ state: 'detached' });
+      assert.equal(await page.locator('.perfiles-code-row', { hasText: code }).count(), 0, 'its PIN is gone');
       await page.getByText(`${id}-consejo-seguridad`).first().waitFor();
       await org.fits('committees');
       await org.shot('pins');

@@ -2,7 +2,9 @@
 // (handlers/committee.js) promise: the same messages, in the same order, in fewer writes.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { once } = require('node:events');
 const parser = require('socket.io-parser');
+const WebSocket = require('ws');
 const { TextOnlyEncoder } = require('../src/realtime/transport');
 const { startServer } = require('./support/harness');
 
@@ -99,4 +101,25 @@ test('moderators get pending and approved notes of a moment in one message, each
   const seen = () => messages.flatMap(notesOf).filter(item => item.id === 'third').map(item => item.status);
   await waitUntil(() => seen().length >= 2);
   assert.deepEqual(seen(), ['pending', 'approved']);
+});
+
+// Anyone can open a WebSocket, before any session is looked at, and ws answers every ping by itself. With
+// 8.21.3 the answers that nobody read piled up in the memory of the one process that serves every conference
+// (8 s of pings: 2.8 GB); since 8.23.4 whoever does that is cut off.
+test('pings that nobody reads the answer of do not pile up in memory, and the others notice nothing', { timeout: 30_000 }, async t => {
+  const { app, org } = await conference(t);
+  const client = new WebSocket(app.base.replace('http', 'ws') + '/socket.io/?EIO=4&transport=websocket');
+  client.on('error', () => {});
+  t.after(() => client.terminate());
+  const [hello] = await once(client, 'message');
+  const raw = app.server.io.engine.clients[JSON.parse(String(hello).slice(1)).sid].transport.socket._socket;
+
+  client.pause(); // it stops reading
+  let most = 0;
+  for (let burst = 0; burst < 30; burst++) {
+    await new Promise(resolve => { for (let n = 0; n < 1000; n++) client.ping(Buffer.alloc(125), true, n === 999 ? () => resolve() : undefined); });
+    most = Math.max(most, raw.writableLength);
+  }
+  assert.ok(most < 1_000_000, (most / 1e6).toFixed(1) + ' MB waiting for someone who does not read');
+  await org.ok('committee.create', { id: 'after-pings', nombre: 'K', datos_json: {} });
 });

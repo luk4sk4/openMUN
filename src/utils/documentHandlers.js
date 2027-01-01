@@ -15,7 +15,8 @@ const textoDe = nodo => nodo.type === 'text' ? nodo.value : (nodo.children || []
 // El primer párrafo de un Word, si lleva el estilo «Título» o «Título 1» (en el archivo, siempre en inglés).
 async function tituloDeWord(mammoth, arrayBuffer) {
   let titulo = '';
-  await mammoth.convertToHtml({ arrayBuffer }, { transformDocument: documento => {
+  // Sin el mapa de estilos que puede traer el archivo: no hace falta, y uno preparado dejaba la pestaña congelada.
+  await mammoth.convertToHtml({ arrayBuffer }, { includeEmbeddedStyleMap: false, transformDocument: documento => {
     const primero = documento.children.find(nodo => textoDe(nodo).trim());
     if (/^(?:title|heading 1)$/i.test(primero?.styleName || '')) titulo = textoDe(primero).trim();
     return documento;

@@ -33,7 +33,7 @@ import {
   normalizarBandera,
   procesarImagenBandera
 } from '../../utils/flags';
-import { filtrarDelegaciones, identificarPais, mismoPais, nombreCorrecto, normalizarTexto, sinRepetidas, sugerirPaises, tieneVeto } from '../../utils/paises';
+import { conVeto, esConsejoDeSeguridad, filtrarDelegaciones, identificarPais, mismoPais, nombreCorrecto, normalizarTexto, sinRepetidas, sugerirPaises, tieneVeto } from '../../utils/paises';
 import { usePlantillas, cargaDePlantilla } from '../../plantillas/comites/usePlantillas';
 import GruposPlantillas, { AccionesPropia, AvisosPlantilla } from './GruposPlantillas';
 import { esSoloLista, normalizarDatosComite } from '../../utils/sessionValidator';
@@ -43,9 +43,10 @@ import { leerCSV } from '../../utils/csv';
 // de Noruega y hay apellidos que se parecen a un país.
 const esNombreDePais = texto => identificarPais(texto)?.tipo === 'nombre';
 
-function autodetectarBanderaYVeto(nombre) {
-  return { bandera: normalizarBandera('', nombre), veto: tieneVeto(nombre) };
-}
+// Si la hoja trae una columna de veto, lo que diga. Si no, null: depende del comité y lo pone conVeto.
+const leerVeto = celda => celda === undefined || celda === ''
+  ? null
+  : ['true', '1', 'si', 'sí', 'yes', 'p5', 'p-5'].includes(String(celda).toLowerCase());
 
 // ── Funciones detectoras de columnas para ignorar datos no requeridos ────────
 function esHeaderPais(header) {
@@ -237,17 +238,11 @@ function procesarFilaArray(fila, index, indicesCol = null) {
     const rawDelegado = indicesCol.colDelegado >= 0 ? String(fila[indicesCol.colDelegado] ?? '').trim() : '';
     const rawEquipo = indicesCol.colEquipo >= 0 ? String(fila[indicesCol.colEquipo] ?? '').trim() : '';
 
-    const auto = autodetectarBanderaYVeto(nombre);
-    const bandera = rawBandera ? normalizarBandera(rawBandera, nombre) : auto.bandera;
-    const veto = rawVeto !== undefined && rawVeto !== ''
-      ? ['true', '1', 'si', 'sí', 'yes', 'p5', 'p-5'].includes(rawVeto.toLowerCase())
-      : auto.veto;
-
     return {
       id: `pais_${Date.now()}_${index}`,
       nombre: nombreCorrecto(nombre, i18n.language),
-      bandera,
-      veto: Boolean(veto),
+      bandera: normalizarBandera(rawBandera, nombre),
+      veto: leerVeto(rawVeto),
       delegado: rawDelegado || undefined,
       equipo: rawEquipo || undefined,
       estatus: 'Ausente'
@@ -292,12 +287,6 @@ function procesarFilaArray(fila, index, indicesCol = null) {
   );
   const rawBandera = cellBandera ? cellBandera.val : '';
 
-  const auto = autodetectarBanderaYVeto(nombre);
-  const bandera = rawBandera ? normalizarBandera(rawBandera, nombre) : auto.bandera;
-  const veto = rawVeto !== undefined
-    ? ['true', '1', 'si', 'sí', 'yes', 'p5', 'p-5'].includes(rawVeto.toLowerCase())
-    : auto.veto;
-
   // Buscar delegado en las celdas restantes si no hay cabecera explícita
   const cellDelegado = celdas.find(c =>
     c.col !== paisCol &&
@@ -313,8 +302,8 @@ function procesarFilaArray(fila, index, indicesCol = null) {
   return {
     id: `pais_${Date.now()}_${index}`,
     nombre: nombreCorrecto(nombre, i18n.language),
-    bandera,
-    veto: Boolean(veto),
+    bandera: normalizarBandera(rawBandera, nombre),
+    veto: leerVeto(rawVeto),
     delegado: cellDelegado ? cellDelegado.val : undefined,
     estatus: 'Ausente'
   };
@@ -327,12 +316,11 @@ function filaAPais(fila, index, indicesCol = null) {
   if (typeof fila === 'string') {
     const limpio = fila.trim();
     if (!limpio) return null;
-    const { bandera, veto } = autodetectarBanderaYVeto(limpio);
     return {
       id: `pais_${Date.now()}_${index}`,
       nombre: nombreCorrecto(limpio, i18n.language),
-      bandera,
-      veto,
+      bandera: normalizarBandera('', limpio),
+      veto: null,
       estatus: 'Ausente'
     };
   }
@@ -389,17 +377,11 @@ function filaAPais(fila, index, indicesCol = null) {
     ? String(fila[colEquipo]).trim()
     : String(fila.equipo || fila.team || fila.colegio || fila.escuela || fila.institucion || '').trim();
 
-  const auto = autodetectarBanderaYVeto(nombre);
-  const bandera = rawBandera ? normalizarBandera(rawBandera, nombre) : auto.bandera;
-  const veto = rawVeto !== undefined
-    ? ['true', '1', 'si', 'sí', 'yes', 'p5', 'p-5'].includes(String(rawVeto).toLowerCase())
-    : auto.veto;
-
   return {
     id: String(id),
     nombre: nombreCorrecto(nombre, i18n.language),
-    bandera,
-    veto: Boolean(veto),
+    bandera: normalizarBandera(rawBandera, nombre),
+    veto: leerVeto(rawVeto),
     delegado: rawDelegado || undefined,
     equipo: rawEquipo || undefined,
     estatus: 'Ausente'
@@ -575,7 +557,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
   const [textoPegar, setTextoPegar] = useState('');
   const [nuevoNombre, setNuevoNombre] = useState('');
   const [nuevaBandera, setNuevaBandera] = useState('');
-  const [nuevoVeto, setNuevoVeto] = useState(false);
+  const [vetoElegido, setVetoElegido] = useState(null); // null: lo que toca a ese país en este comité
   
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [cargando, setCargando] = useState(false);
@@ -655,20 +637,10 @@ const ImportarPaises = ({ initialTab } = {}) => {
   const banderaDetectadaIndividual = useMemo(() => {
     if (nuevaBandera) return nuevaBandera;
     if (!nuevoNombre.trim()) return 'un';
-    return autodetectarBanderaYVeto(nuevoNombre).bandera;
+    return normalizarBandera('', nuevoNombre);
   }, [nuevoNombre, nuevaBandera]);
 
-  const vetoSugeridoIndividual = useMemo(() => {
-    if (!nuevoNombre.trim()) return false;
-    return autodetectarBanderaYVeto(nuevoNombre).veto;
-  }, [nuevoNombre]);
-
-  // Sincronizar veto sugerido si el usuario no lo ha cambiado manualmente
-  useEffect(() => {
-    if (vetoSugeridoIndividual && !nuevoVeto) {
-      setNuevoVeto(true);
-    }
-  }, [vetoSugeridoIndividual]);
+  const nuevoVeto = vetoElegido ?? (esConsejoDeSeguridad(nombreComite, paises) && tieneVeto(nuevoNombre));
 
   // Soporte global de Pegado (Ctrl+V) cuando se tiene una fila de preview seleccionada o en individual
   useEffect(() => {
@@ -713,7 +685,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
 
   // La lista leída, sin repetidas: se enseña y se dice cuántas sobraban.
   const mostrarPreview = (leidas, mensaje) => {
-    const unicas = sinRepetidas(leidas);
+    const unicas = conVeto(sinRepetidas(leidas), nombreComite);
     const repetidas = leidas.length - unicas.length;
     setPreview(unicas);
     setPlantillaVista(null);
@@ -882,8 +854,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
       return;
     }
 
-    const auto = autodetectarBanderaYVeto(nuevoNombre.trim());
-    const finalBandera = nuevaBandera || auto.bandera;
+    const finalBandera = nuevaBandera || normalizarBandera('', nuevoNombre.trim());
 
     const nuevo = {
       id: `pais_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
@@ -915,7 +886,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
     agregarPais(nuevo);
     setNuevoNombre('');
     setNuevaBandera('');
-    setNuevoVeto(false);
+    setVetoElegido(null);
     setExito(t('ui.addedToTheSession', { v0: nuevo.nombre }));
     setTimeout(() => setExito(''), 3000);
     setTimeout(() => {
@@ -1739,7 +1710,7 @@ const ImportarPaises = ({ initialTab } = {}) => {
               {/* Botón rápido de Veto (P5) */}
               <button
                 type="button"
-                onClick={() => setNuevoVeto(prev => !prev)}
+                onClick={() => setVetoElegido(!nuevoVeto)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',

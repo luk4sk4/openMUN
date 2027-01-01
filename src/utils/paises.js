@@ -135,6 +135,24 @@ export function identificarPais(texto) {
 const MIEMBROS_PERMANENTES = new Set(['us', 'gb', 'fr', 'ru', 'cn']);
 export const tieneVeto = texto => MIEMBROS_PERMANENTES.has(identificarPais(texto)?.iso);
 
+const CONSEJO_DE_SEGURIDAD = /consejo de seguridad|security council|conseil de securite|\b(csnu|unsc)\b|^h?(cs|sc)\b/;
+
+/**
+ * ¿Es un Consejo de Seguridad? Es el único comité de la ONU con veto: Francia no lo tiene en ACNUR.
+ * Lo dice su nombre; si todavía no tiene, su lista (los cinco permanentes en una mesa de quince o menos).
+ */
+export function esConsejoDeSeguridad(nombre, paises = []) {
+  const limpio = normalizarTexto(nombre);
+  if (limpio) return CONSEJO_DE_SEGURIDAD.test(limpio);
+  return paises.length <= 15 && new Set(paises.map(p => identificarPais(p.nombre)?.iso).filter(iso => MIEMBROS_PERMANENTES.has(iso))).size === MIEMBROS_PERMANENTES.size;
+}
+
+/** La lista leída de un archivo o pegada, con el veto de quien no lo traía puesto (veto: null). */
+export function conVeto(paises, nombreComite) {
+  const consejo = esConsejoDeSeguridad(nombreComite, paises);
+  return paises.map(pais => ({ ...pais, veto: Boolean(pais.veto ?? (consejo && tieneVeto(pais.nombre))) }));
+}
+
 /** ¿Los dos textos nombran el mismo país? «UK» y «Reino Unido», sí. */
 export function mismoPais(a, b) {
   const iso = identificarPais(a)?.iso;

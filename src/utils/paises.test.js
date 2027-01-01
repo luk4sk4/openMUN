@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { figuraAusente, filtrarDelegaciones, identificarPais, mismoPais, nombreCorrecto, sinRepetidas, sugerirPaises, tieneVeto } from './paises.js';
+import { conVeto, esConsejoDeSeguridad, figuraAusente, filtrarDelegaciones, identificarPais, mismoPais, nombreCorrecto, sinRepetidas, sugerirPaises, tieneVeto } from './paises.js';
 import { DATOS_PAISES } from './paisesDatos.js';
 import { normalizarBandera } from './flags.js';
 
@@ -189,4 +189,17 @@ test('a misspelt country is written right, in the language it came in, and nothi
     UK: 'UK', 'Reino de España': 'Reino de España', España: 'España', 'Cruz Roja': 'Cruz Roja', Prusia: 'Prusia', 'Delegación 3': 'Delegación 3', '': '' };
   for (const [written, right] of Object.entries(cases)) assert.equal(nombreCorrecto(written), right, written);
   assert.deepEqual([nombreCorrecto('iran'), nombreCorrecto('iran', 'en-US'), nombreCorrecto('turquia', 'en')], ['Irán', 'Iran', 'Turquía']);
+});
+
+test('solo el Consejo de Seguridad tiene veto, aunque en la lista estén los cinco permanentes', () => {
+  const lista = ['España', 'Francia', 'EEUU', 'Reino Unido', 'China', 'Rusia'].map(nombre => ({ nombre, veto: null }));
+  const conCorona = (paises, comite) => conVeto(paises, comite).filter(p => p.veto).length;
+  for (const comite of ['ACNUR', 'DISEC', 'Comité 3', 'Consejo de Derechos Humanos', 'ECOSOC', 'Consejo de la UE']) assert.equal(conCorona(lista, comite), 0, comite);
+  for (const comite of ['Consejo de Seguridad', 'UN Security Council', 'CSNU', 'UNSC', 'CS Histórico 1962', 'HSC']) assert.equal(conCorona(lista, comite), 5, comite);
+  // Sin nombre todavía decide la lista: los cinco en una mesa de quince.
+  assert.equal(conCorona(lista, ''), 5);
+  assert.equal(conCorona(lista.slice(1, 3), ''), 0);
+  assert.equal(esConsejoDeSeguridad('', [...lista, ...Array(20).fill({ nombre: 'Chile' })]), false);
+  // Lo que diga la hoja manda, en cualquier comité.
+  assert.deepEqual(conVeto([{ nombre: 'Kenia', veto: true }, { nombre: 'Francia', veto: false }], 'Consejo de Seguridad').map(p => p.veto), [true, false]);
 });

@@ -3,9 +3,9 @@
 import conferenceService from './conferenceService.js';
 import { codigoComite } from '../utils/codigoComite.js';
 import { normalizarBandera } from '../utils/flags.js';
-import { tieneVeto } from '../utils/paises.js';
+import { conVeto } from '../utils/paises.js';
 
-export const delegacionNueva = nombre => ({ nombre, bandera: normalizarBandera('', nombre), veto: tieneVeto(nombre) });
+export const delegacionesNuevas = (nombres, comite) => conVeto(nombres.map(nombre => ({ nombre, bandera: normalizarBandera('', nombre) })), comite);
 
 export const pinDeMesa = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), n => String(n % 10)).join('');
 
@@ -15,7 +15,7 @@ export async function crearComiteNuevo(conferenciaId, { nombre, pin = '', paises
   const datos = {
     comision: nombre,
     nombreComite: nombre,
-    paises: paises.map(pais => ({ id: `pais_${crypto.randomUUID().slice(0, 13)}`, estatus: 'Ausente', ...delegacionNueva(pais) })),
+    paises: delegacionesNuevas(paises, nombre).map(pais => ({ id: `pais_${crypto.randomUUID().slice(0, 13)}`, estatus: 'Ausente', ...pais })),
     agendaSesion: {},
     oradoresCola: [],
     oradoresCaucus: [],

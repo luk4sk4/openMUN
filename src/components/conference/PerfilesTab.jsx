@@ -34,7 +34,7 @@ import {
   roleNeedsCommittee,
   validateProfile
 } from '../../utils/profileCodes';
-import { crearComiteNuevo, delegacionNueva } from '../../services/comitesNuevos';
+import { crearComiteNuevo, delegacionesNuevas } from '../../services/comitesNuevos';
 import './Perfiles.css';
 
 const LIST_STEP = 100;
@@ -231,7 +231,7 @@ const PerfilesTab = ({ conferenceId, conferenceName, onChairPin }) => {
       }
       if (addCountries) {
         for (const { committeeId, countries: names } of plan.newCountries) {
-          await luaxAccess.addCountries(committeeId, conferenceId, names.map(delegacionNueva));
+          await luaxAccess.addCountries(committeeId, conferenceId, delegacionesNuevas(names, comites.find(c => c.id === committeeId)?.nombre));
         }
       }
       return await importInputs(plan.rows.filter(row => row.input)

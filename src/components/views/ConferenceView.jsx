@@ -53,7 +53,7 @@ import { useSession } from '../../context/SessionContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAvisos } from '../../services/avisos';
 import MensajeriaConferencia from '../messaging/MensajeriaConferencia';
-import { sinRepetidas } from '../../utils/paises';
+import { conVeto, sinRepetidas } from '../../utils/paises';
 import { leerTexto } from '../../utils/leerTexto';
 import { formatearFechaAviso } from '../../utils/announcementHelpers';
 import { normalizarDatosComite } from '../../utils/sessionValidator';
@@ -3374,7 +3374,7 @@ const ConferenceView = ({ initialConfId = '', initialMode = 'explore', onExit, i
                   const norm = normalizarDatosComite(raw, file.name.replace(/\.json$/i, ''));
                   if (norm?.paises?.length > 0) newCountries = norm.paises;
                 }
-                newCountries = sinRepetidas(newCountries || []);
+                newCountries = conVeto(sinRepetidas(newCountries || []), nombreComite || comiteEnEdicion.nombre);
                 if (!newCountries.length) throw new Error('empty');
                 setPaises(newCountries);
                 setGuardadoFeedback(t('flow.countriesImportedFromFile', { count: newCountries.length, file: file.name }));

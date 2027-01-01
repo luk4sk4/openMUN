@@ -74,6 +74,10 @@ for (const [width, theme] of [[1440, 'dark'], [375, 'light']]) {
       // The other voting panel speaks of the same majorities.
       await tab(page, 'Votación');
       assert.equal(await page.getByRole('button', { name: 'Absoluta: 176' }).first().getAttribute('aria-pressed'), 'true');
+      // Its parties are in no country: beside the list goes the chamber, not a map of the world with nobody on it.
+      await page.locator('.camara-dibujo path').first().waitFor();
+      assert.ok(await fits(page), 'no sideways scroll');
+      await shot(page, `camara-votacion-${width}-${theme}`);
       await page.reload();
       await page.getByRole('button', { name: 'Absoluta: 176' }).first().waitFor();
       assert.deepEqual(errors, []);

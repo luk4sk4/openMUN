@@ -26,7 +26,8 @@ import CountryFlag from '../common/CountryFlag';
 import { normalizarBandera } from '../../utils/flags';
 import { identificarPais } from '../../utils/paises';
 import { mayoriasDe } from '../../utils/votacion';
-import { mayoriaActiva } from '../../../backend/luax/src/shared/camara.mjs';
+import { esParlamento, mayoriaActiva } from '../../../backend/luax/src/shared/camara.mjs';
+import HemicicloWidget from '../camara/HemicicloWidget';
 import worldSvgRaw from '../../assets/world.svg?raw';
 
 // Normalizador estricto de texto
@@ -172,7 +173,7 @@ const PARSED_WORLD_PATHS = (() => {
   return list;
 })();
 
-const MapaVotacion = ({ isLight: propIsLight }) => {
+const MapaMundi = ({ isLight: propIsLight }) => {
   const { t } = useTranslation();
   const { votacionSesion, registrarVotoPais, configurarVotacion, siguienteTemaAgenda, camara } = useSession();
   const votacion = useVotacion();
@@ -1680,4 +1681,8 @@ const MapaVotacion = ({ isLight: propIsLight }) => {
   );
 };
 
-export default MapaVotacion;
+// En un parlamento votan partidos, que no están en ningún mapa: se dibuja su hemiciclo.
+export default function MapaVotacion(props) {
+  const { camara } = useSession();
+  return esParlamento(camara) ? <HemicicloWidget /> : <MapaMundi {...props} />;
+}

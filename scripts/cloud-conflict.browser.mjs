@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { startApp } from './support/app.mjs';
-import { COUNTRIES, LOCAL, openPerson } from './support/person.mjs';
+import { COUNTRIES, LOCAL, live, openPerson } from './support/person.mjs';
 
 let app;
 before(async () => { app = await startApp(); });
@@ -147,4 +147,40 @@ test('the copies this browser made keep saving after a reload and a new name; a 
     await notice(ana).waitFor({ state: 'detached' });
     assert.deepEqual(ana.errors, []);
   } finally { await ana.close(); }
+});
+
+test('the menu, a quick room and a cut connection: nothing is replaced in silence, and nothing stops being saved', { timeout: 90_000 }, async () => {
+  const name = account();
+  const ana = await chair(name, {}, {}, true);
+  const bea = await chair(name, { openmun_paises: COUNTRIES.slice(0, 1) });
+  const { page } = bea;
+  try {
+    await addCountry(ana, 'Argelia');
+    const friday = await copyHas(ana, 'Consejo', 'Argelia');
+
+    // «Guardar» in the menu asks first, and «Cancelar» leaves the copy alone.
+    await page.locator('.dashboard-sidebar-toggle').last().click();
+    await page.getByRole('button', { name: /Gestión de Sesión/ }).click();
+    await page.getByRole('menuitem', { name: 'Guardar sesión actual en la nube' }).click();
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await page.getByText('¿Sobrescribir Comité en la Nube?').waitFor();
+    await page.getByRole('button', { name: 'Cancelar', exact: true }).last().click();
+    assert.equal((await copies(ana)).Consejo, friday);
+    await page.keyboard.press('Escape');
+
+    // A quick room saves a copy with its keys at once: not over somebody else's.
+    await live(bea, 'async (room, access, roomId) => { await room.enterAsChair({ roomId }); }', 'MUN-' + Math.random().toString(36).slice(2, 8).toUpperCase());
+    await notice(bea).waitFor();
+    assert.equal((await copies(ana)).Consejo, friday);
+
+    // Ana loses the connection: her change is not saved and the state says so; when it comes back, the next one is.
+    await ana.cut();
+    await addCountry(ana, 'Bolivia');
+    await ana.until(() => window.sesion().cloudSyncStatus === 'error', null, { timeout: 30_000 });
+    ana.wire.cut = false;
+    await addCountry(ana, 'Camerún');
+    assert.match(await copyHas(ana, 'Consejo', 'Camerún'), /Bolivia/);
+    assert.equal(await notice(ana).count(), 0);
+    assert.deepEqual([ana.errors, bea.errors], [[], []]);
+  } finally { await ana.close(); await bea.close(); }
 });

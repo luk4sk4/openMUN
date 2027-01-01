@@ -24,7 +24,12 @@ for (const width of [1440, 375]) {
       await page.goto(`${app.url}/?mode=join&room=${room}`);
       await page.locator('.join-role', { hasText: 'Delega' }).click();
       await page.locator('.join-submit').click();
+      // Nothing covers the list until a delegation is chosen.
+      await page.getByRole('button', { name: /España/ }).first().waitFor();
+      const confirm = page.locator('.openmun-bottom-floating-bar');
+      assert.equal(await confirm.count(), 0);
       await page.getByRole('button', { name: /España/ }).first().click();
+      await confirm.getByText('España').waitFor();
       await page.keyboard.press('Enter');
 
       const gsl = page.locator('.live-turn').first();
@@ -69,6 +74,15 @@ for (const width of [1440, 375]) {
       await mine.getByText('No aprobada').waitFor();
       assert.equal(await mine.getByText('En la pizarra').count(), 0);
       assert.ok(await fits(spain));
+
+      // One without a topic still says how long it is, in the chairs' tray too.
+      await live(spain, 'room => room.requestSpeaking("MOTION", { tipo: "Caucus No Moderado", tiempoTotal: 900 })');
+      await chair.page.locator('.dashboard-sidebar-toggle').last().click();
+      await chair.page.locator('.dashboard-sidebar button', { hasText: 'Solicitudes' }).click();
+      const tray = chair.page.locator('.live-item', { hasText: 'Caucus No Moderado' });
+      await tray.getByText('15 min').waitFor();
+      await tray.getByRole('button', { name: 'Rechazar' }).click();
+      await tray.waitFor({ state: 'detached' });
 
       // Written with the form: it says what is missing, cuts no name and sends what was chosen.
       await page.getByRole('button', { name: 'Proponer Moción' }).first().click();

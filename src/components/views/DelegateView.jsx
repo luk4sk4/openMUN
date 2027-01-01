@@ -720,8 +720,8 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
           </div>
           )}
 
-          {/* Botón de Confirmación Flotante */}
-          {!fueraDeLaSala && (
+          {/* Botón de confirmación flotante: solo con una delegación elegida, que en un móvil tapa la lista. */}
+          {!fueraDeLaSala && (paisSeleccionadoTemp || paisPersonalizadoInput.trim()) && (
           <div className="openmun-bottom-floating-bar" style={{
             position: 'sticky',
             bottom: '16px',
@@ -739,23 +739,23 @@ const DelegateView = ({ isLight: propIsLight, onExit }) => {
               <div style={{ fontSize: '0.72rem', fontWeight: '800', color: 'var(--muted-text)', textTransform: 'uppercase' }}>
                 {t('ui.selectedDelegation')}
               </div>
-              <div style={{ fontSize: '1.05rem', fontWeight: '800', color: (paisSeleccionadoTemp || paisPersonalizadoInput) ? 'var(--success-color)' : 'var(--muted-text)', marginTop: '2px' }}>
-                {paisSeleccionadoTemp || paisPersonalizadoInput || t('ui.noCountrySelected')}
+              <div style={{ fontSize: '1.05rem', fontWeight: '800', color: 'var(--success-color)', marginTop: '2px' }}>
+                {paisSeleccionadoTemp || paisPersonalizadoInput}
               </div>
             </div>
 
             <button
-              disabled={(!paisSeleccionadoTemp && !paisPersonalizadoInput.trim()) || isSubmittingCountry}
+              disabled={isSubmittingCountry}
               onClick={() => handleConfirmCountrySelection(paisSeleccionadoTemp || paisPersonalizadoInput)}
               style={{
-                backgroundColor: (!paisSeleccionadoTemp && !paisPersonalizadoInput.trim()) ? 'var(--subborder-color)' : 'var(--btn-bg)',
-                color: (!paisSeleccionadoTemp && !paisPersonalizadoInput.trim()) ? 'var(--muted-text)' : 'var(--btn-text)',
+                backgroundColor: 'var(--btn-bg)',
+                color: 'var(--btn-text)',
                 border: 'none',
                 borderRadius: '10px',
                 padding: '0.75rem 1.5rem',
                 fontWeight: '800',
                 fontSize: '0.9rem',
-                cursor: (!paisSeleccionadoTemp && !paisPersonalizadoInput.trim()) || isSubmittingCountry ? 'not-allowed' : 'pointer',
+                cursor: isSubmittingCountry ? 'not-allowed' : 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.45rem',

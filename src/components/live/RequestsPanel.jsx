@@ -24,7 +24,7 @@ export default function RequestsPanel() {
 
   const tipoTurno = req => req.speechType === 'GSL' ? t('liveRoom.requestTypes.gsl')
     : req.speechType === 'CAUCUS' ? t('liveRoom.requestTypes.caucus')
-      : (req.details?.tipo || t('liveRoom.requestTypes.motion'));
+      : req.details?.tipo ? t(`sessionValues.${req.details.tipo}`, { defaultValue: req.details.tipo }) : t('liveRoom.requestTypes.motion');
 
   const respuestasRapidas = [
     { label: t('ui.chairTakesNote'), text: t('ui.theChairTakesNoteOfYourObservation') },
@@ -104,10 +104,11 @@ export default function RequestsPanel() {
                   {quien(req.country)}
                   <span className="live-tag" data-tone="accent">{tipoTurno(req)}</span>
                 </div>
-                {req.details?.tema && (
+                {(req.details?.tema || req.details?.tiempoTotal > 0) && (
                   <p className="live-item-body">
-                    {t('ui.topic2')} <strong>{req.details.tema}</strong>
-                    {req.details.tiempoTotal ? ` · ${Math.round(req.details.tiempoTotal / 60)} min` : ''}
+                    {req.details.tema && <>{t('ui.topic2')} <strong>{req.details.tema}</strong></>}
+                    {req.details.tema && req.details.tiempoTotal > 0 && ' · '}
+                    {req.details.tiempoTotal > 0 && t('common.minutesShort', { count: Math.round(req.details.tiempoTotal / 60) })}
                     {req.details.tiempoOrador ? t('ui.sSpeaker', { v0: req.details.tiempoOrador }) : ''}
                   </p>
                 )}

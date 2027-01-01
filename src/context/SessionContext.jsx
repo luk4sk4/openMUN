@@ -318,7 +318,7 @@ export const SessionProvider = ({ children }) => {
   });
   // Nombre de una copia que ya existe y no es de esta sesión: con ese nombre no se guarda hasta que la Mesa elija.
   const [cloudConflicto, setCloudConflicto] = useState('');
-  const isInitialCloudSyncRef = useRef(false);
+  const debateAlAbrirRef = useRef(null); // el debate que había al empezar a mirar los cambios para la nube
   // Lo que devolvió el último envío al servidor de una sesión cargada (true, null o el error).
   const ultimaPublicacionRef = useRef(null);
 
@@ -455,7 +455,12 @@ export const SessionProvider = ({ children }) => {
     }
   }, []);
 
-  useEffect(() => canalLocal.conectar({ leer: () => debateDe(stateRef.current), mostrar: aplicarDebate }), [aplicarDebate]);
+  // Lo que cambió mientras mandaba otra pestaña, o antes de saberse cuál (el navegador tarda un instante en
+  // decirlo), no fue a la nube desde aquí: al pasar a mandar esta, se guarda.
+  const sinGuardarEnNubeRef = useRef(false);
+  const [vezQueOrdena, setVezQueOrdena] = useState(0);
+  useEffect(() => canalLocal.conectar({ leer: () => debateDe(stateRef.current), mostrar: aplicarDebate,
+    alOrdenar: () => { if (sinGuardarEnNubeRef.current) setVezQueOrdena(vez => vez + 1); } }), [aplicarDebate]);
 
   // Aplica una acción aquí y, si emitir, la envía a la sala en vivo.
   const despachar = useCallback((type, payload = {}, emitir = true) => {
@@ -1830,11 +1835,17 @@ export const SessionProvider = ({ children }) => {
 
     // Abrir la página o entrar en la cuenta no es un cambio. Va antes de mirar si esta pestaña sigue a otra:
     // al abrirla aún no se sabe, y se saltaría el primer cambio de la Mesa.
-    if (!isInitialCloudSyncRef.current) {
-      isInitialCloudSyncRef.current = true;
+    if (!debateAlAbrirRef.current) {
+      debateAlAbrirRef.current = debateDe(stateRef.current);
       return;
     }
-    if (mesaEnSala() || ocultaRef.current || canalLocal.sigueAOtra()) return;
+    if (mesaEnSala() || ocultaRef.current) return;
+    if (canalLocal.sigueAOtra()) {
+      const ahora = debateDe(stateRef.current);
+      sinGuardarEnNubeRef.current ||= Object.keys(ahora).some(clave => ahora[clave] !== debateAlAbrirRef.current[clave]);
+      return;
+    }
+    sinGuardarEnNubeRef.current = false;
 
     if (nombreEnNube === cloudConflicto) return setCloudSyncStatus('conflict');
 
@@ -1874,6 +1885,7 @@ export const SessionProvider = ({ children }) => {
     isCloudLinked,
     nombreEnNube,
     cloudConflicto,
+    vezQueOrdena,
     generarSnapshotSesion
   ]);
 

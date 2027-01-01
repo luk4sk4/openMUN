@@ -18,7 +18,7 @@ const RECORDADAS = 500; // acciones aplicadas que se recuerdan, para no repetir 
 export function crearCanalLocal({ abrir, candados }) {
   let modo = 'fuera'; // 'fuera': esta pestaña no es de la Mesa | 'local' | 'sala'
   let medio = null;
-  let mesa = null; // { leer, mostrar }: el debate de esta pestaña (SessionContext)
+  let mesa = null; // { leer, mostrar, alOrdenar }: el debate de esta pestaña (SessionContext)
   let sala = null; // { cid, sesion }
   let ordena = false;
   let soltar = () => {};
@@ -84,6 +84,7 @@ export function crearCanalLocal({ abrir, candados }) {
       pendientes = [];
       base = null;
       decir('estado', { estado: mesa.leer(), nuevo: true });
+      mesa.alOrdenar?.();
     })).catch(() => { /* se dejó de esperar */ });
   }
 
@@ -96,7 +97,7 @@ export function crearCanalLocal({ abrir, candados }) {
   }
 
   return {
-    // mesa: { leer(): estado del debate, mostrar(estado) }.
+    // mesa: { leer(): estado del debate, mostrar(estado), alOrdenar(): desde ahora ordena esta pestaña }.
     conectar(nueva) { mesa = nueva; },
     // al.sala({ cid, sesion }): la Mesa está en una sala; al.local(): ha salido de ella.
     escuchar(al) { Object.assign(oyentes, al); },

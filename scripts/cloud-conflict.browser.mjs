@@ -156,6 +156,24 @@ test('the copies this browser made keep saving after a reload and a new name; a 
   } finally { await ana.close(); }
 });
 
+// Which tab of the Mesa is in charge (and saves) is for the browser to say, and it takes a moment.
+test('a change made before the browser says which tab is in charge is saved too', { timeout: 60_000 }, async () => {
+  const ana = await chair(account(), {}, {}, true);
+  try {
+    await addCountry(ana, 'Argelia');
+    await copyHas(ana, 'Consejo', 'Argelia');
+    await ana.page.addInitScript(() => {
+      const ask = navigator.locks.request.bind(navigator.locks);
+      navigator.locks.request = async (name, ...rest) => { if (name === 'openmun_mesa') await new Promise(done => setTimeout(done, 2000)); return ask(name, ...rest); };
+    });
+    await ana.page.reload();
+    await ana.page.waitForFunction(() => window.sesion?.()?.isCloudLinked);
+    await addCountry(ana, 'Bolivia');
+    await copyHas(ana, 'Consejo', 'Bolivia');
+    assert.deepEqual(ana.errors, []);
+  } finally { await ana.close(); }
+});
+
 test('the menu, a quick room and a cut connection: nothing is replaced in silence, and nothing stops being saved', { timeout: 90_000 }, async () => {
   const name = account();
   const ana = await chair(name, {}, {}, true);

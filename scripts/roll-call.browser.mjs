@@ -29,6 +29,8 @@ for (const width of [1440, 375]) {
       await called(page, 'Dinamarca', 'Turno 4 de 6');
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/roll-call-${width}.png` });
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      const right = await page.getByRole('button', { name: 'Cerrar Paso Nominal' }).evaluate(b => b.getBoundingClientRect().right - b.parentElement.parentElement.getBoundingClientRect().right);
+      assert.ok(right <= 1, `«Cerrar Paso Nominal» is ${Math.round(right)} px outside`);
 
       await tab(page, 'GSL');
       await tab(page, 'Comienzo');

@@ -507,7 +507,7 @@ const MatrizPaises = () => {
         </div>
 
         {/* Acciones Rápidas */}
-        <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
           <button
             onClick={ordenarPaisesAlfabetico}
             style={{

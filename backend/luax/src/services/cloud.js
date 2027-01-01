@@ -87,8 +87,10 @@ async function load(db, accountId, committeeId) {
   return { ...view(row), datos: row.datos };
 }
 
-// Saving under a name already used replaces that save; a new name needs a free place.
-async function save(db, accountId, name, data) {
+// Saving under a name already used replaces that save; a new name needs a free place. With onlyNew, a name
+// already used is refused and its save stays as it was: the browser asks for it while the copy is not its
+// own. The query itself decides, so of two laptops saving at once only one creates it.
+async function save(db, accountId, name, data, { onlyNew = false } = {}) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw httpError(400, 'Datos de la sesión inválidos.');
   const text = JSON.stringify(data);
   const bytes = Buffer.byteLength(text);
@@ -100,7 +102,8 @@ async function save(db, accountId, name, data) {
         SELECT $1::uuid,$2::text,$3::jsonb,$4::integer
         WHERE EXISTS (SELECT 1 FROM comites_nube WHERE cuenta_id=$1::uuid AND nombre=$2::text)
           OR (SELECT count(*) FROM comites_nube WHERE cuenta_id=$1::uuid) < $5::integer
-        ON CONFLICT (cuenta_id,nombre) DO UPDATE SET datos=EXCLUDED.datos, tamano=EXCLUDED.tamano, actualizado_en=now()
+        ON CONFLICT (cuenta_id,nombre) DO ${onlyNew ? 'NOTHING'
+    : 'UPDATE SET datos=EXCLUDED.datos, tamano=EXCLUDED.tamano, actualizado_en=now()'}
         RETURNING id,nombre,tamano,actualizado_en),
       touched AS (UPDATE cuentas_nube SET ultimo_cambio=now() WHERE id=$1::uuid AND EXISTS (SELECT 1 FROM saved))
       SELECT * FROM saved`, [accountId, name, text, bytes, limits.committees])).rows[0];
@@ -110,6 +113,10 @@ async function save(db, accountId, name, data) {
     throw error;
   }
   if (!row) {
+    // The browser tells these two apart by their text (src/services/cloudService.js).
+    if (onlyNew && (await db.query('SELECT 1 FROM comites_nube WHERE cuenta_id=$1 AND nombre=$2', [accountId, name])).rows.length) {
+      throw httpError(409, 'Ya hay una copia guardada con ese nombre.');
+    }
     throw httpError(409, `Esta cuenta ya tiene ${limits.committees} comités guardados, el máximo. Borra alguno para guardar otro.`);
   }
   return view(row);

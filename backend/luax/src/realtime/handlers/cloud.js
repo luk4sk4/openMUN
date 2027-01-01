@@ -12,7 +12,7 @@ function createCloudHandlers({ db, sessions }) {
       return cloud.load(db, actor.accountId, uuid(payload.id));
     },
     async 'cloud.save'({ actor, payload }) {
-      return cloud.save(db, actor.accountId, field(payload.nombre, 255), payload.datos);
+      return cloud.save(db, actor.accountId, field(payload.nombre, 255), payload.datos, { onlyNew: payload.soloNuevo === true });
     },
     async 'cloud.delete'({ actor, payload }) {
       return cloud.remove(db, actor.accountId, uuid(payload.id));

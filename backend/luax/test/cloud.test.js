@@ -203,3 +203,39 @@ test('a cloud save goes a year after its last save; an empty account a year afte
     await server.close();
   }
 });
+
+test('a save marked as new only never replaces a copy: one of two at once wins, and the reason is clear', { timeout: 120_000 }, async () => {
+  const server = await startServer({ limits: { rate: 10_000, burst: 10_000 } });
+  try {
+    const { data } = await server.post('/nube/registro', { nombre: 'Dos portátiles', password: 'una-clave-larga' });
+    const [ana, bea] = [await server.connect(data.token), await server.connect(data.token)];
+    const friday = await ana.ok('cloud.save', { nombre: 'AGNU', datos: session({ nombreComite: 'del viernes' }), soloNuevo: true });
+    const stamp = async () => (await ana.ok('cloud.list', {})).comites.find(row => row.nombre === 'AGNU').actualizadoEn;
+    const before = await stamp();
+
+    const refused = await bea.rpc('cloud.save', { nombre: ' AGNU ', datos: session({ nombreComite: 'del sábado' }), soloNuevo: true });
+    assert.equal(refused.status, 409);
+    assert.match(refused.error, /^Ya hay una copia/);
+    assert.equal((await ana.ok('cloud.load', { id: friday.id })).datos.nombreComite, 'del viernes', 'the copy is as it was');
+    assert.equal(await stamp(), before);
+
+    // Two laptops at the same moment: the query decides, not the list each browser has.
+    const both = await Promise.all([ana, bea].map((client, n) => client.rpc('cloud.save', { nombre: 'Comité Principal', datos: session({ nombreComite: 'de ' + n }), soloNuevo: true })));
+    assert.deepEqual(both.map(answer => answer.status ?? 200).sort(), [200, 409]);
+    const winner = both.findIndex(answer => answer.ok);
+    assert.equal((await ana.ok('cloud.load', { id: both[winner].data.id })).datos.nombreComite, 'de ' + winner);
+
+    // Without the mark, or with anything that is not true, a save replaces as always: web pages already open.
+    for (const soloNuevo of [undefined, false, 'true', 1]) {
+      assert.equal((await bea.ok('cloud.save', { nombre: 'AGNU', datos: session(), soloNuevo })).id, friday.id);
+    }
+
+    // A full account: a taken name says so, and a free one says that there is no room.
+    for (let n = 2; n < limits.committees; n++) await ana.ok('cloud.save', { nombre: 'Comité ' + n, datos: session(), soloNuevo: true });
+    assert.match((await ana.rpc('cloud.save', { nombre: 'AGNU', datos: session(), soloNuevo: true })).error, /^Ya hay una copia/);
+    assert.match((await ana.rpc('cloud.save', { nombre: 'Uno más', datos: session(), soloNuevo: true })).error, /100 comités guardados/);
+    ana.close(); bea.close();
+  } finally {
+    await server.close();
+  }
+});

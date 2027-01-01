@@ -129,7 +129,7 @@ test('saving the amended text again updates its copy and leaves the signed draft
 });
 
 // The title printed at the top came back as a preamble, and the PDF's page footer inside the last clause.
-test('a resolution exported to Word or PDF comes back as it was, with its title', { timeout: 90_000 }, async () => {
+test('a resolution exported to Word, PDF or plain text comes back as it was, with its title', { timeout: 90_000 }, async () => {
   const clauses = [['Preámbulo', 'Recordando la Carta,', true], ['Artículo 1', 'Pide pozos nuevos.'], ['Artículo 2', 'Crea un fondo común.']];
   const texts = clauses.map(([, texto]) => texto);
   const TITLE = 'Agua y saneamiento en África: ¿quién paga los pozos y quién decide dónde se abren primero?';
@@ -138,18 +138,20 @@ test('a resolution exported to Word or PDF comes back as it was, with its title'
   const { page } = ana;
   try {
     await page.locator('.dashboard-tabs-scroll button', { hasText: 'Enmiendas' }).first().click();
-    for (const [button, name] of [['Word (.docx)', 'word.docx'], ['PDF (.pdf)', 'pdf.pdf']]) {
+    for (const [button, name] of [['Word (.docx)', 'word.docx'], ['PDF (.pdf)', 'pdf.pdf'], ['TXT', null]]) {
       await page.getByText('Documento Consolidado', { exact: true }).first().click();
       const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: button }).click()]);
       const buffer = readFileSync(await download.path());
+      // Plain text is read as it is: the title, no labels of the screen and no asterisks.
+      if (!name) assert.match(buffer.toString(), /^Agua y saneamiento en África: .*\n\nRecordando la Carta,\n\n[^*]*Artículo 1[^*]*Crea un fondo común\.$/s);
       await page.getByRole('button', { name: /Cargar/ }).first().click();
-      await page.locator('input[type=file][accept*=".docx"]').first().setInputFiles({ name, mimeType: 'application/octet-stream', buffer });
+      await page.locator('input[type=file][accept*=".docx"]').first().setInputFiles({ name: name || download.suggestedFilename(), mimeType: 'application/octet-stream', buffer });
       await page.getByRole('dialog').getByRole('button', { name: 'Abrir', exact: false }).click();
       await page.getByRole('dialog').waitFor({ state: 'detached' });
       await ana.until(old => window.sesion().enmiendasSesion.textoResolucion !== old, texts.join('\n'));
       const now = await page.evaluate(() => window.sesion().enmiendasSesion);
-      assert.deepEqual(now.articulos.map(a => a.texto), texts, name);
-      assert.equal(now.tituloProyecto, TITLE, name);
+      assert.deepEqual(now.articulos.map(a => a.texto), texts, button);
+      assert.equal(now.tituloProyecto, TITLE, button);
     }
     assert.deepEqual(ana.errors, []);
   } finally { await ana.close(); }

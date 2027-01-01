@@ -2401,6 +2401,7 @@
     "simpleMajority501RequiresVotes": "Mayoría Simple (50%+1): Requiere {{v0}} votos",
     "qualifiedMajority23RequiresVotes": "Mayoría Cualificada (2/3): Requiere {{v0}} votos",
     "abstention": "Abstención: {{v0}}",
+    "fileGenerated": "Archivo {{v0}} generado.",
     "newArticle": "Nuevo Artículo {{v0}}",
     "errorGeneratingFile": "Error al generar archivo {{v0}}: {{v1}}",
     "generalMessage": "General / Mensaje",

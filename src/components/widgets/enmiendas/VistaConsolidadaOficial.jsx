@@ -16,7 +16,8 @@ import { reconstruirTextoResolucion } from '../../../utils/resolutionUtils';
 import {
   descargarResolucionDocx,
   descargarResolucionPdf,
-  descargarResolucionTxt
+  descargarResolucionTxt,
+  textoPlanoResolucion
 } from '../../../utils/documentHandlers';
 
 /**
@@ -47,7 +48,7 @@ const VistaConsolidadaOficial = ({
   const operativos = articulos.filter(a => !a.esPreambulo);
 
   const handleCopiar = () => {
-    navigator.clipboard.writeText(textoFinal);
+    navigator.clipboard.writeText(textoPlanoResolucion({ titulo, articulos, textoRaw: textoFinal }));
     setCopiado(true);
     if (onShowToast) onShowToast(t('ui.resolutionCopiedToClipboard'));
     setTimeout(() => setCopiado(false), 2200);
@@ -69,7 +70,7 @@ const VistaConsolidadaOficial = ({
       } else {
         descargarResolucionTxt(payload);
       }
-      if (onShowToast) onShowToast(`Archivo ${formato.toUpperCase()} generado correctamente`);
+      if (onShowToast) onShowToast(t('ui.fileGenerated', { v0: formato.toUpperCase() }));
     } catch (err) {
       console.error('Error al exportar resolución:', err);
       addToast({ type: 'error', message: t('ui.errorGeneratingFile', { v0: formato.toUpperCase(), v1: err.message }) });

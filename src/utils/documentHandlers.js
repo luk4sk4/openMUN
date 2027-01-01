@@ -1,4 +1,5 @@
 import i18n from '../languages/index.js';
+import { reconstruirTextoResolucion } from './resolutionUtils';
 // The pdf.js worker ships with the app (same origin), so reading PDFs never depends on a CDN.
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 // Funciones de utilidad para importación y exportación de resoluciones y documentos
@@ -42,7 +43,10 @@ export async function extraerTextoDeArchivo(file) {
   // 1. Archivos de texto plano (.txt, .md, .text)
   if (['txt', 'md', 'text', 'markdown'].includes(extension)) {
     const texto = await file.text();
-    return { texto, nombre: nombreLimpio };
+    // Uno exportado de aquí empieza por su título, que es también el nombre del archivo.
+    const [primera] = texto.trimStart().split('\n', 1);
+    return primera.trim() && sanitizarNombreArchivo(primera.trim()) === sanitizarNombreArchivo(nombreLimpio.replace(/ \(\d+\)$/, ''))
+      ? { texto: texto.trimStart().slice(primera.length).trimStart(), nombre: nombreLimpio, titulo: primera.trim() } : { texto, nombre: nombreLimpio };
   }
 
   // 2. Archivos Word (.docx)
@@ -121,15 +125,15 @@ export async function extraerTextoDeArchivo(file) {
   }
 }
 
+/** La resolución para leerla fuera de aquí: su título y su texto, sin las marcas de negrita. */
+export const textoPlanoResolucion = ({ titulo = '', articulos = [], textoRaw = '' }) =>
+  [titulo.trim(), (articulos.length ? reconstruirTextoResolucion(articulos) : textoRaw).replace(/\*\*/g, '')].filter(Boolean).join('\n\n');
+
 /**
  * Genera y descarga un archivo .txt con el texto de la resolución
  */
 export function descargarResolucionTxt({ titulo = 'resolucion', articulos = [], textoRaw = '' }) {
-  const contenido = articulos.length > 0
-    ? articulos.map(a => `${a.prefijo ? a.prefijo + ' ' : ''}${a.texto}`).join('\n\n')
-    : textoRaw;
-
-  const blob = new Blob([contenido], { type: 'text/plain;charset=utf-8' });
+  const blob = new Blob([textoPlanoResolucion({ titulo, articulos, textoRaw })], { type: 'text/plain;charset=utf-8' });
   triggerDescargaBlob(blob, `${sanitizarNombreArchivo(titulo)}.txt`);
 }
 

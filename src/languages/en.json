@@ -3309,7 +3309,8 @@
     "replaceTitle": "Open another draft",
     "replaceMessage": "The controller will switch to “{{v0}}” and discard its current text and amendments. Continue?",
     "save": "Save to Resolutions",
-    "saveHelp": "Uploads the consolidated text (with accepted amendments) as a new draft in Documents › Resolutions",
+    "saveHelp": "Saves the consolidated text (with accepted amendments) as a draft in Documents › Resolutions. If you already saved it and nobody has signed it, it is updated.",
+    "amendedTitle": "{{v0}} (as amended)",
     "saved": "“{{v0}}” was saved to Resolutions as a draft."
   },
   "liveRoom": {

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { startApp } from './support/app.mjs';
-import { LOCAL, openPerson } from './support/person.mjs';
+import { LOCAL, live, openPerson } from './support/person.mjs';
 
 let app;
 before(async () => { app = await startApp(); });
@@ -80,6 +80,50 @@ test('on a laptop the vote panel and the search box show their whole texts', { t
     await page.getByRole('button', { name: 'Nueva Moción' }).first().click();
     const kind = page.getByText('Caucus No Moderado', { exact: true }).first();
     assert.ok(await kind.evaluate(el => el.scrollWidth <= el.clientWidth), 'the kind of motion is whole');
+    assert.deepEqual(ana.errors, []);
+  } finally { await ana.close(); }
+});
+
+// The chair saves the amended text after each amendment: one draft that says it is amended, next to the one
+// the delegations signed, and not one more each time.
+test('saving the amended text again updates its copy and leaves the signed draft alone', { timeout: 60_000 }, async () => {
+  const room = 'copias-' + Math.random().toString(36).slice(2, 8) + '-a';
+  const ana = await openPerson(app, LOCAL);
+  const { page } = ana;
+  try {
+    await page.evaluate(async ({ room, countries }) => {
+      const { default: service } = await import('/src/services/conferenceService.js');
+      const id = room.slice(0, -2);
+      await service.crearConferencia({ id, nombre: 'Copias', pin_admin: 'org-pin-123' });
+      await service.verificarAdmin(id, 'org-pin-123');
+      await service.crearOActualizarComite(id, { id: room, nombre: 'Consejo', pin_mesa: 'mesa-pin-1', datos_json: { nombreComite: 'Consejo', comision: 'Consejo', paises: countries } });
+    }, { room, countries: LOCAL.openmun_paises });
+    await live(ana, `async (room, access, roomId) => {
+      await access.verifyChair(roomId, 'mesa-pin-1');
+      localStorage.setItem('openmun_current_conf_id', roomId.slice(0, -2));
+      localStorage.setItem('openmun_current_comite_id', roomId);
+      await room.enterAsChair({ roomId });
+    }`, room);
+    const drafts = () => live(ana, `async (_, access, room) => (await access.listDocuments(room, room.slice(0, -2))).documentos
+      .filter(d => d.tipo === 'resolucion').map(d => d.titulo).sort()`, room);
+    const put = amendments => page.evaluate(([base, enmiendas]) => window.sesion().setEnmiendasSesion({ ...base, ...window.sesion().enmiendasSesion, ...(!window.sesion().enmiendasSesion.articulos?.length && base), enmiendas }), [OLD, amendments]);
+    const save = async () => {
+      await page.getByRole('button', { name: 'Guardar en Resoluciones' }).click();
+      await page.locator('.toast-region').getByText('se ha guardado en Resoluciones').last().waitFor();
+      await ana.until(() => ![...document.querySelectorAll('button')].find(b => b.textContent.includes('Guardar en Resoluciones')).disabled);
+    };
+    await page.locator('.dashboard-tabs-scroll button', { hasText: 'Enmiendas' }).first().click();
+    await put([]);
+    // The draft as the delegations brought it: uploaded by hand, so nothing replaces it.
+    await live(ana, `(_, access, room) => access.uploadDocument(room, room.slice(0, -2), { tipo: 'resolucion', titulo: 'Agua para todos',
+      nombre: 'agua.pdf', file: new File(['%PDF-1.7\\n'], 'agua.pdf', { type: 'application/pdf' }) })`, room);
+    const accepted = { ...OLD.enmiendas[0], estado: 'aceptada' };
+    await put([accepted]);
+    await save();
+    assert.deepEqual(await drafts(), ['Agua para todos', 'Agua para todos (con enmiendas)']);
+    await put([accepted, { ...accepted, id: 'e2' }]);
+    await save();
+    assert.deepEqual(await drafts(), ['Agua para todos', 'Agua para todos (con enmiendas)']);
     assert.deepEqual(ana.errors, []);
   } finally { await ana.close(); }
 });

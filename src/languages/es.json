@@ -3309,7 +3309,8 @@
     "replaceTitle": "Abrir otro borrador",
     "replaceMessage": "El controlador se cambiará a «{{v0}}» y se descartarán el texto y las enmiendas que tiene ahora. ¿Continuar?",
     "save": "Guardar en Resoluciones",
-    "saveHelp": "Sube el texto consolidado (con las enmiendas aceptadas) como un borrador nuevo en Documentos › Resoluciones",
+    "saveHelp": "Guarda el texto consolidado (con las enmiendas aceptadas) como borrador en Documentos › Resoluciones. Si ya lo guardaste y nadie lo ha firmado, se actualiza.",
+    "amendedTitle": "{{v0}} (con enmiendas)",
     "saved": "«{{v0}}» se ha guardado en Resoluciones como borrador."
   },
   "liveRoom": {

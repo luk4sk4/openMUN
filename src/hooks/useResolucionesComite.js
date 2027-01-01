@@ -6,7 +6,7 @@ import { useConfirm } from '../context/ConfirmContext';
 import { mensajeErrorServidor } from '../utils/mensajesServidor';
 import { extraerTextoDeArchivo, generarResolucionDocx } from '../utils/documentHandlers';
 import { parsearResolucion } from '../utils/resolutionUtils';
-import { comiteDeLaSala, documentosDisponibles, leerDocumento, listarDocumentos, subirDocumento } from '../services/documentos';
+import { borrarDocumento, comiteDeLaSala, documentosDisponibles, leerDocumento, listarDocumentos, subirDocumento } from '../services/documentos';
 
 // El controlador solo sabe leer el texto de Word moderno y PDF.
 const SE_PUEDE_ABRIR = /\.(docx|pdf)$/i;
@@ -16,7 +16,8 @@ export const resolucionSeAbre = doc => SE_PUEDE_ABRIR.test(doc?.nombre || '');
 // enmiendas (estado de la sesión en vivo):
 //   · abrir(doc): lee el borrador y lo pone en el controlador, sin las enmiendas del texto anterior.
 //     Devuelve true si lo abrió y false si no; con { lanzar: true } un fallo lanza su mensaje.
-//   · guardar(): sube el texto consolidado del controlador como un borrador nuevo en «Resoluciones».
+//   · guardar(): sube el texto consolidado del controlador como un borrador nuevo en «Resoluciones». Si el
+//     abierto ya era una copia guardada así y nadie la ha firmado, la nueva ocupa su sitio.
 // El controlador recuerda de qué borrador viene (enmiendasSesion.documentoOrigen) para que ambas
 // partes lo señalen.
 export default function useResolucionesComite({ listar = true } = {}) {
@@ -83,7 +84,8 @@ export default function useResolucionesComite({ listar = true } = {}) {
       const archivo = await leerDocumento(comiteId, conferenciaId, doc);
       const { texto } = await extraerTextoDeArchivo(archivo);
       if (!texto?.trim()) throw new Error(t('ui.couldNotExtractFileTextOrTheDocumentIsEmpty'));
-      poner(doc.titulo || doc.nombre, texto, { id: doc.id, titulo: doc.titulo || doc.nombre });
+      const copia = sesionRef.current?.documentoOrigen?.id === doc.id && sesionRef.current.documentoOrigen.copia === true;
+      poner(doc.titulo || doc.nombre, texto, { id: doc.id, titulo: doc.titulo || doc.nombre, ...(copia && { copia }) });
       return true;
     } catch (err) {
       return fallo(mensajeErrorServidor(err, t));
@@ -94,7 +96,11 @@ export default function useResolucionesComite({ listar = true } = {}) {
 
   const guardar = useCallback(async () => {
     const actual = sesionRef.current || {};
-    const titulo = (actual.tituloProyecto || '').trim() || t('ui.draftResolution');
+    const base = (actual.tituloProyecto || '').trim() || t('ui.draftResolution');
+    // Con enmiendas aceptadas ya no es el texto que se firmó: el título lo dice, para no confundirlos.
+    const enmendado = (actual.enmiendas || []).some(e => e.estado === 'aceptada') && !base.endsWith(t('amendmentsSync.amendedTitle', { v0: '' }));
+    const titulo = enmendado ? t('amendmentsSync.amendedTitle', { v0: base }) : base;
+    const copia = actual.documentoOrigen?.copia ? actual.documentoOrigen.id : null;
     setOcupado('guardar');
     setError(null);
     try {
@@ -102,7 +108,13 @@ export default function useResolucionesComite({ listar = true } = {}) {
       const nombre = `${titulo.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 120) || 'resolucion'}.docx`;
       const file = new File([blob], nombre, { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
       const doc = await subirDocumento(comiteId, conferenciaId, { tipo: 'resolucion', file, nombre, titulo: titulo.slice(0, 200) });
-      setEnmiendasSesion({ ...sesionRef.current, documentoOrigen: { id: doc.id, titulo: doc.titulo || titulo } });
+      setEnmiendasSesion({ ...sesionRef.current, documentoOrigen: { id: doc.id, titulo: doc.titulo || titulo, copia: true } });
+      // La nueva ya está a salvo: si la anterior no se puede quitar, sobra un borrador y no se pierde nada.
+      if (copia) {
+        const { documentos = [] } = await listarDocumentos(comiteId, conferenciaId).catch(() => ({}));
+        const anterior = documentos.find(d => d.id === copia);
+        if (anterior?.estado === 'borrador' && !anterior.avales?.length) await borrarDocumento(comiteId, conferenciaId, copia).catch(() => {});
+      }
       await cargar();
       return doc;
     } catch (err) {

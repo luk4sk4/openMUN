@@ -32,6 +32,8 @@ export async function startApp() {
   });
   process.env.VITE_MAINTENANCE = 'false';
   process.env.VITE_LUAX_API_URL = `http://127.0.0.1:${apiPort}`;
+  // Links to a room stay in this app: a developer's own .env may point them at the real site.
+  process.env.VITE_PUBLIC_APP_URL = '';
   // Its own dependency cache: sharing node_modules/.vite with another running Vite can leave the page
   // asking for files that the other one has just replaced.
   const cacheDir = mkdtempSync(join(tmpdir(), 'openmun-vite-'));

@@ -28,11 +28,13 @@ function Rastra() {
   // Sale cuando la imagen ya está: sin ella (sin conexión) se verían marcos vacíos.
   useEffect(() => {
     let sigue = true;
+    // Se toma ya: si otra pantalla tapa esta mientras carga la imagen, React vacía la referencia.
+    const sitio = caja.current;
     const imagen = new Image();
     imagen.src = banderasOnu;
     imagen.decode().then(() => {
       if (!sigue) return;
-      rastra.current = iniciarRastra(caja.current, BANDERAS, ponerBandera);
+      rastra.current = iniciarRastra(sitio, BANDERAS, ponerBandera);
       setLista(true);
     }, () => { /* sin imagen, la portada se queda sin rastra */ });
     return () => { sigue = false; rastra.current?.quitar(); rastra.current = null; };

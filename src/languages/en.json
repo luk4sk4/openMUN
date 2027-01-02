@@ -153,8 +153,11 @@
     "networkRestoredDesc": "Internet connection has been restored."
   },
   "home": {
+    "pauseFlags": "Stop the flags",
+    "playFlags": "Move the flags",
+    "projectLinks": "Project",
     "libreWidgetBanner": "Use the widgets tab on the top left to add or remove any widgets you want!",
-    "heroTitle": "The ultimate open-source platform for Model United Nations",
+    "heroTitle": "Run your MUN committee live",
     "startModerating": "Start Moderating",
     "coffee": "Buy us a coffee",
     "github": "View Code on GitHub",
@@ -165,8 +168,8 @@
     "faqSearchPlaceholder": "Search FAQ (e.g. live, Excel, offline...)",
     "faqAllCategories": "All",
     "faqNoResults": "No results found for",
-    "heroPurpose": "Web-based educational platform designed for students, educators, and committees participating in Model United Nations (MUN) simulations. Moderate diplomatic debates, manage speakers, precision timers, and live voting instantly and free of charge.",
-    "chairCardTitle": "Start Chair Dais (Open Access)",
+    "heroPurpose": "Speakers, timers, motions and votes on one screen. Free and open source.",
+    "chairCardTitle": "Start as Chair",
     "joinCardTitle": "Join as a Delegation",
     "purposeSectionTitle": "Educational Purpose of OpenMUN",
     "purposeSectionSubtitle": "Fostering diplomatic debate, public speaking, and peaceful conflict resolution in academic institutions worldwide.",
@@ -286,13 +289,13 @@
       }
     },
     "debates": "Academic/BP",
-    "debatesDesc": "Clock, turns and decision for academic debate, British Parliamentary, World Schools or your own format",
+    "debatesDesc": "Clock and turns for academic debate",
     "howToUseOpenMun": "How to use OpenMUN?",
     "howToUseSubtitle": "Simulation workflow and available tools",
     "chairCardDescShort": "Moderation panel, speakers, caucuses and voting",
-    "joinCardDescShort": "Connect to an active room with a code or QR",
+    "joinCardDescShort": "The Chair gives you the code. You can also scan their QR.",
     "learn": "Learn MUN/Debate",
-    "learnDesc": "How a session goes, motions, resolutions and arguments, with a quiz"
+    "learnDesc": "Getting started, glossary and quiz"
   },
   "accessibility": {
     "title": "Accessibility & Theme",
@@ -1317,8 +1320,8 @@
     "statusRecess": "In Recess",
     "statusVoting": "In Voting",
     "issuerStaff": "Staff",
-    "createDescShort": "Organize a live, synced event with multiple committees",
-    "joinDescShort": "Browse event committees or join as chair",
+    "createDescShort": "Several committees at once",
+    "joinDescShort": "As Chair or organizers",
     "backupDropzoneHint": "Drag the copy (.json) here or press to look for it on your device",
     "teamsPerformance": "Teams / Faculty Advisors",
     "confNameSummaryTooltip": "Public name displayed to all participants for the conference.",

@@ -159,7 +159,7 @@ async function visit({ target, isolated, headed }) {
     let maintenance = false;
     await step('home page renders', async () => {
       const response = await page.goto(home, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-      const join = page.getByRole('button', { name: /Unirse como Delegaci[oó]n|Join as a Delegation/i }).first();
+      const join = page.getByText(/Unirse como Delegaci[oó]n|Join as a Delegation/i).first();
       const notice = page.getByRole('heading', { name: /est[aá] en mantenimiento|is under maintenance/i }).first();
       await join.or(notice).first().waitFor({ timeout: 30_000 });
       maintenance = response?.status() === 503 || await notice.isVisible().catch(() => false);
@@ -171,7 +171,8 @@ async function visit({ target, isolated, headed }) {
       return { hosts: [...hosts].sort(), failed, pageErrors, steps, maintenance };
     }
     await step('delegation join form renders', async () => {
-      await page.getByRole('button', { name: /Unirse como Delegaci[oó]n|Join as a Delegation/i }).first().click();
+      // «Entrar», next to the room code; until January 2027, a button of its own.
+      await page.getByRole('button', { name: /^(Entrar|Enter)$|Unirse como Delegaci[oó]n|Join as a Delegation/i }).first().click();
       // The form itself, not its title: a reworded title is not an outage.
       await page.locator('.join-form .join-room-input').waitFor({ timeout: 20_000 });
       await settle();

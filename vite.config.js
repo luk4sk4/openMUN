@@ -86,7 +86,7 @@ export default defineConfig({
       manifest: false,
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff,woff2}'],
-        // Flags (270 files), the OpenDyslexic font (~1 MB), the document engines and the pdf.js worker
+        // Flags (270 files), the home page's flag image, the OpenDyslexic font (~1 MB), the document engines and the pdf.js worker
         // are cached when first used.
         // Inter: only the Latin woff2 files are precached; other scripts and the old .woff format
         // download only on the rare browser or page that needs them.
@@ -102,7 +102,7 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api/, /^\/admin\/trafico(\/|$)/],
         runtimeCaching: [
           {
-            urlPattern: ({ sameOrigin, url }) => sameOrigin && (url.pathname.startsWith('/flags/') || url.pathname.startsWith('/assets/opendyslexic-') || url.pathname.startsWith('/assets/engine-') || url.pathname.startsWith('/assets/pdf.worker')),
+            urlPattern: ({ sameOrigin, url }) => sameOrigin && (url.pathname.startsWith('/flags/') || url.pathname.startsWith('/assets/opendyslexic-') || url.pathname.startsWith('/assets/banderas-onu-') || url.pathname.startsWith('/assets/engine-') || url.pathname.startsWith('/assets/pdf.worker')),
             handler: 'CacheFirst',
             options: {
               cacheName: 'openmun-static-on-demand',

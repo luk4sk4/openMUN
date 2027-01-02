@@ -23,7 +23,8 @@ async function page(browser, url) {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-    await page.getByRole('button', { name: /Unirse como Delegaci[oó]n/i }).first().waitFor({ timeout: 30_000 });
+    // A button on the home page until January 2027, the label of the room code since then.
+    await page.getByText(/Unirse como Delegaci[oó]n/i).first().waitFor({ timeout: 30_000 });
     assert.deepEqual(errors, [], 'errors on the page');
   } finally { await context.close(); }
 }

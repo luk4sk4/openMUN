@@ -153,8 +153,11 @@
     "networkRestoredDesc": "Se ha restablecido la conexión a internet."
   },
   "home": {
+    "pauseFlags": "Parar las banderas",
+    "playFlags": "Mover las banderas",
+    "projectLinks": "Proyecto",
     "libreWidgetBanner": "¡Usa la pestaña de widgets arriba a la izquierda para añadir o eliminar los widgets que desees!",
-    "heroTitle": "La plataforma abierta y definitiva para Modelos de Naciones Unidas",
+    "heroTitle": "Lleva tu comité de MUN en directo",
     "startModerating": "Iniciar Moderación",
     "coffee": "Invítanos a un café",
     "github": "Ver Código en GitHub",
@@ -165,7 +168,7 @@
     "faqSearchPlaceholder": "Buscar en preguntas frecuentes (ej. en vivo, Excel, offline...)",
     "faqAllCategories": "Todas",
     "faqNoResults": "No se encontraron resultados para",
-    "heroPurpose": "Plataforma educativa web diseñada para estudiantes, docentes y comités que participan en simulaciones de Modelos de Naciones Unidas (MUN). Modera debates diplomáticos, gestiona oradores, cronómetros y votaciones en tiempo real de forma inmediata y sin barreras.",
+    "heroPurpose": "Oradores, tiempos, mociones y votaciones en la misma pantalla. Es gratis y de código abierto.",
     "chairCardTitle": "Iniciar Mesa de Presidencia",
     "joinCardTitle": "Unirse como Delegación",
     "purposeSectionTitle": "Propósito Educativo de OpenMUN",
@@ -286,13 +289,13 @@
       }
     },
     "debates": "Academic/BP",
-    "debatesDesc": "Reloj, turnos y fallo de debate académico, British Parliamentary, World Schools o tu formato",
+    "debatesDesc": "Reloj y turnos para debate académico",
     "howToUseOpenMun": "¿Cómo usar OpenMUN?",
     "howToUseSubtitle": "Flujo de trabajo para simulaciones y herramientas disponibles",
     "chairCardDescShort": "Panel de moderación, oradores, caucuses y votaciones",
-    "joinCardDescShort": "Conéctate a una sala activa con código o QR",
+    "joinCardDescShort": "El código lo da la Mesa. También puedes escanear su QR.",
     "learn": "Aprende MUN/Debate",
-    "learnDesc": "Cómo va una sesión, mociones, resoluciones y argumentos, con cuestionario"
+    "learnDesc": "Guía para empezar, glosario y cuestionario"
   },
   "accessibility": {
     "title": "Accesibilidad y Tema",
@@ -1317,8 +1320,8 @@
     "statusRecess": "En Receso",
     "statusVoting": "En Votación",
     "issuerStaff": "Staff",
-    "createDescShort": "Organiza un evento multi-comité sincronizado en vivo",
-    "joinDescShort": "Explora comités de un evento o entra como mesa directiva",
+    "createDescShort": "Varios comités a la vez",
+    "joinDescShort": "Como Mesa u organización",
     "backupDropzoneHint": "Arrastra aquí la copia (.json) o pulsa para buscarla en tu dispositivo",
     "teamsPerformance": "Equipos / Faculty Advisors",
     "confNameSummaryTooltip": "Nombre público con el que se mostrará la conferencia a todos los participantes.",
